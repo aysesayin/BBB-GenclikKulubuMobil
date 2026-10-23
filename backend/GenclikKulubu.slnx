@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GenclikKulubu.Api/GenclikKulubu.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GenclikKulubu.Api.Tests/GenclikKulubu.Api.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -52,3 +52,7 @@ lib/l10n/generated/
 # Web paketleri
 build/
 .claude/launch.json
+backend/**/bin/
+backend/**/obj/
+backend/**/*.db
+backend/**/*.db-*
