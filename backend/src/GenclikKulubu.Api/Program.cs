@@ -5,6 +5,7 @@ using GenclikKulubu.Api.Features.Auth;
 using GenclikKulubu.Api.Features.Buan;
 using GenclikKulubu.Api.Features.Content;
 using GenclikKulubu.Api.Features.Events;
+using GenclikKulubu.Api.Features.Integration;
 using GenclikKulubu.Api.Features.Opportunities;
 using GenclikKulubu.Api.Features.Services;
 using GenclikKulubu.Api.Features.Users;
@@ -27,7 +28,17 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<MockSeeder>();
 // Domain seeder'ları: her modül kendi IDomainSeeder'ını buraya ekler (sıra önemli: önce kullanıcı).
 builder.Services.AddSingleton<IDomainSeeder, AuthSeeder>();
+builder.Services.AddSingleton<IDomainSeeder, UsersSeeder>();
 builder.Services.AddSingleton<IDomainSeeder, AppSeeder>();
+builder.Services.AddSingleton<IDomainSeeder, BuanSeeder>();
+builder.Services.AddScoped<BuanLedger>();
+builder.Services.AddSingleton<IDomainSeeder, EventsSeeder>();
+builder.Services.AddSingleton<IDomainSeeder, ContentSeeder>();
+builder.Services.AddSingleton<IDomainSeeder, OpportunitiesSeeder>();
+builder.Services.AddSingleton<IDomainSeeder, ServicesSeeder>();
+builder.Services.AddHostedService<CartHoldExpiryService>();
+// Modüller arası kancalar (BUAN ↔ fırsat/ana sayfa/profil/sepet). Seeder'lardan sonra.
+builder.Services.AddModuleWiring();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Gençlik Kulübü API", Version = "v1" }));
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));

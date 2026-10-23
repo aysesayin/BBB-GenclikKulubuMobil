@@ -41,6 +41,24 @@ Edit ile, Write ile değil) ve `api.MapXEndpoints()` zaten var (Features/<Domain
 - Dosya ≤ 300 satır; handler mantığı büyürse `<Domain>Service.cs` (scoped) içine.
 - Test: `backend/tests/GenclikKulubu.Api.Tests` (xunit + WebApplicationFactory, SQLite in-memory). Her domain en az: liste, detay, bir iş kuralı (409/403), bir üye ucu 401.
 
+## Modüller (tamamlandı)
+
+| Modül | Klasör | Uçlar | Not |
+|---|---|---|---|
+| Auth / App | Features/Auth, Features/App | login, otp, mernis (stub), register, refresh, şifre, first-day, config, legal, devices | OTP kodu `Demo:OtpCode` |
+| Users | Features/Users | me, stats, contact (+`/contact/verify`), preferences, children, discounts (+belge), avatar, delete-request, interests, card, card/token (30 sn HMAC, günlük PIN) | `IUserStatsProvider` → BUAN |
+| Opportunities | Features/Opportunities | liste/filtre/sayfalama, categories, detay (yaş uygunluğu), claim (kod havuzu, stok, idempotency), favorite, mine, rating | `OpportunityHooks` → BUAN |
+| BUAN | Features/Buan | wallet, level, streak, tasks(+complete), transactions (cursor), rewards(+redeem), leaderboard, badges, daily-spin, qr-checkin, steps, videos, referral, quizzes, games, photo-reports | Tüm puan hareketleri `BuanLedger` üzerinden |
+| Events / Places / Map | Features/Events | events (tarih penceresi), detay, apply (kota, yaş, kontenjan, bekleme listesi), places, nearby, map/pins (bbox), facilities | `Events:EnforceDeadlines` |
+| Content | Features/Content | home (blok sırası AppSettings), stories(+seen), search, notifications(+read-all), support tickets/faq, surveys, ideas | `ContentHooks` → BUAN |
+| Services | Features/Services | groups, pools, sports-branches, tennis, sessions (kontenjan − hold), waitlist, cart (5 dk hold), checkout (idempotent), sahte 3D sayfası, applications(+cancel → kupon), coupons | `CartHoldExpiryService` |
+
+Modüller arası bağlantılar tek dosyada: `Features/Integration/ModuleWiring.cs` (BUAN cüzdanı ↔ fırsat ödülü, ana sayfa
+cüzdanı, profil seviyesi, sepet indirimi). Yeni bir kanca gerekiyorsa oraya eklenir; modüller birbirini referans almaz.
+
+Henüz olmayanlar: yönetim paneli / onay uçları (bekleyen görevler, fotoğraf raporları, indirim belgeleri), gerçek SMS /
+e-posta / MERNİS / sanal POS / FCM entegrasyonları, haftalık lig kapanış işi, nesne depolama (dosyalar tabloda/diskte).
+
 ## Hazır çekirdek
 
 `Common/Envelope.cs` (zarf, ApiException, Paging), `Common/JwtAuth.cs` (TokenService, CurrentUser, RequireMember),

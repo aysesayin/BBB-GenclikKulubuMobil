@@ -74,6 +74,22 @@ tool/         codegen.dart (l10n + build_runner), gen_openapi.py
 docs/         ARCHITECTURE.md (kurallar), openapi.yaml (backend taslağı), ASSUMPTIONS.md (varsayımlar)
 ```
 
+## Backend (.NET 10 Minimal API, `backend/`)
+
+Mock sözleşmelerini birebir uygulayan gerçek API: EF Core (SQLite geliştirme / SQL Server üretim), JWT, zarf, demo seed.
+Kurallar ve modül düzeni: `docs/BACKEND.md`. Çalıştırma ve uygulamayı gerçek API'ye bağlama:
+
+```bash
+cd backend/src/GenclikKulubu.Api && dotnet run --urls http://localhost:5180
+```
+
+```bash
+flutter run --dart-define=MOCK=false --dart-define=API_BASE=http://localhost:5180/api/v1
+```
+
+(Android emülatöründe `http://10.0.2.2:5180/api/v1`.) Testler: `cd backend && dotnet test` (53 test).
+Demo giriş: TCKN `10000000146` / şifre `demo1234`, OTP `481926`.
+
 ## Backend ekibi için
 
 - `docs/openapi.yaml` — `python tool/gen_openapi.py` ile mock sözleşmelerinden üretilen OpenAPI 3.1 taslağı

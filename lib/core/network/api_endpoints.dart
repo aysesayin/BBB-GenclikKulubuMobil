@@ -10,12 +10,18 @@ class ApiConfig {
   /// `--dart-define=ENV=prod` ile değiştirilir (bkz. bootstrap).
   static AppEnv env = AppEnv.dev;
 
+  /// Geliştirme override'ı: `--dart-define=API_BASE=http://localhost:5180/api/v1`
+  /// (yerel .NET backend, bkz. docs/BACKEND.md). Android emülatöründe `10.0.2.2`.
+  static const String _apiBaseOverride = String.fromEnvironment('API_BASE');
+
   // TODO(varsayım): Alan adları henüz belli değil; ORNEK yer tutucusu backend ekibince değiştirilecek.
-  static String get baseUrl => switch (env) {
+  static String get baseUrl => _apiBaseOverride.isNotEmpty
+      ? _apiBaseOverride
+      : switch (env) {
         AppEnv.dev => 'https://dev-api.ORNEK.bursa.bel.tr/api/v1',
         AppEnv.staging => 'https://test-api.ORNEK.bursa.bel.tr/api/v1',
         AppEnv.prod => 'https://api.ORNEK.bursa.bel.tr/api/v1',
-      };
+        };
 
   /// Davet / paylaşım deep link tabanı: `{deepLinkBase}/davet/{kod}`, `/firsat/{id}`, `/etkinlik/{id}`.
   static String get deepLinkBase => switch (env) {
@@ -63,6 +69,7 @@ class ApiEndpoints {
   static const me = '/users/me';
   static const meStats = '/users/me/stats';
   static const updateContact = '/users/me/contact';
+  static const verifyContact = '/users/me/contact/verify'; // {challengeId, code}
   static const preferences = '/users/me/preferences';
   static const interests = '/users/me/interests';
   static const interestOptions = '/interests';

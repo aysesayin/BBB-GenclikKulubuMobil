@@ -33,7 +33,7 @@ class ProfileService {
   );
 
   Future<ApiResult<void>> verifyContact(String challengeId, String code) =>
-      _client.post(ApiEndpoints.verifyOtp, body: {'purpose': 'contact', 'challengeId': challengeId, 'code': code}, parse: Json.ignore);
+      _client.post(ApiEndpoints.verifyContact, body: {'challengeId': challengeId, 'code': code}, parse: Json.ignore);
 
   Future<ApiResult<void>> changePassword({required String current, required String next}) =>
       _client.post(ApiEndpoints.changePassword, body: {'currentPassword': current, 'newPassword': next}, parse: Json.ignore);
