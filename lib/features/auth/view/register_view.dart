@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
@@ -20,6 +21,7 @@ import '../widgets/register_final_steps.dart';
 import '../widgets/register_route_bar.dart';
 import '../widgets/register_steps.dart';
 import '../widgets/verification_scene.dart';
+import 'live_register_view.dart';
 
 /// A5 · Kayıt — "Uludağ'a tırmanış". `?ref=` davet kodu okunur.
 class RegisterView extends StatelessWidget {
@@ -28,16 +30,20 @@ class RegisterView extends StatelessWidget {
   final String? referralCode;
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => RegisterViewModel(
-          sl<AuthRepository>(),
-          sl<InterestsRepository>(),
-          sl<AppRepository>(),
-          sl<SessionController>(),
-          referralCode: (referralCode?.isEmpty ?? true) ? null : referralCode,
-        ),
-        child: const RegisterBody(),
-      );
+  Widget build(BuildContext context) {
+    // Canlı API: kayıt da Bursa Hesabı'nda yapılır (TC/OTP adımları sunucuda kapalı).
+    if (ApiConfig.isLive) return const LiveRegisterView();
+    return ChangeNotifierProvider(
+      create: (_) => RegisterViewModel(
+        sl<AuthRepository>(),
+        sl<InterestsRepository>(),
+        sl<AppRepository>(),
+        sl<SessionController>(),
+        referralCode: (referralCode?.isEmpty ?? true) ? null : referralCode,
+      ),
+      child: const RegisterBody(),
+    );
+  }
 }
 
 /// Testlerde sağlayıcıyla doğrudan sarılabilir.
@@ -126,16 +132,25 @@ class _RegisterBodyState extends State<RegisterBody> {
                         TextButton(
                           onPressed: _guest,
                           style: TextButton.styleFrom(minimumSize: Size(touch, touch), foregroundColor: p.teal),
-                          child: Text(l.authRegLater, style: AppTypography.body(14, weight: FontWeight.w900, color: p.teal)),
+                          child: Text(
+                            l.authRegLater,
+                            style: AppTypography.body(14, weight: FontWeight.w900, color: p.teal),
+                          ),
                         ),
                     ],
                   ),
                 ),
-                Padding(padding: const EdgeInsets.fromLTRB(28, 8, 28, 0), child: RegisterRouteBar(index: vm.stopIndex)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(28, 8, 28, 0),
+                  child: RegisterRouteBar(index: vm.stopIndex),
+                ),
                 if (vm.referralCode != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                    child: Align(alignment: Alignment.centerLeft, child: TagBadge(label: l.authRegReferral(vm.referralCode!), background: p.purS, foreground: p.purT)),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TagBadge(label: l.authRegReferral(vm.referralCode!), background: p.purS, foreground: p.purT),
+                    ),
                   ),
                 Expanded(
                   child: AnimatedSwitcher(
@@ -145,7 +160,10 @@ class _RegisterBodyState extends State<RegisterBody> {
                       opacity: a,
                       child: reduce
                           ? child
-                          : SlideTransition(position: Tween(begin: const Offset(.1, 0), end: Offset.zero).animate(a), child: child),
+                          : SlideTransition(
+                              position: Tween(begin: const Offset(.1, 0), end: Offset.zero).animate(a),
+                              child: child,
+                            ),
                     ),
                     child: SingleChildScrollView(
                       key: ValueKey(vm.step),
@@ -164,13 +182,13 @@ class _RegisterBodyState extends State<RegisterBody> {
   }
 
   Widget _step(RegisterStep s) => switch (s) {
-        RegisterStep.identity => const IdentityStep(),
-        RegisterStep.contact => const ContactStep(),
-        RegisterStep.otp => const OtpStep(),
-        RegisterStep.agreements => const AgreementsStep(),
-        RegisterStep.verification => const VerificationScene(),
-        RegisterStep.underAge => UnderAgeStep(onGuest: _guest),
-      };
+    RegisterStep.identity => const IdentityStep(),
+    RegisterStep.contact => const ContactStep(),
+    RegisterStep.otp => const OtpStep(),
+    RegisterStep.agreements => const AgreementsStep(),
+    RegisterStep.verification => const VerificationScene(),
+    RegisterStep.underAge => UnderAgeStep(onGuest: _guest),
+  };
 
   Widget _cta(RegisterViewModel vm) {
     final l = context.l10n;

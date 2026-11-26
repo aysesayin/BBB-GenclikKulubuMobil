@@ -2,13 +2,41 @@
 /// Başka hiçbir dosyada URL string'i bulunmaz.
 library;
 
+part 'live_endpoints.dart';
+
 enum AppEnv { dev, staging, prod }
+
+/// Veri kaynagi: `--dart-define=BACKEND=mock|local|live`.
+/// - mock  -> assets/mock/*.json (varsayilan)
+/// - local -> depo ici .NET backend (mock sozlesmesi birebir), `API_BASE` ile adres
+/// - live  -> genclik.bursa.bel.tr (zarfsiz, Turkce uclar; bkz. [LiveEndpoints]).
+///   Eslenmemis alanlar (BUAN, Firsatlar...) canli modda da mock'tan surer.
+enum ApiBackend { mock, local, live }
 
 class ApiConfig {
   ApiConfig._();
 
   /// `--dart-define=ENV=prod` ile değiştirilir (bkz. bootstrap).
   static AppEnv env = AppEnv.dev;
+
+  static ApiBackend backend = ApiBackend.mock;
+  static bool get isLive => backend == ApiBackend.live;
+
+  /// Canli API (test donemi tek alan; uretimde bbbgenclikkulubu.com).
+  /// `--dart-define=LIVE_API_BASE=...` ile degistirilebilir.
+  static const String _liveBaseOverride = String.fromEnvironment('LIVE_API_BASE');
+  static String get liveBaseUrl => _liveBaseOverride.isNotEmpty ? _liveBaseOverride : 'https://genclik.bursa.bel.tr/api/v1';
+
+  /// Bursa Hesabi (OIDC) girisinden donus adresi - backend `MerkeziKimlik:RedirectUri` ile birebir.
+  /// Uygulama bu adresi App Link / Universal Link olarak yakalar (AndroidManifest, Runner entitlements).
+  /// TODO(varsayim): assetlinks.json / apple-app-site-association yayini backend ekibinde.
+  static const oidcReturnUrl = 'https://genclik.bursa.bel.tr/giris/donus';
+
+  /// Sanal POS donus sayfasi (canli `odeme/baslat {redirectUri}`). TODO(varsayim): backend ekibiyle dogrulanacak.
+  static const paymentReturnUrl = 'https://genclik.bursa.bel.tr/odeme/donus';
+
+  /// Bursa Hesabi (merkezi kimlik): canli modda cocuk / kimlik / iletisim bilgileri burada yonetilir.
+  static const bursaHesapUrl = 'https://hesap.bursa.bel.tr';
 
   /// Geliştirme override'ı: `--dart-define=API_BASE=http://localhost:5180/api/v1`
   /// (yerel .NET backend, bkz. docs/BACKEND.md). Android emülatöründe `10.0.2.2`.
@@ -18,17 +46,17 @@ class ApiConfig {
   static String get baseUrl => _apiBaseOverride.isNotEmpty
       ? _apiBaseOverride
       : switch (env) {
-        AppEnv.dev => 'https://dev-api.ORNEK.bursa.bel.tr/api/v1',
-        AppEnv.staging => 'https://test-api.ORNEK.bursa.bel.tr/api/v1',
-        AppEnv.prod => 'https://api.ORNEK.bursa.bel.tr/api/v1',
+          AppEnv.dev => 'https://dev-api.ORNEK.bursa.bel.tr/api/v1',
+          AppEnv.staging => 'https://test-api.ORNEK.bursa.bel.tr/api/v1',
+          AppEnv.prod => 'https://api.ORNEK.bursa.bel.tr/api/v1',
         };
 
   /// Davet / paylaşım deep link tabanı: `{deepLinkBase}/davet/{kod}`, `/firsat/{id}`, `/etkinlik/{id}`.
   static String get deepLinkBase => switch (env) {
-        AppEnv.dev => 'https://dev-genclik.ORNEK.bursa.bel.tr',
-        AppEnv.staging => 'https://test-genclik.ORNEK.bursa.bel.tr',
-        AppEnv.prod => 'https://genclik.ORNEK.bursa.bel.tr',
-      };
+    AppEnv.dev => 'https://dev-genclik.ORNEK.bursa.bel.tr',
+    AppEnv.staging => 'https://test-genclik.ORNEK.bursa.bel.tr',
+    AppEnv.prod => 'https://genclik.ORNEK.bursa.bel.tr',
+  };
 
   /// Harita karo şablonu (flutter_map). TODO(varsayım): kurumsal vektör karo sunucusu gelince değişecek.
   static const mapTileUrlTemplate = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';

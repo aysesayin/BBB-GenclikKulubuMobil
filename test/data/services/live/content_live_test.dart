@@ -1,0 +1,263 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/search/search_result.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_event_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_place_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_search_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/content_mappers.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/place_mappers.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Object? fixture(String name) => jsonDecode(File('assets/live_fixtures/content/$name.json').readAsStringSync());
+Map<String, dynamic> fixtureMap(String name) => (fixture(name) as Map).cast<String, dynamic>();
+List<Map<String, dynamic>> fixtureList(String name) => [for (final e in fixture(name) as List) (e as Map).cast<String, dynamic>()];
+List<Map<String, dynamic>> programs() => [for (final e in fixtureMap('programlar')['kayitlar'] as List) (e as Map).cast<String, dynamic>()];
+
+/// Sahte canlı sunucu: yol → gövde. İstekleri kaydeder (path + query + header doğrulaması için).
+class _FakeServer {
+  _FakeServer(this.routes, {this.envelope = false});
+  final Map<String, Object? Function(RequestOptions o)> routes;
+  final bool envelope;
+  final calls = <RequestOptions>[];
+
+  Future<DioClient> client() async {
+    SharedPreferences.setMockInitialValues({});
+    final cache = await CacheStore.create();
+    final dio = Dio(BaseOptions(baseUrl: envelope ? 'https://mock.test/api/v1' : 'https://live.test/api/v1'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (o, h) {
+          calls.add(o);
+          final route = routes['${o.method} ${o.path}'];
+          if (route == null) {
+            return h.reject(
+              DioException(
+                requestOptions: o,
+                response: Response(requestOptions: o, statusCode: 404, data: {'title': 'yok', 'status': 404, 'kod': 'yok'}),
+              ),
+            );
+          }
+          h.resolve(Response<Object?>(requestOptions: o, statusCode: 200, data: route(o)), true);
+        },
+      ),
+    );
+    return DioClient(dio: dio, cache: cache, envelope: envelope);
+  }
+
+  RequestOptions call(String path) => calls.firstWhere((c) => c.path == path);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('ContentMappers', () {
+    test('ProgramOzetDto → EventItem (tarih+saat, kategori id, kontenjan, bekleme)', () {
+      final list = programs();
+      final cats = {for (final c in fixtureList('kategoriler').where(ContentMappers.isEventCategory)) c['ad'] as String: c['id'] as String};
+      final hike = ContentMappers.eventItem(list[0], categoryIds: cats);
+      expect(hike.id, '0193a000-0000-7000-8000-000000000001');
+      expect(hike.categoryId, '01a216ae-dbbf-7d49-801f-c91bffac4049');
+      expect(hike.categoryLabel, 'Doğa Yürüyüşü');
+      expect(hike.startsAt, DateTime(2026, 10, 18, 8, 30));
+      expect(hike.endsAt, DateTime(2026, 10, 18, 14));
+      expect(hike.placeName, 'Sarıalan Buluşma Noktası');
+      expect((hike.capacity, hike.attendeeCount), (50, 34));
+      expect(hike.checkInBuan, 300);
+      expect(hike.icon, 'mountain');
+      expect(hike.tags, ['Ücretsiz']);
+      expect(hike.waitlistOpen, isFalse);
+
+      final robot = ContentMappers.eventItem(list[1], categoryIds: cats);
+      expect(robot.isFull, isTrue);
+      expect(robot.waitlistOpen, isTrue);
+      expect(robot.tags, ['DOLU']);
+      expect(robot.checkInBuan, isNull);
+    });
+
+    test('ProgramDetayDto → EventDetail', () {
+      final d = ContentMappers.eventDetail(fixtureMap('program_detay'));
+      expect(d.title, 'Uludağ Doğa Yürüyüşü');
+      expect(d.price, 120.5);
+      expect(d.priceNote, contains('50'));
+      expect((d.ageMin, d.ageMax), (16, 30));
+      expect(d.placeNote, 'Teleferik Sarıalan istasyonu çıkışı');
+      expect(d.placeId, 'sarialan');
+      expect(d.program, 'Sarıalan–Kirazlıyayla parkuru, 12 km.');
+      expect(d.waitlistOpen, isTrue);
+      expect(d.applicationStatus, 'none');
+      expect(d.attendees, isEmpty);
+      expect(d.quota, isNull);
+    });
+
+    test('overlaps: tarih aralığı süzgeci', () {
+      final p = programs()[2]; // 24–26 Kasım
+      expect(ContentMappers.overlaps(p, DateTime(2026, 11, 26), DateTime(2026, 11, 30)), isTrue);
+      expect(ContentMappers.overlaps(p, DateTime(2026, 11, 27), DateTime(2026, 11, 30)), isFalse);
+      expect(ContentMappers.overlaps(p, DateTime(2026, 11, 1), DateTime(2026, 11, 24)), isTrue);
+    });
+  });
+
+  group('PlaceMappers / HomeContentMappers', () {
+    test('TesisDetayDto → PlaceDetail (slug kimlik, hizmetler → amenities, galeri)', () {
+      final p = PlaceMappers.detail(fixtureMap('tesis_detay'));
+      expect(p.id, 'fethiye-spor-kompleksi');
+      expect(p.kind, 'facility');
+      expect(p.categoryLabel, 'Yüzme · Tenis');
+      expect(p.amenities, ['Kapalı Havuz', 'Tenis Kortu']);
+      expect(p.gallery.length, 2);
+      expect(p.gallery.first.url, startsWith('https://'));
+      expect((p.lat, p.lng), (40.2129, 28.9861));
+      expect(p.checkInEnabled, isFalse);
+      expect(p.hours, isEmpty);
+    });
+
+    test('anasayfa blokları → banner (yalnız slider/duyuru/haber/kurs/cta)', () {
+      final b = HomeContentMappers.bannersFromPage(fixtureMap('anasayfa'));
+      expect(b.length, 2);
+      expect(b[0].kicker, 'DUYURU');
+      expect(b[0].title, 'Gençlik Kampı kayıtları açıldı');
+      expect(b[0].ctaLabel, 'Yerini ayırt');
+      expect(b[0].link.type, 'announcement');
+      expect(b[1].tone, 'event');
+      expect(b[1].link.type, 'event');
+      expect(b[1].link.id, '0193a000-0000-7000-8000-000000000001');
+    });
+
+    test('haversine', () {
+      expect(PlaceMappers.distanceMeters(40.2129, 28.9861, 40.2129, 28.9861), 0);
+      expect(PlaceMappers.distanceMeters(40.2129, 28.9861, 40.2238, 29.0052), inInclusiveRange(1900, 2100));
+    });
+  });
+
+  group('LiveEventService', () {
+    test('feed: kategoriler + programlar?tip=ETKINLIK&kategoriId, tarihe göre süzer ve sıralar', () async {
+      final server = _FakeServer({'GET /kategoriler': (_) => fixture('kategoriler'), 'GET /programlar': (_) => fixture('programlar')});
+      final svc = LiveEventService(await server.client());
+      final r = await svc.feed(from: DateTime(2026, 10, 1), to: DateTime(2026, 10, 31), categoryId: 'kat-1');
+      final q = server.call('/programlar').queryParameters;
+      expect(q['tip'], 'ETKINLIK');
+      expect(q['kategoriId'], 'kat-1');
+      expect(q['boyut'], LiveEventService.pageSize);
+      final feed = (r as Success).data;
+      expect(feed.categories.map((c) => c.label), ['Doğa Yürüyüşü', 'Gençlik Kampı', 'Kariyer Atölyeleri']);
+      expect(feed.items.map((e) => e.title), ['Uludağ Doğa Yürüyüşü', 'Arduino ile ilk robotun']);
+    });
+
+    test('apply: POST rezervasyon {programId} → POST rezervasyon/onayla (Idempotency-Key) → applied', () async {
+      final server = _FakeServer({
+        'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
+        'POST /rezervasyon/onayla': (_) => fixture('rezervasyon_onayla'),
+      });
+      final svc = LiveEventService(await server.client());
+      final r = await svc.apply('0193a000-0000-7000-8000-000000000001', idempotencyKey: 'idem-1');
+      expect(server.call('/rezervasyon').data, {'programId': '0193a000-0000-7000-8000-000000000001'});
+      final confirm = server.call('/rezervasyon/onayla');
+      expect(confirm.headers['Idempotency-Key'], 'idem-1');
+      expect(confirm.data, {'beklemeyeDus': true, 'bakiyeKullan': false});
+      expect((r as Success).data.status, 'applied');
+    });
+
+    test('apply: KONTENJAN_DOLDU + beklemeSirasi → waitlisted; yer tut hatası olduğu gibi döner', () async {
+      final server = _FakeServer({
+        'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
+        'POST /rezervasyon/onayla': (_) => fixture('rezervasyon_onayla_bekleme'),
+      });
+      final r = await LiveEventService(await server.client()).apply('0193a000-0000-7000-8000-000000000002', idempotencyKey: 'k');
+      expect((r as Success).data.status, 'waitlisted');
+
+      final fail = await LiveEventService(await _FakeServer({}).client()).apply('x', idempotencyKey: 'k');
+      expect((fail as Failure).error, isA<NotFoundException>());
+    });
+  });
+
+  group('LivePlaceService / LiveSearchService', () {
+    test('nearby: tesisler → koordinatsızlar elenir, mesafeye göre sıralı', () async {
+      final server = _FakeServer({'GET /tesisler': (_) => fixture('tesisler')});
+      final r = await LivePlaceService(await server.client()).nearby(lat: 40.2238, lng: 29.0052);
+      final list = (r as Success).data;
+      expect(list.map((p) => p.id), ['millet-gsm', 'fethiye-spor-kompleksi']);
+      expect(list.first.distanceMeters, 0);
+      expect(list.last.categoryLabel, 'Yüzme · Tenis');
+    });
+
+    test('detail: GET tesisler/{slug}', () async {
+      final server = _FakeServer({'GET /tesisler/fethiye-spor-kompleksi': (_) => fixture('tesis_detay')});
+      final r = await LivePlaceService(await server.client()).detail('fethiye-spor-kompleksi');
+      expect((r as Success).data.name, 'Fethiye Spor Kompleksi');
+    });
+
+    test('search: programlar?arama + tesisler?arama birleşir; popular boş', () async {
+      final server = _FakeServer({'GET /programlar': (_) => fixture('programlar'), 'GET /tesisler': (_) => fixture('tesisler')});
+      final svc = LiveSearchService(await server.client());
+      final r = await svc.search('ulu');
+      expect(server.call('/programlar').queryParameters['arama'], 'ulu');
+      expect(server.call('/programlar').queryParameters['tip'], 'ETKINLIK');
+      expect(server.call('/tesisler').queryParameters['arama'], 'ulu');
+      final items = (r as Success).data;
+      expect(items.where((i) => i.type == SearchResultType.event).length, 3);
+      expect(items.where((i) => i.type == SearchResultType.place).length, 3);
+      expect(items.first.subtitle, '18.10 · Sarıalan Buluşma Noktası · Ücretsiz');
+      expect(((await svc.popular()) as Success).data, isEmpty);
+
+      final onlyPlaces = await svc.search('x', types: ['place']);
+      expect((onlyPlaces as Success).data.every((i) => i.type == SearchResultType.place), isTrue);
+    });
+  });
+
+  group('LiveHomeService (karma)', () {
+    test('mock /home blokları korunur; banners/events/nearby canlıdan bindirilir', () async {
+      final mockHome = jsonDecode(File('assets/mock/home.json').readAsStringSync());
+      final mock = _FakeServer({'GET /home': (_) => mockHome}, envelope: true);
+      final live = _FakeServer({
+        'GET /icerik/anasayfa': (_) => fixture('anasayfa'),
+        'GET /programlar': (_) => fixture('programlar'),
+        'GET /tesisler': (_) => fixture('tesisler'),
+      });
+      final svc = LiveHomeService(await live.client(), await mock.client());
+      final r = await svc.home();
+      final feed = (r as Success).data;
+
+      // Demo (mock) bloklar
+      expect(feed.user?.firstName, 'Ayşe');
+      expect(feed.wallet?.balance, 12450);
+      expect(feed.unreadCount, 3);
+      expect(feed.tasks, isNotEmpty);
+      expect(feed.stories, isNotEmpty);
+      expect(feed.deals, isNotEmpty);
+      expect(feed.league, isNotNull);
+      expect(feed.blocks, contains('league'));
+
+      // Canlı bloklar
+      expect(feed.banners.map((b) => b.title), ['Gençlik Kampı kayıtları açıldı', 'Uludağ Doğa Yürüyüşü']);
+      expect(feed.events.map((e) => e.title), ['Uludağ Doğa Yürüyüşü', 'Arduino ile ilk robotun', 'Gençlik Kampı - Göknükbelen']);
+      expect(feed.nearby?.placeId, 'fethiye-spor-kompleksi');
+      expect(feed.nearby?.moreCount, 2);
+      expect(live.call('/programlar').queryParameters['sadeceKayitAcik'], true);
+      expect(live.call('/tesisler').queryParameters['boyut'], LiveHomeService.nearbyCount);
+      expect(mock.calls.single.path, '/home');
+    });
+
+    test('anasayfa blokları boşsa duyurular; canlı hata → blok boş, akış yine döner', () async {
+      final mockHome = jsonDecode(File('assets/mock/home.json').readAsStringSync());
+      final mock = _FakeServer({'GET /home': (_) => mockHome}, envelope: true);
+      final live = _FakeServer({
+        'GET /icerik/anasayfa': (_) => {'baslik': 'Anasayfa', 'bloklar': <Object>[]},
+        'GET /icerik/duyurular': (_) => fixture('duyurular'),
+      });
+      final r = await LiveHomeService(await live.client(), await mock.client()).home();
+      final feed = (r as Success).data;
+      expect(feed.banners.single.title, 'Havuz bakımı: 1-3 Aralık kapalı');
+      expect(live.call('/icerik/duyurular').queryParameters['limit'], LiveHomeService.announcementLimit);
+      expect(feed.events, isEmpty);
+      expect(feed.nearby, isNull);
+    });
+  });
+}

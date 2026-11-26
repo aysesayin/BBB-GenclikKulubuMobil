@@ -1,0 +1,22 @@
+{
+  "id": "0193a0b1-1111-7000-8000-000000000001",
+  "ad": "Deniz",
+  "soyad": "Örnek",
+  "tcNoMaskeli": null,
+  "dogumTarihi": "2004-05-17",
+  "cinsiyet": "BELIRTILMEMIS",
+  "telefonMaskeli": "0555***2233",
+  "telefonDogrulandi": true,
+  "epostaMaskeli": "de****@example.com",
+  "epostaDogrulandi": true,
+  "profilKilitli": false,
+  "avatarUrl": null,
+  "durum": "AKTIF",
+  "oncelikPuani": 100.0,
+  "tercihEdilenDil": "tr",
+  "olusturmaTarihi": "2026-09-01T08:00:00Z",
+  "kayitSayisi": 3,
+  "aktifKayitSayisi": 1,
+  "cocukSayisi": 1,
+  "merkeziKimlikli": true
+}

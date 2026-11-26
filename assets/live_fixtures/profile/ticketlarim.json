@@ -1,0 +1,4 @@
+[
+  { "ticketId": "0193a0b1-9999-7000-8000-000000000016", "ticketNo": "TK-2026-000124", "kategoriId": "0193a0b1-aaaa-7000-8000-000000000017", "konu": "Soyunma dolabı arızalı", "durum": "ISLEMDE", "oncelik": "NORMAL", "olusturmaAni": "2026-11-12T09:30:00Z" },
+  { "ticketId": "0193a0b1-9999-7000-8000-000000000018", "ticketNo": "TK-2026-000131", "kategoriId": "0193a0b1-aaaa-7000-8000-000000000019", "konu": "Gece çalışma salonu önerisi", "durum": "COZULDU", "oncelik": "DUSUK", "olusturmaAni": "2026-11-15T18:10:00Z" }
+]

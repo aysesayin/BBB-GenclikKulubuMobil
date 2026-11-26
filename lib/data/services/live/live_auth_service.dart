@@ -1,0 +1,113 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart';
+
+import '../../../core/network/api_endpoints.dart';
+import '../../../core/network/api_result.dart';
+import '../../../core/network/app_exception.dart';
+import '../../../core/network/dio_client.dart';
+import '../../../core/services/oidc_browser_flow.dart';
+import '../../../core/storage/secure_storage.dart';
+import '../../models/auth/auth_requests.dart';
+import '../../models/auth/auth_session.dart';
+import '../../models/auth/first_day_task.dart';
+import '../../models/auth/otp_challenge.dart';
+import '../auth_service.dart';
+
+/// Canlı API kimlik: yalnız Bursa Hesabı (OIDC). Yerel TC/parola/OTP uçları
+/// sunucuda kapalı (404) → burada [NotFoundException] ile kısa devre.
+class LiveAuthService extends AuthService {
+  LiveAuthService(super.live, {required OidcBrowserFlow browser, required SecureStorage secure})
+    : _live = live,
+      _browser = browser,
+      _secure = secure;
+
+  final DioClient _live;
+  final OidcBrowserFlow _browser;
+  final SecureStorage _secure;
+
+  static const _onlyCentral = NotFoundException(code: 'kimlik.yalniz_merkezi_giris');
+
+  @override
+  Future<ApiResult<AuthSession>> bursaHesapLogin({bool register = false}) async {
+    final start = await _live.post(LiveEndpoints.oidcStart, body: {'kayit': register}, parse: Json.map);
+    if (start case Failure(:final error)) return Failure(error);
+    final url = Uri.tryParse((start.dataOrNull?['redirectUrl'] as String?) ?? '');
+    if (url == null) return const Failure(ParseException('redirectUrl yok'));
+
+    final OidcReturn ret;
+    try {
+      ret = await _browser.authorize(url, returnUrl: Uri.parse(ApiConfig.oidcReturnUrl));
+    } on OidcCancelled {
+      return const Failure(CancelledException());
+    }
+
+    final tokens = await _live.post(
+      LiveEndpoints.oidcCallback,
+      body: {'kod': ret.code, 'durumToken': ret.state, 'cihazTipi': _deviceType, 'cihazAdi': _deviceName},
+      parse: Json.map,
+    );
+    if (tokens case Failure(:final error)) return Failure(error);
+    final t = tokens.dataOrNull!;
+    final access = t['accessToken'] as String?, refresh = t['refreshToken'] as String?;
+    if (access == null || refresh == null) return const Failure(ParseException('TokenYaniti eksik'));
+    await _secure.saveTokens(
+      access: access,
+      refresh: refresh,
+      accessExpiry: DateTime.tryParse(t['accessTokenBitis'] as String? ?? ''),
+      sessionId: t['oturumId'] as String?,
+    );
+
+    // Profil: ad/soyad oturum başlığı için (VatandasDto: id, ad, soyad).
+    final me = await _live.get(LiveEndpoints.profile, parse: Json.map);
+    final p = me.dataOrNull ?? const <String, dynamic>{};
+    return Success(
+      AuthSession(
+        accessToken: access,
+        refreshToken: refresh,
+        user: AuthUser(id: (p['id'] ?? '') as String, firstName: (p['ad'] ?? '') as String, lastName: (p['soyad'] ?? '') as String),
+      ),
+    );
+  }
+
+  /// Oturumu sunucuda kapatır; merkez çıkış adresi dönerse tarayıcıda açar (tek çıkış).
+  @override
+  Future<void> signOutRemote() async {
+    final refresh = await _secure.refreshToken;
+    if (refresh == null) return;
+    final r = await _live.post(LiveEndpoints.oidcLogout, body: {'refreshToken': refresh}, parse: Json.map);
+    final url = Uri.tryParse((r.dataOrNull?['cikisAdresi'] as String?) ?? '');
+    if (url != null && url.hasScheme) await _browser.openLogout(url);
+  }
+
+  @override
+  Future<ApiResult<AuthSession>> login(LoginRequest request) async => const Failure(_onlyCentral);
+  @override
+  Future<ApiResult<AuthSession>> biometricLogin({String? deviceId}) async => const Failure(_onlyCentral);
+  @override
+  Future<ApiResult<OtpChallenge>> sendOtp(String phone, {bool resend = false}) async => const Failure(_onlyCentral);
+  @override
+  Future<ApiResult<OtpVerification>> verifyOtp(String phone, String code) async => const Failure(_onlyCentral);
+  @override
+  Future<ApiResult<MernisResult>> verifyMernis({required String tckn, required String birthDate}) async => const Failure(_onlyCentral);
+  @override
+  Future<ApiResult<AuthSession>> register(RegisterRequest request, {String? idempotencyKey}) async => const Failure(_onlyCentral);
+  @override
+  Future<ApiResult<void>> forgotPassword(LoginMethod method, String identifier) async => const Failure(_onlyCentral);
+  @override
+  Future<ApiResult<void>> requestParentConsent({required String tckn, required String birthDate, required String parentPhone}) async =>
+      const Failure(_onlyCentral);
+
+  /// Canlıda "ilk gün" görevi yok (BUAN mock'ta) → boş liste.
+  @override
+  Future<ApiResult<List<FirstDayTask>>> firstDayTasks() async => const Success([]);
+
+  static String get _deviceType {
+    if (kIsWeb) return 'WEB';
+    if (Platform.isAndroid) return 'ANDROID';
+    if (Platform.isIOS) return 'IOS';
+    return 'WEB';
+  }
+
+  static String get _deviceName => kIsWeb ? 'Web' : Platform.operatingSystem;
+}

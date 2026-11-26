@@ -1,0 +1,21 @@
+{
+  "sepetId": "01931000-0000-7000-8000-000000000501",
+  "tamamlananSayisi": 1,
+  "beklemeyeDusenSayisi": 0,
+  "basarisizSayisi": 0,
+  "toplamTutar": 100.0,
+  "kalemler": [
+    {
+      "kalemId": "01931000-0000-7000-8000-000000000502",
+      "programId": "0193b000-0000-7000-8000-000000000011",
+      "programAdi": "Serbest Yüzme Seansı",
+      "durum": "TAMAMLANDI",
+      "kayitId": "01932000-0000-7000-8000-000000000601",
+      "tutar": 100.0,
+      "mesaj": null,
+      "beklemeSirasi": null,
+      "odemeBekliyor": true,
+      "rezervasyonBitis": "2026-10-16T15:05:00Z"
+    }
+  ]
+}

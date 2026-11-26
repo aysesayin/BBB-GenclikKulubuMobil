@@ -1,0 +1,4 @@
+[
+  { "id": "01936000-0000-7000-8000-000000000b01", "kod": "TELAFI-2026", "tip": "TUTAR", "deger": 30.0, "kapsam": "GENEL", "kapsamId": null, "hedef": "KISIYE_OZEL", "gecerlilikBaslangic": "2026-09-01T00:00:00Z", "gecerlilikBitis": "2027-09-01T00:00:00Z", "aciklama": "Telafi kuponu", "kullanilabilirMi": true, "kullanilamamaSebebi": null },
+  { "id": "01936000-0000-7000-8000-000000000b02", "kod": "HOSGELDIN", "tip": "YUZDE", "deger": 10, "kapsam": "GENEL", "kapsamId": null, "hedef": "HERKESE", "gecerlilikBaslangic": "2026-01-01T00:00:00Z", "gecerlilikBitis": "2026-06-01T00:00:00Z", "aciklama": null, "kullanilabilirMi": false, "kullanilamamaSebebi": "Süresi doldu" }
+]

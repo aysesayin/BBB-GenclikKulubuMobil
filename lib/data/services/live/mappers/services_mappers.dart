@@ -1,0 +1,275 @@
+import '../../../models/services/facility.dart';
+import '../../../models/services/session.dart';
+import '../../../models/services/sports.dart';
+
+/// Canlı DTO (Türkçe camelCase) → mevcut freezed model. Saf fonksiyonlar; eksik
+/// alanlarda modelin `@Default` değeri kalır. Kaynak: `TesisDto.cs`, `ProgramDto.cs`,
+/// `TakvimDto.cs` (bbb-bbbgenclikkulubu).
+abstract final class LiveJson {
+  static String str(Map<String, dynamic> j, String k, [String fallback = '']) => (j[k] as String?) ?? fallback;
+  static num number(Map<String, dynamic> j, String k, [num fallback = 0]) => (j[k] as num?) ?? fallback;
+  static int integer(Map<String, dynamic> j, String k, [int fallback = 0]) => (j[k] as num?)?.toInt() ?? fallback;
+  static bool flag(Map<String, dynamic> j, String k, [bool fallback = false]) => (j[k] as bool?) ?? fallback;
+  static List<String> strings(Map<String, dynamic> j, String k) => ((j[k] as List?) ?? const []).whereType<String>().toList();
+  static List<Map<String, dynamic>> maps(Object? v) =>
+      ((v as List?) ?? const []).whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
+
+  /// `DateOnly` (`yyyy-MM-dd`) veya ISO 8601.
+  static DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+
+  /// `DateOnly` + `TimeOnly` (`HH:mm:ss`) → yerel [DateTime].
+  static DateTime? dateTime(Object? day, Object? time) {
+    final d = date(day);
+    if (d == null) return null;
+    final parts = (time as String? ?? '').split(':');
+    final h = parts.isNotEmpty ? int.tryParse(parts[0]) ?? 0 : 0;
+    final m = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+    return DateTime(d.year, d.month, d.day, h, m);
+  }
+
+  /// Pastel karo indeksi (1–6): kimlikten kararlı türetilir, sunucuda karşılığı yok.
+  static int tile(String id) => id.isEmpty ? 3 : (id.codeUnits.fold<int>(0, (s, c) => (s * 31 + c) & 0x7fffffff) % 6) + 1;
+
+  static String ymd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
+
+/// `GET tesisler` → [PoolCatalog]. Havuz süzgeci: branş adı/slug'ında "yüz" geçen tesisler;
+/// hiçbiri eşleşmezse tüm tesisler (test ortamında branş verisi eksik olabilir).
+abstract final class FacilityMappers {
+  static bool _isPool(Map<String, dynamic> j) =>
+      LiveJson.strings(j, 'branslar').any((b) => b.toLowerCase().contains('yüz') || b.toLowerCase().contains('yuz'));
+
+  static Pool pool(Map<String, dynamic> j) {
+    final id = LiveJson.str(j, 'id');
+    return Pool(
+      id: id,
+      name: LiveJson.str(j, 'ad'),
+      district: LiveJson.str(j, 'adres'),
+      typeLabel: LiveJson.strings(j, 'branslar').join(' · '),
+      tile: LiveJson.tile(id),
+    );
+  }
+
+  static PoolCatalog poolCatalog(List<Map<String, dynamic>> tesisler) {
+    final pools = tesisler.where(_isPool).toList();
+    // TODO(varsayım): yaş kuralları ve günlük yüzme onayı canlıda tesis bazlı değil, kategori/kriter bazlı → model varsayılanı.
+    return PoolCatalog(items: (pools.isEmpty ? tesisler : pools).map(pool).toList());
+  }
+
+  /// `ProgramOzetDto` → [ServiceItem]. Fiyat birimi kategori koduna göre: seans/serbest yüzme → seans, aksi dönem.
+  static ServiceItem serviceItem(Map<String, dynamic> j, {String facilityId = ''}) {
+    final id = LiveJson.str(j, 'id');
+    final code = LiveJson.str(j, 'kategoriKodu').toUpperCase();
+    final perSession = code.contains('SEANS') || code.contains('SERBEST') || code.contains('TOPLU');
+    return ServiceItem(
+      id: id,
+      title: LiveJson.str(j, 'ad'),
+      facilityId: facilityId,
+      tags: [
+        for (final t in [LiveJson.str(j, 'kategoriAdi'), LiveJson.str(j, 'donemAdi')])
+          if (t.isNotEmpty) t,
+        if (LiveJson.flag(j, 'kayitAlinabilirMi')) '${LiveJson.integer(j, 'kalanKontenjan')} / ${LiveJson.integer(j, 'kontenjan')}',
+      ],
+      price: LiveJson.flag(j, 'ucretliMi', true) ? LiveJson.number(j, 'ucret') : 0,
+      priceUnit: perSession ? PriceUnit.session : PriceUnit.term,
+      tile: LiveJson.tile(id),
+      icon: iconFor(code: code, branch: LiveJson.str(j, 'sporDaliSlug')),
+    );
+  }
+
+  static String iconFor({required String code, required String branch}) {
+    final b = branch.toLowerCase();
+    if (b.contains('tenis') || b.contains('pickleball')) return 'tennis';
+    if (code == 'KURS' || code == 'ATOLYE') return 'cap';
+    if (code.contains('YUZME') || b.contains('yuz')) return 'wave';
+    return 'users';
+  }
+
+  /// `ProgramOzetDto` (sporDali=tenis) → [TennisProduct].
+  static TennisProduct tennisProduct(Map<String, dynamic> j) {
+    final id = LiveJson.str(j, 'id');
+    final subtitle = LiveJson.str(j, 'ozet');
+    return TennisProduct(
+      id: id,
+      itemId: id,
+      name: LiveJson.str(j, 'ad'),
+      subtitle: subtitle.isNotEmpty ? subtitle : LiveJson.str(j, 'kategoriAdi'),
+      tile: LiveJson.tile(id),
+    );
+  }
+}
+
+/// `programlar/{id}/takvim` + `programlar/{id}` + `profil` + `profil/cocuklar` → [SessionWeek].
+abstract final class SessionMappers {
+  static DayStatus dayStatus(String? ozelGunTipi) => switch (ozelGunTipi) {
+    null || '' => DayStatus.open,
+    'RESMI_TATIL' => DayStatus.holiday,
+    'HAVUZ_BAKIM' => DayStatus.maintenance,
+    'KURUM_IPTALI' => DayStatus.closed,
+    _ => DayStatus.closed,
+  };
+
+  static SlotStatus slotStatus(String durum, {required bool satilabilir, required int kalan}) => switch (durum) {
+    'ACIK' => satilabilir || kalan > 0 ? SlotStatus.open : SlotStatus.full,
+    'DOLU' => SlotStatus.full,
+    'BAKIM' => SlotStatus.maintenance,
+    'TATIL' => SlotStatus.holiday,
+    'IPTAL' => SlotStatus.cancelled,
+    _ => SlotStatus.unknown,
+  };
+
+  static Gender gender(String? v) => switch (v?.toUpperCase()) {
+    'ERKEK' => Gender.male,
+    'KADIN' => Gender.female,
+    'HEPSI' || 'KARMA' => Gender.mixed,
+    'BELIRTILMEMIS' => Gender.unknown,
+    _ => Gender.unknown,
+  };
+
+  static SessionDay day(Map<String, dynamic> g) =>
+      SessionDay(date: LiveJson.date(g['tarih']) ?? DateTime(1970), status: dayStatus(g['ozelGunTipi'] as String?));
+
+  static SessionSlot slot(Map<String, dynamic> g, Map<String, dynamic> s) {
+    final start = LiveJson.dateTime(g['tarih'], s['baslangicSaati']) ?? DateTime(1970);
+    final end = LiveJson.dateTime(g['tarih'], s['bitisSaati']) ?? start.add(const Duration(hours: 1));
+    final capacity = LiveJson.integer(s, 'kontenjan');
+    final booked = LiveJson.integer(s, 'kayitliSayisi');
+    final remaining = LiveJson.integer(s, 'kalanKontenjan', capacity - booked);
+    return SessionSlot(
+      id: LiveJson.str(s, 'id'),
+      start: start,
+      end: end,
+      label: LiveJson.str(s, 'programAdi'),
+      gender: gender(s['cinsiyet'] as String?) == Gender.unknown ? Gender.mixed : gender(s['cinsiyet'] as String?),
+      price: LiveJson.number(s, 'ucret'),
+      capacity: capacity,
+      booked: booked,
+      status: slotStatus(LiveJson.str(s, 'durum'), satilabilir: LiveJson.flag(s, 'satilabilirMi'), kalan: remaining),
+    );
+  }
+
+  /// [from]–[to] aralığı dışındaki günler atılır (canlı pencere ±3 gün, panelden ayarlı).
+  static SessionWeek week({
+    required String programId,
+    required List<Map<String, dynamic>> takvim,
+    Map<String, dynamic>? program,
+    Map<String, dynamic>? profile,
+    List<Map<String, dynamic>> children = const [],
+    DateTime? from,
+    DateTime? to,
+  }) {
+    bool inRange(DateTime d) =>
+        (from == null || !d.isBefore(DateTime(from.year, from.month, from.day))) &&
+        (to == null || d.isBefore(DateTime(to.year, to.month, to.day).add(const Duration(days: 1))));
+    final days = takvim.map(day).where((d) => inRange(d.date)).toList();
+    final slots = [
+      for (final g in takvim)
+        if (inRange(LiveJson.date(g['tarih']) ?? DateTime(1970)))
+          for (final s in LiveJson.maps(g['seanslar']))
+            if (programId.isEmpty || LiveJson.str(s, 'programId') == programId) slot(g, s),
+    ];
+    final p = program ?? const <String, dynamic>{};
+    final uygunluk = (p['uygunluk'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
+    final code = LiveJson.str(p, 'kategoriKodu').toUpperCase();
+    // TODO(varsayım): yüzme beyanı kriteri program detayında ayrı dönmüyor; yüzme kategorisi/branşında istenir.
+    final swim = code.contains('YUZME') || LiveJson.str(p, 'sporDaliSlug').toLowerCase().contains('yuz');
+    final viewer = profile == null ? null : participant(profile, relation: Relation.self);
+    return SessionWeek(
+      itemId: programId,
+      title: LiveJson.str(p, 'ad', slots.firstOrNull?.label ?? ''),
+      facilityName: LiveJson.str(p, 'tesisAdi'),
+      rules: ItemRules(
+        requiresSwimConfirmation: swim,
+        minAge: (uygunluk['minYas'] as num?)?.toInt(),
+        maxAge: (uygunluk['maksYas'] as num?)?.toInt(),
+      ),
+      viewerAge: viewer?.age,
+      viewerGender: viewer?.gender ?? Gender.unknown,
+      participants: [
+        ?viewer,
+        ...children.map((c) => participant(c, relation: Relation.child)),
+      ],
+      days: days,
+      slots: slots,
+    );
+  }
+
+  /// `VatandasDto` / `CocukProfiliDto` → [Participant]. Yaş: `yas` alanı yoksa doğum tarihinden.
+  static Participant participant(Map<String, dynamic> j, {required Relation relation}) {
+    final birth = LiveJson.date(j['dogumTarihi']);
+    final now = DateTime.now();
+    var age = LiveJson.integer(j, 'yas', -1);
+    if (age < 0 && birth != null) {
+      age = now.year - birth.year;
+      if (DateTime(now.year, birth.month, birth.day).isAfter(now)) age--;
+    }
+    return Participant(
+      id: LiveJson.str(j, 'id'),
+      name: relation == Relation.self ? '${LiveJson.str(j, 'ad')} ${LiveJson.str(j, 'soyad')}'.trim() : LiveJson.str(j, 'ad'),
+      age: age < 0 ? 0 : age,
+      gender: gender(j['cinsiyet'] as String?),
+      relation: relation,
+    );
+  }
+}
+
+/// `spor-dallari` + `donemler` + `kategoriler` + `programlar` → [SportsCatalog].
+abstract final class SportsMappers {
+  static SportTerm term(Map<String, dynamic> j) => SportTerm(id: LiveJson.str(j, 'id'), label: LiveJson.str(j, 'ad'));
+
+  /// Yaş grubu canlıda kavram değil; kategorilerin (minYas, maksYas) çiftlerinden türetilir.
+  static String ageGroupId(Map<String, dynamic> kategori) => 'age-${kategori['minYas'] ?? 'x'}-${kategori['maksYas'] ?? 'x'}';
+
+  static List<AgeGroup> ageGroups(List<Map<String, dynamic>> kategoriler) {
+    final seen = <String, AgeGroup>{};
+    for (final k in kategoriler) {
+      final id = ageGroupId(k);
+      final min = (k['minYas'] as num?)?.toInt(), max = (k['maksYas'] as num?)?.toInt();
+      seen.putIfAbsent(
+        id,
+        () => AgeGroup(
+          id: id,
+          label: switch ((min, max)) {
+            (null, null) => 'Tüm yaşlar',
+            (final a?, null) => '$a+ yaş',
+            (null, final b?) => '$b yaş ve altı',
+            (final a?, final b?) => '$a–$b yaş',
+          },
+        ),
+      );
+    }
+    return seen.values.toList();
+  }
+
+  static SportsCatalog catalog({
+    required List<Map<String, dynamic>> sporDallari,
+    required List<Map<String, dynamic>> donemler,
+    required List<Map<String, dynamic>> kategoriler,
+    required List<Map<String, dynamic>> programlar,
+  }) {
+    final terms = donemler.map(term).toList();
+    final termByName = {for (final d in donemler) LiveJson.str(d, 'ad'): LiveJson.str(d, 'id')};
+    final ageByCategory = {for (final k in kategoriler) LiveJson.str(k, 'ad'): ageGroupId(k)};
+    final branches = [
+      for (final b in sporDallari)
+        SportBranch(
+          id: LiveJson.str(b, 'id'),
+          name: LiveJson.str(b, 'ad'),
+          icon: LiveJson.str(b, 'ikon', LiveJson.str(b, 'slug', 'ball')),
+          tile: LiveJson.tile(LiveJson.str(b, 'id')),
+          offers: [
+            for (final p in programlar)
+              if (LiveJson.str(p, 'sporDaliSlug') == LiveJson.str(b, 'slug'))
+                BranchOffer(
+                  termId: termByName[LiveJson.str(p, 'donemAdi')] ?? '',
+                  ageGroupId: ageByCategory[LiveJson.str(p, 'kategoriAdi')] ?? '',
+                  itemId: LiveJson.str(p, 'id'),
+                  left: LiveJson.integer(p, 'kalanKontenjan'),
+                ),
+          ],
+        ),
+    ];
+    return SportsCatalog(terms: terms, ageGroups: ageGroups(kategoriler), branches: branches);
+  }
+}

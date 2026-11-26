@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/demo_banner.dart';
 
 /// Alt navigasyonlu kabuk: Keşfet · Fırsatlar · (Kartım) · BUAN · Profil.
 /// Ortadaki Kartım butonu yükseltilmiş mor daire.
@@ -21,12 +22,20 @@ class MainShell extends StatelessWidget {
     shell.goBranch(i, initialLocation: i == shell.currentIndex);
   }
 
+  /// Canlı modda mock'tan beslenen sekmeler: Fırsatlar (1), Kartım (2), BUAN (3).
+  static const _demoTabs = {1, 2, 3};
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        extendBody: true,
-        body: shell,
-        bottomNavigationBar: AppTabBar(index: shell.currentIndex, onTap: _go),
-      );
+    extendBody: true,
+    body: Column(
+      children: [
+        DemoBanner(visible: _demoTabs.contains(shell.currentIndex)),
+        Expanded(child: shell),
+      ],
+    ),
+    bottomNavigationBar: AppTabBar(index: shell.currentIndex, onTap: _go),
+  );
 }
 
 class AppTabBar extends StatelessWidget {
@@ -54,7 +63,10 @@ class AppTabBar extends StatelessWidget {
       child: Container(
         height: 66 + bottom,
         padding: EdgeInsets.fromLTRB(8, 8, 8, bottom),
-        decoration: BoxDecoration(color: p.sf, border: Border(top: BorderSide(color: p.line))),
+        decoration: BoxDecoration(
+          color: p.sf,
+          border: Border(top: BorderSide(color: p.line)),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -104,7 +116,13 @@ class _Item extends StatelessWidget {
                 child: AppIcon(icon, size: 22, color: c),
               ),
               const SizedBox(height: 3),
-              Text(label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false, style: AppTypography.body(11, weight: FontWeight.w800, color: c)),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.fade,
+                softWrap: false,
+                style: AppTypography.body(11, weight: FontWeight.w800, color: c),
+              ),
             ],
           ),
         ),
@@ -150,7 +168,11 @@ class _CenterItem extends StatelessWidget {
                 child: AppIcon(icon, size: 26, color: p.onBuan),
               ),
               const SizedBox(height: 4),
-              Text(label, maxLines: 1, style: AppTypography.body(11, weight: FontWeight.w800, color: active ? p.pur : p.mut)),
+              Text(
+                label,
+                maxLines: 1,
+                style: AppTypography.body(11, weight: FontWeight.w800, color: active ? p.pur : p.mut),
+              ),
             ],
           ),
         ),

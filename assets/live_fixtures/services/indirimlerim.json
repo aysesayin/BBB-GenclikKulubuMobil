@@ -1,0 +1,4 @@
+[
+  { "hakId": "01935000-0000-7000-8000-000000000a01", "indirimId": "01935000-0000-7000-8000-000000000a11", "kod": "OGRENCI", "ad": "Öğrenci İndirimi", "tip": "YUZDE", "deger": 50, "durum": "ONAYLANDI", "baslangic": "2026-09-01", "bitis": "2027-06-30", "cocukId": null, "kullanilabilirMi": true },
+  { "hakId": "01935000-0000-7000-8000-000000000a02", "indirimId": "01935000-0000-7000-8000-000000000a12", "kod": "GAZI", "ad": "Gazi Yakını", "tip": "TUTAR", "deger": 100, "durum": "BEKLIYOR", "baslangic": null, "bitis": null, "cocukId": null, "kullanilabilirMi": false }
+]

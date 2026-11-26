@@ -1,0 +1,306 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_application_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_cart_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_facility_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_payment_launcher.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/cart_mappers.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/services_mappers.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Fikstürler DTO kodundan türetildi (assets/live_fixtures/services); kişisel veri içermez.
+Object? fx(String name) => jsonDecode(File('assets/live_fixtures/services/$name.json').readAsStringSync());
+Map<String, dynamic> fxMap(String name) => (fx(name) as Map).cast<String, dynamic>();
+List<Map<String, dynamic>> fxList(String name) => LiveJson.maps(fx(name) is Map ? fxMap(name)['kayitlar'] : fx(name));
+
+const program = '0193b000-0000-7000-8000-000000000011';
+const self = '01930000-0000-7000-8000-000000000901';
+const child = '01930000-0000-7000-8000-000000000902';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('eşleyiciler', () {
+    test('tesisler → PoolCatalog (yüzme branşlı tesisler)', () {
+      final c = FacilityMappers.poolCatalog(fxList('tesisler'));
+      expect(c.items.map((p) => p.name), ['Fethiye Yüzme Havuzu', 'Mihraplı Yüzme Havuzu']);
+      expect(c.items.first.district, 'Nilüfer');
+      expect(c.items.first.typeLabel, 'Yüzme · Su Topu');
+      expect(c.ageRules.minAge, 6); // model varsayılanı
+    });
+
+    test('programlar → ServiceItem (fiyat birimi kategori koduna göre)', () {
+      final items = fxList('programlar').map((j) => FacilityMappers.serviceItem(j, facilityId: 'f1')).toList();
+      expect(items[0].priceUnit, PriceUnit.session);
+      expect(items[0].price, 100);
+      expect(items[0].icon, 'wave');
+      expect(items[0].tags, containsAll(['Serbest Yüzme', 'Güz 2026', '40 / 60']));
+      expect(items[1].priceUnit, PriceUnit.term);
+      expect(items[1].icon, 'cap');
+      expect(items[2].isFree, isTrue);
+      expect(items[2].icon, 'tennis');
+    });
+
+    test('takvim + program + profil → SessionWeek', () {
+      final w = SessionMappers.week(
+        programId: program,
+        takvim: fxList('takvim'),
+        program: fxMap('program_detay'),
+        profile: fxMap('profil'),
+        children: fxList('cocuklar'),
+        from: DateTime(2026, 10, 12),
+        to: DateTime(2026, 10, 18),
+      );
+      expect(w.facilityName, 'Fethiye Yüzme Havuzu');
+      expect(w.rules.requiresSwimConfirmation, isTrue);
+      expect(w.rules.minAge, 6);
+      expect(w.days.map((d) => d.status), [DayStatus.open, DayStatus.maintenance]); // 29 Ekim aralık dışı
+      expect(w.slots.length, 3); // diğer programın seansı elendi
+      final male = w.slots[0], full = w.slots[1], holiday = w.slots[2];
+      expect(male.start, DateTime(2026, 10, 12, 8));
+      expect(male.gender, Gender.male);
+      expect(full.status, SlotStatus.full);
+      expect(holiday.status, SlotStatus.holiday);
+      expect(w.participants.map((p) => p.id), [self, child]);
+      expect(w.participants.first.gender, Gender.female);
+      expect(w.participants.last.age, 9);
+      expect(w.viewerGender, Gender.female);
+    });
+
+    test('spor-dallari + donemler + kategoriler + programlar → SportsCatalog', () {
+      final c = SportsMappers.catalog(
+        sporDallari: fxList('spor_dallari'),
+        donemler: fxList('donemler'),
+        kategoriler: fxList('kategoriler'),
+        programlar: fxList('programlar'),
+      );
+      expect(c.terms.map((t) => t.label), ['Güz 2026', 'Kış 2027']);
+      expect(c.ageGroups.map((a) => a.label), ['6+ yaş', '6–9 yaş', '18+ yaş']);
+      final swim = c.branches.firstWhere((b) => b.name == 'Yüzme');
+      expect(swim.offers.length, 2);
+      expect(swim.offers.first.termId, '0193e000-0000-7000-8000-000000000301');
+      expect(swim.offers.first.ageGroupId, 'age-6-x');
+      expect(swim.offers.first.left, 40);
+      final tennis = c.branches.firstWhere((b) => b.name == 'Tenis');
+      expect(tennis.offers.single.left, 0);
+    });
+
+    test('rezervasyon → Cart / yer tut → CartHold', () {
+      final exp = DateTime.utc(2026, 10, 16, 15, 5);
+      final cart = CartMappers.cart(fxMap('rezervasyon'), expiresAt: exp);
+      expect(cart.items.single.title, 'Serbest Yüzme Seansı');
+      expect(cart.items.single.forSelf, isTrue);
+      expect(cart.items.single.start, DateTime(2026, 10, 16, 18));
+      expect(cart.expiresAt, exp);
+      expect(CartMappers.cart(const {'kalemler': []}, expiresAt: exp).expiresAt, isNull);
+
+      final hold = CartMappers.hold(fxMap('rezervasyon_yer_tut'), now: DateTime(2026, 10, 16, 18));
+      expect(hold.cartItemId, '01931000-0000-7000-8000-000000000502');
+      expect(hold.expiresAt, exp);
+    });
+
+    test('onayla + odeme/baslat → CheckoutResult; başarısız onay → ConflictException verisi', () {
+      final ok = fxMap('rezervasyon_onayla');
+      expect(CartMappers.failure(ok), isNull);
+      expect(CartMappers.paymentPendingItem(ok)?['kayitId'], '01932000-0000-7000-8000-000000000601');
+      final r = CartMappers.checkout(fxMap('odeme_baslat'), fallbackOrderId: 'k');
+      expect(r.status, CheckoutStatus.pending3ds);
+      expect(r.orderId, '01933000-0000-7000-8000-000000000701');
+      expect(CartMappers.checkout(const {'basarili': true, 'odemeGerekmiyor': true}, fallbackOrderId: 'k').status, CheckoutStatus.paid);
+      expect(CartMappers.checkout(const {'basarili': false, 'hataKodu': 'x'}, fallbackOrderId: 'k').status, CheckoutStatus.failed);
+
+      final bad = CartMappers.failure(fxMap('rezervasyon_onayla_basarisiz'));
+      expect(bad?.code, 'KONTENJAN_DOLDU');
+      expect(bad?.message, 'Kontenjan doldu.');
+    });
+
+    test('indirimlerim / bakiyem + kuponlarim → sepet yardımları', () {
+      final d = fxList('indirimlerim').map(CartMappers.discount).toList();
+      expect(d[0].rate, 50);
+      expect(d[0].usable, isTrue);
+      expect(d[1].rate, 0); // TUTAR tipi oran taşımaz
+      final w = CartMappers.wallet(bakiye: fxMap('bakiyem'), kuponlar: fxList('kuponlarim'));
+      expect(w.balance, 30);
+      expect(w.primaryAmountCoupon?.title, 'Telafi kuponu');
+      expect(w.items[1].used, isTrue);
+    });
+
+    test('kayitlarim → Application (durum/ödeme/iptal türü)', () {
+      final a = fxList('kayitlarim').map(ApplicationMappers.application).toList();
+      expect(a[0].status, ApplicationStatus.approved);
+      expect(a[0].paid, isTrue);
+      expect(a[0].subtitle, 'Fethiye Yüzme Havuzu · 16.10.2026 · 18:00');
+      expect(a[1].status, ApplicationStatus.pendingPayment);
+      expect(a[1].paymentDueAt, DateTime.utc(2026, 10, 4, 10, 5));
+      expect(a[1].cancelKind, CancelKind.cancel);
+      expect(a[2].status, ApplicationStatus.waitlist);
+      expect(a[2].note, 'Bekleme sırası: 2');
+      expect(a[2].cancelKind, CancelKind.withdraw);
+      expect(a[3].status, ApplicationStatus.cancelled);
+      expect(a.where((x) => ApplicationMappers.matchesFilter(x, 'active')).length, 3);
+      expect(a.where((x) => ApplicationMappers.matchesFilter(x, 'past')).single.id, a[3].id);
+      expect(ApplicationMappers.ticket(fxMap('qr'))?.code, '5271');
+    });
+  });
+
+  group('uyarlayıcılar (sahte Dio)', () {
+    late List<RequestOptions> calls;
+
+    Future<DioClient> client() async {
+      SharedPreferences.setMockInitialValues({});
+      final cache = await CacheStore.create();
+      final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
+      calls = [];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (o, h) {
+            calls.add(o);
+            final Object? body = switch ((o.method, o.path)) {
+              ('GET', '/tesisler') => fx('tesisler'),
+              ('GET', '/programlar') => fx('programlar'),
+              ('GET', '/programlar/$program') => fx('program_detay'),
+              ('GET', '/programlar/$program/takvim') => fx('takvim'),
+              ('GET', '/spor-dallari') => fx('spor_dallari'),
+              ('GET', '/donemler') => fx('donemler'),
+              ('GET', '/kategoriler') => fx('kategoriler'),
+              ('GET', '/profil') => fx('profil'),
+              ('GET', '/profil/cocuklar') => fx('cocuklar'),
+              ('GET', '/rezervasyon') => fx('rezervasyon'),
+              ('POST', '/rezervasyon') => fx('rezervasyon_yer_tut'),
+              ('DELETE', '/rezervasyon/kalem/01931000-0000-7000-8000-000000000502') => '',
+              ('POST', '/rezervasyon/onayla') => fx('rezervasyon_onayla'),
+              ('POST', '/odeme/baslat') => fx('odeme_baslat'),
+              ('GET', '/odeme/01933000-0000-7000-8000-000000000701/durum') => fx('odeme_durum'),
+              ('GET', '/indirimlerim') => fx('indirimlerim'),
+              ('GET', '/bakiyem') => fx('bakiyem'),
+              ('GET', '/kuponlarim') => fx('kuponlarim'),
+              ('GET', '/kayitlarim') => fx('kayitlarim'),
+              ('POST', '/kayitlarim/01932000-0000-7000-8000-000000000601/iptal') => '',
+              ('POST', '/kayitlarim/01932000-0000-7000-8000-000000000601/qr') => fx('qr'),
+              _ => null,
+            };
+            if (body == null) {
+              final res = Response<Object?>(requestOptions: o, statusCode: 404, data: {'title': 'yok', 'status': 404, 'kod': 'yok'});
+              return h.reject(DioException(requestOptions: o, response: res, type: DioExceptionType.badResponse), true);
+            }
+            h.resolve(Response<Object?>(requestOptions: o, statusCode: body == '' ? 204 : 200, data: body), true);
+          },
+        ),
+      );
+      return DioClient(dio: dio, cache: cache, envelope: false);
+    }
+
+    RequestOptions call(String method, String path) => calls.firstWhere((c) => c.method == method && c.path == path);
+
+    test('katalog: pools / items / tennis doğru yol ve sorgu', () async {
+      final s = LiveFacilityService(await client());
+      final pools = await s.pools();
+      expect((pools as Success<PoolCatalog>).data.items.length, 2);
+      expect(call('GET', '/tesisler').queryParameters, {'sayfa': 1, 'boyut': 100});
+
+      final items = await s.items('0193a000-0000-7000-8000-000000000001');
+      expect(items.dataOrNull?.length, 3);
+      expect(call('GET', '/programlar').queryParameters['tesisId'], '0193a000-0000-7000-8000-000000000001');
+
+      calls.clear();
+      final tennis = await s.tennisProducts();
+      expect(tennis.dataOrNull?.map((t) => t.name), ['Serbest Yüzme Seansı', 'Yüzme Kursu 6-9 Yaş', 'Tenis Yetişkin Kursu']);
+      expect(call('GET', '/programlar').queryParameters['sporDali'], 'tenis');
+    });
+
+    test('sessions: takvim?tarih=hafta ortası + detay + profil + çocuklar', () async {
+      final s = LiveFacilityService(await client());
+      final r = await s.sessions(program, from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 18));
+      final w = (r as Success<SessionWeek>).data;
+      expect(call('GET', '/programlar/$program/takvim').queryParameters, {'tarih': '2026-10-15'});
+      expect(w.slots.length, 3);
+      expect(w.participants.length, 2);
+      expect(w.title, 'Serbest Yüzme Seansı');
+    });
+
+    test('sportsCatalog: dört uç birleşir; joinWaitlist canlıda yok', () async {
+      final s = LiveFacilityService(await client());
+      final c = await s.sportsCatalog();
+      expect(c.dataOrNull?.branches.length, 2);
+      expect(call('GET', '/programlar').queryParameters['sadeceKayitAcik'], true);
+      final w = await s.joinWaitlist(program, sessionId: 'x');
+      expect((w as Failure).error, isA<NotFoundException>().having((e) => e.code, 'code', 'live.yok'));
+    });
+
+    test('sepet: yer tut (kendisi → cocukId yok, beyan) → cart rezerv bitişi → sil → onayla+ödeme', () async {
+      final tracker = LivePaymentTracker();
+      final s = LiveCartService(await client(), tracker: tracker, now: () => DateTime(2026, 10, 16, 18));
+      final hold = await s.hold(itemId: program, sessionId: 'ses', participantId: self, swimConfirmed: true);
+      expect(hold.dataOrNull?.cartItemId, '01931000-0000-7000-8000-000000000502');
+      expect(call('POST', '/rezervasyon').data, {
+        'programId': program,
+        'beyanlar': {'YUZME_BILEN': 'true'},
+      });
+
+      await s.hold(itemId: program, sessionId: 'ses', participantId: child, swimConfirmed: false);
+      expect(calls.where((c) => c.method == 'POST' && c.path == '/rezervasyon').last.data, {'programId': program, 'cocukId': child});
+      expect(calls.where((c) => c.path == '/profil').length, 1); // kendi kimliği bir kez çözülür
+
+      final cart = await s.cart();
+      expect((cart as Success<Cart>).data.items.length, 1);
+      expect(cart.data.expiresAt, DateTime.utc(2026, 10, 16, 15, 5));
+
+      expect(await s.removeItem('01931000-0000-7000-8000-000000000502'), isA<Success<void>>());
+
+      final r = await s.checkout(discountId: null, useCoupon: true, idempotencyKey: 'idem-1');
+      final confirm = call('POST', '/rezervasyon/onayla');
+      expect(confirm.headers['Idempotency-Key'], 'idem-1');
+      expect(confirm.data, {'beklemeyeDus': true, 'bakiyeKullan': true});
+      final pay = call('POST', '/odeme/baslat');
+      expect((pay.data as Map)['kayitId'], '01932000-0000-7000-8000-000000000601');
+      expect((pay.data as Map)['redirectUri'], 'https://genclik.bursa.bel.tr/odeme/donus');
+      expect(r.dataOrNull?.status, CheckoutStatus.pending3ds);
+      expect(tracker.pendingPaymentId, '01933000-0000-7000-8000-000000000701');
+
+      final wallet = await s.coupons();
+      expect(wallet.dataOrNull?.balance, 30);
+      expect((await s.discounts()).dataOrNull?.length, 2);
+    });
+
+    test('ödeme başlatıcı: dış tarayıcı + durum yoklama → success', () async {
+      final tracker = LivePaymentTracker()..pendingPaymentId = '01933000-0000-7000-8000-000000000701';
+      Uri? opened;
+      final launcher = LivePaymentLauncher(
+        await client(),
+        tracker: tracker,
+        opener: (u) async {
+          opened = u;
+          return true;
+        },
+        interval: Duration.zero,
+      );
+      expect(await launcher.open('https://pos.example.test/3d/x'), PaymentOutcome.success);
+      expect(opened.toString(), 'https://pos.example.test/3d/x');
+      expect(call('GET', '/odeme/01933000-0000-7000-8000-000000000701/durum'), isNotNull);
+      expect(await launcher.open('bozuk'), PaymentOutcome.failed);
+    });
+
+    test('başvurular: liste süzgeci istemcide, iptal 204, QR üretimi', () async {
+      final s = LiveApplicationService(await client());
+      final all = await s.list();
+      expect(all.dataOrNull?.length, 4);
+      expect(call('GET', '/kayitlarim').queryParameters, isEmpty);
+      expect((await s.list(status: 'active')).dataOrNull?.length, 3);
+      final c = await s.cancel('01932000-0000-7000-8000-000000000601');
+      expect(c.dataOrNull?.status, ApplicationStatus.cancelled);
+      expect((await s.ticket('01932000-0000-7000-8000-000000000601')).dataOrNull?.qrToken, 'GK-7F3A9C2E5271');
+    });
+  });
+}

@@ -63,5 +63,6 @@
   "easyModeOnToast": "Easy Mode is on",
   "commonComingSoon": "Coming soon",
   "commonSeeMore": "See more",
-  "commonCall": "Call"
+  "commonCall": "Call",
+  "demoBanner": "Demo data · this section is not connected to the live system yet"
 }

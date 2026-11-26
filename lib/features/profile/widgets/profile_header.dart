@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/profile/user_profile.dart';
@@ -63,7 +64,8 @@ class ProfileHeader extends StatelessWidget {
               ),
           ],
         ),
-        if (user.tcknMasked.isNotEmpty) ...[
+        // Canlı modda TC saklanmaz (merkezi kimlik); alan zaten boş gelir, yine de gizlenir.
+        if (user.tcknMasked.isNotEmpty && !ApiConfig.isLive) ...[
           const SizedBox(height: 4),
           Text(
             l.profileTckn(user.displayTckn),

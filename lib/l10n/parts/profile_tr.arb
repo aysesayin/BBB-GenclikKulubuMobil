@@ -240,5 +240,9 @@
   "profileDeleteRequestedBodyShort": "{no} numaralı silme talebin KVKK kapsamında 30 gün içinde sonuçlandırılır; fikrini değiştirirsen destek ekibine yazabilirsin.",
   "@profileDeleteRequestedBodyShort": {"placeholders": {"no": {"type": "String"}}},
   "profileDeleteRequestedEmail": "Kayıtlı e-posta adresine bilgilendirme gönderdik.",
-  "profileDeleteRequestedNote": "Süreç tamamlanana kadar hesabın kapalı kalır."
+  "profileDeleteRequestedNote": "Süreç tamamlanana kadar hesabın kapalı kalır.",
+  "profileChildrenCentralTitle": "Çocuk profilleri Bursa Hesabı’nda",
+  "profileChildrenCentralBody": "Çocuk ekleme ve kimlik bilgileri Bursa Hesabı üzerinden yönetilir. Orada eklediğin çocuklar bir sonraki girişte burada görünür.",
+  "profileChildrenCentralCta": "Bursa Hesabı’nda yönet",
+  "profileChildrenCentralOpenFailed": "Bursa Hesabı sayfası açılamadı"
 }

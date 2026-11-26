@@ -1,0 +1,9 @@
+{
+  "kayitlar": [
+    { "id": "0193a0b1-7777-7000-8000-000000000011", "tip": "HARCAMA", "tutar": 50.0, "oncekiBakiye": 200.0, "sonrakiBakiye": 150.0, "aciklama": "Yüzme kursu ödemesi", "kaynakTip": "KAYIT", "tarih": "2026-11-20T10:15:00Z" },
+    { "id": "0193a0b1-7777-7000-8000-000000000012", "tip": "TELAFI_IADE", "tutar": 200.0, "oncekiBakiye": 0.0, "sonrakiBakiye": 200.0, "aciklama": null, "kaynakTip": "TELAFI", "tarih": "2026-11-10T09:00:00Z" }
+  ],
+  "sayfa": 1,
+  "boyut": 50,
+  "toplamKayit": 2
+}

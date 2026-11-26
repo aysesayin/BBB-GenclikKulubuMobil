@@ -1,0 +1,11 @@
+{
+  "basarili": true,
+  "odemeId": "01933000-0000-7000-8000-000000000701",
+  "redirectUrl": "https://pos.example.test/3d/01933000-0000-7000-8000-000000000701",
+  "tutar": 100.0,
+  "rezervasyonBitis": "2026-10-16T15:05:00Z",
+  "uygulananIndirim": 0,
+  "odemeGerekmiyor": false,
+  "hataKodu": null,
+  "mesaj": null
+}

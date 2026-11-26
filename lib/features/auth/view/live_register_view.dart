@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/di/locator.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/session/session_controller.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/widgets.dart';
+import '../../../data/repositories/auth_repository.dart';
+import '../../../l10n/l10n.dart';
+import '../../onboarding/widgets/nav_x.dart';
+import '../biometric_authenticator.dart';
+import '../view_model/login_view_model.dart';
+import '../widgets/bursa_hesap_panel.dart';
+
+/// Canlı API'de kayıt ekranı: TC/OTP/MERNİS adımları yok; Bursa Hesabı'nda üye olunur.
+class LiveRegisterView extends StatelessWidget {
+  const LiveRegisterView({super.key});
+
+  @override
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (_) => LoginViewModel(sl<AuthRepository>(), sl<SessionController>(), sl<BiometricAuthenticator>()),
+    child: Builder(
+      builder: (context) {
+        final p = context.palette;
+        final l = context.l10n;
+        return Scaffold(
+          backgroundColor: p.bg,
+          appBar: AppBar(
+            backgroundColor: p.bg,
+            leading: AppIconButton(icon: AppIcons.back, semanticLabel: l.commonBack, onPressed: () => context.popOr(Routes.welcome)),
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: BursaHesapPanel(register: true, onSuccess: () => context.go(Routes.home)),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}

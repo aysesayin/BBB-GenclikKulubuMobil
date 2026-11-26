@@ -1,0 +1,16 @@
+[
+  {
+    "id": "0193a0b1-2222-7000-8000-000000000002",
+    "ebeveynId": "0193a0b1-1111-7000-8000-000000000001",
+    "ad": "Ela",
+    "soyad": "Örnek",
+    "tcNoMaskeli": null,
+    "dogumTarihi": "2016-03-09",
+    "cinsiyet": "KADIN",
+    "yas": 10,
+    "profilKilitli": false,
+    "devirYapildiMi": false,
+    "devirTarihi": null,
+    "olusturmaTarihi": "2026-09-01T08:05:00Z"
+  }
+]

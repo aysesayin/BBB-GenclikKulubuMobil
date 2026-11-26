@@ -1,0 +1,93 @@
+[
+  {
+    "tarih": "2026-10-12",
+    "gun": "Pazartesi",
+    "ozelGunTipi": null,
+    "ozelGunAciklamasi": null,
+    "seanslar": [
+      {
+        "id": "0193c000-0000-7000-8000-000000000101",
+        "programId": "0193b000-0000-7000-8000-000000000011",
+        "programAdi": "Serbest Yüzme Seansı",
+        "kategoriAdi": "Serbest Yüzme",
+        "renk": "#1E88E5",
+        "baslangicSaati": "08:00:00",
+        "bitisSaati": "09:00:00",
+        "cinsiyet": "ERKEK",
+        "kontenjan": 60,
+        "kayitliSayisi": 30,
+        "kalanKontenjan": 30,
+        "kontenjanGosterimi": "30/60",
+        "ucret": 100.0,
+        "durum": "ACIK",
+        "satilabilirMi": true
+      },
+      {
+        "id": "0193c000-0000-7000-8000-000000000102",
+        "programId": "0193b000-0000-7000-8000-000000000011",
+        "programAdi": "Serbest Yüzme Seansı",
+        "kategoriAdi": "Serbest Yüzme",
+        "renk": "#1E88E5",
+        "baslangicSaati": "10:00:00",
+        "bitisSaati": "11:00:00",
+        "cinsiyet": "KADIN",
+        "kontenjan": 60,
+        "kayitliSayisi": 60,
+        "kalanKontenjan": 0,
+        "kontenjanGosterimi": "60/60",
+        "ucret": 100.0,
+        "durum": "DOLU",
+        "satilabilirMi": false
+      },
+      {
+        "id": "0193c000-0000-7000-8000-000000000103",
+        "programId": "0193b000-0000-7000-8000-000000000012",
+        "programAdi": "Yüzme Kursu 6-9 Yaş",
+        "kategoriAdi": "Yüzme Kursu Çocuk",
+        "renk": "#43A047",
+        "baslangicSaati": "17:00:00",
+        "bitisSaati": "18:00:00",
+        "cinsiyet": "HEPSI",
+        "kontenjan": 20,
+        "kayitliSayisi": 8,
+        "kalanKontenjan": 12,
+        "kontenjanGosterimi": "8/20",
+        "ucret": 900.0,
+        "durum": "ACIK",
+        "satilabilirMi": true
+      }
+    ]
+  },
+  {
+    "tarih": "2026-10-13",
+    "gun": "Salı",
+    "ozelGunTipi": "HAVUZ_BAKIM",
+    "ozelGunAciklamasi": "Periyodik bakım",
+    "seanslar": [
+      {
+        "id": "0193c000-0000-7000-8000-000000000104",
+        "programId": "0193b000-0000-7000-8000-000000000011",
+        "programAdi": "Serbest Yüzme Seansı",
+        "kategoriAdi": "Serbest Yüzme",
+        "renk": "#1E88E5",
+        "baslangicSaati": "08:00:00",
+        "bitisSaati": "09:00:00",
+        "cinsiyet": "HEPSI",
+        "kontenjan": 60,
+        "kayitliSayisi": 0,
+        "kalanKontenjan": 60,
+        "kontenjanGosterimi": "0/60",
+        "ucret": 100.0,
+        "durum": "TATIL",
+        "satilabilirMi": false
+      }
+    ]
+  },
+  {
+    "tarih": "2026-10-29",
+    "gun": "Perşembe",
+    "ozelGunTipi": "RESMI_TATIL",
+    "ozelGunAciklamasi": "Resmi tatil",
+    "seanslar": []
+  }
+]

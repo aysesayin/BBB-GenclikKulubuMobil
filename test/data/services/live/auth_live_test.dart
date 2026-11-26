@@ -1,0 +1,141 @@
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/core/services/oidc_browser_flow.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/auth/auth_requests.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_auth_service.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeBrowser implements OidcBrowserFlow {
+  _FakeBrowser({this.cancel = false});
+  final bool cancel;
+  Uri? opened;
+  Uri? logout;
+
+  @override
+  Future<OidcReturn> authorize(Uri authorizeUrl, {required Uri returnUrl, Duration timeout = const Duration(minutes: 5)}) async {
+    opened = authorizeUrl;
+    if (cancel) throw const OidcCancelled('user');
+    return const OidcReturn(code: 'kod-1', state: 'durum-1');
+  }
+
+  @override
+  Future<void> openLogout(Uri logoutUrl) async => logout = logoutUrl;
+}
+
+/// Bellek içi güvenli depo (platform kanalı yok).
+class _MemorySecure extends SecureStorage {
+  _MemorySecure() : super(const FlutterSecureStorage());
+  final Map<String, String> _m = {};
+  @override
+  Future<String?> get accessToken async => _m['access'];
+  @override
+  Future<String?> get refreshToken async => _m['refresh'];
+  @override
+  Future<DateTime?> get accessExpiry async => _m['exp'] == null ? null : DateTime.tryParse(_m['exp']!);
+  @override
+  Future<String?> get sessionId async => _m['sid'];
+  @override
+  Future<void> saveTokens({required String access, required String refresh, DateTime? accessExpiry, String? sessionId}) async {
+    _m['access'] = access;
+    _m['refresh'] = refresh;
+    if (accessExpiry != null) _m['exp'] = accessExpiry.toIso8601String();
+    if (sessionId != null) _m['sid'] = sessionId;
+  }
+
+  @override
+  Future<void> clearTokens() async => _m.clear();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late List<RequestOptions> calls;
+
+  Future<LiveAuthService> service(_FakeBrowser browser, SecureStorage secure) async {
+    SharedPreferences.setMockInitialValues({});
+    final cache = await CacheStore.create();
+    final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
+    calls = [];
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (o, h) {
+          calls.add(o);
+          final body = switch (o.path) {
+            '/auth/bursa-hesap/baslat' => {'redirectUrl': 'https://hesap.test/connect/authorize?state=durum-1'},
+            '/auth/bursa-hesap/callback' => {
+              'accessToken': 'acc',
+              'accessTokenBitis': '2099-01-01T00:00:00Z',
+              'refreshToken': 'ref',
+              'refreshTokenBitis': '2099-02-01T00:00:00Z',
+              'oturumId': 'otm-1',
+            },
+            '/profil' => {'id': 'vat-1', 'ad': 'Ayşe', 'soyad': 'Su', 'tcNoMaskeli': null},
+            '/auth/bursa-hesap/cikis' => {'cikisAdresi': 'https://hesap.test/connect/logout?x=1'},
+            _ => {'title': 'yok', 'status': 404, 'kod': 'yok'},
+          };
+          h.resolve(Response<Object?>(requestOptions: o, statusCode: 200, data: body), true);
+        },
+      ),
+    );
+    return LiveAuthService(
+      DioClient(dio: dio, cache: cache, envelope: false),
+      browser: browser,
+      secure: secure,
+    );
+  }
+
+  test('Bursa Hesabı turu: baslat → tarayıcı → callback → profil → oturum', () async {
+    final browser = _FakeBrowser();
+    final secure = _MemorySecure();
+    final s = await service(browser, secure);
+    final r = await s.bursaHesapLogin();
+    final session = (r as Success).data;
+    expect(browser.opened.toString(), contains('hesap.test/connect/authorize'));
+    expect(session.user.firstName, 'Ayşe');
+    expect(session.accessToken, 'acc');
+    expect(await secure.accessToken, 'acc');
+    expect(await secure.sessionId, 'otm-1');
+    expect((await secure.accessExpiry)!.year, 2099);
+    final cb = calls.firstWhere((c) => c.path == '/auth/bursa-hesap/callback');
+    expect((cb.data as Map)['kod'], 'kod-1');
+    expect((cb.data as Map)['durumToken'], 'durum-1');
+    expect((calls.first.data as Map)['kayit'], isFalse);
+  });
+
+  test('kayıt bayrağı baslat gövdesine gider', () async {
+    final s = await service(_FakeBrowser(), _MemorySecure());
+    await s.bursaHesapLogin(register: true);
+    expect((calls.first.data as Map)['kayit'], isTrue);
+  });
+
+  test('tarayıcı iptali → CancelledException, token yazılmaz', () async {
+    final secure = _MemorySecure();
+    final s = await service(_FakeBrowser(cancel: true), secure);
+    final r = await s.bursaHesapLogin();
+    expect((r as Failure).error, isA<CancelledException>());
+    expect(await secure.accessToken, isNull);
+  });
+
+  test('yerel giriş uçları canlıda kapalı', () async {
+    final s = await service(_FakeBrowser(), _MemorySecure());
+    final r = await s.login(const LoginRequest(method: LoginMethod.tckn, identifier: '1', password: 'x'));
+    expect((r as Failure).error, isA<NotFoundException>());
+    expect(calls, isEmpty);
+  });
+
+  test('çıkış: refresh token ile cikis → merkez adresi tarayıcıda', () async {
+    final browser = _FakeBrowser();
+    final secure = _MemorySecure();
+    await secure.saveTokens(access: 'a', refresh: 'r');
+    final s = await service(browser, secure);
+    await s.signOutRemote();
+    expect(browser.logout.toString(), contains('connect/logout'));
+    expect((calls.single.data as Map)['refreshToken'], 'r');
+  });
+}

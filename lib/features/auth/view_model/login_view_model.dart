@@ -103,10 +103,10 @@ class LoginViewModel extends BaseViewModel {
   }
 
   ValidationIssue? _validateIdentifier() => switch (_method) {
-        LoginMethod.tckn => Validators.tckn(_identifier),
-        LoginMethod.phone => Validators.phone(_identifier),
-        LoginMethod.email => Validators.email(_identifier),
-      };
+    LoginMethod.tckn => Validators.tckn(_identifier),
+    LoginMethod.phone => Validators.phone(_identifier),
+    LoginMethod.email => Validators.email(_identifier),
+  };
 
   String get _normalizedId => _method == LoginMethod.email ? _identifier : _identifier.replaceAll(RegExp(r'\D'), '');
 
@@ -129,6 +129,16 @@ class LoginViewModel extends BaseViewModel {
     notify();
     final r = await _auth.login(LoginRequest(method: _method, identifier: _normalizedId, password: _password));
     return _handle(r);
+  }
+
+  /// Canlı mod: Bursa Hesabı (OIDC) turu. Mock/yerel modda demo oturum döner.
+  Future<bool> bursaHesapLogin({bool register = false}) async {
+    if (_busy) return false;
+    _busy = true;
+    _error = LoginError.none;
+    _failure = null;
+    notify();
+    return _handle(await _auth.signInWithBursaHesap(register: register));
   }
 
   Future<bool> biometricLogin(String reason) async {

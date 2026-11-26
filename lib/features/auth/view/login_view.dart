@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
@@ -16,6 +17,7 @@ import '../../onboarding/widgets/nav_x.dart';
 import '../../onboarding/widgets/poster_title.dart';
 import '../biometric_authenticator.dart';
 import '../view_model/login_view_model.dart';
+import '../widgets/bursa_hesap_panel.dart';
 import '../widgets/login_form.dart';
 
 /// A6 · Giriş yap: üst %45 morflanan blob'lar + kinetik başlık, alttan kayan form.
@@ -27,9 +29,9 @@ class LoginView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => LoginViewModel(sl<AuthRepository>(), sl<SessionController>(), sl<BiometricAuthenticator>(), from: from)..init(),
-        child: const _Body(),
-      );
+    create: (_) => LoginViewModel(sl<AuthRepository>(), sl<SessionController>(), sl<BiometricAuthenticator>(), from: from)..init(),
+    child: const _Body(),
+  );
 }
 
 class _Body extends StatelessWidget {
@@ -55,11 +57,25 @@ class _Body extends StatelessWidget {
         child: Stack(
           children: [
             if (!easy) ...[
-              Positioned(left: -80, top: -60, child: MorphBlob(size: 280, color: p.blob, opacity: .85, period: const Duration(seconds: 9))),
-              Positioned(right: -90, top: 90, child: MorphBlob(size: 240, color: p.mint, opacity: .85, seed: 3, period: const Duration(seconds: 11))),
-              Positioned(left: 120, top: 230, child: MorphBlob(size: 160, color: p.sky, opacity: .8, seed: 6, period: const Duration(seconds: 7))),
+              Positioned(
+                left: -80,
+                top: -60,
+                child: MorphBlob(size: 280, color: p.blob, opacity: .85, period: const Duration(seconds: 9)),
+              ),
+              Positioned(
+                right: -90,
+                top: 90,
+                child: MorphBlob(size: 240, color: p.mint, opacity: .85, seed: 3, period: const Duration(seconds: 11)),
+              ),
+              Positioned(
+                left: 120,
+                top: 230,
+                child: MorphBlob(size: 160, color: p.sky, opacity: .8, seed: 6, period: const Duration(seconds: 7)),
+              ),
             ],
-            Positioned.fill(child: ColoredBox(color: p.night.withValues(alpha: p.isDark ? .42 : .4))),
+            Positioned.fill(
+              child: ColoredBox(color: p.night.withValues(alpha: p.isDark ? .42 : .4)),
+            ),
             Positioned(
               top: mq.padding.top + 4,
               left: 8,
@@ -77,8 +93,18 @@ class _Body extends StatelessWidget {
               right: 16,
               top: mq.padding.top + 68,
               child: easy
-                  ? Semantics(header: true, child: Text(l.authLoginEasyTitle, style: AppTypography.display(36, color: p.onNight)))
-                  : PosterTitle(lines: [l.authLoginLine1, l.authLoginLine2], size: 80, color: p.onNight, highlight: p.onNight, from: const Offset(60, 0), stagger: const Duration(milliseconds: 120)),
+                  ? Semantics(
+                      header: true,
+                      child: Text(l.authLoginEasyTitle, style: AppTypography.display(36, color: p.onNight)),
+                    )
+                  : PosterTitle(
+                      lines: [l.authLoginLine1, l.authLoginLine2],
+                      size: 80,
+                      color: p.onNight,
+                      highlight: p.onNight,
+                      from: const Offset(60, 0),
+                      stagger: const Duration(milliseconds: 120),
+                    ),
             ),
             Positioned(
               left: 0,
@@ -98,7 +124,8 @@ class _Body extends StatelessWidget {
                     ),
                     child: SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(24, 0, 24, 34 + (keyboard > 0 ? 0 : mq.padding.bottom)),
-                      child: LoginForm(onSuccess: done),
+                      // Canlı API: yalnız Bursa Hesabı; TC/parola formu gösterilmez.
+                      child: ApiConfig.isLive ? BursaHesapPanel(onSuccess: done) : LoginForm(onSuccess: done),
                     ),
                   ),
                 ),
@@ -120,13 +147,13 @@ class _SheetIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: Duration(milliseconds: reduce ? 400 : 750),
-        child: child,
-        builder: (_, v, child) {
-          if (reduce) return Opacity(opacity: v, child: child);
-          final t = onbCurve.transform(((v * 750 - 150) / 600).clamp(0.0, 1.0));
-          return FractionalTranslation(translation: Offset(0, 1.1 * (1 - t)), child: child);
-        },
-      );
+    tween: Tween(begin: 0, end: 1),
+    duration: Duration(milliseconds: reduce ? 400 : 750),
+    child: child,
+    builder: (_, v, child) {
+      if (reduce) return Opacity(opacity: v, child: child);
+      final t = onbCurve.transform(((v * 750 - 150) / 600).clamp(0.0, 1.0));
+      return FractionalTranslation(translation: Offset(0, 1.1 * (1 - t)), child: child);
+    },
+  );
 }

@@ -1,0 +1,26 @@
+{
+  "id": "01931000-0000-7000-8000-000000000501",
+  "durum": "AKTIF",
+  "toplamTutar": 100.0,
+  "kalemler": [
+    {
+      "id": "01931000-0000-7000-8000-000000000502",
+      "programId": "0193b000-0000-7000-8000-000000000011",
+      "programAdi": "Serbest Yüzme Seansı",
+      "tesisAdi": "Fethiye Yüzme Havuzu",
+      "kimIcinTip": "KENDISI",
+      "cocukId": null,
+      "katilimciAdi": "Test Kullanıcı",
+      "birimFiyat": 100.0,
+      "kalemDurumu": "GECERLI",
+      "durumAciklamasi": null,
+      "baslangicTarihi": "2026-10-16",
+      "bitisTarihi": "2026-10-16",
+      "dersGunleri": [5],
+      "baslangicSaati": "18:00:00",
+      "bitisSaati": "19:00:00",
+      "grupId": null,
+      "grupAdi": null
+    }
+  ]
+}

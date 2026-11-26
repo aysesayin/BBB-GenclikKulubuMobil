@@ -30,61 +30,51 @@ class AuthService {
     return _client.post(ApiEndpoints.login, body: request.toJson(), parse: _session);
   }
 
+  /// Bursa Hesabı (OIDC) girişi. Mock/yerel modda demo oturum döner (`auth.login.post.json`);
+  /// canlı modda [LiveAuthService] tarayıcı turunu yapar.
+  Future<ApiResult<AuthSession>> bursaHesapLogin({bool register = false}) =>
+      _client.post(ApiEndpoints.login, body: {'method': 'bursaHesap', 'register': register}, parse: _session);
+
+  /// Sunucuda oturumu kapatır (canlıda tek çıkış); mock/yerel modda yapılacak iş yok.
+  Future<void> signOutRemote() async {}
+
   Future<ApiResult<AuthSession>> biometricLogin({String? deviceId}) =>
       _client.post(ApiEndpoints.biometricLogin, body: {'deviceId': deviceId}, parse: _session);
 
   Future<ApiResult<OtpChallenge>> sendOtp(String phone, {bool resend = false}) => _client.post(
-        resend ? ApiEndpoints.resendOtp : ApiEndpoints.sendOtp,
-        body: {'phone': phone, 'purpose': 'register'},
-        parse: (d) => OtpChallenge.fromJson(Json.map(d)),
-      );
+    resend ? ApiEndpoints.resendOtp : ApiEndpoints.sendOtp,
+    body: {'phone': phone, 'purpose': 'register'},
+    parse: (d) => OtpChallenge.fromJson(Json.map(d)),
+  );
 
   Future<ApiResult<OtpVerification>> verifyOtp(String phone, String code) async {
     if (ApiConfig.useMock && code != AuthDemo.otpCode) {
       await Future<void>.delayed(ApiConfig.mockLatency);
       return const Failure(ValidationException(fieldErrors: {'code': 'invalid'}));
     }
-    return _client.post(
-      ApiEndpoints.verifyOtp,
-      body: {'phone': phone, 'code': code},
-      parse: (d) => OtpVerification.fromJson(Json.map(d)),
-    );
+    return _client.post(ApiEndpoints.verifyOtp, body: {'phone': phone, 'code': code}, parse: (d) => OtpVerification.fromJson(Json.map(d)));
   }
 
   Future<ApiResult<MernisResult>> verifyMernis({required String tckn, required String birthDate}) => _client.post(
-        ApiEndpoints.verifyMernis,
-        body: {'tckn': tckn, 'birthDate': birthDate},
-        parse: (d) => MernisResult.fromJson(Json.map(d)),
-      );
+    ApiEndpoints.verifyMernis,
+    body: {'tckn': tckn, 'birthDate': birthDate},
+    parse: (d) => MernisResult.fromJson(Json.map(d)),
+  );
 
   Future<ApiResult<AuthSession>> register(RegisterRequest request, {String? idempotencyKey}) => _client.post(
-        ApiEndpoints.register,
-        body: request.toJson(),
-        headers: idempotencyKey == null ? null : {'Idempotency-Key': idempotencyKey},
-        parse: _session,
-      );
+    ApiEndpoints.register,
+    body: request.toJson(),
+    headers: idempotencyKey == null ? null : {'Idempotency-Key': idempotencyKey},
+    parse: _session,
+  );
 
-  Future<ApiResult<void>> forgotPassword(LoginMethod method, String identifier) => _client.post(
-        ApiEndpoints.forgotPassword,
-        body: {'method': method.name, 'identifier': identifier},
-        parse: Json.ignore,
-      );
+  Future<ApiResult<void>> forgotPassword(LoginMethod method, String identifier) =>
+      _client.post(ApiEndpoints.forgotPassword, body: {'method': method.name, 'identifier': identifier}, parse: Json.ignore);
 
-  Future<ApiResult<void>> requestParentConsent({
-    required String tckn,
-    required String birthDate,
-    required String parentPhone,
-  }) =>
-      _client.post(
-        ApiEndpoints.parentConsent,
-        body: {'tckn': tckn, 'birthDate': birthDate, 'parentPhone': parentPhone},
-        parse: Json.ignore,
-      );
+  Future<ApiResult<void>> requestParentConsent({required String tckn, required String birthDate, required String parentPhone}) => _client
+      .post(ApiEndpoints.parentConsent, body: {'tckn': tckn, 'birthDate': birthDate, 'parentPhone': parentPhone}, parse: Json.ignore);
 
   /// Kayıt sonrası "İlk günün" görevleri (başlık, ödül ve hedef yol API'den).
-  Future<ApiResult<List<FirstDayTask>>> firstDayTasks() => _client.get(
-        ApiEndpoints.firstDay,
-        parse: (d) => Json.list(d, FirstDayTask.fromJson),
-        cacheKey: 'firstDay',
-      );
+  Future<ApiResult<List<FirstDayTask>>> firstDayTasks() =>
+      _client.get(ApiEndpoints.firstDay, parse: (d) => Json.list(d, FirstDayTask.fromJson), cacheKey: 'firstDay');
 }

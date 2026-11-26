@@ -35,7 +35,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="genclik.ORNEK.bursa.bel.tr" />
+                <data android:scheme="https" android:host="genclik.bursa.bel.tr" />
             </intent-filter>
             <meta-data android:name="flutter_deeplinking_enabled" android:value="true" />
             <intent-filter>

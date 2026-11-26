@@ -1,0 +1,46 @@
+{
+  "kayitlar": [
+    {
+      "id": "0193a000-0000-7000-8000-000000000001",
+      "ad": "Fethiye Yüzme Havuzu",
+      "slug": "fethiye-yuzme-havuzu",
+      "adres": "Nilüfer",
+      "enlem": 40.21,
+      "boylam": 28.95,
+      "ortPuan": 4.5,
+      "toplamDegerlendirme": 12,
+      "gorseller": [],
+      "branslar": ["Yüzme", "Su Topu"]
+    },
+    {
+      "id": "0193a000-0000-7000-8000-000000000002",
+      "ad": "Mihraplı Yüzme Havuzu",
+      "slug": "mihrapli-yuzme-havuzu",
+      "adres": "Osmangazi",
+      "enlem": null,
+      "boylam": null,
+      "ortPuan": 0,
+      "toplamDegerlendirme": 0,
+      "gorseller": [],
+      "branslar": ["Yüzme"]
+    },
+    {
+      "id": "0193a000-0000-7000-8000-000000000003",
+      "ad": "Merinos Tenis Kortları",
+      "slug": "merinos-tenis-kortlari",
+      "adres": "Osmangazi",
+      "enlem": null,
+      "boylam": null,
+      "ortPuan": 0,
+      "toplamDegerlendirme": 0,
+      "gorseller": [],
+      "branslar": ["Tenis"]
+    }
+  ],
+  "sayfa": 1,
+  "boyut": 100,
+  "toplamKayit": 3,
+  "toplamSayfa": 1,
+  "oncekiSayfaVarMi": false,
+  "sonrakiSayfaVarMi": false
+}

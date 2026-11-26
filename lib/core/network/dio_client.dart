@@ -14,22 +14,24 @@ typedef JsonParser<T> = T Function(Object? data);
 ///
 /// Zarf: `{ "success": bool, "data": ..., "message": string, "errors": [], "meta": {page,pageSize,total} }`
 class DioClient {
-  DioClient({required Dio dio, required CacheStore cache})
-      : _dio = dio,
-        _cache = cache;
+  DioClient({required Dio dio, required CacheStore cache, this.envelope = true}) : _dio = dio, _cache = cache;
 
   final Dio _dio;
   final CacheStore _cache;
 
+  /// false → canlı API: gövde doğrudan veridir, zarf yoktur. Sayfalı yanıt
+  /// `{kayitlar, sayfa, boyut, toplamKayit}` ise [PageMeta] otomatik türetilir.
+  final bool envelope;
+
   Dio get raw => _dio;
 
   static BaseOptions baseOptions() => BaseOptions(
-        baseUrl: ApiConfig.baseUrl,
-        connectTimeout: ApiConfig.connectTimeout,
-        receiveTimeout: ApiConfig.receiveTimeout,
-        contentType: Headers.jsonContentType,
-        responseType: ResponseType.json,
-      );
+    baseUrl: ApiConfig.baseUrl,
+    connectTimeout: ApiConfig.connectTimeout,
+    receiveTimeout: ApiConfig.receiveTimeout,
+    contentType: Headers.jsonContentType,
+    responseType: ResponseType.json,
+  );
 
   /// [cacheKey] verilirse başarılı yanıt saklanır; ağ hatasında saklı veri
   /// `Success(fromCache: true)` olarak döner.
@@ -39,12 +41,11 @@ class DioClient {
     Map<String, dynamic>? query,
     String? cacheKey,
     CancelToken? cancelToken,
-  }) =>
-      _send(
-        () => _dio.get<Object?>(path, queryParameters: query, cancelToken: cancelToken),
-        parse: parse,
-        cacheKey: cacheKey == null ? null : _key(cacheKey, query),
-      );
+  }) => _send(
+    () => _dio.get<Object?>(path, queryParameters: query, cancelToken: cancelToken),
+    parse: parse,
+    cacheKey: cacheKey == null ? null : _key(cacheKey, query),
+  );
 
   Future<ApiResult<T>> post<T>(
     String path, {
@@ -52,9 +53,15 @@ class DioClient {
     Object? body,
     Map<String, dynamic>? query,
     Map<String, String>? headers,
-  }) =>
-      _send(() => _dio.post<Object?>(path, data: body, queryParameters: query, options: Options(headers: headers)),
-          parse: parse);
+  }) => _send(
+    () => _dio.post<Object?>(
+      path,
+      data: body,
+      queryParameters: query,
+      options: Options(headers: headers),
+    ),
+    parse: parse,
+  );
 
   Future<ApiResult<T>> put<T>(String path, {required JsonParser<T> parse, Object? body}) =>
       _send(() => _dio.put<Object?>(path, data: body), parse: parse);
@@ -66,20 +73,21 @@ class DioClient {
   Future<ApiResult<T>> upload<T>(String path, {required JsonParser<T> parse, required FormData form}) =>
       _send(() => _dio.post<Object?>(path, data: form), parse: parse);
 
-  Future<ApiResult<T>> _send<T>(
-    Future<Response<Object?>> Function() call, {
-    required JsonParser<T> parse,
-    String? cacheKey,
-  }) async {
+  Future<ApiResult<T>> _send<T>(Future<Response<Object?>> Function() call, {required JsonParser<T> parse, String? cacheKey}) async {
     try {
       final res = await call();
       final body = res.data;
-      final envelope = body is Map<String, dynamic> ? body : <String, dynamic>{'success': true, 'data': body};
-      if (envelope['success'] == false) {
-        return Failure(ServerException(serverMessage: envelope['message'] as String?, statusCode: res.statusCode));
+      if (!envelope) {
+        final data = body is String && body.isEmpty ? null : body;
+        if (cacheKey != null) await _cache.writeString(cacheKey, jsonEncode(data));
+        return Success(parse(data), meta: data is Map<String, dynamic> ? PageMeta.fromLive(data) : null);
       }
-      final data = envelope['data'];
-      final meta = envelope['meta'];
+      final env = body is Map<String, dynamic> ? body : <String, dynamic>{'success': true, 'data': body};
+      if (env['success'] == false) {
+        return Failure(ServerException(serverMessage: env['message'] as String?, statusCode: res.statusCode));
+      }
+      final data = env['data'];
+      final meta = env['meta'];
       if (cacheKey != null) await _cache.writeString(cacheKey, jsonEncode(data));
       return Success(parse(data), meta: meta is Map<String, dynamic> ? PageMeta.fromJson(meta) : null);
     } on DioException catch (e) {
@@ -119,7 +127,8 @@ abstract final class Json {
   static Map<String, dynamic> map(Object? data) => (data as Map).cast<String, dynamic>();
 
   static List<T> list<T>(Object? data, T Function(Map<String, dynamic> j) f) {
-    final source = data is Map ? (data['items'] ?? const []) : (data ?? const []);
+    // Zarflı: `{items:[…]}`; canlı sayfalı: `{kayitlar:[…]}`; düz dizi.
+    final source = data is Map ? (data['items'] ?? data['kayitlar'] ?? const []) : (data ?? const []);
     return (source as List).map((e) => f((e as Map).cast<String, dynamic>())).toList();
   }
 

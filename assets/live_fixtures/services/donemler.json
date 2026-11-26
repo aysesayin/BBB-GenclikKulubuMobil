@@ -1,0 +1,4 @@
+[
+  { "id": "0193e000-0000-7000-8000-000000000301", "ad": "Güz 2026", "tip": "DONEM", "baslangicTarihi": "2026-10-01", "bitisTarihi": "2026-12-31", "kayitBaslangici": "2026-09-01T00:00:00Z", "kayitBitisi": "2026-10-15T00:00:00Z", "aktifMi": true, "kayitPenceresiAcikMi": true },
+  { "id": "0193e000-0000-7000-8000-000000000302", "ad": "Kış 2027", "tip": "DONEM", "baslangicTarihi": "2027-01-01", "bitisTarihi": "2027-03-31", "kayitBaslangici": "2026-12-01T00:00:00Z", "kayitBitisi": "2027-01-15T00:00:00Z", "aktifMi": true, "kayitPenceresiAcikMi": false }
+]

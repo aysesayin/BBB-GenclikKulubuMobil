@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -13,6 +14,7 @@ import '../../widgets/bottom_cta_bar.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
 import '../view_model/children_view_model.dart';
+import '../widgets/bursa_hesap_card.dart';
 import '../widgets/child_input_formatters.dart';
 import '../widgets/child_tile.dart';
 
@@ -74,7 +76,8 @@ class _BodyState extends State<_Body> {
               builder: (context, kids, {required offline}) => _content(context, vm, kids, offline: offline),
             ),
           ),
-          if (hasData)
+          // Canlı modda çocuk ekleme merkezde (Bursa Hesabı) yapılır → form ve CTA yok.
+          if (hasData && !ApiConfig.isLive)
             BottomCtaBar(
               child: AppButton(label: l.profileChildSubmit, busy: vm.submitting, onPressed: _submit),
             ),
@@ -111,48 +114,51 @@ class _BodyState extends State<_Body> {
             ],
           ),
         ),
-        Container(
-          margin: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.card)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(l.profileChildAddTitle, style: AppTypography.display(20, color: p.ink)),
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                label: l.profileChildTckn,
-                controller: _tckn,
-                keyboardType: TextInputType.number,
-                inputFormatters: const [
-                  GroupedDigitsFormatter([3, 3, 3, 2]),
-                ],
-                letterSpacing: 1,
-                textInputAction: TextInputAction.next,
-                errorText: tcknIssue == null ? null : validationText(l, tcknIssue),
-                onChanged: (_) => vm.clearIssues(),
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                label: l.profileChildBirth,
-                controller: _birth,
-                hint: l.profileChildBirthHint,
-                keyboardType: TextInputType.number,
-                inputFormatters: const [DateDotsFormatter()],
-                textInputAction: TextInputAction.done,
-                errorText: dateError,
-                onChanged: (_) => vm.clearIssues(),
-                onSubmitted: (_) => _submit(),
-              ),
-              if (alert != null) ...[const SizedBox(height: 14), InlineAlert(alert)],
-              const SizedBox(height: 14),
-              Text(l.profileChildNote, style: AppTypography.body(12, color: p.mut)),
-            ],
+        if (ApiConfig.isLive)
+          const BursaHesapCard()
+        else
+          Container(
+            margin: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.card)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(l.profileChildAddTitle, style: AppTypography.display(20, color: p.ink)),
+                ),
+                const SizedBox(height: 14),
+                AppTextField(
+                  label: l.profileChildTckn,
+                  controller: _tckn,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const [
+                    GroupedDigitsFormatter([3, 3, 3, 2]),
+                  ],
+                  letterSpacing: 1,
+                  textInputAction: TextInputAction.next,
+                  errorText: tcknIssue == null ? null : validationText(l, tcknIssue),
+                  onChanged: (_) => vm.clearIssues(),
+                ),
+                const SizedBox(height: 14),
+                AppTextField(
+                  label: l.profileChildBirth,
+                  controller: _birth,
+                  hint: l.profileChildBirthHint,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const [DateDotsFormatter()],
+                  textInputAction: TextInputAction.done,
+                  errorText: dateError,
+                  onChanged: (_) => vm.clearIssues(),
+                  onSubmitted: (_) => _submit(),
+                ),
+                if (alert != null) ...[const SizedBox(height: 14), InlineAlert(alert)],
+                const SizedBox(height: 14),
+                Text(l.profileChildNote, style: AppTypography.body(12, color: p.mut)),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }

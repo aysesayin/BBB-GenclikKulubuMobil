@@ -1,0 +1,113 @@
+part of 'api_endpoints.dart';
+
+/// Canlı Gençlik Kulübü API yolları (`ApiConfig.liveBaseUrl` altında). Zarf yok, hatalar RFC 9457.
+/// Sayfalama `?sayfa=&boyut=` → `{kayitlar, sayfa, boyut, toplamKayit, …}`.
+/// Kaynak: bbb-bbbgenclikkulubu `src/Modules/*/…Api/Controllers`. Burada olmayan yol KULLANILMAZ.
+class LiveEndpoints {
+  LiveEndpoints._();
+
+  // Kimlik (yalnız Bursa Hesabı OIDC; yerel otp/giris/kayit 404)
+  static const oidcStart = '/auth/bursa-hesap/baslat'; // {kayit} → {redirectUrl}
+  static const oidcCallback = '/auth/bursa-hesap/callback'; // {kod, durumToken, cihazTipi, cihazAdi} → TokenYaniti
+  static const oidcLogout = '/auth/bursa-hesap/cikis'; // {refreshToken} → {cikisAdresi}
+  static const childrenSync = '/auth/bursa-hesap/cocuklar/yenile';
+  static const refreshToken = '/auth/token-yenile'; // {refreshToken} → TokenYaniti
+  static const logout = '/auth/cikis';
+  static const loginMethods = '/auth/giris-yontemleri';
+
+  // Profil
+  static const profile = '/profil'; // GET VatandasDto, PUT
+  static const profileLanguage = '/profil/dil';
+  static const children = '/profil/cocuklar';
+  static const sessions = '/profil/oturumlar';
+  static String session(String id) => '/profil/oturumlar/$id';
+  static const closeOtherSessions = '/profil/oturumlar/digerlerini-kapat';
+  static const loginLinks = '/profil/giris-baglantilari';
+  static const consents = '/profil/onaylar'; // GET/POST
+  static const consentTexts = '/onay-metinleri';
+  static const reportCard = '/karnem';
+
+  // Bildirim / destek / anket / değerlendirme
+  static const notifications = '/bildirimlerim';
+  static const notificationPrefs = '/bildirim-tercihlerim';
+  static const tickets = '/ticketlarim';
+  static const ticketCreate = '/ticket';
+  static String ticket(String id) => '/ticket/$id';
+  static String ticketMessage(String id) => '/ticket/$id/mesaj';
+  static const ticketCategories = '/ticket-kategorileri';
+  static const pendingSurveys = '/anket/bekleyenler';
+  static String survey(String id) => '/anket/$id';
+  static String surveyAnswer(String id) => '/anket/$id/yanit';
+  static const rate = '/degerlendirme';
+  static String ratings(String targetType, String targetId) => '/degerlendirme/$targetType/$targetId';
+  static String myRating(String targetType, String targetId) => '/degerlendirme/$targetType/$targetId/hakkim';
+  static const myRatings = '/degerlendirmelerim';
+  static const favoriteToggle = '/favori';
+  static const favorites = '/favorilerim';
+
+  // Katalog (herkese açık)
+  static const facilities = '/tesisler';
+  static String facility(String slug) => '/tesisler/$slug';
+  static String facilityServices(String id) => '/tesisler/$id/hizmetler';
+  static const sportBranches = '/spor-dallari';
+  static const categories = '/kategoriler';
+  static const programs = '/programlar';
+  static String program(String id) => '/programlar/$id';
+  static String programBySlug(String slug) => '/programlar/slug/$slug';
+  static String programLessons(String id) => '/programlar/$id/dersler';
+  static String programCalendar(String id) => '/programlar/$id/takvim';
+  static const calendar = '/takvim';
+  static const terms = '/donemler';
+  static String trainer(String id) => '/egitmenler/$id';
+  static const priceCalc = '/fiyat/hesapla';
+
+  // Rezervasyon (sepet) / kayıtlar / bekleme / telafi / iade
+  static const cart = '/rezervasyon'; // GET, POST yer tut
+  static const cartPrecheck = '/rezervasyon/on-denetim';
+  static String cartItem(String id) => '/rezervasyon/kalem/$id';
+  static String cartItemApplication(String id) => '/rezervasyon/kalem/$id/basvuru';
+  static String cartItemConsents(String id) => '/rezervasyon/kalem/$id/onaylar';
+  static const cartConfirm = '/rezervasyon/onayla';
+  static const registrations = '/kayitlarim';
+  static String registrationAttendance(String id) => '/kayitlarim/$id/katilimlarim';
+  static String registrationApplication(String id) => '/kayitlarim/$id/basvuru';
+  static String registrationConsents(String id) => '/kayitlarim/$id/onaylar';
+  static String remainingQuota(String programId) => '/kayitlarim/kalan-hak/$programId';
+  static String registrationCancel(String id) => '/kayitlarim/$id/iptal';
+  static String registrationQr(String id) => '/kayitlarim/$id/qr';
+  static const waitlistOffers = '/bekleme-teklifleri';
+  static String waitlistAccept(String id) => '/bekleme-teklifleri/$id/kabul';
+  static String waitlistReject(String id) => '/bekleme-teklifleri/$id/red';
+  static const makeupRequests = '/telafi/taleplerim';
+  static const makeupRequest = '/telafi/talep';
+  static const refundRequests = '/iade/taleplerim';
+  static String refundCalc(String registrationId) => '/iade/hesapla/$registrationId';
+  static const refundRequest = '/iade/talep';
+
+  // Ödeme / bakiye / kupon / indirim / dosya
+  static const paymentStart = '/odeme/baslat'; // → {odemeAdresi}
+  static String paymentStatus(String id) => '/odeme/$id/durum';
+  static const balance = '/bakiyem';
+  static const balanceMovements = '/bakiye/hareketler';
+  static const coupons = '/kuponlarim';
+  static const couponAdd = '/kupon/ekle';
+  static const couponVerify = '/kupon/dogrula';
+  static const myDiscounts = '/indirimlerim';
+  static const discountApply = '/indirim/basvur';
+  static const fileUpload = '/dosya/yukle';
+  static String fileComplete(String id) => '/dosya/$id/tamamla';
+  static String file(String id) => '/dosya/$id';
+  static const myFiles = '/dosya/belgelerim';
+
+  // İçerik / dil
+  static const homeContent = '/icerik/anasayfa';
+  static const news = '/icerik/haberler';
+  static const announcements = '/icerik/duyurular';
+  static String page(String slug) => '/icerik/sayfa/$slug';
+  static String menu(String location) => '/icerik/menu/$location';
+  static const theme = '/tema';
+  static const languages = '/diller';
+  static const activeLanguage = '/aktif-dil';
+  static const dictionary = '/aktif-dil/sozluk';
+  static const captchaConfig = '/captcha/client-ayari';
+}

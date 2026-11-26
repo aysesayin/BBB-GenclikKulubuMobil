@@ -91,5 +91,15 @@
   "authBiometricReason": "Log in to your Youth Club account",
   "authBiometricUnavailable": "Biometric login is not available on this device.",
   "authNoAccount": "No account yet?",
-  "authRegisterLink": "Sign up"
+  "authRegisterLink": "Sign up",
+  "authBursaHesapTitle": "Sign in with Bursa Account",
+  "authBursaHesapRegisterTitle": "Join with Bursa Account",
+  "authBursaHesapHint": "Sign-in and sign-up happen on the Bursa Metropolitan Municipality shared account (hesap.bursa.bel.tr). You will be taken to the browser and returned to the app when done.",
+  "authBursaHesapLogin": "Sign in with Bursa Account",
+  "authBursaHesapRegister": "Join with Bursa Account",
+  "authBursaHesapRedirecting": "Taking you to Bursa Account…",
+  "authBursaHesapNoAccount": "No account? Join",
+  "authBursaHesapHaveAccount": "Have an account? Sign in",
+  "authBursaHesapCancelled": "Sign-in was not completed. You can try again.",
+  "authBursaHesapPrivacy": "Youth Club never stores your national ID number or password; your identity is verified centrally."
 }

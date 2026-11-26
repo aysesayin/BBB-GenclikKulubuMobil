@@ -1,0 +1,5 @@
+[
+  { "id": "0193f000-0000-7000-8000-000000000401", "ad": "Serbest Yüzme", "tip": "SERBEST_YUZME", "sporDaliId": "0193d000-0000-7000-8000-000000000201", "sporDaliAdi": "Yüzme", "aciklama": null, "cinsiyetSiniri": "HEPSI", "minYas": 6, "maksYas": null, "aktifMi": true, "renk": "#1E88E5" },
+  { "id": "0193f000-0000-7000-8000-000000000402", "ad": "Yüzme Kursu Çocuk", "tip": "KURS", "sporDaliId": "0193d000-0000-7000-8000-000000000201", "sporDaliAdi": "Yüzme", "aciklama": null, "cinsiyetSiniri": "HEPSI", "minYas": 6, "maksYas": 9, "aktifMi": true, "renk": "#43A047" },
+  { "id": "0193f000-0000-7000-8000-000000000403", "ad": "Tenis Yetişkin", "tip": "KURS", "sporDaliId": "0193d000-0000-7000-8000-000000000202", "sporDaliAdi": "Tenis", "aciklama": null, "cinsiyetSiniri": "HEPSI", "minYas": 18, "maksYas": null, "aktifMi": true, "renk": null }
+]

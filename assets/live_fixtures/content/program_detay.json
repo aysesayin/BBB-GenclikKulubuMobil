@@ -1,0 +1,14 @@
+{
+  "id":"0193a000-0000-7000-8000-000000000001","ad":"Uludağ Doğa Yürüyüşü","aciklama":"<p>Rehber eşliğinde yürüyüş.</p>",
+  "kategoriAdi":"Doğa Yürüyüşü","donemAdi":"2026 Güz","tesisAdi":"Sarıalan Buluşma Noktası","tesisSlug":"sarialan","hizmetAdi":null,
+  "durum":"YAYINDA","baslangicTarihi":"2026-10-18","bitisTarihi":"2026-10-18","baslangicSaati":"08:30:00","bitisSaati":"14:00:00","dersGunleri":[7],
+  "ucretliMi":true,"ucret":120.5,"depozitoTutari":50,"depozitoPolitikasi":"IADE_EDILIR",
+  "kontenjan":50,"kayitliSayisi":34,"kalanKontenjan":16,"beklemeSayisi":0,"ortPuan":4.6,"kayitAlinabilirMi":true,
+  "uygunluk":{"minYas":16,"maksYas":30,"cinsiyetSiniri":"HEPSI"},
+  "dersSayisi":1,
+  "icerik":{"ozet":"Sarıalan–Kirazlıyayla parkuru, 12 km.","zenginIcerik":"<p>...</p>","bulusmaNoktasi":"Teleferik Sarıalan istasyonu çıkışı","haritaBaglantisi":null,"bilgiNotu":"Su ve bot getirin."},
+  "beklemeListesiAcikMi":true,
+  "seo":{"slug":"uludag-doga-yuruyusu","seoBaslik":null,"seoAciklama":null},
+  "medya":[],"kapakMedyaId":null,"gruplar":null,"basvuruFormu":null,"onayMaddeleri":null,
+  "kategoriKodu":null,"sporDaliSlug":null,"odulPuani":300
+}

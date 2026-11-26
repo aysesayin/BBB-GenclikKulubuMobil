@@ -14,7 +14,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const env = String.fromEnvironment('ENV', defaultValue: 'dev');
   ApiConfig.env = AppEnv.values.firstWhere((e) => e.name == env, orElse: () => AppEnv.dev);
-  ApiConfig.useMock = const bool.fromEnvironment('MOCK', defaultValue: true);
+  // BACKEND=mock|local|live (MOCK=false eski kısayolu = local). Canlı modda eşlenmemiş alanlar mock'tan sürer.
+  const backend = String.fromEnvironment('BACKEND');
+  ApiConfig.backend = switch (backend) {
+    'live' => ApiBackend.live,
+    'local' => ApiBackend.local,
+    'mock' => ApiBackend.mock,
+    _ => const bool.fromEnvironment('MOCK', defaultValue: true) ? ApiBackend.mock : ApiBackend.local,
+  };
+  ApiConfig.useMock = ApiConfig.backend != ApiBackend.local;
 
   await Future.wait([
     initializeDateFormatting('tr'),

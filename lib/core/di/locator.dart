@@ -4,14 +4,17 @@ import 'package:get_it/get_it.dart';
 
 import '../../data/repositories/app_repository.dart';
 import '../../data/services/app_service.dart';
+import '../network/api_endpoints.dart';
 import '../network/dio_client.dart';
 import '../network/interceptors/auth_interceptor.dart';
 import '../network/interceptors/error_interceptor.dart';
+import '../network/interceptors/live_token_interceptor.dart';
 import '../network/interceptors/logging_interceptor.dart';
 import '../network/interceptors/mock_interceptor.dart';
 import '../network/interceptors/refresh_interceptor.dart';
 import '../services/analytics_service.dart';
 import '../services/connectivity_service.dart';
+import '../services/oidc_browser_flow.dart';
 import '../session/session_controller.dart';
 import '../storage/cache_store.dart';
 import '../storage/secure_storage.dart';
@@ -29,6 +32,12 @@ import 'modules/services_module.dart';
 /// Servis bulucu. ViewModel'ler kayıtlı DEĞİLDİR; görünüm kendi ViewModel'ini
 /// `ChangeNotifierProvider(create: (_) => XViewModel(sl<XRepository>()))` ile kurar.
 final sl = GetIt.instance;
+
+/// Canlı API istemcisinin get_it adı: `sl<DioClient>(instanceName: liveInstance)`.
+const liveInstance = 'live';
+
+/// Alan canlıya bağlıysa canlı istemci, değilse mock/yerel istemci.
+DioClient clientFor(GetIt sl, {required bool live}) => live ? sl<DioClient>(instanceName: liveInstance) : sl<DioClient>();
 
 Future<void> setupLocator() async {
   final cache = await CacheStore.create();
@@ -51,7 +60,27 @@ Future<void> setupLocator() async {
   ]);
   sl
     ..registerSingleton<Dio>(dio)
-    ..registerSingleton<DioClient>(DioClient(dio: dio, cache: cache))
+    ..registerSingleton<DioClient>(DioClient(dio: dio, cache: cache));
+
+  // Canlı API istemcisi (zarfsız, Türkçe uçlar). Mock Dio'su eşlenmemiş alanlar için kalır.
+  if (ApiConfig.isLive) {
+    final live = Dio(DioClient.baseOptions().copyWith(baseUrl: ApiConfig.liveBaseUrl));
+    live.interceptors.addAll([
+      AuthInterceptor(sl()),
+      LiveTokenInterceptor(dio: live, secure: sl()),
+      if (kDebugMode) LoggingInterceptor(),
+      ErrorInterceptor(),
+      RefreshInterceptor(dio: live, secure: sl(), session: sl(), refreshPath: LiveEndpoints.refreshToken, envelope: false),
+    ]);
+    sl
+      ..registerSingleton<Dio>(live, instanceName: liveInstance)
+      ..registerSingleton<DioClient>(
+        DioClient(dio: live, cache: cache, envelope: false),
+        instanceName: liveInstance,
+      )
+      ..registerLazySingleton<OidcBrowserFlow>(AppLinksOidcBrowserFlow.new);
+  }
+  sl
     ..registerLazySingleton<AppService>(() => AppService(sl()))
     ..registerLazySingleton<AppRepository>(() => AppRepositoryImpl(sl()));
 

@@ -9,6 +9,12 @@ import '../services/auth_service.dart';
 /// Giriş, kayıt (OTP + MERNİS) ve onboarding bonusunun cihazda bekletilmesi.
 abstract interface class AuthRepository {
   Future<ApiResult<AuthSession>> login(LoginRequest request);
+
+  /// Bursa Hesabı (hesap.bursa.bel.tr) ile giriş/kayıt; canlı modda tek yol.
+  Future<ApiResult<AuthSession>> signInWithBursaHesap({bool register = false});
+
+  /// Çıkışta sunucu oturumunu kapatır (canlı: tek çıkış).
+  Future<void> signOutRemote();
   Future<ApiResult<AuthSession>> biometricLogin();
   Future<ApiResult<OtpChallenge>> sendOtp(String phone, {bool resend = false});
   Future<ApiResult<OtpVerification>> verifyOtp(String phone, String code);
@@ -45,6 +51,12 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<ApiResult<AuthSession>> login(LoginRequest request) => _service.login(request);
 
   @override
+  Future<ApiResult<AuthSession>> signInWithBursaHesap({bool register = false}) => _service.bursaHesapLogin(register: register);
+
+  @override
+  Future<void> signOutRemote() => _service.signOutRemote();
+
+  @override
   Future<ApiResult<AuthSession>> biometricLogin() => _service.biometricLogin();
 
   @override
@@ -71,8 +83,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<ApiResult<void>> forgotPassword(LoginMethod method, String identifier) =>
-      _service.forgotPassword(method, identifier);
+  Future<ApiResult<void>> forgotPassword(LoginMethod method, String identifier) => _service.forgotPassword(method, identifier);
 
   @override
   Future<ApiResult<void>> requestParentConsent({required String tckn, required String birthDate, required String parentPhone}) =>

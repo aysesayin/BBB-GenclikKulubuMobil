@@ -1,0 +1,11 @@
+{
+  "id":"0193b000-0000-7000-8000-000000000001","ad":"Fethiye Spor Kompleksi","slug":"fethiye-spor-kompleksi",
+  "aciklama":"Yarı olimpik kapalı havuz, tenis kortları ve spor okulları.","adres":"Fethiye Mah., Nilüfer / Bursa",
+  "enlem":40.2129,"boylam":28.9861,"kapasite":800,"ortPuan":4.3,"toplamDegerlendirme":120,
+  "gorseller":["https://genclik.bursa.bel.tr/depo/tesis/fethiye-1.jpg","https://genclik.bursa.bel.tr/depo/tesis/fethiye-2.jpg"],
+  "iletisim":"0224 000 00 00",
+  "hizmetler":[
+    {"id":"0193c000-0000-7000-8000-000000000001","ad":"Kapalı Havuz","tip":"HAVUZ","sporDaliAdi":"Yüzme","sporDaliSlug":"yuzme","kapasite":200,"aciklama":null,"gorseller":[],"siraNo":1,"altHizmetler":[]},
+    {"id":"0193c000-0000-7000-8000-000000000002","ad":"Tenis Kortu","tip":"KORT","sporDaliAdi":"Tenis","sporDaliSlug":"tenis","kapasite":4,"aciklama":null,"gorseller":[],"siraNo":2,"altHizmetler":[]}
+  ]
+}

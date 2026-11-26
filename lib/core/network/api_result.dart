@@ -10,21 +10,20 @@ import 'app_exception.dart';
 sealed class ApiResult<T> {
   const ApiResult();
 
-  R when<R>({required R Function(T data) success, required R Function(AppException error) failure}) =>
-      switch (this) {
-        Success<T>(:final data) => success(data),
-        Failure<T>(:final error) => failure(error),
-      };
+  R when<R>({required R Function(T data) success, required R Function(AppException error) failure}) => switch (this) {
+    Success<T>(:final data) => success(data),
+    Failure<T>(:final error) => failure(error),
+  };
 
   T? get dataOrNull => switch (this) {
-        Success<T>(:final data) => data,
-        Failure<T>() => null,
-      };
+    Success<T>(:final data) => data,
+    Failure<T>() => null,
+  };
 
   ApiResult<R> map<R>(R Function(T data) f) => switch (this) {
-        Success<T>(:final data, :final meta, :final fromCache) => Success(f(data), meta: meta, fromCache: fromCache),
-        Failure<T>(:final error, :final cached) => Failure(error, cached: cached == null ? null : f(cached)),
-      };
+    Success<T>(:final data, :final meta, :final fromCache) => Success(f(data), meta: meta, fromCache: fromCache),
+    Failure<T>(:final error, :final cached) => Failure(error, cached: cached == null ? null : f(cached)),
+  };
 }
 
 final class Success<T> extends ApiResult<T> {
@@ -49,10 +48,19 @@ class PageMeta {
   const PageMeta({required this.page, required this.pageSize, required this.total});
 
   factory PageMeta.fromJson(Map<String, dynamic> j) => PageMeta(
-        page: (j['page'] as num?)?.toInt() ?? 1,
-        pageSize: (j['pageSize'] as num?)?.toInt() ?? 20,
-        total: (j['total'] as num?)?.toInt() ?? 0,
-      );
+    page: (j['page'] as num?)?.toInt() ?? 1,
+    pageSize: (j['pageSize'] as num?)?.toInt() ?? 20,
+    total: (j['total'] as num?)?.toInt() ?? 0,
+  );
+
+  /// Canlı API `SayfaliSonuc`: `{kayitlar, sayfa, boyut, toplamKayit, …}`. Sayfalı değilse null.
+  static PageMeta? fromLive(Map<String, dynamic> j) => j.containsKey('kayitlar') && j.containsKey('toplamKayit')
+      ? PageMeta(
+          page: (j['sayfa'] as num?)?.toInt() ?? 1,
+          pageSize: (j['boyut'] as num?)?.toInt() ?? 20,
+          total: (j['toplamKayit'] as num?)?.toInt() ?? 0,
+        )
+      : null;
 
   final int page, pageSize, total;
   bool get hasMore => page * pageSize < total;

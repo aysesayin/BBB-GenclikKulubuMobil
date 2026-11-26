@@ -1,0 +1,30 @@
+[
+  {
+    "id": "0193a0b1-5555-7000-8000-000000000008",
+    "kod": "YAZ2026-AB12",
+    "tip": "TUTAR",
+    "deger": 50.0,
+    "kapsam": "GENEL",
+    "kapsamId": null,
+    "hedef": "KISIYE_OZEL",
+    "gecerlilikBaslangic": "2026-06-01T00:00:00Z",
+    "gecerlilikBitis": "2026-12-31T23:59:59Z",
+    "aciklama": "Telafi kuponu",
+    "kullanilabilirMi": true,
+    "kullanilamamaSebebi": null
+  },
+  {
+    "id": "0193a0b1-5555-7000-8000-000000000009",
+    "kod": "GENC15",
+    "tip": "YUZDE",
+    "deger": 15.0,
+    "kapsam": "KATEGORI",
+    "kapsamId": "0193a0b1-6666-7000-8000-000000000010",
+    "hedef": "HERKESE",
+    "gecerlilikBaslangic": "2026-09-01T00:00:00Z",
+    "gecerlilikBitis": "2026-11-30T23:59:59Z",
+    "aciklama": null,
+    "kullanilabilirMi": false,
+    "kullanilamamaSebebi": "Kullanım limiti doldu"
+  }
+]

@@ -74,6 +74,21 @@ tool/         codegen.dart (l10n + build_runner), gen_openapi.py
 docs/         ARCHITECTURE.md (kurallar), openapi.yaml (backend taslağı), ASSUMPTIONS.md (varsayımlar)
 ```
 
+## Canlı API (genclik.bursa.bel.tr) — `BACKEND=live`
+
+Uygulama üç veri kaynağıyla çalışır: `--dart-define=BACKEND=mock|local|live` (varsayılan mock).
+Canlı mod, belediyenin gerçek sistemine (`https://genclik.bursa.bel.tr/api/v1`, zarfsız Türkçe uçlar, RFC 9457
+hatalar) `lib/data/services/live/*` uyarlayıcılarıyla bağlanır; ekranlar ve modeller değişmez. Giriş yalnız
+**Bursa Hesabı** (hesap.bursa.bel.tr, OIDC) ile yapılır; dönüş adresi `https://genclik.bursa.bel.tr/giris/donus`
+App Link / Universal Link olarak yakalanır. Eşlenmemiş alanlar (BUAN, Fırsatlar, Kartım, harita, hikâyeler) canlı
+modda da mock'tan sürer ve üstte "Demo verisi" şeridi taşır. Ayrıntı ve eşleme tablosu: `docs/CANLI_API_ESLEME.md`.
+
+```bash
+flutter run -d <android-cihaz> --dart-define=BACKEND=live
+```
+
+Web derlemesi canlı API'ye bağlanamaz (CORS yok); doğrulama Android/iOS cihazda yapılır.
+
 ## Backend (.NET 10 Minimal API, `backend/`)
 
 Mock sözleşmelerini birebir uygulayan gerçek API: EF Core (SQLite geliştirme / SQL Server üretim), JWT, zarf, demo seed.

@@ -1,0 +1,8 @@
+{
+  "kayitlar": [
+    {"id":"0193b000-0000-7000-8000-000000000001","ad":"Fethiye Spor Kompleksi","slug":"fethiye-spor-kompleksi","adres":"Fethiye Mah., Nilüfer / Bursa","enlem":40.2129,"boylam":28.9861,"ortPuan":4.3,"toplamDegerlendirme":120,"gorseller":["https://genclik.bursa.bel.tr/depo/tesis/fethiye-1.jpg"],"branslar":["Yüzme","Tenis"]},
+    {"id":"0193b000-0000-7000-8000-000000000002","ad":"Millet Gençlik Spor Merkezi","slug":"millet-gsm","adres":"Nilüfer / Bursa","enlem":40.2238,"boylam":29.0052,"ortPuan":4.0,"toplamDegerlendirme":40,"gorseller":[],"branslar":["Basketbol"]},
+    {"id":"0193b000-0000-7000-8000-000000000003","ad":"Koordinatsız Salon","slug":"koordinatsiz-salon","adres":null,"enlem":null,"boylam":null,"ortPuan":0,"toplamDegerlendirme":0,"gorseller":[],"branslar":[]}
+  ],
+  "sayfa": 1, "boyut": 100, "toplamKayit": 3, "toplamSayfa": 1, "oncekiSayfaVarMi": false, "sonrakiSayfaVarMi": false
+}

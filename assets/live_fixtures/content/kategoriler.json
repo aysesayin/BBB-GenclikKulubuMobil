@@ -1,0 +1,6 @@
+[
+  {"id":"01a216ae-dbba-7d41-9aa1-87c779cdbaa2","ad":"Açık Kort","tip":"KIRALAMA","sporDaliId":"01a216ae-db88-78a6-905d-b7055e9aed26","sporDaliAdi":"Tenis","aciklama":null,"cinsiyetSiniri":"HEPSI","minYas":null,"maksYas":null,"aktifMi":true,"renk":null},
+  {"id":"01a216ae-dbbf-7d49-801f-c91bffac4049","ad":"Doğa Yürüyüşü","tip":"ETKINLIK","sporDaliId":null,"sporDaliAdi":null,"aciklama":null,"cinsiyetSiniri":"HEPSI","minYas":null,"maksYas":null,"aktifMi":true,"renk":null},
+  {"id":"01a216ae-dbbf-7da8-8300-de782fafa9ce","ad":"Gençlik Kampı","tip":"ETKINLIK","sporDaliId":null,"sporDaliAdi":null,"aciklama":null,"cinsiyetSiniri":"HEPSI","minYas":16,"maksYas":30,"aktifMi":true,"renk":"#2BB673"},
+  {"id":"01a216ae-dbbf-7d8b-a323-0c9cb3f8aa9a","ad":"Kariyer Atölyeleri","tip":"ETKINLIK","sporDaliId":null,"sporDaliAdi":null,"aciklama":null,"cinsiyetSiniri":"HEPSI","minYas":null,"maksYas":null,"aktifMi":true,"renk":null}
+]

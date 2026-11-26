@@ -1,0 +1,11 @@
+{
+  "sayfaId":"0193d000-0000-7000-8000-000000000001","baslik":"Anasayfa","ozet":null,"icerik":"","kapakGorsel":null,
+  "seo":{"baslik":"Anasayfa","aciklama":null,"canonical":"/","ogGorsel":null,"hreflang":{}},
+  "bloklar":[
+    {"blokId":"0193e000-0000-7000-8000-000000000001","tip":"SLIDER","baslik":"DUYURU","varyasyon":"tam-genislik","yerlesim":null,"stil":null,"icerik":null,
+     "ogeler":[{"id":"0193f000-0000-7000-8000-000000000001","baslik":"Gençlik Kampı kayıtları açıldı","ozet":"Yerini ayırt","gorsel":null,"baglanti":"/sayfa/genclik-kampi"}]},
+    {"blokId":"0193e000-0000-7000-8000-000000000002","tip":"HTML","baslik":null,"varyasyon":"","yerlesim":null,"stil":null,"icerik":"<p>x</p>","ogeler":[]},
+    {"blokId":"0193e000-0000-7000-8000-000000000003","tip":"AKTIF_KURSLAR","baslik":"Kayıt açık","varyasyon":"kart","yerlesim":null,"stil":null,"icerik":null,
+     "ogeler":[{"id":"0193a000-0000-7000-8000-000000000001","baslik":"Uludağ Doğa Yürüyüşü","ozet":null,"gorsel":null,"baglanti":"/programlar/uludag-doga-yuruyusu"}]}
+  ]
+}

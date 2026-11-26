@@ -166,5 +166,15 @@
   "authBiometricReason": "Gençlik Kulübü hesabına giriş yap",
   "authBiometricUnavailable": "Bu cihazda biyometrik giriş kullanılamıyor.",
   "authNoAccount": "Hesabın yok mu?",
-  "authRegisterLink": "Kayıt ol"
+  "authRegisterLink": "Kayıt ol",
+  "authBursaHesapTitle": "Bursa Hesabı ile giriş",
+  "authBursaHesapRegisterTitle": "Bursa Hesabı ile üye ol",
+  "authBursaHesapHint": "Giriş ve kayıt Bursa Büyükşehir Belediyesi'nin ortak hesabında (hesap.bursa.bel.tr) yapılır. Tarayıcıya yönlendirileceksin; işlem bitince uygulamaya dönersin.",
+  "authBursaHesapLogin": "Bursa Hesabı ile giriş yap",
+  "authBursaHesapRegister": "Bursa Hesabı ile üye ol",
+  "authBursaHesapRedirecting": "Bursa Hesabı'na yönlendiriliyorsun…",
+  "authBursaHesapNoAccount": "Hesabın yok mu? Üye ol",
+  "authBursaHesapHaveAccount": "Hesabın var mı? Giriş yap",
+  "authBursaHesapCancelled": "Giriş tamamlanmadı. Tekrar deneyebilirsin.",
+  "authBursaHesapPrivacy": "Gençlik Kulübü T.C. kimlik numaranı ve şifreni saklamaz; kimliğin merkezde doğrulanır."
 }
