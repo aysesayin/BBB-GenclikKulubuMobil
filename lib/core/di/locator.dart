@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../data/repositories/app_repository.dart';
 import '../../data/services/app_service.dart';
+import '../../data/services/live/live_app_service.dart';
 import '../network/api_endpoints.dart';
 import '../network/dio_client.dart';
 import '../network/interceptors/auth_interceptor.dart';
@@ -81,7 +82,9 @@ Future<void> setupLocator() async {
       ..registerLazySingleton<OidcBrowserFlow>(AppLinksOidcBrowserFlow.new);
   }
   sl
-    ..registerLazySingleton<AppService>(() => AppService(sl()))
+    ..registerLazySingleton<AppService>(
+      () => ApiConfig.isLive ? LiveAppService(sl<DioClient>(instanceName: liveInstance)) : AppService(sl()),
+    )
     ..registerLazySingleton<AppRepository>(() => AppRepositoryImpl(sl()));
 
   // Özellik modülleri (her biri kendi service + repository kayıtlarını yapar).

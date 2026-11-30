@@ -16,7 +16,9 @@ import '../../features/opportunities/view/opportunity_list_view.dart';
 import '../../features/profile/profile_routes.dart';
 import '../../features/profile/view/profile_view.dart';
 import '../../features/services/services_routes.dart';
+import '../network/api_endpoints.dart';
 import '../session/session_controller.dart';
+import '../widgets/coming_soon_page.dart';
 import 'main_shell.dart';
 import 'navigator_keys.dart';
 import 'routes.dart';
@@ -39,6 +41,7 @@ GoRouter createRouter(SessionController session) => GoRouter(
         ),
         GoRoute(path: '/firsat', redirect: (_, _) => Routes.opportunities),
         ...onboardingRoutes,
+        GoRoute(path: Routes.comingSoon, builder: (_, _) => const ComingSoonPage(pushed: true)),
         StatefulShellRoute.indexedStack(
           builder: (context, state, shell) => MainShell(shell: shell),
           branches: [
@@ -52,17 +55,17 @@ GoRouter createRouter(SessionController session) => GoRouter(
             StatefulShellBranch(routes: [
               GoRoute(
                 path: Routes.opportunities,
-                builder: (_, _) => const OpportunityListView(),
+                builder: (_, _) => ApiConfig.isLive ? const ComingSoonPage() : const OpportunityListView(),
                 routes: opportunitiesBranchRoutes,
               ),
             ]),
             StatefulShellBranch(routes: [
-              GoRoute(path: Routes.card, builder: (_, _) => const CardView()),
+              GoRoute(path: Routes.card, builder: (_, _) => ApiConfig.isLive ? const ComingSoonPage() : const CardView()),
             ]),
             StatefulShellBranch(routes: [
               GoRoute(
                 path: Routes.buan,
-                builder: (_, _) => const BuanView(),
+                builder: (_, _) => ApiConfig.isLive ? const ComingSoonPage() : const BuanView(),
                 routes: [...buanBranchRoutes, ...buanTaskBranchRoutes],
               ),
             ]),
@@ -85,6 +88,14 @@ GoRouter createRouter(SessionController session) => GoRouter(
 
 String? _guard(SessionController session, GoRouterState state) {
   final loc = state.matchedLocation;
+  // Canlıda ilgi alanı ucu yok; kayıt doğrudan Bursa Hesabı'yla başlar (ilgi alanı adımı atlanır).
+  if (ApiConfig.isLive && loc == Routes.interests) return Routes.register;
+  // Tanıtım hikâyesi BUAN / indirim vaadi üzerine kurulu; canlıda bunlar yok → doğrudan karşılama.
+  if (ApiConfig.isLive && loc == Routes.onboarding) return Routes.welcome;
+  // Karşılığı olmayan bölümler: sekme kökü yerinde "Çok yakında" çizer; alt sayfalar ortak sayfaya gider.
+  if (ApiConfig.isLive && Routes.isLiveUnavailable(loc) && !Routes.liveUnavailableTabs.contains(loc)) {
+    return Routes.comingSoon;
+  }
   if (session.status == SessionStatus.unknown) return null; // splash oturumu çözer
   if (session.isGuest && Routes.isProtected(loc)) {
     return Uri(path: Routes.welcome, queryParameters: {'from': state.uri.toString()}).toString();

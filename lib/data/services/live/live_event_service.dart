@@ -7,8 +7,9 @@ import '../../models/events/event_item.dart';
 import '../event_service.dart';
 import 'mappers/content_mappers.dart';
 
-/// Canlı API etkinlikler: etkinlik = `tip == ETKINLIK` kategorili program.
-/// Liste `GET programlar?tip=ETKINLIK(&kategoriId)`, detay `GET programlar/{id}`,
+/// Canlı API etkinlikler: etkinlik = `tip == ETKINLIK` kategorili program (`kategoriTipi` geldiyse istemcide de süzülür,
+/// kategori kimliği `kategoriId`'den; eski sunucuda ad eşlemesi). Liste `GET programlar?tip=ETKINLIK(&kategoriId)`,
+/// detay `GET programlar/{id}` (`basvuruDurumu` → applicationStatus),
 /// başvuru = sepete yer tut + onayla (`POST rezervasyon`, `POST rezervasyon/onayla`).
 class LiveEventService extends EventService {
   LiveEventService(super.live) : _live = live;
@@ -35,6 +36,7 @@ class LiveEventService extends EventService {
 
     final items =
         programs.dataOrNull!
+            .where(ContentMappers.isEventProgram)
             .where((j) => ContentMappers.overlaps(j, from, to))
             .map((j) => ContentMappers.eventItem(j, categoryIds: idsByName))
             .toList()

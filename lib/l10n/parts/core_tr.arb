@@ -65,6 +65,7 @@
   "offlineBanner": "Çevrimdışısın · kayıtlı içerik gösteriliyor",
   "offlineTitle": "Bağlantı koptu",
   "offlineMessage": "İnternete bağlanınca kaldığın yerden devam edeceğiz. Bu arada dijital kartın ve aldığın kodlar çevrimdışı da çalışır.",
+  "offlineMessageLive": "İnternete bağlanınca kaldığın yerden devam edeceğiz.",
   "offlineShowCard": "Kartımı göster",
   "errorTitle": "Bir şeyler ters gitti",
   "errorMessage": "Şu an bu içeriği getiremedik. Birazdan tekrar dener misin?",
@@ -73,12 +74,21 @@
   "errorConflict": "Bu işlem şu an yapılamıyor (stok ya da kontenjan dolmuş olabilir).",
   "errorForbidden": "Bu içerik için uygun değilsin.",
   "errorRateLimit": "Biraz hızlı gittin; birkaç saniye sonra tekrar dene.",
+  "errorUnavailable": "Bu bölüm çok yakında açılacak.",
+  "comingSoonTitle": "Çok yakında",
+  "comingSoonMessage": "Bu bölüm Gençlik Kulübü sistemine bağlanıyor. Hazır olduğunda burada seni bekliyor olacak.",
+  "comingSoonBack": "Keşfet'e dön",
   "emptyTitle": "Burası biraz sessiz",
   "guestTitle": "Fırsatı kapmak için kayıt ol",
   "guestMessage": "Gezmeye devam edebilirsin; kod almak, BUAN kazanmak ve rezervasyon için 1 dakikalık kayıt yeter.",
   "guestPerkCodes": "Fırsat kodlarını anında al",
   "guestPerkBuan": "Görev yap, BUAN biriktir, ödül kap",
   "guestPerkApply": "Havuz ve etkinliklere başvur",
+  "guestRegisterPlain": "Kayıt ol",
+  "guestTitleLive": "Başvurmak için giriş yap",
+  "guestMessageLive": "Gezmeye devam edebilirsin; havuz, spor okulu ve etkinliklere başvurmak için Bursa Hesabınla giriş yapman yeterli.",
+  "guestPerkTrack": "Başvurularını ve ödemelerini takip et",
+  "guestPerkNotify": "Duyuru ve hatırlatmaları kaçırma",
   "guestRegister": "Kayıt ol, {amount} BUAN kap",
   "@guestRegister": {
     "placeholders": {
@@ -118,6 +128,5 @@
   "easyModeOnToast": "Kolay Mod açık",
   "commonComingSoon": "Yakında",
   "commonSeeMore": "Daha fazla",
-  "commonCall": "Ara",
-  "demoBanner": "Demo verisi · bu bölüm henüz canlı sisteme bağlı değil"
+  "commonCall": "Ara"
 }

@@ -55,7 +55,7 @@ class _Body extends StatelessWidget {
               ),
             )
           else
-            Positioned(left: 0, right: 0, top: pad.top - 8, child: WelcomeMarquee(tags: l.onbWelcomeTags.split('|'))),
+            Positioned(left: 0, right: 0, top: pad.top - 8, child: WelcomeMarquee(tags: WelcomeViewModel.tagsFor(l.onbWelcomeTags))),
           Positioned(
             left: 0,
             right: 0,
@@ -89,11 +89,14 @@ class _Body extends StatelessWidget {
                       from: const Offset(0, 40),
                       stagger: const Duration(milliseconds: 120),
                     ),
-                  const SizedBox(height: 18),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: WelcomeBonusPill(label: l.onbWelcomeBonus(Fmt.number(vm.bonus))),
-                  ),
+                  // Bonus yoksa (canlı: BUAN henüz yok) rozet gösterilmez.
+                  if (vm.bonus > 0) ...[
+                    const SizedBox(height: 18),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: WelcomeBonusPill(label: l.onbWelcomeBonus(Fmt.number(vm.bonus))),
+                    ),
+                  ],
                   const SizedBox(height: 28),
                   if (easy)
                     AppButton(label: l.onbWelcomeStart, onPressed: () => context.push(Routes.interests))

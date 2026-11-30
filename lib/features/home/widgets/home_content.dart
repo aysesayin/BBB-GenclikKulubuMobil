@@ -8,6 +8,7 @@ import '../view_model/home_view_model.dart';
 import 'home_banner_carousel.dart';
 import 'home_deals.dart';
 import 'home_easy_content.dart';
+import 'home_empty_card.dart';
 import 'home_events.dart';
 import 'home_header.dart';
 import 'home_nearby_league.dart';
@@ -52,6 +53,7 @@ class HomeContent extends StatelessWidget {
             HomeHeader(feed: feed, greeting: greeting, topInset: offline ? 12 : null),
             const HomeSearchField(),
             for (final b in HomeViewModel.blocksOf(feed)) _block(b),
+            if (HomeViewModel.hasNoContent(feed)) const HomeEmptyCard(),
           ],
         ),
       ),

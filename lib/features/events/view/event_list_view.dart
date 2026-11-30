@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
@@ -42,13 +43,15 @@ class _Body extends StatelessWidget {
             title: l.eventListTitle,
             titleSize: 28,
             onBack: () => context.canPop() ? context.pop() : context.go(Routes.home),
+            // Harita canlı sisteme bağlı değil → canlıda düğme gösterilmez.
             trailing: [
-              AppIconButton(
-                icon: AppIcons.map,
-                semanticLabel: l.eventShowOnMap,
-                background: p.sf,
-                onPressed: () => context.push(Routes.map),
-              ),
+              if (!ApiConfig.isLive)
+                AppIconButton(
+                  icon: AppIcons.map,
+                  semanticLabel: l.eventShowOnMap,
+                  background: p.sf,
+                  onPressed: () => context.push(Routes.map),
+                ),
             ],
           ),
           DayStrip(days: vm.days, isSelected: vm.isSelectedDay, hasEvents: vm.hasEventsOn, onPick: vm.selectDay),

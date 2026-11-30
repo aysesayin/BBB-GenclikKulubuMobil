@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
@@ -65,8 +66,11 @@ class _MemberBody extends StatelessWidget {
                     secondary: _moreItems(context, data),
                   )
                 else ...[
-                  ProfileStatsRow(stats: data.stats, onRank: () => context.push(Routes.league)),
-                  BadgeShowcase(stats: data.stats, onOpen: () => context.push(Routes.badges)),
+                  // Lig sırası, BUAN ve rozetler canlı sistemde yok → canlıda gösterilmez (sıfırlı demo kartı çizilmez).
+                  if (!ApiConfig.isLive) ...[
+                    ProfileStatsRow(stats: data.stats, onRank: () => context.push(Routes.league)),
+                    BadgeShowcase(stats: data.stats, onOpen: () => context.push(Routes.badges)),
+                  ],
                   ProfileMenu(label: context.l10n.profileMenuLabel, items: _items(context, data)),
                 ],
               ],
@@ -87,13 +91,14 @@ class _MemberBody extends StatelessWidget {
       ProfileMenuItem(label: l.profileMenuCoupons, icon: ProfileIcons.coupon, tile: p.tile6, onTap: _go(context, Routes.coupons)),
       ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
       ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
-      ProfileMenuItem(
-        label: l.profileMenuSurveys,
-        icon: AppIcons.poll,
-        tile: p.tile2,
-        badge: s.openSurveys > 0 ? l.profileOpenSurveys(s.openSurveys) : null,
-        onTap: _go(context, Routes.quiz),
-      ),
+      if (!ApiConfig.isLive) // Anket ekranı canlıya bağlı değil.
+        ProfileMenuItem(
+          label: l.profileMenuSurveys,
+          icon: AppIcons.poll,
+          tile: p.tile2,
+          badge: s.openSurveys > 0 ? l.profileOpenSurveys(s.openSurveys) : null,
+          onTap: _go(context, Routes.quiz),
+        ),
       _support(context),
       _settings(context),
       _legal(context),
@@ -122,13 +127,14 @@ class _MemberBody extends StatelessWidget {
     return [
       ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
       ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
-      ProfileMenuItem(
-        label: l.profileMenuSurveys,
-        icon: AppIcons.poll,
-        tile: p.tile2,
-        badge: s.openSurveys > 0 ? l.profileOpenSurveys(s.openSurveys) : null,
-        onTap: _go(context, Routes.quiz),
-      ),
+      if (!ApiConfig.isLive) // Anket ekranı canlıya bağlı değil.
+        ProfileMenuItem(
+          label: l.profileMenuSurveys,
+          icon: AppIcons.poll,
+          tile: p.tile2,
+          badge: s.openSurveys > 0 ? l.profileOpenSurveys(s.openSurveys) : null,
+          onTap: _go(context, Routes.quiz),
+        ),
       _legal(context),
     ];
   }

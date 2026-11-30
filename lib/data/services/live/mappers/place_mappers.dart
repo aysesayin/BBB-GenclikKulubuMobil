@@ -31,6 +31,18 @@ abstract final class PlaceMappers {
     distanceMeters: distanceMeters,
   );
 
+  /// `tesisler/yakinimda` kaydı (`TesisOzetDto` + `uzaklikMetre`) → [PlaceSummary].
+  static PlaceSummary nearbyItem(Map<String, dynamic> j) =>
+      summary(j, distanceMeters: j['uzaklikMetre'] is num ? (j['uzaklikMetre'] as num).round() : null);
+
+  /// `tesisler` listesi + istemci haversine → mesafeye göre sıralı [PlaceSummary] listesi (koordinatsızlar elenir).
+  static List<PlaceSummary> nearbyByHaversine(List<Map<String, dynamic>> facilities, {required double lat, required double lng}) =>
+      facilities
+          .where(hasCoordinates)
+          .map((j) => summary(j, distanceMeters: distanceMeters(lat, lng, (j['enlem'] as num).toDouble(), (j['boylam'] as num).toDouble())))
+          .toList()
+        ..sort((a, b) => (a.distanceMeters ?? 0).compareTo(b.distanceMeters ?? 0));
+
   /// `TesisDetayDto` → [PlaceDetail]. Canlıda çalışma saati, ilçe, açık/kapalı
   /// durumu ve check-in yok → model varsayılanları.
   static PlaceDetail detail(Map<String, dynamic> j) {
@@ -111,6 +123,19 @@ abstract final class HomeContentMappers {
   }
 
   /// `IcerikOzeti` (duyuru/haber) → [HomeBanner].
+  /// Spor dalı (`SporDaliDto {id, ad, slug, ikon}`) → Keşfet kısayolu. Yüzme → havuzlar; diğerleri → spor okulları.
+  static HomeShortcut branchShortcut(Map<String, dynamic> j, {int tone = 1}) {
+    final slug = '${j['slug'] ?? ''}'.toLowerCase();
+    final pool = slug.startsWith('yuz');
+    return HomeShortcut(
+      id: slug.isEmpty ? '${j['id']}' : slug,
+      label: '${j['ad'] ?? ''}',
+      icon: pool ? 'pool' : (slug.startsWith('tenis') ? 'tennis' : 'ball'),
+      tone: tone,
+      link: AppLink(type: pool ? 'pools' : 'sportsSchools'),
+    );
+  }
+
   static HomeBanner announcement(Map<String, dynamic> j) => _banner(j, kicker: 'DUYURU', blockType: 'DUYURULAR');
 
   static HomeBanner _banner(Map<String, dynamic> j, {required String kicker, required String blockType}) {

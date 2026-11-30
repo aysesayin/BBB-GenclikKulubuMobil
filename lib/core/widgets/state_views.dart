@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../l10n/l10n.dart';
+import '../network/api_endpoints.dart';
 import '../network/app_exception.dart';
+import '../router/routes.dart';
 import '../theme/app_theme.dart';
 import 'app_button.dart';
 import 'app_icon.dart';
@@ -53,12 +56,13 @@ class _ErrorStateViewState extends State<ErrorStateView> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    if (isUnavailable(widget.error)) return const ComingSoonState();
     final offline = widget.error is NetworkException;
     return _MascotMessage(
       mood: MascotMood.surprised,
       motion: MascotMotion.wobble,
       title: offline ? l.offlineTitle : l.errorTitle,
-      message: offline ? l.offlineMessage : errorMessageOf(context, widget.error),
+      message: offline ? offlineMessageOf(l) : errorMessageOf(context, widget.error),
       actions: [
         AppButton(label: _busy ? l.commonRetrying : l.commonRetry, busy: _busy, onPressed: _busy ? null : _retry),
         if (widget.secondaryLabel != null && widget.onSecondary != null) ...[
@@ -75,12 +79,48 @@ class _ErrorStateViewState extends State<ErrorStateView> {
   }
 }
 
+/// Canlı sistemde karşılığı olmayan özellik mi? (Mock'a düşülmez; "Çok yakında" gösterilir.)
+bool isUnavailable(AppException e) => e is UnavailableException || e.code == UnavailableException.liveUnavailableCode;
+
+/// Canlı sistemde henüz karşılığı olmayan bölüm: mutlu maskot + "Çok yakında" + Keşfet'e dönüş.
+/// Hata değildir — "Tekrar dene" gösterilmez.
+class ComingSoonState extends StatelessWidget {
+  const ComingSoonState({super.key, this.showBack = true});
+
+  /// Keşfet'in kendisinde ya da sekme köklerinde geri düğmesi gereksizse kapatılır.
+  final bool showBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return _MascotMessage(
+      mood: MascotMood.happy,
+      motion: MascotMotion.float,
+      title: l.comingSoonTitle,
+      message: l.comingSoonMessage,
+      actions: [
+        if (showBack)
+          AppButton(
+            label: l.comingSoonBack,
+            onPressed: () => context.go(Routes.home),
+            variant: AppButtonVariant.outlineInk,
+            size: AppButtonSize.medium,
+          ),
+      ],
+    );
+  }
+}
+
+/// Çevrimdışı mesajı; canlıda dijital kart / kod olmadığından onlardan söz etmez.
+String offlineMessageOf(AppLocalizations l) => ApiConfig.isLive ? l.offlineMessageLive : l.offlineMessage;
+
 /// Hata tipine göre yerelleştirilmiş kısa mesaj (snackbar / satır içi).
 String errorMessageOf(BuildContext context, AppException e) {
   final l = context.l10n;
+  if (isUnavailable(e)) return l.errorUnavailable;
   if (e.serverMessage case final m? when m.isNotEmpty) return m;
   return switch (e) {
-    NetworkException() => l.offlineMessage,
+    NetworkException() => offlineMessageOf(l),
     MaintenanceException() => l.errorMaintenance,
     NotFoundException() => l.errorNotFound,
     ConflictException() => l.errorConflict,

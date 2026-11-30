@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/app_repository.dart';
 import '../../../l10n/l10n.dart';
@@ -25,7 +25,7 @@ class GuestProfileBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final bonus = Fmt.number(sl<AppRepository>().current.welcomeBonus);
+    final bonus = sl<AppRepository>().current.welcomeBonus;
     return Scaffold(
       body: ProfileBackdrop(
         child: ListView(
@@ -48,7 +48,7 @@ class GuestProfileBody extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Text(
-                l.profileGuestMessage,
+                ApiConfig.isLive ? l.profileGuestMessageLive : l.profileGuestMessage,
                 textAlign: TextAlign.center,
                 style: AppTypography.body(15, color: p.mut, height: 1.4),
               ),
@@ -58,7 +58,7 @@ class GuestProfileBody extends StatelessWidget {
               padding: AppSpacing.screenPadding,
               child: Column(
                 children: [
-                  AppButton(label: l.guestRegister(bonus), onPressed: () => context.push(Routes.interests)),
+                  AppButton(label: guestRegisterLabel(l, bonus), onPressed: () => context.push(Routes.interests)),
                   const SizedBox(height: 8),
                   AppButton(
                     label: l.guestLogin,
@@ -74,7 +74,8 @@ class GuestProfileBody extends StatelessWidget {
               label: l.profileMenuLabel,
               margin: AppSpacing.screenPadding,
               items: [
-                ProfileMenuItem(label: l.profileMenuSurveys, icon: AppIcons.poll, tile: p.tile2, onTap: () => context.push(Routes.quiz)),
+                if (!ApiConfig.isLive)
+                  ProfileMenuItem(label: l.profileMenuSurveys, icon: AppIcons.poll, tile: p.tile2, onTap: () => context.push(Routes.quiz)),
                 ProfileMenuItem(
                   label: l.profileMenuLegalGuest,
                   icon: ProfileIcons.document,

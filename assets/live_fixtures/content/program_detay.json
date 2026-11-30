@@ -10,5 +10,6 @@
   "beklemeListesiAcikMi":true,
   "seo":{"slug":"uludag-doga-yuruyusu","seoBaslik":null,"seoAciklama":null},
   "medya":[],"kapakMedyaId":null,"gruplar":null,"basvuruFormu":null,"onayMaddeleri":null,
-  "kategoriKodu":null,"sporDaliSlug":null,"odulPuani":300
+  "kategoriKodu":null,"kategoriId":"01a216ae-dbbf-7d49-801f-c91bffac4049","kategoriTipi":"ETKINLIK","sporDaliSlug":null,"odulPuani":300,
+  "basvuruDurumu":"YOK"
 }

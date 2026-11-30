@@ -76,6 +76,19 @@ abstract final class Routes {
   // Deep link
   static const inviteDeepLink = '/davet/:code';
 
+  /// Canlıda karşılığı olmayan bölümlerin ortak "Çok yakında" sayfası.
+  static const comingSoon = '/yakinda';
+
+  /// Canlı sistemde karşılığı olmayan bölümler (sekme kökleri dahil). Canlı modda bu yolların altı
+  /// [comingSoon] sayfasına (sekme kökleri kendi yerinde "Çok yakında") yönlenir; mock veri gösterilmez.
+  static const liveUnavailableTabs = <String>[opportunities, card, buan];
+
+  /// `/firsat` hem `/firsatlar/**` hem `/firsat/{id}/**` yollarını kapsar.
+  static const liveUnavailablePrefixes = <String>['/firsat', card, buan, qrScan, map, games, '/hikaye'];
+
+  /// Canlı modda [location] karşılığı olmayan bir bölüm mü?
+  static bool isLiveUnavailable(String location) => liveUnavailablePrefixes.any(location.startsWith);
+
   /// Oturum gerektiren yollar (misafir → karşılama ekranı).
   static const protectedPrefixes = <String>[
     myOpportunities,

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../data/models/app/app_config.dart';
 import '../../data/repositories/app_repository.dart';
 import '../../l10n/l10n.dart';
+import '../network/api_endpoints.dart';
 import '../router/routes.dart';
 import '../session/session_controller.dart';
 import '../theme/app_theme.dart';
@@ -14,6 +15,9 @@ import 'app_icon.dart';
 import 'app_icons.dart';
 import 'app_sheet.dart';
 import 'mascot.dart';
+
+/// "Kayıt ol, 500 BUAN kap" — bonus yoksa (canlı) yalnız "Kayıt ol".
+String guestRegisterLabel(AppLocalizations l, int bonus) => bonus > 0 ? l.guestRegister(Fmt.number(bonus)) : l.guestRegisterPlain;
 
 /// Misafir modu "yumuşak duvarı" (S2). İçerik görünür kalır; aksiyonda bu sheet açılır.
 ///
@@ -44,8 +48,12 @@ class _AuthGateBody extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     // Sağlayıcı yoksa (izole widget testleri) yapılandırma varsayılanı kullanılır.
-    final bonus = Fmt.number((context.read<AppRepository?>()?.current ?? const AppConfig()).welcomeBonus);
-    final perks = [(l.guestPerkCodes, p.tile1), (l.guestPerkBuan, p.tile4), (l.guestPerkApply, p.tile2)];
+    final bonus = (context.read<AppRepository?>()?.current ?? const AppConfig()).welcomeBonus;
+    // Canlıda fırsat kodu / BUAN yok → yalnız gerçekten yapılabilen işler vaat edilir.
+    final live = ApiConfig.isLive;
+    final perks = live
+        ? [(l.guestPerkApply, p.tile2), (l.guestPerkTrack, p.tile1), (l.guestPerkNotify, p.tile4)]
+        : [(l.guestPerkCodes, p.tile1), (l.guestPerkBuan, p.tile4), (l.guestPerkApply, p.tile2)];
     void go(String route) {
       Navigator.of(context).pop();
       GoRouter.of(context).push(route);
@@ -61,13 +69,13 @@ class _AuthGateBody extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(title ?? l.guestTitle, style: AppTypography.display(26, height: 1.05, color: p.ink)),
+                child: Text(title ?? (live ? l.guestTitleLive : l.guestTitle), style: AppTypography.display(26, height: 1.05, color: p.ink)),
               ),
             ),
           ],
         ),
         const SizedBox(height: 14),
-        Text(l.guestMessage, style: AppTypography.body(15, color: p.mut, height: 1.4)),
+        Text(live ? l.guestMessageLive : l.guestMessage, style: AppTypography.body(15, color: p.mut, height: 1.4)),
         const SizedBox(height: 14),
         for (final (text, color) in perks)
           Padding(
@@ -87,7 +95,7 @@ class _AuthGateBody extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 8),
-        AppButton(label: l.guestRegister(bonus), onPressed: () => go(Routes.interests)),
+        AppButton(label: guestRegisterLabel(l, bonus), onPressed: () => go(Routes.interests)),
         const SizedBox(height: 8),
         Row(
           children: [

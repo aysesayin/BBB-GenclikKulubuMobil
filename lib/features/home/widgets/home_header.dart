@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
@@ -123,7 +124,8 @@ class HomeSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final hint = context.l10n.homeSearchHint;
+    // Canlıda fırsat yok → ipucu aranabilir içeriği anlatır.
+    final hint = ApiConfig.isLive ? context.l10n.homeSearchHintLive : context.l10n.homeSearchHint;
     final h = context.easyMode ? 56.0 : 48.0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),

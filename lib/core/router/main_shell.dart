@@ -8,7 +8,6 @@ import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_icons.dart';
-import '../widgets/demo_banner.dart';
 
 /// Alt navigasyonlu kabuk: Keşfet · Fırsatlar · (Kartım) · BUAN · Profil.
 /// Ortadaki Kartım butonu yükseltilmiş mor daire.
@@ -22,18 +21,11 @@ class MainShell extends StatelessWidget {
     shell.goBranch(i, initialLocation: i == shell.currentIndex);
   }
 
-  /// Canlı modda mock'tan beslenen sekmeler: Fırsatlar (1), Kartım (2), BUAN (3).
-  static const _demoTabs = {1, 2, 3};
-
+  // Canlı modda mock veri gösterilmez: karşılığı olmayan sekmeler "Çok yakında" sayfasıdır (demo şeridi yok).
   @override
   Widget build(BuildContext context) => Scaffold(
     extendBody: true,
-    body: Column(
-      children: [
-        DemoBanner(visible: _demoTabs.contains(shell.currentIndex)),
-        Expanded(child: shell),
-      ],
-    ),
+    body: shell,
     bottomNavigationBar: AppTabBar(index: shell.currentIndex, onTap: _go),
   );
 }

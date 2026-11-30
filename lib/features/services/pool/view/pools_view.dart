@@ -44,6 +44,8 @@ class _Body extends StatelessWidget {
               state: vm.state,
               onRetry: vm.load,
               skeleton: (_) => const _PoolsSkeleton(),
+              // Sistemde hiç havuz yoksa (canlı test ortamı) boş sayfa yerine açıklama.
+              empty: (_) => EmptyState(title: context.l10n.svcPoolsNoneTitle, message: context.l10n.svcPoolsNoneMessage),
               builder: (context, catalog, {required offline}) => RefreshIndicator(
                 onRefresh: vm.load,
                 child: ListView(

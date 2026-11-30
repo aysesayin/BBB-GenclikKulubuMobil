@@ -11,6 +11,7 @@ export 'blob.dart';
 export 'buan_widgets.dart';
 export 'celebration.dart';
 export 'chips.dart';
+export 'coming_soon_page.dart';
 export 'layout.dart';
 export 'mascot.dart';
 export 'progress.dart';

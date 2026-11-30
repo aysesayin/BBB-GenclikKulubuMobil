@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -109,12 +110,20 @@ class HomeEasyShortcuts extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final items = [
-      (l.homeEasyDeals, AppIcons.tag, p.tile1, Routes.opportunities),
-      (l.homeEasyCard, AppIcons.wallet, p.tile2, Routes.card),
-      (l.homeEasyEvents, AppIcons.calendar, p.tile3, Routes.events),
-      (l.homeEasyPools, AppIcons.pool, p.tile4, Routes.pools),
-    ];
+    // Canlıda Fırsatlar / Kartım yok → yerlerine gerçekten çalışan hizmetler.
+    final items = ApiConfig.isLive
+        ? [
+            (l.homeEasyEvents, AppIcons.calendar, p.tile3, Routes.events),
+            (l.homeEasyPools, AppIcons.pool, p.tile4, Routes.pools),
+            (l.homeEmptySports, AppIcons.ball, p.tile1, Routes.sportsSchools),
+            (l.profileMenuApplications, AppIcons.check, p.tile2, Routes.applications),
+          ]
+        : [
+            (l.homeEasyDeals, AppIcons.tag, p.tile1, Routes.opportunities),
+            (l.homeEasyCard, AppIcons.wallet, p.tile2, Routes.card),
+            (l.homeEasyEvents, AppIcons.calendar, p.tile3, Routes.events),
+            (l.homeEasyPools, AppIcons.pool, p.tile4, Routes.pools),
+          ];
     return Semantics(
       container: true,
       label: l.homeShortcutsSemantics,

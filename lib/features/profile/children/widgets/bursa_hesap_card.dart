@@ -1,22 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
-import '../../widgets/profile_ui.dart';
+import '../../widgets/bursa_hesap_link.dart';
 
 /// Canlı mod: çocuk ekleme formu yerine açıklama + "Bursa Hesabı'nda yönet" bağlantısı
 /// (çocuk profilleri merkezi kimlikte tutulur, `profil/cocuk` canlıda kapalı).
 class BursaHesapCard extends StatelessWidget {
   const BursaHesapCard({super.key});
-
-  Future<void> _open(BuildContext context) async {
-    final l = context.l10n;
-    final ok = await launchUrl(Uri.parse(ApiConfig.bursaHesapUrl), mode: LaunchMode.externalApplication);
-    if (!ok && context.mounted) showProfileSnack(context, l.profileChildrenCentralOpenFailed);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +28,7 @@ class BursaHesapCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(l.profileChildrenCentralBody, style: AppTypography.body(14, color: p.mut)),
           const SizedBox(height: 16),
-          AppButton.outline(label: l.profileChildrenCentralCta, onPressed: () => _open(context)),
+          AppButton.outline(label: l.profileChildrenCentralCta, onPressed: () => openBursaHesap(context)),
         ],
       ),
     );

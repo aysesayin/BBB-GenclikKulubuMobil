@@ -15,6 +15,10 @@ class PlaceService {
         cacheKey: 'place.$id',
       );
 
+  /// Yeri favoriye ekler / çıkarır → yeni durum (true = favoride).
+  /// Mock sözleşmesinde yer favorisi ucu yok → yalnız istemcide çevrilir.
+  Future<ApiResult<bool>> toggleFavorite(String id, {required bool current}) async => Success(!current);
+
   Future<ApiResult<List<PlaceSummary>>> nearby({required double lat, required double lng}) => _client.get(
         ApiEndpoints.placesNearby,
         query: {'lat': lat.toStringAsFixed(5), 'lng': lng.toStringAsFixed(5)},

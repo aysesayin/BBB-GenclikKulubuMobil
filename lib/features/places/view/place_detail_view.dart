@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -84,7 +85,7 @@ class _Body extends StatelessWidget {
                       CoverIconButton(
                         icon: AppIcons.back,
                         semanticLabel: l.commonBack,
-                        onPressed: () => context.canPop() ? context.pop() : context.go(Routes.map),
+                        onPressed: () => context.canPop() ? context.pop() : context.go(ApiConfig.isLive ? Routes.home : Routes.map),
                       ),
                       const Spacer(),
                       if (data != null)
@@ -93,10 +94,16 @@ class _Body extends StatelessWidget {
                           semanticLabel: vm.favorite ? l.placeFavoriteRemove : l.placeFavoriteAdd,
                           color: p.pinkT,
                           fill: vm.favorite ? p.pinkT : null,
-                          onPressed: () {
+                          // Favori hesaba yazılır → misafirde giriş duvarı; ret olursa kalp geri döner + uyarı.
+                          onPressed: () => AuthGate.guard(context, () async {
                             Haptics.selection();
-                            vm.toggleFavorite();
-                          },
+                            final error = await vm.toggleFavorite();
+                            if (error != null && context.mounted) {
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(SnackBar(content: Text(errorMessageOf(context, error))));
+                            }
+                          }),
                         ),
                     ],
                   ),

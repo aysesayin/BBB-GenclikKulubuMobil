@@ -29,6 +29,7 @@
   "profileLogoutMessage": "Your digital card, codes and BUAN balance stay in your account; they come back when you sign in again.",
   "profileGuestTitle": "You are browsing as a guest",
   "profileGuestMessage": "Sign up to collect BUAN, grab deal codes and track your applications here.",
+  "profileGuestMessageLive": "Sign in with your Bursa Account to track your applications, payments and notifications here.",
   "profileGuestSection": "KEEP EXPLORING",
 
   "profileSettingsTitle": "Account settings",
@@ -105,6 +106,10 @@
   "profileDeleteConfirmMessage": "Your request is resolved within the legal period under KVKK. Once approved, your BUAN balance, codes and history are permanently deleted.",
   "profileDeleteConfirmCta": "Request deletion",
   "profileDeleteDone": "Your deletion request was received; we will let you know the result.",
+  "profileCentralAction": "In Bursa Account",
+  "profileCentralManaged": "Managed in your Bursa Account",
+  "profileDeleteCentralCta": "Delete my account in Bursa Account",
+  "profileDeleteCentralNote": "Account deletion is done through your Bursa Account.",
 
   "profileDiscountsTitle": "Add a discount",
   "profileDiscountsMine": "MY DISCOUNTS",

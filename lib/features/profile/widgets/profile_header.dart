@@ -24,7 +24,10 @@ class ProfileHeader extends StatelessWidget {
     final l = context.l10n;
     return Column(
       children: [
-        ProfileAvatar(initials: user.initials, avatarUrl: user.avatarUrl, onEdit: onEditAvatar, busy: avatarBusy),
+        // Canlıda fotoğraf yükleme ucu yok: avatar ad-soyad baş harflerinden otomatik çizilir, düzenleme yok.
+        ApiConfig.isLive
+            ? ProfileAvatar(initials: user.initials)
+            : ProfileAvatar(initials: user.initials, avatarUrl: user.avatarUrl, onEdit: onEditAvatar, busy: avatarBusy),
         const SizedBox(height: 10),
         Semantics(
           header: true,

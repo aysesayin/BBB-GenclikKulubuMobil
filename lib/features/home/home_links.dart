@@ -36,6 +36,7 @@ String? routeForLink(AppLink link) {
     'applications' => Routes.applications,
     'profile' => Routes.profile,
     'notifications' => Routes.notifications,
+    'support' => Routes.support,
     'search' => Routes.search,
     _ => null,
   };

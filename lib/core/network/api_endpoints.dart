@@ -25,15 +25,20 @@ class ApiConfig {
   /// Canli API (test donemi tek alan; uretimde bbbgenclikkulubu.com).
   /// `--dart-define=LIVE_API_BASE=...` ile degistirilebilir.
   static const String _liveBaseOverride = String.fromEnvironment('LIVE_API_BASE');
-  static String get liveBaseUrl => _liveBaseOverride.isNotEmpty ? _liveBaseOverride : 'https://genclik.bursa.bel.tr/api/v1';
+  static String get liveBaseUrl => _liveBaseOverride.isNotEmpty ? _liveBaseOverride : '$liveSiteUrl/api/v1';
+
+  /// Canlı web sitesi (vatandaş sitesi): API tabanı, paylaşım bağlantıları, OIDC / ödeme dönüşleri hep buradan.
+  /// Üretim alanı için `--dart-define=LIVE_SITE=https://…` (Android `APP_LINK_HOST`, iOS `AppLink.xcconfig` ile aynı
+  /// alan olmalı; sunucuda `MerkeziKimlik:RedirectUri` = `{LIVE_SITE}/giris/donus`).
+  static const liveSiteUrl = String.fromEnvironment('LIVE_SITE', defaultValue: 'https://genclik.bursa.bel.tr');
 
   /// Bursa Hesabi (OIDC) girisinden donus adresi - backend `MerkeziKimlik:RedirectUri` ile birebir.
   /// Uygulama bu adresi App Link / Universal Link olarak yakalar (AndroidManifest, Runner entitlements).
   /// TODO(varsayim): assetlinks.json / apple-app-site-association yayini backend ekibinde.
-  static const oidcReturnUrl = 'https://genclik.bursa.bel.tr/giris/donus';
+  static const oidcReturnUrl = '$liveSiteUrl/giris/donus';
 
   /// Sanal POS donus sayfasi (canli `odeme/baslat {redirectUri}`). TODO(varsayim): backend ekibiyle dogrulanacak.
-  static const paymentReturnUrl = 'https://genclik.bursa.bel.tr/odeme/donus';
+  static const paymentReturnUrl = '$liveSiteUrl/odeme/donus';
 
   /// Bursa Hesabi (merkezi kimlik): canli modda cocuk / kimlik / iletisim bilgileri burada yonetilir.
   static const bursaHesapUrl = 'https://hesap.bursa.bel.tr';
@@ -141,7 +146,10 @@ class ApiEndpoints {
   /// Yol tarifi (url_launcher, harici uygulama). `{lat}` / `{lng}` yer tutucuları doldurulur.
   /// TODO(varsayım): Google Maps evrensel bağlantısı; kurum tercihi (Apple/Yandex) netleşince değişebilir.
   static const directionsUrlTemplate = 'https://www.google.com/maps/dir/?api=1&destination={lat},{lng}';
-  static String eventShareLink(String id) => '${ApiConfig.deepLinkBase}/etkinlik/$id'; // paylaşım deep link
+  /// Paylaşım bağlantısı. Canlı: sitede etkinlik detay sayfası yok → herkese açık etkinlik listesi
+  /// (`/etkinlikler`; paylaşım metni etkinlik adını taşır). Mock/yerel: uygulama deep link'i.
+  static String eventShareLink(String id) =>
+      ApiConfig.isLive ? '${ApiConfig.liveSiteUrl}/etkinlikler' : '${ApiConfig.deepLinkBase}/etkinlik/$id';
 
   // Hizmetler (Havuz / Spor Okulu / Tenis)
   static const serviceGroups = '/services/groups';

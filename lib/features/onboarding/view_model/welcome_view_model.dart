@@ -1,4 +1,5 @@
 import '../../../core/base/base_view_model.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../data/repositories/app_repository.dart';
@@ -14,6 +15,14 @@ class WelcomeViewModel extends BaseViewModel {
 
   /// "100 BUAN seni bekliyor" rozetindeki onboarding bonusu.
   int get bonus => _app.current.onboardingBonus;
+
+  /// Üstte kayan etiketler (`a|b|c`). Bonus yoksa (canlı) indirim / BUAN vaadi taşıyanlar ("%40 İndirim",
+  /// "+2.000 BUAN") çıkarılır: canlı sistemde karşılığı yok.
+  static List<String> tagsFor(String raw, {bool? live}) {
+    final tags = raw.split('|');
+    if (!(live ?? ApiConfig.isLive)) return tags;
+    return tags.where((t) => !t.contains('%') && !t.toUpperCase().contains('BUAN')).toList();
+  }
 
   /// Giriş ekranına `from` taşınır.
   String get loginRoute =>

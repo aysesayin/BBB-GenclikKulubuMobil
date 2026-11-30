@@ -23,7 +23,11 @@ class SearchEmptyResults extends StatelessWidget {
       padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
-        EmptyState(title: l.searchNoResultTitle, message: l.searchNoResultMessage(query)),
+        // Popüler etiket yoksa (canlıda uç yok) onlara yönlendirilmez.
+        EmptyState(
+          title: l.searchNoResultTitle,
+          message: popular.isEmpty ? l.searchNoResultMessagePlain(query) : l.searchNoResultMessage(query),
+        ),
         if (suggestion case final s?)
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),

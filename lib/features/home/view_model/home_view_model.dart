@@ -65,6 +65,10 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
     return visible;
   }
 
+  /// Gösterilecek içerik bloğu (duyuru, etkinlik, görev, fırsat, yakındaki yer, lig, hikâye) yok mu?
+  /// Kısayollar içerik sayılmaz. true → Keşfet "burası sakin" kartını gösterir.
+  static bool hasNoContent(HomeFeed f) => blocksOf(f).every((b) => b == HomeBlock.shortcuts);
+
   static bool _hasData(HomeFeed f, HomeBlock b) => switch (b) {
     HomeBlock.stories => f.stories.isNotEmpty,
     HomeBlock.tasks => f.tasks.isNotEmpty,

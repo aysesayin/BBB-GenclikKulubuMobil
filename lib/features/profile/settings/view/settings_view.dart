@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -11,6 +12,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_settings.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/bursa_hesap_link.dart';
 import '../../widgets/delete_account_section.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
@@ -116,6 +118,7 @@ class _Content extends StatelessWidget {
     final prefs = data.prefs;
     final bioOn = context.select<SettingsViewModel, bool>((v) => v.biometricEnabled);
     final bioKind = context.select<SettingsViewModel, BiometricKind?>((v) => v.biometricKind);
+    final live = ApiConfig.isLive;
 
     Widget toggle(String title, String sub, bool value, NotificationPrefs Function(NotificationPrefs, bool) apply) => SettingsSwitchRow(
       title: title,
@@ -134,33 +137,56 @@ class _Content extends StatelessWidget {
       children: [
         if (offline) const OfflineBanner(),
         section(easy ? l.profileSectionContactEasy : l.profileSectionContact, first: true),
+        // Canlı: iletişim ve parola merkezi hesapta (Bursa Hesabı) yönetilir → oraya yönlendirilir;
+        // giriş OIDC ile yapıldığından biyometrik giriş satırı yoktur.
         DividedCard(
-          children: [
-            SettingsActionRow(
-              title: l.profilePhone,
-              value: data.user.phoneMasked,
-              action: l.profileChange,
-              onTap: () => _changeContact(context, ContactKind.phone),
-            ),
-            SettingsActionRow(
-              title: l.profileEmail,
-              value: data.user.emailMasked,
-              action: l.profileChange,
-              onTap: () => _changeContact(context, ContactKind.email),
-            ),
-            SettingsActionRow(
-              title: l.profilePassword,
-              value: _passwordSubtitle(l),
-              action: l.profileUpdate,
-              onTap: () => _changePassword(context),
-            ),
-            SettingsSwitchRow(
-              title: _biometricTitle(l, bioKind),
-              subtitle: bioKind == null ? l.profileBiometricUnavailable : null,
-              value: bioOn,
-              onChanged: bioKind == null ? null : (v) => _toggleBiometric(context, v),
-            ),
-          ],
+          children: live
+              ? [
+                  SettingsActionRow(
+                    title: l.profilePhone,
+                    value: data.user.phoneMasked,
+                    action: l.profileCentralAction,
+                    onTap: () => openBursaHesap(context),
+                  ),
+                  SettingsActionRow(
+                    title: l.profileEmail,
+                    value: data.user.emailMasked,
+                    action: l.profileCentralAction,
+                    onTap: () => openBursaHesap(context),
+                  ),
+                  SettingsActionRow(
+                    title: l.profilePassword,
+                    value: l.profileCentralManaged,
+                    action: l.profileCentralAction,
+                    onTap: () => openBursaHesap(context),
+                  ),
+                ]
+              : [
+                  SettingsActionRow(
+                    title: l.profilePhone,
+                    value: data.user.phoneMasked,
+                    action: l.profileChange,
+                    onTap: () => _changeContact(context, ContactKind.phone),
+                  ),
+                  SettingsActionRow(
+                    title: l.profileEmail,
+                    value: data.user.emailMasked,
+                    action: l.profileChange,
+                    onTap: () => _changeContact(context, ContactKind.email),
+                  ),
+                  SettingsActionRow(
+                    title: l.profilePassword,
+                    value: _passwordSubtitle(l),
+                    action: l.profileUpdate,
+                    onTap: () => _changePassword(context),
+                  ),
+                  SettingsSwitchRow(
+                    title: _biometricTitle(l, bioKind),
+                    subtitle: bioKind == null ? l.profileBiometricUnavailable : null,
+                    value: bioOn,
+                    onChanged: bioKind == null ? null : (v) => _toggleBiometric(context, v),
+                  ),
+                ],
         ),
         section(l.profileSectionNotifications),
         DividedCard(
@@ -192,8 +218,32 @@ class _Content extends StatelessWidget {
         section(l.profileSectionAccount),
         Padding(
           padding: AppSpacing.screenPadding,
-          child: DeleteAccountSection(onRequest: vm.requestDeletion),
+          child: live ? const _CentralDeleteSection() : DeleteAccountSection(onRequest: vm.requestDeletion),
         ),
+      ],
+    );
+  }
+}
+
+/// Canlı: hesap silme Bursa Hesabı'nda yapılır → pembe çerçeveli bağlantı + açıklama (KVKK talebi formu yok).
+class _CentralDeleteSection extends StatelessWidget {
+  const _CentralDeleteSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppButton(
+          label: l.profileDeleteCentralCta,
+          variant: AppButtonVariant.outlineInk,
+          size: AppButtonSize.medium,
+          onPressed: () => openBursaHesap(context),
+        ),
+        const SizedBox(height: 8),
+        Text(l.profileDeleteCentralNote, textAlign: TextAlign.center, style: AppTypography.body(12, color: p.mut)),
       ],
     );
   }

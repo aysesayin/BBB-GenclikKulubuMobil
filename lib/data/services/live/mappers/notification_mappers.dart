@@ -1,9 +1,22 @@
+import '../../../models/home/app_link.dart';
 import '../../../models/notifications/app_notification.dart';
 
 /// Canlı `BildirimOzeti` → [AppNotification].
-/// `{bildirimId, olayKodu, kanal, alici, baslik, icerik, durum, iletimDurumu, acildiMi, gonderilmeTarihi, olusturmaAni}`.
+/// `{bildirimId, olayKodu, kanal, alici, baslik, icerik, durum, iletimDurumu, acildiMi, gonderilmeTarihi, olusturmaAni,
+///   hedefTipi?, hedefId?}`.
 abstract final class NotificationMappers {
   static const inAppChannels = {'UYGULAMA_ICI', 'PUSH'};
+
+  /// `hedefTipi` → mobil [AppLink] türü (`features/home/home_links.dart`). ANKET: mobilde anket ekranı yok → null.
+  static const linkTypes = {'PROGRAM': 'event', 'KAYIT': 'applications', 'ODEME': 'applications', 'TICKET': 'support'};
+
+  /// `hedefTipi/hedefId` → [AppLink]; bilinmeyen / boş hedef → null. Kimlik yalnız detay hedefinde (PROGRAM) taşınır.
+  static AppLink? link(Map<String, dynamic> j) {
+    final type = linkTypes[_s(j['hedefTipi']).toUpperCase()];
+    if (type == null) return null;
+    final id = _s(j['hedefId']);
+    return AppLink(type: type, id: type == 'event' && id.isNotEmpty ? id : null);
+  }
 
   /// Canlıda bildirim kanal bazlı loglanır (SMS, e-posta, push…). Aynı olay birden çok kanalda
   /// yazılabildiği için uygulama içi / push kayıtları öncelenir; hiç yoksa tüm kanallar gösterilir.
@@ -13,7 +26,7 @@ abstract final class NotificationMappers {
     return inApp.isEmpty ? all : inApp;
   }
 
-  /// [readIds]: canlıda "okundu" ucu olmadığından yerelde işaretlenen kimlikler.
+  /// [readIds]: sunucu "okundu" ucu henüz yoksa yerelde işaretlenen kimlikler.
   static AppNotification notification(Map<String, dynamic> j, {Set<String> readIds = const {}}) {
     final id = _s(j['bildirimId']);
     final cat = category(j['olayKodu'] as String?);
@@ -28,7 +41,7 @@ abstract final class NotificationMappers {
       unread: j['acildiMi'] != true && !readIds.contains(id),
       icon: _icon[cat]!,
       tone: _tone[cat]!,
-      // Olay kodundan rota hedefi türetilmiyor: bağlantı yok (satır yalnız okunur).
+      link: link(j),
     );
   }
 

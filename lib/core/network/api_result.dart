@@ -20,6 +20,11 @@ sealed class ApiResult<T> {
     Failure<T>() => null,
   };
 
+  AppException? get errorOrNull => switch (this) {
+    Success<T>() => null,
+    Failure<T>(:final error) => error,
+  };
+
   ApiResult<R> map<R>(R Function(T data) f) => switch (this) {
     Success<T>(:final data, :final meta, :final fromCache) => Success(f(data), meta: meta, fromCache: fromCache),
     Failure<T>(:final error, :final cached) => Failure(error, cached: cached == null ? null : f(cached)),

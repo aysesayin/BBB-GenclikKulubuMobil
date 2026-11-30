@@ -20,7 +20,7 @@ void registerHomeModule(GetIt sl) {
   sl
     ..registerLazySingleton<HomeService>(
       () => LiveFeatures.on(LiveDomain.content)
-          ? LiveHomeService(sl<DioClient>(instanceName: liveInstance), sl<DioClient>())
+          ? LiveHomeService.withSession(sl<DioClient>(instanceName: liveInstance), session: sl(), notifications: sl())
           : HomeService(sl()),
     )
     ..registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl(sl()))

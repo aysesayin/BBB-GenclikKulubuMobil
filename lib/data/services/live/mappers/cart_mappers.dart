@@ -26,10 +26,14 @@ abstract final class CartMappers {
     );
   }
 
-  /// [expiresAt]: `SepetDto` rezerv bitişi taşımaz → son `yer tut` yanıtından (servis hatırlar).
+  /// `SepetDto.rezervasyonBitis` (yoksa kalemlerin en erken `rezervasyonBitis`i, o da yoksa [expiresAt]: son
+  /// `yer tut` yanıtından servisin hatırladığı değer) ve `sunucuZamani` → [Cart.expiresAt] / [Cart.serverTime].
   static Cart cart(Map<String, dynamic> j, {DateTime? expiresAt, int holdMinutes = 5}) {
-    final items = LiveJson.maps(j['kalemler']).map(item).toList();
-    return Cart(items: items, expiresAt: items.isEmpty ? null : expiresAt, holdMinutes: holdMinutes);
+    final kalemler = LiveJson.maps(j['kalemler']);
+    final items = kalemler.map(item).toList();
+    final fromItems = kalemler.map((k) => LiveJson.date(k['rezervasyonBitis'])).nonNulls.fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+    final expiry = LiveJson.date(j['rezervasyonBitis']) ?? fromItems ?? expiresAt;
+    return Cart(items: items, expiresAt: items.isEmpty ? null : expiry, serverTime: LiveJson.date(j['sunucuZamani']), holdMinutes: holdMinutes);
   }
 
   /// `SepeteEklemeSonucu` → [CartHold]. `rezervasyonBitis` yoksa [now] + [holdMinutes].

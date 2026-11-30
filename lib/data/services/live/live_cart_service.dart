@@ -21,7 +21,7 @@ class LiveCartService extends CartService {
   final LivePaymentTracker _tracker;
   final DateTime Function() _now;
 
-  /// `SepetDto` rezerv bitişini taşımaz → son yer tutma yanıtı hatırlanır (TODO(varsayım): backend ekibine talep).
+  /// `SepetDto.rezervasyonBitis` yoksa (eski sunucu) son yer tutma yanıtındaki bitiş kullanılır.
   DateTime? _lastExpiry;
   String? _selfId;
 
@@ -67,9 +67,24 @@ class LiveCartService extends CartService {
   @override
   Future<ApiResult<void>> removeItem(String id) => _live.delete(LiveEndpoints.cartItem(id), parse: Json.ignore);
 
-  /// Canlıda "sepeti boşalt" ucu yok → kalemler tek tek silinir.
+  /// `DELETE rezervasyon` (204). Uç yayında değilse (404 / 405) kalemler tek tek silinir.
   @override
   Future<ApiResult<void>> clear() async {
+    final r = await _live.delete(LiveEndpoints.cart, parse: Json.ignore);
+    if (!_endpointMissing(r)) {
+      if (r is Success) _lastExpiry = null;
+      return r;
+    }
+    return _clearItemByItem();
+  }
+
+  static bool _endpointMissing(ApiResult<void> r) => switch (r) {
+    Failure(error: NotFoundException()) => true,
+    Failure(error: ServerException(statusCode: 405)) => true,
+    _ => false,
+  };
+
+  Future<ApiResult<void>> _clearItemByItem() async {
     final c = await cart();
     if (c case Failure(:final error)) return Failure(error);
     for (final item in c.dataOrNull?.items ?? const <CartItem>[]) {

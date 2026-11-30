@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/search/search_result.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_event_service.dart';
@@ -23,15 +24,14 @@ List<Map<String, dynamic>> programs() => [for (final e in fixtureMap('programlar
 
 /// Sahte canlı sunucu: yol → gövde. İstekleri kaydeder (path + query + header doğrulaması için).
 class _FakeServer {
-  _FakeServer(this.routes, {this.envelope = false});
+  _FakeServer(this.routes);
   final Map<String, Object? Function(RequestOptions o)> routes;
-  final bool envelope;
   final calls = <RequestOptions>[];
 
   Future<DioClient> client() async {
     SharedPreferences.setMockInitialValues({});
     final cache = await CacheStore.create();
-    final dio = Dio(BaseOptions(baseUrl: envelope ? 'https://mock.test/api/v1' : 'https://live.test/api/v1'));
+    final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (o, h) {
@@ -49,7 +49,7 @@ class _FakeServer {
         },
       ),
     );
-    return DioClient(dio: dio, cache: cache, envelope: envelope);
+    return DioClient(dio: dio, cache: cache, envelope: false);
   }
 
   RequestOptions call(String path) => calls.firstWhere((c) => c.path == path);
@@ -212,28 +212,31 @@ void main() {
     });
   });
 
-  group('LiveHomeService (karma)', () {
-    test('mock /home blokları korunur; banners/events/nearby canlıdan bindirilir', () async {
-      final mockHome = jsonDecode(File('assets/mock/home.json').readAsStringSync());
-      final mock = _FakeServer({'GET /home': (_) => mockHome}, envelope: true);
+  group('LiveHomeService (yalnız canlı)', () {
+    test('mock çağrılmaz; banners/events/nearby/kısayollar canlıdan, demo blokları boş', () async {
       final live = _FakeServer({
         'GET /icerik/anasayfa': (_) => fixture('anasayfa'),
         'GET /programlar': (_) => fixture('programlar'),
         'GET /tesisler': (_) => fixture('tesisler'),
+        'GET /spor-dallari': (_) => fixture('spor_dallari'),
       });
-      final svc = LiveHomeService(await live.client(), await mock.client());
-      final r = await svc.home();
-      final feed = (r as Success).data;
+      final svc = LiveHomeService(
+        await live.client(),
+        currentUser: () => const SessionUser(id: 'u1', firstName: 'Deniz', lastName: 'Kaya'),
+        unreadCount: () async => 2,
+      );
+      final feed = ((await svc.home()) as Success).data;
 
-      // Demo (mock) bloklar
-      expect(feed.user?.firstName, 'Ayşe');
-      expect(feed.wallet?.balance, 12450);
-      expect(feed.unreadCount, 3);
-      expect(feed.tasks, isNotEmpty);
-      expect(feed.stories, isNotEmpty);
-      expect(feed.deals, isNotEmpty);
-      expect(feed.league, isNotNull);
-      expect(feed.blocks, contains('league'));
+      // Demo bloklar canlıda yok
+      expect(feed.wallet, isNull);
+      expect(feed.tasks, isEmpty);
+      expect(feed.stories, isEmpty);
+      expect(feed.deals, isEmpty);
+      expect(feed.league, isNull);
+
+      // Oturum + bildirim
+      expect(feed.user?.firstName, 'Deniz');
+      expect(feed.unreadCount, 2);
 
       // Canlı bloklar
       expect(feed.banners.map((b) => b.title), ['Gençlik Kampı kayıtları açıldı', 'Uludağ Doğa Yürüyüşü']);
@@ -242,22 +245,44 @@ void main() {
       expect(feed.nearby?.moreCount, 2);
       expect(live.call('/programlar').queryParameters['sadeceKayitAcik'], true);
       expect(live.call('/tesisler').queryParameters['boyut'], LiveHomeService.nearbyCount);
-      expect(mock.calls.single.path, '/home');
+
+      // Kısayollar = aktif spor dalları; yüzme → havuzlar, diğerleri → spor okulları
+      expect(feed.shortcuts.map((s) => s.label), ['Tenis', 'Yüzme', 'Basketbol']);
+      expect(feed.shortcuts.map((s) => s.link.type), ['sportsSchools', 'pools', 'sportsSchools']);
+      expect(feed.shortcuts.map((s) => s.icon), ['tennis', 'pool', 'ball']);
     });
 
-    test('anasayfa blokları boşsa duyurular; canlı hata → blok boş, akış yine döner', () async {
-      final mockHome = jsonDecode(File('assets/mock/home.json').readAsStringSync());
-      final mock = _FakeServer({'GET /home': (_) => mockHome}, envelope: true);
+    test('misafir: ad yok, bildirim sayısı sorulmaz', () async {
+      var asked = false;
+      final live = _FakeServer({'GET /programlar': (_) => fixture('programlar')});
+      final svc = LiveHomeService(await live.client(), unreadCount: () async {
+        asked = true;
+        return 5;
+      });
+      final feed = ((await svc.home()) as Success).data;
+      expect(feed.user, isNull);
+      expect(feed.unreadCount, 0);
+      expect(asked, isFalse);
+    });
+
+    test('anasayfa blokları boşsa duyurular; bir blok hatalıysa yalnız o boş kalır', () async {
       final live = _FakeServer({
         'GET /icerik/anasayfa': (_) => {'baslik': 'Anasayfa', 'bloklar': <Object>[]},
         'GET /icerik/duyurular': (_) => fixture('duyurular'),
       });
-      final r = await LiveHomeService(await live.client(), await mock.client()).home();
+      final r = await LiveHomeService(await live.client()).home();
       final feed = (r as Success).data;
       expect(feed.banners.single.title, 'Havuz bakımı: 1-3 Aralık kapalı');
       expect(live.call('/icerik/duyurular').queryParameters['limit'], LiveHomeService.announcementLimit);
       expect(feed.events, isEmpty);
       expect(feed.nearby, isNull);
+      expect(feed.shortcuts, isEmpty);
+    });
+
+    test('hiçbir canlı çağrı yanıt vermezse hata döner (demo akışına düşülmez)', () async {
+      final live = _FakeServer({});
+      final r = await LiveHomeService(await live.client()).home();
+      expect(r, isA<Failure<Object?>>());
     });
   });
 }

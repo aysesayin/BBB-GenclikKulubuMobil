@@ -12,10 +12,10 @@ abstract interface class AppRepository {
 }
 
 class AppRepositoryImpl implements AppRepository {
-  AppRepositoryImpl(this._service);
+  AppRepositoryImpl(this._service) : _current = _service.defaults;
 
   final AppService _service;
-  AppConfig _current = const AppConfig();
+  AppConfig _current;
 
   @override
   AppConfig get current => _current;

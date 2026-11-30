@@ -2,7 +2,9 @@ part of 'api_endpoints.dart';
 
 /// Canlı Gençlik Kulübü API yolları (`ApiConfig.liveBaseUrl` altında). Zarf yok, hatalar RFC 9457.
 /// Sayfalama `?sayfa=&boyut=` → `{kayitlar, sayfa, boyut, toplamKayit, …}`.
-/// Kaynak: bbb-bbbgenclikkulubu `src/Modules/*/…Api/Controllers`. Burada olmayan yol KULLANILMAZ.
+/// Kaynak: bbb-bbbgenclikkulubu `src/Modules/*/…Api/Controllers` (v0.32.2 ile doğrulandı, 26 Kas 2026).
+/// Burada olmayan yol KULLANILMAZ. `[yayında değil]` işaretli uçlar backend'de henüz yok; uyarlayıcı 404'te eski
+/// davranışa döner.
 class LiveEndpoints {
   LiveEndpoints._();
 
@@ -23,13 +25,17 @@ class LiveEndpoints {
   static String session(String id) => '/profil/oturumlar/$id';
   static const closeOtherSessions = '/profil/oturumlar/digerlerini-kapat';
   static const loginLinks = '/profil/giris-baglantilari';
+  static const myPermissions = '/profil/yetkilerim';
   static const consents = '/profil/onaylar'; // GET/POST
   static const consentTexts = '/onay-metinleri';
   static const reportCard = '/karnem';
 
   // Bildirim / destek / anket / değerlendirme
   static const notifications = '/bildirimlerim';
+  static String notificationRead(String id) => '/bildirimlerim/$id/okundu'; // POST 204 [yayında değil]
+  static const notificationsRead = '/bildirimlerim/okundu'; // POST {bildirimIdler: []} (boş = tüm okunmamışlar) 204 [yayında değil]
   static const notificationPrefs = '/bildirim-tercihlerim';
+  static const deviceToken = '/cihazlar/token'; // POST {platform, token, uygulamaSurumu} / DELETE {token} [yayında değil]
   static const tickets = '/ticketlarim';
   static const ticketCreate = '/ticket';
   static String ticket(String id) => '/ticket/$id';
@@ -39,6 +45,8 @@ class LiveEndpoints {
   static String survey(String id) => '/anket/$id';
   static String surveyAnswer(String id) => '/anket/$id/yanit';
   static const rate = '/degerlendirme';
+  static String ratingLike(String id) => '/degerlendirme/$id/begen';
+  static String ratingReport(String id) => '/degerlendirme/$id/bildir';
   static String ratings(String targetType, String targetId) => '/degerlendirme/$targetType/$targetId';
   static String myRating(String targetType, String targetId) => '/degerlendirme/$targetType/$targetId/hakkim';
   static const myRatings = '/degerlendirmelerim';
@@ -47,6 +55,7 @@ class LiveEndpoints {
 
   // Katalog (herkese açık)
   static const facilities = '/tesisler';
+  static const facilitiesNearby = '/tesisler/yakinimda'; // ?enlem=&boylam=&yaricapKm=&sayfa=&boyut= → sayfalı + uzaklikMetre [yayında değil]
   static String facility(String slug) => '/tesisler/$slug';
   static String facilityServices(String id) => '/tesisler/$id/hizmetler';
   static const sportBranches = '/spor-dallari';
@@ -62,7 +71,7 @@ class LiveEndpoints {
   static const priceCalc = '/fiyat/hesapla';
 
   // Rezervasyon (sepet) / kayıtlar / bekleme / telafi / iade
-  static const cart = '/rezervasyon'; // GET, POST yer tut
+  static const cart = '/rezervasyon'; // GET SepetDto (rezervasyonBitis, sunucuZamani), POST yer tut, DELETE boşalt (204) [rezervasyonBitis/sunucuZamani/DELETE yayında değil]
   static const cartPrecheck = '/rezervasyon/on-denetim';
   static String cartItem(String id) => '/rezervasyon/kalem/$id';
   static String cartItemApplication(String id) => '/rezervasyon/kalem/$id/basvuru';
@@ -80,6 +89,7 @@ class LiveEndpoints {
   static String waitlistReject(String id) => '/bekleme-teklifleri/$id/red';
   static const makeupRequests = '/telafi/taleplerim';
   static const makeupRequest = '/telafi/talep';
+  static String makeupCancel(String id) => '/telafi/$id/iptal';
   static const refundRequests = '/iade/taleplerim';
   static String refundCalc(String registrationId) => '/iade/hesapla/$registrationId';
   static const refundRequest = '/iade/talep';
@@ -99,15 +109,21 @@ class LiveEndpoints {
   static String file(String id) => '/dosya/$id';
   static const myFiles = '/dosya/belgelerim';
 
+  // Fırsatlar — yönetim panelinden eklenecek; web sitesiyle aynı uç ve sözleşme
+  // (`GET opportunities?category&page&pageSize` → `{items:[OpportunityListItem]}`) [yayında değil]
+  static const opportunities = '/opportunities';
+
   // İçerik / dil
   static const homeContent = '/icerik/anasayfa';
   static const news = '/icerik/haberler';
   static const announcements = '/icerik/duyurular';
+  static const contentCategories = '/icerik/kategoriler';
   static String page(String slug) => '/icerik/sayfa/$slug';
   static String menu(String location) => '/icerik/menu/$location';
   static const theme = '/tema';
   static const languages = '/diller';
   static const activeLanguage = '/aktif-dil';
   static const dictionary = '/aktif-dil/sozluk';
+  static String text(String key) => '/aktif-dil/metin/$key';
   static const captchaConfig = '/captcha/client-ayari';
 }

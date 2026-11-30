@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
@@ -36,19 +37,24 @@ class HomeNearbyCard extends StatelessWidget {
         '<path d="M240 -10 L210 160" stroke="$road" stroke-width="6"/>'
         '<path d="M20 40 C60 50 140 30 360 45" stroke="$road" stroke-width="4" fill="none"/>'
         '<path d="M270 100c20-8 50 0 60 20s-10 35-40 33-40-45-20-53z" fill="${p.mint.hex}"/></svg>';
+    // Canlıda harita yok → kart doğrudan tesis detayını açar, "Haritada aç" gösterilmez.
+    final live = ApiConfig.isLive;
+    void open() => context.push(live ? Routes.place(nearby.placeId) : Routes.map);
     return Padding(
       padding: const EdgeInsets.only(top: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(title: l.homeNearbyTitle, actionLabel: l.homeNearbyOpenMap, onAction: () => context.push(Routes.map)),
+          live
+              ? SectionHeader(title: l.homeNearbyTitle)
+              : SectionHeader(title: l.homeNearbyTitle, actionLabel: l.homeNearbyOpenMap, onAction: () => context.push(Routes.map)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: Semantics(
               button: true,
               label: l.homeNearbySemantics,
               child: GestureDetector(
-                onTap: () => context.push(Routes.map),
+                onTap: open,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadii.lg),
                   child: SizedBox(

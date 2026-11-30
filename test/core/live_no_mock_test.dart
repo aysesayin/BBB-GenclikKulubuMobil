@@ -1,0 +1,154 @@
+import 'dart:convert';
+
+import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/interceptors/error_interceptor.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/interceptors/mock_interceptor.dart';
+import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
+import 'package:bbb_genclik_kulubu_app/core/widgets/state_views.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_app_service.dart';
+import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/welcome_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Canlı modda mock veri hiçbir yoldan gösterilmez: istek "henüz yok" hatasıyla döner, ekran "Çok yakında" çizer,
+/// karşılığı olmayan bölümler ortak sayfaya yönlenir, demo vaatleri (BUAN / indirim) gizlenir.
+void main() {
+  late ApiBackend backend;
+  setUp(() => backend = ApiConfig.backend);
+  tearDown(() => ApiConfig.backend = backend);
+
+  Future<DioClient> mockClient(AssetBundle bundle) async {
+    SharedPreferences.setMockInitialValues({});
+    final dio = Dio(BaseOptions(baseUrl: 'https://mock.test/api/v1'))
+      ..interceptors.addAll([MockInterceptor(bundle: bundle), ErrorInterceptor()]);
+    return DioClient(dio: dio, cache: await CacheStore.create());
+  }
+
+  group('MockInterceptor canlı modda', () {
+    test('mock dosyası olsa bile UnavailableException döner', () async {
+      ApiConfig.backend = ApiBackend.live;
+      final bundle = _OneFileBundle('assets/mock/buan.wallet.json', {'success': true, 'data': {'balance': 12450}});
+      final r = await (await mockClient(bundle)).get('/buan/wallet', parse: Json.map);
+      expect(r, isA<Failure<Map<String, dynamic>>>());
+      expect((r as Failure).error, isA<UnavailableException>());
+      expect(bundle.reads, 0);
+    });
+
+    test('mock modunda dosya yine okunur', () async {
+      ApiConfig.backend = ApiBackend.mock;
+      final useMock = ApiConfig.useMock;
+      final latency = ApiConfig.mockLatency;
+      ApiConfig.useMock = true;
+      ApiConfig.mockLatency = Duration.zero;
+      addTearDown(() {
+        ApiConfig.useMock = useMock;
+        ApiConfig.mockLatency = latency;
+      });
+      final bundle = _OneFileBundle('assets/mock/buan.wallet.json', {'success': true, 'data': {'balance': 12450}});
+      final r = await (await mockClient(bundle)).get('/buan/wallet', parse: Json.map);
+      expect(r.dataOrNull?['balance'], 12450);
+    });
+  });
+
+  group('Routes.isLiveUnavailable', () {
+    test('karşılığı olmayan bölümler', () {
+      for (final p in ['/firsatlar', '/firsatlar/cuzdan', '/firsat/x', '/firsat/x/yakalandi', '/kartim', '/kartim/turnike', '/qr-okut',
+        '/buan', '/buan/lig', '/kesfet/harita', '/kesfet/oyunlar', '/hikaye/s1']) {
+        expect(Routes.isLiveUnavailable(p), isTrue, reason: p);
+      }
+    });
+
+    test('canlı bölümler etkilenmez', () {
+      for (final p in [Routes.home, Routes.events, Routes.pools, Routes.sportsSchools, Routes.applications, Routes.profile,
+        Routes.notifications, Routes.search, Routes.event('e1'), Routes.place('p1'), Routes.cart]) {
+        expect(Routes.isLiveUnavailable(p), isFalse, reason: p);
+      }
+    });
+  });
+
+  group('LiveAppService', () {
+    Future<LiveAppService> service(Object? texts) async {
+      SharedPreferences.setMockInitialValues({});
+      final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'))
+        ..interceptors.add(InterceptorsWrapper(onRequest: (o, h) => h.resolve(Response(requestOptions: o, statusCode: 200, data: texts))));
+      return LiveAppService(DioClient(dio: dio, cache: await CacheStore.create(), envelope: false));
+    }
+
+    test('yapılandırma sabit: bakım yok, bonus 0', () async {
+      final svc = await service(const <Object>[]);
+      final c = (await svc.config()).dataOrNull!;
+      expect(c.welcomeBonus, 0);
+      expect(c.onboardingBonus, 0);
+      expect(svc.defaults, LiveAppService.liveConfig);
+    });
+
+    test('yasal metin onay-metinleri içinden türe göre (en yeni sürüm); sayısal tip de çözülür', () async {
+      final svc = await service([
+        {'tip': 'KVKK', 'surum': 1, 'baslik': 'KVKK', 'icerik': 'eski'},
+        {'tip': 'KVKK', 'surum': 2, 'baslik': 'KVKK', 'icerik': 'yeni'},
+        {'tip': 4, 'surum': 1, 'baslik': 'Şartlar', 'icerik': 'şartlar'},
+      ]);
+      expect((await svc.legalText('kvkk')).dataOrNull, 'yeni');
+      expect((await svc.legalText('terms')).dataOrNull, 'şartlar');
+      expect((await svc.legalText('privacy')).errorOrNull, isA<UnavailableException>());
+      expect((await svc.legalText('bilinmeyen')).errorOrNull, isA<UnavailableException>());
+    });
+  });
+
+  test('karşılama etiketleri: canlıda indirim / BUAN vaatleri çıkarılır', () {
+    const raw = 'Uludağ Kampı|%40 İndirim|+2.000 BUAN|Konser|Yüzme';
+    expect(WelcomeViewModel.tagsFor(raw, live: true), ['Uludağ Kampı', 'Konser', 'Yüzme']);
+    expect(WelcomeViewModel.tagsFor(raw, live: false), hasLength(5));
+  });
+
+  testWidgets('ErrorStateView: UnavailableException → "Çok yakında", tekrar dene yok', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        locale: const Locale('tr'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(body: ErrorStateView(error: const UnavailableException(), onRetry: () async {})),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Çok yakında'), findsOneWidget);
+    expect(find.text('Tekrar dene'), findsNothing);
+    expect(find.byType(ComingSoonState), findsOneWidget);
+  });
+}
+
+/// Tek mock dosyası sunan asset paketi; kaç kez okunduğunu sayar.
+class _OneFileBundle extends CachingAssetBundle {
+  _OneFileBundle(this.path, this.json);
+
+  final String path;
+  final Map<String, Object?> json;
+  int reads = 0;
+
+  @override
+  Future<ByteData> load(String key) async {
+    if (key == 'AssetManifest.bin') {
+      final manifest = const StandardMessageCodec().encodeMessage(<String, Object>{path: <Object>[]})!;
+      return manifest;
+    }
+    reads++;
+    final bytes = utf8.encode(jsonEncode(json));
+    return ByteData.sublistView(bytes);
+  }
+}

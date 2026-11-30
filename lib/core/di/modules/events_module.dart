@@ -10,6 +10,7 @@ import '../../../data/services/map_service.dart';
 import '../../../data/services/place_service.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
+import '../../session/session_controller.dart';
 import '../locator.dart';
 
 /// G · Etkinlikler ve Keşif: etkinlik, harita ve yer/tesis service + repository kayıtları.
@@ -22,7 +23,12 @@ void registerEventsModule(GetIt sl) {
     ..registerLazySingleton<MapService>(() => MapService(sl()))
     ..registerLazySingleton<MapRepository>(() => MapRepositoryImpl(sl()))
     ..registerLazySingleton<PlaceService>(
-      () => LiveFeatures.on(LiveDomain.content) ? LivePlaceService(sl<DioClient>(instanceName: liveInstance)) : PlaceService(sl()),
+      () => LiveFeatures.on(LiveDomain.content)
+          ? LivePlaceService(
+              sl<DioClient>(instanceName: liveInstance),
+              isAuthenticated: () => sl<SessionController>().isAuthenticated,
+            )
+          : PlaceService(sl()),
     )
     ..registerLazySingleton<PlaceRepository>(() => PlaceRepositoryImpl(sl()));
 }

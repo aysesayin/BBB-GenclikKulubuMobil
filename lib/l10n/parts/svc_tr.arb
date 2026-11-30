@@ -54,6 +54,8 @@
   "svcFree": "Ücretsiz",
   "svcPoolsEmptyTitle": "Bu havuzda şu an hizmet yok",
   "svcPoolsEmptyMessage": "Başka bir havuz seçebilir ya da daha sonra tekrar bakabilirsin.",
+  "svcPoolsNoneTitle": "Henüz açık havuz yok",
+  "svcPoolsNoneMessage": "Havuzlar sisteme eklendiğinde seansları ve kayıtları burada göreceksin.",
   "svcWhoLabel": "Kimin için",
   "svcWhoSelf": "Kendim",
   "svcWhoChild": "Çocuğum · {name} ({age})",

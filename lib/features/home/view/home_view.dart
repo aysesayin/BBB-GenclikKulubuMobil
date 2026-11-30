@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -78,8 +79,9 @@ class _HomeError extends StatelessWidget {
             child: ErrorStateView(
               error: state.error,
               onRetry: onRetry,
-              secondaryLabel: context.l10n.offlineShowCard,
-              onSecondary: () => context.go(Routes.card),
+              // Kartım canlıda yok → "Kartımı göster" kısayolu yalnız mock/yerel modda.
+              secondaryLabel: ApiConfig.isLive ? null : context.l10n.offlineShowCard,
+              onSecondary: ApiConfig.isLive ? null : () => context.go(Routes.card),
             ),
           ),
           SizedBox(height: AppSpacing.tabBarHeight + pad.bottom),

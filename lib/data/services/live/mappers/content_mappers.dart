@@ -1,3 +1,4 @@
+import '../../../../core/utils/formatters.dart';
 import '../../../models/events/event_detail.dart';
 import '../../../models/events/event_item.dart';
 import '../../../models/home/home_items.dart';
@@ -47,12 +48,34 @@ abstract final class ContentMappers {
 
   static bool isEventCategory(Map<String, dynamic> j) => str(j['tip']).toUpperCase() == eventCategoryType;
 
+  /// Program etkinlik mi? `kategoriTipi` geldiyse ona bakılır; gelmediyse (eski sunucu) `tip=ETKINLIK`
+  /// sorgusuna güvenilir → true.
+  static bool isEventProgram(Map<String, dynamic> j) {
+    final t = str(j['kategoriTipi']).toUpperCase();
+    return t.isEmpty || t == eventCategoryType;
+  }
+
   static EventCategory category(Map<String, dynamic> j) => EventCategory(id: str(j['id']), label: str(j['ad']));
 
-  /// Program özetinde yalnız `kategoriAdi` var; kimliği ad üzerinden kategori listesinden bulunur.
+  /// Kategori kimliği: `kategoriId` geldiyse o; yoksa `kategoriAdi` üzerinden kategori listesinden, o da yoksa kod/ad.
   static String categoryId(Map<String, dynamic> program, Map<String, String> idsByName) {
+    final id = str(program['kategoriId']);
+    if (id.isNotEmpty) return id;
     final name = str(program['kategoriAdi']);
     return idsByName[name] ?? str(program['kategoriKodu'], name);
+  }
+
+  /// `basvuruDurumu` → [EventDetail.applicationStatus] (`none | applied | waitlisted`).
+  static String applicationStatus(Object? basvuruDurumu) => switch (str(basvuruDurumu).toUpperCase()) {
+    'SEPETTE' || 'BEKLEMEDE' || 'ONAYLANDI' => 'applied',
+    'BEKLEME_LISTESI' => 'waitlisted',
+    _ => 'none',
+  };
+
+  /// İkon: kategori adından; sezgi "calendar"da kalırsa `sporDaliSlug` denenir.
+  static String iconForProgram(Map<String, dynamic> j, String categoryLabel) {
+    final byName = iconFor(categoryLabel);
+    return byName != 'calendar' ? byName : iconFor(str(j['sporDaliSlug']));
   }
 
   // ---- Program → etkinlik ------------------------------------------------
@@ -72,7 +95,7 @@ abstract final class ContentMappers {
       capacity: int_(j['kontenjan']),
       attendeeCount: int_(j['kayitliSayisi']),
       tags: _tags(j),
-      icon: iconFor(catLabel),
+      icon: iconForProgram(j, catLabel),
       tone: toneKey(catId),
       // Özet DTO'da bayrak yok; dolu + bekleyen varsa bekleme listesi açık sayılır.
       waitlistOpen: j['beklemeListesiAcikMi'] == true || (int_(j['kalanKontenjan']) <= 0 && int_(j['beklemeSayisi']) > 0),
@@ -91,7 +114,7 @@ abstract final class ContentMappers {
   }
 
   static HomeEvent homeEvent(Map<String, dynamic> j) {
-    final catId = str(j['kategoriKodu'], str(j['kategoriAdi']));
+    final catId = categoryId(j, const {});
     return HomeEvent(
       id: str(j['id']),
       title: str(j['ad']),
@@ -103,8 +126,8 @@ abstract final class ContentMappers {
     );
   }
 
-  /// `ProgramDetayDto` → [EventDetail]. Katılımcı avatarları, kota metni ve
-  /// başvuru durumu canlıda bu uçta yok → varsayılanlar.
+  /// `ProgramDetayDto` → [EventDetail]. Katılımcı avatarları ve kota metni canlıda yok → varsayılanlar;
+  /// başvuru durumu `basvuruDurumu` (eski sunucuda yok → `none`).
   static EventDetail eventDetail(Map<String, dynamic> j, {Map<String, String> categoryIds = const {}}) {
     final catId = categoryId(j, categoryIds);
     final catLabel = str(j['kategoriAdi']);
@@ -130,10 +153,10 @@ abstract final class ContentMappers {
       attendeeCount: int_(j['kayitliSayisi']),
       checkInBuan: reward,
       program: _nullable(icerik['ozet']) ?? _nullable(icerik['bilgiNotu']) ?? str(j['aciklama']),
-      icon: iconFor(catLabel),
+      icon: iconForProgram(j, catLabel),
       tone: toneKey(catId),
       waitlistOpen: j['beklemeListesiAcikMi'] == true,
-      // TODO(varsayım): applicationStatus `kayitlarim` (başka alan) ile birleştirilmedi → 'none'.
+      applicationStatus: applicationStatus(j['basvuruDurumu']),
     );
   }
 
@@ -153,6 +176,22 @@ abstract final class ContentMappers {
     ];
     return SearchResult(id: str(j['id']), type: SearchResultType.event, title: str(j['ad']), subtitle: parts.join(' · '));
   }
+
+  /// Fırsat satırı → arama sonucu. Web sitesi sözleşmesi (`OpportunityListItem {id, title, brand, discountLabel}`)
+  /// ve olası Türkçe alanlar (`baslik`/`ad`, `marka`, `indirimEtiketi`) birlikte okunur.
+  static SearchResult opportunitySearchResult(Map<String, dynamic> j) {
+    String pick(List<String> keys) => keys.map((k) => str(j[k])).firstWhere((v) => v.isNotEmpty, orElse: () => '');
+    final parts = [pick(['brand', 'marka']), pick(['discountLabel', 'indirimEtiketi'])].where((s) => s.isNotEmpty);
+    return SearchResult(
+      id: str(j['id']),
+      type: SearchResultType.opportunity,
+      title: pick(['title', 'baslik', 'ad']),
+      subtitle: parts.join(' · '),
+    );
+  }
+
+  /// Arama karşılaştırması için Türkçe küçük harf + kırpma.
+  static String fold(String s) => trLower(s).trim();
 
   /// Program [from]–[to] aralığına değiyor mu (tarih bazlı, saat yok sayılır)?
   static bool overlaps(Map<String, dynamic> j, DateTime from, DateTime to) {

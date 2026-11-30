@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../api_endpoints.dart';
+import '../app_exception.dart';
 
 /// `ApiConfig.useMock == true` iken istekleri `assets/mock/` altındaki JSON
 /// dosyalarından yanıtlar; backend hazır olmadan tüm uygulama demo edilebilir.
@@ -27,6 +28,13 @@ class MockInterceptor extends Interceptor {
 
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    // Canlı modda mock veri ASLA gösterilmez: karşılığı olmayan alan "henüz yok" hatasıyla döner.
+    if (ApiConfig.isLive) {
+      return handler.reject(
+        DioException(requestOptions: options, type: DioExceptionType.unknown, error: const UnavailableException()),
+        true,
+      );
+    }
     if (!ApiConfig.useMock) return handler.next(options);
     await Future<void>.delayed(ApiConfig.mockLatency);
     final assets = _assets ??= await _loadManifest();

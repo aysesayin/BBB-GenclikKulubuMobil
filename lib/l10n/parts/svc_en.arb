@@ -14,6 +14,8 @@
   "svcFree": "Free",
   "svcPoolsEmptyTitle": "No services at this pool right now",
   "svcPoolsEmptyMessage": "Pick another pool or check back later.",
+  "svcPoolsNoneTitle": "No pools open yet",
+  "svcPoolsNoneMessage": "Once pools are added to the system, you will see their sessions and registrations here.",
   "svcWhoLabel": "Who is it for",
   "svcWhoSelf": "Myself",
   "svcWhoChild": "My child · {name} ({age})",

@@ -35,6 +35,7 @@
   "profileLogoutMessage": "Dijital kartın, kodların ve BUAN bakiyen hesabında kalır; tekrar giriş yapınca hepsi geri gelir.",
   "profileGuestTitle": "Misafir olarak geziyorsun",
   "profileGuestMessage": "Kayıt olursan BUAN biriktirir, fırsat kodlarını alır ve başvurularını buradan takip edersin.",
+  "profileGuestMessageLive": "Bursa Hesabınla giriş yaparsan başvurularını, ödemelerini ve bildirimlerini buradan takip edersin.",
   "profileGuestSection": "KEŞFETMEYE DEVAM",
 
   "profileSettingsTitle": "Hesap ayarları",
@@ -114,6 +115,10 @@
   "profileDeleteConfirmMessage": "Talebin KVKK kapsamında yasal süre içinde sonuçlandırılır. Onaylandığında BUAN bakiyen, kodların ve geçmişin kalıcı olarak silinir.",
   "profileDeleteConfirmCta": "Silme talebi oluştur",
   "profileDeleteDone": "Silme talebin alındı; sonucu sana bildireceğiz.",
+  "profileCentralAction": "Bursa Hesabı’nda",
+  "profileCentralManaged": "Bursa Hesabı’nda yönetilir",
+  "profileDeleteCentralCta": "Hesabımı Bursa Hesabı’nda sil",
+  "profileDeleteCentralNote": "Hesap silme işlemi Bursa Hesabı üzerinden yapılır.",
 
   "profileDiscountsTitle": "İndirim Tanımla",
   "profileDiscountsMine": "TANIMLI İNDİRİMLERİM",

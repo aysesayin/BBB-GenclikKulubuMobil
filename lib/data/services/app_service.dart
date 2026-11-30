@@ -9,6 +9,9 @@ class AppService {
 
   final DioClient _client;
 
+  /// Yapılandırma gelmeden önce kullanılan değerler.
+  AppConfig get defaults => const AppConfig();
+
   Future<ApiResult<AppConfig>> config() =>
       _client.get(ApiEndpoints.appConfig, parse: (d) => AppConfig.fromJson(Json.map(d)), cacheKey: 'appConfig');
 

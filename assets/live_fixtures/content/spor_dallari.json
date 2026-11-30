@@ -1,0 +1,6 @@
+[
+  {"id": "01a216ae-db88-78a6-905d-b7055e9aed26", "ad": "Tenis", "slug": "tenis", "ikon": "tennis-ball", "aciklama": "Kort hizmetleri — kurs, özel ders, kiralama.", "aktifMi": true},
+  {"id": "01a216ae-db84-7e7e-a60a-9b002e86b758", "ad": "Yüzme", "slug": "yuzme", "ikon": "droplet", "aciklama": "Havuz hizmetleri — kurs, serbest yüzme.", "aktifMi": true},
+  {"id": "01a216ae-db8c-7b1e-9b1f-1c2d3e4f5a6b", "ad": "Basketbol", "slug": "basketbol", "ikon": "ball", "aciklama": null, "aktifMi": true},
+  {"id": "01a216ae-db90-7c2f-8a0e-2d3e4f5a6b7c", "ad": "Eskrim", "slug": "eskrim", "ikon": null, "aciklama": null, "aktifMi": false}
+]

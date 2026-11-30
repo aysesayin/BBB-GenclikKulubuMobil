@@ -65,13 +65,28 @@ void main() {
     expect(vm.galleryIndex, 0);
   });
 
-  test('favori yerel olarak değişir', () async {
+  test('favori: iyimser çevrilir, sunucunun döndürdüğü durum yazılır', () async {
     when(() => repo.detail(any())).thenAnswer((_) async => const Success(_place));
+    when(() => repo.toggleFavorite(any(), current: any(named: 'current'))).thenAnswer(
+      (i) async => Success(!(i.namedArguments[#current] as bool)),
+    );
     await vm.load();
     expect(vm.favorite, isFalse);
-    vm.toggleFavorite();
+    final f = vm.toggleFavorite();
+    expect(vm.favorite, isTrue, reason: 'iyimser');
+    expect(await f, isNull);
     expect(vm.favorite, isTrue);
-    vm.toggleFavorite();
+    expect(await vm.toggleFavorite(), isNull);
+    expect(vm.favorite, isFalse);
+  });
+
+  test('favori: sunucu reddederse eski duruma döner ve hata verir', () async {
+    when(() => repo.detail(any())).thenAnswer((_) async => const Success(_place));
+    when(() => repo.toggleFavorite(any(), current: any(named: 'current')))
+        .thenAnswer((_) async => const Failure(ConflictException(serverMessage: 'olmadı')));
+    await vm.load();
+    final error = await vm.toggleFavorite();
+    expect(error, isA<ConflictException>());
     expect(vm.favorite, isFalse);
   });
 

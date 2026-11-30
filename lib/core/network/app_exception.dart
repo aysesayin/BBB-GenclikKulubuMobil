@@ -107,6 +107,14 @@ final class ServerException extends AppException {
   final int? statusCode;
 }
 
+/// Canlı sistemde karşılığı olmayan özellik (BUAN, Fırsatlar, Kartım…). Canlı modda mock'a düşülmez;
+/// ekran bunun yerine "Çok yakında" durumunu gösterir (`ErrorStateView`).
+final class UnavailableException extends AppException {
+  const UnavailableException() : super(code: liveUnavailableCode);
+
+  static const liveUnavailableCode = 'live.yok';
+}
+
 /// Yanıt beklenen biçimde değil (parse hatası).
 final class ParseException extends AppException {
   const ParseException([this.cause]);
