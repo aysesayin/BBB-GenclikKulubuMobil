@@ -1,0 +1,3 @@
+// App Link / Universal Link alanı (Runner.entitlements → applinks:$(APP_LINK_HOST)).
+// Uygulamadaki --dart-define=LIVE_SITE ile aynı olmalı; üretim alanı netleşince yalnız burası değişir.
+APP_LINK_HOST=genclik.bursa.bel.tr

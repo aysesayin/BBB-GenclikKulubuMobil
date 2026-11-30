@@ -8,15 +8,18 @@
 		<string>https</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>QR kod okutmak ve Çek Kazan fotoğrafı çekmek için kamera gerekir.</string>
+	<string>İndirim belgeni fotoğraflayıp yüklemek için kamera gerekir.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Çek Kazan ve indirim belgesi için galeriden fotoğraf seçebilirsin.</string>
+	<string>İndirim belgesi için galeriden fotoğraf seçebilirsin.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Yakınındaki yerleri, etkinlikleri ve fırsatları göstermek için konumunu kullanırız.</string>
+	<string>Yakınındaki tesisleri ve etkinlikleri göstermek için konumunu kullanırız.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>"Bir Adım At" görevinde adımlarını saymak için hareket verisi gerekir.</string>
+	<string>Adım sayma özelliği için hareket verisi kullanılır.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Hızlı ve güvenli giriş için Face ID kullanılır.</string>
+	<!-- Dönüş bağlantılarını app_links işler; Flutter'ın yerleşik derin bağlantı yönlendirmesi kapalı. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>tr</string>

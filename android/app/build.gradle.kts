@@ -1,9 +1,25 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Sürüm imzası: android/key.properties (git dışı; şablon android/key.properties.example).
+// Dosya yoksa sürüm derlemesi debug anahtarıyla imzalanır — yalnız iç test; Play Store kabul etmez.
+val keystoreProperties = Properties().apply {
+    val f = rootProject.file("key.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val hasReleaseKey = keystoreProperties.getProperty("storeFile")?.isNotBlank() == true
+
+// App Link / Universal Link alanı (OIDC ve ödeme dönüşü). Uygulamadaki LIVE_SITE ile aynı olmalı.
+// Öncelik: APP_LINK_HOST ortam değişkeni → -PappLinkHost → test alanı.
+val appLinkHost: String = System.getenv("APP_LINK_HOST")
+    ?: (project.findProperty("appLinkHost") as String?)
+    ?: "genclik.bursa.bel.tr"
 
 android {
     namespace = "com.bbb_genclik_kulubu_app"
@@ -29,6 +45,18 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         resValue("string", "app_name", "Gençlik Kulübü")
+        manifestPlaceholders["appLinkHost"] = appLinkHost
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -38,9 +66,13 @@ android {
             resValue("string", "app_name", "Gençlik Kulübü DEV")
         }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                // ASCII: Windows konsolu Türkçe karakterleri bozuyor.
+                logger.warn("UYARI: android/key.properties yok - surum derlemesi debug anahtariyla imzalaniyor (magazaya yuklenemez).")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

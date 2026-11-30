@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Sürüm (mağaza) derlemesi canlı sistemle çalışır: adım sayar (BUAN görevi) ve biyometrik giriş canlıda yok.
+         Kullanılmayan izin mağaza incelemesinde ret sebebidir → eklentilerin (pedometer, local_auth) eklediği
+         izinler dahil burada kaldırılır. Özellikler canlıya gelince bu satırlar silinmelidir. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+</manifest>

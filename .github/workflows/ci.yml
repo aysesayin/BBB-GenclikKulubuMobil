@@ -40,12 +40,39 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart run tool/codegen.dart --build
+      # Sürüm imzası: depo sırları tanımlıysa yükleme anahtarı açılır ve android/key.properties yazılır;
+      # tanımlı değilse Gradle debug anahtarına düşer (yalnız iç test — mağazaya yüklenemez).
+      - name: Android imza anahtarı
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then echo "::warning::İmza sırları yok; APK debug anahtarıyla imzalanacak."; exit 0; fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+          {
+            echo "storeFile=upload-keystore.jks"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+      # dev = demo (mock veri) APK; staging/prod = canlı sistem (genclik.bursa.bel.tr).
       - name: APK (${{ matrix.env }})
-        run: flutter build apk --release --dart-define=ENV=${{ matrix.env }} --dart-define=MOCK=${{ matrix.env == 'dev' }}
+        run: flutter build apk --release --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }}
       - uses: actions/upload-artifact@v4
         with:
           name: apk-${{ matrix.env }}
           path: build/app/outputs/flutter-apk/app-release.apk
+      # Google Play yalnız App Bundle (.aab) kabul eder → mağaza (prod) derlemesi ayrıca paketlenir.
+      - name: App Bundle (Google Play)
+        if: matrix.env == 'prod'
+        run: flutter build appbundle --release --dart-define=ENV=prod --dart-define=BACKEND=live
+      - uses: actions/upload-artifact@v4
+        if: matrix.env == 'prod'
+        with:
+          name: aab-prod
+          path: build/app/outputs/bundle/release/app-release.aab
 
   build-ios:
     needs: analyze-test
@@ -60,4 +87,4 @@ jobs:
       - run: flutter pub get
       - run: dart run tool/codegen.dart --build
       - name: iOS (imzasız)
-        run: flutter build ios --release --no-codesign --dart-define=ENV=staging --dart-define=MOCK=false
+        run: flutter build ios --release --no-codesign --dart-define=ENV=staging --dart-define=BACKEND=live

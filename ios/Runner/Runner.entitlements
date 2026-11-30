@@ -2,12 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Bursa Hesabı (OIDC) dönüşü: https://genclik.bursa.bel.tr/giris/donus uygulamaya gelir.
+	<!-- Bursa Hesabı (OIDC) ve sanal POS dönüşü: https://$(APP_LINK_HOST)/giris/donus | /odeme/donus uygulamaya gelir.
+	     APP_LINK_HOST: ios/Flutter/AppLink.xcconfig (uygulamadaki LIVE_SITE ile aynı olmalı).
 	     Xcode: Runner target → Signing & Capabilities → Associated Domains (bu dosya hedefe bağlanmalı,
 	     CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements). Sunucu: /.well-known/apple-app-site-association. -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:genclik.bursa.bel.tr</string>
+		<string>applinks:$(APP_LINK_HOST)</string>
 	</array>
 </dict>
 </plist>
