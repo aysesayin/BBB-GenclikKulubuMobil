@@ -1,0 +1,84 @@
+# Mağaza Metinleri — Taslak (Google Play / App Store)
+
+Taslaktır; kurumun iletişim birimi ve KVKK sorumlusu onaylamalı. Yalnız canlı sistemde **bugün çalışan** özellikler
+anlatılır (Fırsatlar, BUAN, Kartım, harita canlıya gelince eklenir). `⟨…⟩` alanları doldurulacak.
+
+## Temel bilgiler
+| Alan | Değer |
+|---|---|
+| Uygulama adı | Gençlik Kulübü |
+| Geliştirici | Bursa Büyükşehir Belediyesi |
+| Android paket adı | `com.bbb_genclik_kulubu_app` |
+| iOS paket kimliği | `com.bbbGenclikKulubuApp` |
+| Kategori | Spor (alternatif: Eğitim) |
+| İletişim e-postası | ⟨kurumsal destek e-postası⟩ |
+| Web sitesi | https://genclik.bursa.bel.tr |
+| Gizlilik politikası | ⟨yayınlanan gizlilik metninin herkese açık adresi⟩ |
+| Hesap silme adresi (Play) | ⟨Bursa Hesabı hesap silme sayfası⟩ |
+| Sürüm | 1.0.0 (1) |
+
+## Kısa açıklama (Play, en çok 80 karakter)
+> Bursa'da havuz, spor okulu ve etkinliklere tek uygulamadan başvur.
+
+## Alt başlık (App Store, en çok 30 karakter)
+> Spor, etkinlik ve başvurular
+
+## Uzun açıklama
+> Gençlik Kulübü, Bursa Büyükşehir Belediyesi'nin gençlere yönelik spor ve etkinlik programlarına tek yerden
+> ulaşmanı sağlar.
+>
+> • Bursa Hesabı ile güvenli giriş: Ayrı bir üyelik gerekmez; belediyenin ortak hesabıyla giriş yaparsın.
+> • Havuzlar: Havuzları gör, uygun seansı seç ve yerini ayırt.
+> • Spor okulları: Tenis, yüzme ve diğer branşlarda dönem ve yaş grubuna göre kursları incele, başvur.
+> • Etkinlikler: Bu haftanın etkinliklerini takvimden takip et, tek dokunuşla başvur.
+> • Sepet ve güvenli ödeme: Seçtiklerin kısa süre senin için ayrılır; ödemeyi belediyenin güvenli ödeme
+>   sayfasında tamamlarsın.
+> • Başvurularım: Başvurularının ve ödemelerinin durumunu gör, gerekirse iptal et, girişte QR kodunu göster.
+> • İndirimler ve kuponlar: Öğrenci ve benzeri indirimlere belgeni yükleyerek başvur, kuponlarını kullan.
+> • Çocuklarım: Veliysen çocuklarının profilleri Bursa Hesabı'ndan otomatik gelir.
+> • Bildirimler ve destek: Başvuru ve ödeme bildirimlerini al, sorunun olursa uygulamadan destek talebi oluştur.
+> • Favoriler: Sık gittiğin tesisleri favorilerine ekle.
+>
+> Açık ve koyu tema, büyük yazı desteği ve sadeleştirilmiş Kolay Mod ile herkes için erişilebilir.
+
+## Yenilikler (ilk sürüm)
+> Gençlik Kulübü yayında! Havuz, spor okulu ve etkinliklere başvurabilir, başvurularını ve ödemelerini takip
+> edebilirsin.
+
+## Anahtar kelimeler (App Store, en çok 100 karakter)
+> bursa,gençlik,spor,havuz,yüzme,tenis,spor okulu,etkinlik,kurs,belediye
+
+## Veri güvenliği formu (Play) / Gizlilik etiketleri (App Store) — taslak cevaplar
+Uygulamanın canlı sistemdeki gerçek davranışına göre hazırlandı; KVKK sorumlusu teyit etmeli.
+
+| Veri türü | Toplanıyor mu | Amaç | Not |
+|---|---|---|---|
+| Ad, soyad | Evet | Hesap, başvuru | Bursa Hesabı'ndan gelir |
+| E-posta, telefon | Evet | Hesap, bildirim | Uygulamada maskeli gösterilir; değişiklik Bursa Hesabı'nda |
+| Çocuk bilgileri (ad, yaş) | Evet (veliler) | Çocuk adına başvuru | Bursa Hesabı'ndan gelir |
+| Satın alma geçmişi | Evet | Başvuru / ödeme takibi | Kart bilgisi uygulamada **işlenmez**, ödeme sayfası belediyenin sanal POS'unda |
+| Fotoğraf / belge | Evet (isteğe bağlı) | İndirim başvurusu belgesi | Yalnız kullanıcı yüklerse |
+| Konum | Hayır (bugün) | — | İzin tanımlı ama canlıda kullanılmıyor; harita/yakınımda açılınca "Evet, isteğe bağlı" yapılmalı |
+| Uygulama etkinliği / analitik | Hayır | — | Analitik/çökme raporu servisi yok |
+| Reklam kimliği | Hayır | — | Reklam yok |
+
+- Veriler aktarım sırasında şifrelenir: **Evet** (HTTPS).
+- Kullanıcı verilerinin silinmesini isteyebilir: **Evet** — Bursa Hesabı üzerinden (adres yukarıda doldurulacak).
+- Veriler üçüncü taraflarla paylaşılır mı: ⟨KVKK sorumlusu teyit⟩ — ödeme için banka/sanal POS sağlayıcısı.
+
+## İçerik derecelendirmesi
+- Şiddet, cinsellik, kumar yok; kullanıcılar arası mesajlaşma yok; uygulama içi satın alma yok (ödemeler harici
+  belediye sayfasında). Beklenen sonuç: **Herkes / 4+**. Hedef kitle gençler olduğundan Play "Hedef kitle" bölümünde
+  ⟨yaş aralığı, ör. 13–30⟩ seçilmeli; 13 yaş altı seçilirse Aileler politikası ek şartları uygulanır.
+
+## Ekran görüntüleri (öneri)
+Canlı modda, sistem gerçek veriyle dolduktan sonra alınmalı (boş ekran ya da "Çok yakında" gösterilmemeli):
+1. Keşfet (duyuru + etkinlikler) · 2. Havuzlar · 3. Spor okulları · 4. Etkinlik detayı · 5. Sepet ·
+6. Başvurularım + QR · 7. Profil (Kolay Mod isteğe bağlı)
+
+Boyutlar: Play telefon 1080×1920 (en az 2); App Store 6,7" (1290×2796) ve 6,5" (1284×2778) gerekli.
+
+## İnceleme notu (App Review / Play)
+> Giriş Bursa Büyükşehir Belediyesi'nin ortak hesabıyla (hesap.bursa.bel.tr) yapılır. İnceleme için test hesabı:
+> ⟨kullanıcı adı⟩ / ⟨parola⟩ (sunucu ekibinden test vatandaş hesabı istenmeli). Ödemeler belediyenin sanal POS
+> sayfasında yapılır; uygulama içi satın alma yoktur.

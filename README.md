@@ -6,7 +6,7 @@ Claude Design canvas'ı (B · Keşfet, C · Fırsatlar, D · Kartım, E · BUAN,
 - Android paket adı: `com.bbb_genclik_kulubu_app` (minSdk 24) · iOS 15+
 - Arayüz Türkçe, i18n altyapısı İngilizceye hazır (`lib/l10n`)
 - Açık / koyu tema (P1 · Bursa Klasik token'ları), dinamik yazı boyutu, "hareketi azalt" desteği
-- Backend olmadan çalışır: **mock modu varsayılan açık** (`assets/mock/*.json`)
+- Varsayılan veri kaynağı **canlı sistem** (genclik.bursa.bel.tr); mock (`assets/mock/*.json`) yalnız açıkça istenirse
 
 ## Çalıştırma
 
@@ -25,10 +25,11 @@ dart run tool/codegen.dart --build
 aynı komut çözer.
 
 ```bash
-flutter run --dart-define=ENV=dev --dart-define=MOCK=true
+flutter run --dart-define=ENV=dev
 ```
 
-Flavor'lar: `ENV=dev|staging|prod`, `MOCK=true|false`. Tüm adresler yalnız `lib/core/network/api_endpoints.dart` içinde.
+Flavor'lar: `ENV=dev|staging|prod`, `BACKEND=live|mock|local` (varsayılan `live`; eski kısayol `MOCK=true` = mock,
+`MOCK=false` = yerel .NET backend). Mock yalnız geliştirme/demo içindir: `--dart-define=BACKEND=mock`. Tüm adresler yalnız `lib/core/network/api_endpoints.dart` içinde.
 
 Demo (mock) girişi: T.C. Kimlik No `10000000146` + herhangi bir şifre (`yanlis123` hatalı şifre durumunu gösterir).
 Kayıt akışında SMS kodu `481926`.
@@ -76,18 +77,57 @@ docs/         ARCHITECTURE.md (kurallar), openapi.yaml (backend taslağı), ASSU
 
 ## Canlı API (genclik.bursa.bel.tr) — `BACKEND=live`
 
-Uygulama üç veri kaynağıyla çalışır: `--dart-define=BACKEND=mock|local|live` (varsayılan mock).
+Uygulama üç veri kaynağıyla çalışır: `--dart-define=BACKEND=live|mock|local` (varsayılan **live**).
 Canlı mod, belediyenin gerçek sistemine (`https://genclik.bursa.bel.tr/api/v1`, zarfsız Türkçe uçlar, RFC 9457
 hatalar) `lib/data/services/live/*` uyarlayıcılarıyla bağlanır; ekranlar ve modeller değişmez. Giriş yalnız
 **Bursa Hesabı** (hesap.bursa.bel.tr, OIDC) ile yapılır; dönüş adresi `https://genclik.bursa.bel.tr/giris/donus`
-App Link / Universal Link olarak yakalanır. Eşlenmemiş alanlar (BUAN, Fırsatlar, Kartım, harita, hikâyeler) canlı
-modda da mock'tan sürer ve üstte "Demo verisi" şeridi taşır. Ayrıntı ve eşleme tablosu: `docs/CANLI_API_ESLEME.md`.
+App Link / Universal Link olarak yakalanır. Canlı modda **mock veri hiç gösterilmez**: karşılığı
+olmayan bölümler (Fırsatlar, Kartım, BUAN, harita, hikâyeler, oyunlar) "Çok yakında" sayfası açar; veri gelmeyen listeler
+boş durum tasarımını gösterir. Ayrıntı ve eşleme tablosu: `docs/CANLI_API_ESLEME.md`.
 
 ```bash
 flutter run -d <android-cihaz> --dart-define=BACKEND=live
 ```
 
-Web derlemesi canlı API'ye bağlanamaz (CORS yok); doğrulama Android/iOS cihazda yapılır.
+Bayrak verilmezse uygulama **canlı** sisteme bağlanır. Mock ile denemek için `--dart-define=BACKEND=mock`.
+
+**Web'de canlı mod:** canlı sunucu CORS'a izin vermediğinden tarayıcı doğrudan bağlanamaz. Yerel proxy
+(`tool/live_proxy.dart`) yalnız `localhost`'ta dinler, `/api/v1/**` isteklerini canlı sunucuya iletir ve CORS
+başlıklarını ekler:
+
+```bash
+dart run tool/live_proxy.dart
+```
+
+```bash
+flutter run -d web-server --web-port 8691 --dart-define=BACKEND=live --dart-define=LIVE_API_BASE=http://localhost:8091/api/v1
+```
+
+Web'de yalnız herkese açık uçlar (Keşfet, etkinlikler, havuz/spor okulu listeleri, arama) denenebilir; Bursa Hesabı
+girişi uygulamaya dönüşü App Link ile yakaladığından web'de ve `assetlinks.json` yayınlanana dek Android'de
+tamamlanamaz. Test sunucusunda `programlar` / `tesisler` şimdilik boş: bu sayfalar canlıya bağlıyken boş görünür.
+
+## Mağaza (sürüm) derlemesi
+
+Sürüm derlemesi **canlı** sisteme bağlanır (varsayılan `BACKEND=live`):
+
+```bash
+flutter build appbundle --release --dart-define=ENV=prod
+```
+
+- **Android imzası:** `android/key.properties.example` → `android/key.properties` (git dışı) + yükleme anahtarı
+  `android/app/upload-keystore.jks`. Dosya yoksa derleme uyarı verip debug anahtarıyla imzalar (mağazaya yüklenemez).
+  CI'da `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` sırları.
+- **Alan adı:** test dönemi `genclik.bursa.bel.tr`. Üretim alanı değişirse üçü birlikte değişir:
+  `--dart-define=LIVE_SITE=https://…` (uygulama), `APP_LINK_HOST=…` ortam değişkeni (Android App Link),
+  `ios/Flutter/AppLink.xcconfig` (iOS Associated Domains).
+- **App Link / Universal Link:** yalnız `/giris/donus` (Bursa Hesabı) ve `/odeme/donus` (sanal POS) uygulamaya gelir.
+  Sunucuda `/.well-known/assetlinks.json` (Android imza SHA-256'sı ile) ve `apple-app-site-association`
+  (Team ID + bundle id) yayınlanmadan giriş dönüşü uygulamaya ulaşmaz. iOS'ta Apple Developer'da App ID için
+  Associated Domains yeteneği açık olmalı.
+- **İzinler:** sürüm derlemesinde adım sayar (`ACTIVITY_RECOGNITION`) ve biyometrik giriş izinleri kaldırılır
+  (`android/app/src/release/AndroidManifest.xml`); bu özellikler canlıya gelince oradan silinmeli.
+- CI: `dev` = demo (mock) APK, `staging` / `prod` = canlı.
 
 ## Backend (.NET 10 Minimal API, `backend/`)
 

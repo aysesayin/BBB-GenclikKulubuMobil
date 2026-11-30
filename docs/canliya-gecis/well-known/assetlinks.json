@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bbb_genclik_kulubu_app",
+      "sha256_cert_fingerprints": [
+        "AE:74:D3:E8:92:51:86:D9:76:47:48:8D:8A:53:A5:80:F4:67:DA:CF:84:4C:49:C7:82:F2:72:62:0A:0F:8A:75"
+      ]
+    }
+  }
+]

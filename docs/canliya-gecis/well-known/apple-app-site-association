@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["TEAMID.com.bbbGenclikKulubuApp"],
+        "components": [
+          { "/": "/giris/donus*", "comment": "Bursa Hesabı (OIDC) dönüşü" },
+          { "/": "/odeme/donus*", "comment": "Sanal POS dönüşü" }
+        ]
+      }
+    ]
+  }
+}

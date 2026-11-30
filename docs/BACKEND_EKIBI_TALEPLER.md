@@ -5,6 +5,47 @@ Paylaşılabilir sürüm: https://claude.ai/artifact/P86ThXFYF2JLTR3LRkfye8 — 
 Mobil uygulama `BACKEND=live` ile genclik.bursa.bel.tr'ye bağlandı; kod tamam, cihazda uçtan uca deneme 1. öncelik
 maddeleri gelmeden yapılamıyor.
 
+## Canlıya geçiş — acil (30 Kas 2026, backend v0.41.5 ile kontrol edildi)
+
+Mobil uygulama canlıya hazır; aşağıdakiler olmadan **kimse giriş yapamaz** ya da uygulama **boş** görünür.
+
+### A. App Link dosyaları (giriş ve ödeme dönüşü) — hazır dosyalar ekte
+Dosyalar mobil depoda hazır: `docs/canliya-gecis/well-known/`. Web deposunda vatandaş sitesinin `public` klasörüne
+kopyalanması yeterli:
+
+| Hazır dosya (mobil depo) | Web deposunda yeri | Yayın adresi |
+|---|---|---|
+| `docs/canliya-gecis/well-known/assetlinks.json` | `panel/site/public/.well-known/assetlinks.json` | `https://genclik.bursa.bel.tr/.well-known/assetlinks.json` |
+| `docs/canliya-gecis/well-known/apple-app-site-association` | `panel/site/public/.well-known/apple-app-site-association` (uzantısız) | `https://genclik.bursa.bel.tr/.well-known/apple-app-site-association` |
+
+- `assetlinks.json` içinde mobilin yükleme anahtarı SHA-256'sı var. Google Play uygulama imzalama açıldığında Play
+  Console → Kurulum → Uygulama imzalama sayfasındaki **ikinci SHA-256** de `sha256_cert_fingerprints` listesine eklenmeli
+  (mobil ekip iletecek).
+- `apple-app-site-association` içindeki `TEAMID` → Apple Developer ekip numarası (10 karakter; mobil ekip iletecek).
+- Uzantısız dosya `application/json` ile sunulmalı. `panel/site/nuxt.config.ts` içine:
+  ```ts
+  routeRules: {
+    '/.well-known/apple-app-site-association': { headers: { 'content-type': 'application/json' } },
+  },
+  ```
+- Doğrulama: iki adres tarayıcıda JSON göstermeli (şu an ikisi de 404). Android doğrulaması:
+  `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://genclik.bursa.bel.tr&relation=delegate_permission/common.handle_all_urls`
+
+### B. Yönetim panelinden içerik (şu an canlıda hepsi 0)
+| İçerik | Canlı durum | Neden gerekli |
+|---|---|---|
+| Onay metinleri: KVKK, AYDINLATMA, GIZLILIK, KAYIT_SARTLARI, SAGLIK_BEYANI | 0 | Mağaza onayı ve KVKK; mobil `onay-metinleri`'nden okuyor |
+| Tesisler (adres + koordinat), dönemler, programlar (kurs + ETKİNLİK) | 0 | Havuz, spor okulu, etkinlik, arama, Keşfet |
+| Duyurular / anasayfa blokları | 0 | Keşfet üst alanı |
+
+### C. Teyit
+- `MerkeziKimlik:RedirectUri` = `https://genclik.bursa.bel.tr/giris/donus` (mobil App Link bu yolu dinliyor).
+- Üretim alanı `genclik.bursa.bel.tr` mi kalacak? Değişecekse mobil derleme ayarı (`LIVE_SITE`) ve bu iki dosya birlikte
+  değişir.
+- Not: v0.32 dönemindeki yerel çalışma kopyasında duran `rezervasyonBitis` / `DELETE rezervasyon` /
+  `tesisler/yakinimda` / `basvuruDurumu` değişiklikleri v0.41.5'te yok; aşağıdaki Öncelik 2 maddeleri hâlâ açık. Mobil
+  hepsine hazır, uçlar gelmezse eski davranışla çalışıyor.
+
 ## Öncelik 1 — girişi ve testi mümkün kılanlar
 
 | # | Talep | Neden | Mobildeki geçici durum |
