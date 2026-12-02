@@ -56,3 +56,6 @@ backend/**/bin/
 backend/**/obj/
 backend/**/*.db
 backend/**/*.db-*
+
+# Yeni belgeler (md) yalnız yerelde; mevcut belgeler takipte kalır
+*.md
