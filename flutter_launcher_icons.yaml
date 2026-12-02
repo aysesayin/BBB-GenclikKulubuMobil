@@ -1,0 +1,18 @@
+# Uygulama simgesi. Kaynak: assets/branding/logo_mark.svg. Yeniden üretmek için (sırayla):
+#   flutter test tool/branding/render_branding_test.dart
+#   dart run flutter_launcher_icons
+flutter_launcher_icons:
+  image_path: "assets/branding/app_icon.png"
+  android: true
+  min_sdk_android: 24
+  # Uyarlanabilir simge: ön katman 108 dp tuvale göre çizildi (görünen alan ortadaki 2/3), ek iç boşluk istemez.
+  adaptive_icon_background: "#2BB3C0"
+  adaptive_icon_foreground: "assets/branding/app_icon_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/branding/app_icon.png"
+    background_color: "#FAF8F3"
+    theme_color: "#2BB3C0"

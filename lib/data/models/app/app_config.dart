@@ -9,6 +9,9 @@ part 'app_config.g.dart';
 abstract class AppConfig with _$AppConfig {
   const factory AppConfig({
     @Default('1.0.0') String minVersion,
+
+    /// Zorunlu güncellemede "Güncelle" butonunun açacağı mağaza adresi (bu platformun). Boşsa buton gösterilmez.
+    @Default('') String storeUrl,
     @Default(false) bool maintenance,
     String? maintenanceMessage,
     @Default(<String, bool>{}) Map<String, bool> features,

@@ -1,20 +1,36 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/interceptors/logging_interceptor.dart';
 import '../../models/app/app_config.dart';
 import '../app_service.dart';
 
-/// Canlı sistem uç noktaları. Canlı API'de uzaktan yapılandırma (`/app/config`) yok → sabit varsayılan döner;
-/// BUAN canlıda olmadığından bonuslar 0 (ekranlar 0'da bonus rozetini gizler). Yasal metinler
-/// `GET onay-metinleri` (herkese açık, güncel yayınlanmış sürümler) içinden türüne göre seçilir.
+/// Canlı sistem uç noktaları. Canlı API'de uzaktan yapılandırma (`/app/config`) yok: en düşük sürüm, bakım ve
+/// mağaza adresleri sitenin kökündeki statik `mobil/surum.json` dosyasından okunur ([ApiConfig.mobileVersionUrl]);
+/// dosya yoksa / okunamazsa sabit varsayılan döner. BUAN canlıda olmadığından bonuslar 0 (ekranlar 0'da bonus
+/// rozetini gizler). Yasal metinler `GET onay-metinleri` (herkese açık, güncel yayınlanmış sürümler) içinden
+/// türüne göre seçilir.
 class LiveAppService extends AppService {
-  LiveAppService(super.live) : _live = live;
+  /// [remote]: sürüm dosyası istemcisi (testte sahte). Canlı API istemcisi bilerek kullanılmaz: dosya API altında
+  /// değil ve API önleyicilerinin (oturum başlığı, istek öncesi jeton yenileme, 401'de oturumu kapatma) bu statik
+  /// dosyada işi yok; ayrıca açılışı uzatmamak için kısa süre sınırı gerekir.
+  LiveAppService(super.live, {Dio? remote}) : _live = live, _remote = remote ?? _versionClient();
 
   final DioClient _live;
+  final Dio _remote;
 
-  /// Canlı varsayılanı: bakım yok, bonus yok.
-  static const liveConfig = AppConfig(welcomeBonus: 0, onboardingBonus: 0);
+  /// Canlı varsayılanı: bakım yok, bonus yok, en düşük sürüm yok (dosya okunamazsa hiçbir sürüm engellenmez).
+  static const liveConfig = AppConfig(minVersion: '0.0.0', welcomeBonus: 0, onboardingBonus: 0);
+
+  /// Sürüm dosyası için toplam süre sınırı: açılış bundan uzun beklemez.
+  static const versionTimeout = Duration(seconds: 4);
 
   /// Uygulama yasal metin anahtarı → canlı `OnayTipi`.
   static const consentTypes = {
@@ -29,11 +45,49 @@ class LiveAppService extends AppService {
   /// `OnayTipi` sayısal da gelebilir (enum dönüştürücüsüz sunucu) → ada çevrilir.
   static const _typeByNumber = {1: 'KVKK', 2: 'AYDINLATMA', 3: 'GIZLILIK', 4: 'KAYIT_SARTLARI', 5: 'SAGLIK_BEYANI'};
 
+  static Dio _versionClient() =>
+      Dio(BaseOptions(connectTimeout: versionTimeout, receiveTimeout: versionTimeout))
+        ..interceptors.addAll([if (kDebugMode) LoggingInterceptor()]);
+
   @override
   AppConfig get defaults => liveConfig;
 
+  /// `GET mobil/surum.json` → [fromVersionFile]. HER hata (404 — dosya henüz yayında değil —, zaman aşımı, ağ yok,
+  /// bozuk JSON, yanlış tip) `Success(liveConfig)` döner: açılış engellenmez, [versionTimeout]'tan uzun sürmez.
   @override
-  Future<ApiResult<AppConfig>> config() async => const Success(liveConfig);
+  Future<ApiResult<AppConfig>> config() async {
+    final cancel = CancelToken();
+    final deadline = Timer(versionTimeout, cancel.cancel);
+    try {
+      final res = await _remote.get<Object?>(ApiConfig.mobileVersionUrl, cancelToken: cancel);
+      return Success(fromVersionFile(res.data));
+    } on Object {
+      return const Success(liveConfig);
+    } finally {
+      deadline.cancel();
+    }
+  }
+
+  /// Sözleşme (docs/canliya-gecis/mobil/surum.json):
+  /// `{enDusukSurum, bakimda, bakimMesaji, magaza: {android, ios}}`. Eksik alan varsayılanda kalır, yanlış tip
+  /// hata fırlatır (çağıran varsayılana döner). Boş bakım mesajı → null (ekran genel metni gösterir). Mağaza
+  /// adresi bu platformunki ([platform], varsayılan [defaultTargetPlatform]); yalnız `https://` kabul edilir.
+  static AppConfig fromVersionFile(Object? body, {TargetPlatform? platform}) {
+    final json = Json.map(body is String ? jsonDecode(body) : body);
+    final stores = Json.map(json['magaza'] ?? const <String, dynamic>{});
+    final store = switch (platform ?? defaultTargetPlatform) {
+      TargetPlatform.android => stores['android'] as String?,
+      TargetPlatform.iOS => stores['ios'] as String?,
+      _ => null,
+    }?.trim() ?? '';
+    final message = (json['bakimMesaji'] as String?)?.trim() ?? '';
+    return liveConfig.copyWith(
+      minVersion: (json['enDusukSurum'] as String?)?.trim() ?? liveConfig.minVersion,
+      maintenance: json['bakimda'] as bool? ?? false,
+      maintenanceMessage: message.isEmpty ? null : message,
+      storeUrl: store.startsWith('https://') ? store : '',
+    );
+  }
 
   /// Metin henüz yayınlanmadıysa [UnavailableException] ("çok yakında").
   @override

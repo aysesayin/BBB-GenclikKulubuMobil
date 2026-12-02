@@ -67,6 +67,9 @@ dependencies:
   flutter_svg: ^2.3.0
   collection: ^1.19.1
   permission_handler: ^12.0.1 # 13.x → android 14.x AGP 9 gerektirir; AGP 9 geçişinde yükseltin
+  # Yerel eklenti sınıfı var: dev_dependencies'e taşınırsa Android release derlemesi
+  # "package net.jonhanson.flutter_native_splash does not exist" hatasıyla kırılır.
+  flutter_native_splash: ^2.4.7
 
 dev_dependencies:
   flutter_test:
@@ -82,6 +85,8 @@ dev_dependencies:
   freezed: ^3.2.5
   json_serializable: ^6.14.1
   mocktail: ^1.0.5
+  flutter_launcher_icons: ^0.14.4
+  image: ^4.13.1 # marka görselleri (tool/branding): öne çıkan görsel 24 bit PNG
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

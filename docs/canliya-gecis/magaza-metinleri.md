@@ -11,10 +11,12 @@ anlatılır (Fırsatlar, BUAN, Kartım, harita canlıya gelince eklenir). `⟨�
 | Android paket adı | `com.bbb_genclik_kulubu_app` |
 | iOS paket kimliği | `com.bbbGenclikKulubuApp` |
 | Kategori | Spor (alternatif: Eğitim) |
-| İletişim e-postası | ⟨kurumsal destek e-postası⟩ |
+| İletişim e-postası (Play zorunlu) | ⟨kurumsal destek e-postası⟩ |
 | Web sitesi | https://genclik.bursa.bel.tr |
-| Gizlilik politikası | ⟨yayınlanan gizlilik metninin herkese açık adresi⟩ |
-| Hesap silme adresi (Play) | ⟨Bursa Hesabı hesap silme sayfası⟩ |
+| Destek adresi (App Store zorunlu) | https://genclik.bursa.bel.tr/iletisim |
+| Gizlilik politikası | https://genclik.bursa.bel.tr/yasal/gizlilik-politikasi — GIZLILIK onay metni panelden yayınlanınca açılır (1 Ara 2026'da 404) |
+| Hesap silme adresi (Play) | ⟨Bursa Hesabı'nın hesap silme sayfası; tam adres Bursa Hesabı ekibinden⟩ |
+| Platform | Android ve iPhone (iPad desteği yok: iPad ekran görüntüsü gerekmez) |
 | Sürüm | 1.0.0 (1) |
 
 ## Kısa açıklama (Play, en çok 80 karakter)
@@ -36,7 +38,7 @@ anlatılır (Fırsatlar, BUAN, Kartım, harita canlıya gelince eklenir). `⟨�
 > • Başvurularım: Başvurularının ve ödemelerinin durumunu gör, gerekirse iptal et, girişte QR kodunu göster.
 > • İndirimler ve kuponlar: Öğrenci ve benzeri indirimlere belgeni yükleyerek başvur, kuponlarını kullan.
 > • Çocuklarım: Veliysen çocuklarının profilleri Bursa Hesabı'ndan otomatik gelir.
-> • Bildirimler ve destek: Başvuru ve ödeme bildirimlerini al, sorunun olursa uygulamadan destek talebi oluştur.
+> • Bildirimler ve destek: Başvuru ve ödeme bildirimlerini uygulamadan takip et, sorunun olursa destek talebi oluştur.
 > • Favoriler: Sık gittiğin tesisleri favorilerine ekle.
 >
 > Açık ve koyu tema, büyük yazı desteği ve sadeleştirilmiş Kolay Mod ile herkes için erişilebilir.
@@ -77,6 +79,12 @@ Canlı modda, sistem gerçek veriyle dolduktan sonra alınmalı (boş ekran ya d
 6. Başvurularım + QR · 7. Profil (Kolay Mod isteğe bağlı)
 
 Boyutlar: Play telefon 1080×1920 (en az 2); App Store 6,7" (1290×2796) ve 6,5" (1284×2778) gerekli.
+
+## Mağaza görselleri (hazır)
+`assets/branding/` altında, `logo_mark.svg`'den üretilir (README → Marka görselleri):
+- Play yüksek çözünürlüklü simge: `play_icon_512.png` (512×512, 32 bit PNG)
+- Play öne çıkan görsel: `play_feature_graphic.png` (1024×500, 24 bit PNG, saydamlıksız)
+- App Store simgesi ayrıca yüklenmez; derlemedeki `AppIcon` (1024×1024) kullanılır.
 
 ## İnceleme notu (App Review / Play)
 > Giriş Bursa Büyükşehir Belediyesi'nin ortak hesabıyla (hesap.bursa.bel.tr) yapılır. İnceleme için test hesabı:

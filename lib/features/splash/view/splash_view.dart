@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/session/session_controller.dart';
@@ -13,7 +14,7 @@ import '../view_model/splash_view_model.dart';
 import '../widgets/splash_scene.dart';
 
 /// A1 · Animasyonlu açılış (2,2 sn, tek seferlik). Dokununca animasyon atlanır.
-/// Hareketi azalt → son kare + 400 ms fade.
+/// Hareketi azalt → son kare + 400 ms fade. Bakım / zorunlu güncellemede ileri geçilmez.
 class SplashView extends StatelessWidget {
   const SplashView({super.key});
 
@@ -84,23 +85,25 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
     final phase = context.select<SplashViewModel, SplashPhase>((v) => v.phase);
     return Scaffold(
       backgroundColor: p.bg,
-      body: phase == SplashPhase.maintenance
-          ? const _Maintenance()
-          : Semantics(
-              button: true,
-              label: context.l10n.onbSplashSkip,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _skip,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: _reduce ? 0 : 1, end: 1),
-                  duration: const Duration(milliseconds: 400),
-                  curve: Curves.easeOut,
-                  builder: (_, o, child) => Opacity(opacity: o, child: child),
-                  child: SizedBox.expand(child: SplashScene(t: _c)),
-                ),
+      body: switch (phase) {
+        SplashPhase.maintenance => const _Maintenance(),
+        SplashPhase.updateRequired => const _UpdateRequired(),
+        SplashPhase.loading || SplashPhase.ready => Semantics(
+            button: true,
+            label: context.l10n.onbSplashSkip,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _skip,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: _reduce ? 0 : 1, end: 1),
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOut,
+                builder: (_, o, child) => Opacity(opacity: o, child: child),
+                child: SizedBox.expand(child: SplashScene(t: _c)),
               ),
             ),
+          ),
+      },
     );
   }
 }
@@ -110,36 +113,87 @@ class _Maintenance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
     final vm = context.watch<SplashViewModel>();
+    return _Notice(
+      mood: MascotMood.sleepy,
+      title: l.onbMaintenanceTitle,
+      message: vm.maintenanceMessage ?? l.errorMaintenance,
+      action: AppButton(label: l.commonRetry, busy: vm.phase == SplashPhase.loading, onPressed: vm.start),
+    );
+  }
+}
+
+/// Zorunlu güncelleme: kurulu sürüm en düşük sürümün altında. Mağaza adresi varsa "Güncelle" onu dış uygulamada
+/// açar; yoksa yalnız mesaj. İleri geçiş yok.
+class _UpdateRequired extends StatelessWidget {
+  const _UpdateRequired();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final storeUrl = context.select<SplashViewModel, String>((v) => v.storeUrl);
+    return _Notice(
+      mood: MascotMood.happy,
+      title: l.onbUpdateTitle,
+      message: l.onbUpdateMessage,
+      action: storeUrl.isEmpty ? null : AppButton(label: l.onbUpdateCta, onPressed: () => _openStore(context, storeUrl)),
+    );
+  }
+
+  static Future<void> _openStore(BuildContext context, String url) async {
+    final failed = context.l10n.onbUpdateOpenFailed;
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } on Object {
+      ok = false;
+    }
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(failed)));
+    }
+  }
+}
+
+/// Bakım / zorunlu güncelleme ortak düzeni: maskot + başlık + mesaj (+ eylem). Sığarsa ortada durur, büyük yazı
+/// boyutunda sığmazsa kayar (eylem her zaman erişilebilir kalır).
+class _Notice extends StatelessWidget {
+  const _Notice({required this.mood, required this.title, required this.message, this.action});
+
+  final MascotMood mood;
+  final String title;
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              height: 230,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [Blob(shape: BlobShape.f, color: p.mint, width: 280), const Mascot(mood: MascotMood.sleepy, size: 180, motion: MascotMotion.float)],
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 230,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [Blob(shape: BlobShape.f, color: p.mint, width: 280), Mascot(mood: mood, size: 180, motion: MascotMotion.float)],
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Semantics(
-              header: true,
-              child: Text(l.onbMaintenanceTitle, textAlign: TextAlign.center, style: AppTypography.display(28, color: p.ink)),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              vm.maintenanceMessage ?? l.errorMaintenance,
-              textAlign: TextAlign.center,
-              style: AppTypography.body(15, color: p.mut, height: 1.4),
-            ),
-            const SizedBox(height: 32),
-            AppButton(label: l.commonRetry, busy: vm.phase == SplashPhase.loading, onPressed: vm.start),
-          ],
+              const SizedBox(height: 16),
+              Semantics(
+                header: true,
+                child: Text(title, textAlign: TextAlign.center, style: AppTypography.display(28, color: p.ink)),
+              ),
+              const SizedBox(height: 10),
+              Text(message, textAlign: TextAlign.center, style: AppTypography.body(15, color: p.mut, height: 1.4)),
+              if (action case final action?) ...[const SizedBox(height: 32), action],
+            ],
+          ),
         ),
       ),
     );

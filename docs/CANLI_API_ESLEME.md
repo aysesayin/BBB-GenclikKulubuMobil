@@ -1,7 +1,7 @@
 # Canlı API Eşlemesi — genclik.bursa.bel.tr ↔ Mobil Uygulama
 
 Uygulama varsayılan olarak (`BACKEND=live`) belediyenin gerçek sistemine bağlanır; mock yalnız `BACKEND=mock` ile açılır. Bu belge hangi mobil çağrının hangi
-canlı uca gittiğini, eşlenemeyenleri ve backend ekibinden istenenleri tutar. Görev tanımı: `CANLI_API_ENTEGRASYON_PROMPT.md`.
+canlı uca gittiğini, eşlenemeyenleri ve backend ekibinden istenenleri tutar.
 
 ## Mimari
 
@@ -18,7 +18,8 @@ canlı uca gittiğini, eşlenemeyenleri ve backend ekibinden istenenleri tutar. 
 - **Bağlama:** `lib/core/di/modules/*` içinde `LiveFeatures.on(LiveDomain.x) ? LiveXService(sl<DioClient>(instanceName: liveInstance)) : XService(sl())`.
 - **Mock yok:** Canlı modda `MockInterceptor` hiçbir mock dosyası sunmaz; karşılığı olmayan her istek
   `UnavailableException` (`live.yok`) döner ve `ErrorStateView` bunu "Çok yakında" (`ComingSoonState`) olarak çizer.
-- **Karşılığı olmayan bölümler:** BUAN, Fırsatlar, Kartım (üye QR, turnike, QR okut), harita, hikâyeler, oyunlar.
+- **Karşılığı olmayan bölümler:** BUAN, Fırsatlar, QR okut (BUAN check-in), harita, hikâyeler, oyunlar. Kartım
+  `kartim/kod` ucuna bağlı; uç canlıda yokken (404) "Çok yakında" gösterir.
   Sekme kökleri yerinde, alt sayfalar `/yakinda` üzerinden `ComingSoonPage` gösterir (`Routes.isLiveUnavailable`,
   `app_router` yönlendirmesi). İlgi alanları adımı ve BUAN tanıtım hikâyesi atlanır (`/interests` → `/register`,
   `/onboarding` → `/welcome`); bonus rozetleri, "500 BUAN kap" metni, profil lig/rozet kartı ve anket satırı gizlenir.
@@ -46,7 +47,7 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 | `uploadDiscountDocument()` | `POST dosya/yukle` → imzalı URL'e PUT → `POST dosya/{id}/tamamla` (varlikTipi INDIRIM) | Eşlendi |
 | `logout()` | `AuthService.signOutRemote()` → `auth/bursa-hesap/cikis` | Eşlendi |
 | `CouponService.wallet()/movements()/redeem()` | `GET bakiyem`, `GET kuponlarim`, `GET bakiye/hareketler`, `POST kupon/ekle {kod}` | Eşlendi |
-| `CardService.*` (üye kartı, dönen QR, PIN) | karşılığı yok (`kayitlarim/{id}/qr` kayıt QR'ıdır) | Yok (mock) |
+| `CardService.card()/token()` | `GET profil` (kart yüzü) + `POST kartim/kod` (QR + kısa kod) **[yayında değil]** → 404'te "Çok yakında" | Kısmen (uç bekleniyor) |
 
 ### Bildirim, destek, anket
 | Mobil | Canlı | Durum |

@@ -58,8 +58,10 @@ jobs:
             echo "keyPassword=$ANDROID_KEY_PASSWORD"
           } > android/key.properties
       # dev = demo (mock veri) APK; staging/prod = canlı sistem (genclik.bursa.bel.tr).
+      # Sürüm kodu (versionCode) = çalıştırma numarası: Play aynı kodu ikinci kez kabul etmez. pubspec'teki +1 yalnız
+      # yerel derlemenin varsayılanı.
       - name: APK (${{ matrix.env }})
-        run: flutter build apk --release --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }}
+        run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }}
       - uses: actions/upload-artifact@v4
         with:
           name: apk-${{ matrix.env }}
@@ -67,7 +69,7 @@ jobs:
       # Google Play yalnız App Bundle (.aab) kabul eder → mağaza (prod) derlemesi ayrıca paketlenir.
       - name: App Bundle (Google Play)
         if: matrix.env == 'prod'
-        run: flutter build appbundle --release --dart-define=ENV=prod --dart-define=BACKEND=live
+        run: flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=ENV=prod --dart-define=BACKEND=live
       - uses: actions/upload-artifact@v4
         if: matrix.env == 'prod'
         with:

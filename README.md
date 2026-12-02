@@ -3,7 +3,7 @@
 Flutter (MVVM + Repository) ile yeniden tasarlanan Gençlik Kulübü uygulaması. Tasarım kaynağı:
 Claude Design canvas'ı (B · Keşfet, C · Fırsatlar, D · Kartım, E · BUAN, F · Oyunlar, G · Etkinlik, H · Hizmetler, I · Profil, S · Durumlar, A · Giriş akışı).
 
-- Android paket adı: `com.bbb_genclik_kulubu_app` (minSdk 24) · iOS 15+
+- Android paket adı: `com.bbb_genclik_kulubu_app` (minSdk 24) · iOS 15+ (yalnız iPhone)
 - Arayüz Türkçe, i18n altyapısı İngilizceye hazır (`lib/l10n`)
 - Açık / koyu tema (P1 · Bursa Klasik token'ları), dinamik yazı boyutu, "hareketi azalt" desteği
 - Varsayılan veri kaynağı **canlı sistem** (genclik.bursa.bel.tr); mock (`assets/mock/*.json`) yalnız açıkça istenirse
@@ -56,7 +56,7 @@ flutter analyze
 flutter test
 ```
 
-- `flutter analyze`: 0 sorun · `flutter test`: 430 test (her ViewModel için unit test; kayıt, fırsat yakala,
+- `flutter analyze`: 0 sorun · `flutter test`: 661 test (her ViewModel için unit test; kayıt, fırsat yakala,
   ödül takası ve sepet akışları için widget testleri; ekran duman testleri 393 / 360 px, açık / koyu)
 - CI: `.github/workflows/ci.yml` (analyze + test + dev/staging/prod APK + imzasız iOS)
 
@@ -72,7 +72,8 @@ lib/
   l10n/       parts/*.arb (özellik başına) → arb/ (birleşik) → generated/
 assets/mock/  API sözleşme örnekleri (düz dosya adları, bkz. docs/ARCHITECTURE.md)
 tool/         codegen.dart (l10n + build_runner), gen_openapi.py
-docs/         ARCHITECTURE.md (kurallar), openapi.yaml (backend taslağı), ASSUMPTIONS.md (varsayımlar)
+docs/         ARCHITECTURE.md (kurallar), CANLI_API_ESLEME.md (canlı API), canliya-gecis/ (yayın listesi),
+              openapi.yaml (yerel backend taslağı)
 ```
 
 ## Canlı API (genclik.bursa.bel.tr) — `BACKEND=live`
@@ -118,6 +119,9 @@ flutter build appbundle --release --dart-define=ENV=prod
 - **Android imzası:** `android/key.properties.example` → `android/key.properties` (git dışı) + yükleme anahtarı
   `android/app/upload-keystore.jks`. Dosya yoksa derleme uyarı verip debug anahtarıyla imzalar (mağazaya yüklenemez).
   CI'da `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` sırları.
+- **Sürüm kodu:** Play ve TestFlight her yüklemede daha büyük bir derleme numarası ister. CI bunu çalıştırma
+  numarasından verir (`--build-number=${{ github.run_number }}`). Elle derlenen paket yüklenecekse
+  `--build-number=<n>` ile son yüklenenden büyük bir numara verin; verilmezse pubspec'teki `+1` kullanılır.
 - **Alan adı:** test dönemi `genclik.bursa.bel.tr`. Üretim alanı değişirse üçü birlikte değişir:
   `--dart-define=LIVE_SITE=https://…` (uygulama), `APP_LINK_HOST=…` ortam değişkeni (Android App Link),
   `ios/Flutter/AppLink.xcconfig` (iOS Associated Domains).
@@ -128,6 +132,12 @@ flutter build appbundle --release --dart-define=ENV=prod
 - **İzinler:** sürüm derlemesinde adım sayar (`ACTIVITY_RECOGNITION`) ve biyometrik giriş izinleri kaldırılır
   (`android/app/src/release/AndroidManifest.xml`); bu özellikler canlıya gelince oradan silinmeli.
 - CI: `dev` = demo (mock) APK, `staging` / `prod` = canlı.
+- **Zorunlu güncelleme / bakım:** canlıda açılışta `{LIVE_SITE}/mobil/surum.json` okunur (sözleşme:
+  `docs/canliya-gecis/mobil/surum.json`). En düşük sürümün altındaki kurulumlar güncelleme ekranında kalır; dosya
+  yoksa ya da okunamazsa uygulama normal açılır.
+- **Marka görselleri:** uygulama simgesi (Android, iOS, web), açılış ekranı ve Play mağaza görselleri (512 simge,
+  1024×500 öne çıkan görsel) `assets/branding/logo_mark.svg`'den üretilir. SVG değişince sırayla `flutter test tool/branding/render_branding_test.dart`, `dart run flutter_launcher_icons`
+  ve `dart run flutter_native_splash:create` çalıştırın (ayarlar `flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`).
 
 ## Backend (.NET 10 Minimal API, `backend/`)
 
@@ -153,12 +163,15 @@ Demo giriş: TCKN `10000000146` / şifre `demo1234`, OTP `481926`.
 
 ## Bilinen eksikler
 
-- Firebase (bildirim, analitik, crashlytics) bağlı değil; `AnalyticsService` debug uygulaması kullanılıyor.
+- Push bildirimi ve analitik bağlı değil (Firebase yok; `AnalyticsService` debug uygulaması). Çökme raporu için hata
+  yakalayıcılar hazır (`lib/core/services/crash_reporter.dart`); servis (Crashlytics ya da Sentry) seçilince
+  `DebugCrashReporter` yerine bağlanır.
 - `webview_flutter` yok: 3D Secure ödeme `url_launcher` ile tarayıcıda açılıyor. Canlı kontenjan WebSocket yerine 30 sn yenileme.
 - Cüzdana ekle (Apple / Google Wallet), HealthKit / Health Connect, Android SMS Retriever, PDF belge yükleme (`file_picker`),
-  dil değiştirme (LocaleController) ve oyun motoru (Flame) henüz yok — ayrıntı: `docs/ASSUMPTIONS.md`.
+  dil değiştirme (LocaleController) ve oyun motoru (Flame) henüz yok — ayrıntı: kodda `TODO(varsayım)` işaretleri.
 - `permission_handler` iOS'ta Podfile makroları gerektirir (ilk `pod install` sonrası `PERMISSION_SENSORS=1`).
 - `permission_handler` bilerek `^12.0.1`'de sabit: 13.x'in Android tarafı (14.x) AGP 9 + Kotlin 2.3 + Gradle 9 ister;
   proje AGP 8.11 / Kotlin 2.2 / Gradle 8.14 kullanıyor. Android araç zinciri AGP 9'a geçince yükseltin.
 - Harita karoları geçici olarak OpenStreetMap; üretimden önce kurumsal karo sunucusu gerekli.
-- Logolar (Gençlik Kulübü, BU'AN, BBB kurumsal) gerçek .ai dosyalarından eklenmeli; şimdilik tipografik / SVG yer tutucu.
+- Uygulama simgesi ve açılış ekranı, uygulama içi logodaki koşan figürden üretildi (kurum onayı bekliyor). BU'AN ve
+  BBB kurumsal logoları hâlâ tipografik / SVG yer tutucu.

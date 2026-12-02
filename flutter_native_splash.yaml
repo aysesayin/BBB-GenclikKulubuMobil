@@ -1,0 +1,15 @@
+# Açılış ekranı (uygulama yüklenene kadar). Renkler uygulamanın zeminiyle aynı (AppPalette.bg açık / koyu), böylece
+# uygulama içi açılış sahnesine geçiş kesintisiz. Görsel: assets/branding/splash_logo.png. Yeniden üretmek için:
+#   flutter test tool/branding/render_branding_test.dart
+#   dart run flutter_native_splash:create
+flutter_native_splash:
+  color: "#FAF8F3"
+  color_dark: "#14121F"
+  image: assets/branding/splash_logo.png
+  # Android 12+: sistem açılış ekranı uygulama simgesini gösterir (ayrı görsel verilmedi).
+  android_12:
+    color: "#FAF8F3"
+    color_dark: "#14121F"
+    icon_background_color: "#2BB3C0"
+    icon_background_color_dark: "#2BB3C0"
+  web: false

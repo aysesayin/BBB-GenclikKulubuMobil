@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-256 -256 1536 1536">
+  <!-- Gençlik Kulübü işareti: uygulama içi logodaki koşan figür (SplashScene.figure, 64 birimlik kare ×14) ve
+       arkasında Uludağ silüeti (açılış sahnesindeki iz çizgisinin zirveleri). Zeminsizdir; simgede turkuaz
+       (#2BB3C0) zemin üstünde kullanılır.
+       Görünen alan 0..1024 karesidir; viewBox her yandan 256 birim taşma payı içerir (toplam 1536 → görünen 2/3).
+       Bu oran Android uyarlanabilir simgesinin 108 dp tuvali / 72 dp görünen alanıyla aynıdır; dağ taşma payını da
+       doldurur. PNG'ler: flutter test tool/branding/render_branding_test.dart -->
+  <path fill="#22A2AE" d="M -300 1300 L -300 1040 L -66 1040 L 312 662 L 459 749 L 664 540 L 882 806 L 1025 1040 L 1330 1040 L 1330 1300 Z"/>
+  <circle cx="554" cy="274" r="98" fill="#F5A800"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="84" stroke-linecap="round" stroke-linejoin="round" d="M330 526 L498 414 L638 526 L750 470 M498 414 L442 666 L582 806 M442 666 L274 778"/>
+</svg>

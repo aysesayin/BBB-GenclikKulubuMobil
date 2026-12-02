@@ -15,6 +15,7 @@ import '../network/interceptors/mock_interceptor.dart';
 import '../network/interceptors/refresh_interceptor.dart';
 import '../services/analytics_service.dart';
 import '../services/connectivity_service.dart';
+import '../services/crash_reporter.dart';
 import '../services/oidc_browser_flow.dart';
 import '../session/session_controller.dart';
 import '../storage/cache_store.dart';
@@ -48,6 +49,7 @@ Future<void> setupLocator() async {
     ..registerSingleton<ThemeController>(ThemeController(cache))
     ..registerSingleton<UiPrefsController>(UiPrefsController(cache))
     ..registerSingleton<AnalyticsService>(DebugAnalyticsService())
+    ..registerSingleton<CrashReporter>(DebugCrashReporter())
     ..registerSingleton<ConnectivityService>(ConnectivityService());
   sl.registerSingleton<SessionController>(SessionController(secure: sl(), cache: cache));
 

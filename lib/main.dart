@@ -6,6 +6,7 @@ import 'app.dart';
 import 'core/di/locator.dart';
 import 'core/network/api_endpoints.dart';
 import 'core/services/connectivity_service.dart';
+import 'core/services/crash_reporter.dart';
 import 'core/session/session_controller.dart';
 
 /// Flavor'lar: `--dart-define=ENV=dev|staging|prod` ve `--dart-define=BACKEND=live|mock|local`.
@@ -32,6 +33,7 @@ Future<void> main() async {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
   ]);
   await setupLocator();
+  installCrashHandlers(sl<CrashReporter>());
   await sl<ConnectivityService>().start();
   // Deep link ile splash atlansa da oturum hazır olsun (splash ayrıca yapılandırmayı yükler).
   await sl<SessionController>().restore();

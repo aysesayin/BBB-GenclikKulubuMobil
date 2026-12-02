@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ (API 31+) yedekleme kuralları. allowBackup="false" bulut yedeğini kapatır ama cihazdan cihaza aktarımı
+     kapatmaz. Oturum anahtarları (flutter_secure_storage) Keystore'a bağlı olduğundan hiçbir veri taşınmaz; kullanıcı
+     yeni cihazda yeniden giriş yapar. Bkz. AndroidManifest.xml <application>. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

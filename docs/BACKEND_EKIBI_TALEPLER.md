@@ -5,7 +5,7 @@ Paylaşılabilir sürüm: https://claude.ai/artifact/P86ThXFYF2JLTR3LRkfye8 — 
 Mobil uygulama `BACKEND=live` ile genclik.bursa.bel.tr'ye bağlandı; kod tamam, cihazda uçtan uca deneme 1. öncelik
 maddeleri gelmeden yapılamıyor.
 
-## Canlıya geçiş — acil (30 Kas 2026, backend v0.41.5 ile kontrol edildi)
+## Canlıya geçiş — acil (son kontrol 1 Ara 2026, backend v0.41.5)
 
 Mobil uygulama canlıya hazır; aşağıdakiler olmadan **kimse giriş yapamaz** ya da uygulama **boş** görünür.
 
@@ -28,15 +28,30 @@ kopyalanması yeterli:
     '/.well-known/apple-app-site-association': { headers: { 'content-type': 'application/json' } },
   },
   ```
-- Doğrulama: iki adres tarayıcıda JSON göstermeli (şu an ikisi de 404). Android doğrulaması:
+- Doğrulama: iki adres tarayıcıda JSON göstermeli (1 Ara 2026'da ikisi de hâlâ 404). Android doğrulaması:
   `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://genclik.bursa.bel.tr&relation=delegate_permission/common.handle_all_urls`
 
-### B. Yönetim panelinden içerik (şu an canlıda hepsi 0)
+### A2. Mobil sürüm dosyası (zorunlu güncelleme ve bakım) — hazır dosya ekte
+| Hazır dosya (mobil depo) | Web deposunda yeri | Yayın adresi |
+|---|---|---|
+| `docs/canliya-gecis/mobil/surum.json` | `panel/site/public/mobil/surum.json` | `https://genclik.bursa.bel.tr/mobil/surum.json` |
+
+- Uygulama açılışta bu dosyayı okur: `enDusukSurum` altındaki sürümler "Yeni sürüm hazır" ekranında kalır (mağaza
+  düğmesiyle), `bakimda: true` iken herkes bakım ekranını görür (`bakimMesaji` boşsa genel metin).
+- `magaza.ios`: App Store'da uygulama oluşunca `https://apps.apple.com/...` adresi yazılır (boşken iOS'ta düğme çıkmaz).
+- Dosya yoksa ya da okunamazsa uygulama normal açılır; yayın acil değil ama ilk sürümden önce yapılmalı (sonradan
+  zorlamak için dosyanın yerinde olması gerekir).
+
+### B. Yönetim panelinden içerik (1 Ara 2026)
 | İçerik | Canlı durum | Neden gerekli |
 |---|---|---|
-| Onay metinleri: KVKK, AYDINLATMA, GIZLILIK, KAYIT_SARTLARI, SAGLIK_BEYANI | 0 | Mağaza onayı ve KVKK; mobil `onay-metinleri`'nden okuyor |
-| Tesisler (adres + koordinat), dönemler, programlar (kurs + ETKİNLİK) | 0 | Havuz, spor okulu, etkinlik, arama, Keşfet |
+| Onay metinleri: KVKK, AYDINLATMA, GIZLILIK, KAYIT_SARTLARI, SAGLIK_BEYANI | 0 | Mağaza onayı ve KVKK; mobil `onay-metinleri`'nden okuyor. Gizlilik politikası adresi (`/yasal/gizlilik-politikasi`) GIZLILIK metni yayınlanınca açılır; mağaza formunda bu adres verilecek |
+| Tesisler (adres + koordinat), dönemler, programlar (kurs + ETKİNLİK) | 3 tesis, 1 program; kayda açık program 0 | Havuz, spor okulu, etkinlik, arama, Keşfet |
 | Duyurular / anasayfa blokları | 0 | Keşfet üst alanı |
+
+### B2. Canlıya alınacak uç
+- `POST kartim/kod` (dijital üye kartı QR'ı + kısa kod): kaynakta var (`KartimController`, v0.41.5 sonrası), canlıda **404**.
+  Mobil hazır: uç yokken Kartım "Çok yakında" gösterir, uç yayınlanınca uygulama güncellemesi gerekmeden açılır.
 
 ### C. Teyit
 - `MerkeziKimlik:RedirectUri` = `https://genclik.bursa.bel.tr/giris/donus` (mobil App Link bu yolu dinliyor).
