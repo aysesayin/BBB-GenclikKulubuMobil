@@ -7,18 +7,18 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
+import '../../apply/view_model/application_form_view_model.dart';
 import 'session_rules.dart';
 
 export 'session_rules.dart';
 
 enum CellKind { open, selected, full, ineligible, cancelled, maintenance, holiday, past, empty }
 
-/// H2 · Haftalık seans ızgarası: hafta gezinme, kimin için, seçim + kural uyarıları, 5 dk rezerv,
-/// dolu seans için bekleme listesi, uygun olmayan (yaş/cinsiyet) hücreler, Kolay Mod gün gezinme.
+/// H2 · Haftalık seans ızgarası: hafta gezinme, kimin için, seçim + kural uyarıları, dolu seans için bekleme
+/// listesi, uygun olmayan (yaş/cinsiyet) hücreler, Kolay Mod gün gezinme. Yer tutma başvuru bilgileri ekranındadır.
 class SessionViewModel extends LoadableViewModel<SessionWeek> {
   SessionViewModel(
-    this._repo,
-    this._cart, {
+    this._repo, {
     required this.itemId,
     Clock? now,
     // TODO(varsayım): Canlı kontenjan için WebSocket paketi yok; 30 sn'de bir sessiz yenileme yapılır.
@@ -30,7 +30,6 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
   }
 
   final FacilityRepository _repo;
-  final CartRepository _cart;
   final String itemId;
   final Clock _now;
   final Duration? _pollInterval;
@@ -40,8 +39,6 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
   bool _initialLoad = true;
   String? _participantId;
   String? _selectedId;
-  bool _swimConfirmed = false;
-  bool _adding = false;
   bool _joiningWaitlist = false;
   AppException? _actionError;
   Timer? _poll;
@@ -56,10 +53,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
   DateTime get weekStart => _weekStart;
   DateTime get weekEnd => _weekStart.add(const Duration(days: 6));
   bool get canGoPrev => _weekStart.isAfter(mondayOf(_now()));
-  bool get adding => _adding;
   bool get joiningWaitlist => _joiningWaitlist;
-  bool get swimConfirmed => _swimConfirmed;
-  bool get requiresSwim => state.dataOrNull?.rules.requiresSwimConfirmation ?? false;
 
   @override
   Future<ApiResult<SessionWeek>> fetch() => _repo.sessions(itemId, from: _weekStart, to: weekEnd);
@@ -173,19 +167,14 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
     notify();
   }
 
-  void setSwimConfirmed({required bool value}) {
-    _swimConfirmed = value;
-    notify();
-  }
-
   List<RuleIssue> get issues {
     final week = state.dataOrNull, p = participant, s = selectedSlot;
     if (week == null || p == null || s == null) return const [];
     return evaluateRules(rules: week.rules, participant: viewerFor(week, p), slot: s);
   }
 
-  bool get canAdd =>
-      selectedSlot != null && participant != null && !_adding && !issues.any((i) => i.blocking) && (!requiresSwim || _swimConfirmed);
+  /// Yüzme beyanı ve diğer zorunlu bilgiler başvuru bilgileri ekranında toplanır.
+  bool get canAdd => selectedSlot != null && participant != null && !issues.any((i) => i.blocking);
 
   // ---- Hafta / gün gezinme ----
   Future<void> nextWeek() async {
@@ -235,24 +224,16 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
     return e;
   }
 
-  /// POST /cart/hold → true ise sepete gidilir.
-  Future<bool> addToCart() async {
+  /// Seçili seans ve katılımcıyla başvuru bilgileri ekranının parametreleri; seçim yoksa null.
+  ApplicationFormArgs? applicationArgs() {
     final slot = selectedSlot, p = participant;
-    if (!canAdd || slot == null || p == null) return false;
-    _adding = true;
-    notify();
-    final r = await _cart.hold(itemId: itemId, sessionId: slot.id, participantId: p.id, swimConfirmed: _swimConfirmed);
-    if (isDisposed) return false;
-    _adding = false;
-    if (r case Failure(:final error)) {
-      _actionError = error;
-      notify();
-      if (error is ConflictException) await _silentRefresh();
-      return false;
-    }
-    notify();
-    return true;
+    if (!canAdd || slot == null || p == null) return null;
+    return ApplicationFormArgs(programId: itemId, participantId: p.id, sessionId: slot.id, slotStart: slot.start);
   }
+
+  /// Dolu seans için bekleme listesi başvurusu (canlı): başvuru ekranı bekleme kutusu işaretli açılır.
+  ApplicationFormArgs waitlistArgs(SessionSlot slot) =>
+      ApplicationFormArgs(programId: itemId, participantId: participant?.id, sessionId: slot.id, slotStart: slot.start, waitlistMode: true);
 
   /// POST /services/items/{id}/waitlist → sıra numarası; başarısızsa [takeError].
   Future<int?> joinWaitlist(SessionSlot slot) async {
@@ -276,7 +257,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
   }
 
   Future<void> _silentRefresh() async {
-    if (_adding || state is! ViewSuccess<SessionWeek>) return;
+    if (state is! ViewSuccess<SessionWeek>) return;
     final r = await fetch();
     if (isDisposed || r is! Success<SessionWeek>) return;
     state = ViewSuccess(r.data, fromCache: r.fromCache);

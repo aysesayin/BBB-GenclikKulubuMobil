@@ -44,7 +44,7 @@
   },
   "cardQrSemantics": "Check-in QR kodu",
   "cardPinHint": "Okutamıyorsan görevliye bu kodu söyle",
-  "cardPinSemantics": "Dört haneli kod {code}",
+  "cardPinSemantics": "Kart kodu {code}",
   "@cardPinSemantics": {
     "placeholders": {
       "code": {
@@ -54,7 +54,7 @@
   },
   "cardReadAloud": "Kodu sesli oku",
   "cardOfflineStatus": "Çevrimdışı · son geçerli kodun",
-  "cardOfflineQr": "QR için bağlantı gerekli; görevliye 4 haneli kodu söyle.",
+  "cardOfflineQr": "QR için bağlantı gerekli; bağlanınca yenilenir.",
   "cardTokenError": "Kod şu an alınamadı",
   "cardScanCta": "QR Okut",
   "cardAddToWallet": "Cüzdana ekle",

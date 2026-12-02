@@ -1,13 +1,14 @@
 import '../../core/network/api_result.dart';
 import '../models/events/event_detail.dart';
 import '../models/events/event_item.dart';
+import '../models/services/program_application.dart';
 import '../services/event_service.dart';
 
 abstract interface class EventRepository {
   /// [from]–[to] aralığındaki etkinlikler + kategori listesi.
   Future<ApiResult<EventFeed>> feed({required DateTime from, required DateTime to, String? categoryId});
   Future<ApiResult<EventDetail>> detail(String id);
-  Future<ApiResult<EventApplyResult>> apply(String id, {required String idempotencyKey});
+  Future<ApiResult<EventApplyResult>> apply(ApplicationSubmission s, {required String idempotencyKey});
 }
 
 class EventRepositoryImpl implements EventRepository {
@@ -23,6 +24,6 @@ class EventRepositoryImpl implements EventRepository {
   Future<ApiResult<EventDetail>> detail(String id) => _service.detail(id);
 
   @override
-  Future<ApiResult<EventApplyResult>> apply(String id, {required String idempotencyKey}) =>
-      _service.apply(id, idempotencyKey: idempotencyKey);
+  Future<ApiResult<EventApplyResult>> apply(ApplicationSubmission s, {required String idempotencyKey}) =>
+      _service.apply(s, idempotencyKey: idempotencyKey);
 }

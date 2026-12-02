@@ -1,5 +1,7 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/cart_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,8 @@ import 'svc_fixtures.dart';
 class _MockCartService extends Mock implements CartService {}
 
 void main() {
+  setUpAll(() => registerFallbackValue(const ApplicationSubmission(programId: '', participantId: '')));
+
   group('HoldClock', () {
     test('cihaz saati sunucudan farklı olsa da kalan süre korunur', () {
       final clock = FakeClock(DateTime.utc(2026, 10, 16, 9)); // cihaz 6 saat geride
@@ -49,24 +53,96 @@ void main() {
   });
 
   group('CartRepositoryImpl', () {
-    test('hold → cart: rezerv bitişi korunur; boş sepet bitişi temizler', () async {
-      final service = _MockCartService();
-      final clock = FakeClock(kNow);
-      final repo = CartRepositoryImpl(service, clock: HoldClock(now: clock.call));
-      final server = DateTime.utc(2026, 10, 16, 15);
-      when(
-        () => service.hold(itemId: 'i', sessionId: 's', participantId: 'p', swimConfirmed: true),
-      ).thenAnswer((_) async => Success(CartHold(cartItemId: 'c', expiresAt: server.add(const Duration(minutes: 5)), serverTime: server)));
+    const sub = ApplicationSubmission(programId: 'i', participantId: 'p', sessionId: 's', swimConfirmed: true);
+    final server = DateTime.utc(2026, 10, 16, 15);
+    late _MockCartService service;
+    late FakeClock clock;
+    late CartRepositoryImpl repo;
+
+    void stubCheckout() => when(
+      () => service.checkout(
+        discountId: any(named: 'discountId'),
+        useCoupon: any(named: 'useCoupon'),
+        idempotencyKey: any(named: 'idempotencyKey'),
+        joinWaitlist: any(named: 'joinWaitlist'),
+      ),
+    ).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'o', status: CheckoutStatus.paid)));
+
+    bool lastJoinWaitlist() => verify(
+      () => service.checkout(
+        discountId: any(named: 'discountId'),
+        useCoupon: any(named: 'useCoupon'),
+        idempotencyKey: any(named: 'idempotencyKey'),
+        joinWaitlist: captureAny(named: 'joinWaitlist'),
+      ),
+    ).captured.last as bool;
+
+    setUp(() {
+      service = _MockCartService();
+      clock = FakeClock(kNow);
+      repo = CartRepositoryImpl(service, clock: HoldClock(now: clock.call));
+      when(() => service.removeItem(any())).thenAnswer((_) async => const Success(null));
+    });
+
+    test('hold önce sepetteki kalemi bırakır (tek kayıt); rezerv bitişi korunur; boş sepet bitişi temizler', () async {
+      when(() => service.hold(sub)).thenAnswer(
+        (_) async => Success(CartHold(cartItemId: 'c', expiresAt: server.add(const Duration(minutes: 5)), serverTime: server)),
+      );
       when(() => service.cart()).thenAnswer(
         (_) async => Success(Cart(items: const [kCartItem], expiresAt: server.add(const Duration(minutes: 5)), serverTime: server)),
       );
-      await repo.hold(itemId: 'i', sessionId: 's', participantId: 'p', swimConfirmed: true);
+      await repo.hold(sub);
+      verifyInOrder([() => service.cart(), () => service.removeItem('crt-1'), () => service.hold(sub)]);
       clock.advance(const Duration(seconds: 30));
       final snap = (await repo.cart()).dataOrNull!;
       expect(snap.deadline, kNow.add(const Duration(minutes: 5)));
 
       when(() => service.cart()).thenAnswer((_) async => const Success(Cart()));
       expect((await repo.cart()).dataOrNull!.deadline, isNull);
+    });
+
+    test('bırakma başarısızsa yer tutulmaz', () async {
+      when(() => service.cart()).thenAnswer((_) async => const Success(Cart(items: [kCartItem])));
+      when(() => service.removeItem(any())).thenAnswer((_) async => const Failure(ServerException(statusCode: 500)));
+      expect(await repo.hold(sub), isA<Failure<CartHold>>());
+      verifyNever(() => service.hold(any()));
+    });
+
+    test('yer tutulamayan kalem: sayaç yok; bekleme onayı yoksa onayda beklemeye düşülmez', () async {
+      when(() => service.cart()).thenAnswer((_) async => const Success(Cart()));
+      when(() => service.hold(sub)).thenAnswer((_) async => Success(CartHold(cartItemId: 'crt-1', serverTime: server, waitlist: true)));
+      await repo.hold(sub);
+      when(() => service.cart()).thenAnswer(
+        (_) async => Success(Cart(items: const [kCartItem], expiresAt: server.add(const Duration(minutes: 5)), serverTime: server)),
+      );
+      final snap = (await repo.cart()).dataOrNull!;
+      expect(snap.deadline, isNull);
+      expect(snap.cart.items.single.waitlist, isTrue);
+      expect(snap.cart.items.single.waitlistConsent, isFalse);
+
+      stubCheckout();
+      await repo.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k');
+      expect(lastJoinWaitlist(), isFalse);
+    });
+
+    test('bekleme onayı (başvuruda ya da sepette) → beklemeyeDus', () async {
+      when(() => service.cart()).thenAnswer((_) async => const Success(Cart()));
+      when(() => service.hold(any())).thenAnswer((_) async => Success(CartHold(cartItemId: 'crt-1', serverTime: server, waitlist: true)));
+      await repo.hold(sub.copyWith(waitlistConsent: true));
+      when(() => service.cart()).thenAnswer((_) async => const Success(Cart(items: [kCartItem])));
+      expect((await repo.cart()).dataOrNull!.cart.items.single.waitlistConsent, isTrue);
+      stubCheckout();
+      await repo.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k');
+      expect(lastJoinWaitlist(), isTrue);
+
+      // Sepette sonradan onay: kalem sunucudan KONTENJAN_DOLDU olarak gelir.
+      when(() => service.cart()).thenAnswer((_) async => const Success(Cart(items: [CartItem(id: 'crt-2', title: 'x', waitlist: true)])));
+      await repo.cart();
+      await repo.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k2');
+      expect(lastJoinWaitlist(), isFalse);
+      repo.setWaitlistConsent('crt-2', value: true);
+      await repo.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k3');
+      expect(lastJoinWaitlist(), isTrue);
     });
   });
 }

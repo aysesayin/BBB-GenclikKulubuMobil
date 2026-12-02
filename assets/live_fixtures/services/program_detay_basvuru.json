@@ -1,0 +1,154 @@
+{
+  "id": "0193b000-0000-7000-8000-000000000011",
+  "ad": "Serbest Yüzme Seansı",
+  "aciklama": null,
+  "kategoriAdi": "Serbest Yüzme",
+  "donemAdi": "Güz 2026",
+  "tesisAdi": "Fethiye Yüzme Havuzu",
+  "tesisSlug": "fethiye-yuzme-havuzu",
+  "hizmetAdi": "Havuz",
+  "durum": "KAYIT_ACIK",
+  "baslangicTarihi": "2026-10-01",
+  "bitisTarihi": "2026-12-31",
+  "baslangicSaati": "08:00:00",
+  "bitisSaati": "21:00:00",
+  "dersGunleri": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "ucretliMi": true,
+  "ucret": 100.0,
+  "depozitoTutari": 0,
+  "depozitoPolitikasi": "YOK",
+  "kontenjan": 60,
+  "kayitliSayisi": 20,
+  "kalanKontenjan": 3,
+  "beklemeSayisi": 0,
+  "ortPuan": 0,
+  "kayitAlinabilirMi": true,
+  "uygunluk": {
+    "minYas": 6,
+    "maksYas": null,
+    "cinsiyetSiniri": "HEPSI"
+  },
+  "dersSayisi": 0,
+  "icerik": {
+    "ozet": null,
+    "zenginIcerik": null,
+    "bulusmaNoktasi": null,
+    "haritaBaglantisi": null,
+    "bilgiNotu": null
+  },
+  "beklemeListesiAcikMi": true,
+  "seo": {
+    "slug": "serbest-yuzme-seansi",
+    "seoBaslik": null,
+    "seoAciklama": null
+  },
+  "medya": [],
+  "kapakMedyaId": null,
+  "gruplar": [
+    {
+      "grupId": "0193c000-0000-7000-8000-000000000101",
+      "ad": "Sal-Per Akşam",
+      "dersGunleri": [
+        2,
+        4
+      ],
+      "baslangicSaati": "17:00:00",
+      "bitisSaati": "18:30:00",
+      "notu": "  ",
+      "kalanKontenjan": 3,
+      "beklemeListesiAcikMi": true
+    },
+    {
+      "grupId": "0193c000-0000-7000-8000-000000000102",
+      "ad": "Cumartesi Sabah",
+      "dersGunleri": [
+        6
+      ],
+      "baslangicSaati": "10:00:00",
+      "bitisSaati": "11:30:00",
+      "notu": "Bone zorunlu",
+      "kalanKontenjan": 0,
+      "beklemeListesiAcikMi": false
+    }
+  ],
+  "basvuruFormu": {
+    "alanlar": [
+      {
+        "alan": "VELI_TELEFONU",
+        "etiket": "Veli telefonu",
+        "zorunlu": true,
+        "azamiUzunluk": 20,
+        "secenekler": null
+      },
+      {
+        "alan": "KAN_GRUBU",
+        "etiket": "Kan grubu",
+        "zorunlu": false,
+        "azamiUzunluk": 10,
+        "secenekler": [
+          "0 Rh+",
+          "A Rh+"
+        ]
+      }
+    ],
+    "sorular": [
+      {
+        "soruId": "0193d000-0000-7000-8000-000000000201",
+        "metin": "Daha önce kursa katıldın mı?",
+        "tip": "EVET_HAYIR",
+        "secenekler": [],
+        "zorunlu": true
+      },
+      {
+        "soruId": "0193d000-0000-7000-8000-000000000202",
+        "metin": "Seviyen",
+        "tip": "SECIM",
+        "secenekler": [
+          "Başlangıç",
+          "Orta"
+        ],
+        "zorunlu": false
+      },
+      {
+        "soruId": "0193d000-0000-7000-8000-000000000203",
+        "metin": "Eğitmene notun",
+        "tip": "METIN",
+        "secenekler": [],
+        "zorunlu": false
+      }
+    ]
+  },
+  "onayMaddeleri": [
+    {
+      "maddeId": "0193e000-0000-7000-8000-000000000301",
+      "baslik": "KVKK Aydınlatma",
+      "icerik": "Verilerin kurs için işlenir.",
+      "zorunlu": true,
+      "metinHash": "a1b2",
+      "sablonAileId": null,
+      "sablonId": null,
+      "surum": null
+    },
+    {
+      "maddeId": "0193e000-0000-7000-8000-000000000302",
+      "baslik": "Fotoğraf izni",
+      "icerik": "Fotoğraflar tanıtımda kullanılabilir.",
+      "zorunlu": false,
+      "metinHash": "c3d4",
+      "sablonAileId": null,
+      "sablonId": null,
+      "surum": null
+    }
+  ],
+  "kategoriKodu": "SERBEST_YUZME",
+  "sporDaliSlug": "yuzme",
+  "odulPuani": 0
+}

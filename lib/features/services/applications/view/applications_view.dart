@@ -9,6 +9,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../data/repositories/application_repository.dart';
+import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../view_model/applications_view_model.dart';
 import '../widgets/application_card.dart';
@@ -19,7 +20,7 @@ class ApplicationsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => ApplicationsViewModel(sl<ApplicationRepository>())..load(),
+        create: (_) => ApplicationsViewModel(sl<ApplicationRepository>(), payment: sl<PaymentLauncher>())..load(),
         child: const _Body(),
       );
 }
@@ -34,6 +35,28 @@ class _Body extends StatelessWidget {
     if (!context.mounted) return;
     final l = context.l10n;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error == null ? l.svcCancelDone : errorMessageOf(context, error))));
+  }
+
+  Future<void> _pay(BuildContext context, ApplicationsViewModel vm, Application app) async {
+    final attempt = await vm.pay(app.id);
+    if (attempt == null || !context.mounted) return;
+    final l = context.l10n;
+    final text = switch (attempt.kind) {
+      PaymentOutcome.success => l.svcPaySuccess,
+      PaymentOutcome.pending => l.svcPayPending,
+      PaymentOutcome.failed => attempt.message ?? (attempt.error == null ? l.svcPayFailed : errorMessageOf(context, attempt.error!)),
+    };
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _toggleTicket(BuildContext context, ApplicationsViewModel vm, Application app) async {
+    final error = await vm.toggleTicket(app.id);
+    if (error == null || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(errorMessageOf(context, error))));
   }
 
   @override
@@ -77,7 +100,13 @@ class _Body extends StatelessWidget {
                   children: [
                     if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
                     for (final a in vm.visible) ...[
-                      ApplicationCard(app: a, vm: vm, onCancel: () => _cancel(context, vm, a)),
+                      ApplicationCard(
+                        app: a,
+                        vm: vm,
+                        onCancel: () => _cancel(context, vm, a),
+                        onPay: () => _pay(context, vm, a),
+                        onToggleTicket: () => _toggleTicket(context, vm, a),
+                      ),
                       const SizedBox(height: 14),
                     ],
                   ],

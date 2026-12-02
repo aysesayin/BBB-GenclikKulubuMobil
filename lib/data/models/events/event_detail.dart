@@ -88,10 +88,14 @@ abstract class EventDetail with _$EventDetail {
 @freezed
 abstract class EventApplyResult with _$EventApplyResult {
   const factory EventApplyResult({
-    /// applied | waitlisted
+    /// applied | waitlisted | paymentPending (kayıt var, ödeme yapılmadı) | paymentProcessing (ödeme sayfası açıldı,
+    /// sonuç henüz kesinleşmedi)
     @Default('applied') String status,
     int? attendeeCount,
     String? message,
+
+    /// Ödeme bekleyen kaydın kimliği (`odeme/baslat` girdisi).
+    String? registrationId,
   }) = _EventApplyResult;
 
   factory EventApplyResult.fromJson(Map<String, dynamic> json) => _$EventApplyResultFromJson(json);

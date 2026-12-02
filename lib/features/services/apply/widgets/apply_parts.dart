@@ -1,0 +1,259 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/haptics.dart';
+import '../../../../core/widgets/widgets.dart';
+import '../../../../l10n/l10n.dart';
+import '../../widgets/services_icons.dart';
+
+/// Bölüm başlığı.
+class ApplySectionTitle extends StatelessWidget {
+  const ApplySectionTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+    child: Semantics(header: true, child: Text(text, style: AppTypography.display(19, color: context.palette.ink))),
+  );
+}
+
+enum NoticeTone { info, warning, danger }
+
+/// Bilgi (teal), uyarı (sarı) ya da engel (pembe) kutusu.
+class ApplyNotice extends StatelessWidget {
+  const ApplyNotice({super.key, required this.text, this.tone = NoticeTone.info, this.child});
+
+  final String text;
+  final NoticeTone tone;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final (bg, fg, icon) = switch (tone) {
+      NoticeTone.info => (p.tealS, p.ink, AppIcons.info),
+      NoticeTone.warning => (p.yelS, p.warningText, AppIcons.info),
+      NoticeTone.danger => (p.pinkS, p.pinkT, SvcIcons.alert),
+    };
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppIcon(icon, size: 16, color: fg, strokeWidth: 2.6),
+              const SizedBox(width: 8),
+              Expanded(child: Text(text, style: AppTypography.body(13, weight: FontWeight.w800, color: fg, height: 1.35))),
+            ],
+          ),
+          ?child,
+        ],
+      ),
+    );
+  }
+}
+
+/// İşaret kutulu satır (en az 44 px dokunma alanı). [trailing] ör. "Oku" bağlantısı.
+class ApplyCheckRow extends StatelessWidget {
+  const ApplyCheckRow({super.key, required this.label, required this.value, required this.onChanged, this.trailing});
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            checked: value,
+            excludeSemantics: true,
+            label: label,
+            child: InkWell(
+              onTap: () {
+                Haptics.selection();
+                onChanged(!value);
+              },
+              borderRadius: BorderRadius.circular(12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    Checkbox(value: value, onChanged: (v) => onChanged(v ?? false)),
+                    Expanded(child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink, height: 1.3))),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+/// Tek seçimli satır (grup listesi).
+class ApplyRadioRow extends StatelessWidget {
+  const ApplyRadioRow({super.key, required this.title, required this.subtitle, required this.selected, required this.onTap, this.trailing});
+
+  final String title, subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      button: true,
+      child: GestureDetector(
+        onTap: () {
+          Haptics.selection();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: AppDurations.chip,
+          margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: p.sf,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: selected ? p.teal : Colors.transparent, width: 2),
+          ),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: AppDurations.chip,
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? p.teal : p.borderStrong, width: 2)),
+                alignment: Alignment.center,
+                child: selected ? Container(width: 12, height: 12, decoration: BoxDecoration(color: p.teal, shape: BoxShape.circle)) : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                    if (subtitle.isNotEmpty) Text(subtitle, style: AppTypography.body(12, color: p.mut)),
+                    // Kalan yer alt satırda: uzun "Dolu · bekleme listesi açık" dar ekranda taşmasın.
+                    if (trailing case final t?) Text(t, style: AppTypography.body(12, weight: FontWeight.w900, color: p.ink)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Seçenekli soru (seçim ya da evet/hayır): yatay hap düğmeleri.
+class ApplyChoice extends StatelessWidget {
+  const ApplyChoice({super.key, required this.label, required this.options, required this.value, required this.onChanged, this.labels});
+
+  final String label;
+  final List<String> options;
+
+  /// Ekranda gösterilecek metinler (yoksa [options]).
+  final List<String>? labels;
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+      child: Semantics(
+        container: true,
+        label: label,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < options.length; i++)
+                  FilterPill(label: labels?[i] ?? options[i], selected: value == options[i], onTap: () => onChanged(options[i])),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Serbest metin yanıtı; denetleyici kendi durumunu tutar (yeniden çizimde yazılan kaybolmaz).
+class ApplyTextAnswer extends StatefulWidget {
+  const ApplyTextAnswer({super.key, required this.label, required this.initial, required this.maxLength, required this.onChanged});
+
+  final String label, initial;
+  final int maxLength;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<ApplyTextAnswer> createState() => _ApplyTextAnswerState();
+}
+
+class _ApplyTextAnswerState extends State<ApplyTextAnswer> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+    child: AppTextField(
+      label: widget.label,
+      controller: _controller,
+      maxLines: widget.maxLength > 120 ? 3 : 1,
+      inputFormatters: [LengthLimitingTextInputFormatter(widget.maxLength)],
+      textInputAction: TextInputAction.next,
+      onChanged: widget.onChanged,
+    ),
+  );
+}
+
+/// Onay metni alt sayfası: düz metin (sunucuda temizlenmiş) + kapat.
+Future<void> showConsentText(BuildContext context, {required String title, required String body}) => AppSheet.show<void>(
+  context,
+  builder: (ctx) {
+    final p = ctx.palette;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(title, style: AppTypography.display(22, color: p.ink))),
+        const SizedBox(height: 12),
+        Text(body, style: AppTypography.body(14, color: p.ink, height: 1.5)),
+        const SizedBox(height: 16),
+        AppButton.outline(label: ctx.l10n.commonClose, onPressed: () => Navigator.of(ctx).pop()),
+      ],
+    );
+  },
+);

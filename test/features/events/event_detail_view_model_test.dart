@@ -1,5 +1,4 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
-import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/events/event_detail.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/event_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/view_model/event_detail_view_model.dart';
@@ -44,64 +43,54 @@ void main() {
     await vm.load();
   }
 
-  void stubApply(ApiResult<EventApplyResult> r) =>
-      when(() => repo.apply('evt-uludag-yuruyus', idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => r);
-
-  test('başvuru başarılı → applied, katılımcı +1, sunucu mesajı', () async {
+  test('başvuru ekranından dönen sonuç → applied, katılımcı +1, sunucu mesajı', () async {
     await loadWith(_detail());
     expect(vm.cta, EventCta.apply);
-    stubApply(const Success(EventApplyResult(message: 'Başvurun alındı')));
+    expect(vm.waitlistMode, isFalse);
 
-    final outcome = await vm.apply();
+    final outcome = vm.applied(const EventApplyResult(message: 'Başvurun alındı'));
 
     expect(outcome!.kind, EventApplyKind.applied);
     expect(outcome.message, 'Başvurun alındı');
     expect(vm.cta, EventCta.applied);
     expect(vm.state.dataOrNull!.attendeeCount, 35);
-    expect(vm.applying, isFalse);
+  });
+
+  test('ücretli etkinlik: ödeme tamamlanmadı → paymentPending (kayıt var: CTA applied, katılımcı +1); sonuç bekleniyor', () async {
+    await loadWith(_detail());
+    final outcome = vm.applied(const EventApplyResult(status: 'paymentPending', registrationId: 'k1', message: 'POS yanıt vermedi'));
+    expect(outcome!.kind, EventApplyKind.paymentPending);
+    expect(outcome.message, 'POS yanıt vermedi');
+    expect(vm.cta, EventCta.applied);
+    expect(vm.state.dataOrNull!.attendeeCount, 35);
+    expect(vm.applied(const EventApplyResult(status: 'paymentProcessing'))!.kind, EventApplyKind.paymentProcessing);
   });
 
   test('sunucu sayıyı verirse o kullanılır', () async {
     await loadWith(_detail());
-    stubApply(const Success(EventApplyResult(attendeeCount: 40)));
-    await vm.apply();
+    vm.applied(const EventApplyResult(attendeeCount: 40));
     expect(vm.state.dataOrNull!.attendeeCount, 40);
   });
 
-  test('dolu + bekleme listesi → waitlist, sonuç waitlisted (sayı değişmez)', () async {
+  test('dolu + bekleme listesi → bekleme kipi; sonuç waitlisted (sayı değişmez)', () async {
     await loadWith(_detail(count: 50, waitlist: true));
     expect(vm.cta, EventCta.waitlist);
-    stubApply(const Success(EventApplyResult(status: 'waitlisted')));
+    expect(vm.waitlistMode, isTrue);
 
-    final outcome = await vm.apply();
+    final outcome = vm.applied(const EventApplyResult(status: 'waitlisted'));
 
     expect(outcome!.kind, EventApplyKind.waitlisted);
     expect(vm.cta, EventCta.waitlisted);
     expect(vm.state.dataOrNull!.attendeeCount, 50);
   });
 
-  test('kota çakışması (409) → failed + ConflictException mesajı, durum değişmez', () async {
+  test('başvuru ekranı açıkken ikinci kez açılmaz', () async {
     await loadWith(_detail());
-    stubApply(const Failure(ConflictException(serverMessage: '6 ayda 1 katılım hakkın doldu')));
-
-    final outcome = await vm.apply();
-
-    expect(outcome!.kind, EventApplyKind.failed);
-    expect(outcome.error, isA<ConflictException>());
-    expect(outcome.error!.serverMessage, '6 ayda 1 katılım hakkın doldu');
-    expect(vm.cta, EventCta.apply);
-    expect(vm.applying, isFalse);
-  });
-
-  test('tekrar denemede aynı Idempotency-Key gönderilir', () async {
-    await loadWith(_detail());
-    stubApply(const Failure(NetworkException()));
-    await vm.apply();
-    await vm.apply();
-
-    final keys = verify(() => repo.apply('evt-uludag-yuruyus', idempotencyKey: captureAny(named: 'idempotencyKey'))).captured;
-    expect(keys, hasLength(2));
-    expect(keys.first, keys.last);
+    expect(vm.canApply, isTrue);
+    vm.setApplying(value: true);
+    expect(vm.canApply, isFalse);
+    vm.setApplying(value: false);
+    expect(vm.canApply, isTrue);
   });
 
   test('CTA durumları: dolu, kapandı, kota, zaten başvurulmuş', () async {
@@ -121,9 +110,8 @@ void main() {
     expect(vm.cta, EventCta.applied);
   });
 
-  test('uygun değilse apply repo çağırmaz', () async {
+  test('uygun değilse başvurulamaz', () async {
     await loadWith(_detail(count: 50));
-    expect(await vm.apply(), isNull);
-    verifyNever(() => repo.apply(any(), idempotencyKey: any(named: 'idempotencyKey')));
+    expect(vm.canApply, isFalse);
   });
 }

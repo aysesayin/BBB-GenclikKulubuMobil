@@ -3,6 +3,7 @@ import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
 import '../models/services/benefits.dart';
 import '../models/services/cart.dart';
+import '../models/services/program_application.dart';
 
 /// Sepet, kontenjan rezervi, indirim/kupon ve ödeme başlatma.
 class CartService {
@@ -12,17 +13,23 @@ class CartService {
 
   Future<ApiResult<Cart>> cart() => _client.get(ApiEndpoints.cart, parse: (d) => Cart.fromJson(Json.map(d)));
 
-  Future<ApiResult<CartHold>> hold({
-    required String itemId,
-    required String sessionId,
-    required String participantId,
-    required bool swimConfirmed,
-  }) =>
-      _client.post(
+  Future<ApiResult<CartHold>> hold(ApplicationSubmission s) => _client.post(
         ApiEndpoints.cartHold,
-        body: {'itemId': itemId, 'sessionId': sessionId, 'participantId': participantId, 'swimConfirmed': swimConfirmed},
+        body: {
+          'itemId': s.programId,
+          'sessionId': ?s.sessionId,
+          'participantId': s.participantId,
+          'swimConfirmed': s.swimConfirmed,
+          'groupId': ?s.groupId,
+          if (s.answers.isNotEmpty) 'answers': s.answers,
+          if (s.consents.isNotEmpty) 'consents': s.consents,
+        },
         parse: (d) => CartHold.fromJson(Json.map(d)),
       );
+
+  /// Kayıt öncesi denetim (mükerrer / çakışan / yakın saatli kayıt). Mock'ta denetim yok.
+  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId}) async =>
+      const Success(Precheck());
 
   Future<ApiResult<void>> removeItem(String id) => _client.delete(ApiEndpoints.cartItem(id), parse: Json.ignore);
 
@@ -34,14 +41,16 @@ class CartService {
   Future<ApiResult<CouponWallet>> coupons() =>
       _client.get(ApiEndpoints.coupons, parse: (d) => CouponWallet.fromJson(Json.map(d)));
 
+  /// [joinWaitlist] → yer tutulamayan kalem bekleme listesine yazılır (kullanıcı onayıyla).
   Future<ApiResult<CheckoutResult>> checkout({
     required String? discountId,
     required bool useCoupon,
     required String idempotencyKey,
+    bool joinWaitlist = false,
   }) =>
       _client.post(
         ApiEndpoints.checkout,
-        body: {'discountId': discountId, 'useCoupon': useCoupon},
+        body: {'discountId': discountId, 'useCoupon': useCoupon, 'joinWaitlist': joinWaitlist},
         headers: {'Idempotency-Key': idempotencyKey},
         parse: (d) => CheckoutResult.fromJson(Json.map(d)),
       );

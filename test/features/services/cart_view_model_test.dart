@@ -66,6 +66,24 @@ void main() {
       expect(vm.total, 0);
     });
 
+    test('canlı: indirim ödemede sunucuda uygulanır → seçtirilmez, tutardan düşülmez, onaya gönderilmez; hak adı notta', () async {
+      final vm = CartViewModel(repo, payment: payment, now: clock.call, autoDiscounts: true);
+      await vm.load();
+      expect(vm.discountId, isNull);
+      vm.selectDiscount('dsc-ogrenci');
+      expect(vm.discountId, isNull);
+      expect(vm.discountAmount, 0);
+      expect(vm.total, 70, reason: '100 − 30 kupon; indirim banka sayfasındaki tutarda');
+      expect(vm.autoDiscountNames, 'Öğrenci indirimi', reason: 'onaysız (kardeş) hak notta yer almaz');
+      stubCheckout(const Success(CheckoutResult(orderId: 'o', status: CheckoutStatus.paid)));
+      await vm.checkout();
+      verify(() => repo.checkout(discountId: null, useCoupon: true, idempotencyKey: any(named: 'idempotencyKey'))).called(1);
+
+      final mock = build();
+      await mock.load();
+      expect(mock.autoDiscountNames, isNull);
+    });
+
     test('indirim / kupon uçları hata verirse sepet yine açılır', () async {
       when(() => repo.discounts()).thenAnswer((_) async => const Failure(NetworkException()));
       when(() => repo.coupons()).thenAnswer((_) async => const Failure(NetworkException()));
@@ -172,6 +190,31 @@ void main() {
       await vm.load();
       expect((await vm.checkout()).kind, PaymentOutcome.success);
       verifyNever(() => payment.open(any()));
+    });
+  });
+
+  group('bekleme listesi kalemi (yer tutulamadı)', () {
+    test('sayaç yok ve süre dolmaz; onay kutusu işaretlenene kadar onaylanamaz', () async {
+      when(() => repo.cart()).thenAnswer(
+        (_) async => const Success(CartSnapshot(cart: Cart(items: [CartItem(id: 'crt-1', title: 'Kurs', price: 100, waitlist: true)]), deadline: null)),
+      );
+      when(() => repo.setWaitlistConsent(any(), value: any(named: 'value'))).thenReturn(null);
+      final vm = build();
+      await vm.load();
+      expect(vm.phase, HoldPhase.none);
+      expect(vm.allWaitlist, isTrue);
+      expect(vm.needsWaitlistConsent, isTrue);
+      expect(vm.canPay, isFalse);
+
+      clock.advance(const Duration(minutes: 10));
+      vm.checkExpiry();
+      expect(vm.expired, isFalse);
+      verifyNever(() => repo.clear());
+
+      vm.setWaitlistConsent(value: true);
+      verify(() => repo.setWaitlistConsent('crt-1', value: true)).called(1);
+      expect(vm.waitlistConsent, isTrue);
+      expect(vm.canPay, isTrue);
     });
   });
 }

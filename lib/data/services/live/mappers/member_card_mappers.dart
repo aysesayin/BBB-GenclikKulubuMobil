@@ -1,0 +1,20 @@
+import '../../../models/card/digital_card.dart';
+import 'services_mappers.dart';
+
+/// `GET profil` (VatandasDto) → kart yüzü; `POST kartim/kod` (KartKoduSonucu) → dönen kod.
+abstract final class MemberCardMappers {
+  /// Sunucu kod ömrünü bildirmezse (eski sürüm) kullanılan varsayılan.
+  static const defaultLifetimeSeconds = 60;
+
+  static DigitalCard card(Map<String, dynamic> profil) =>
+      DigitalCard(firstName: LiveJson.str(profil, 'ad'), lastName: LiveJson.str(profil, 'soyad'), memberNo: '', level: 0);
+
+  /// Kod ömrünün yarısında yenilenir: okutulan kodun en az yarı ömrü kalır (cihaz saati kullanılmaz; ömür sunucu
+  /// saatinden hesaplanır).
+  static CardToken token(Map<String, dynamic> j) {
+    final bitis = LiveJson.date(j['gecerlilik']);
+    final sunucu = LiveJson.date(j['sunucuZamani']);
+    final omur = bitis != null && sunucu != null ? bitis.difference(sunucu).inSeconds : defaultLifetimeSeconds;
+    return CardToken(token: LiveJson.str(j, 'kod'), pin: LiveJson.str(j, 'kisaKod'), ttlSeconds: (omur ~/ 2).clamp(10, 60));
+  }
+}

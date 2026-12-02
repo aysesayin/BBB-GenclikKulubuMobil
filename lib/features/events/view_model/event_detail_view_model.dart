@@ -8,7 +8,9 @@ import '../../../data/repositories/event_repository.dart';
 /// Alt CTA'nın durumu.
 enum EventCta { apply, applied, waitlist, waitlisted, full, closed, quotaBlocked }
 
-enum EventApplyKind { applied, waitlisted, failed }
+/// [paymentPending]: kayıt oluştu, ödeme yapılmadı (Başvurularım'dan ödenir). [paymentProcessing]: ödeme sayfası açıldı,
+/// sonuç henüz kesinleşmedi.
+enum EventApplyKind { applied, waitlisted, paymentPending, paymentProcessing, failed }
 
 class EventApplyOutcome {
   const EventApplyOutcome(this.kind, {this.message, this.error});
@@ -20,8 +22,8 @@ class EventApplyOutcome {
   final AppException? error;
 }
 
-/// G2 · Etkinlik detayı + başvuru. Kota/yaş/kontenjan kontrolü sunucudadır;
-/// 409 (ConflictException) / 403 mesajı aynen kullanıcıya gösterilir.
+/// G2 · Etkinlik detayı. Başvuru, başvuru bilgileri ekranında (form, onay, beyan, bekleme onayı) yapılır;
+/// sonucu [applied] ile işlenir. Kota/yaş/kontenjan kontrolü sunucudadır.
 class EventDetailViewModel extends LoadableViewModel<EventDetail> {
   EventDetailViewModel(this._repo, this.eventId, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
@@ -29,11 +31,15 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> {
   final String eventId;
   final DateTime Function() _clock;
 
-  /// Aynı başvuru niyeti için sabit anahtar (ağ hatasında tekrar denense de tek kayıt).
-  late final String _idempotencyKey = 'apply-$eventId-${_clock().microsecondsSinceEpoch}';
-
+  /// Başvuru ekranı açıkken çift dokunmayı önler.
   bool _applying = false;
   bool get applying => _applying;
+
+  /// Başvuru ekranı açılıyor / kapandı.
+  void setApplying({required bool value}) {
+    _applying = value;
+    notify();
+  }
 
   EventCta get cta {
     final d = state.dataOrNull;
@@ -51,26 +57,25 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> {
   @override
   Future<ApiResult<EventDetail>> fetch() => _repo.detail(eventId);
 
-  /// Başvurur; ekranda gösterilecek sonucu döner (uygun değilse null).
-  Future<EventApplyOutcome?> apply() async {
+  /// Bekleme listesi CTA'sından mı başvuruluyor (başvuru ekranı bekleme kutusu işaretli açılır)?
+  bool get waitlistMode => cta == EventCta.waitlist;
+
+  /// Başvuru ekranından dönen sonucu işler; ekranda gösterilecek sonucu döner.
+  EventApplyOutcome? applied(EventApplyResult data) {
     final current = state.dataOrNull;
-    if (current == null || !canApply) return null;
-    _applying = true;
-    notify();
-    final result = await _repo.apply(eventId, idempotencyKey: _idempotencyKey);
-    _applying = false;
-    if (isDisposed) return null;
-    switch (result) {
-      case Success(:final data):
-        final waitlisted = data.status == 'waitlisted';
-        state = ViewSuccess(current.copyWith(
-          applicationStatus: waitlisted ? 'waitlisted' : 'applied',
-          attendeeCount: data.attendeeCount ?? (waitlisted ? current.attendeeCount : current.attendeeCount + 1),
-        ));
-        return EventApplyOutcome(waitlisted ? EventApplyKind.waitlisted : EventApplyKind.applied, message: data.message);
-      case Failure(:final error):
-        notify();
-        return EventApplyOutcome(EventApplyKind.failed, error: error);
-    }
+    if (current == null || isDisposed) return null;
+    final kind = switch (data.status) {
+      'waitlisted' => EventApplyKind.waitlisted,
+      'paymentPending' => EventApplyKind.paymentPending,
+      'paymentProcessing' => EventApplyKind.paymentProcessing,
+      _ => EventApplyKind.applied,
+    };
+    final waitlisted = kind == EventApplyKind.waitlisted;
+    // Ödemesi bekleyen kayıt da başvurulmuş sayılır (kayıt oluştu; yer süreli bloke).
+    state = ViewSuccess(current.copyWith(
+      applicationStatus: waitlisted ? 'waitlisted' : 'applied',
+      attendeeCount: data.attendeeCount ?? (waitlisted ? current.attendeeCount : current.attendeeCount + 1),
+    ));
+    return EventApplyOutcome(kind, message: data.message);
   }
 }

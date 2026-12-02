@@ -1,12 +1,17 @@
 import '../../../models/services/application.dart';
 import '../../../models/services/benefits.dart';
 import '../../../models/services/cart.dart';
+import '../../../models/services/program_application.dart';
+import '../../../models/services/session.dart';
 import 'services_mappers.dart';
 
 /// `rezervasyon` (SepetDto), `rezervasyon/onayla` (CheckoutSonucu), `odeme/baslat` (OdemeBaslatSonucu),
 /// `kayitlarim` (KayitDto), `indirimlerim`, `kuponlarim` → mevcut sepet / başvuru modelleri.
 abstract final class CartMappers {
   static const selfType = 'KENDISI';
+
+  /// Kontenjan dolu, yer tutulamamış kalem (`SepetKalemDurumu`).
+  static const quotaFull = 'KONTENJAN_DOLDU';
 
   static CartItem item(Map<String, dynamic> k) {
     final programId = LiveJson.str(k, 'programId');
@@ -23,6 +28,7 @@ abstract final class CartMappers {
       price: LiveJson.number(k, 'birimFiyat'),
       tile: LiveJson.tile(programId),
       icon: 'wave',
+      waitlist: LiveJson.str(k, 'kalemDurumu') == quotaFull,
     );
   }
 
@@ -33,15 +39,17 @@ abstract final class CartMappers {
     final items = kalemler.map(item).toList();
     final fromItems = kalemler.map((k) => LiveJson.date(k['rezervasyonBitis'])).nonNulls.fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
     final expiry = LiveJson.date(j['rezervasyonBitis']) ?? fromItems ?? expiresAt;
-    return Cart(items: items, expiresAt: items.isEmpty ? null : expiry, serverTime: LiveJson.date(j['sunucuZamani']), holdMinutes: holdMinutes);
+    // Yalnız bekleme listesine gidecek kalem varsa süre yoktur (sunucuda bu kalemlerin süresi dolmaz).
+    final held = items.any((i) => !i.waitlist);
+    return Cart(items: items, expiresAt: held ? expiry : null, serverTime: LiveJson.date(j['sunucuZamani']), holdMinutes: holdMinutes);
   }
 
-  /// `SepeteEklemeSonucu` → [CartHold]. `rezervasyonBitis` yoksa [now] + [holdMinutes].
-  static CartHold hold(Map<String, dynamic> j, {required DateTime now, int holdMinutes = 5}) => CartHold(
-    cartItemId: LiveJson.str(j, 'kalemId'),
-    expiresAt: LiveJson.date(j['rezervasyonBitis']) ?? now.add(Duration(minutes: holdMinutes)),
-    serverTime: now,
-  );
+  /// `SepeteEklemeSonucu` → [CartHold]. `rezervasyonBitis` yoksa yer tutulamamıştır (kontenjan dolu): kalem
+  /// sepette durur, onayda `beklemeyeDus` ile bekleme listesine yazılır ya da düşer (`SepetServisi`).
+  static CartHold hold(Map<String, dynamic> j, {required DateTime now}) {
+    final expiry = LiveJson.date(j['rezervasyonBitis']);
+    return CartHold(cartItemId: LiveJson.str(j, 'kalemId'), expiresAt: expiry, serverTime: now, waitlist: expiry == null);
+  }
 
   /// `CheckoutSonucu` kalemlerinden ödeme bekleyen ilk kayıt (ödeme/baslat girdisi).
   static Map<String, dynamic>? paymentPendingItem(Map<String, dynamic> checkout) =>
@@ -74,6 +82,7 @@ abstract final class CartMappers {
           : url == null
           ? CheckoutStatus.failed
           : CheckoutStatus.pending3ds,
+      message: ok ? null : LiveJson.str(odeme, 'mesaj').trim().isEmpty ? null : LiveJson.str(odeme, 'mesaj').trim(),
     );
   }
 
@@ -107,6 +116,103 @@ abstract final class CartMappers {
   /// `bakiyem` + `kuponlarim` → [CouponWallet] (bakiye = cüzdan; kuponlar liste).
   static CouponWallet wallet({Map<String, dynamic>? bakiye, List<Map<String, dynamic>> kuponlar = const []}) =>
       CouponWallet(balance: LiveJson.number(bakiye ?? const {}, 'bakiye'), items: kuponlar.map(coupon).toList());
+}
+
+/// `GET programlar/{id}` (`ProgramDetayDto`: `gruplar`, `basvuruFormu`, `onayMaddeleri`) + profil + çocuklar →
+/// [ProgramApplication]; `rezervasyon/on-denetim` (`OnDenetimSonucu`) → [Precheck].
+abstract final class ProgramApplicationMappers {
+  /// Sorudaki yanıt anahtarı öneki (`BasvuruFormuYonetimi.SoruOnEki`).
+  static const questionPrefix = 'soru:';
+
+  /// Sorularda sunucu sınırı.
+  static const questionMaxLength = 500;
+
+  static ApplicationFieldType questionType(String tip) => switch (tip) {
+    'SECIM' => ApplicationFieldType.choice,
+    'EVET_HAYIR' => ApplicationFieldType.yesNo,
+    _ => ApplicationFieldType.text,
+  };
+
+  static String _hhmm(Object? v) {
+    final s = v?.toString() ?? '';
+    return s.length >= 5 ? s.substring(0, 5) : s;
+  }
+
+  static List<String> _strings(Object? v) => [for (final o in (v as List?) ?? const []) o.toString()];
+
+  static ApplicationGroup group(Map<String, dynamic> g) {
+    final note = (g['notu'] as String?)?.trim() ?? '';
+    return ApplicationGroup(
+      id: LiveJson.str(g, 'grupId'),
+      name: LiveJson.str(g, 'ad'),
+      days: [for (final d in (g['dersGunleri'] as List?) ?? const []) (d as num).toInt()],
+      start: _hhmm(g['baslangicSaati']),
+      end: _hhmm(g['bitisSaati']),
+      note: note.isEmpty ? null : note,
+      left: LiveJson.integer(g, 'kalanKontenjan'),
+      waitlistOpen: LiveJson.flag(g, 'beklemeListesiAcikMi'),
+    );
+  }
+
+  /// Sabit alanlar (anahtar = alan adı, seçenek varsa seçim) ve sorular (anahtar = `soru:{soruId}`).
+  static List<ApplicationField> fields(Map<String, dynamic>? form) {
+    if (form == null) return const [];
+    return [
+      for (final a in LiveJson.maps(form['alanlar']))
+        ApplicationField(
+          key: LiveJson.str(a, 'alan'),
+          label: LiveJson.str(a, 'etiket'),
+          required: LiveJson.flag(a, 'zorunlu'),
+          maxLength: LiveJson.integer(a, 'azamiUzunluk', questionMaxLength),
+          type: _strings(a['secenekler']).isEmpty ? ApplicationFieldType.text : ApplicationFieldType.choice,
+          options: _strings(a['secenekler']),
+        ),
+      for (final q in LiveJson.maps(form['sorular']))
+        ApplicationField(
+          key: '$questionPrefix${LiveJson.str(q, 'soruId')}',
+          label: LiveJson.str(q, 'metin'),
+          required: LiveJson.flag(q, 'zorunlu'),
+          maxLength: questionMaxLength,
+          type: questionType(LiveJson.str(q, 'tip')),
+          options: _strings(q['secenekler']),
+        ),
+    ];
+  }
+
+  static ApplicationConsent consent(Map<String, dynamic> m) => ApplicationConsent(
+    id: LiveJson.str(m, 'maddeId'),
+    title: LiveJson.str(m, 'baslik'),
+    body: LiveJson.str(m, 'icerik'),
+    required: LiveJson.flag(m, 'zorunlu'),
+    hash: LiveJson.str(m, 'metinHash'),
+  );
+
+  static ProgramApplication application(Map<String, dynamic> p, {Map<String, dynamic>? profile, List<Map<String, dynamic>> children = const []}) {
+    final code = LiveJson.str(p, 'kategoriKodu').toUpperCase();
+    return ProgramApplication(
+      programId: LiveJson.str(p, 'id'),
+      title: LiveJson.str(p, 'ad'),
+      facilityName: LiveJson.str(p, 'tesisAdi'),
+      left: (p['kalanKontenjan'] as num?)?.toInt(),
+      waitlistOpen: LiveJson.flag(p, 'beklemeListesiAcikMi'),
+      // TODO(varsayım): yüzme beyanı kriteri detayda dönmüyor; seans ekranıyla aynı kural (yüzme kategorisi/branşı).
+      requiresSwimConfirmation: code.contains('YUZME') || LiveJson.str(p, 'sporDaliSlug').toLowerCase().contains('yuz'),
+      groups: LiveJson.maps(p['gruplar']).map(group).toList(),
+      fields: fields((p['basvuruFormu'] as Map?)?.cast<String, dynamic>()),
+      consents: LiveJson.maps(p['onayMaddeleri']).map(consent).toList(),
+      participants: [
+        if (profile != null) SessionMappers.participant(profile, relation: Relation.self),
+        ...children.map((c) => SessionMappers.participant(c, relation: Relation.child)),
+      ],
+    );
+  }
+
+  static PrecheckItem _precheckItem(Map<String, dynamic> m) => PrecheckItem(code: LiveJson.str(m, 'kod'), message: LiveJson.str(m, 'mesaj'));
+
+  static Precheck precheck(Map<String, dynamic> j) {
+    final block = (j['engel'] as Map?)?.cast<String, dynamic>();
+    return Precheck(block: block == null ? null : _precheckItem(block), warnings: LiveJson.maps(j['uyarilar']).map(_precheckItem).toList());
+  }
 }
 
 /// `KayitDto` → [Application]; `kayitlarim/{id}/iptal` (204) → [CancelResult]; `kayitlarim/{id}/qr` → [ApplicationTicket].
@@ -146,6 +252,8 @@ abstract final class ApplicationMappers {
       paid: LiveJson.str(j, 'odemeDurumu') == 'ODENDI',
       paymentDueAt: st == ApplicationStatus.pendingPayment ? LiveJson.date(j['rezervasyonBitis']) : null,
       note: queue == null ? null : 'Bekleme sırası: $queue',
+      // Giriş QR'ı yalnız onaylı kayıtta (web `/bilet/{kayitId}` ile aynı); süreli olduğu için açılınca üretilir.
+      ticketOnDemand: LiveJson.str(j, 'durum') == 'ONAYLANDI',
       canCancel: active,
       cancelKind: switch (st) {
         ApplicationStatus.waitlist => CancelKind.withdraw,
@@ -165,11 +273,20 @@ abstract final class ApplicationMappers {
     _ => true,
   };
 
+  /// `QrUretimSonucu` → [ApplicationTicket]; üretilemediyse (`basarili: false`) null.
   static ApplicationTicket? ticket(Map<String, dynamic> j) {
     final code = j['kod'] as String?;
     if (!LiveJson.flag(j, 'basarili', true) || code == null || code.isEmpty) return null;
-    return ApplicationTicket(qrToken: code, code: code.length > 4 ? code.substring(code.length - 4) : code);
+    return ApplicationTicket(
+      qrToken: code,
+      code: code.length > 4 ? code.substring(code.length - 4) : code,
+      validUntil: LiveJson.date(j['gecerlilik']),
+    );
   }
+
+  /// QR üretilemedi (`basarili: false`): sunucunun gerekçesi (ör. ödeme henüz kesinleşmedi).
+  static ({String code, String message}) ticketFailure(Map<String, dynamic> j) =>
+      (code: LiveJson.str(j, 'hataKodu', 'kayit.qr_yok'), message: LiveJson.str(j, 'mesaj'));
 
   static String _dmy(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 }

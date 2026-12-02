@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../../../core/network/api_endpoints.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/home/home_feed.dart';
 import '../../../models/home/home_items.dart';
@@ -56,7 +57,7 @@ abstract final class PlaceMappers {
       address: _nullable(j['adres']),
       lat: ContentMappers.dbl(j['enlem']),
       lng: ContentMappers.dbl(j['boylam']),
-      gallery: [for (final g in _strings(j['gorseller'])) PlaceGalleryImage(url: g)],
+      gallery: [for (final g in _strings(j['gorseller'])) if (imageUrl(g) case final url?) PlaceGalleryImage(url: url)],
       amenities: [for (final s in services) ContentMappers.str(s['ad'])],
       // TODO(varsayım): canlı API'de check-in / BUAN yok → alt CTA kapalı.
       checkInEnabled: false,
@@ -92,6 +93,15 @@ abstract final class PlaceMappers {
     for (final s in (j['hizmetler'] as List?) ?? const [])
       if (s is Map) s.cast<String, dynamic>(),
   ];
+
+  /// Web'in `guvenliGorsel` kuralı: yalnız `https://` ya da site içi göreli yol (`/…`, `//…` değil). Göreli yol site
+  /// adresine tamamlanır (ör. `/api/v1/medya/{id}/icerik`); diğerleri gösterilmez.
+  static String? imageUrl(String raw) {
+    final v = raw.trim();
+    if (v.toLowerCase().startsWith('https://')) return v;
+    if (v.startsWith('/') && !v.startsWith('//')) return '${ApiConfig.liveSiteUrl}$v';
+    return null;
+  }
 
   static List<String> _strings(Object? v) =>
       [for (final e in (v as List?) ?? const []) ContentMappers.str(e)].where((s) => s.isNotEmpty).toList();

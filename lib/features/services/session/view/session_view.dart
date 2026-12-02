@@ -9,7 +9,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/session.dart';
-import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/services_icons.dart';
@@ -27,7 +26,7 @@ class SessionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => SessionViewModel(sl<FacilityRepository>(), sl<CartRepository>(), itemId: itemId)..load(),
+        create: (_) => SessionViewModel(sl<FacilityRepository>(), itemId: itemId)..load(),
         child: const _Body(),
       );
 }
@@ -35,14 +34,11 @@ class SessionView extends StatelessWidget {
 class _Body extends StatelessWidget {
   const _Body();
 
+  /// "Sepete ekle" doğrudan yer tutmaz: başvuru bilgileri ekranı (grup, form, onay, beyan) yer tutar ve sepete geçer.
   Future<void> _add(BuildContext context, SessionViewModel vm) => AuthGate.guard(context, () async {
-        final ok = await vm.addToCart();
-        if (!context.mounted) return;
-        if (ok) {
-          context.push(Routes.cart);
-        } else if (vm.takeError() case final e?) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessageOf(context, e))));
-        }
+        final args = vm.applicationArgs();
+        if (args == null) return;
+        await context.push(Routes.apply(args.programId), extra: args);
       });
 
   @override

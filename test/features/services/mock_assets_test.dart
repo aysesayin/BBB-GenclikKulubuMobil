@@ -6,6 +6,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/benefits.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/sports.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,5 +42,17 @@ void main() {
     final apps = Json.list(_data('applications.json'), Application.fromJson);
     expect(apps.where((a) => a.isActive), hasLength(3));
     CancelResult.fromJson(Json.map(_data('applications._.cancel.post.json')));
+  });
+
+  test('başvuru bilgileri mock dosyaları (grup, form, onay, katılımcılar)', () {
+    final kurs = ProgramApplication.fromJson(Json.map(_data('services.items.itm-mihrapli-kurs.application.json')));
+    expect(kurs.groups.map((g) => g.isFull), [false, true]);
+    expect(kurs.groups.first.matches(DateTime(2026, 10, 13, 17)), isTrue);
+    expect(kurs.fields.map((f) => f.type), [ApplicationFieldType.text, ApplicationFieldType.choice, ApplicationFieldType.yesNo, ApplicationFieldType.text]);
+    expect(kurs.consents.where((c) => c.required), hasLength(1));
+    expect(kurs.participants, hasLength(2));
+    expect(ProgramApplication.fromJson(Json.map(_data('services.items.itm-fethiye-gunluk.application.json'))).requiresSwimConfirmation, isTrue);
+    final fallback = ProgramApplication.fromJson(Json.map(_data('services.items._.application.json')));
+    expect([...fallback.groups, ...fallback.fields, ...fallback.consents], isEmpty);
   });
 }

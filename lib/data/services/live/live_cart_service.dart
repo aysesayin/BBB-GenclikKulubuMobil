@@ -4,6 +4,7 @@ import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/services/benefits.dart';
 import '../../models/services/cart.dart';
+import '../../models/services/program_application.dart';
 import '../cart_service.dart';
 import 'live_payment_launcher.dart';
 import 'mappers/cart_mappers.dart';
@@ -31,6 +32,10 @@ class LiveCartService extends CartService {
   /// TODO(varsayım): yüzme beyanı anahtarı kriter parametresindeki beceri adı (`YUZME_BILEN`).
   static const swimDeclarationKey = 'YUZME_BILEN';
 
+  /// `TemelDegerlendiriciler` beyan anahtarları; değer `"true"`.
+  static const healthDeclarationKey = 'SAGLIK_BEYANI';
+  static const parentConsentKey = 'VELI_IZNI';
+
   @override
   Future<ApiResult<Cart>> cart() async {
     final r = await _live.get(LiveEndpoints.cart, parse: Json.map);
@@ -41,27 +46,43 @@ class LiveCartService extends CartService {
     };
   }
 
+  /// `POST rezervasyon` (`SepeteEkleCommand`). Boş sözlükler gönderilmez (web ile aynı).
+  /// TODO(varsayım): takvim seans kimliği yer tutma gövdesinde yok; seçim `grupId` ile yapılır, `sessionId` gönderilmez.
   @override
-  Future<ApiResult<CartHold>> hold({
-    required String itemId,
-    required String sessionId,
-    required String participantId,
-    required bool swimConfirmed,
-  }) async {
-    final self = await _resolveSelfId();
-    // TODO(varsayım): takvim seans kimliği (`Seans`) yer tutma gövdesinde yok; grup seçimi `grupId` ile yapılır.
-    // Seans = program varsayılır, `sessionId` gönderilmez.
-    final r = await _live.post(
-      LiveEndpoints.cart,
-      body: {
-        'programId': itemId,
-        if (participantId != self && participantId.isNotEmpty) 'cocukId': participantId,
-        if (swimConfirmed) 'beyanlar': {swimDeclarationKey: 'true'},
-      },
-      parse: (d) => CartMappers.hold(Json.map(d), now: _now(), holdMinutes: holdMinutes),
-    );
+  Future<ApiResult<CartHold>> hold(ApplicationSubmission s) async {
+    final r = await _live.post(LiveEndpoints.cart, body: await holdBody(s), parse: (d) => CartMappers.hold(Json.map(d), now: _now()));
     if (r case Success(:final data)) _lastExpiry = data.expiresAt;
     return r;
+  }
+
+  Future<Map<String, dynamic>> holdBody(ApplicationSubmission s) async => buildHoldBody(s, selfId: await _resolveSelfId());
+
+  /// `SepeteEkleCommand` gövdesi (etkinlik başvurusu da kullanır). [selfId] dışındaki katılımcı `cocukId` olur.
+  static Map<String, dynamic> buildHoldBody(ApplicationSubmission s, {required String? selfId}) {
+    final beyanlar = {
+      if (s.health) healthDeclarationKey: 'true',
+      if (s.parentConsent) parentConsentKey: 'true',
+      if (s.swimConfirmed) swimDeclarationKey: 'true',
+    };
+    return {
+      'programId': s.programId,
+      if (s.participantId != selfId && s.participantId.isNotEmpty) 'cocukId': s.participantId,
+      'grupId': ?s.groupId,
+      if (beyanlar.isNotEmpty) 'beyanlar': beyanlar,
+      if (s.answers.isNotEmpty) 'basvuruYanitlari': s.answers,
+      if (s.consents.isNotEmpty) 'onayKabulleri': s.consents,
+    };
+  }
+
+  /// `GET rezervasyon/on-denetim?programId&cocukId&grupId`.
+  @override
+  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId}) async {
+    final self = await _resolveSelfId();
+    return _live.get(
+      LiveEndpoints.cartPrecheck,
+      query: {'programId': programId, if (participantId != self && participantId.isNotEmpty) 'cocukId': participantId, 'grupId': ?groupId},
+      parse: (d) => ProgramApplicationMappers.precheck(Json.map(d)),
+    );
   }
 
   @override
@@ -116,12 +137,17 @@ class LiveCartService extends CartService {
 
   /// `POST rezervasyon/onayla` (Idempotency-Key) → ödeme bekleyen kayıt için `POST odeme/baslat`.
   /// [discountId] canlıda gönderilmez: onaylı indirim hakkı sunucuda otomatik uygulanır.
-  /// [useCoupon] → `bakiyeKullan` (cüzdan bakiyesi).
+  /// [useCoupon] → `bakiyeKullan` (cüzdan bakiyesi). [joinWaitlist] → `beklemeyeDus` (yalnız kullanıcı onayıyla).
   @override
-  Future<ApiResult<CheckoutResult>> checkout({required String? discountId, required bool useCoupon, required String idempotencyKey}) async {
+  Future<ApiResult<CheckoutResult>> checkout({
+    required String? discountId,
+    required bool useCoupon,
+    required String idempotencyKey,
+    bool joinWaitlist = false,
+  }) async {
     final confirm = await _live.post(
       LiveEndpoints.cartConfirm,
-      body: {'beklemeyeDus': true, 'bakiyeKullan': useCoupon},
+      body: {'beklemeyeDus': joinWaitlist, 'bakiyeKullan': useCoupon},
       headers: {'Idempotency-Key': idempotencyKey},
       parse: Json.map,
     );
@@ -134,19 +160,8 @@ class LiveCartService extends CartService {
     final pending = CartMappers.paymentPendingItem(checkout);
     if (pending == null) return Success(CartMappers.checkoutWithoutPayment(checkout));
 
-    final kayitId = pending['kayitId'] as String;
-    final payment = await _live.post(
-      LiveEndpoints.paymentStart,
-      body: {'kayitId': kayitId, 'redirectUri': _paymentReturnUrl},
-      parse: (d) => CartMappers.checkout(Json.map(d), fallbackOrderId: kayitId),
-    );
-    if (payment case Success(:final data) when data.status == CheckoutStatus.pending3ds) {
-      _tracker.pendingPaymentId = data.orderId;
-    }
-    return payment;
+    return startLivePayment(_live, _tracker, pending['kayitId'] as String);
   }
-
-  static String get _paymentReturnUrl => ApiConfig.paymentReturnUrl;
 
   Future<String?> _resolveSelfId() async {
     if (_selfId != null) return _selfId;

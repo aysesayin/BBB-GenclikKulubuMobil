@@ -5,25 +5,41 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/repositories/cart_repository.dart';
+import '../../../../data/services/cart_payment_launcher.dart';
+import '../../payment/registration_payment.dart';
 
 enum ApplicationsTab { active, past }
 
-/// H5 · Başvurularım: Aktif / Geçmiş filtresi, QR bilet aç-kapa, onaylı iptal.
+/// H5 · Başvurularım: Aktif / Geçmiş filtresi, QR bilet aç-kapa, ödeme bekleyen kaydın ödemesi, onaylı iptal.
 class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
-  ApplicationsViewModel(this._repo, {Clock? now}) : _now = now ?? DateTime.now;
+  ApplicationsViewModel(this._repo, {required PaymentLauncher payment, Clock? now}) : _payment = payment, _now = now ?? DateTime.now;
 
   final ApplicationRepository _repo;
+  final PaymentLauncher _payment;
   final Clock _now;
 
   ApplicationsTab _tab = ApplicationsTab.active;
   String? _openTicketId;
   bool _ticketTouched = false;
   final Set<String> _busy = {};
+  final Set<String> _paying = {};
   int? _activeCount;
+
+  /// Açılınca üretilen (süreli) biletler; listede gelen bilet ([Application.ticket]) önceliklidir.
+  final Map<String, ApplicationTicket> _tickets = {};
+  final Set<String> _ticketLoading = {};
 
   ApplicationsTab get tab => _tab;
   String? get openTicketId => _openTicketId;
   bool isBusy(String id) => _busy.contains(id);
+  bool isPaying(String id) => _paying.contains(id);
+
+  /// Kartta "Bileti göster" düğmesi: bilet listede geldi ya da açılınca üretilecek.
+  bool hasTicket(Application a) => a.ticket != null || a.ticketOnDemand;
+
+  ApplicationTicket? ticketOf(Application a) => a.ticket ?? _tickets[a.id];
+
+  bool isTicketLoading(String id) => _ticketLoading.contains(id);
 
   /// "Aktif · 3" — geçmiş sekmesindeyken son bilinen değer.
   int get activeCount => _activeCount ?? 0;
@@ -56,10 +72,53 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
     await load();
   }
 
-  void toggleTicket(String id) {
+  /// Bileti aç/kapa. Bilet listede gelmiyorsa ([Application.ticketOnDemand]) ilk açılışta, süresi geçtiyse yeniden
+  /// üretilir. Üretilemezse (ör. ödeme kesinleşmedi) hata döner, bilet kapalı kalır.
+  Future<AppException?> toggleTicket(String id) async {
     _ticketTouched = true;
-    _openTicketId = _openTicketId == id ? null : id;
+    if (_openTicketId == id) {
+      _openTicketId = null;
+      notify();
+      return null;
+    }
+    final app = (state.dataOrNull ?? const <Application>[]).where((a) => a.id == id).firstOrNull;
+    if (app != null && app.ticket == null && app.ticketOnDemand && !_isFresh(_tickets[id])) {
+      if (_ticketLoading.contains(id)) return null;
+      _ticketLoading.add(id);
+      notify();
+      final r = await _repo.ticket(id);
+      if (isDisposed) return null;
+      _ticketLoading.remove(id);
+      switch (r) {
+        case Failure(:final error):
+          notify();
+          return error;
+        case Success(:final data):
+          _tickets[id] = data;
+      }
+    }
+    _openTicketId = id;
     notify();
+    return null;
+  }
+
+  bool _isFresh(ApplicationTicket? t) => t != null && (t.validUntil == null || t.validUntil!.isAfter(_now()));
+
+  /// Ödeme bekleyen kaydı öder (`odeme/baslat` → 3D Secure). Başarılı ya da sonucu beklenen ödemede liste yenilenir
+  /// (kayıt onaylanmış olabilir). Aynı kayıt için ikinci dokunuş yok sayılır (null).
+  Future<PaymentAttempt?> pay(String id) async {
+    if (_paying.contains(id) || _busy.contains(id)) return null;
+    _paying.add(id);
+    notify();
+    final attempt = await payRegistration(_repo, _payment, id);
+    if (isDisposed) return attempt;
+    _paying.remove(id);
+    if (attempt.kind == PaymentOutcome.failed) {
+      notify();
+    } else {
+      await load();
+    }
+    return attempt;
   }
 
   /// Ödeme son tarihine kalan saat (yukarı yuvarlanır); geçtiyse 0.
@@ -72,7 +131,7 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
 
   /// POST /applications/{id}/cancel. null → başarılı, aksi halde hata.
   Future<AppException?> cancel(String id) async {
-    if (_busy.contains(id)) return null;
+    if (_busy.contains(id) || _paying.contains(id)) return null;
     _busy.add(id);
     notify();
     final r = await _repo.cancel(id);
@@ -89,6 +148,7 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
             a.id == id ? a.copyWith(status: data.status, couponAmount: data.couponAmount ?? a.couponAmount, canCancel: false, ticket: null) : a,
         ];
         if (_openTicketId == id) _openTicketId = null;
+        _tickets.remove(id);
         _activeCount = updated.where((a) => a.isActive).length;
         state = isEmpty(updated) ? const ViewEmpty() : ViewSuccess(updated);
         return null;

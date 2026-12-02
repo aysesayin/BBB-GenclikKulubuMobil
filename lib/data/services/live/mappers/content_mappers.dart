@@ -1,3 +1,4 @@
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../models/events/event_detail.dart';
 import '../../../models/events/event_item.dart';
@@ -157,7 +158,20 @@ abstract final class ContentMappers {
       tone: toneKey(catId),
       waitlistOpen: j['beklemeListesiAcikMi'] == true,
       applicationStatus: applicationStatus(j['basvuruDurumu']),
+      coverUrl: coverUrl(j),
     );
+  }
+
+  /// Kapak: `kapakMedyaId`, yoksa vitrindeki ilk kullanılabilir görsel (`medya[]`, YOUTUBE hariç). Web ile aynı adres.
+  static String? coverUrl(Map<String, dynamic> j) {
+    final cover = _nullable(j['kapakMedyaId']);
+    if (cover != null) return LiveEndpoints.mediaUrl(cover);
+    for (final m in (j['medya'] as List?) ?? const []) {
+      if (m is! Map || m['kullanilabilirMi'] == false || str(m['tip']).toUpperCase() == 'YOUTUBE') continue;
+      final id = _nullable(m['medyaId']);
+      if (id != null) return LiveEndpoints.mediaUrl(id);
+    }
+    return null;
   }
 
   static String? _nullable(Object? v) {

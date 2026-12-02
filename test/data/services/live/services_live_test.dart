@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
@@ -8,6 +9,7 @@ import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_application_service.dart';
@@ -111,6 +113,66 @@ void main() {
       expect(hold.expiresAt, exp);
     });
 
+    test('yer tutulamayan kalem: rezervasyonBitis yok → waitlist; KONTENJAN_DOLDU kalem sayaç taşımaz', () {
+      final hold = CartMappers.hold({'kalemId': 'k1', 'rezervasyonBitis': null}, now: DateTime(2026, 10, 16, 18));
+      expect(hold.waitlist, isTrue);
+      expect(hold.expiresAt, isNull);
+
+      final j = fxMap('rezervasyon');
+      final kalem = Map<String, dynamic>.from((j['kalemler'] as List).single as Map)
+        ..['kalemDurumu'] = 'KONTENJAN_DOLDU'
+        ..['rezervasyonBitis'] = null;
+      final cart = CartMappers.cart({...j, 'rezervasyonBitis': null, 'kalemler': [kalem]}, expiresAt: DateTime(2026, 10, 16, 18, 5));
+      expect(cart.items.single.waitlist, isTrue);
+      expect(cart.expiresAt, isNull);
+    });
+
+    test('program detayı + profil + çocuklar → ProgramApplication (grup, alan, soru tipleri, onay)', () {
+      final a = ProgramApplicationMappers.application(fxMap('program_detay_basvuru'), profile: fxMap('profil'), children: fxList('cocuklar'));
+      expect(a.programId, program);
+      expect(a.left, 3);
+      expect(a.waitlistOpen, isTrue);
+      expect(a.requiresSwimConfirmation, isTrue); // SERBEST_YUZME
+      expect(a.participants.map((p) => p.id), [self, child]);
+      expect(a.participants.last.age, 9);
+
+      final g = a.groups.first;
+      expect((g.name, g.start, g.end, g.left, g.note), ('Sal-Per Akşam', '17:00', '18:30', 3, null));
+      expect(g.days, [2, 4]);
+      expect(g.matches(DateTime(2026, 10, 13, 17)), isTrue); // Salı 17:00
+      expect(g.matches(DateTime(2026, 10, 13, 18)), isFalse);
+      expect(a.groups.last.isFull, isTrue);
+      expect(a.groups.last.note, 'Bone zorunlu');
+
+      expect(a.fields.map((f) => (f.key, f.type, f.required, f.maxLength)), [
+        ('VELI_TELEFONU', ApplicationFieldType.text, true, 20),
+        ('KAN_GRUBU', ApplicationFieldType.choice, false, 10),
+        ('soru:0193d000-0000-7000-8000-000000000201', ApplicationFieldType.yesNo, true, 500),
+        ('soru:0193d000-0000-7000-8000-000000000202', ApplicationFieldType.choice, false, 500),
+        ('soru:0193d000-0000-7000-8000-000000000203', ApplicationFieldType.text, false, 500),
+      ]);
+      expect(a.fields[1].options, ['0 Rh+', 'A Rh+']);
+      expect(a.consents.map((c) => (c.id, c.required, c.hash)), [
+        ('0193e000-0000-7000-8000-000000000301', true, 'a1b2'),
+        ('0193e000-0000-7000-8000-000000000302', false, 'c3d4'),
+      ]);
+
+      final empty = ProgramApplicationMappers.application(fxMap('program_detay'));
+      expect([...empty.groups, ...empty.fields, ...empty.consents, ...empty.participants], isEmpty);
+    });
+
+    test('on-denetim → Precheck (engel + uyarılar)', () {
+      final p = ProgramApplicationMappers.precheck({
+        'engel': {'kod': 'kayit.mukerrer', 'mesaj': 'Bu programa zaten kayıtlısın.', 'ekler': {}},
+        'uyarilar': [
+          {'kod': 'kayit.yakin_saat', 'mesaj': 'Aynı gün yakın saatte başka kaydın var.'},
+        ],
+      });
+      expect(p.block?.code, 'kayit.mukerrer');
+      expect(p.warnings.single.message, 'Aynı gün yakın saatte başka kaydın var.');
+      expect(ProgramApplicationMappers.precheck({'engel': null, 'uyarilar': []}).block, isNull);
+    });
+
     test('onayla + odeme/baslat → CheckoutResult; başarısız onay → ConflictException verisi', () {
       final ok = fxMap('rezervasyon_onayla');
       expect(CartMappers.failure(ok), isNull);
@@ -151,7 +213,22 @@ void main() {
       expect(a[3].status, ApplicationStatus.cancelled);
       expect(a.where((x) => ApplicationMappers.matchesFilter(x, 'active')).length, 3);
       expect(a.where((x) => ApplicationMappers.matchesFilter(x, 'past')).single.id, a[3].id);
-      expect(ApplicationMappers.ticket(fxMap('qr'))?.code, '5271');
+      // Giriş QR'ı yalnız onaylı kayıtta; listede gelmez, açılınca üretilir.
+      expect(a.map((x) => x.ticketOnDemand), [true, false, false, false]);
+      expect(a.every((x) => x.ticket == null), isTrue);
+      final t = ApplicationMappers.ticket(fxMap('qr'));
+      expect(t?.code, '5271');
+      expect(t?.validUntil, DateTime.utc(2026, 10, 16, 18, 30));
+      final nope = {'basarili': false, 'kod': null, 'hataKodu': 'kayit.odeme_bekliyor', 'mesaj': 'Ödeme tamamlanmadan QR üretilemez.'};
+      expect(ApplicationMappers.ticket(nope), isNull);
+      expect(ApplicationMappers.ticketFailure(nope), (code: 'kayit.odeme_bekliyor', message: 'Ödeme tamamlanmadan QR üretilemez.'));
+    });
+
+    test('odeme/baslat → CheckoutResult: başlatılamadıysa sunucu gerekçesi taşınır; tutar sıfırsa ödeme gerekmez', () {
+      final failed = CartMappers.checkout({'basarili': false, 'mesaj': ' Rezervasyon süresi doldu. '}, fallbackOrderId: 'k');
+      expect((failed.status, failed.message), (CheckoutStatus.failed, 'Rezervasyon süresi doldu.'));
+      final free = CartMappers.checkout({'basarili': true, 'odemeGerekmiyor': true, 'uygulananIndirim': 120}, fallbackOrderId: 'k');
+      expect((free.status, free.message, free.orderId), (CheckoutStatus.paid, null, 'k'));
     });
   });
 
@@ -171,6 +248,13 @@ void main() {
               ('GET', '/tesisler') => fx('tesisler'),
               ('GET', '/programlar') => fx('programlar'),
               ('GET', '/programlar/$program') => fx('program_detay'),
+              ('GET', '/programlar/basvurulu') => fx('program_detay_basvuru'),
+              ('GET', '/rezervasyon/on-denetim') => {
+                'engel': null,
+                'uyarilar': [
+                  {'kod': 'kayit.yakin_saat', 'mesaj': 'Yakın saatte başka kaydın var.'},
+                ],
+              },
               ('GET', '/programlar/$program/takvim') => fx('takvim'),
               ('GET', '/spor-dallari') => fx('spor_dallari'),
               ('GET', '/donemler') => fx('donemler'),
@@ -189,6 +273,11 @@ void main() {
               ('GET', '/kayitlarim') => fx('kayitlarim'),
               ('POST', '/kayitlarim/01932000-0000-7000-8000-000000000601/iptal') => '',
               ('POST', '/kayitlarim/01932000-0000-7000-8000-000000000601/qr') => fx('qr'),
+              ('POST', '/kayitlarim/01932000-0000-7000-8000-000000000602/qr') => {
+                'basarili': false,
+                'hataKodu': 'kayit.odeme_bekliyor',
+                'mesaj': 'Ödeme tamamlanmadan QR üretilemez.',
+              },
               _ => null,
             };
             if (body == null) {
@@ -242,14 +331,15 @@ void main() {
     test('sepet: yer tut (kendisi → cocukId yok, beyan) → cart rezerv bitişi → sil → onayla+ödeme', () async {
       final tracker = LivePaymentTracker();
       final s = LiveCartService(await client(), tracker: tracker, now: () => DateTime(2026, 10, 16, 18));
-      final hold = await s.hold(itemId: program, sessionId: 'ses', participantId: self, swimConfirmed: true);
+      final hold = await s.hold(const ApplicationSubmission(programId: program, participantId: self, sessionId: 'ses', swimConfirmed: true));
       expect(hold.dataOrNull?.cartItemId, '01931000-0000-7000-8000-000000000502');
+      expect(hold.dataOrNull?.waitlist, isFalse);
       expect(call('POST', '/rezervasyon').data, {
         'programId': program,
         'beyanlar': {'YUZME_BILEN': 'true'},
       });
 
-      await s.hold(itemId: program, sessionId: 'ses', participantId: child, swimConfirmed: false);
+      await s.hold(const ApplicationSubmission(programId: program, participantId: child));
       expect(calls.where((c) => c.method == 'POST' && c.path == '/rezervasyon').last.data, {'programId': program, 'cocukId': child});
       expect(calls.where((c) => c.path == '/profil').length, 1); // kendi kimliği bir kez çözülür
 
@@ -262,7 +352,8 @@ void main() {
       final r = await s.checkout(discountId: null, useCoupon: true, idempotencyKey: 'idem-1');
       final confirm = call('POST', '/rezervasyon/onayla');
       expect(confirm.headers['Idempotency-Key'], 'idem-1');
-      expect(confirm.data, {'beklemeyeDus': true, 'bakiyeKullan': true});
+      // Bekleme listesine yalnız açık onayla düşülür.
+      expect(confirm.data, {'beklemeyeDus': false, 'bakiyeKullan': true});
       final pay = call('POST', '/odeme/baslat');
       expect((pay.data as Map)['kayitId'], '01932000-0000-7000-8000-000000000601');
       expect((pay.data as Map)['redirectUri'], 'https://genclik.bursa.bel.tr/odeme/donus');
@@ -272,6 +363,49 @@ void main() {
       final wallet = await s.coupons();
       expect(wallet.dataOrNull?.balance, 30);
       expect((await s.discounts()).dataOrNull?.length, 2);
+    });
+
+    test('başvuru bilgileri: program detayı + profil + çocuklar (önbelleksiz); ön denetim sorgusu', () async {
+      final f = LiveFacilityService(await client());
+      final a = (await f.programApplication('basvurulu')).dataOrNull!;
+      expect(a.groups, hasLength(2));
+      expect(a.participants, hasLength(2));
+      expect(calls.map((c) => c.path), containsAll(['/programlar/basvurulu', '/profil', '/profil/cocuklar']));
+
+      final s = LiveCartService(await client(), tracker: LivePaymentTracker());
+      final pc = await s.precheck(programId: program, participantId: child, groupId: 'g1');
+      expect(call('GET', '/rezervasyon/on-denetim').queryParameters, {'programId': program, 'cocukId': child, 'grupId': 'g1'});
+      expect(pc.dataOrNull?.warnings.single.code, 'kayit.yakin_saat');
+      await s.precheck(programId: program, participantId: self);
+      expect(calls.where((c) => c.path == '/rezervasyon/on-denetim').last.queryParameters, {'programId': program});
+    });
+
+    test('yer tutma gövdesi: grup, yanıtlar, onay hash\'leri, beyanlar; boş sözlükler gönderilmez; onayda bekleme onayı', () async {
+      final s = LiveCartService(await client(), tracker: LivePaymentTracker(), now: () => DateTime(2026, 10, 16, 18));
+      await s.hold(
+        const ApplicationSubmission(
+          programId: program,
+          participantId: child,
+          sessionId: 'ses',
+          groupId: 'g1',
+          answers: {'VELI_TELEFONU': '05550000000', 'soru:q1': 'EVET'},
+          consents: {'m1': 'a1b2'},
+          health: true,
+          parentConsent: true,
+          swimConfirmed: true,
+        ),
+      );
+      expect(call('POST', '/rezervasyon').data, {
+        'programId': program,
+        'cocukId': child,
+        'grupId': 'g1',
+        'beyanlar': {'SAGLIK_BEYANI': 'true', 'VELI_IZNI': 'true', 'YUZME_BILEN': 'true'},
+        'basvuruYanitlari': {'VELI_TELEFONU': '05550000000', 'soru:q1': 'EVET'},
+        'onayKabulleri': {'m1': 'a1b2'},
+      });
+
+      await s.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k', joinWaitlist: true);
+      expect(call('POST', '/rezervasyon/onayla').data, {'beklemeyeDus': true, 'bakiyeKullan': false});
     });
 
     test('ödeme başlatıcı: dış tarayıcı + durum yoklama → success', () async {
@@ -293,7 +427,7 @@ void main() {
     });
 
     test('başvurular: liste süzgeci istemcide, iptal 204, QR üretimi', () async {
-      final s = LiveApplicationService(await client());
+      final s = LiveApplicationService(await client(), tracker: LivePaymentTracker());
       final all = await s.list();
       expect(all.dataOrNull?.length, 4);
       expect(call('GET', '/kayitlarim').queryParameters, isEmpty);
@@ -301,6 +435,20 @@ void main() {
       final c = await s.cancel('01932000-0000-7000-8000-000000000601');
       expect(c.dataOrNull?.status, ApplicationStatus.cancelled);
       expect((await s.ticket('01932000-0000-7000-8000-000000000601')).dataOrNull?.qrToken, 'GK-7F3A9C2E5271');
+      final noQr = await s.ticket('01932000-0000-7000-8000-000000000602');
+      final e = (noQr as Failure<ApplicationTicket>).error;
+      expect(e, isA<ConflictException>());
+      expect((e.code, e.serverMessage), ('kayit.odeme_bekliyor', 'Ödeme tamamlanmadan QR üretilemez.'));
+    });
+
+    test('başvurular: "Öde" → odeme/baslat {kayitId, redirectUri}; 3D Secure kimliği ödeme yoklamasına aktarılır', () async {
+      final tracker = LivePaymentTracker();
+      final s = LiveApplicationService(await client(), tracker: tracker);
+      final r = await s.pay('01932000-0000-7000-8000-000000000602');
+      expect(call('POST', '/odeme/baslat').data, {'kayitId': '01932000-0000-7000-8000-000000000602', 'redirectUri': ApiConfig.paymentReturnUrl});
+      expect(r.dataOrNull?.status, CheckoutStatus.pending3ds);
+      expect(r.dataOrNull?.paymentUrl, isNotNull);
+      expect(tracker.pendingPaymentId, r.dataOrNull?.orderId);
     });
   });
 }

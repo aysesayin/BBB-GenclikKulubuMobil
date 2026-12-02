@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "data": {
+    "programId": "itm-grup",
+    "title": "Grup Programı",
+    "facilityName": "Bursa Büyükşehir Spor",
+    "left": 12,
+    "waitlistOpen": true,
+    "participants": [
+      {
+        "id": "usr-demo",
+        "name": "Ayşe Su",
+        "age": 19,
+        "gender": "female",
+        "relation": "self"
+      },
+      {
+        "id": "chd-deniz",
+        "name": "Deniz",
+        "age": 9,
+        "gender": "male",
+        "relation": "child"
+      }
+    ]
+  }
+}

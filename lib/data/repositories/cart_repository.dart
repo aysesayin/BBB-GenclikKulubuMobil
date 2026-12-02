@@ -1,20 +1,27 @@
 import '../../core/network/api_result.dart';
 import '../models/services/benefits.dart';
 import '../models/services/cart.dart';
+import '../models/services/program_application.dart';
 import '../services/cart_service.dart';
 
 typedef Clock = DateTime Function();
 
 /// Sepet: 5 dk kontenjan rezervi, indirim/kupon, ödeme başlatma.
+///
+/// **Sepet aynı anda tek kayıt taşır** (web ile aynı): sunucu onayda sepetteki bütün kalemleri tek bir
+/// `beklemeyeDus` değeriyle kesinleştirir ve ödeme süresi kısadır. Bu yüzden [hold] önce diğer kalemleri bırakır.
 abstract interface class CartRepository {
   /// Sepeti getirir; rezerv bitişi cihaz saatine çevrilmiş olarak döner.
   Future<ApiResult<CartSnapshot>> cart();
-  Future<ApiResult<CartHold>> hold({
-    required String itemId,
-    required String sessionId,
-    required String participantId,
-    required bool swimConfirmed,
-  });
+
+  /// Sepetteki diğer kalemleri bırakıp [s] için yer tutar. Kontenjan doluysa kalem [CartHold.waitlist] döner.
+  Future<ApiResult<CartHold>> hold(ApplicationSubmission s);
+
+  /// Kayıt öncesi engel ve uyarılar (yer tutmaz).
+  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId});
+
+  /// Yer tutulamayan kalem için bekleme listesi onayı (sepet ekranındaki kutucuk).
+  void setWaitlistConsent(String cartItemId, {required bool value});
   Future<ApiResult<void>> removeItem(String id);
 
   /// Süre dolunca / kullanıcı boşaltınca.
@@ -57,34 +64,81 @@ class CartRepositoryImpl implements CartRepository {
   final CartService _service;
   final HoldClock _clock;
 
+  /// Yer tutulamayan kalemler ve bekleme listesi onayları (kalem id ile, bellekte).
+  final Set<String> _waitlistItems = {};
+  final Map<String, bool> _waitlistConsents = {};
+
+  /// Son okunan sepet: onayda `beklemeyeDus` bu kalemlerden hesaplanır.
+  Cart? _last;
+
   @override
-  Future<ApiResult<CartSnapshot>> cart() async => (await _service.cart()).map((c) {
-        if (c.items.isEmpty) {
+  Future<ApiResult<CartSnapshot>> cart() async => (await _service.cart()).map((raw) {
+        final c = raw.copyWith(
+          items: [
+            for (final i in raw.items)
+              i.copyWith(waitlist: i.waitlist || _waitlistItems.contains(i.id), waitlistConsent: _waitlistConsents[i.id] ?? false),
+          ],
+        );
+        _last = c;
+        if (c.items.isEmpty || c.items.every((i) => i.waitlist)) {
           _clock.clear();
-          return CartSnapshot(cart: c, deadline: null);
+          return CartSnapshot(cart: c.copyWith(expiresAt: null), deadline: null);
         }
         return CartSnapshot(cart: c, deadline: _clock.sync(expiresAt: c.expiresAt, serverTime: c.serverTime));
       });
 
   @override
-  Future<ApiResult<CartHold>> hold({
-    required String itemId,
-    required String sessionId,
-    required String participantId,
-    required bool swimConfirmed,
-  }) async {
-    final r = await _service.hold(itemId: itemId, sessionId: sessionId, participantId: participantId, swimConfirmed: swimConfirmed);
-    // TODO(varsayım): Yeni kalem eklenince sunucu tüm sepetin rezervini yeniden 5 dk'ya kurar.
-    if (r case Success(:final data)) _clock.sync(expiresAt: data.expiresAt, serverTime: data.serverTime, reset: true);
+  Future<ApiResult<CartHold>> hold(ApplicationSubmission s) async {
+    final released = await _releaseAll();
+    if (released case Failure(:final error)) return Failure(error);
+    final r = await _service.hold(s);
+    if (r case Success(:final data)) {
+      if (data.waitlist) {
+        _waitlistItems.add(data.cartItemId);
+        _waitlistConsents[data.cartItemId] = s.waitlistConsent;
+        _clock.clear();
+      } else {
+        // TODO(varsayım): Yeni kalem eklenince sunucu rezervi yeniden 5 dk'ya kurar.
+        _clock.sync(expiresAt: data.expiresAt, serverTime: data.serverTime, reset: true);
+      }
+    }
+    return r;
+  }
+
+  /// Tek kayıt kuralı: yeni kayda başlamadan sepetteki her kalem bırakılır (kullanıcıya başvuru ekranında söylenir).
+  Future<ApiResult<void>> _releaseAll() async {
+    final current = await _service.cart();
+    if (current case Failure(:final error)) return Failure(error);
+    for (final item in current.dataOrNull?.items ?? const <CartItem>[]) {
+      final r = await removeItem(item.id);
+      if (r case Failure(:final error)) return Failure(error);
+    }
+    _clock.clear();
+    return const Success(null);
+  }
+
+  @override
+  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId}) =>
+      _service.precheck(programId: programId, participantId: participantId, groupId: groupId);
+
+  @override
+  void setWaitlistConsent(String cartItemId, {required bool value}) => _waitlistConsents[cartItemId] = value;
+
+  @override
+  Future<ApiResult<void>> removeItem(String id) async {
+    final r = await _service.removeItem(id);
+    if (r is Success) {
+      _waitlistItems.remove(id);
+      _waitlistConsents.remove(id);
+    }
     return r;
   }
 
   @override
-  Future<ApiResult<void>> removeItem(String id) => _service.removeItem(id);
-
-  @override
   Future<ApiResult<void>> clear() {
     _clock.clear();
+    _waitlistItems.clear();
+    _waitlistConsents.clear();
     return _service.clear();
   }
 
@@ -96,8 +150,15 @@ class CartRepositoryImpl implements CartRepository {
 
   @override
   Future<ApiResult<CheckoutResult>> checkout({required String? discountId, required bool useCoupon, required String idempotencyKey}) async {
-    final r = await _service.checkout(discountId: discountId, useCoupon: useCoupon, idempotencyKey: idempotencyKey);
-    if (r is Success<CheckoutResult>) _clock.clear();
+    // Bekleme listesine yalnız kullanıcı açıkça onayladıysa yazılır; onaysız dolu kalem onayda düşer.
+    final waiting = (_last?.items ?? const <CartItem>[]).where((i) => i.waitlist).toList();
+    final joinWaitlist = waiting.isNotEmpty && waiting.every((i) => _waitlistConsents[i.id] ?? false);
+    final r = await _service.checkout(discountId: discountId, useCoupon: useCoupon, idempotencyKey: idempotencyKey, joinWaitlist: joinWaitlist);
+    if (r is Success<CheckoutResult>) {
+      _clock.clear();
+      _waitlistItems.clear();
+      _waitlistConsents.clear();
+    }
     return r;
   }
 }

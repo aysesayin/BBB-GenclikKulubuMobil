@@ -37,6 +37,10 @@ class CartItemCard extends StatelessWidget {
                 Text(item.title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
                 const SizedBox(height: 2),
                 Text(l.svcCartItemMeta(item.facilityName, when, who), style: AppTypography.body(12, color: p.mut)),
+                if (item.waitlist) ...[
+                  const SizedBox(height: 6),
+                  TagBadge(label: l.svcCartWaitlistTag, background: p.yelS, foreground: p.warningText, fontSize: 11),
+                ],
               ],
             ),
           ),

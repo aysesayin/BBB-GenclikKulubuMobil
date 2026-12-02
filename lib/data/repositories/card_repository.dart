@@ -16,10 +16,13 @@ abstract interface class CardRepository {
 }
 
 class CardRepositoryImpl implements CardRepository {
-  CardRepositoryImpl(this._service, this._secure);
+  CardRepositoryImpl(this._service, this._secure, {this.keepOfflinePin = true});
 
   final CardService _service;
   final SecureStorage _secure;
+
+  /// false: kod kısa ömürlü (canlı kart kodu) → saklanmaz, çevrimdışı gösterilmez.
+  final bool keepOfflinePin;
 
   @override
   Future<ApiResult<DigitalCard>> card() => _service.card();
@@ -27,6 +30,7 @@ class CardRepositoryImpl implements CardRepository {
   @override
   Future<ApiResult<CardToken>> token() async {
     final r = await _service.token();
+    if (!keepOfflinePin) return r;
     if (r case Success(:final data)) {
       try {
         await _secure.saveCardPin(data.pin);
@@ -39,6 +43,7 @@ class CardRepositoryImpl implements CardRepository {
 
   @override
   Future<String?> lastPin() async {
+    if (!keepOfflinePin) return null;
     try {
       return await _secure.lastCardPin;
     } on Object {

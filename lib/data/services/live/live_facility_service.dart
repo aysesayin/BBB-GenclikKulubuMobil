@@ -3,9 +3,11 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/services/facility.dart';
+import '../../models/services/program_application.dart';
 import '../../models/services/session.dart';
 import '../../models/services/sports.dart';
 import '../facility_service.dart';
+import 'mappers/cart_mappers.dart';
 import 'mappers/services_mappers.dart';
 
 /// Canlı katalog: `tesisler`, `programlar`, `programlar/{id}/takvim`, `spor-dallari`,
@@ -62,6 +64,30 @@ class LiveFacilityService extends FacilityService {
           children: LiveJson.maps(results[3].dataOrNull is Map ? (results[3].dataOrNull as Map)['kayitlar'] : results[3].dataOrNull),
           from: from,
           to: to,
+        ),
+      );
+    } on Object catch (e) {
+      return Failure(ParseException(e));
+    }
+  }
+
+  /// `GET programlar/{id}` (gruplar, başvuru formu, onay maddeleri, kontenjan) + profil + çocuklar.
+  /// Önbelleğe alınmaz: onay maddesi hash'i ve kalan kontenjan güncel olmalı.
+  @override
+  Future<ApiResult<ProgramApplication>> programApplication(String programId) async {
+    final results = await Future.wait<ApiResult<Object?>>([
+      _live.get(LiveEndpoints.program(programId), parse: (d) => d),
+      _live.get(LiveEndpoints.profile, parse: (d) => d),
+      _live.get(LiveEndpoints.children, parse: (d) => d),
+    ]);
+    if (results[0] case Failure(:final error)) return Failure(error);
+    try {
+      final children = results[2].dataOrNull;
+      return Success(
+        ProgramApplicationMappers.application(
+          _mapOrNull(results[0].dataOrNull) ?? const {},
+          profile: _mapOrNull(results[1].dataOrNull),
+          children: LiveJson.maps(children is Map ? children['kayitlar'] : children),
         ),
       );
     } on Object catch (e) {

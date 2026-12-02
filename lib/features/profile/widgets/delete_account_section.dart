@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/profile/delete_request.dart';
 import '../../../l10n/l10n.dart';
+import 'bursa_hesap_link.dart';
 import 'confirm_sheet.dart';
 import 'profile_ui.dart';
 
@@ -84,6 +85,30 @@ class _DeleteAccountSectionState extends State<DeleteAccountSection> {
           textAlign: TextAlign.center,
           style: AppTypography.body(12, color: p.mut),
         ),
+      ],
+    );
+  }
+}
+
+/// Canlı: hesap silme Bursa Hesabı'nda yapılır → pembe çerçeveli bağlantı + açıklama (KVKK talebi formu yok).
+class CentralDeleteSection extends StatelessWidget {
+  const CentralDeleteSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppButton(
+          label: l.profileDeleteCentralCta,
+          variant: AppButtonVariant.outlineInk,
+          size: AppButtonSize.medium,
+          onPressed: () => openBursaHesap(context),
+        ),
+        const SizedBox(height: 8),
+        Text(l.profileDeleteCentralNote, textAlign: TextAlign.center, style: AppTypography.body(12, color: p.mut)),
       ],
     );
   }

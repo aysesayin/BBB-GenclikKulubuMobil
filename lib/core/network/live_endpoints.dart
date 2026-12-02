@@ -109,6 +109,13 @@ class LiveEndpoints {
   static String file(String id) => '/dosya/$id';
   static const myFiles = '/dosya/belgelerim';
 
+  // Dijital üye kartı
+  static const cardCode = '/kartim/kod'; // POST → {kod, kisaKod, gecerlilik, sunucuZamani} [yayında değil]
+
+  /// Herkese açık medya (`medya/{id}/icerik`, oturumsuz): süreli imzalı adrese 302 verir. Görsel bileşenleri Dio'dan
+  /// geçmediği için tam adres döner.
+  static String mediaUrl(String id) => '${ApiConfig.liveBaseUrl}/medya/${Uri.encodeComponent(id)}/icerik';
+
   // Fırsatlar — yönetim panelinden eklenecek; web sitesiyle aynı uç ve sözleşme
   // (`GET opportunities?category&page&pageSize` → `{items:[OpportunityListItem]}`) [yayında değil]
   static const opportunities = '/opportunities';

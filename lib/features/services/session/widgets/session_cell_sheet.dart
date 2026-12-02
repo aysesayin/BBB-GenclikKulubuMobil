@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/network/live_features.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -59,6 +62,17 @@ class _WaitlistSheet extends StatelessWidget {
   final SessionSlot slot;
 
   Future<void> _join(BuildContext context, SessionViewModel vm) async {
+    // Canlıda bekleme listesi ayrı uç değil: başvuru bilgileri ekranı açık onayla yer tutar, onayda listeye yazılır.
+    if (LiveFeatures.on(LiveDomain.services)) {
+      final router = GoRouter.of(context);
+      final nav = Navigator.of(context);
+      final args = vm.waitlistArgs(slot);
+      await AuthGate.guard(context, () async {
+        nav.pop();
+        await router.push(Routes.apply(args.programId), extra: args);
+      });
+      return;
+    }
     final l = context.l10n;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final pos = await vm.joinWaitlist(slot);

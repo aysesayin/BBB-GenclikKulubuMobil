@@ -33,7 +33,7 @@ void main() {
     await pumpTestApp(tester, session: await testSession(member: true), routes: routes, initial: Routes.turnstile);
     expect(find.text('Turnike modu'), findsOneWidget);
     expect(find.bySemanticsLabel('Check-in QR kodu'), findsOneWidget);
-    expect(find.bySemanticsLabel('Dört haneli kod 8 3 1 5'), findsOneWidget);
+    expect(find.bySemanticsLabel('Kart kodu 8 3 1 5'), findsOneWidget);
     expect(find.text('Kod 30 sn sonra yenilenir'), findsOneWidget);
     final qr = tester.getSize(find.bySemanticsLabel('Check-in QR kodu'));
     expect(qr.width, greaterThanOrEqualTo(260));

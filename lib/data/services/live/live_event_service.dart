@@ -4,8 +4,11 @@ import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/events/event_detail.dart';
 import '../../models/events/event_item.dart';
+import '../../models/services/program_application.dart';
 import '../event_service.dart';
+import 'live_cart_service.dart';
 import 'mappers/content_mappers.dart';
+import 'mappers/services_mappers.dart';
 
 /// Canlı API etkinlikler: etkinlik = `tip == ETKINLIK` kategorili program (`kategoriTipi` geldiyse istemcide de süzülür,
 /// kategori kimliği `kategoriId`'den; eski sunucuda ad eşlemesi). Liste `GET programlar?tip=ETKINLIK(&kategoriId)`,
@@ -54,27 +57,47 @@ class LiveEventService extends EventService {
   Future<ApiResult<EventDetail>> detail(String id) =>
       _live.get(LiveEndpoints.program(id), parse: (d) => ContentMappers.eventDetail(Json.map(d)), cacheKey: 'event.$id');
 
-  /// Yer tut → onayla. Onay sonucu `CheckoutSonucu.kalemler[].durum`:
-  /// `TAMAMLANDI` → applied, `KONTENJAN_DOLDU` + `beklemeSirasi` → waitlisted, diğerleri → [ConflictException].
+  /// Sepeti boşalt → yer tut (başvuru ekranının topladığı grup, form, onay ve beyanlarla) → onayla.
+  /// Onay sonucu `CheckoutSonucu.kalemler[].durum`: `TAMAMLANDI` → applied, `KONTENJAN_DOLDU` + `beklemeSirasi` →
+  /// waitlisted, diğerleri → [ConflictException].
   ///
-  /// TODO(varsayım): Mobil etkinlik ekranı beyan / başvuru formu / onay maddesi (`beyanlar`,
-  /// `basvuruYanitlari`, `onayKabulleri`) toplamaz; program bunları zorunlu kılarsa sunucu 422 döner
-  /// ve hata olduğu gibi iletilir. Ücretli etkinlikte `odemeBekliyor` → applied sayılır, ödeme
-  /// `odeme/baslat` ile ayrı akışta.
+  /// - Sepette başka kalem bırakılmaz: sunucu onayda sepetteki her kalemi kesinleştirir (tek kayıt kuralı).
+  /// - `beklemeyeDus` yalnız kullanıcı bekleme listesini açıkça onayladıysa true.
+  /// - Onay başarısızsa tutulan kalem bırakılır; sepette asılı kalmaz, yeniden denemede 409 alınmaz.
+  /// - Ücretli etkinlikte kalem `TAMAMLANDI` + `odemeBekliyor` döner: yer geçici bloke edilir, sonuç `paymentPending`
+  ///   ve `registrationId` (kayıt) ile döner; ödemeyi başvuru ekranı hemen başlatır (`odeme/baslat`).
   @override
-  Future<ApiResult<EventApplyResult>> apply(String id, {required String idempotencyKey}) async {
-    final hold = await _live.post(LiveEndpoints.cart, body: {'programId': id}, parse: Json.map);
+  Future<ApiResult<EventApplyResult>> apply(ApplicationSubmission s, {required String idempotencyKey}) async {
+    final released = await _releaseCart();
+    if (released case Failure(:final error)) return Failure(error);
+    final me = await _live.get(LiveEndpoints.profile, parse: Json.map);
+    final body = LiveCartService.buildHoldBody(s, selfId: me.dataOrNull?['id'] as String?);
+    final hold = await _live.post(LiveEndpoints.cart, body: body, parse: Json.map);
     if (hold case Failure(:final error)) return Failure(error);
     final itemId = hold.dataOrNull?['kalemId']?.toString();
 
     final confirm = await _live.post(
       LiveEndpoints.cartConfirm,
-      body: const {'beklemeyeDus': true, 'bakiyeKullan': false},
+      body: {'beklemeyeDus': s.waitlistConsent, 'bakiyeKullan': false},
       headers: {'Idempotency-Key': idempotencyKey},
       parse: Json.map,
     );
-    if (confirm case Failure(:final error)) return Failure(error);
-    return _applyResult(confirm.dataOrNull!, programId: id, itemId: itemId);
+    if (confirm case Failure(:final error)) {
+      if (itemId != null && itemId.isNotEmpty) await _live.delete(LiveEndpoints.cartItem(itemId), parse: Json.ignore);
+      return Failure(error);
+    }
+    return _applyResult(confirm.dataOrNull!, programId: s.programId, itemId: itemId);
+  }
+
+  /// Açık sepet yoksa (404) boş sayılır.
+  Future<ApiResult<void>> _releaseCart() async {
+    final cart = await _live.get(LiveEndpoints.cart, parse: Json.map);
+    if (cart case Failure(:final error)) return error is NotFoundException ? const Success(null) : Failure(error);
+    for (final k in LiveJson.maps(cart.dataOrNull?['kalemler'])) {
+      final r = await _live.delete(LiveEndpoints.cartItem(LiveJson.str(k, 'id')), parse: Json.ignore);
+      if (r case Failure(:final error)) return Failure(error);
+    }
+    return const Success(null);
   }
 
   static ApiResult<EventApplyResult> _applyResult(Map<String, dynamic> r, {required String programId, String? itemId}) {
@@ -94,7 +117,13 @@ class LiveEventService extends EventService {
     }
     final status = item['durum']?.toString().toUpperCase() ?? '';
     final message = item['mesaj']?.toString();
-    if (status == 'TAMAMLANDI') return Success(EventApplyResult(status: 'applied', message: message));
+    if (status == 'TAMAMLANDI') {
+      final kayitId = item['kayitId']?.toString() ?? '';
+      if (item['odemeBekliyor'] == true && kayitId.isNotEmpty) {
+        return Success(EventApplyResult(status: 'paymentPending', registrationId: kayitId, message: message));
+      }
+      return Success(EventApplyResult(status: 'applied', message: message));
+    }
     if (status == 'KONTENJAN_DOLDU' && item['beklemeSirasi'] != null) {
       return Success(EventApplyResult(status: 'waitlisted', message: message));
     }

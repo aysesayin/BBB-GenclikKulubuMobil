@@ -9,11 +9,11 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/events/event_detail.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../services/apply/view_model/application_form_view_model.dart';
 import '../view_model/event_detail_view_model.dart';
 import '../widgets/event_apply_bar.dart';
 import '../widgets/event_cover.dart';
@@ -37,19 +37,33 @@ class EventDetailView extends StatelessWidget {
 class _Body extends StatelessWidget {
   const _Body();
 
+  /// Başvuru bilgileri ekranını açar (form, onay, beyan, bekleme onayı); başarıda sonuçla döner.
   Future<void> _apply(BuildContext context, EventDetailViewModel vm) async {
+    if (!vm.canApply) return;
     final l = context.l10n;
-    final outcome = await vm.apply();
-    if (outcome == null || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    switch (outcome.kind) {
-      case EventApplyKind.applied || EventApplyKind.waitlisted:
-        Haptics.medium();
-        messenger.showSnackBar(SnackBar(content: Text(outcome.message ?? l.eventApplied)));
-      case EventApplyKind.failed:
-        Haptics.error();
-        messenger.showSnackBar(SnackBar(content: Text(errorMessageOf(context, outcome.error!))));
-    }
+    final args = ApplicationFormArgs(programId: vm.eventId, source: ApplySource.event, waitlistMode: vm.waitlistMode);
+    vm.setApplying(value: true);
+    final result = await context.push<EventApplyResult>(Routes.apply(vm.eventId), extra: args);
+    if (vm.isDisposed) return;
+    vm.setApplying(value: false);
+    if (result == null || !context.mounted) return;
+    final outcome = vm.applied(result);
+    if (outcome == null) return;
+    final text = switch (outcome.kind) {
+      EventApplyKind.paymentPending => [l.eventPaymentPending, ?outcome.message].join(' '),
+      EventApplyKind.paymentProcessing => l.svcPayPending,
+      EventApplyKind.waitlisted => outcome.message ?? l.eventWaitlisted,
+      _ => outcome.message ?? l.eventApplied,
+    };
+    final toApplications = outcome.kind == EventApplyKind.paymentPending || outcome.kind == EventApplyKind.paymentProcessing;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          action: toApplications ? SnackBarAction(label: l.svcAppsTitle, onPressed: () => context.push(Routes.applications)) : null,
+        ),
+      );
   }
 
   void _share(BuildContext context, EventDetail e) {

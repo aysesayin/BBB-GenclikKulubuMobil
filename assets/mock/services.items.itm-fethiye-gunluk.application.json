@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "data": {
+    "programId": "itm-fethiye-gunluk",
+    "title": "Günlük Giriş",
+    "facilityName": "Fethiye Havuzu",
+    "left": 20,
+    "waitlistOpen": false,
+    "requiresSwimConfirmation": true,
+    "participants": [
+      {
+        "id": "usr-demo",
+        "name": "Ayşe Su",
+        "age": 19,
+        "gender": "female",
+        "relation": "self"
+      },
+      {
+        "id": "chd-deniz",
+        "name": "Deniz",
+        "age": 9,
+        "gender": "male",
+        "relation": "child"
+      }
+    ]
+  }
+}

@@ -27,8 +27,18 @@ class CardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final member = context.select<SessionController, bool>((s) => s.isAuthenticated);
     if (!member) return const CardGuestWall();
-    return ChangeNotifierProvider(create: (_) => CardViewModel(sl<CardRepository>())..load(), child: const _Body());
+    return ChangeNotifierProvider(create: (_) => CardViewModel(sl<CardRepository>())..load(), child: const _Gate());
   }
+}
+
+/// Kart kodu ucu canlıda yoksa sekme, canlıda karşılığı olmayan diğer sekmelerle aynı "Çok yakında" sayfasını açar;
+/// kart gövdesi (parlaklık artırma, sayaç) hiç kurulmaz.
+class _Gate extends StatelessWidget {
+  const _Gate();
+
+  @override
+  Widget build(BuildContext context) =>
+      context.select<CardViewModel, bool>((vm) => vm.comingSoon) ? const ComingSoonPage() : const _Body();
 }
 
 class _Body extends StatefulWidget {
@@ -125,8 +135,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                     live: vm.active && !_flipped,
                     name: card.fullName,
                     memberNo: card.memberNo,
-                    levelLabel: l.cardLevelBadge(card.level, card.levelName),
-                    semanticLabel: l.cardSemantics(card.fullName, card.memberNo, card.levelName),
+                    levelLabel: card.level > 0 ? l.cardLevelBadge(card.level, card.levelName) : null,
+                    semanticLabel: card.memberNo.isEmpty ? card.fullName : l.cardSemantics(card.fullName, card.memberNo, card.levelName),
                   ),
                   back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.secondsLeft, ring: vm.ringValue),
                 ),

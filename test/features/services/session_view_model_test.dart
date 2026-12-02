@@ -1,6 +1,5 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
-import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/session/view_model/session_view_model.dart';
@@ -11,10 +10,9 @@ import 'svc_fixtures.dart';
 
 void main() {
   late MockFacilityRepository repo;
-  late MockCartRepository cart;
   late FakeClock clock;
 
-  SessionViewModel build() => SessionViewModel(repo, cart, itemId: 'itm-fethiye-gunluk', now: clock.call, pollInterval: null);
+  SessionViewModel build() => SessionViewModel(repo, itemId: 'itm-fethiye-gunluk', now: clock.call, pollInterval: null);
 
   void stubWeek(SessionWeek w) => when(
     () => repo.sessions(
@@ -27,20 +25,11 @@ void main() {
   void stubWaitlist(ApiResult<WaitlistResult> r) =>
       when(() => repo.joinWaitlist(any(), sessionId: any(named: 'sessionId'))).thenAnswer((_) async => r);
 
-  void stubHold(ApiResult<CartHold> r) => when(
-    () => cart.hold(
-      itemId: any(named: 'itemId'),
-      sessionId: any(named: 'sessionId'),
-      participantId: any(named: 'participantId'),
-      swimConfirmed: any(named: 'swimConfirmed'),
-    ),
-  ).thenAnswer((_) async => r);
 
   setUpAll(() => registerFallbackValue(DateTime(2026)));
 
   setUp(() {
     repo = MockFacilityRepository();
-    cart = MockCartRepository();
     clock = FakeClock(kNow);
     stubWeek(sessionWeek());
   });
@@ -130,14 +119,13 @@ void main() {
       expect(vm.selectedSlot, isNull);
     });
 
-    test('yüzme onayı olmadan eklenemez; onayla etkinleşir', () async {
+    test('yüzme onayı seans ekranında istenmez (başvuru bilgileri ekranına taşındı)', () async {
       final vm = build();
       await vm.load();
       final fri = vm.days[4];
+      expect(vm.canAdd, isFalse);
       vm.select(vm.slotAt(fri.date, 1080)!, fri);
       expect(vm.issues, isEmpty);
-      expect(vm.canAdd, isFalse);
-      vm.setSwimConfirmed(value: true);
       expect(vm.canAdd, isTrue);
     });
 
@@ -222,33 +210,28 @@ void main() {
     });
   });
 
-  group('sepete ekleme', () {
-    Future<SessionViewModel> ready() async {
+  group('başvuru bilgileri ekranına geçiş', () {
+    test('seçim yoksa parametre yok; seçimle program, katılımcı, seans ve başlangıç taşınır', () async {
       final vm = build();
       await vm.load();
+      expect(vm.applicationArgs(), isNull);
       final fri = vm.days[4];
-      vm.select(vm.slotAt(fri.date, 1080)!, fri);
-      vm.setSwimConfirmed(value: true);
-      return vm;
-    }
-
-    test('başarılı rezerv true döner', () async {
-      stubHold(Success(CartHold(cartItemId: 'crt-1', expiresAt: kNow.add(const Duration(minutes: 5)))));
-      final vm = await ready();
-      expect(await vm.addToCart(), isTrue);
-      verify(
-        () => cart.hold(itemId: 'itm-fethiye-gunluk', sessionId: 's-fri-18-f', participantId: 'usr-demo', swimConfirmed: true),
-      ).called(1);
+      final s = vm.slotAt(fri.date, 1080)!;
+      vm.select(s, fri);
+      final args = vm.applicationArgs()!;
+      expect(args.programId, 'itm-fethiye-gunluk');
+      expect(args.participantId, 'usr-demo');
+      expect(args.sessionId, 's-fri-18-f');
+      expect(args.slotStart, s.start);
+      expect(args.waitlistMode, isFalse);
     });
 
-    test('kontenjan doldu (409) → hata + sessiz yenileme, seçim temizlenir', () async {
-      stubHold(const Failure(ConflictException()));
-      final vm = await ready();
-      stubWeek(sessionWeek(slots: [slot('s-fri-18-f', DateTime(2026, 10, 16, 18), gender: Gender.female, booked: 60)]));
-      expect(await vm.addToCart(), isFalse);
-      expect(vm.takeError(), isA<ConflictException>());
-      expect(vm.takeError(), isNull);
-      expect(vm.selectedSlot, isNull);
+    test('dolu seans → bekleme kipinde açılır', () async {
+      final vm = build();
+      await vm.load();
+      final args = vm.waitlistArgs(slot('s-dolu', DateTime(2026, 10, 16, 18), booked: 60));
+      expect(args.waitlistMode, isTrue);
+      expect(args.sessionId, 's-dolu');
     });
   });
 }

@@ -33,7 +33,7 @@ abstract final class Routes {
 
   // D · Kartım
   static const qrScan = '/qr-okut';
-  static const turnstile = '/kartim/turnike'; // tam ekran QR + 4 hane (gişe modu)
+  static const turnstile = '/kartim/turnike'; // tam ekran QR + kısa kod (gişe modu)
 
   // E · BUAN (sekme içinde: pazar, lig, rozetler, geçmiş; diğerleri tam ekran)
   static const market = '/buan/pazar';
@@ -63,6 +63,7 @@ abstract final class Routes {
   static const sportsSchools = '/kesfet/spor-okullari'; // sekme içinde
   static String sessions(String itemId) => '/seans/$itemId';
   static const cart = '/sepet';
+  static String apply(String programId) => '/basvuru/$programId'; // extra: ApplicationFormArgs
   static const applications = '/profil/basvurularim'; // sekme içinde
 
   // I · Profil
@@ -81,10 +82,10 @@ abstract final class Routes {
 
   /// Canlı sistemde karşılığı olmayan bölümler (sekme kökleri dahil). Canlı modda bu yolların altı
   /// [comingSoon] sayfasına (sekme kökleri kendi yerinde "Çok yakında") yönlenir; mock veri gösterilmez.
-  static const liveUnavailableTabs = <String>[opportunities, card, buan];
+  static const liveUnavailableTabs = <String>[opportunities, buan];
 
   /// `/firsat` hem `/firsatlar/**` hem `/firsat/{id}/**` yollarını kapsar.
-  static const liveUnavailablePrefixes = <String>['/firsat', card, buan, qrScan, map, games, '/hikaye'];
+  static const liveUnavailablePrefixes = <String>['/firsat', buan, qrScan, map, games, '/hikaye'];
 
   /// Canlı modda [location] karşılığı olmayan bir bölüm mü?
   static bool isLiveUnavailable(String location) => liveUnavailablePrefixes.any(location.startsWith);

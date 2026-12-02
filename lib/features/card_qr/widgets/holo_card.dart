@@ -17,12 +17,15 @@ class HoloCard extends StatefulWidget {
     super.key,
     required this.name,
     required this.memberNo,
-    required this.levelLabel,
+    this.levelLabel,
     required this.semanticLabel,
     this.live = true,
   });
 
-  final String name, memberNo, levelLabel, semanticLabel;
+  final String name, memberNo, semanticLabel;
+
+  /// Seviye rozeti (BUAN); canlıda yok → gizlenir.
+  final String? levelLabel;
 
   /// false → sensör dinlenmez (sekme gizli, misafir önizlemesi).
   final bool live;
@@ -172,21 +175,19 @@ class _HoloCardState extends State<HoloCard> {
                               ],
                             ),
                           ),
-                          Transform.rotate(
-                            angle: 4 * deg,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: p.cta,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: p.onTile, width: 2),
-                              ),
-                              child: Text(
-                                widget.levelLabel,
-                                style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta),
+                          if (widget.levelLabel case final level?)
+                            Transform.rotate(
+                              angle: 4 * deg,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: p.cta,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: p.onTile, width: 2),
+                                ),
+                                child: Text(level, style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta)),
                               ),
                             ),
-                          ),
                         ],
                       ),
                       Column(
@@ -196,15 +197,18 @@ class _HoloCardState extends State<HoloCard> {
                             fit: BoxFit.scaleDown,
                             child: Text(widget.name, maxLines: 1, style: AppTypography.display(26, height: 1, color: p.onBuan)),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            l.cardMemberNo(widget.memberNo),
-                            style: AppTypography.number(
-                              13,
-                              weight: FontWeight.w800,
-                              color: p.onBuan.withValues(alpha: .9),
-                            ).copyWith(letterSpacing: 1.5),
-                          ),
+                          // Canlıda üye numarası yok: satır gizlenir.
+                          if (widget.memberNo.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              l.cardMemberNo(widget.memberNo),
+                              style: AppTypography.number(
+                                13,
+                                weight: FontWeight.w800,
+                                color: p.onBuan.withValues(alpha: .9),
+                              ).copyWith(letterSpacing: 1.5),
+                            ),
+                          ],
                         ],
                       ),
                     ],

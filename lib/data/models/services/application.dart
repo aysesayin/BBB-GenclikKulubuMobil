@@ -12,7 +12,13 @@ enum ApplicationSource { service, event, unknown }
 
 @freezed
 abstract class ApplicationTicket with _$ApplicationTicket {
-  const factory ApplicationTicket({required String qrToken, @Default('') String code}) = _ApplicationTicket;
+  const factory ApplicationTicket({
+    required String qrToken,
+    @Default('') String code,
+
+    /// Süreli QR'ın bitişi (canlı `gecerlilik`); geçince yeniden üretilir.
+    DateTime? validUntil,
+  }) = _ApplicationTicket;
 
   factory ApplicationTicket.fromJson(Map<String, dynamic> json) => _$ApplicationTicketFromJson(json);
 }
@@ -37,6 +43,9 @@ abstract class Application with _$Application {
     String? quotaNote,
     String? note,
     ApplicationTicket? ticket,
+
+    /// Bilet listede gelmez, açılınca üretilir (canlı `POST kayitlarim/{id}/qr`, süreli).
+    @Default(false) bool ticketOnDemand,
     @Default(true) bool canCancel,
     @JsonKey(unknownEnumValue: CancelKind.cancel) @Default(CancelKind.cancel) CancelKind cancelKind,
     @JsonKey(unknownEnumValue: ApplicationSource.unknown) @Default(ApplicationSource.service) ApplicationSource sourceType,

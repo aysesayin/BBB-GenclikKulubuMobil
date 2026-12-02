@@ -62,7 +62,7 @@ void main() {
 
   group('Routes.isLiveUnavailable', () {
     test('karşılığı olmayan bölümler', () {
-      for (final p in ['/firsatlar', '/firsatlar/cuzdan', '/firsat/x', '/firsat/x/yakalandi', '/kartim', '/kartim/turnike', '/qr-okut',
+      for (final p in ['/firsatlar', '/firsatlar/cuzdan', '/firsat/x', '/firsat/x/yakalandi', '/qr-okut',
         '/buan', '/buan/lig', '/kesfet/harita', '/kesfet/oyunlar', '/hikaye/s1']) {
         expect(Routes.isLiveUnavailable(p), isTrue, reason: p);
       }
@@ -70,7 +70,7 @@ void main() {
 
     test('canlı bölümler etkilenmez', () {
       for (final p in [Routes.home, Routes.events, Routes.pools, Routes.sportsSchools, Routes.applications, Routes.profile,
-        Routes.notifications, Routes.search, Routes.event('e1'), Routes.place('p1'), Routes.cart]) {
+        Routes.notifications, Routes.search, Routes.event('e1'), Routes.place('p1'), Routes.cart, Routes.card, Routes.turnstile]) {
         expect(Routes.isLiveUnavailable(p), isFalse, reason: p);
       }
     });

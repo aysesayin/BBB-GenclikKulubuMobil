@@ -1,13 +1,30 @@
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_endpoints.dart';
+import '../../../core/network/api_result.dart';
 import '../../../core/network/dio_client.dart';
+import '../../models/services/cart.dart';
 import '../cart_payment_launcher.dart';
+import 'mappers/cart_mappers.dart';
 
 /// Başlatılan canlı ödemenin kimliği: `LiveCartService.checkout` yazar, [LivePaymentLauncher] okur.
 /// (`PaymentLauncher.open` yalnız adres alır; `odeme/{id}/durum` için kimlik buradan gelir.)
 class LivePaymentTracker {
   String? pendingPaymentId;
+}
+
+/// Ödeme bekleyen kaydın ödemesini başlatır: `POST odeme/baslat {kayitId, redirectUri}` → [CheckoutResult].
+/// İndirimler sunucuda uygulanır; tutar sıfıra inerse `odemeGerekmiyor` → [CheckoutStatus.paid]. 3D Secure gerekiyorsa
+/// ödeme kimliği [tracker]a yazılır ([LivePaymentLauncher] dönüşte `odeme/{id}/durum` yoklar).
+/// Sepet onayı, Başvurularım'daki "Öde" ve ücretli etkinlik başvurusu aynı adımı kullanır.
+Future<ApiResult<CheckoutResult>> startLivePayment(DioClient live, LivePaymentTracker tracker, String kayitId) async {
+  final r = await live.post(
+    LiveEndpoints.paymentStart,
+    body: {'kayitId': kayitId, 'redirectUri': ApiConfig.paymentReturnUrl},
+    parse: (d) => CartMappers.checkout(Json.map(d), fallbackOrderId: kayitId),
+  );
+  if (r case Success(:final data) when data.status == CheckoutStatus.pending3ds) tracker.pendingPaymentId = data.orderId;
+  return r;
 }
 
 typedef UrlOpener = Future<bool> Function(Uri uri);

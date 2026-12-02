@@ -40,6 +40,11 @@ class ApiConfig {
   /// Sanal POS donus sayfasi (canli `odeme/baslat {redirectUri}`). TODO(varsayim): backend ekibiyle dogrulanacak.
   static const paymentReturnUrl = '$liveSiteUrl/odeme/donus';
 
+  /// Uzaktan en düşük sürüm / bakım dosyası: sitenin kökünde statik dosya (`/api/v1` altında DEĞİL; web'de
+  /// `panel/site/public/mobil/surum.json`). Sözleşme: docs/canliya-gecis/mobil/surum.json. Yoksa (404) ya da
+  /// okunamazsa açılış varsayılanla sürer (bkz. LiveAppService.config).
+  static const mobileVersionUrl = '$liveSiteUrl/mobil/surum.json';
+
   /// Bursa Hesabi (merkezi kimlik): canli modda cocuk / kimlik / iletisim bilgileri burada yonetilir.
   static const bursaHesapUrl = 'https://hesap.bursa.bel.tr';
 
@@ -159,12 +164,15 @@ class ApiEndpoints {
   static String serviceItems(String facilityId) => '/services/facilities/$facilityId/items';
   static String sessions(String itemId) => '/services/items/$itemId/sessions'; // ?from=&to=
   static String waitlistSession(String itemId) => '/services/items/$itemId/waitlist'; // POST {sessionId}
+  static String programApplication(String itemId) => '/services/items/$itemId/application'; // grup, form, onay, katılımcılar
   static const cart = '/cart';
   static const cartHold = '/cart/hold'; // 5 dk kontenjan rezervasyonu
   static String cartItem(String id) => '/cart/items/$id';
   static const checkout = '/cart/checkout';
   static const applications = '/applications';
   static String cancelApplication(String id) => '/applications/$id/cancel';
+  static String payApplication(String id) => '/applications/$id/pay'; // ödeme bekleyen kaydın ödemesi
+  static String applicationTicket(String id) => '/applications/$id/ticket'; // giriş QR'ı (süreli)
   static const coupons = '/coupons';
   static const couponMovements = '/coupons/movements';
 

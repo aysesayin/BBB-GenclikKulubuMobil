@@ -14,17 +14,29 @@ import 'application_parts.dart';
 
 /// Başvuru kartı: durum, kota/indirim notu, QR bilet, eylemler.
 class ApplicationCard extends StatelessWidget {
-  const ApplicationCard({super.key, required this.app, required this.vm, required this.onCancel});
+  const ApplicationCard({
+    super.key,
+    required this.app,
+    required this.vm,
+    required this.onCancel,
+    required this.onPay,
+    required this.onToggleTicket,
+  });
 
   final Application app;
   final ApplicationsViewModel vm;
   final VoidCallback onCancel;
 
+  /// Ödeme bekleyen kayıt: `odeme/baslat` → 3D Secure.
+  final VoidCallback onPay;
+  final VoidCallback onToggleTicket;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final open = vm.openTicketId == app.id && app.ticket != null;
+    final ticket = vm.ticketOf(app);
+    final open = vm.openTicketId == app.id && ticket != null;
     final coupon = app.couponAmount ?? 0;
     final notes = [
       ...[app.quotaNote, app.note].whereType<String>().where((s) => s.isNotEmpty),
@@ -39,7 +51,7 @@ class ApplicationCard extends StatelessWidget {
         children: [
           ApplicationHeader(app: app, hoursLeft: vm.hoursLeft(app), icon: SvcIcons.of(app.icon)),
           for (final n in notes) ApplicationNote(n),
-          if (open) ApplicationTicketView(ticket: app.ticket!),
+          if (open) ApplicationTicketView(ticket: ticket),
           if (actions.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
@@ -59,7 +71,6 @@ class ApplicationCard extends StatelessWidget {
   List<Widget> _actions(BuildContext context) {
     final l = context.l10n;
     final busy = vm.isBusy(app.id);
-    Widget primary(String label, VoidCallback onTap) => AppButton(label: label, onPressed: onTap, size: AppButtonSize.medium);
     Widget secondary(String label, VoidCallback? onTap, {bool loading = false}) =>
         AppButton(label: label, onPressed: onTap, busy: loading, variant: AppButtonVariant.outlineInk, size: AppButtonSize.medium);
     final cancelLabel = switch (app.cancelKind) {
@@ -67,14 +78,19 @@ class ApplicationCard extends StatelessWidget {
       CancelKind.withdraw => l.svcActWithdraw,
       CancelKind.request => l.svcActRequest,
     };
-    final cancel = app.canCancel ? secondary(cancelLabel, busy ? null : onCancel, loading: busy) : null;
+    final paying = vm.isPaying(app.id);
+    final cancel = app.canCancel ? secondary(cancelLabel, busy || paying ? null : onCancel, loading: busy) : null;
     if (app.isActive) {
       return [
-        if (app.ticket != null)
-          primary(vm.openTicketId == app.id ? l.svcTicketHide : l.svcTicketShow, () => vm.toggleTicket(app.id))
+        if (vm.hasTicket(app))
+          AppButton(
+            label: vm.openTicketId == app.id ? l.svcTicketHide : l.svcTicketShow,
+            busy: vm.isTicketLoading(app.id),
+            onPressed: onToggleTicket,
+            size: AppButtonSize.medium,
+          )
         else if (app.status == ApplicationStatus.pendingPayment)
-          // TODO(varsayım): Ödeme bekleyen başvuru için sunucu sepeti yeniden kurar; doğrudan sepete gidilir.
-          primary(l.svcActPay, () => context.push(Routes.cart)),
+          AppButton(label: l.svcActPay, busy: paying, onPressed: busy || paying ? null : onPay, size: AppButtonSize.medium),
         ?cancel,
       ];
     }

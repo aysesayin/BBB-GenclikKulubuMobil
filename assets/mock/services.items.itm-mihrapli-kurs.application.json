@@ -1,0 +1,106 @@
+{
+  "success": true,
+  "data": {
+    "programId": "itm-mihrapli-kurs",
+    "title": "Yüzme Kursu · Güz 2026",
+    "facilityName": "Mihraplı Havuzu",
+    "left": 4,
+    "waitlistOpen": true,
+    "groups": [
+      {
+        "id": "grp-sal-per",
+        "name": "Başlangıç Grubu · Sal-Per",
+        "days": [
+          2,
+          4
+        ],
+        "start": "17:00",
+        "end": "18:30",
+        "left": 4,
+        "waitlistOpen": true
+      },
+      {
+        "id": "grp-cmt",
+        "name": "Başlangıç Grubu · Cumartesi",
+        "days": [
+          6
+        ],
+        "start": "10:00",
+        "end": "11:30",
+        "note": "Havuz girişinde bone zorunlu",
+        "left": 0,
+        "waitlistOpen": true
+      }
+    ],
+    "fields": [
+      {
+        "key": "VELI_TELEFONU",
+        "label": "Veli telefonu",
+        "required": true,
+        "maxLength": 20,
+        "type": "text"
+      },
+      {
+        "key": "KAN_GRUBU",
+        "label": "Kan grubu",
+        "required": false,
+        "maxLength": 10,
+        "type": "choice",
+        "options": [
+          "0 Rh+",
+          "0 Rh-",
+          "A Rh+",
+          "A Rh-",
+          "B Rh+",
+          "B Rh-",
+          "AB Rh+",
+          "AB Rh-"
+        ]
+      },
+      {
+        "key": "soru:q-alerji",
+        "label": "Bilinen bir alerjisi var mı?",
+        "required": true,
+        "type": "yesNo"
+      },
+      {
+        "key": "soru:q-not",
+        "label": "Eğitmene iletmek istediğin not",
+        "required": false,
+        "type": "text"
+      }
+    ],
+    "consents": [
+      {
+        "id": "mad-kvkk",
+        "title": "KVKK Aydınlatma Metni",
+        "body": "Kişisel verilerin, başvurunun değerlendirilmesi ve kursun yürütülmesi amacıyla işlenir. Ayrıntılar için Bursa Büyükşehir Belediyesi KVKK sayfasına bakabilirsin.",
+        "required": true,
+        "hash": "demo-kvkk-1"
+      },
+      {
+        "id": "mad-foto",
+        "title": "Fotoğraf ve video izni",
+        "body": "Kurs sırasında çekilen fotoğraf ve videolar belediyenin tanıtım kanallarında kullanılabilir.",
+        "required": false,
+        "hash": "demo-foto-1"
+      }
+    ],
+    "participants": [
+      {
+        "id": "usr-demo",
+        "name": "Ayşe Su",
+        "age": 19,
+        "gender": "female",
+        "relation": "self"
+      },
+      {
+        "id": "chd-deniz",
+        "name": "Deniz",
+        "age": 9,
+        "gender": "male",
+        "relation": "child"
+      }
+    ]
+  }
+}

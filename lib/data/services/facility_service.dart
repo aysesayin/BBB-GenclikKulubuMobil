@@ -2,6 +2,7 @@ import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
 import '../models/services/facility.dart';
+import '../models/services/program_application.dart';
 import '../models/services/session.dart';
 import '../models/services/sports.dart';
 
@@ -24,6 +25,12 @@ class FacilityService {
         ApiEndpoints.sessions(itemId),
         query: {'from': _date(from), 'to': _date(to)},
         parse: (d) => SessionWeek.fromJson(Json.map(d)),
+      );
+
+  /// Başvuru bilgileri: gruplar, form, onay maddeleri, kontenjan ve katılımcılar.
+  Future<ApiResult<ProgramApplication>> programApplication(String programId) => _client.get(
+        ApiEndpoints.programApplication(programId),
+        parse: (d) => ProgramApplication.fromJson(Json.map(d)),
       );
 
   /// Dolu seans için bekleme listesine giriş.

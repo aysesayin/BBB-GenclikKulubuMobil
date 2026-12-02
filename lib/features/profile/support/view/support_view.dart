@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/repositories/profile_repository.dart';
@@ -101,7 +102,8 @@ class _Content extends StatelessWidget {
               const SizedBox(height: 10),
               const LegalLinksCard(),
               const SizedBox(height: 16),
-              DeleteAccountSection(onRequest: vm.requestDeletion),
+              // Canlı: hesap silme Bursa Hesabı'nda yapılır (Gençlik Kulübü'nde KVKK silme ucu yok).
+              if (ApiConfig.isLive) const CentralDeleteSection() else DeleteAccountSection(onRequest: vm.requestDeletion),
             ],
           ),
         ),

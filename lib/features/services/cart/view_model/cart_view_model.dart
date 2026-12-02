@@ -33,14 +33,23 @@ class CheckoutOutcome {
 
 /// H3 · Sepet: 5 dk rezerv sayacı (sunucu saatine göre), indirim/kupon, toplamlar, ödeme.
 class CartViewModel extends LoadableViewModel<CartData> {
-  CartViewModel(this._repo, {required PaymentLauncher payment, Clock? now, this.lowThreshold = const Duration(seconds: 60)})
-      : _payment = payment,
-        _now = now ?? DateTime.now;
+  CartViewModel(
+    this._repo, {
+    required PaymentLauncher payment,
+    Clock? now,
+    this.lowThreshold = const Duration(seconds: 60),
+    this.autoDiscounts = false,
+  }) : _payment = payment,
+       _now = now ?? DateTime.now;
 
   final CartRepository _repo;
   final PaymentLauncher _payment;
   final Clock _now;
   final Duration lowThreshold;
+
+  /// Canlı sistem: onaylı indirim hakkı ödeme başlatılırken sunucuda otomatik uygulanır (web ile aynı). İndirim
+  /// seçtirilmez, yerelde düşülmez (yanlış tutar gösterilmesin); hak sahibine yalnız bilgi notu çıkar.
+  final bool autoDiscounts;
 
   String? _discountId;
   bool _discountTouched = false;
@@ -77,7 +86,9 @@ class CartViewModel extends LoadableViewModel<CartData> {
     await super.load();
     final data = state.dataOrNull;
     if (data == null || isDisposed) return;
-    if (!_discountTouched || !data.discounts.any((d) => d.id == _discountId && d.usable)) {
+    if (autoDiscounts) {
+      _discountId = null;
+    } else if (!_discountTouched || !data.discounts.any((d) => d.id == _discountId && d.usable)) {
       _discountId = data.discounts.where((d) => d.usable).firstOrNull?.id;
     }
     if (!_couponTouched) _useCoupon = data.wallet.balance > 0;
@@ -137,6 +148,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
 
   // ---- İndirim / kupon ----
   void selectDiscount(String? id) {
+    if (autoDiscounts) return;
     if (id != null && !discounts.any((d) => d.id == id && d.usable)) return;
     _discountTouched = true;
     _discountId = id;
@@ -151,7 +163,14 @@ class CartViewModel extends LoadableViewModel<CartData> {
 
   num get subtotal => cart?.subtotal ?? 0;
 
-  int get discountRate => discounts.where((d) => d.id == _discountId).firstOrNull?.rate ?? 0;
+  int get discountRate => autoDiscounts ? 0 : discounts.where((d) => d.id == _discountId).firstOrNull?.rate ?? 0;
+
+  /// [autoDiscounts] açıkken ödemede uygulanabilecek hakların adları (bilgi notu); hak yoksa null.
+  String? get autoDiscountNames {
+    if (!autoDiscounts) return null;
+    final names = [for (final d in discounts) if (d.usable && d.name.isNotEmpty) d.name];
+    return names.isEmpty ? null : names.join(', ');
+  }
 
   num get discountAmount => _round(subtotal * discountRate / 100);
 
@@ -161,7 +180,28 @@ class CartViewModel extends LoadableViewModel<CartData> {
 
   static num _round(num v) => (v * 100).round() / 100;
 
-  bool get canPay => !_expired && !_paying && (cart?.items.isNotEmpty ?? false);
+  // ---- Bekleme listesi (yer tutulamayan kalem) ----
+  bool get hasWaitlist => cart?.items.any((i) => i.waitlist) ?? false;
+
+  /// Sepetteki her kalem bekleme listesine gidecek: ödeme yok, sayaç yok.
+  bool get allWaitlist => (cart?.items.isNotEmpty ?? false) && cart!.items.every((i) => i.waitlist);
+
+  /// Bekleme listesine yazılma onayı eksik: kullanıcı onaylayana kadar onay düğmesi kapalı.
+  bool get needsWaitlistConsent => cart?.items.any((i) => i.waitlist && !i.waitlistConsent) ?? false;
+
+  bool get waitlistConsent => !needsWaitlistConsent && hasWaitlist;
+
+  void setWaitlistConsent({required bool value}) {
+    final data = state.dataOrNull;
+    if (data == null) return;
+    for (final i in data.cart.items.where((i) => i.waitlist)) {
+      _repo.setWaitlistConsent(i.id, value: value);
+    }
+    final items = [for (final i in data.cart.items) i.waitlist ? i.copyWith(waitlistConsent: value) : i];
+    state = ViewSuccess(data.withSnapshot(CartSnapshot(cart: data.cart.copyWith(items: items), deadline: data.snapshot.deadline)));
+  }
+
+  bool get canPay => !_expired && !_paying && (cart?.items.isNotEmpty ?? false) && !needsWaitlistConsent;
 
   // ---- Ödeme ----
   Future<CheckoutOutcome> checkout() async {

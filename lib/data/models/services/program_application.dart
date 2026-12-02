@@ -1,0 +1,122 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+import 'session.dart';
+
+part 'program_application.freezed.dart';
+part 'program_application.g.dart';
+
+enum ApplicationFieldType { text, choice, yesNo }
+
+/// Programın vatandaşa açık grubu (`ProgramGrubuOzetiDto`). [days] 1 = Pazartesi … 7 = Pazar,
+/// [start] / [end] "SS:dd". [left] kalan kontenjan.
+@freezed
+abstract class ApplicationGroup with _$ApplicationGroup {
+  const ApplicationGroup._();
+
+  const factory ApplicationGroup({
+    required String id,
+    required String name,
+    @Default(<int>[]) List<int> days,
+    @Default('') String start,
+    @Default('') String end,
+    String? note,
+    @Default(0) int left,
+    @Default(false) bool waitlistOpen,
+  }) = _ApplicationGroup;
+
+  factory ApplicationGroup.fromJson(Map<String, dynamic> json) => _$ApplicationGroupFromJson(json);
+
+  bool get isFull => left <= 0;
+
+  /// Seçilen seansın gün ve saati bu gruba uyuyor mu?
+  bool matches(DateTime slotStart) {
+    final hhmm = '${slotStart.hour.toString().padLeft(2, '0')}:${slotStart.minute.toString().padLeft(2, '0')}';
+    return (days.isEmpty || days.contains(slotStart.weekday)) && start.startsWith(hhmm);
+  }
+}
+
+/// Başvuru formundaki bir alan ya da soru. [key] sabit alanda alan adı (`VELI_TELEFONU`), soruda `soru:{soruId}`.
+@freezed
+abstract class ApplicationField with _$ApplicationField {
+  const factory ApplicationField({
+    required String key,
+    required String label,
+    @Default(false) bool required,
+    @Default(500) int maxLength,
+    @Default(ApplicationFieldType.text) ApplicationFieldType type,
+    @Default(<String>[]) List<String> options,
+  }) = _ApplicationField;
+
+  factory ApplicationField.fromJson(Map<String, dynamic> json) => _$ApplicationFieldFromJson(json);
+}
+
+/// Program onay maddesi. Kabul `id → hash` olarak gönderilir; metin değiştiyse sunucu 422 döner.
+@freezed
+abstract class ApplicationConsent with _$ApplicationConsent {
+  const factory ApplicationConsent({
+    required String id,
+    required String title,
+    @Default('') String body,
+    @Default(false) bool required,
+    @Default('') String hash,
+  }) = _ApplicationConsent;
+
+  factory ApplicationConsent.fromJson(Map<String, dynamic> json) => _$ApplicationConsentFromJson(json);
+}
+
+/// Yer tutmadan önce doldurulacak her şey (`GET programlar/{id}` + profil + çocuklar).
+/// [left] null → kontenjan sınırı yok.
+@freezed
+abstract class ProgramApplication with _$ProgramApplication {
+  const ProgramApplication._();
+
+  const factory ProgramApplication({
+    required String programId,
+    @Default('') String title,
+    @Default('') String facilityName,
+    int? left,
+    @Default(false) bool waitlistOpen,
+    @Default(false) bool requiresSwimConfirmation,
+    @Default(<ApplicationGroup>[]) List<ApplicationGroup> groups,
+    @Default(<ApplicationField>[]) List<ApplicationField> fields,
+    @Default(<ApplicationConsent>[]) List<ApplicationConsent> consents,
+    @Default(<Participant>[]) List<Participant> participants,
+  }) = _ProgramApplication;
+
+  factory ProgramApplication.fromJson(Map<String, dynamic> json) => _$ProgramApplicationFromJson(json);
+
+  ApplicationGroup? group(String? id) => groups.where((g) => g.id == id).firstOrNull;
+}
+
+/// Yer tutma isteği. [answers] boş değerler atılmış yanıtlar, [consents] yalnız işaretlenen maddeler (id → hash).
+@freezed
+abstract class ApplicationSubmission with _$ApplicationSubmission {
+  const factory ApplicationSubmission({
+    required String programId,
+    required String participantId,
+
+    /// Yalnız mock: canlı yer tutma gövdesinde seans yok.
+    String? sessionId,
+    String? groupId,
+    @Default(<String, String>{}) Map<String, String> answers,
+    @Default(<String, String>{}) Map<String, String> consents,
+    @Default(false) bool health,
+    @Default(false) bool parentConsent,
+    @Default(false) bool swimConfirmed,
+
+    /// Kontenjan doluysa bekleme listesine yazılmaya açık onay.
+    @Default(false) bool waitlistConsent,
+  }) = _ApplicationSubmission;
+}
+
+/// `rezervasyon/on-denetim` maddesi (sunucunun Türkçe metni).
+@freezed
+abstract class PrecheckItem with _$PrecheckItem {
+  const factory PrecheckItem({required String code, @Default('') String message}) = _PrecheckItem;
+}
+
+/// [block] gönderimi kapatır; [warnings] bilgi amaçlıdır.
+@freezed
+abstract class Precheck with _$Precheck {
+  const factory Precheck({PrecheckItem? block, @Default(<PrecheckItem>[]) List<PrecheckItem> warnings}) = _Precheck;
+}

@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/events/event_detail.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/search/search_result.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_event_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_place_service.dart';
@@ -95,6 +98,24 @@ void main() {
       expect(d.applicationStatus, 'none');
       expect(d.attendees, isEmpty);
       expect(d.quota, isNull);
+      expect(d.coverUrl, isNull);
+    });
+
+    test('kapak: kapakMedyaId, yoksa vitrindeki ilk kullanılabilir görsel (YouTube hariç) → herkese açık medya adresi', () {
+      final base = fixtureMap('program_detay');
+      expect(
+        ContentMappers.eventDetail({...base, 'kapakMedyaId': 'm-kapak'}).coverUrl,
+        '${ApiConfig.liveBaseUrl}/medya/m-kapak/icerik',
+      );
+      final vitrin = {
+        ...base,
+        'medya': [
+          {'tip': 'YOUTUBE', 'medyaId': null, 'youtubeVideoKimligi': 'abc', 'kullanilabilirMi': true},
+          {'tip': 'GORSEL', 'medyaId': 'm-gizli', 'kullanilabilirMi': false},
+          {'tip': 'GORSEL', 'medyaId': 'm-2', 'kullanilabilirMi': true},
+        ],
+      };
+      expect(ContentMappers.eventDetail(vitrin).coverUrl, '${ApiConfig.liveBaseUrl}/medya/m-2/icerik');
     });
 
     test('overlaps: tarih aralığı süzgeci', () {
@@ -114,6 +135,12 @@ void main() {
       expect(p.amenities, ['Kapalı Havuz', 'Tenis Kortu']);
       expect(p.gallery.length, 2);
       expect(p.gallery.first.url, startsWith('https://'));
+      // Web `guvenliGorsel`: https ya da site içi göreli yol (site adresine tamamlanır); diğerleri gösterilmez.
+      final mixed = PlaceMappers.detail({
+        ...fixtureMap('tesis_detay'),
+        'gorseller': ['/api/v1/medya/m1/icerik', 'http://eski.example/x.jpg', '//cdn.example/y.jpg', 'javascript:alert(1)'],
+      });
+      expect(mixed.gallery.map((g) => g.url), ['${ApiConfig.liveSiteUrl}/api/v1/medya/m1/icerik']);
       expect((p.lat, p.lng), (40.2129, 28.9861));
       expect(p.checkInEnabled, isFalse);
       expect(p.hours, isEmpty);
@@ -151,30 +178,92 @@ void main() {
       expect(feed.items.map((e) => e.title), ['Uludağ Doğa Yürüyüşü', 'Arduino ile ilk robotun']);
     });
 
-    test('apply: POST rezervasyon {programId} → POST rezervasyon/onayla (Idempotency-Key) → applied', () async {
+    test('apply: sepeti boşalt → POST rezervasyon (grup, form, onay, beyan) → onayla (Idempotency-Key) → applied', () async {
       final server = _FakeServer({
+        'GET /rezervasyon': (_) => {
+          'kalemler': [
+            {'id': 'eski-kalem'},
+          ],
+        },
+        'DELETE /rezervasyon/kalem/eski-kalem': (_) => null,
+        'GET /profil': (_) => {'id': 'ben'},
         'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
         'POST /rezervasyon/onayla': (_) => fixture('rezervasyon_onayla'),
       });
       final svc = LiveEventService(await server.client());
-      final r = await svc.apply('0193a000-0000-7000-8000-000000000001', idempotencyKey: 'idem-1');
-      expect(server.call('/rezervasyon').data, {'programId': '0193a000-0000-7000-8000-000000000001'});
+      final r = await svc.apply(
+        const ApplicationSubmission(
+          programId: '0193a000-0000-7000-8000-000000000001',
+          participantId: 'cocuk-1',
+          groupId: 'grp-1',
+          answers: {'VELI_TELEFONU': '05550000000', 'soru:q1': 'EVET'},
+          consents: {'mad-1': 'hash-1'},
+          health: true,
+          parentConsent: true,
+        ),
+        idempotencyKey: 'idem-1',
+      );
+      final order = server.calls.map((c) => '${c.method} ${c.path}').toList();
+      expect(order.indexOf('DELETE /rezervasyon/kalem/eski-kalem'), lessThan(order.indexOf('POST /rezervasyon')));
+      expect(server.call('/rezervasyon').method, 'GET');
+      final hold = server.calls.firstWhere((c) => c.method == 'POST' && c.path == '/rezervasyon');
+      expect(hold.data, {
+        'programId': '0193a000-0000-7000-8000-000000000001',
+        'cocukId': 'cocuk-1',
+        'grupId': 'grp-1',
+        'beyanlar': {'SAGLIK_BEYANI': 'true', 'VELI_IZNI': 'true'},
+        'basvuruYanitlari': {'VELI_TELEFONU': '05550000000', 'soru:q1': 'EVET'},
+        'onayKabulleri': {'mad-1': 'hash-1'},
+      });
       final confirm = server.call('/rezervasyon/onayla');
       expect(confirm.headers['Idempotency-Key'], 'idem-1');
-      expect(confirm.data, {'beklemeyeDus': true, 'bakiyeKullan': false});
+      expect(confirm.data, {'beklemeyeDus': false, 'bakiyeKullan': false});
       expect((r as Success).data.status, 'applied');
     });
 
-    test('apply: KONTENJAN_DOLDU + beklemeSirasi → waitlisted; yer tut hatası olduğu gibi döner', () async {
+    test('apply: bekleme onayıyla KONTENJAN_DOLDU + beklemeSirasi → waitlisted; yer tut hatası olduğu gibi döner', () async {
       final server = _FakeServer({
         'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
         'POST /rezervasyon/onayla': (_) => fixture('rezervasyon_onayla_bekleme'),
       });
-      final r = await LiveEventService(await server.client()).apply('0193a000-0000-7000-8000-000000000002', idempotencyKey: 'k');
+      const sub = ApplicationSubmission(programId: '0193a000-0000-7000-8000-000000000002', participantId: 'ben', waitlistConsent: true);
+      final r = await LiveEventService(await server.client()).apply(sub, idempotencyKey: 'k');
+      expect(server.call('/rezervasyon/onayla').data, {'beklemeyeDus': true, 'bakiyeKullan': false});
       expect((r as Success).data.status, 'waitlisted');
 
-      final fail = await LiveEventService(await _FakeServer({}).client()).apply('x', idempotencyKey: 'k');
+      final fail = await LiveEventService(await _FakeServer({}).client()).apply(sub.copyWith(programId: 'x'), idempotencyKey: 'k');
       expect((fail as Failure).error, isA<NotFoundException>());
+    });
+
+    test('apply: ücretli etkinlik (TAMAMLANDI + odemeBekliyor) → paymentPending + kayıt kimliği', () async {
+      final paid = Map<String, dynamic>.from(fixtureMap('rezervasyon_onayla'));
+      final kalem = Map<String, dynamic>.from((paid['kalemler'] as List).single as Map)
+        ..['odemeBekliyor'] = true
+        ..['tutar'] = 120.5;
+      final server = _FakeServer({
+        'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
+        'POST /rezervasyon/onayla': (_) => {...paid, 'kalemler': [kalem]},
+      });
+      final r = await LiveEventService(await server.client()).apply(
+        const ApplicationSubmission(programId: '0193a000-0000-7000-8000-000000000001', participantId: 'ben'),
+        idempotencyKey: 'k',
+      );
+      final data = (r as Success<EventApplyResult>).data;
+      expect(data.status, 'paymentPending');
+      expect(data.registrationId, '01943000-0000-7000-8000-000000000001');
+    });
+
+    test('apply: onay başarısızsa tutulan kalem bırakılır', () async {
+      final server = _FakeServer({
+        'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
+        'DELETE /rezervasyon/kalem/${fixtureMap('rezervasyon_yer_tut')['kalemId']}': (_) => null,
+      });
+      final r = await LiveEventService(await server.client()).apply(
+        const ApplicationSubmission(programId: 'p', participantId: 'ben'),
+        idempotencyKey: 'k',
+      );
+      expect(r, isA<Failure<EventApplyResult>>());
+      expect(server.calls.where((c) => c.method == 'DELETE'), hasLength(1));
     });
   });
 

@@ -218,32 +218,8 @@ class _Content extends StatelessWidget {
         section(l.profileSectionAccount),
         Padding(
           padding: AppSpacing.screenPadding,
-          child: live ? const _CentralDeleteSection() : DeleteAccountSection(onRequest: vm.requestDeletion),
+          child: live ? const CentralDeleteSection() : DeleteAccountSection(onRequest: vm.requestDeletion),
         ),
-      ],
-    );
-  }
-}
-
-/// Canlı: hesap silme Bursa Hesabı'nda yapılır → pembe çerçeveli bağlantı + açıklama (KVKK talebi formu yok).
-class _CentralDeleteSection extends StatelessWidget {
-  const _CentralDeleteSection();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final l = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppButton(
-          label: l.profileDeleteCentralCta,
-          variant: AppButtonVariant.outlineInk,
-          size: AppButtonSize.medium,
-          onPressed: () => openBursaHesap(context),
-        ),
-        const SizedBox(height: 8),
-        Text(l.profileDeleteCentralNote, textAlign: TextAlign.center, style: AppTypography.body(12, color: p.mut)),
       ],
     );
   }

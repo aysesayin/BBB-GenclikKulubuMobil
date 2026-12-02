@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
@@ -9,15 +10,19 @@ import '../../../l10n/l10n.dart';
 import 'card_icons.dart';
 
 /// Kartım eylemleri: "Gişede göster" (öne çıkan CTA), "QR Okut" ve pasif "Cüzdana ekle · Yakında" çipi.
-/// Kolay Mod: hepsi tam genişlik, alt alta.
+/// Kolay Mod: hepsi tam genişlik, alt alta. Canlıda yalnız "Gişede göster": QR Okut BUAN check-in'idir, cüzdan yok.
 class CardActions extends StatelessWidget {
-  const CardActions({super.key});
+  const CardActions({super.key, this.live});
+
+  /// Test için; verilmezse [ApiConfig.isLive].
+  final bool? live;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final easy = context.easyMode;
     final gate = AppButton(label: l.cardShowAtGate, icon: CardIcons.qrSmall, onPressed: () => context.push(Routes.turnstile));
+    if (live ?? ApiConfig.isLive) return gate;
     final scan = AppButton.buan(label: l.cardScanCta, icon: CardIcons.scan, fontSize: 16, onPressed: () => context.push(Routes.qrScan));
     const wallet = WalletSoonChip();
     if (easy) {

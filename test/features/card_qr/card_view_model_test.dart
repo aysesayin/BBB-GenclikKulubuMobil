@@ -83,6 +83,26 @@ void main() {
     verifyNever(() => repo.lastPin());
   });
 
+  test('kart kodu ucu canlıda yok: "çok yakında", yeniden denenmez', () async {
+    when(() => repo.token()).thenAnswer((_) async => const Failure(UnavailableException()));
+    final vm = build();
+    await vm.load();
+    expect(vm.comingSoon, isTrue);
+    expect(vm.offline, isFalse);
+    vm.setActive(true);
+    now = now.add(const Duration(minutes: 1));
+    vm.tick();
+    verify(() => repo.token()).called(1);
+    verifyNever(() => repo.lastPin());
+  });
+
+  test('ağ ya da sunucu hatası "çok yakında" sayılmaz', () async {
+    when(() => repo.token()).thenAnswer((_) async => const Failure(ServerException()));
+    final vm = build();
+    await vm.load();
+    expect(vm.comingSoon, isFalse);
+  });
+
   test('geri dönünce süresi dolmuşsa yenilenir', () async {
     final vm = build();
     await vm.load();

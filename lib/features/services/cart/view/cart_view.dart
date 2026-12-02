@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/live_features.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
@@ -13,6 +14,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
+import '../../apply/widgets/apply_parts.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/cart_view_model.dart';
 import '../widgets/cart_sections.dart';
@@ -28,7 +30,14 @@ class CartView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => (createViewModel?.call() ?? CartViewModel(sl<CartRepository>(), payment: sl<PaymentLauncher>()))..load(),
+        create: (_) =>
+            (createViewModel?.call() ??
+                  CartViewModel(
+                    sl<CartRepository>(),
+                    payment: sl<PaymentLauncher>(),
+                    autoDiscounts: LiveFeatures.on(LiveDomain.services),
+                  ))
+              ..load(),
         child: const _Body(),
       );
 }
@@ -76,13 +85,14 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
 
   Future<void> _pay(CartViewModel vm) async {
     final l = context.l10n;
+    final waitlistOnly = vm.allWaitlist;
     final o = await vm.checkout();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     switch (o.kind) {
       case PaymentOutcome.success:
         Haptics.medium();
-        messenger.showSnackBar(SnackBar(content: Text(l.svcPaySuccess)));
+        messenger.showSnackBar(SnackBar(content: Text(waitlistOnly ? l.svcCartWaitlistDone : l.svcPaySuccess)));
         context.go(Routes.applications);
       case PaymentOutcome.pending:
         messenger.showSnackBar(SnackBar(content: Text(l.svcPayPending)));
@@ -120,10 +130,23 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
               builder: (context, data, {required offline}) => ListView(
                 children: [
                   if (offline) const OfflineBanner(),
-                  HoldTimerCard(vm: vm),
+                  if (vm.phase != HoldPhase.none) HoldTimerCard(vm: vm),
+                  if (vm.hasWaitlist && !vm.expired)
+                    ApplyNotice(
+                      text: '${l.svcCartWaitlistTitle}. ${l.svcCartWaitlistSub}',
+                      tone: NoticeTone.warning,
+                      child: ApplyCheckRow(
+                        label: l.svcApplyWaitlistConsent,
+                        value: vm.waitlistConsent,
+                        onChanged: (v) => vm.setWaitlistConsent(value: v),
+                      ),
+                    ),
                   for (final item in data.cart.items) CartItemCard(item: item),
                   if (!vm.expired) ...[
-                    if (data.discounts.isNotEmpty) _DiscountSection(vm: vm),
+                    if (vm.autoDiscountNames case final names?)
+                      ApplyNotice(text: l.svcDiscountAuto(names))
+                    else if (!vm.autoDiscounts && data.discounts.isNotEmpty)
+                      _DiscountSection(vm: vm),
                     if (data.wallet.balance > 0)
                       CouponToggleRow(wallet: data.wallet, value: vm.useCoupon, onChanged: (v) => vm.setUseCoupon(value: v)),
                     CartTotals(subtotal: vm.subtotal, discount: vm.discountAmount, coupon: vm.couponAmount, total: vm.total),
@@ -195,6 +218,8 @@ class _PayBar extends StatelessWidget {
           const SizedBox(height: 8),
           if (vm.expired)
             AppButton(label: l.svcReselect, onPressed: onReselect)
+          else if (vm.allWaitlist)
+            AppButton(label: l.svcApplySubmitWaitlist, busy: vm.paying, onPressed: vm.canPay ? onPay : null)
           else
             AppButton(label: l.svcPayCta(SvcFmt.money(context, vm.total)), busy: vm.paying, onPressed: vm.canPay ? onPay : null),
         ],

@@ -9,7 +9,7 @@ import '../../widgets/svc_format.dart';
 import '../view_model/session_view_model.dart';
 import 'session_cell_sheet.dart';
 
-/// Alt şerit: kural uyarıları, yüzme bilme onayı, seçim özeti ve "Sepete ekle".
+/// Alt şerit: kural uyarıları, seçim özeti ve "Sepete ekle" (başvuru bilgileri ekranını açar).
 class SessionBottomBar extends StatelessWidget {
   const SessionBottomBar({super.key, required this.vm, required this.onAdd});
 
@@ -28,7 +28,6 @@ class SessionBottomBar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final issue in vm.issues) ...[_IssueRow(issue: issue), const SizedBox(height: 8)],
-          if (slot != null && vm.requiresSwim) ...[_SwimConfirm(vm: vm), const SizedBox(height: 4)],
           Semantics(
             liveRegion: true,
             child: Text(
@@ -39,7 +38,6 @@ class SessionBottomBar extends StatelessWidget {
           const SizedBox(height: 10),
           AppButton(
             label: l.svcAddToCart('${week?.holdMinutes ?? 5}'),
-            busy: vm.adding,
             onPressed: vm.canAdd ? onAdd : null,
           ),
         ],
@@ -75,35 +73,6 @@ class _IssueRow extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: AppTypography.body(12, weight: FontWeight.w800, color: fg, height: 1.35))),
         ],
-      ),
-    );
-  }
-}
-
-class _SwimConfirm extends StatelessWidget {
-  const _SwimConfirm({required this.vm});
-
-  final SessionViewModel vm;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Semantics(
-      checked: vm.swimConfirmed,
-      excludeSemantics: true,
-      label: context.l10n.svcSwimConfirm,
-      child: InkWell(
-        onTap: () => vm.setSwimConfirmed(value: !vm.swimConfirmed),
-        borderRadius: BorderRadius.circular(12),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            children: [
-              Checkbox(value: vm.swimConfirmed, onChanged: (v) => vm.setSwimConfirmed(value: v ?? false)),
-              Expanded(child: Text(context.l10n.svcSwimConfirm, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink))),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -31,6 +31,7 @@
   "eventApplied": "Başvurun alındı",
   "eventJoinWaitlist": "Bekleme listesine katıl",
   "eventWaitlisted": "Bekleme listesindesin",
+  "eventPaymentPending": "Başvurun alındı ama ödeme tamamlanmadı. Yerin süreli ayrıldı; süre dolmadan Başvurularım'dan ödeyebilirsin.",
   "eventFullCta": "Kontenjan dolu",
   "eventClosedCta": "Başvurular kapandı",
   "eventQuotaBlockedCta": "Kota hakkın dolu",

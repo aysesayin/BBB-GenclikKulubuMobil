@@ -32,7 +32,7 @@ void registerServicesModule(GetIt sl) {
       () => live ? LivePaymentLauncher(sl<DioClient>(instanceName: liveInstance), tracker: sl()) : const UrlPaymentLauncher(),
     )
     ..registerLazySingleton<ApplicationService>(
-      () => live ? LiveApplicationService(sl<DioClient>(instanceName: liveInstance)) : ApplicationService(sl()),
+      () => live ? LiveApplicationService(sl<DioClient>(instanceName: liveInstance), tracker: sl()) : ApplicationService(sl()),
     )
     ..registerLazySingleton<ApplicationRepository>(() => ApplicationRepositoryImpl(sl()));
 }

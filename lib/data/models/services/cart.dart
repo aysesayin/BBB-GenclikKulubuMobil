@@ -19,6 +19,12 @@ abstract class CartItem with _$CartItem {
     @Default(0) num price,
     @Default(3) int tile,
     @Default('wave') String icon,
+
+    /// Kontenjan doluydu, yer tutulamadı: onayda bekleme listesine yazılır (sayaç yok).
+    @Default(false) bool waitlist,
+
+    /// Kullanıcı bekleme listesine yazılmayı açıkça onayladı mı?
+    @Default(false) bool waitlistConsent,
   }) = _CartItem;
 
   factory CartItem.fromJson(Map<String, dynamic> json) => _$CartItemFromJson(json);
@@ -41,13 +47,14 @@ abstract class Cart with _$Cart {
   num get subtotal => items.fold<num>(0, (s, i) => s + i.price);
 }
 
-/// `POST /cart/hold` yanıtı: kontenjan rezervi.
+/// `POST /cart/hold` yanıtı: kontenjan rezervi. [waitlist] → yer tutulamadı, [expiresAt] yok.
 @freezed
 abstract class CartHold with _$CartHold {
   const factory CartHold({
     required String cartItemId,
-    required DateTime expiresAt,
+    DateTime? expiresAt,
     DateTime? serverTime,
+    @Default(false) bool waitlist,
   }) = _CartHold;
 
   factory CartHold.fromJson(Map<String, dynamic> json) => _$CartHoldFromJson(json);
@@ -62,6 +69,9 @@ abstract class CheckoutResult with _$CheckoutResult {
     required String orderId,
     String? paymentUrl,
     @JsonKey(unknownEnumValue: CheckoutStatus.unknown) @Default(CheckoutStatus.pending3ds) CheckoutStatus status,
+
+    /// Ödeme başlatılamadıysa sunucunun gerekçesi (ör. rezervasyon süresi doldu).
+    String? message,
   }) = _CheckoutResult;
 
   factory CheckoutResult.fromJson(Map<String, dynamic> json) => _$CheckoutResultFromJson(json);

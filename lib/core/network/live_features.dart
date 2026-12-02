@@ -13,6 +13,9 @@ enum LiveDomain {
   support,
   surveys,
   ratings,
+
+  /// Dijital üye kartı (`kartim/kod`); web'de `OZELLIKLER.dijitalKart`.
+  card,
 }
 
 abstract final class LiveFeatures {
@@ -24,6 +27,7 @@ abstract final class LiveFeatures {
     LiveDomain.content,
     LiveDomain.events,
     LiveDomain.support,
+    LiveDomain.card,
     // surveys / ratings: canlı uçlar var, mobilde ekran yok → uyarlayıcı yazılmadı.
   };
 

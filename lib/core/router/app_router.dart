@@ -17,6 +17,7 @@ import '../../features/profile/profile_routes.dart';
 import '../../features/profile/view/profile_view.dart';
 import '../../features/services/services_routes.dart';
 import '../network/api_endpoints.dart';
+import '../network/live_features.dart';
 import '../session/session_controller.dart';
 import '../widgets/coming_soon_page.dart';
 import 'main_shell.dart';
@@ -60,7 +61,10 @@ GoRouter createRouter(SessionController session) => GoRouter(
               ),
             ]),
             StatefulShellBranch(routes: [
-              GoRoute(path: Routes.card, builder: (_, _) => ApiConfig.isLive ? const ComingSoonPage() : const CardView()),
+              GoRoute(
+                path: Routes.card,
+                builder: (_, _) => ApiConfig.isLive && !LiveFeatures.on(LiveDomain.card) ? const ComingSoonPage() : const CardView(),
+              ),
             ]),
             StatefulShellBranch(routes: [
               GoRoute(

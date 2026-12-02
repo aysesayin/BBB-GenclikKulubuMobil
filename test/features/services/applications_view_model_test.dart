@@ -2,6 +2,8 @@ import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/applications/view_model/applications_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -10,6 +12,7 @@ import 'svc_fixtures.dart';
 
 void main() {
   late MockApplicationRepository repo;
+  late MockPaymentLauncher payment;
   late FakeClock clock;
 
   final apps = [
@@ -36,10 +39,11 @@ void main() {
     const Application(id: 'a5', title: 'Gürsu', status: ApplicationStatus.cancelled, couponAmount: 30, canCancel: false),
   ];
 
-  ApplicationsViewModel build() => ApplicationsViewModel(repo, now: clock.call);
+  ApplicationsViewModel build() => ApplicationsViewModel(repo, payment: payment, now: clock.call);
 
   setUp(() {
     repo = MockApplicationRepository();
+    payment = MockPaymentLauncher();
     clock = FakeClock(kNow);
     when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success(apps));
   });
@@ -69,6 +73,86 @@ void main() {
     expect(vm.openTicketId, isNull);
     vm.toggleTicket('a2');
     expect(vm.openTicketId, 'a2');
+  });
+
+  group('canlı bilet (açılınca üretilir)', () {
+    const live = Application(id: 'k1', title: 'Kurs', status: ApplicationStatus.approved, ticketOnDemand: true);
+
+    setUp(() => when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => const Success([live])));
+
+    test('listede bilet yok; ilk açılışta üretilir, kapatıp açınca süresi geçmediyse yeniden istenmez', () async {
+      when(() => repo.ticket('k1')).thenAnswer(
+        (_) async => Success(ApplicationTicket(qrToken: 'SIGNED', code: 'NED1', validUntil: kNow.add(const Duration(minutes: 5)))),
+      );
+      final vm = build();
+      await vm.load();
+      expect(vm.openTicketId, isNull, reason: 'süreli bilet kendiliğinden üretilmez');
+      expect(vm.hasTicket(live), isTrue);
+      expect(vm.ticketOf(live), isNull);
+
+      expect(await vm.toggleTicket('k1'), isNull);
+      expect(vm.openTicketId, 'k1');
+      expect(vm.ticketOf(live)?.qrToken, 'SIGNED');
+
+      await vm.toggleTicket('k1');
+      expect(vm.openTicketId, isNull);
+      await vm.toggleTicket('k1');
+      verify(() => repo.ticket('k1')).called(1);
+
+      // Süresi geçen bilet yeniden üretilir.
+      await vm.toggleTicket('k1');
+      clock.advance(const Duration(minutes: 6));
+      await vm.toggleTicket('k1');
+      verify(() => repo.ticket('k1')).called(1);
+    });
+
+    test('üretilemezse hata döner, bilet kapalı kalır', () async {
+      when(() => repo.ticket('k1')).thenAnswer((_) async => const Failure(ConflictException(serverMessage: 'Ödeme kesinleşmedi')));
+      final vm = build();
+      await vm.load();
+      expect(await vm.toggleTicket('k1'), isA<ConflictException>());
+      expect(vm.openTicketId, isNull);
+      expect(vm.isTicketLoading('k1'), isFalse);
+    });
+  });
+
+  group('ödeme bekleyen kayıt ("Öde")', () {
+    test('ödeme gerekmedi (indirim sıfırladı) → success, liste yenilenir', () async {
+      when(() => repo.pay('a3')).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'a3', status: CheckoutStatus.paid)));
+      final vm = build();
+      await vm.load();
+      final attempt = await vm.pay('a3');
+      expect(attempt?.kind, PaymentOutcome.success);
+      expect(vm.isPaying('a3'), isFalse);
+      verifyNever(() => payment.open(any()));
+      verify(() => repo.list(status: 'active')).called(2);
+    });
+
+    test('3D Secure: ödeme sayfası açılır, sonucu döner; ödeme sürerken ikinci dokunuş ve iptal yok sayılır', () async {
+      when(() => repo.pay('a3')).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'o1', paymentUrl: 'https://pos/3d')));
+      when(() => payment.open('https://pos/3d')).thenAnswer((_) async => PaymentOutcome.pending);
+      final vm = build();
+      await vm.load();
+      final first = vm.pay('a3');
+      expect(vm.isPaying('a3'), isTrue);
+      expect(await vm.pay('a3'), isNull);
+      expect(await vm.cancel('a3'), isNull);
+      verifyNever(() => repo.cancel(any()));
+      expect((await first)?.kind, PaymentOutcome.pending);
+      verify(() => payment.open('https://pos/3d')).called(1);
+    });
+
+    test('sunucu ödemeyi başlatamazsa gerekçe döner, liste yenilenmez', () async {
+      when(() => repo.pay('a3')).thenAnswer(
+        (_) async => const Success(CheckoutResult(orderId: 'a3', status: CheckoutStatus.failed, message: 'Rezervasyon süresi doldu.')),
+      );
+      final vm = build();
+      await vm.load();
+      final attempt = await vm.pay('a3');
+      expect(attempt?.kind, PaymentOutcome.failed);
+      expect(attempt?.message, 'Rezervasyon süresi doldu.');
+      verify(() => repo.list(status: 'active')).called(1);
+    });
   });
 
   test('ödeme son tarihine kalan saat yukarı yuvarlanır', () async {
