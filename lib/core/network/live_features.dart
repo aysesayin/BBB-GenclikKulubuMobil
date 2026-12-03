@@ -28,7 +28,8 @@ abstract final class LiveFeatures {
     LiveDomain.events,
     LiveDomain.support,
     LiveDomain.card,
-    // surveys / ratings: canlı uçlar var, mobilde ekran yok → uyarlayıcı yazılmadı.
+    LiveDomain.surveys,
+    // ratings: canlı uç var, mobilde ekran yok → uyarlayıcı yazılmadı.
   };
 
   static bool on(LiveDomain d) => ApiConfig.isLive && enabled.contains(d);

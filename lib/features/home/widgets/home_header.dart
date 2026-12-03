@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
@@ -9,9 +8,11 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
 import '../../../l10n/l10n.dart';
 import '../view_model/home_view_model.dart';
+import 'home_soon.dart';
 
-/// Keşfet başlığı: avatar · selam + ad (Expanded) · BUAN çipi · zil.
-/// Seri çipi BUAN sekmesinde yaşar; 360 px'te sığmadığı için başlıkta yok.
+/// Keşfet başlığı: avatar · selam + ad (Expanded) · BUAN çipi · seri çipi · zil.
+/// Seri çipi yalnız geniş ekranda ([streakMinWidth]) çizilir: dar ekranda ad sığmıyordu (UX incelemesi).
+/// Canlıda puan backend'i gelene dek BUAN çipi yerine "Yakında" çipi ([HomeSoonWalletChip]).
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key, required this.feed, required this.greeting, this.topInset, this.large = false});
 
@@ -24,6 +25,9 @@ class HomeHeader extends StatelessWidget {
   /// Kolay Mod: büyük selam (16 / 28 px).
   final bool large;
 
+  /// Seri çipinin de sığdığı en dar ekran (adın en az ~90 px'i kalır).
+  static const streakMinWidth = 406.0;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -31,6 +35,7 @@ class HomeHeader extends StatelessWidget {
     // TODO(varsayım): Misafirde (user null) ad yerine "Gezgin" gösterilir, BUAN çipi gizlenir.
     final user = feed.user;
     final wallet = feed.wallet;
+    final showStreak = wallet != null && wallet.streak > 0 && !large && MediaQuery.sizeOf(context).width >= streakMinWidth;
     final hello = switch (greeting) {
       HomeGreeting.morning => l.homeGreetingMorning,
       HomeGreeting.day => l.homeGreetingDay,
@@ -69,6 +74,13 @@ class HomeHeader extends StatelessWidget {
           if (wallet != null) ...[
             const SizedBox(width: 10),
             BuanBalanceChip(balance: wallet.balance, onTap: () => context.go(Routes.buan)),
+            if (showStreak) ...[
+              const SizedBox(width: 8),
+              StreakChip(days: wallet.streak, onTap: () => context.go(Routes.buan)),
+            ],
+          ] else if (HomeViewModel.walletSoon(feed)) ...[
+            const SizedBox(width: 10),
+            const HomeSoonWalletChip(),
           ],
           const SizedBox(width: 10),
           AppIconButton(
@@ -124,8 +136,7 @@ class HomeSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    // Canlıda fırsat yok → ipucu aranabilir içeriği anlatır.
-    final hint = ApiConfig.isLive ? context.l10n.homeSearchHintLive : context.l10n.homeSearchHint;
+    final hint = context.l10n.homeSearchHint;
     final h = context.easyMode ? 56.0 : 48.0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),

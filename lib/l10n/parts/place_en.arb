@@ -13,5 +13,14 @@
   "placeDirections": "Get directions",
   "placeCheckIn": "Check in",
   "placeDirectionsFailed": "Couldn't open a maps app.",
-  "placeCheckInTitle": "Sign up to check in"
+  "placeCheckInTitle": "Sign up to check in",
+  "placeContactTitle": "Contact",
+  "placeContactPhone": "Phone",
+  "placeContactMobile": "Mobile phone",
+  "placeContactFax": "Fax",
+  "placeContactEmail": "Email",
+  "placeContactWeb": "Website",
+  "placeContactWhatsapp": "WhatsApp",
+  "placeContactOther": "Other",
+  "placeContactOpenFailed": "Couldn't open the link."
 }

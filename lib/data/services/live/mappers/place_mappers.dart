@@ -4,6 +4,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/home/home_feed.dart';
 import '../../../models/home/home_items.dart';
+import '../../../models/map/map_pin.dart';
 import '../../../models/places/place.dart';
 import '../../../models/search/search_result.dart';
 import 'content_mappers.dart';
@@ -57,11 +58,68 @@ abstract final class PlaceMappers {
       address: _nullable(j['adres']),
       lat: ContentMappers.dbl(j['enlem']),
       lng: ContentMappers.dbl(j['boylam']),
-      gallery: [for (final g in _strings(j['gorseller'])) if (imageUrl(g) case final url?) PlaceGalleryImage(url: url)],
+      gallery: [for (final g in (j['gorseller'] as List?) ?? const []) ?galleryImage(g)],
       amenities: [for (final s in services) ContentMappers.str(s['ad'])],
+      contacts: contacts(j['iletisim']),
       // TODO(varsayım): canlı API'de check-in / BUAN yok → alt CTA kapalı.
       checkInEnabled: false,
     );
+  }
+
+  /// `IletisimTuru`; sunucu adı döner, sayı gelirse de (0–6, tanım sırası) tanınır.
+  static const contactTypes = {
+    'TELEFON': PlaceContactType.phone,
+    'CEP': PlaceContactType.mobile,
+    'FAKS': PlaceContactType.fax,
+    'EPOSTA': PlaceContactType.email,
+    'WEB': PlaceContactType.web,
+    'WHATSAPP': PlaceContactType.whatsapp,
+    'DIGER': PlaceContactType.other,
+    '0': PlaceContactType.phone,
+    '1': PlaceContactType.mobile,
+    '2': PlaceContactType.fax,
+    '3': PlaceContactType.email,
+    '4': PlaceContactType.web,
+    '5': PlaceContactType.whatsapp,
+    '6': PlaceContactType.other,
+  };
+
+  /// `iletisim: [{tur, etiket, deger}]` → [PlaceContact] listesi; panel sırası korunur, değeri boş satır atlanır.
+  static List<PlaceContact> contacts(Object? rows) => [
+    for (final r in rows is List ? rows : const [])
+      if (r is Map && ContentMappers.str(r['deger']).trim().isNotEmpty) contact(r.cast<String, dynamic>()),
+  ];
+
+  static PlaceContact contact(Map<String, dynamic> j) {
+    final type = contactTypes[ContentMappers.str(j['tur']).trim().toUpperCase()] ?? PlaceContactType.other;
+    final value = ContentMappers.str(j['deger']).trim();
+    return PlaceContact(type: type, label: _nullable(ContentMappers.str(j['etiket']).trim()), value: value, link: contactLink(type, value));
+  }
+
+  /// Sitedeki kuralın aynısı (`panel/shared/iletisim` › `iletisimBaglantisi`): telefon/cep → `tel:`, e-posta → `mailto:`,
+  /// web → yalnız geçerli https adresi, WhatsApp → `wa.me` (uluslararası biçim); faks ve diğer bağlantısız.
+  static String? contactLink(PlaceContactType type, String value) {
+    final digits = value.replaceAll(RegExp(r'\D'), '');
+    return switch (type) {
+      PlaceContactType.phone || PlaceContactType.mobile => digits.isEmpty ? null : 'tel:${value.startsWith('+') ? '+' : ''}$digits',
+      PlaceContactType.email => value.contains('@') ? 'mailto:$value' : null,
+      PlaceContactType.web => _isWebAddress(value) ? value : null,
+      PlaceContactType.whatsapp => digits.isEmpty ? null : 'https://wa.me/${_whatsappNumber(digits)}',
+      PlaceContactType.fax || PlaceContactType.other => null,
+    };
+  }
+
+  static bool _isWebAddress(String v) {
+    if (!v.toLowerCase().startsWith('https://') || RegExp(r'[\s<>"]').hasMatch(v)) return false;
+    return Uri.tryParse(v)?.host.contains('.') ?? false;
+  }
+
+  /// wa.me uluslararası biçim ister: 00 öneki atılır, yurt içi 0'lı (0532…) ve 10 haneli (532…) numaraya 90 eklenir.
+  static String _whatsappNumber(String digits) {
+    if (digits.startsWith('00')) return digits.substring(2);
+    if (digits.length == 11 && digits.startsWith('0')) return '9$digits';
+    if (digits.length == 10 && digits.startsWith('5')) return '90$digits';
+    return digits;
   }
 
   static SearchResult searchResult(Map<String, dynamic> j) => SearchResult(
@@ -71,11 +129,45 @@ abstract final class PlaceMappers {
     subtitle: [if (ContentMappers.str(j['adres']).isNotEmpty) ContentMappers.str(j['adres']), ..._branches(j)].join(' · '),
   );
 
-  /// "Yakınındaki Yerler" özeti: ilk tesis + kalan sayısı. Mesafe bilinmiyor → 0.
-  static HomeNearby? nearby(List<Map<String, dynamic>> facilities) {
+  /// "Yakınındaki Yerler" özeti + kalan tesis sayısı. Konum [at] ve koordinatlı tesis varsa en yakını ve mesafesi;
+  /// yoksa ilk tesis, mesafesiz (etikette "0 m" yazmaz).
+  static HomeNearby? nearby(List<Map<String, dynamic>> facilities, {(double, double)? at}) {
     if (facilities.isEmpty) return null;
+    final more = facilities.length - 1;
+    if (at case (final lat, final lng)) {
+      final nearest = nearbyByHaversine(facilities, lat: lat, lng: lng).firstOrNull;
+      if (nearest != null) {
+        return HomeNearby(placeId: nearest.id, label: nearest.name, distanceMeters: nearest.distanceMeters, moreCount: more);
+      }
+    }
     final first = facilities.first;
-    return HomeNearby(placeId: id(first), label: ContentMappers.str(first['ad']), moreCount: facilities.length - 1);
+    return HomeNearby(placeId: id(first), label: ContentMappers.str(first['ad']), moreCount: more);
+  }
+
+  /// `TesisOzetDto` → harita iğnesi ("Yerler" katmanı); koordinatsız tesis haritada gösterilmez → null.
+  static MapPin? mapPin(Map<String, dynamic> j) {
+    if (!hasCoordinates(j)) return null;
+    final branches = _branches(j);
+    return MapPin(
+      id: id(j),
+      layer: MapLayer.places,
+      name: ContentMappers.str(j['ad']),
+      lat: (j['enlem'] as num).toDouble(),
+      lng: (j['boylam'] as num).toDouble(),
+      subtitle: branches.isNotEmpty ? branches.join(' · ') : ContentMappers.str(j['adres']),
+    );
+  }
+
+  /// Galeri öğesi: `TesisGorselDto {medyaId, alt}` → herkese açık medya adresi (1600 px); eski sunucunun adres
+  /// metni de kabul edilir (web `guvenliGorsel` kuralıyla).
+  static PlaceGalleryImage? galleryImage(Object? g) {
+    if (g is Map) {
+      final medyaId = ContentMappers.str(g['medyaId']);
+      if (medyaId.isEmpty) return null;
+      return PlaceGalleryImage(url: '${LiveEndpoints.mediaUrl(medyaId)}?boy=1600', alt: _nullable(g['alt']));
+    }
+    final url = g == null ? null : imageUrl('$g');
+    return url == null ? null : PlaceGalleryImage(url: url);
   }
 
   /// Haversine (metre).
@@ -114,8 +206,8 @@ abstract final class PlaceMappers {
 
 /// İçerik modülü → ana sayfa banner'ları.
 abstract final class HomeContentMappers {
-  /// Banner'a dönüştürülen blok tipleri (`BlokTipi`): SLIDER, DUYURULAR, HABERLER, AKTIF_KURSLAR, CTA.
-  static const bannerBlockTypes = {'SLIDER', 'DUYURULAR', 'HABERLER', 'AKTIF_KURSLAR', 'CTA'};
+  /// Banner'a dönüştürülen blok tipleri (`BlokTipi`): SLIDER, DUYURULAR, HABERLER, AKTIF_KURSLAR, ONE_CIKAN_TESISLER, CTA.
+  static const bannerBlockTypes = {'SLIDER', 'DUYURULAR', 'HABERLER', 'AKTIF_KURSLAR', 'ONE_CIKAN_TESISLER', 'CTA'};
 
   /// `SayfaGorunumu.bloklar[].ogeler[]` → [HomeBanner] listesi (blok sırası korunur).
   static List<HomeBanner> bannersFromPage(Map<String, dynamic> page) {
@@ -146,19 +238,54 @@ abstract final class HomeContentMappers {
     );
   }
 
-  static HomeBanner announcement(Map<String, dynamic> j) => _banner(j, kicker: 'DUYURU', blockType: 'DUYURULAR');
+  /// `IcerikOzeti` (duyuru) → banner; sitedeki duyuru sayfasına (`/duyurular/{slug}`) açılır.
+  static HomeBanner announcement(Map<String, dynamic> j) {
+    final slug = ContentMappers.str(j['slug']);
+    return _banner({...j, 'baglanti': slug.isEmpty ? null : '/duyurular/$slug'}, kicker: 'DUYURU', blockType: 'DUYURULAR');
+  }
 
   static HomeBanner _banner(Map<String, dynamic> j, {required String kicker, required String blockType}) {
+    final id = ContentMappers.str(j['id']);
     final isEvent = blockType == 'AKTIF_KURSLAR';
     return HomeBanner(
-      id: ContentMappers.str(j['id']),
+      id: id,
       kicker: kicker,
       title: ContentMappers.str(j['baslik']),
       ctaLabel: _nullable(j['ozet']),
-      tone: isEvent ? 'event' : 'buan',
-      // TODO(varsayım): CMS sayfası / dış bağlantı için mobil rota yok → `announcement` bilinmeyen tür, dokununca açılmaz.
-      link: isEvent ? AppLink(type: 'event', id: ContentMappers.str(j['id'])) : const AppLink(type: 'announcement'),
+      tone: isEvent || blockType == 'ONE_CIKAN_TESISLER' ? 'event' : 'buan',
+      link: isEvent && id.isNotEmpty ? AppLink(type: 'event', id: id) : linkFor(j['baglanti']),
     );
+  }
+
+  /// CMS bağlantısı (`baglanti`) → uygulama hedefi. Site yolları karşılık gelen ekrana açılır; karşılığı olmayan site
+  /// sayfası (duyuru, haber, sayfa…) ve dış `https://` adres tarayıcıda (`web`). Bağlantı yoksa dokunulunca açılmaz.
+  static AppLink linkFor(Object? baglanti) {
+    final raw = ContentMappers.str(baglanti).trim();
+    if (raw.startsWith('/') && !raw.startsWith('//')) return _sitePath(raw);
+    final uri = raw.toLowerCase().startsWith('https://') ? Uri.tryParse(raw) : null;
+    if (uri == null) return const AppLink(type: 'announcement');
+    return uri.host == Uri.parse(ApiConfig.liveSiteUrl).host ? _sitePath(uri.path) : AppLink(type: 'web', id: raw);
+  }
+
+  static AppLink _sitePath(String path) {
+    final segments = Uri.parse(path).pathSegments.where((s) => s.isNotEmpty).toList();
+    final head = segments.firstOrNull;
+    final second = segments.length > 1 ? segments[1] : null;
+    return switch (head) {
+      null => const AppLink(type: 'announcement'),
+      'programlar' when second != null => AppLink(type: 'event', id: second),
+      'etkinlikler' => const AppLink(type: 'events'),
+      'tesisler' when second != null => AppLink(type: 'place', id: second),
+      'tesisler' => const AppLink(type: 'map'),
+      'havuzlar' => const AppLink(type: 'pools'),
+      'spor-okullari' || 'tenis' => const AppLink(type: 'sportsSchools'),
+      'firsatlar' => const AppLink(type: 'opportunities'),
+      'buan' => const AppLink(type: 'buan'),
+      'hesabim' when second == 'kart' => const AppLink(type: 'card'),
+      'hesabim' when second == 'basvurular' => const AppLink(type: 'applications'),
+      'hesabim' => const AppLink(type: 'profile'),
+      _ => AppLink(type: 'web', id: '${ApiConfig.liveSiteUrl}$path'),
+    };
   }
 
   static String? _nullable(Object? v) {

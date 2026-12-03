@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "surveysIntro": "Your feedback on the programmes you joined helps us improve them.",
+  "surveysEmptyTitle": "No surveys to answer",
+  "surveysEmptyMessage": "After you join a programme, a short survey asking for your feedback will appear here.",
+  "surveyProgramFallback": "Programme survey",
+  "surveyDeadline": "Last day {date}",
+  "surveyAnswered": "Answered",
+  "surveyAnswer": "Answer",
+  "surveyRating": "{value} / 5",
+  "surveyYes": "Yes",
+  "surveyNo": "No",
+  "surveyRequired": "required",
+  "surveyRequiredHint": "Questions marked * are required.",
+  "surveyTextHint": "Write your feedback",
+  "surveyMissing": "{count, plural, =1{1 required question left} other{{count} required questions left}}",
+  "surveySend": "Send",
+  "surveySent": "Thanks, your answers were saved.",
+  "surveyClosed": "This survey can no longer be answered: it has expired or was already answered."
+}

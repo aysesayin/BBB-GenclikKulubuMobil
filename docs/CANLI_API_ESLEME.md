@@ -18,11 +18,13 @@ canlı uca gittiğini, eşlenemeyenleri ve backend ekibinden istenenleri tutar.
 - **Bağlama:** `lib/core/di/modules/*` içinde `LiveFeatures.on(LiveDomain.x) ? LiveXService(sl<DioClient>(instanceName: liveInstance)) : XService(sl())`.
 - **Mock yok:** Canlı modda `MockInterceptor` hiçbir mock dosyası sunmaz; karşılığı olmayan her istek
   `UnavailableException` (`live.yok`) döner ve `ErrorStateView` bunu "Çok yakında" (`ComingSoonState`) olarak çizer.
-- **Karşılığı olmayan bölümler:** BUAN, Fırsatlar, QR okut (BUAN check-in), harita, hikâyeler, oyunlar. Kartım
-  `kartim/kod` ucuna bağlı; uç canlıda yokken (404) "Çok yakında" gösterir.
+- **Karşılığı olmayan bölümler:** BUAN, Fırsatlar, QR okut (BUAN check-in), hikâyeler, oyunlar. Keşfet'te bunlar
+  tasarımdaki yerinde "Yakında" kartı/rozetiyle durur (`HomeFeed.soon`, `HomeSoonSection`). Kartım `kartim/kod` ucuna
+  bağlı (2 Ara 2026'da canlıda açık); uç yokken (404) "Çok yakında" gösterir. Harita canlıda tesis koordinatlarından.
   Sekme kökleri yerinde, alt sayfalar `/yakinda` üzerinden `ComingSoonPage` gösterir (`Routes.isLiveUnavailable`,
   `app_router` yönlendirmesi). İlgi alanları adımı ve BUAN tanıtım hikâyesi atlanır (`/interests` → `/register`,
-  `/onboarding` → `/welcome`); bonus rozetleri, "500 BUAN kap" metni, profil lig/rozet kartı ve anket satırı gizlenir.
+  `/onboarding` → `/welcome`); bonus rozetleri, "500 BUAN kap" metni ve profil lig/rozet kartı gizlenir. Profildeki
+  ve Keşfet'teki "Anketler" canlıda program memnuniyet anketlerine açılır (mock tasarımda "Cevapla Kazan" quiz'i).
 - **Uygulama yapılandırması:** `LiveAppService` — `/app/config` yerine sabit (bakım yok, bonus 0); yasal metinler
   `GET onay-metinleri` içinden türe göre (KVKK, AYDINLATMA, GIZLILIK, KAYIT_SARTLARI, SAGLIK_BEYANI).
 - **Testler:** `test/core/network/live_client_test.dart`, `test/data/services/live/*_live_test.dart` (fikstürler
@@ -52,12 +54,12 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 ### Bildirim, destek, anket
 | Mobil | Canlı | Durum |
 |---|---|---|
-| `NotificationService.list()` | `GET bildirimlerim` (kategori süzgeci istemcide; `hedefTipi/hedefId` → `AppLink`: PROGRAM→event, KAYIT/ODEME→applications, TICKET→support, ANKET→yok; hedef alanları **[yayında değil]** → link yok) | Kısmen |
+| `NotificationService.list()` | `GET bildirimlerim` (kategori süzgeci istemcide; `hedefTipi/hedefId` → `AppLink`: PROGRAM→event, KAYIT/ODEME→applications, TICKET→support, ANKET→anket listesi; hedef alanları **[yayında değil]** → link yok) | Kısmen |
 | `readAll()` | `POST bildirimlerim/okundu {bildirimIdler: []}`; tek bildirim `POST bildirimlerim/{id}/okundu`. Uç 404 ise (henüz yayında değil) okundu id'leri cihazda (`user.notifications.readIds`). Okundu uçları **[yayında değil]** | Kısmen (bugün yerel) |
 | cihaz push token | `POST/DELETE cihazlar/token` **[yayında değil]** → `LiveDeviceService` (FCM/APNs yok → DI'ya bağlı değil) | Hazır (bağlanmadı) |
 | `SupportService.tickets()/submit()` | `GET ticket-kategorileri`, `GET ticketlarim`, `POST ticket`, ek → `dosya/yukle` (TICKET) | Eşlendi |
 | `faq()` | uç yok → boş liste | Yok |
-| anketler (`anket/bekleyenler`, `{id}`, `{id}/yanit`) | canlı uç var, mobilde ekran yok | — |
+| `SurveyService.pending()/form()/submit()` (`LiveSurveyService`) | `GET anket/bekleyenler` (yalnız şu an yanıtlanabilenler), `GET anket/{gonderimId}`, `POST anket/{gonderimId}/yanit {yanitlar: [{soruId, puan?, metin?}]}`. Tipler: PUAN_1_5 → `puan` 1–5, EVET_HAYIR → `metin` "EVET"/"HAYIR", SECIM → seçeneğin kendisi, ACIK_UCLU → `metin` (sunucu 1000 karakterde keser). Yalnız doldurulan sorular gider (boş alan sunucuda 500 verir); hata 422. Ekran: Profil › Anketler (liste + form, `/profil/anketler/{id}`), Keşfet "Anketler" kısayolu; "N açık" rozeti `stats().openSurveys` (bekleyen sayısı). BU'AN ödülü ve sonuç yüzdeleri yok (site ile aynı) | Eşlendi |
 
 ### Hizmetler, sepet, ödeme, başvurular
 | Mobil | Canlı | Durum |
@@ -76,15 +78,17 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 ### İçerik, etkinlik, yer, arama
 | Mobil | Canlı | Durum |
 |---|---|---|
-| `HomeService.home()` | yalnız canlı: `icerik/anasayfa` (yoksa `icerik/duyurular`) + `programlar?tip=ETKINLIK&sadeceKayitAcik=true` (`kategoriTipi` süzgeci) + `tesisler` + kısayollar `spor-dallari` (yüzme → havuzlar, diğerleri → spor okulları); ad oturumdan, okunmamış sayısı `bildirimlerim`'den. Cüzdan/görev/lig/hikâye/fırsat yok; içerik yoksa "burası sakin" kartı | Eşlendi |
+| `HomeService.home()` | yalnız canlı: `icerik/anasayfa` (yoksa `icerik/duyurular`; öğe `baglanti`'sı uygulama ekranına ya da sitedeki sayfaya) + `programlar?tip=ETKINLIK&sadeceKayitAcik=true` (`kategoriTipi` süzgeci) + `tesisler` (izinli konum varsa en yakın koordinatlı tesis + mesafe) + tasarımdaki 8 kısayol (Gençlik Merkezleri → adı eşleşen tesis); ad oturumdan, okunmamış sayısı `bildirimlerim`'den. Cüzdan/görev/lig/hikâye/fırsat backend'de yok → `soon` ("Yakında" kartı); içerik yoksa "burası sakin" kartı | Eşlendi |
 | `EventService.feed()` | `GET kategoriler` (tip ETKINLIK) + `GET programlar?tip=ETKINLIK[&kategoriId]` (tarih süzgeci istemcide; kategori kimliği `kategoriId`, yoksa ad eşlemesi; `kategoriTipi != ETKINLIK` elenir; `kategoriId/kategoriTipi` **[yayında değil]** → bugün ad eşlemesi) | Eşlendi |
 | `detail(id)` | `GET programlar/{id}` (`basvuruDurumu` → applicationStatus: SEPETTE/BEKLEMEDE/ONAYLANDI→applied, BEKLEME_LISTESI→waitlisted, YOK/IPTAL→none — **[yayında değil]**, bugün hep none; `tesisSlug` → placeId (yayında); katılımcı/kota/kapak varsayılan) | Kısmen |
 | `apply(id)` | `POST rezervasyon {programId}` → `POST rezervasyon/onayla` (TAMAMLANDI→applied, KONTENJAN_DOLDU→waitlisted) | Kısmen (beyan/onay toplanmıyor) |
 | `PlaceService.toggleFavorite()` | `GET favorilerim?hedefTipi=TESIS` (detayda, yalnız girişliyken) + `POST favori {hedefTipi: TESIS, hedefId: guid}` → `{basarili, favoride}`; slug → GUID detay yanıtından | Eşlendi |
 | `PlaceService.detail()/nearby()` | `GET tesisler/{slug}`, `GET tesisler/yakinimda?enlem&boylam&yaricapKm=25` (`uzaklikMetre`) **[yayında değil]**; 404 → `GET tesisler` + istemci haversine | Kısmen (bugün haversine) |
+| `PlaceDetail.contacts` (tesis detayı "İletişim") | `TesisDetayDto.iletisim [{tur, etiket, deger}]` (panel sırası; tür TELEFON/CEP/FAKS/EPOSTA/WEB/WHATSAPP/DIGER). Bağlantı sitedeki kuralla (`panel/shared/iletisim`): telefon/cep → `tel:`, e-posta → `mailto:`, web → yalnız https, WhatsApp → `wa.me/90…`; faks ve diğer düz metin. Etiket yoksa tür adı yazılır; liste boşsa bölüm çizilmez | Eşlendi |
 | `SearchService.search()` | `programlar?arama=` (`kategoriTipi` süzgeci) + `tesisler?arama=` + fırsatlar `GET opportunities` **[yayında değil]** (web sitesiyle aynı uç; `{items\|kayitlar}`, başlık/marka istemcide süzülür; 404 → fırsat sonucu boş) | Kısmen |
 | etkinlik paylaşımı | `https://genclik.bursa.bel.tr/etkinlikler` (sitede etkinlik detay sayfası yok; metin etkinlik adını taşır) | Kısmen |
-| `popular()`, `StoryService`, `MapService` | yok → boş / mock | Yok |
+| `MapService.pins()` (`LiveMapService`) | "Yerler" katmanı `tesisler`'in koordinatlı kayıtlarından; etkinlik/fırsat katmanı boş | Kısmen |
+| `popular()`, `StoryService` | yok → boş / mock | Yok |
 
 ## Varsayımlar (`TODO(varsayım)` kodda)
 

@@ -54,6 +54,9 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> {
 
   bool get canApply => !_applying && (cta == EventCta.apply || cta == EventCta.waitlist);
 
+  /// Başvuruda gönderilen program kimliği: yüklenen detayınki (ekran CMS bağlantısından slug ile açılmış olabilir).
+  String get programId => state.dataOrNull?.id ?? eventId;
+
   @override
   Future<ApiResult<EventDetail>> fetch() => _repo.detail(eventId);
 

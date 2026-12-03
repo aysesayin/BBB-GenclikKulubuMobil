@@ -11,6 +11,7 @@ import '../../../data/services/live/live_search_service.dart';
 import '../../../data/services/notification_service.dart';
 import '../../../data/services/search_service.dart';
 import '../../../data/services/story_service.dart';
+import '../../../features/map/location/location_provider.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
 import '../locator.dart';
@@ -20,7 +21,12 @@ void registerHomeModule(GetIt sl) {
   sl
     ..registerLazySingleton<HomeService>(
       () => LiveFeatures.on(LiveDomain.content)
-          ? LiveHomeService.withSession(sl<DioClient>(instanceName: liveInstance), session: sl(), notifications: sl())
+          ? LiveHomeService.withSession(
+              sl<DioClient>(instanceName: liveInstance),
+              session: sl(),
+              notifications: sl(),
+              location: GeolocatorLocationProvider.grantedLastKnown,
+            )
           : HomeService(sl()),
     )
     ..registerLazySingleton<HomeRepository>(() => HomeRepositoryImpl(sl()))

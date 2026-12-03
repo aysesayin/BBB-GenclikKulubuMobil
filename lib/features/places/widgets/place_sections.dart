@@ -108,6 +108,90 @@ class PlaceHoursTable extends StatelessWidget {
   }
 }
 
+/// İletişim satırları: tür ikonu + etiket (yoksa tür adı) + değer. Bağlantısı olan satır (telefon, e-posta, web,
+/// WhatsApp) dokununca [onOpen] ile açılır; faks ve "diğer" düz metindir.
+class PlaceContacts extends StatelessWidget {
+  const PlaceContacts({super.key, required this.contacts, required this.onOpen});
+
+  final List<PlaceContact> contacts;
+  final ValueChanged<PlaceContact> onOpen;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var i = 0; i < contacts.length; i++) ...[
+        if (i > 0) const SizedBox(height: 8),
+        _ContactRow(contact: contacts[i], onTap: contacts[i].link == null ? null : () => onOpen(contacts[i])),
+      ],
+    ],
+  );
+}
+
+class _ContactRow extends StatelessWidget {
+  const _ContactRow({required this.contact, required this.onTap});
+
+  final PlaceContact contact;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final (String icon, String typeName) = switch (contact.type) {
+      PlaceContactType.phone => (AppIcons.call, l.placeContactPhone),
+      PlaceContactType.mobile => (AppIcons.phone, l.placeContactMobile),
+      PlaceContactType.fax => (AppIcons.printer, l.placeContactFax),
+      PlaceContactType.email => (AppIcons.mail, l.placeContactEmail),
+      PlaceContactType.web => (AppIcons.globe, l.placeContactWeb),
+      PlaceContactType.whatsapp => (AppIcons.chat, l.placeContactWhatsapp),
+      PlaceContactType.other => (AppIcons.info, l.placeContactOther),
+    };
+    final title = contact.label ?? typeName;
+    return Semantics(
+      button: onTap != null,
+      label: '$title: ${contact.value}',
+      excludeSemantics: true,
+      child: Material(
+        color: p.bg,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(12)),
+                  alignment: Alignment.center,
+                  child: AppIcon(icon, size: 20, color: p.ink),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
+                      Text(contact.value, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                    ],
+                  ),
+                ),
+                if (onTap != null) ...[
+                  const SizedBox(width: 8),
+                  AppIcon(AppIcons.chevronRight, size: 18, color: p.ink, strokeWidth: 2.4),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Olanak çipleri (34 px, zemin rengi).
 class PlaceAmenities extends StatelessWidget {
   const PlaceAmenities({super.key, required this.amenities});

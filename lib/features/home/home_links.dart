@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/network/api_endpoints.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/home/app_link.dart';
@@ -19,7 +23,10 @@ String? routeForLink(AppLink link) {
     'pools' => Routes.pools,
     'sportsSchools' || 'tennis' => Routes.sportsSchools,
     'games' => Routes.games,
-    'quiz' || 'survey' => Routes.quiz,
+    'quiz' => Routes.quiz,
+    // Program memnuniyet anketleri (canlı): kimlik varsa form, yoksa liste.
+    'survey' => hasId ? Routes.survey(id) : Routes.surveys,
+    'surveys' => Routes.surveys,
     'steps' => Routes.steps,
     'watchEarn' => Routes.watchEarn,
     'dailySpin' => Routes.dailySpin,
@@ -56,9 +63,18 @@ void openRoute(BuildContext context, String route) {
   }
 }
 
-/// [AppLink]'i açar; eşlenemeyen bağlantı sessizce yok sayılır.
+/// Canlıda karşılığı olmayan ekran mı? (kısayol ve kartta "Yakında" rozeti; dokununca "Çok yakında" sayfası açılır)
+bool isSoonRoute(String? route) => route != null && ApiConfig.isLive && Routes.isLiveUnavailable(route);
+
+/// [AppLink]'i açar: `web` (yalnız https) tarayıcıda; eşlenemeyen bağlantı sessizce yok sayılır.
 void openLink(BuildContext context, AppLink? link) {
-  final route = link == null ? null : routeForLink(link);
+  if (link == null) return;
+  if (link.type == 'web') {
+    final uri = Uri.tryParse(link.id ?? '');
+    if (uri != null && uri.scheme == 'https') unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+    return;
+  }
+  final route = routeForLink(link);
   if (route != null) openRoute(context, route);
 }
 

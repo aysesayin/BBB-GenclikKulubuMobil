@@ -13,7 +13,8 @@ import '../../../data/models/home/home_feed.dart';
 import '../../../l10n/l10n.dart';
 import '../view_model/home_view_model.dart';
 
-/// "Yakınındaki Yerler": mini harita illüstrasyonu → Harita.
+/// "Yakınındaki Yerler": mini harita illüstrasyonu → Harita; başlıkta "Haritada aç".
+/// Mesafe bilinmiyorsa (konum ya da tesis koordinatı yok) etikette yalnız yer adı yazar.
 class HomeNearbyCard extends StatelessWidget {
   const HomeNearbyCard({super.key, required this.nearby});
 
@@ -24,11 +25,13 @@ class HomeNearbyCard extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final m = nearby.distanceMeters;
-    final distance = m < 1000
-        ? l.homeDistanceMeters(m)
-        : l.homeDistanceKm(
-            NumberFormat.decimalPatternDigits(locale: Localizations.localeOf(context).languageCode, decimalDigits: 1).format(m / 1000),
-          );
+    final distance = switch (m) {
+      null => null,
+      < 1000 => l.homeDistanceMeters(m),
+      _ => l.homeDistanceKm(
+        NumberFormat.decimalPatternDigits(locale: Localizations.localeOf(context).languageCode, decimalDigits: 1).format(m / 1000),
+      ),
+    };
     final road = p.sf.hex;
     final art =
         '<svg viewBox="0 0 353 150" preserveAspectRatio="xMidYMid slice">'
@@ -37,17 +40,14 @@ class HomeNearbyCard extends StatelessWidget {
         '<path d="M240 -10 L210 160" stroke="$road" stroke-width="6"/>'
         '<path d="M20 40 C60 50 140 30 360 45" stroke="$road" stroke-width="4" fill="none"/>'
         '<path d="M270 100c20-8 50 0 60 20s-10 35-40 33-40-45-20-53z" fill="${p.mint.hex}"/></svg>';
-    // Canlıda harita yok → kart doğrudan tesis detayını açar, "Haritada aç" gösterilmez.
-    final live = ApiConfig.isLive;
-    void open() => context.push(live ? Routes.place(nearby.placeId) : Routes.map);
+    // Canlıda kart tesisin kendisini açar (haritada koordinatı olmayan tesis görünmez); harita başlıktaki bağlantıda.
+    void open() => context.push(ApiConfig.isLive ? Routes.place(nearby.placeId) : Routes.map);
     return Padding(
       padding: const EdgeInsets.only(top: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          live
-              ? SectionHeader(title: l.homeNearbyTitle)
-              : SectionHeader(title: l.homeNearbyTitle, actionLabel: l.homeNearbyOpenMap, onAction: () => context.push(Routes.map)),
+          SectionHeader(title: l.homeNearbyTitle, actionLabel: l.homeNearbyOpenMap, onAction: () => context.push(Routes.map)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: Semantics(
@@ -107,7 +107,7 @@ class HomeNearbyCard extends StatelessWidget {
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                     decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(14)),
                                     child: Text(
-                                      l.homeNearbyLabel(nearby.label, distance),
+                                      distance == null ? nearby.label : l.homeNearbyLabel(nearby.label, distance),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTypography.body(12, weight: FontWeight.w800, color: p.ink),

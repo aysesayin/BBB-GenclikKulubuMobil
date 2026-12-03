@@ -3,13 +3,16 @@ import 'package:get_it/get_it.dart';
 import '../../../data/repositories/coupon_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../../../data/repositories/support_repository.dart';
+import '../../../data/repositories/survey_repository.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/coupon_service.dart';
 import '../../../data/services/live/live_coupon_service.dart';
 import '../../../data/services/live/live_profile_service.dart';
 import '../../../data/services/live/live_support_service.dart';
+import '../../../data/services/live/live_survey_service.dart';
 import '../../../data/services/profile_service.dart';
 import '../../../data/services/support_service.dart';
+import '../../../data/services/survey_service.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
 import '../locator.dart';
@@ -27,5 +30,9 @@ void registerProfileModule(GetIt sl) {
     ..registerLazySingleton<SupportService>(
       () => LiveFeatures.on(LiveDomain.support) ? LiveSupportService(sl<DioClient>(instanceName: liveInstance)) : SupportService(sl()),
     )
-    ..registerLazySingleton<SupportRepository>(() => SupportRepositoryImpl(sl()));
+    ..registerLazySingleton<SupportRepository>(() => SupportRepositoryImpl(sl()))
+    ..registerLazySingleton<SurveyService>(
+      () => LiveFeatures.on(LiveDomain.surveys) ? LiveSurveyService(sl<DioClient>(instanceName: liveInstance)) : SurveyService(sl()),
+    )
+    ..registerLazySingleton<SurveyRepository>(() => SurveyRepositoryImpl(sl()));
 }

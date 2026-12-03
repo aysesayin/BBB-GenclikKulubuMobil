@@ -7,8 +7,15 @@ import '../../../models/notifications/app_notification.dart';
 abstract final class NotificationMappers {
   static const inAppChannels = {'UYGULAMA_ICI', 'PUSH'};
 
-  /// `hedefTipi` → mobil [AppLink] türü (`features/home/home_links.dart`). ANKET: mobilde anket ekranı yok → null.
-  static const linkTypes = {'PROGRAM': 'event', 'KAYIT': 'applications', 'ODEME': 'applications', 'TICKET': 'support'};
+  /// `hedefTipi` → mobil [AppLink] türü (`features/home/home_links.dart`). ANKET → anket listesi (hedefId'nin gönderim
+  /// kimliği olduğu belgelenmediği için forma değil listeye açılır).
+  static const linkTypes = {
+    'PROGRAM': 'event',
+    'KAYIT': 'applications',
+    'ODEME': 'applications',
+    'TICKET': 'support',
+    'ANKET': 'surveys',
+  };
 
   /// `hedefTipi/hedefId` → [AppLink]; bilinmeyen / boş hedef → null. Kimlik yalnız detay hedefinde (PROGRAM) taşınır.
   static AppLink? link(Map<String, dynamic> j) {

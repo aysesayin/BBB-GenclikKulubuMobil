@@ -44,6 +44,24 @@ abstract class PlaceAction with _$PlaceAction {
   factory PlaceAction.fromJson(Map<String, dynamic> json) => _$PlaceActionFromJson(json);
 }
 
+enum PlaceContactType { phone, mobile, fax, email, web, whatsapp, other }
+
+/// Tesis iletişim satırı (panelde girilen sırayla). [link] dokununca açılacak adres (tel:, mailto:, https);
+/// faks ve "diğer" düz metindir (null).
+@freezed
+abstract class PlaceContact with _$PlaceContact {
+  const factory PlaceContact({
+    @JsonKey(unknownEnumValue: PlaceContactType.other) @Default(PlaceContactType.other) PlaceContactType type,
+
+    /// Panelde girilen etiket ("Danışma", "Havuz"); yoksa ekranda tür adı yazılır.
+    String? label,
+    required String value,
+    String? link,
+  }) = _PlaceContact;
+
+  factory PlaceContact.fromJson(Map<String, dynamic> json) => _$PlaceContactFromJson(json);
+}
+
 /// `GET /places/{id}` (G4) — yer ya da tesis (gençlik merkezi, spor tesisi).
 @freezed
 abstract class PlaceDetail with _$PlaceDetail {
@@ -65,6 +83,7 @@ abstract class PlaceDetail with _$PlaceDetail {
     @Default(<PlaceHours>[]) List<PlaceHours> hours,
     @Default(<String>[]) List<String> amenities,
     @Default(<PlaceAction>[]) List<PlaceAction> actions,
+    @Default(<PlaceContact>[]) List<PlaceContact> contacts,
 
     /// Check-in yapılabilen yer mi (alt CTA).
     @Default(true) bool checkInEnabled,

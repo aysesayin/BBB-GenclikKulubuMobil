@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
@@ -18,11 +19,14 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/home_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/notification_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/search_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/story_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/view/home_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/view_model/home_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_content.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_easy_content.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_empty_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_skeleton.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_soon.dart';
 import 'package:bbb_genclik_kulubu_app/features/notifications/view/notifications_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/search/view/search_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/stories/view/story_view.dart';
@@ -133,12 +137,81 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Ayşe'), findsOneWidget);
       expect(find.byType(BuanBalanceChip), findsOneWidget);
-      expect(find.byType(StreakChip), findsNothing, reason: 'seri çipi başlıkta değil, BUAN sekmesinde');
+      expect(find.byType(StreakChip), findsNothing, reason: 'dar ekranda (< 406 px) seri çipi başlığa sığmaz');
       expect(find.byType(HomeEasyContent), findsNothing);
       expect(find.text('Bugünün Görevleri'), findsOneWidget);
       expect(find.text('Haftalık Lig · Gümüş'), findsOneWidget);
       expect(find.text('Aşık Veysel GM · 650 m'), findsOneWidget);
       expect(find.text('14. sıradasın · sezon 2g 14s sonra biter'), findsOneWidget);
+    });
+  });
+
+  testWidgets('B1 Keşfet — geniş ekranda (412 px) seri çipi başlıkta', (tester) async {
+    tester.view.physicalSize = const Size(412, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(HomeContent(feed: feed, greeting: HomeGreeting.morning, offline: false, onRefresh: () async {}), dark: false),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(BuanBalanceChip), findsOneWidget);
+    expect(find.byType(StreakChip), findsOneWidget);
+  });
+
+  testWidgets('B1 Keşfet — canlı: backend\'i olmayan bloklar "Yakında" kartıyla, tasarımdaki 8 kısayol', (tester) async {
+    final saved = ApiConfig.backend;
+    ApiConfig.backend = ApiBackend.live;
+    addTearDown(() => ApiConfig.backend = saved);
+    final live = HomeFeed(
+      user: const HomeUser(firstName: 'Deniz'),
+      soon: LiveHomeService.soonBlocks,
+      shortcuts: LiveHomeService.shortcuts(const []),
+      nearby: const HomeNearby(placeId: 'fethiye', label: 'Fethiye Spor Tesisleri', moreCount: 2),
+    );
+    await _forEachVariant(tester, (dark) async {
+      tester.view.physicalSize = Size(tester.view.physicalSize.width, 2600);
+      await tester.pumpWidget(
+        _app(HomeContent(feed: live, greeting: HomeGreeting.day, offline: false, onRefresh: () async {}), dark: dark),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HomeSoonSection), findsNWidgets(4));
+      expect(find.byType(HomeSoonWalletChip), findsOneWidget);
+      for (final s in ['Hikâyeler', 'Bugünün Görevleri', 'Sana Özel Fırsatlar', 'Haftalık Lig']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      for (final s in ['Harita', 'Etkinlikler', 'Havuzlar', 'Spor Okulları', 'Tenis', 'Gençlik Merkezleri', 'Oyunlar', 'Anketler']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      // 4 bölüm kartı + Oyunlar + BUAN çipi; harita ve Anketler canlıda var → rozetsiz
+      expect(find.text('Yakında'), findsNWidgets(6));
+      expect(find.text('Fethiye Spor Tesisleri'), findsOneWidget, reason: 'mesafe bilinmiyor → "0 m" yazılmaz');
+      expect(find.text('Haritada aç'), findsOneWidget);
+      expect(find.text('Fırsat, etkinlik, yer ara…'), findsOneWidget);
+      expect(find.byType(HomeEmptyCard), findsNothing);
+    });
+  });
+
+  testWidgets('B1 Keşfet — canlı Kolay Mod: tasarımdaki 4 kart, Fırsatlar ve görevler "Yakında"', (tester) async {
+    final saved = ApiConfig.backend;
+    ApiConfig.backend = ApiBackend.live;
+    addTearDown(() => ApiConfig.backend = saved);
+    final live = HomeFeed(
+      user: const HomeUser(firstName: 'Deniz'),
+      soon: LiveHomeService.soonBlocks,
+      shortcuts: LiveHomeService.shortcuts(const []),
+    );
+    await _forEachVariant(tester, (dark) async {
+      tester.view.physicalSize = Size(tester.view.physicalSize.width, 2400);
+      await tester.pumpWidget(
+        _app(HomeContent(feed: live, greeting: HomeGreeting.day, offline: false, onRefresh: () async {}), dark: dark, easy: true),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HomeEasyContent), findsOneWidget);
+      for (final s in ['Fırsatlar', 'Kartım', 'Etkinlikler', 'Havuzlar']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.byType(HomeSoonSection), findsOneWidget, reason: 'görevler');
+      expect(find.text('Yakında'), findsNWidgets(3), reason: 'Fırsatlar kartı + görevler + BUAN çipi');
     });
   });
 

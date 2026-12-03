@@ -68,7 +68,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('Bildirimler', () {
-    test('hedefTipi/hedefId → AppLink (PROGRAM id taşır, KAYIT/ODEME → applications, TICKET → support, ANKET/yok → null)', () {
+    test('hedefTipi/hedefId → AppLink (PROGRAM id taşır, KAYIT/ODEME → applications, TICKET → support, ANKET → surveys, yok → null)', () {
       expect(NotificationMappers.link({'hedefTipi': 'PROGRAM', 'hedefId': 'p-1'}), isNotNull);
       expect(NotificationMappers.link({'hedefTipi': 'PROGRAM', 'hedefId': 'p-1'})!.type, 'event');
       expect(NotificationMappers.link({'hedefTipi': 'PROGRAM', 'hedefId': 'p-1'})!.id, 'p-1');
@@ -76,7 +76,8 @@ void main() {
       expect(NotificationMappers.link({'hedefTipi': 'KAYIT', 'hedefId': 'k-1'})!.id, isNull);
       expect(NotificationMappers.link({'hedefTipi': 'ODEME', 'hedefId': 'o-1'})!.type, 'applications');
       expect(NotificationMappers.link({'hedefTipi': 'TICKET', 'hedefId': 't-1'})!.type, 'support');
-      expect(NotificationMappers.link({'hedefTipi': 'ANKET', 'hedefId': 'a-1'}), isNull);
+      expect(NotificationMappers.link({'hedefTipi': 'ANKET', 'hedefId': 'a-1'})!.type, 'surveys');
+      expect(NotificationMappers.link({'hedefTipi': 'ANKET', 'hedefId': 'a-1'})!.id, isNull, reason: 'hedefId gönderim kimliği değil → listeye');
       expect(NotificationMappers.link({'hedefTipi': 'BILINMEYEN'}), isNull);
       expect(NotificationMappers.link(const {}), isNull);
 

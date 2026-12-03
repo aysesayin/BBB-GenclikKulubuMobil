@@ -25,6 +25,10 @@ abstract class HomeFeed with _$HomeFeed {
     @Default(<HomeEvent>[]) List<HomeEvent> events,
     HomeNearby? nearby,
     HomeLeague? league,
+
+    /// Sunucuda henüz karşılığı olmayan bloklar (`wallet`, `stories`, `tasks`, `deals`, `league`): veri gelene dek
+    /// tasarımdaki yerinde "Yakında" kartı çizilir. Mock akışında boş.
+    @Default(<String>[]) List<String> soon,
   }) = _HomeFeed;
 
   factory HomeFeed.fromJson(Map<String, dynamic> json) => _$HomeFeedFromJson(json);
@@ -50,7 +54,9 @@ abstract class HomeNearby with _$HomeNearby {
   const factory HomeNearby({
     required String placeId,
     required String label,
-    @Default(0) int distanceMeters,
+
+    /// Konum ya da tesis koordinatı bilinmiyorsa null (etikette mesafe yazılmaz).
+    int? distanceMeters,
 
     /// Haritadaki "+6" kümesi.
     @Default(0) int moreCount,

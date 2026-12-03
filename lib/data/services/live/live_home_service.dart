@@ -3,6 +3,8 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/session/session_controller.dart';
+import '../../../core/utils/formatters.dart';
+import '../../models/home/app_link.dart';
 import '../../models/home/home_feed.dart';
 import '../../models/home/home_items.dart';
 import '../home_service.dart';
@@ -10,49 +12,75 @@ import '../notification_service.dart';
 import 'mappers/content_mappers.dart';
 import 'mappers/place_mappers.dart';
 
-/// Keşfet akışı — **yalnız canlı veri** (mock yok):
+/// Keşfet akışı — **yalnız canlı veri** (mock yok); tasarımdaki bloklar korunur:
 /// - `user`    ← oturumdaki kişi (misafirde null → "Gezgin")
 /// - `unreadCount` ← `bildirimlerim` (yalnız girişliyken)
-/// - `banners` ← `icerik/anasayfa` blokları, boşsa `icerik/duyurular`
+/// - `banners` ← `icerik/anasayfa` blokları, boşsa `icerik/duyurular`; öğenin `baglanti`'sı uygulama ekranına ya da
+///   sitedeki sayfaya açılır
 /// - `events`  ← `programlar?tip=ETKINLIK&sadeceKayitAcik=true` (en yakın [eventCount])
-/// - `nearby`  ← `tesisler` (ilk kayıt; mesafe bilinmiyor)
-/// Cüzdan / görev / lig / hikâye / fırsat / kısayol canlıda yok → boş; ekran boş blokları çizmez.
-/// Tüm canlı bloklar boşsa ekran "henüz içerik yok" kartı gösterir. Hiçbir canlı çağrı yanıt
-/// vermezse (ör. çevrimdışı) ilk hata döner → hata / çevrimdışı durumu.
+/// - `nearby`  ← `tesisler`: konum izni önceden verilmişse en yakın koordinatlı tesis + mesafe, yoksa ilk tesis
+/// - `shortcuts` ← tasarımdaki 8 kısayol ([shortcuts]); canlıda karşılığı olmayan ekranlar "Yakında" rozetiyle çizilir
+/// - [soonBlocks] backend'de henüz yok (BUAN cüzdanı, hikâye, görev, fırsat, lig) → tasarımdaki yerinde "Yakında" kartı.
+/// Hiçbir canlı çağrı yanıt vermezse (ör. çevrimdışı) ilk hata döner → hata / çevrimdışı durumu.
 class LiveHomeService extends HomeService {
   /// [currentUser]: girişli kişi (misafirde null). [unreadCount]: okunmamış bildirim sayısı (misafirde çağrılmaz).
-  LiveHomeService(super.live, {SessionUser? Function()? currentUser, Future<int> Function()? unreadCount})
-      : _live = live,
-        _currentUser = currentUser ?? _guest,
-        _unreadCount = unreadCount ?? _zero;
+  /// [location]: izin önceden verilmişse cihaz konumu (izin istemez; yoksa null).
+  LiveHomeService(
+    super.live, {
+    SessionUser? Function()? currentUser,
+    Future<int> Function()? unreadCount,
+    Future<(double, double)?> Function()? location,
+  }) : _live = live,
+       _currentUser = currentUser ?? _guest,
+       _unreadCount = unreadCount ?? _zero,
+       _location = location ?? _noLocation;
 
-  /// DI kurulumu: oturum + bildirim servisi.
-  factory LiveHomeService.withSession(DioClient live, {required SessionController session, required NotificationService notifications}) =>
-      LiveHomeService(
-        live,
-        currentUser: () => session.isAuthenticated ? session.user : null,
-        unreadCount: () async => (await notifications.list()).dataOrNull?.where((n) => n.unread).length ?? 0,
-      );
+  /// DI kurulumu: oturum + bildirim servisi + izinli konum.
+  factory LiveHomeService.withSession(
+    DioClient live, {
+    required SessionController session,
+    required NotificationService notifications,
+    Future<(double, double)?> Function()? location,
+  }) => LiveHomeService(
+    live,
+    currentUser: () => session.isAuthenticated ? session.user : null,
+    unreadCount: () async => (await notifications.list()).dataOrNull?.where((n) => n.unread).length ?? 0,
+    location: location,
+  );
 
   static SessionUser? _guest() => null;
   static Future<int> _zero() async => 0;
+  static Future<(double, double)?> _noLocation() async => null;
 
   final DioClient _live;
   final SessionUser? Function() _currentUser;
   final Future<int> Function() _unreadCount;
+  final Future<(double, double)?> Function() _location;
 
   static const eventCount = 4;
-  static const nearbyCount = 5;
+  static const facilityPageSize = 50;
   static const announcementLimit = 5;
 
+  /// Konum beklenirken akış en çok bu kadar gecikir.
+  static const locationTimeout = Duration(seconds: 2);
+
   /// Canlı API'den gelen bloklar.
-  static const liveBlocks = {'banners', 'events', 'nearby'};
+  static const liveBlocks = {'banners', 'events', 'nearby', 'shortcuts'};
+
+  /// Backend'de karşılığı henüz olmayan bloklar; uç geldikçe buradan çıkar ve gerçek veriyle dolar.
+  static const soonBlocks = <String>['wallet', 'stories', 'tasks', 'deals', 'league'];
 
   @override
   Future<ApiResult<HomeFeed>> home() async {
-    final (banners, events, nearby, shortcuts, unread) = await (_banners(), _events(), _nearby(), _shortcuts(), _unread()).wait;
-    final failures = [banners.$2, events.$2, nearby.$2, shortcuts.$2].nonNulls.toList();
-    if (failures.length == 4) return Failure(failures.first);
+    final (banners, events, facilities, unread, location) = await (
+      _banners(),
+      _events(),
+      _facilities(),
+      _unread(),
+      _safeLocation(),
+    ).wait;
+    final failures = [banners.$2, events.$2, facilities.$2].nonNulls.toList();
+    if (failures.length == 3) return Failure(failures.first);
     final u = _currentUser();
     return Success(
       HomeFeed(
@@ -60,14 +88,53 @@ class LiveHomeService extends HomeService {
         unreadCount: unread,
         blocks: const [],
         banners: banners.$1,
-        shortcuts: shortcuts.$1,
+        shortcuts: shortcuts(facilities.$1),
         events: events.$1,
-        nearby: nearby.$1,
+        nearby: PlaceMappers.nearby(facilities.$1, at: location),
+        soon: soonBlocks,
       ),
     );
   }
 
+  /// Tasarımdaki 8 kısayol. Kimlik `app.*`: etiket ekranda yerelleştirilir. "Gençlik Merkezleri" adında
+  /// "gençlik merkezi" geçen ilk tesise, yoksa haritaya açılır.
+  static List<HomeShortcut> shortcuts(List<Map<String, dynamic>> facilities) {
+    final youthCenter = facilities.where((j) => trLower(ContentMappers.str(j['ad'])).contains('gençlik merkezi')).firstOrNull;
+    return [
+      const HomeShortcut(id: 'app.map', label: 'Harita', icon: 'map', tone: 2, link: AppLink(type: 'map')),
+      const HomeShortcut(id: 'app.events', label: 'Etkinlikler', icon: 'calendar', link: AppLink(type: 'events')),
+      const HomeShortcut(id: 'app.pools', label: 'Havuzlar', icon: 'pool', tone: 3, link: AppLink(type: 'pools')),
+      const HomeShortcut(
+        id: 'app.sportsSchools',
+        label: 'Spor Okulları',
+        icon: 'ball',
+        tone: 6,
+        link: AppLink(type: 'sportsSchools'),
+      ),
+      const HomeShortcut(id: 'app.tennis', label: 'Tenis', icon: 'tennis', tone: 5, link: AppLink(type: 'sportsSchools')),
+      HomeShortcut(
+        id: 'app.youthCenters',
+        label: 'Gençlik Merkezleri',
+        icon: 'building',
+        tone: 4,
+        link: youthCenter == null ? const AppLink(type: 'map') : AppLink(type: 'place', id: PlaceMappers.id(youthCenter)),
+      ),
+      const HomeShortcut(id: 'app.games', label: 'Oyunlar', icon: 'game', link: AppLink(type: 'games')),
+      const HomeShortcut(id: 'app.surveys', label: 'Anketler', icon: 'poll', tone: 2, link: AppLink(type: 'surveys')),
+    ];
+  }
+
   Future<int> _unread() => _currentUser() == null ? Future.value(0) : _unreadCount();
+
+  /// Konum akışı bozmaz: hata ya da gecikme → null. `then` ile türü boş olabilir yapılır: çağıranın Future'ı
+  /// `Future<(double, double)>` ise `onTimeout: () => null` çalışma anında tür hatası verirdi.
+  Future<(double, double)?> _safeLocation() async {
+    try {
+      return await _location().then<(double, double)?>((v) => v).timeout(locationTimeout, onTimeout: () => null);
+    } on Object {
+      return null;
+    }
+  }
 
   /// Her blok: (veri, hata). Hata olsa da boş veriyle döner; tümü hatalıysa akış hata verir.
   Future<(List<HomeBanner>, AppException?)> _banners() async {
@@ -94,24 +161,13 @@ class LiveHomeService extends HomeService {
     return (items.take(eventCount).toList(), r.errorOrNull);
   }
 
-  /// Kısayollar = canlı spor dalları (`spor-dallari`, aktif olanlar): yüzme → havuzlar, diğerleri → spor okulları.
-  Future<(List<HomeShortcut>, AppException?)> _shortcuts() async {
-    final r = await _live.get(
-      LiveEndpoints.sportBranches,
-      parse: (d) => Json.list(d, (j) => j).where((j) => j['aktifMi'] != false).toList(),
-      cacheKey: 'home.sporDallari',
-    );
-    final rows = r.dataOrNull ?? const <Map<String, dynamic>>[];
-    return ([for (final (i, j) in rows.indexed) HomeContentMappers.branchShortcut(j, tone: i % 4 + 1)], r.errorOrNull);
-  }
-
-  Future<(HomeNearby?, AppException?)> _nearby() async {
+  Future<(List<Map<String, dynamic>>, AppException?)> _facilities() async {
     final r = await _live.get(
       LiveEndpoints.facilities,
-      query: const {'sayfa': 1, 'boyut': nearbyCount},
+      query: const {'sayfa': 1, 'boyut': facilityPageSize},
       parse: (d) => Json.list(d, (j) => j),
       cacheKey: 'home.nearby',
     );
-    return (PlaceMappers.nearby(r.dataOrNull ?? const []), r.errorOrNull);
+    return (r.dataOrNull ?? const <Map<String, dynamic>>[], r.errorOrNull);
   }
 }

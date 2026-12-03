@@ -8,10 +8,14 @@ import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/events/event_detail.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/map/map_pin.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/places/place.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/search/search_result.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_event_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_map_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_place_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_search_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/content_mappers.dart';
@@ -146,16 +150,99 @@ void main() {
       expect(p.hours, isEmpty);
     });
 
-    test('anasayfa blokları → banner (yalnız slider/duyuru/haber/kurs/cta)', () {
+    test('anasayfa blokları → banner (slider/duyuru/haber/kurs/öne çıkan tesis/cta; HTML atlanır)', () {
       final b = HomeContentMappers.bannersFromPage(fixtureMap('anasayfa'));
       expect(b.length, 2);
       expect(b[0].kicker, 'DUYURU');
       expect(b[0].title, 'Gençlik Kampı kayıtları açıldı');
       expect(b[0].ctaLabel, 'Yerini ayırt');
-      expect(b[0].link.type, 'announcement');
+      // `/sayfa/genclik-kampi`: mobilde karşılığı yok → sitedeki sayfa tarayıcıda
+      expect(b[0].link, const AppLink(type: 'web', id: '${ApiConfig.liveSiteUrl}/sayfa/genclik-kampi'));
       expect(b[1].tone, 'event');
       expect(b[1].link.type, 'event');
       expect(b[1].link.id, '0193a000-0000-7000-8000-000000000001');
+
+      final tesis = HomeContentMappers.bannersFromPage({
+        'bloklar': [
+          {
+            'tip': 'ONE_CIKAN_TESISLER',
+            'baslik': 'Öne çıkan tesis',
+            'ogeler': [
+              {'id': 't1', 'baslik': 'Görükle Gençlik Merkezi', 'baglanti': '/tesisler/gorukle-genclik-merkezi'},
+            ],
+          },
+        ],
+      });
+      expect(tesis.single.tone, 'event');
+      expect(tesis.single.link, const AppLink(type: 'place', id: 'gorukle-genclik-merkezi'));
+    });
+
+    test('CMS bağlantısı → uygulama ekranı; karşılığı olmayan site sayfası ve dış https adres tarayıcıda', () {
+      const site = ApiConfig.liveSiteUrl;
+      AppLink link(String? v) => HomeContentMappers.linkFor(v);
+      expect(link('/programlar/uludag-doga'), const AppLink(type: 'event', id: 'uludag-doga'));
+      expect(link('/tesisler/gorukle-genclik-merkezi'), const AppLink(type: 'place', id: 'gorukle-genclik-merkezi'));
+      expect(link('/tesisler'), const AppLink(type: 'map'));
+      expect(link('/etkinlikler'), const AppLink(type: 'events'));
+      expect(link('/havuzlar/fethiye'), const AppLink(type: 'pools'));
+      expect(link('/tenis'), const AppLink(type: 'sportsSchools'));
+      expect(link('/hesabim/kart'), const AppLink(type: 'card'));
+      expect(link('/hesabim/basvurular'), const AppLink(type: 'applications'));
+      expect(link('/firsatlar'), const AppLink(type: 'opportunities'));
+      expect(link('/duyurular/havuz-bakimi'), const AppLink(type: 'web', id: '$site/duyurular/havuz-bakimi'));
+      expect(link('$site/tesisler/fethiye'), const AppLink(type: 'place', id: 'fethiye'));
+      expect(link('https://www.bursa.bel.tr/x'), const AppLink(type: 'web', id: 'https://www.bursa.bel.tr/x'));
+      for (final v in [null, '', '/', '//cdn.example/x', 'http://eski.example', 'javascript:alert(1)']) {
+        expect(link(v), const AppLink(type: 'announcement'), reason: '$v');
+      }
+    });
+
+    test('tesis galerisi: {medyaId, alt} → 1600 px medya adresi; eski adres metni de okunur', () {
+      final p = PlaceMappers.detail({
+        ...fixtureMap('tesis_detay'),
+        'gorseller': [
+          {'medyaId': 'm1', 'alt': 'Kapalı havuz'},
+          {'medyaId': '', 'alt': 'boş'},
+          '/api/v1/medya/m2/icerik',
+        ],
+      });
+      expect(p.gallery.map((g) => (g.url, g.alt)), [
+        ('${LiveEndpoints.mediaUrl('m1')}?boy=1600', 'Kapalı havuz'),
+        ('${ApiConfig.liveSiteUrl}/api/v1/medya/m2/icerik', null),
+      ]);
+    });
+
+    test('tesis iletişimi: sıralı tipli liste → PlaceContact; bağlantı sitedeki kuralla (tel / mailto / https / wa.me)', () {
+      final p = PlaceMappers.detail({
+        ...fixtureMap('tesis_detay'),
+        'iletisim': [
+          {'tur': 'TELEFON', 'etiket': 'Danışma', 'deger': '0224 716 00 00'},
+          {'tur': 'CEP', 'etiket': null, 'deger': '+90 532 000 00 00'},
+          {'tur': 'FAKS', 'etiket': null, 'deger': '0224 716 00 01'},
+          {'tur': 'EPOSTA', 'etiket': '', 'deger': 'genclik@bursa.bel.tr'},
+          {'tur': 'WEB', 'etiket': null, 'deger': 'https://genclik.bursa.bel.tr'},
+          {'tur': 'WEB', 'etiket': null, 'deger': 'http://eski.example'},
+          {'tur': 'WHATSAPP', 'etiket': null, 'deger': '0532 000 00 00'},
+          {'tur': 'DIGER', 'etiket': 'Otobüs', 'deger': '1/A, 2/B'},
+          {'tur': 'YENI_TUR', 'etiket': null, 'deger': 'x'},
+          {'tur': 'TELEFON', 'etiket': null, 'deger': '  '},
+        ],
+      });
+      expect(p.contacts.map((c) => (c.type, c.label, c.link)), [
+        (PlaceContactType.phone, 'Danışma', 'tel:02247160000'),
+        (PlaceContactType.mobile, null, 'tel:+905320000000'),
+        (PlaceContactType.fax, null, null),
+        (PlaceContactType.email, null, 'mailto:genclik@bursa.bel.tr'),
+        (PlaceContactType.web, null, 'https://genclik.bursa.bel.tr'),
+        (PlaceContactType.web, null, null),
+        (PlaceContactType.whatsapp, null, 'https://wa.me/905320000000'),
+        (PlaceContactType.other, 'Otobüs', null),
+        (PlaceContactType.other, null, null),
+      ]);
+      expect(p.contacts.first.value, '0224 716 00 00');
+      expect(PlaceMappers.contactLink(PlaceContactType.whatsapp, '532 000 00 00'), 'https://wa.me/905320000000');
+      expect(PlaceMappers.contactLink(PlaceContactType.whatsapp, '0090 532 000 00 00'), 'https://wa.me/905320000000');
+      expect(PlaceMappers.detail(fixtureMap('tesis_detay')).contacts, isEmpty, reason: 'eski düz metin biçimi yok sayılır');
     });
 
     test('haversine', () {
@@ -302,12 +389,18 @@ void main() {
   });
 
   group('LiveHomeService (yalnız canlı)', () {
-    test('mock çağrılmaz; banners/events/nearby/kısayollar canlıdan, demo blokları boş', () async {
+    test('mock çağrılmaz; banners/events/nearby canlıdan, tasarım kısayolları, backend\'i olmayan bloklar "yakında"', () async {
+      final tesisler = fixtureMap('tesisler');
       final live = _FakeServer({
         'GET /icerik/anasayfa': (_) => fixture('anasayfa'),
         'GET /programlar': (_) => fixture('programlar'),
-        'GET /tesisler': (_) => fixture('tesisler'),
-        'GET /spor-dallari': (_) => fixture('spor_dallari'),
+        'GET /tesisler': (_) => {
+          ...tesisler,
+          'kayitlar': [
+            ...tesisler['kayitlar'] as List,
+            {'id': 'g1', 'slug': 'gorukle-genclik-merkezi', 'ad': 'Görükle Gençlik Merkezi', 'branslar': <String>[]},
+          ],
+        },
       });
       final svc = LiveHomeService(
         await live.client(),
@@ -316,12 +409,13 @@ void main() {
       );
       final feed = ((await svc.home()) as Success).data;
 
-      // Demo bloklar canlıda yok
+      // Backend'de karşılığı olmayan bloklar: veri yok, ekranda "Yakında"
       expect(feed.wallet, isNull);
       expect(feed.tasks, isEmpty);
       expect(feed.stories, isEmpty);
       expect(feed.deals, isEmpty);
       expect(feed.league, isNull);
+      expect(feed.soon, LiveHomeService.soonBlocks);
 
       // Oturum + bildirim
       expect(feed.user?.firstName, 'Deniz');
@@ -331,14 +425,31 @@ void main() {
       expect(feed.banners.map((b) => b.title), ['Gençlik Kampı kayıtları açıldı', 'Uludağ Doğa Yürüyüşü']);
       expect(feed.events.map((e) => e.title), ['Uludağ Doğa Yürüyüşü', 'Arduino ile ilk robotun', 'Gençlik Kampı - Göknükbelen']);
       expect(feed.nearby?.placeId, 'fethiye-spor-kompleksi');
-      expect(feed.nearby?.moreCount, 2);
+      expect(feed.nearby?.distanceMeters, isNull, reason: 'konum yok → mesafe yazılmaz');
+      expect(feed.nearby?.moreCount, 3);
       expect(live.call('/programlar').queryParameters['sadeceKayitAcik'], true);
-      expect(live.call('/tesisler').queryParameters['boyut'], LiveHomeService.nearbyCount);
+      expect(live.call('/tesisler').queryParameters['boyut'], LiveHomeService.facilityPageSize);
+      expect(live.calls.where((c) => c.path == '/spor-dallari'), isEmpty);
 
-      // Kısayollar = aktif spor dalları; yüzme → havuzlar, diğerleri → spor okulları
-      expect(feed.shortcuts.map((s) => s.label), ['Tenis', 'Yüzme', 'Basketbol']);
-      expect(feed.shortcuts.map((s) => s.link.type), ['sportsSchools', 'pools', 'sportsSchools']);
-      expect(feed.shortcuts.map((s) => s.icon), ['tennis', 'pool', 'ball']);
+      // Tasarımdaki 8 kısayol; "Gençlik Merkezleri" adı eşleşen tesise açılır
+      expect(feed.shortcuts.map((s) => s.id), [
+        'app.map', 'app.events', 'app.pools', 'app.sportsSchools', 'app.tennis', 'app.youthCenters', 'app.games', 'app.surveys',
+      ]);
+      expect(feed.shortcuts.map((s) => s.link.type), ['map', 'events', 'pools', 'sportsSchools', 'sportsSchools', 'place', 'games', 'surveys']);
+      expect(feed.shortcuts[5].link.id, 'gorukle-genclik-merkezi');
+    });
+
+    test('konum izni önceden verilmişse en yakın koordinatlı tesis ve mesafesi; konum hatası akışı bozmaz', () async {
+      final live = _FakeServer({'GET /tesisler': (_) => fixture('tesisler')});
+      final client = await live.client();
+      final near = ((await LiveHomeService(client, location: () async => (40.2238, 29.0052)).home()) as Success).data;
+      expect(near.nearby?.placeId, 'millet-gsm');
+      expect(near.nearby?.distanceMeters, 0);
+      expect(near.nearby?.moreCount, 2);
+
+      final broken = ((await LiveHomeService(client, location: () async => throw StateError('konum')).home()) as Success).data;
+      expect(broken.nearby?.placeId, 'fethiye-spor-kompleksi');
+      expect(broken.nearby?.distanceMeters, isNull);
     });
 
     test('misafir: ad yok, bildirim sayısı sorulmaz', () async {
@@ -362,16 +473,33 @@ void main() {
       final r = await LiveHomeService(await live.client()).home();
       final feed = (r as Success).data;
       expect(feed.banners.single.title, 'Havuz bakımı: 1-3 Aralık kapalı');
+      expect(feed.banners.single.link, const AppLink(type: 'web', id: '${ApiConfig.liveSiteUrl}/duyurular/havuz-bakimi'));
       expect(live.call('/icerik/duyurular').queryParameters['limit'], LiveHomeService.announcementLimit);
       expect(feed.events, isEmpty);
       expect(feed.nearby, isNull);
-      expect(feed.shortcuts, isEmpty);
+      expect(feed.shortcuts, hasLength(8), reason: 'tasarım kısayolları tesis yokken de var');
+      expect(feed.shortcuts[5].link, const AppLink(type: 'map'), reason: 'gençlik merkezi yok → harita');
     });
 
     test('hiçbir canlı çağrı yanıt vermezse hata döner (demo akışına düşülmez)', () async {
       final live = _FakeServer({});
       final r = await LiveHomeService(await live.client()).home();
       expect(r, isA<Failure<Object?>>());
+    });
+  });
+
+  group('LiveMapService', () {
+    test('Yerler katmanı: koordinatlı tesis → iğne, koordinatsız elenir; diğer katmanlar boş', () async {
+      final live = _FakeServer({'GET /tesisler': (_) => fixture('tesisler')});
+      final svc = LiveMapService(await live.client());
+      final places = ((await svc.pins(layer: MapLayer.places)) as Success<MapPinsData>).data.pins;
+      expect(places.map((p) => p.id), ['fethiye-spor-kompleksi', 'millet-gsm']);
+      expect((places.first.lat, places.first.lng), (40.2129, 28.9861));
+      expect(places.every((p) => p.layer == MapLayer.places), isTrue);
+      expect(live.call('/tesisler').queryParameters['boyut'], LiveMapService.pageSize);
+      for (final layer in [MapLayer.events, MapLayer.opportunities]) {
+        expect(((await svc.pins(layer: layer)) as Success<MapPinsData>).data.pins, isEmpty);
+      }
     });
   });
 }

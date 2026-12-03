@@ -201,6 +201,7 @@ class ApiEndpoints {
 
   // Katılım
   static const surveys = '/surveys';
+  static String survey(String id) => '/surveys/$id';
   static String submitSurvey(String id) => '/surveys/$id/answers';
   static const ideas = '/ideas';
   static const photoReports = '/photo-reports';

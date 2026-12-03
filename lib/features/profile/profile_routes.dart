@@ -8,6 +8,8 @@ import 'delete_requested/view/delete_requested_view.dart';
 import 'discounts/view/discounts_view.dart';
 import 'settings/view/settings_view.dart';
 import 'support/view/support_view.dart';
+import 'surveys/view/survey_form_view.dart';
+import 'surveys/view/surveys_view.dart';
 
 /// Profil sekmesinin alt rotaları. Kuponlar sekme içinde (alt navigasyon görünür),
 /// diğerleri kök navigator'da tam ekran açılır.
@@ -17,6 +19,18 @@ final List<RouteBase> profileBranchRoutes = [
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'cocuk', builder: (_, _) => const ChildrenView()),
   GoRoute(path: 'kuponlar', builder: (_, _) => const CouponsView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'destek', builder: (_, _) => const SupportView()),
+  GoRoute(
+    parentNavigatorKey: rootNavigatorKey,
+    path: 'anketler',
+    builder: (_, _) => const SurveysView(),
+    routes: [
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: ':id',
+        builder: (_, state) => SurveyFormView(id: state.pathParameters['id']!),
+      ),
+    ],
+  ),
   GoRoute(
     parentNavigatorKey: rootNavigatorKey,
     path: 'hesap-silme-talebi',

@@ -72,6 +72,8 @@ abstract final class Routes {
   static const children = '/profil/cocuk';
   static const coupons = '/profil/kuponlar'; // sekme içinde
   static const support = '/profil/destek';
+  static const surveys = '/profil/anketler'; // program memnuniyet anketleri (tam ekran)
+  static String survey(String id) => '$surveys/$id'; // anket formu; id = gönderim kimliği
   static const deleteRequested = '/profil/hesap-silme-talebi'; // KVKK talep sonucu
 
   // Deep link
@@ -84,8 +86,9 @@ abstract final class Routes {
   /// [comingSoon] sayfasına (sekme kökleri kendi yerinde "Çok yakında") yönlenir; mock veri gösterilmez.
   static const liveUnavailableTabs = <String>[opportunities, buan];
 
-  /// `/firsat` hem `/firsatlar/**` hem `/firsat/{id}/**` yollarını kapsar.
-  static const liveUnavailablePrefixes = <String>['/firsat', buan, qrScan, map, games, '/hikaye'];
+  /// `/firsat` hem `/firsatlar/**` hem `/firsat/{id}/**` yollarını kapsar. Harita canlıda tesis koordinatlarından
+  /// çizilir (`LiveMapService`), listede değil.
+  static const liveUnavailablePrefixes = <String>['/firsat', buan, qrScan, games, '/hikaye'];
 
   /// Canlı modda [location] karşılığı olmayan bir bölüm mü?
   static bool isLiveUnavailable(String location) => liveUnavailablePrefixes.any(location.startsWith);
@@ -104,6 +107,7 @@ abstract final class Routes {
     children,
     coupons,
     support,
+    surveys,
     dailySpin,
     watchEarn,
     steps,

@@ -13,11 +13,12 @@ import 'home_events.dart';
 import 'home_header.dart';
 import 'home_nearby_league.dart';
 import 'home_shortcuts.dart';
+import 'home_soon.dart';
 import 'home_stories.dart';
 import 'home_tasks.dart';
 
-/// B1 içerik: başlık + arama + paneldeki sırayla bloklar. Blob zemini sabit kalır.
-/// Kolay Modda [HomeEasyContent] çizilir.
+/// B1 içerik: başlık + arama + paneldeki sırayla bloklar. Blob zemini sabit kalır. Sunucuda henüz olmayan bloklar
+/// tasarımdaki yerinde "Yakında" kartıyla ([HomeSoonSection]). Kolay Modda [HomeEasyContent] çizilir.
 class HomeContent extends StatelessWidget {
   const HomeContent({super.key, required this.feed, required this.greeting, required this.offline, required this.onRefresh});
 
@@ -26,7 +27,7 @@ class HomeContent extends StatelessWidget {
   final bool offline;
   final Future<void> Function() onRefresh;
 
-  Widget _block(HomeBlock b) => switch (b) {
+  Widget _block(HomeBlock b) => HomeViewModel.isSoon(feed, b) ? HomeSoonSection(block: b) : switch (b) {
     HomeBlock.stories => HomeStories(stories: feed.stories),
     HomeBlock.tasks => HomeTasks(tasks: feed.tasks),
     HomeBlock.banners => HomeBannerCarousel(banners: feed.banners),

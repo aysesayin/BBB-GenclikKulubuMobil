@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
@@ -200,6 +201,13 @@ class _Content extends StatelessWidget {
                     const SizedBox(height: 16),
                     PlaceSection(title: l.placeAmenitiesTitle, child: PlaceAmenities(amenities: place.amenities)),
                   ],
+                  if (place.contacts.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    PlaceSection(
+                      title: l.placeContactTitle,
+                      child: PlaceContacts(contacts: place.contacts, onOpen: (c) => _openContact(context, c)),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                 ],
               ),
@@ -208,6 +216,23 @@ class _Content extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// İletişim bağlantısını telefonun ilgili uygulamasında açar (arama, e-posta, tarayıcı, WhatsApp).
+Future<void> _openContact(BuildContext context, PlaceContact contact) async {
+  final uri = Uri.tryParse(contact.link ?? '');
+  if (uri == null) return;
+  var opened = false;
+  try {
+    opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on Object {
+    opened = false;
+  }
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.placeContactOpenFailed)));
   }
 }
 

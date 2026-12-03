@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      { "id": "srv-yuzme-kursu", "programName": "Mihraplı Havuzu · Yetişkin Yüzme Kursu", "deadline": "2026-10-23T23:59:00" },
+      { "id": "srv-doga-yuruyusu", "programName": "Uludağ Doğa Yürüyüşü", "deadline": "2026-10-28T23:59:00" }
+    ]
+  }
+}

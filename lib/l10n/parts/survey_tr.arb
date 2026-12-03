@@ -1,0 +1,23 @@
+{
+  "@@locale": "tr",
+  "surveysIntro": "Katıldığın programlar hakkındaki görüşün, programları iyileştirmemize yardım eder.",
+  "surveysEmptyTitle": "Yanıtlanacak anket yok",
+  "surveysEmptyMessage": "Bir programa katıldıktan sonra görüşünü sormak için buraya anket düşer.",
+  "surveyProgramFallback": "Program anketi",
+  "surveyDeadline": "Son gün {date}",
+  "@surveyDeadline": {"placeholders": {"date": {"type": "String"}}},
+  "surveyAnswered": "Yanıtlandı",
+  "surveyAnswer": "Yanıtla",
+  "surveyRating": "{value} / 5",
+  "@surveyRating": {"placeholders": {"value": {"type": "int"}}},
+  "surveyYes": "Evet",
+  "surveyNo": "Hayır",
+  "surveyRequired": "zorunlu",
+  "surveyRequiredHint": "* işaretli sorular zorunludur.",
+  "surveyTextHint": "Görüşünü yaz",
+  "surveyMissing": "{count} zorunlu soru kaldı",
+  "@surveyMissing": {"placeholders": {"count": {"type": "int"}}},
+  "surveySend": "Gönder",
+  "surveySent": "Teşekkürler, yanıtın kaydedildi.",
+  "surveyClosed": "Bu anket artık yanıtlanamıyor: süresi dolmuş ya da daha önce yanıtlanmış."
+}

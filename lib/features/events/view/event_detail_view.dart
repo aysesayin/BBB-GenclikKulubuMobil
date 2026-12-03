@@ -41,9 +41,9 @@ class _Body extends StatelessWidget {
   Future<void> _apply(BuildContext context, EventDetailViewModel vm) async {
     if (!vm.canApply) return;
     final l = context.l10n;
-    final args = ApplicationFormArgs(programId: vm.eventId, source: ApplySource.event, waitlistMode: vm.waitlistMode);
+    final args = ApplicationFormArgs(programId: vm.programId, source: ApplySource.event, waitlistMode: vm.waitlistMode);
     vm.setApplying(value: true);
-    final result = await context.push<EventApplyResult>(Routes.apply(vm.eventId), extra: args);
+    final result = await context.push<EventApplyResult>(Routes.apply(vm.programId), extra: args);
     if (vm.isDisposed) return;
     vm.setApplying(value: false);
     if (result == null || !context.mounted) return;

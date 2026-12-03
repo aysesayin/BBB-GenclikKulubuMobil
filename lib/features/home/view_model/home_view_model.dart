@@ -52,12 +52,13 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
     _ => HomeGreeting.night,
   };
 
-  /// Panelin sırası; bilinmeyen/yinelenen anahtarlar atılır, verisi boş bloklar gizlenir.
+  /// Panelin sırası; bilinmeyen/yinelenen anahtarlar atılır. Verisi boş bloklar gizlenir; sunucunun "yakında"
+  /// dediği bloklar ([HomeFeed.soon]) veri yokken de yerinde kalır ("Yakında" kartı, bkz. [isSoon]).
   /// `league.nearPromotion` ise lig kartı "Bugünün Görevleri"nin hemen ardına (görev yoksa en başa) alınır.
   static List<HomeBlock> blocksOf(HomeFeed f) {
     final byName = {for (final b in HomeBlock.values) b.name: b};
     final ordered = f.blocks.isEmpty ? defaultOrder : f.blocks.map((k) => byName[k]).whereType<HomeBlock>().toSet().toList();
-    final visible = ordered.where((b) => _hasData(f, b)).toList();
+    final visible = ordered.where((b) => _hasData(f, b) || f.soon.contains(b.name)).toList();
     if (f.league?.nearPromotion ?? false) {
       visible.remove(HomeBlock.league);
       visible.insert(visible.indexOf(HomeBlock.tasks) + 1, HomeBlock.league);
@@ -65,9 +66,15 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
     return visible;
   }
 
-  /// Gösterilecek içerik bloğu (duyuru, etkinlik, görev, fırsat, yakındaki yer, lig, hikâye) yok mu?
-  /// Kısayollar içerik sayılmaz. true → Keşfet "burası sakin" kartını gösterir.
-  static bool hasNoContent(HomeFeed f) => blocksOf(f).every((b) => b == HomeBlock.shortcuts);
+  /// Blok verisiz ve sunucuda henüz yok → "Yakında" kartı çizilir.
+  static bool isSoon(HomeFeed f, HomeBlock b) => !_hasData(f, b) && f.soon.contains(b.name);
+
+  /// BUAN çipi yerine "Yakında" çipi: girişli kişide cüzdan verisi yok ama sunucu "yakında" diyor.
+  static bool walletSoon(HomeFeed f) => f.user != null && f.wallet == null && f.soon.contains('wallet');
+
+  /// Gösterilecek içerik (duyuru, etkinlik, görev, fırsat, yakındaki yer, lig, hikâye) yok mu? Kısayollar ve
+  /// "Yakında" kartları içerik sayılmaz. true → Keşfet "burası sakin" kartını gösterir.
+  static bool hasNoContent(HomeFeed f) => !blocksOf(f).any((b) => b != HomeBlock.shortcuts && _hasData(f, b));
 
   static bool _hasData(HomeFeed f, HomeBlock b) => switch (b) {
     HomeBlock.stories => f.stories.isNotEmpty,

@@ -13,5 +13,14 @@
   "placeDirections": "Yol tarifi al",
   "placeCheckIn": "Check-in yap",
   "placeDirectionsFailed": "Harita uygulaması açılamadı.",
-  "placeCheckInTitle": "Check-in yapmak için kayıt ol"
+  "placeCheckInTitle": "Check-in yapmak için kayıt ol",
+  "placeContactTitle": "İletişim",
+  "placeContactPhone": "Telefon",
+  "placeContactMobile": "Cep telefonu",
+  "placeContactFax": "Faks",
+  "placeContactEmail": "E-posta",
+  "placeContactWeb": "Web sitesi",
+  "placeContactWhatsapp": "WhatsApp",
+  "placeContactOther": "Diğer",
+  "placeContactOpenFailed": "Bağlantı açılamadı."
 }

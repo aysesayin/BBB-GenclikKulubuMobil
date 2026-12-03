@@ -85,20 +85,12 @@ class _MemberBody extends StatelessWidget {
   List<ProfileMenuItem> _items(BuildContext context, ProfileOverview data) {
     final p = context.palette;
     final l = context.l10n;
-    final s = data.stats;
     return [
       _applications(context, data),
       ProfileMenuItem(label: l.profileMenuCoupons, icon: ProfileIcons.coupon, tile: p.tile6, onTap: _go(context, Routes.coupons)),
       ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
       ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
-      if (!ApiConfig.isLive) // Anket ekranı canlıya bağlı değil.
-        ProfileMenuItem(
-          label: l.profileMenuSurveys,
-          icon: AppIcons.poll,
-          tile: p.tile2,
-          badge: s.openSurveys > 0 ? l.profileOpenSurveys(s.openSurveys) : null,
-          onTap: _go(context, Routes.quiz),
-        ),
+      _surveys(context, data),
       _support(context),
       _settings(context),
       _legal(context),
@@ -123,24 +115,29 @@ class _MemberBody extends StatelessWidget {
   List<ProfileMenuItem> _moreItems(BuildContext context, ProfileOverview data) {
     final p = context.palette;
     final l = context.l10n;
-    final s = data.stats;
     return [
       ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
       ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
-      if (!ApiConfig.isLive) // Anket ekranı canlıya bağlı değil.
-        ProfileMenuItem(
-          label: l.profileMenuSurveys,
-          icon: AppIcons.poll,
-          tile: p.tile2,
-          badge: s.openSurveys > 0 ? l.profileOpenSurveys(s.openSurveys) : null,
-          onTap: _go(context, Routes.quiz),
-        ),
+      _surveys(context, data),
       _legal(context),
     ];
   }
 
   VoidCallback _go(BuildContext context, String route) =>
       () => context.push(route);
+
+  /// Canlıda program memnuniyet anketleri ("N açık" = yanıt bekleyenler); mock tasarımda "Cevapla Kazan" quiz'i.
+  ProfileMenuItem _surveys(BuildContext context, ProfileOverview data) {
+    final l = context.l10n;
+    final open = data.stats.openSurveys;
+    return ProfileMenuItem(
+      label: l.profileMenuSurveys,
+      icon: AppIcons.poll,
+      tile: context.palette.tile2,
+      badge: open > 0 ? l.profileOpenSurveys(open) : null,
+      onTap: _go(context, ApiConfig.isLive ? Routes.surveys : Routes.quiz),
+    );
+  }
 
   ProfileMenuItem _applications(BuildContext context, ProfileOverview data) {
     final l = context.l10n;

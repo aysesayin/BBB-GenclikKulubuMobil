@@ -53,9 +53,15 @@ class LiveEventService extends EventService {
     cacheKey: 'events.categories',
   );
 
+  /// [id] program kimliği (GUID) ya da CMS bağlantısından gelen adres adı (`/programlar/{slug}` → `programlar/slug/{slug}`).
   @override
-  Future<ApiResult<EventDetail>> detail(String id) =>
-      _live.get(LiveEndpoints.program(id), parse: (d) => ContentMappers.eventDetail(Json.map(d)), cacheKey: 'event.$id');
+  Future<ApiResult<EventDetail>> detail(String id) => _live.get(
+    _guid.hasMatch(id) ? LiveEndpoints.program(id) : LiveEndpoints.programBySlug(id),
+    parse: (d) => ContentMappers.eventDetail(Json.map(d)),
+    cacheKey: 'event.$id',
+  );
+
+  static final _guid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 
   /// Sepeti boşalt → yer tut (başvuru ekranının topladığı grup, form, onay ve beyanlarla) → onayla.
   /// Onay sonucu `CheckoutSonucu.kalemler[].durum`: `TAMAMLANDI` → applied, `KONTENJAN_DOLDU` + `beklemeSirasi` →

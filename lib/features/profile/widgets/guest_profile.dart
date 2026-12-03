@@ -74,8 +74,13 @@ class GuestProfileBody extends StatelessWidget {
               label: l.profileMenuLabel,
               margin: AppSpacing.screenPadding,
               items: [
-                if (!ApiConfig.isLive)
-                  ProfileMenuItem(label: l.profileMenuSurveys, icon: AppIcons.poll, tile: p.tile2, onTap: () => context.push(Routes.quiz)),
+                // Canlıda memnuniyet anketleri (oturum ister → karşılama ekranı); mock tasarımda quiz.
+                ProfileMenuItem(
+                  label: l.profileMenuSurveys,
+                  icon: AppIcons.poll,
+                  tile: p.tile2,
+                  onTap: () => context.push(ApiConfig.isLive ? Routes.surveys : Routes.quiz),
+                ),
                 ProfileMenuItem(
                   label: l.profileMenuLegalGuest,
                   icon: ProfileIcons.document,

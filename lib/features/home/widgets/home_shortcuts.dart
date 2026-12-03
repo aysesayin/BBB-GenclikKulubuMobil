@@ -6,8 +6,10 @@ import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
 import '../home_links.dart';
 import 'home_icons.dart';
+import 'home_soon.dart';
 
-/// 4 sütunlu kısayol ızgarası (satır arası 14, sütun arası 8).
+/// 4 sütunlu kısayol ızgarası (satır arası 14, sütun arası 8). Canlıda karşılığı olmayan ekrana giden kısayol
+/// soluk ikon + "Yakında" rozetiyle çizilir (dokununca "Çok yakında" sayfası).
 class HomeShortcuts extends StatelessWidget {
   const HomeShortcuts({super.key, required this.items});
 
@@ -54,27 +56,46 @@ class _ShortcutItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final label = shortcutLabel(context.l10n, item);
+    final soon = isSoonRoute(routeForLink(item.link));
     return Semantics(
       button: true,
-      label: item.label,
+      label: soon ? context.l10n.homeSoonItemSemantics(label) : label,
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.tile),
         onTap: () => openLink(context, item.link),
         child: Column(
           children: [
-            IconTile(icon: HomeIcons.of(item.icon), color: toneColor(p, item.tone)),
+            Opacity(
+              opacity: soon ? 0.6 : 1,
+              child: IconTile(icon: HomeIcons.of(item.icon), color: toneColor(p, item.tone)),
+            ),
             const SizedBox(height: 6),
             Text(
-              item.label,
+              label,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.body(12, weight: FontWeight.w800, color: p.ink, height: 1.15),
             ),
+            if (soon) ...[const SizedBox(height: 4), const HomeSoonBadge(compact: true)],
           ],
         ),
       ),
     );
   }
 }
+
+/// Uygulamanın kendi kısayolları (`app.*`, canlı akış) yerelleştirilir; panelden gelen etiket olduğu gibi kalır.
+String shortcutLabel(AppLocalizations l, HomeShortcut s) => switch (s.id) {
+  'app.map' => l.homeShortcutMap,
+  'app.events' => l.homeShortcutEvents,
+  'app.pools' => l.homeShortcutPools,
+  'app.sportsSchools' => l.homeShortcutSportsSchools,
+  'app.tennis' => l.homeShortcutTennis,
+  'app.youthCenters' => l.homeShortcutYouthCenters,
+  'app.games' => l.homeShortcutGames,
+  'app.surveys' => l.homeShortcutSurveys,
+  _ => s.label,
+};

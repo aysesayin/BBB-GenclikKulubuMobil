@@ -43,6 +43,11 @@ void main() {
             PlaceAction(type: PlaceActionType.checkin, title: 'Oyun girişinde check-in yap', buan: 300),
             PlaceAction(type: PlaceActionType.opportunity, title: 'Öğrenci biletinde indirim', targetId: 'opp-1'),
           ],
+          contacts: [
+            PlaceContact(type: PlaceContactType.phone, label: 'Gişe', value: '0224 716 00 00', link: 'tel:02247160000'),
+            PlaceContact(type: PlaceContactType.email, value: 'tiyatro@bursa.bel.tr', link: 'mailto:tiyatro@bursa.bel.tr'),
+            PlaceContact(type: PlaceContactType.fax, value: '0224 716 00 01'),
+          ],
         ),
       ),
     );
@@ -64,6 +69,13 @@ void main() {
       expect(find.text('+300'), findsOneWidget);
       expect(find.text('Yol tarifi al'), findsOneWidget);
       expect(find.text('Check-in yap'), findsOneWidget);
+      // İletişim: etiket yoksa tür adı; faks bağlantısız (düz metin).
+      expect(find.text('İletişim'), findsOneWidget);
+      expect(find.text('Gişe'), findsOneWidget);
+      expect(find.text('0224 716 00 00'), findsOneWidget);
+      expect(find.text('E-posta'), findsOneWidget);
+      expect(find.text('Faks'), findsOneWidget);
+      expect(find.bySemanticsLabel('Gişe: 0224 716 00 00'), findsOneWidget);
     });
   }
 }

@@ -1,0 +1,18 @@
+{
+  "success": true,
+  "data": {
+    "id": "srv-yuzme-kursu",
+    "title": "Memnuniyet Anketi",
+    "description": "Katıldığınız kurs ya da etkinlik hakkındaki görüşleriniz hizmetlerimizi geliştirmemize yardımcı olur.",
+    "programName": "Mihraplı Havuzu · Yetişkin Yüzme Kursu",
+    "deadline": "2026-10-23T23:59:00",
+    "answerable": true,
+    "questions": [
+      { "id": "q1", "text": "Genel olarak ne kadar memnun kaldınız?", "type": "rating", "mandatory": true },
+      { "id": "q2", "text": "Eğitmeni nasıl değerlendirirsiniz?", "type": "rating", "mandatory": true },
+      { "id": "q3", "text": "Tesisin temizliğini nasıl değerlendirirsiniz?", "type": "rating", "mandatory": true },
+      { "id": "q4", "text": "Tekrar katılır mısınız?", "type": "yesNo", "mandatory": true },
+      { "id": "q5", "text": "Görüş ve önerileriniz", "type": "text" }
+    ]
+  }
+}

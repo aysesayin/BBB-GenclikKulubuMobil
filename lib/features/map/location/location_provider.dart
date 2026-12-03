@@ -53,4 +53,17 @@ class GeolocatorLocationProvider implements LocationProvider {
 
   @override
   Future<bool> openSettings() => Geolocator.openAppSettings();
+
+  /// İzin önceden verilmişse son bilinen konum; izin istemez ve beklemez (Keşfet'teki "Yakınındaki Yerler" için).
+  /// İzin yok, konum yok ya da platform desteklemiyor (web) → null.
+  static Future<(double, double)?> grantedLastKnown() async {
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.always && permission != LocationPermission.whileInUse) return null;
+      final p = await Geolocator.getLastKnownPosition();
+      return p == null ? null : (p.latitude, p.longitude);
+    } on Object {
+      return null;
+    }
+  }
 }
