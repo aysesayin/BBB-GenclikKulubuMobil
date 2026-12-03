@@ -81,7 +81,9 @@ Future<void> setupLocator() async {
         DioClient(dio: live, cache: cache, envelope: false),
         instanceName: liveInstance,
       )
-      ..registerLazySingleton<OidcBrowserFlow>(AppLinksOidcBrowserFlow.new);
+      ..registerLazySingleton<OidcBrowserFlow>(
+        () => AppLinksOidcBrowserFlow(cache: cache, returnUrl: Uri.parse(ApiConfig.oidcReturnUrl)),
+      );
   }
   sl
     ..registerLazySingleton<AppService>(

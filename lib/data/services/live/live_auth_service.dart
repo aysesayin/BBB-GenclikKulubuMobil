@@ -29,7 +29,24 @@ class LiveAuthService extends AuthService {
   static const _onlyCentral = NotFoundException(code: 'kimlik.yalniz_merkezi_giris');
 
   @override
-  Future<ApiResult<AuthSession>> bursaHesapLogin({bool register = false}) async {
+  Future<ApiResult<AuthSession>> bursaHesapLogin({bool register = false}) => _signIn(register: register);
+
+  /// Giriş ekranı artık beklemiyorken gelen dönüş ([OidcBrowserFlow.lateReturns]: kayıt beklemeden uzun sürdü ya
+  /// da dönüş bağlantısı kapanmış uygulamayı açtı) aynı callback'le tamamlanır. Merkezdeki işlem sunucunun
+  /// 10 dakikalık `state` ömrünü aştıysa callback 401 `giris.durum_gecersiz` döner; kişi merkezde oturum açmış
+  /// olduğundan yeni tur tarayıcıda form göstermeden hemen geri döner (yeniden "Giriş yap"a basmak gerekmez).
+  @override
+  Future<ApiResult<AuthSession>> completeBursaHesapReturn(OidcReturn ret) async {
+    final r = await _complete(ret);
+    if (r case Failure(error: UnauthorizedException(code: 'giris.durum_gecersiz'))) return _signIn(timeout: _ssoReturn);
+    return r;
+  }
+
+  /// Merkezde oturum açıkken tur birkaç saniyede döner; dönmezse "Giriş yapılıyor" kilidi uzun sürmesin
+  /// (sonradan gelen dönüş yine geç dönüş olarak işlenir).
+  static const _ssoReturn = Duration(seconds: 30);
+
+  Future<ApiResult<AuthSession>> _signIn({bool register = false, Duration timeout = const Duration(minutes: 5)}) async {
     final start = await _live.post(LiveEndpoints.oidcStart, body: {'kayit': register}, parse: Json.map);
     if (start case Failure(:final error)) return Failure(error);
     final url = Uri.tryParse((start.dataOrNull?['redirectUrl'] as String?) ?? '');
@@ -37,11 +54,15 @@ class LiveAuthService extends AuthService {
 
     final OidcReturn ret;
     try {
-      ret = await _browser.authorize(url, returnUrl: Uri.parse(ApiConfig.oidcReturnUrl));
+      ret = await _browser.authorize(url, timeout: timeout);
     } on OidcCancelled {
       return const Failure(CancelledException());
     }
+    return _complete(ret);
+  }
 
+  /// `callback {kod, durumToken}` → jetonlar cihaza → profil (ad/soyad) → oturum.
+  Future<ApiResult<AuthSession>> _complete(OidcReturn ret) async {
     final tokens = await _live.post(
       LiveEndpoints.oidcCallback,
       body: {'kod': ret.code, 'durumToken': ret.state, 'cihazTipi': _deviceType, 'cihazAdi': _deviceName},

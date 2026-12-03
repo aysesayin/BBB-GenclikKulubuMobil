@@ -1,4 +1,5 @@
 import '../../core/network/api_result.dart';
+import '../../core/services/oidc_browser_flow.dart';
 import '../../core/storage/cache_store.dart';
 import '../models/auth/auth_requests.dart';
 import '../models/auth/auth_session.dart';
@@ -12,6 +13,9 @@ abstract interface class AuthRepository {
 
   /// Bursa Hesabı (hesap.bursa.bel.tr) ile giriş/kayıt; canlı modda tek yol.
   Future<ApiResult<AuthSession>> signInWithBursaHesap({bool register = false});
+
+  /// Giriş ekranı artık beklemiyorken (kayıt uzun sürdü, uygulama yeniden açıldı) gelen Bursa Hesabı dönüşü.
+  Future<ApiResult<AuthSession>> completeBursaHesapReturn(OidcReturn ret);
 
   /// Çıkışta sunucu oturumunu kapatır (canlı: tek çıkış).
   Future<void> signOutRemote();
@@ -52,6 +56,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<ApiResult<AuthSession>> signInWithBursaHesap({bool register = false}) => _service.bursaHesapLogin(register: register);
+
+  @override
+  Future<ApiResult<AuthSession>> completeBursaHesapReturn(OidcReturn ret) => _service.completeBursaHesapReturn(ret);
 
   @override
   Future<void> signOutRemote() => _service.signOutRemote();

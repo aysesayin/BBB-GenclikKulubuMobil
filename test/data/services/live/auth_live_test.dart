@@ -15,11 +15,19 @@ class _FakeBrowser implements OidcBrowserFlow {
   _FakeBrowser({this.cancel = false});
   final bool cancel;
   Uri? opened;
+  Duration? timeout;
   Uri? logout;
 
   @override
-  Future<OidcReturn> authorize(Uri authorizeUrl, {required Uri returnUrl, Duration timeout = const Duration(minutes: 5)}) async {
+  void start() {}
+
+  @override
+  Stream<OidcReturn> get lateReturns => const Stream.empty();
+
+  @override
+  Future<OidcReturn> authorize(Uri authorizeUrl, {Duration timeout = const Duration(minutes: 5)}) async {
     opened = authorizeUrl;
+    this.timeout = timeout;
     if (cancel) throw const OidcCancelled('user');
     return const OidcReturn(code: 'kod-1', state: 'durum-1');
   }
@@ -57,15 +65,24 @@ void main() {
 
   late List<RequestOptions> calls;
 
-  Future<LiveAuthService> service(_FakeBrowser browser, SecureStorage secure) async {
+  /// [staleStateOnce]: ilk callback sunucudaki 10 dk'lık `state` ömrü dolmuş gibi 401 `giris.durum_gecersiz` döner.
+  Future<LiveAuthService> service(_FakeBrowser browser, SecureStorage secure, {bool staleStateOnce = false}) async {
     SharedPreferences.setMockInitialValues({});
     final cache = await CacheStore.create();
     final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
     calls = [];
+    var stale = staleStateOnce;
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (o, h) {
           calls.add(o);
+          if (stale && o.path == '/auth/bursa-hesap/callback') {
+            stale = false;
+            final problem = {'title': 'Giriş oturumu geçersiz', 'status': 401, 'kod': 'giris.durum_gecersiz'};
+            final response = Response<Object?>(requestOptions: o, statusCode: 401, data: problem);
+            h.reject(DioException(requestOptions: o, response: response, type: DioExceptionType.badResponse), true);
+            return;
+          }
           final body = switch (o.path) {
             '/auth/bursa-hesap/baslat' => {'redirectUrl': 'https://hesap.test/connect/authorize?state=durum-1'},
             '/auth/bursa-hesap/callback' => {
@@ -97,6 +114,7 @@ void main() {
     final r = await s.bursaHesapLogin();
     final session = (r as Success).data;
     expect(browser.opened.toString(), contains('hesap.test/connect/authorize'));
+    expect(browser.timeout, const Duration(minutes: 5));
     expect(session.user.firstName, 'Ayşe');
     expect(session.accessToken, 'acc');
     expect(await secure.accessToken, 'acc');
@@ -106,6 +124,38 @@ void main() {
     expect((cb.data as Map)['kod'], 'kod-1');
     expect((cb.data as Map)['durumToken'], 'durum-1');
     expect((calls.first.data as Map)['kayit'], isFalse);
+  });
+
+  test('geç dönüş (giriş ekranı artık beklemiyor): tarayıcı açılmadan aynı callback ile oturum kurulur', () async {
+    final browser = _FakeBrowser();
+    final secure = _MemorySecure();
+    final s = await service(browser, secure);
+    final r = await s.completeBursaHesapReturn(const OidcReturn(code: 'kod-9', state: 'durum-9'));
+    expect((r as Success).data.user.firstName, 'Ayşe');
+    expect(browser.opened, isNull);
+    expect(calls.map((c) => c.path), ['/auth/bursa-hesap/callback', '/profil']);
+    expect(calls.first.data, containsPair('kod', 'kod-9'));
+    expect(calls.first.data, containsPair('durumToken', 'durum-9'));
+    expect(await secure.accessToken, 'acc');
+  });
+
+  test('geç dönüşün state ömrü dolduysa (giris.durum_gecersiz) yeni giriş turu açılır ve oturum kurulur', () async {
+    final browser = _FakeBrowser();
+    final secure = _MemorySecure();
+    final s = await service(browser, secure, staleStateOnce: true);
+    final r = await s.completeBursaHesapReturn(const OidcReturn(code: 'kod-eski', state: 'durum-eski'));
+    expect((r as Success).data.accessToken, 'acc');
+    expect(browser.opened.toString(), contains('hesap.test/connect/authorize'));
+    expect(browser.timeout, const Duration(seconds: 30), reason: 'merkezde oturum açık: kilit kısa sürmeli');
+    expect(calls.map((c) => c.path), [
+      '/auth/bursa-hesap/callback',
+      '/auth/bursa-hesap/baslat',
+      '/auth/bursa-hesap/callback',
+      '/profil',
+    ]);
+    expect(calls[1].data, containsPair('kayit', false));
+    expect(calls[2].data, containsPair('kod', 'kod-1'));
+    expect(await secure.accessToken, 'acc');
   });
 
   test('kayıt bayrağı baslat gövdesine gider', () async {

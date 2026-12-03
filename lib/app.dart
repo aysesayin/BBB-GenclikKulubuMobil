@@ -1,16 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'core/di/locator.dart';
+import 'core/network/api_endpoints.dart';
 import 'core/router/app_router.dart';
+import 'core/router/routes.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/session/session_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/theme/ui_prefs_controller.dart';
 import 'data/repositories/app_repository.dart';
+import 'features/auth/bursa_hesap_return.dart';
 import 'l10n/l10n.dart';
 
 class GenclikApp extends StatefulWidget {
@@ -23,8 +28,28 @@ class GenclikApp extends StatefulWidget {
 class _GenclikAppState extends State<GenclikApp> {
   late final GoRouter _router = createRouter(sl<SessionController>());
 
+  /// Canlı: Bursa Hesabı dönüşü giriş ekranı beklemiyorken gelirse (uzun süren kayıt, kapanıp dönüş bağlantısıyla
+  /// yeniden açılan uygulama) girişi kendisi tamamlar.
+  BursaHesapReturnHandler? _bursaHesapReturn;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ApiConfig.isLive) {
+      _bursaHesapReturn = BursaHesapReturnHandler(
+        browser: sl(),
+        auth: sl(),
+        session: sl(),
+        ready: () => waitUntilOffSplash(_router),
+        // Giriş / kayıt ekranıyla aynı yol: Keşfet.
+        onSignedIn: () => _router.go(Routes.home),
+      )..start();
+    }
+  }
+
   @override
   void dispose() {
+    unawaited(_bursaHesapReturn?.dispose());
     _router.dispose();
     super.dispose();
   }
@@ -62,9 +87,11 @@ class _GenclikAppState extends State<GenclikApp> {
               final prefs = context.watch<UiPrefsController>();
               final base = mq.textScaler.clamp(maxScaleFactor: 1.35);
               final scaler = prefs.easyMode ? TextScaler.linear((base.scale(1) * prefs.textScale).clamp(1.2, 1.5)) : base;
+              final page = child ?? const SizedBox.shrink();
+              final oidc = _bursaHesapReturn;
               return MediaQuery(
                 data: mq.copyWith(textScaler: scaler, disableAnimations: mq.disableAnimations || prefs.easyMode),
-                child: child ?? const SizedBox.shrink(),
+                child: oidc == null ? page : BursaHesapReturnOverlay(handler: oidc, child: page),
               );
             },
           ),
