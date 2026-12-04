@@ -19,6 +19,7 @@ import '../../widgets/svc_format.dart';
 import '../view_model/cart_view_model.dart';
 import '../widgets/cart_sections.dart';
 import '../widgets/cart_totals.dart';
+import '../widgets/coupon_code.dart';
 import '../widgets/hold_timer_card.dart';
 
 /// H3 · Sepet (tam ekran): 5 dk rezerv sayacı, indirim/kupon, toplamlar, 3D Secure ödeme.
@@ -147,9 +148,23 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                       ApplyNotice(text: l.svcDiscountAuto(names))
                     else if (!vm.autoDiscounts && data.discounts.isNotEmpty)
                       _DiscountSection(vm: vm),
+                    // Kupon kodu yalnız ücretli sepette (site ile aynı); önizleme `kupon/dogrula`, kod onaylamada gider.
+                    if (vm.subtotal > 0)
+                      CouponCodeRow(
+                        code: vm.couponCode,
+                        amount: vm.couponCodeAmount,
+                        onAdd: () => CouponCodeSheet.show(context, onApply: vm.applyCouponCode),
+                        onRemove: vm.removeCouponCode,
+                      ),
                     if (data.wallet.balance > 0)
                       CouponToggleRow(wallet: data.wallet, value: vm.useCoupon, onChanged: (v) => vm.setUseCoupon(value: v)),
-                    CartTotals(subtotal: vm.subtotal, discount: vm.discountAmount, coupon: vm.couponAmount, total: vm.total),
+                    CartTotals(
+                      subtotal: vm.subtotal,
+                      discount: vm.discountAmount,
+                      couponCode: vm.couponCodeAmount,
+                      coupon: vm.couponAmount,
+                      total: vm.total,
+                    ),
                   ],
                 ],
               ),

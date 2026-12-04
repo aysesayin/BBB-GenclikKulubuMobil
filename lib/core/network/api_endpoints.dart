@@ -22,6 +22,14 @@ class ApiConfig {
   static ApiBackend backend = ApiBackend.mock;
   static bool get isLive => backend == ApiBackend.live;
 
+  /// Canlıda karşılığı olmayan bölümlerin "Yakında" yer tutucuları (Keşfet kartları ve rozetleri, Fırsatlar / BUAN
+  /// sekmeleri, harita fırsat katmanı, bildirimlerde "Kazan"). Karar (3 Ara 2026): varsayılan "gizle"; canlıda bu
+  /// bölümler hiç çizilmez. Göstermek için `--dart-define=YAKINDA=true`. Testte değiştirilebilir.
+  static bool showComingSoon = const bool.fromEnvironment('YAKINDA');
+
+  /// Canlıda yer tutucu gizli mi (mock / yerel modda her şey zaten çizilir).
+  static bool get hideComingSoon => isLive && !showComingSoon;
+
   /// Canli API (test donemi tek alan; uretimde bbbgenclikkulubu.com).
   /// `--dart-define=LIVE_API_BASE=...` ile degistirilebilir.
   static const String _liveBaseOverride = String.fromEnvironment('LIVE_API_BASE');
@@ -137,7 +145,6 @@ class ApiEndpoints {
   static String claimOpportunity(String id) => '/opportunities/$id/claim';
   static String favoriteOpportunity(String id) => '/opportunities/$id/favorite';
   static const myOpportunities = '/opportunities/mine';
-  static String rateOpportunity(String id) => '/opportunities/$id/rating';
 
   // Etkinlikler & Yerler
   static const events = '/events';
@@ -206,6 +213,8 @@ class ApiEndpoints {
   static const ideas = '/ideas';
   static const photoReports = '/photo-reports';
   static const support = '/support/tickets';
+  static String supportTicket(String id) => '/support/tickets/$id';
+  static String supportTicketMessages(String id) => '/support/tickets/$id/messages';
   static const faq = '/support/faq';
   static const games = '/games';
   static const gameTournament = '/games/tournament/current';

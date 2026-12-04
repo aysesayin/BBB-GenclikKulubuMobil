@@ -12,6 +12,7 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../onboarding/view_model/permissions_view_model.dart';
 import '../../onboarding/widgets/motion.dart';
 import '../../onboarding/widgets/nav_x.dart';
 import '../../onboarding/widgets/poster_title.dart';
@@ -47,7 +48,10 @@ class _Body extends StatelessWidget {
     final easy = context.easyMode;
     void done() {
       final dest = context.read<LoginViewModel>().destination ?? Routes.home;
-      context.go(dest);
+      // Canlı: bu cihazda ilk girişte konum izni kartı, sonra hedef. Mock akışı izinleri kayıtta gösterir.
+      context.go(
+        ApiConfig.isLive ? PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: dest) : dest,
+      );
     }
 
     return Scaffold(

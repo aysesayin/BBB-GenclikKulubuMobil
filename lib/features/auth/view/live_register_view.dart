@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../onboarding/view_model/permissions_view_model.dart';
 import '../../onboarding/widgets/nav_x.dart';
 import '../biometric_authenticator.dart';
 import '../view_model/login_view_model.dart';
@@ -34,7 +35,13 @@ class LiveRegisterView extends StatelessWidget {
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: BursaHesapPanel(register: true, onSuccess: () => context.go(Routes.home)),
+              // İlk girişte konum izni kartı (Keşfet'te en yakın tesis ve mesafe için), sonra Keşfet.
+              child: BursaHesapPanel(
+                register: true,
+                onSuccess: () => context.go(
+                  PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: Routes.home),
+                ),
+              ),
             ),
           ),
         );

@@ -46,6 +46,36 @@ void main() {
     payment = MockPaymentLauncher();
     clock = FakeClock(kNow);
     when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success(apps));
+    when(() => repo.offers()).thenAnswer((_) async => const Success([]));
+  });
+
+  group('bekleme listesi teklifleri', () {
+    final open = WaitlistOffer(id: 't1', applicationId: 'a9', title: 'Yüzme Kursu', place: 'Fethiye', deadline: kNow.add(const Duration(hours: 3)));
+    final expired = WaitlistOffer(id: 't2', applicationId: 'a8', title: 'Tenis', deadline: kNow.subtract(const Duration(minutes: 1)));
+
+    test('yalnız aktif sekmede ve süresi geçmemiş teklifler', () async {
+      when(() => repo.offers()).thenAnswer((_) async => Success([open, expired]));
+      final vm = build();
+      await vm.load();
+      expect(vm.offers.map((o) => o.id), ['t1']);
+      await vm.setTab(ApplicationsTab.past);
+      expect(vm.offers, isEmpty);
+    });
+
+    test('kabul / ret yanıtı gönderilir, liste yenilenir; hata döner', () async {
+      when(() => repo.offers()).thenAnswer((_) async => Success([open]));
+      when(() => repo.respondOffer(any(), accept: any(named: 'accept'))).thenAnswer((_) async => const Success<void>(null));
+      final vm = build();
+      await vm.load();
+      when(() => repo.offers()).thenAnswer((_) async => const Success([]));
+      expect(await vm.respondOffer(open, accept: true), isNull);
+      verify(() => repo.respondOffer('t1', accept: true)).called(1);
+      expect(vm.offers, isEmpty);
+
+      when(() => repo.respondOffer(any(), accept: any(named: 'accept')))
+          .thenAnswer((_) async => const Failure<void>(ValidationException(code: 'teklif.yanitlanamaz')));
+      expect((await vm.respondOffer(open, accept: false))?.code, 'teklif.yanitlanamaz');
+    });
   });
 
   test('aktif sekme: aktif başvurular, sayaç ve ilk bilet açık', () async {

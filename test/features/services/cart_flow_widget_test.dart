@@ -93,8 +93,14 @@ void main() {
     await tester.pump();
     expect(find.text('Ödemeye geç · 70,00 ₺'), findsOneWidget);
 
-    await tester.ensureVisible(find.byType(Switch));
+    // Kupon kodu satırı bakiye anahtarını aşağı itti: liste kaydırılınca çizilir.
+    await tester.scrollUntilVisible(
+      find.byType(Switch),
+      120,
+      scrollable: find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first,
+    );
     await tester.pump();
+    expect(find.text('Kupon kodu'), findsOneWidget);
     await tester.tap(find.byType(Switch));
     await tester.pump();
     expect(find.text('Ödemeye geç · 100,00 ₺'), findsOneWidget);

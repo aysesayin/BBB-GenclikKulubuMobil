@@ -61,6 +61,21 @@ kopyalanması yeterli:
   `tesisler/yakinimda` / `basvuruDurumu` değişiklikleri v0.41.5'te yok; aşağıdaki Öncelik 2 maddeleri hâlâ açık. Mobil
   hepsine hazır, uçlar gelmezse eski davranışla çalışıyor.
 
+## Mobil entegrasyonda kaynakta görülen sorunlar (2 Ara 2026)
+
+Sunucu kaynağı (bbbgenclikklulubu-web, ana dal) okunarak bulundu; **denenmedi**. Doğrulanıp gerekirse düzeltilmeli.
+
+| # | Konu | Bulgu | Etki |
+|---|---|---|---|
+| K1 | Kupon / bakiye ve ödeme tutarı | Kupon ve bakiye yalnız `rezervasyon/onayla` içinde düşülüyor. `odeme/baslat` tutarı `program.Ucret`ten alıyor (`KayitKoprusu.RezervasyonGetir`), yalnız indirim kurallarını uyguluyor (`OdemeServisi.Baslat`); Odeme modülü Kupon / Bakiye'ye hiç başvurmuyor | Kupon ya da bakiye ücretin bir kısmını karşıladığında sanal POS tam ücreti çekebilir |
+| K2 | Bekleme listesi teklifi kabulü | `bekleme-teklifleri/{id}/kabul` kaydı doğrudan ONAYLANDI yapıyor; `odemeDurumu` YOK kalıyor. `odeme/baslat` BEKLEMEDE kayıt istediği için bu kayıt için 404 döner | Ücretli programda ödeme alınmadan kayıt onaylanıyor; sitedeki "Ücretliyse ödemeyi kayıttan tamamla" mesajı sunucu davranışıyla uyuşmuyor |
+| K3 | Program belge gereksinimi | `programlar/{id}` yanıtında istenen belge türleri yok; eksik belge yer tutmada yalnız 422 `sepet.uygunsuz` (panel metni) ile anlaşılıyor | Mobil ve site belgeyi ancak hata sonrası istetebiliyor. Talep: program detayına istenen `belgeTipi` listesi |
+| K4 | Kategoriye bağlı kupon önizlemesi | `kupon/dogrula` kategori kuponu için `kategoriId` istiyor; `programlar/{id}` (ProgramDetayDto) `kategoriId` vermiyor | Kategori kuponu önizlemede geçersiz görünür (site de aynı) |
+| K5 | Çocuk eşitleme | `auth/bursa-hesap/cocuklar/yenile` geçici `merkezi_kimlik.ulasilamiyor` hatasında da saklı Bursa Hesabı jetonunu siliyor | Sonraki tüm denemeler `yeniden_giris` döner; kullanıcı yeniden giriş yapana dek eşitleme olmaz |
+| K6 | Anket gönderimi | Şablondaki `GonderimGecikmesiSaat` uygulanmıyor; anket oluşunca bildirim oluşturulmuyor | Anket program bitişinden sonraki ilk saatlik çalışmada çıkar; kişi haberdar edilmez (mobil profil rozetiyle gösteriyor) |
+| K7 | Bildirim tercihi | `hatirlatmaSaat` hiçbir gönderimde kullanılmıyor | Ayar etkisiz (mobil bu yüzden göstermiyor) |
+| K8 | Destek talebi ekleri | Talebe `dosya/yukle (TICKET)` ile ek yüklenebiliyor ama vatandaşa listelenmiyor (`BelgeOzeti` varlık alanı taşımıyor) | Kişi eklediği dosyayı talepte göremiyor |
+
 ## Öncelik 1 — girişi ve testi mümkün kılanlar
 
 | # | Talep | Neden | Mobildeki geçici durum |
@@ -80,7 +95,7 @@ Mobil ekipten gidecekler: Android paket adı + imza SHA-256, iOS Team ID + bundl
 | 2.1 | Bildirim | okundu uçları (tekil + toplu); `BildirimOzeti`'ne `hedefTipi/hedefId` | okundu cihazda; hedef yok |
 | 2.2 | Bildirim | `POST cihazlar/token {platform, token}` (FCM/APNs) | push yok |
 | 2.3 | Kayıt | `SepetDto`'ya `rezervasyonBitis`, `sunucuZamani` | bitiş tahmini |
-| 2.4 | Kayıt | `POST rezervasyon` gövdesinde `seansId` | seans gönderilmiyor |
+| 2.4 | Kayıt | ~~`POST rezervasyon` gövdesinde `seansId`~~ **Karşılandı:** backend'de var (SEANS modelinde zorunlu, diğerlerinde 400); mobil SEANS programda yer-tut ve ön denetimde gönderiyor | — |
 | 2.5 | Kayıt | `DELETE rezervasyon` | kalem kalem silme |
 | 2.6 | Kayıt | bekleme listesine katılma ucu ya da `beklemeSirasi` ile yetinildiğinin teyidi | `joinWaitlist` kapalı |
 | 2.7 | Kayıt | `ProgramOzetDto`: `kategoriId`, `kategoriTipi`, `sporDaliSlug`; `KayitDto`: iade tutarı; `programlar/{id}`: `basvuruDurumu` | ada göre eşleme; ayrı iade çağrısı |
@@ -95,8 +110,8 @@ Mobil ekipten gidecekler: Android paket adı + imza SHA-256, iOS Team ID + bundl
 
 | # | Modül | Öneri |
 |---|---|---|
-| 3.1 | BUAN / puan | hesap.bursa.bel.tr puan API'sine mobil erişim ya da Gençlik Kulübü vekil uçları; görev/ödül/lig yeni modül (sözleşme `assets/mock/buan.*.json`, örnek `backend/src/.../Features/Buan`) |
-| 3.2 | Fırsatlar | partner kodu/PNR/QR, stok, yaş uygunluğu (sözleşme `assets/mock/opportunities*.json`) |
+| 3.1 | BUAN / puan | **Kısmen karşılandı (3 Ara 2026):** görevler (`buan/gorevler`, `buan/gorevler/{kod}/tamamla`, `buan/gorevlerim`) mobilde bağlı. Eksik: cüzdan bakiyesi ve hareketleri (hesap.bursa.bel.tr puan API'sine mobil erişim ya da vekil `buan/cuzdan`), seviye / seri, Pazar (ödül listesi + takas), Lig, Rozetler; İzle / Adım / Cevapla / Davet / Çek Kazan görev türleri (şu an yalnız BEYAN ve SANS); BU'AN bildirimleri (puan yüklendi, beyan onaylandı / reddedildi). Üretimde puan yazımının açık olduğu (`buan.puan_kapali` dönmediği) teyit edilmeli |
+| 3.2 | Fırsatlar | **Karşılandı (3 Ara 2026):** `firsatlar`, `firsatlar/kategoriler`, `firsatlar/{id}`, `firsatlar/{id}/talep`, `firsatlarim` mobilde bağlı. Eksik: fırsat favorisi (mobil cihazda tutuyor), `FirsatOzeti`'nde en yakın şubenin `enlem/boylam`'ı (harita fırsat katmanı), `arama=` parametresi (mobil ilk sayfayı süzüyor), fırsat bildirimleri (yeni fırsat, kodun süresi doluyor) |
 | 3.3 | Üye kartı | `GET profil/kart`, `GET profil/kart/token` (30 sn dönen QR + günlük PIN) + doğrulama ucu |
 | 3.4 | Harita | `GET harita/pinler?katman&bbox` |
 | 3.5 | Hikâyeler | CMS hikâye tipi + `icerik/hikayeler`, `goruldu` |

@@ -2,6 +2,7 @@
 // hatasız (taşma / SVG / düzen istisnası olmadan) çizildiğini doğrular.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
@@ -11,7 +12,9 @@ import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/home_feed.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/home/home_items.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/notifications/app_notification.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/search/search_result.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/stories/story.dart';
@@ -20,18 +23,23 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/notification_repository
 import 'package:bbb_genclik_kulubu_app/data/repositories/search_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/story_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/home_links.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/view/home_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/view_model/home_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_banner_carousel.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_content.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_easy_content.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_empty_card.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_header.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_skeleton.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_soon.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_stories.dart';
 import 'package:bbb_genclik_kulubu_app/features/notifications/view/notifications_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/search/view/search_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/stories/view/story_view.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,13 +166,13 @@ void main() {
     expect(find.byType(StreakChip), findsOneWidget);
   });
 
-  testWidgets('B1 Keşfet — canlı: backend\'i olmayan bloklar "Yakında" kartıyla, tasarımdaki 8 kısayol', (tester) async {
+  testWidgets('B1 Keşfet — canlı, varsayılan: backend\'i olmayan bloklar ve kısayollar hiç çizilmez, "Yakında" yok', (tester) async {
     final saved = ApiConfig.backend;
     ApiConfig.backend = ApiBackend.live;
     addTearDown(() => ApiConfig.backend = saved);
+    expect(ApiConfig.hideComingSoon, isTrue, reason: 'varsayılan YAKINDA kapalı');
     final live = HomeFeed(
       user: const HomeUser(firstName: 'Deniz'),
-      soon: LiveHomeService.soonBlocks,
       shortcuts: LiveHomeService.shortcuts(const []),
       nearby: const HomeNearby(placeId: 'fethiye', label: 'Fethiye Spor Tesisleri', moreCount: 2),
     );
@@ -174,16 +182,78 @@ void main() {
         _app(HomeContent(feed: live, greeting: HomeGreeting.day, offline: false, onRefresh: () async {}), dark: dark),
       );
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(HomeSoonSection), findsNWidgets(4));
-      expect(find.byType(HomeSoonWalletChip), findsOneWidget);
-      for (final s in ['Hikâyeler', 'Bugünün Görevleri', 'Sana Özel Fırsatlar', 'Haftalık Lig']) {
+      expect(find.text('Yakında'), findsNothing);
+      expect(find.byType(HomeSoonWalletChip), findsNothing);
+      for (final s in ['Bugünün Görevleri', 'Sana Özel Fırsatlar', 'Haftalık Lig', 'Çok yakında başlıyor', 'Oyunlar']) {
+        expect(find.text(s), findsNothing, reason: s);
+      }
+      for (final s in ['Harita', 'Etkinlikler', 'Havuzlar', 'Spor Okulları', 'Tenis', 'Gençlik Merkezleri']) {
         expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.text('Fethiye Spor Tesisleri'), findsOneWidget);
+      expect(find.text('Fırsat, etkinlik, yer ara…'), findsOneWidget);
+    });
+  });
+
+  testWidgets('B1 Keşfet — canlı, YAKINDA=true: görev ve fırsat canlı kartlarla; ucu olmayan bloklar kendi bileşenleriyle "Yakında", 8 kısayol', (tester) async {
+    final saved = ApiConfig.backend, savedShow = ApiConfig.showComingSoon;
+    ApiConfig.backend = ApiBackend.live;
+    ApiConfig.showComingSoon = true;
+    addTearDown(() {
+      ApiConfig.backend = saved;
+      ApiConfig.showComingSoon = savedShow;
+    });
+    final live = HomeFeed(
+      user: const HomeUser(firstName: 'Deniz'),
+      soon: LiveHomeService.soonBlocks,
+      shortcuts: LiveHomeService.shortcuts(const []),
+      tasks: const [
+        HomeTask(
+          id: 'HAFTALIK_KITAP',
+          title: 'Kütüphanede kitap oku',
+          subtitle: 'Haftada 2',
+          points: 50,
+          link: AppLink(type: 'task', id: 'HAFTALIK_KITAP'),
+        ),
+      ],
+      deals: const [HomeDeal(id: 'o1', brand: 'Kafe Gençlik', logo: 'KG', badge: '%20', title: 'Kahve %20 indirim')],
+      nearby: const HomeNearby(placeId: 'fethiye', label: 'Fethiye Spor Tesisleri', moreCount: 2),
+    );
+    await _forEachVariant(tester, (dark) async {
+      tester.view.physicalSize = Size(tester.view.physicalSize.width, 2600);
+      await tester.pumpWidget(
+        _app(HomeContent(feed: live, greeting: HomeGreeting.day, offline: false, onRefresh: () async {}), dark: dark),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      // Genel "Yakında" kutusu yok: cüzdan, hikâye ve lig ilk tasarımdaki bileşenleriyle; görev (158 px) ve fırsat
+      // (262 px) canlı veriyle aynı kartlarda.
+      expect(find.byType(HomeSoonSection), findsNothing);
+      expect(find.byType(HomeSoonWalletChip), findsOneWidget);
+      expect(find.text('Hikâyeler'), findsNothing, reason: 'tasarımda hikâye şeridinin başlığı yok');
+      for (final s in ['Bugünün Görevleri', 'Sana Özel Fırsatlar', 'Haftalık Lig', 'Çok yakında başlıyor']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      for (final s in ['Fırsatlar', 'Kamplar', 'Konserler', 'Duyurular', 'Geziler', 'Kütüphanede kitap oku', 'Kahve %20 indirim',
+        'Süresiz']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      for (final s in ['Bir Adım At', 'İzle Kazan', 'Cevapla Kazan', 'İş ortakları']) {
+        expect(find.text(s), findsNothing, reason: '$s: görev ve fırsat yer tutucusu canlıda çizilmez');
       }
       for (final s in ['Harita', 'Etkinlikler', 'Havuzlar', 'Spor Okulları', 'Tenis', 'Gençlik Merkezleri', 'Oyunlar', 'Anketler']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
-      // 4 bölüm kartı + Oyunlar + BUAN çipi; harita ve Anketler canlıda var → rozetsiz
-      expect(find.text('Yakında'), findsNWidgets(6));
+      Finder card(String text) => find.ancestor(of: find.text(text), matching: find.byType(AppCard));
+      expect(tester.getSize(card('Kütüphanede kitap oku')).width, 158, reason: 'tasarımdaki görev kartı');
+      expect(tester.getSize(card('Kahve %20 indirim')).width, 262, reason: 'tasarımdaki fırsat kartı');
+      // 5 hikâye halkası + BUAN çipi + canlıda karşılığı olmayan her kısayol (Oyunlar; harita ve Anketler canlıya
+      // bağlıysa rozetsiz).
+      final soonShortcuts = live.shortcuts.where((s) => isSoonRoute(routeForLink(s.link))).length;
+      expect(soonShortcuts, greaterThanOrEqualTo(1), reason: 'Oyunlar canlıda yok');
+      expect(find.text('Yakında'), findsNWidgets(6 + soonShortcuts));
+      // Kısayol ızgarası tasarımdaki gibi: "Yakında" etiketi karoya biner, kısayolun yüksekliğini değiştirmez.
+      Finder shortcut(String label) => find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first;
+      expect(tester.getSize(shortcut('Oyunlar')).height, tester.getSize(shortcut('Tenis')).height);
       expect(find.text('Fethiye Spor Tesisleri'), findsOneWidget, reason: 'mesafe bilinmiyor → "0 m" yazılmaz');
       expect(find.text('Haritada aç'), findsOneWidget);
       expect(find.text('Fırsat, etkinlik, yer ara…'), findsOneWidget);
@@ -191,15 +261,42 @@ void main() {
     });
   });
 
-  testWidgets('B1 Keşfet — canlı Kolay Mod: tasarımdaki 4 kart, Fırsatlar ve görevler "Yakında"', (tester) async {
-    final saved = ApiConfig.backend;
+  testWidgets('B1 Keşfet — canlı Kolay Mod, YAKINDA=true: tasarımdaki 4 kart; Fırsatlar ve görevler canlı, yalnız BUAN çipi "Yakında"', (tester) async {
+    final saved = ApiConfig.backend, savedShow = ApiConfig.showComingSoon;
     ApiConfig.backend = ApiBackend.live;
-    addTearDown(() => ApiConfig.backend = saved);
+    ApiConfig.showComingSoon = true;
+    addTearDown(() {
+      ApiConfig.backend = saved;
+      ApiConfig.showComingSoon = savedShow;
+    });
     final live = HomeFeed(
       user: const HomeUser(firstName: 'Deniz'),
       soon: LiveHomeService.soonBlocks,
       shortcuts: LiveHomeService.shortcuts(const []),
+      tasks: const [
+        HomeTask(id: 'HAFTALIK_KITAP', title: 'Kütüphanede kitap oku', points: 50, link: AppLink(type: 'task', id: 'HAFTALIK_KITAP')),
+      ],
     );
+    await _forEachVariant(tester, (dark) async {
+      tester.view.physicalSize = Size(tester.view.physicalSize.width, 2400);
+      await tester.pumpWidget(
+        _app(HomeContent(feed: live, greeting: HomeGreeting.day, offline: false, onRefresh: () async {}), dark: dark, easy: true),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HomeEasyContent), findsOneWidget);
+      for (final s in ['Fırsatlar', 'Kartım', 'Etkinlikler', 'Havuzlar', 'Kütüphanede kitap oku']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.byType(HomeSoonSection), findsNothing, reason: 'görevler canlı');
+      expect(find.text('Yakında'), findsOneWidget, reason: 'yalnız BUAN cüzdan çipi');
+    });
+  });
+
+  testWidgets('B1 Keşfet — canlı Kolay Mod, varsayılan: Fırsatlar kartı canlı; görev yoksa bölüm çizilmez, "Yakında" yok', (tester) async {
+    final saved = ApiConfig.backend;
+    ApiConfig.backend = ApiBackend.live;
+    addTearDown(() => ApiConfig.backend = saved);
+    final live = HomeFeed(user: const HomeUser(firstName: 'Deniz'), shortcuts: LiveHomeService.shortcuts(const []));
     await _forEachVariant(tester, (dark) async {
       tester.view.physicalSize = Size(tester.view.physicalSize.width, 2400);
       await tester.pumpWidget(
@@ -210,8 +307,8 @@ void main() {
       for (final s in ['Fırsatlar', 'Kartım', 'Etkinlikler', 'Havuzlar']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
-      expect(find.byType(HomeSoonSection), findsOneWidget, reason: 'görevler');
-      expect(find.text('Yakında'), findsNWidgets(3), reason: 'Fırsatlar kartı + görevler + BUAN çipi');
+      expect(find.byType(HomeSoonSection), findsNothing);
+      expect(find.text('Yakında'), findsNothing);
     });
   });
 
@@ -227,6 +324,138 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     final ctx = tester.element(find.byType(HomeContent));
     expect(MediaQuery.textScalerOf(ctx).scale(10), closeTo(13.5, .01));
+  });
+
+  // Taşma denetimi (test/audit) bulguları: dar ekranda ve büyük yazıda banner başlığı ve CTA kesilmez, hikâye adları
+  // komşusunun üstüne binmez. 393 px ve ölçek 1'de tasarım aynı: adlar tek satır, halkalar 20 px'ten 82 px arayla.
+  testWidgets('B1 Keşfet — dar ekran ve büyük yazı: banner metni kesilmez, hikâye adları üst üste binmez', (tester) async {
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    // Uzun bir sunucu adı da (iki satıra iner) komşusuna taşmamalı.
+    final stories = [...feed.stories, const HomeStory(id: 'uzun', label: 'Uluslararası Gençlik Festivali', icon: 'music')];
+    Iterable<RenderParagraph> texts(Type of) =>
+        tester.renderObjectList<RenderParagraph>(find.descendant(of: find.byType(of), matching: find.byType(RichText)));
+    // Boyanan alan: kutudan taşan metin dahil (FittedBox ölçeği de).
+    Rect painted(RenderParagraph p) => MatrixUtils.transformRect(
+      p.getTransformTo(null),
+      Offset.zero & Size(math.max(p.size.width, p.textSize.width), math.max(p.size.height, p.textSize.height)),
+    );
+    for (final (width, scale) in [(393.0, 1.0), (360.0, 1.0), (360.0, 1.35), (320.0, 1.0), (320.0, 1.35)]) {
+      final at = '$width px, ölçek $scale';
+      tester.view.physicalSize = Size(width, 2600);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      for (final banner in feed.banners) {
+        await tester.pumpWidget(
+          _app(
+            HomeContent(
+              feed: feed.copyWith(banners: [banner], stories: stories),
+              greeting: HomeGreeting.day,
+              offline: false,
+              onRefresh: () async {},
+            ),
+            dark: false,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        final card = tester.getRect(find.descendant(of: find.byType(HomeBannerCarousel), matching: find.byType(ClipRRect)).first);
+        for (final p in texts(HomeBannerCarousel)) {
+          final what = '"${p.text.toPlainText()}" ($at)';
+          expect(p.textSize.height - p.size.height, lessThanOrEqualTo(1), reason: '$what dikeyde kesik');
+          expect(p.didExceedMaxLines && p.overflow == TextOverflow.clip, isFalse, reason: '$what "…" olmadan kesik');
+          final r = painted(p);
+          expect(card.inflate(.5).contains(r.topLeft) && card.inflate(.5).contains(r.bottomRight), isTrue, reason: '$what kart dışında');
+          if (p.text.toPlainText() == banner.title) {
+            // Başlık sığmazsa yazı boyu küçülür; sözcük kaybolmaz. Tasarım ölçüsünde (393 px, ölçek 1) 22 px kalır.
+            expect(p.didExceedMaxLines, isFalse, reason: '$what "…" ile kısalmış');
+            if (width == 393 && scale == 1) expect(p.text.style?.fontSize, 22, reason: what);
+          }
+        }
+      }
+      final labels = texts(HomeStories).map(painted).toList()..sort((a, b) => a.left.compareTo(b.left));
+      expect(labels, hasLength(stories.length));
+      for (var i = 1; i < labels.length; i++) {
+        expect(labels[i - 1].right, lessThanOrEqualTo(labels[i].left), reason: '$i. hikâye adı komşusuna biniyor ($at)');
+      }
+      if (width == 393 && scale == 1) {
+        final rings = find.descendant(
+          of: find.byType(HomeStories),
+          matching: find.byWidgetPredicate((w) => w is Container && w.constraints == BoxConstraints.tight(const Size(68, 68))),
+        );
+        expect(
+          [for (final e in rings.evaluate()) tester.getRect(find.byWidget(e.widget)).left],
+          [for (var i = 0; i < stories.length; i++) 20.0 + 82 * i],
+        );
+        for (final p in texts(HomeStories).where((p) => p.text.toPlainText() != 'Uluslararası Gençlik Festivali')) {
+          expect(p.textSize.height, lessThan(24), reason: '"${p.text.toPlainText()}" tasarımda tek satır');
+        }
+      }
+    }
+  });
+
+  // Başlıkta selam ve ad "…" ile kesilmez (eskiden 320 px + büyük yazıda "A…"): yer darsa önce biraz küçülür, yine
+  // sığmazsa avatarın altına iner. Avatar, BUAN çipi ve zil üst satırda yerinde kalır. Tasarım ölçüsünde (393 px,
+  // ölçek 1) tek satır ve tam boy.
+  testWidgets('B1 Keşfet — başlık: selam ve ad kesilmez, sığmazsa alt satıra iner; çip ve zil yerinde', (tester) async {
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final header = find.byType(HomeHeader);
+    RenderParagraph paragraph(String text) => tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.descendant(of: header, matching: find.text(text)), matching: find.byType(RichText)),
+    );
+    Rect painted(RenderParagraph p) => MatrixUtils.transformRect(p.getTransformTo(null), Offset.zero & p.size);
+    for (final (width, scale, easy) in [
+      (393.0, 1.0, false),
+      (360.0, 1.35, false),
+      (320.0, 1.0, false),
+      (320.0, 1.35, false),
+      (393.0, 1.5, true),
+      (360.0, 1.5, true),
+      (320.0, 1.5, true),
+    ]) {
+      for (final name in ['Ayşe', 'Mustafa', 'Muhammed']) {
+        final at = '$name, $width px, ölçek $scale${easy ? ', Kolay Mod' : ''}';
+        tester.view.physicalSize = Size(width, 1200);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        await tester.pumpWidget(
+          _app(
+            HomeContent(
+              feed: feed.copyWith(user: HomeUser(firstName: name)),
+              greeting: HomeGreeting.evening,
+              offline: false,
+              onRefresh: () async {},
+            ),
+            dark: false,
+            easy: easy,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        final hello = paragraph(tester.element(header).l10n.homeGreetingEvening);
+        final nameText = paragraph(name);
+        expect(hello.didExceedMaxLines, isFalse, reason: 'selam "…" ile kesik ($at)');
+        expect(nameText.didExceedMaxLines, isFalse, reason: 'ad "…" ile kesik ($at)');
+        final title = painted(nameText);
+        final nameScale = title.width / nameText.size.width;
+        expect(nameScale, greaterThanOrEqualTo(HomeHeader.nameMinScale - .01), reason: 'ad fazla küçüldü ($at)');
+        final bell = tester.getRect(find.descendant(of: header, matching: find.byType(AppIconButton)));
+        final chip = tester.getRect(find.descendant(of: header, matching: find.byType(BuanBalanceChip)));
+        expect(bell.right, closeTo(width - 20, .5), reason: 'zil sağ kenarda ($at)');
+        expect(chip.right, lessThanOrEqualTo(bell.left), reason: 'çip zilin solunda ($at)');
+        expect((chip.center.dy - bell.center.dy).abs(), lessThan(1), reason: 'çip ve zil aynı satırda ($at)');
+        final stacked = title.top >= bell.bottom;
+        if (stacked) {
+          expect(painted(hello).left, closeTo(20, .5), reason: 'alt satırda selam sol kenarda ($at)');
+        } else {
+          expect(math.max(painted(hello).right, title.right), lessThanOrEqualTo(chip.left), reason: 'başlık çipe biniyor ($at)');
+        }
+        if (width == 393 && scale == 1) {
+          expect(stacked, isFalse, reason: 'tasarım ölçüsünde tek satır ($at)');
+          expect(nameScale, 1, reason: 'tasarım ölçüsünde ad tam boy ($at)');
+        }
+        if (width == 320 && scale == 1.35) expect(stacked, isTrue, reason: 'ad küçülse de sığmaz, alt satıra iner ($at)');
+      }
+    }
   });
 
   testWidgets('B1 Keşfet — Kolay Mod (393 ve 360): 4 büyük kısayol, dikey görevler, "Daha fazla"', (tester) async {

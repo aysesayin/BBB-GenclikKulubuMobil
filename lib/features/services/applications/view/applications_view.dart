@@ -13,6 +13,7 @@ import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../view_model/applications_view_model.dart';
 import '../widgets/application_card.dart';
+import '../widgets/waitlist_offer_card.dart';
 
 /// H5 · Başvurularım (Profil sekmesi içinde).
 class ApplicationsView extends StatelessWidget {
@@ -35,6 +36,21 @@ class _Body extends StatelessWidget {
     if (!context.mounted) return;
     final l = context.l10n;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error == null ? l.svcCancelDone : errorMessageOf(context, error))));
+  }
+
+  /// Teklif: kabul doğrudan, ret onay ister (bekleme listesinden çıkılır, yer sıradakine geçer).
+  Future<void> _respond(BuildContext context, ApplicationsViewModel vm, WaitlistOffer offer, {required bool accept}) async {
+    if (!accept) {
+      final ok = await AppSheet.show<bool>(context, builder: (ctx) => _OfferRejectConfirm(title: offer.title));
+      if (ok != true || !context.mounted) return;
+    }
+    final error = await vm.respondOffer(offer, accept: accept);
+    if (!context.mounted) return;
+    final l = context.l10n;
+    final text = error != null ? errorMessageOf(context, error) : (accept ? l.svcOfferAccepted : l.svcOfferRejected);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _pay(BuildContext context, ApplicationsViewModel vm, Application app) async {
@@ -99,6 +115,26 @@ class _Body extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom),
                   children: [
                     if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
+                    if (vm.offers.isNotEmpty) ...[
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          l.svcOfferSection.toUpperCase(),
+                          style: AppTypography.body(13, weight: FontWeight.w900, color: p.mut).copyWith(letterSpacing: .6),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final o in vm.offers) ...[
+                        WaitlistOfferCard(
+                          offer: o,
+                          now: vm.now(),
+                          busy: vm.isBusy(o.id),
+                          onAccept: () => _respond(context, vm, o, accept: true),
+                          onReject: () => _respond(context, vm, o, accept: false),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                    ],
                     for (final a in vm.visible) ...[
                       ApplicationCard(
                         app: a,
@@ -116,6 +152,30 @@ class _Body extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _OfferRejectConfirm extends StatelessWidget {
+  const _OfferRejectConfirm({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(l.svcOfferRejectTitle, style: AppTypography.display(24, color: p.ink))),
+        const SizedBox(height: 10),
+        Text(l.svcOfferRejectBody(title), style: AppTypography.body(15, color: p.mut, height: 1.4)),
+        const SizedBox(height: 20),
+        AppButton(label: l.svcOfferRejectYes, onPressed: () => Navigator.of(context).pop(true)),
+        const SizedBox(height: 8),
+        AppButton.text(label: l.svcCancelKeep, onPressed: () => Navigator.of(context).pop(false)),
+      ],
     );
   }
 }

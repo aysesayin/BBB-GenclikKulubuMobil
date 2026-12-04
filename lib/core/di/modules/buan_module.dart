@@ -2,10 +2,16 @@ import 'package:get_it/get_it.dart';
 
 import '../../../data/repositories/buan_repository.dart';
 import '../../../data/services/buan_service.dart';
+import '../../../data/services/live/live_buan_service.dart';
+import '../../network/dio_client.dart';
+import '../../network/live_features.dart';
+import '../locator.dart';
 
-/// buan özelliğinin service + repository kayıtları.
+/// buan özelliğinin service + repository kayıtları. Canlıda görevler ve geçmiş `buan/*` uçlarından gelir.
 void registerBuanModule(GetIt sl) {
   sl
-    ..registerLazySingleton<BuanService>(() => BuanService(sl()))
+    ..registerLazySingleton<BuanService>(
+      () => LiveFeatures.on(LiveDomain.buan) ? LiveBuanService(sl<DioClient>(instanceName: liveInstance)) : BuanService(sl()),
+    )
     ..registerLazySingleton<BuanRepository>(() => BuanRepositoryImpl(sl()));
 }

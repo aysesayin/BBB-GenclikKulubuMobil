@@ -12,10 +12,12 @@ import 'core/router/routes.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/session/session_controller.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/locale_controller.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/theme/ui_prefs_controller.dart';
 import 'data/repositories/app_repository.dart';
 import 'features/auth/bursa_hesap_return.dart';
+import 'features/onboarding/view_model/permissions_view_model.dart';
 import 'l10n/l10n.dart';
 
 class GenclikApp extends StatefulWidget {
@@ -41,8 +43,10 @@ class _GenclikAppState extends State<GenclikApp> {
         auth: sl(),
         session: sl(),
         ready: () => waitUntilOffSplash(_router),
-        // Giriş / kayıt ekranıyla aynı yol: Keşfet.
-        onSignedIn: () => _router.go(Routes.home),
+        // Giriş / kayıt ekranıyla aynı yol: bu cihazda ilk girişse konum izni kartı, sonra Keşfet.
+        onSignedIn: () => _router.go(
+          PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: Routes.home),
+        ),
       )..start();
     }
   }
@@ -60,19 +64,20 @@ class _GenclikAppState extends State<GenclikApp> {
           ChangeNotifierProvider<SessionController>.value(value: sl<SessionController>()),
           ChangeNotifierProvider<ThemeController>.value(value: sl<ThemeController>()),
           ChangeNotifierProvider<UiPrefsController>.value(value: sl<UiPrefsController>()),
+          ChangeNotifierProvider<LocaleController>.value(value: sl<LocaleController>()),
           ValueListenableProvider<bool>.value(value: sl<ConnectivityService>().online),
           Provider<AppRepository>.value(value: sl<AppRepository>()),
         ],
-        child: Selector<ThemeController, ThemeMode>(
-          selector: (_, t) => t.mode,
-          builder: (context, mode, _) => MaterialApp.router(
+        child: Selector2<ThemeController, LocaleController, (ThemeMode, Locale)>(
+          selector: (_, t, l) => (t.mode, l.locale),
+          builder: (context, prefs, _) => MaterialApp.router(
             onGenerateTitle: (ctx) => ctx.l10n.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
-            themeMode: mode,
+            themeMode: prefs.$1,
             routerConfig: _router,
-            locale: const Locale('tr'),
+            locale: prefs.$2,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [
               AppLocalizations.delegate,

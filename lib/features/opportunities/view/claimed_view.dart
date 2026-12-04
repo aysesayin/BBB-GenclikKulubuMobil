@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
@@ -18,7 +17,6 @@ import '../../card_qr/utils/keep_awake.dart';
 import '../view_model/claimed_view_model.dart';
 import '../widgets/claim_ticket.dart';
 import '../widgets/claimed_parts.dart';
-import '../widgets/rating_sheet.dart';
 
 /// Rota `extra`'sı: taze yakalamada [ClaimResult] doğrudan; cüzdan/detaydan
 /// tekrar açılışta kutlamasız [ClaimedExtra].
@@ -77,11 +75,7 @@ class _BodyState extends State<_Body> {
     if (!vm.celebrate || _celebrated || claim == null) return;
     _celebrated = true;
     setState(() {});
-    if (claim.buanReward > 0) {
-      showRewardToast(context, label: context.l10n.oppClaimToast, amount: claim.buanReward, haptic: false);
-    } else {
-      Haptics.medium();
-    }
+    Haptics.medium();
   }
 
   @override
@@ -95,17 +89,6 @@ class _BodyState extends State<_Body> {
     Haptics.selection();
     context.read<ClaimedViewModel>().markCopied();
     SemanticsService.sendAnnouncement(View.of(context), context.l10n.commonCopied, Directionality.of(context));
-  }
-
-  /// Demo: "Kullandım" → cüzdan durumu `used` → puanlama sayfası → "Fırsat Kullan Kazan" toast'ı.
-  Future<void> _markUsed() async {
-    final vm = context.read<ClaimedViewModel>();
-    vm.markUsed();
-    Haptics.medium();
-    if (!vm.takeRatingPrompt()) return;
-    final result = await RatingSheet.show(context, opportunityId: vm.opportunityId);
-    if (!mounted || result == null) return;
-    showRewardToast(context, label: result.label ?? context.l10n.oppRatingToast, amount: result.buanReward);
   }
 
   @override
@@ -138,7 +121,7 @@ class _BodyState extends State<_Body> {
                   ),
                 ),
                 if (vm.state.dataOrNull != null) const KeepAwakeHint(),
-                ClaimedActions(used: vm.used, onMarkUsed: ApiConfig.useMock && vm.state.dataOrNull != null ? _markUsed : null),
+                const ClaimedActions(),
               ],
             ),
           ),

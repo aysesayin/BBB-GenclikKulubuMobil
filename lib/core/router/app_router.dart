@@ -56,7 +56,7 @@ GoRouter createRouter(SessionController session) => GoRouter(
             StatefulShellBranch(routes: [
               GoRoute(
                 path: Routes.opportunities,
-                builder: (_, _) => ApiConfig.isLive ? const ComingSoonPage() : const OpportunityListView(),
+                builder: (_, _) => ApiConfig.isLive && !LiveFeatures.on(LiveDomain.opportunities) ? const ComingSoonPage() : const OpportunityListView(),
                 routes: opportunitiesBranchRoutes,
               ),
             ]),
@@ -69,7 +69,7 @@ GoRouter createRouter(SessionController session) => GoRouter(
             StatefulShellBranch(routes: [
               GoRoute(
                 path: Routes.buan,
-                builder: (_, _) => ApiConfig.isLive ? const ComingSoonPage() : const BuanView(),
+                builder: (_, _) => ApiConfig.isLive && !LiveFeatures.on(LiveDomain.buan) ? const ComingSoonPage() : const BuanView(),
                 routes: [...buanBranchRoutes, ...buanTaskBranchRoutes],
               ),
             ]),
@@ -97,8 +97,10 @@ String? _guard(SessionController session, GoRouterState state) {
   // Tanıtım hikâyesi BUAN / indirim vaadi üzerine kurulu; canlıda bunlar yok → doğrudan karşılama.
   if (ApiConfig.isLive && loc == Routes.onboarding) return Routes.welcome;
   // Karşılığı olmayan bölümler: sekme kökü yerinde "Çok yakında" çizer; alt sayfalar ortak sayfaya gider.
-  if (ApiConfig.isLive && Routes.isLiveUnavailable(loc) && !Routes.liveUnavailableTabs.contains(loc)) {
-    return Routes.comingSoon;
+  // Yer tutucular gizliyse (mağaza derlemesi, YAKINDA=false) bu bölümlerin hepsi Keşfet'e döner.
+  if (ApiConfig.isLive && Routes.isLiveUnavailable(loc)) {
+    if (ApiConfig.hideComingSoon) return Routes.home;
+    if (!Routes.liveUnavailableTabs.contains(loc)) return Routes.comingSoon;
   }
   if (session.status == SessionStatus.unknown) return null; // splash oturumu çözer
   if (session.isGuest && Routes.isProtected(loc)) {

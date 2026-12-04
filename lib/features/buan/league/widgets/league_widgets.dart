@@ -96,7 +96,8 @@ class _Step extends StatelessWidget {
               color: ring,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             ),
-            child: Text('${entry.rank}', style: AppTypography.display(28, color: p.onTile)),
+            // Kolay Modda (1.5) basamak yüksekliğine sığmayan sıra numarası küçülür, kırpılmaz.
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text('${entry.rank}', style: AppTypography.display(28, color: p.onTile))),
           ),
         ],
       ),
@@ -165,10 +166,7 @@ class LeagueRow extends StatelessWidget {
         decoration: BoxDecoration(color: entry.isMe ? p.purS : Colors.transparent, borderRadius: BorderRadius.circular(AppRadii.md)),
         child: Row(
           children: [
-            SizedBox(
-              width: 26,
-              child: Text('${entry.rank}', style: AppTypography.number(15, color: p.mut)),
-            ),
+            SizedBox(width: 26, child: _Rank(rank: entry.rank, color: p.mut)),
             const SizedBox(width: 12),
             _Avatar(initials: entry.initials, color: av),
             const SizedBox(width: 12),
@@ -189,6 +187,21 @@ class LeagueRow extends StatelessWidget {
   }
 }
 
+/// 26 px sütunda sıra numarası: büyük yazıda iki basamak alt satıra kırılmasın diye tek satır, sığmazsa küçülür.
+class _Rank extends StatelessWidget {
+  const _Rank({required this.rank, required this.color});
+
+  final int rank;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Text('$rank', maxLines: 1, style: AppTypography.number(15, color: color)),
+  );
+}
+
 class _Avatar extends StatelessWidget {
   const _Avatar({required this.initials, required this.color});
 
@@ -199,11 +212,16 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 36,
     height: 36,
+    padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     alignment: Alignment.center,
-    child: Text(
-      initials,
-      style: AppTypography.body(13, weight: FontWeight.w900, color: context.palette.onTile),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        initials,
+        maxLines: 1,
+        style: AppTypography.body(13, weight: FontWeight.w900, color: context.palette.onTile),
+      ),
     ),
   );
 }
@@ -234,10 +252,7 @@ class LeagueMeBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: 26,
-              child: Text('${me.rank}', style: AppTypography.number(15, color: p.onBuan)),
-            ),
+            SizedBox(width: 26, child: _Rank(rank: me.rank, color: p.onBuan)),
             const SizedBox(width: 12),
             _Avatar(initials: me.initials, color: p.yelS),
             const SizedBox(width: 12),

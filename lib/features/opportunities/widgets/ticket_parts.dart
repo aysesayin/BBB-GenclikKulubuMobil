@@ -138,7 +138,7 @@ class _HmsCountdownState extends State<HmsCountdown> {
   }
 }
 
-/// Kod kutucukları (4 hane / PNR parçaları).
+/// Kod kutucukları (6 haneli yedek kod / PNR parçaları).
 class PinBoxes extends StatelessWidget {
   const PinBoxes({super.key, required this.parts, this.minWidth = 44, this.height = 54, this.fontSize = 30, this.radius = 14});
 

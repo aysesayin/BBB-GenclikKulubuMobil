@@ -70,6 +70,7 @@ dependencies:
   # Yerel eklenti sınıfı var: dev_dependencies'e taşınırsa Android release derlemesi
   # "package net.jonhanson.flutter_native_splash does not exist" hatasıyla kırılır.
   flutter_native_splash: ^2.4.7
+  add_2_calendar: ^3.0.1
 
 dev_dependencies:
   flutter_test:

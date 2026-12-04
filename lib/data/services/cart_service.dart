@@ -1,9 +1,17 @@
+import 'dart:math' as math;
+
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
 import '../models/services/benefits.dart';
 import '../models/services/cart.dart';
 import '../models/services/program_application.dart';
+
+/// Mock modundaki demo kupon kodu (canlıda kodlar panelde tanımlanır).
+abstract final class CartDemo {
+  static const couponCode = 'GENC50';
+  static const couponAmount = 50;
+}
 
 /// Sepet, kontenjan rezervi, indirim/kupon ve ödeme başlatma.
 class CartService {
@@ -28,8 +36,13 @@ class CartService {
       );
 
   /// Kayıt öncesi denetim (mükerrer / çakışan / yakın saatli kayıt). Mock'ta denetim yok.
-  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId}) async =>
-      const Success(Precheck());
+  /// [sessionId] yalnız SEANS modelinde verilir (seçilen seans).
+  Future<ApiResult<Precheck>> precheck({
+    required String programId,
+    required String participantId,
+    String? groupId,
+    String? sessionId,
+  }) async => const Success(Precheck());
 
   Future<ApiResult<void>> removeItem(String id) => _client.delete(ApiEndpoints.cartItem(id), parse: Json.ignore);
 
@@ -41,16 +54,24 @@ class CartService {
   Future<ApiResult<CouponWallet>> coupons() =>
       _client.get(ApiEndpoints.coupons, parse: (d) => CouponWallet.fromJson(Json.map(d)));
 
+  /// Kupon kodu önizlemesi. Mock sözleşmesinde uç yok: yalnız [CartDemo.couponCode] geçerlidir.
+  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount}) async {
+    if (code.trim().toUpperCase() != CartDemo.couponCode) return const Success(CouponCheck(valid: false));
+    return Success(CouponCheck(valid: true, discount: math.min(CartDemo.couponAmount, amount)));
+  }
+
   /// [joinWaitlist] → yer tutulamayan kalem bekleme listesine yazılır (kullanıcı onayıyla).
+  /// [couponCode] → önizlemesi geçerli kupon kodu (canlı `kuponKodu`).
   Future<ApiResult<CheckoutResult>> checkout({
     required String? discountId,
     required bool useCoupon,
     required String idempotencyKey,
     bool joinWaitlist = false,
+    String? couponCode,
   }) =>
       _client.post(
         ApiEndpoints.checkout,
-        body: {'discountId': discountId, 'useCoupon': useCoupon, 'joinWaitlist': joinWaitlist},
+        body: {'discountId': discountId, 'useCoupon': useCoupon, 'joinWaitlist': joinWaitlist, 'couponCode': ?couponCode},
         headers: {'Idempotency-Key': idempotencyKey},
         parse: (d) => CheckoutResult.fromJson(Json.map(d)),
       );

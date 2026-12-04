@@ -6,6 +6,33 @@ import 'app_button.dart';
 import 'app_icon.dart';
 import 'app_icons.dart';
 
+/// İçeriği bulunduğu genişlikte dizer; yüksekliğe sığmazsa (dar ekran, büyük yazı) orantılı küçültür.
+/// Normal boyutta içerik olduğu gibi çizilir. Sabit boyutlu görsel kutularda (kart yüzü, baloncuk) taşma yerine.
+class ShrinkToFit extends StatelessWidget {
+  const ShrinkToFit({super.key, required this.child, this.alignment = Alignment.center, this.fillHeight = false});
+
+  final Widget child;
+  final AlignmentGeometry alignment;
+
+  /// Sığdığında içerik kutunun tüm yüksekliğini alır (ör. `spaceBetween` hizalı sütunlar için). Sütun
+  /// `MainAxisSize.min` olmalı; yükseklik sınırsız verildiğinden `Spacer` / `Expanded` kullanılamaz.
+  final bool fillHeight;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: alignment,
+          child: SizedBox(
+            width: c.maxWidth,
+            child: fillHeight && c.hasBoundedHeight
+                ? ConstrainedBox(constraints: BoxConstraints(minHeight: c.maxHeight), child: child)
+                : child,
+          ),
+        ),
+      );
+}
+
 /// Yüzey kartı: r22, `sh` gölgesi. [onTap] verilirse dokunulabilir.
 class AppCard extends StatelessWidget {
   const AppCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(16), this.radius = AppRadii.lg, this.color, this.semanticLabel, this.clip = false});
@@ -140,7 +167,17 @@ class TabScreenHeader extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 16, 0),
         child: Row(
           children: [
-            Expanded(child: Semantics(header: true, child: Text(title, style: AppTypography.screenTitle.copyWith(color: context.palette.ink)))),
+            // Sağdaki düğmelerle dar kalınca başlık tek satırda kalır, sığmazsa küçülür ("Fırsatla|r" olmaz).
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(title, maxLines: 1, style: AppTypography.screenTitle.copyWith(color: context.palette.ink)),
+                ),
+              ),
+            ),
             for (final t in trailing) ...[const SizedBox(width: 8), t],
           ],
         ),

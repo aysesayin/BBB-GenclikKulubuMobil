@@ -19,7 +19,6 @@
           "qr": "GK-PNR-K7Q2M8",
           "pin": "K7Q2M8",
           "expiresAt": "2026-11-18T10:00:00+03:00",
-          "buanReward": 100,
           "brand": "Extrempark",
           "logoText": "EXT",
           "title": "Tırmanma duvarı · 1+1"
@@ -40,9 +39,8 @@
           "type": "qr",
           "code": null,
           "qr": "GK-CLM-BRL-4729-7Q2M",
-          "pin": "4729",
+          "pin": "472915",
           "expiresAt": "2026-10-28T23:59:00+03:00",
-          "buanReward": 100,
           "brand": "Burulaş",
           "logoText": "BRL",
           "title": "Öğrenci aylık abonmanı · %25"
@@ -65,7 +63,6 @@
           "qr": null,
           "pin": null,
           "expiresAt": "2026-11-16T23:59:00+03:00",
-          "buanReward": 100,
           "brand": "Kitap Durağı",
           "logoText": "KD",
           "title": "Tüm kitaplarda · %20"
@@ -80,8 +77,7 @@
         "title": "Teleferik gidiş-dönüş",
         "tone": 2,
         "status": "used",
-        "usedAt": "2026-10-12T14:20:00+03:00",
-        "buanEarned": 100
+        "usedAt": "2026-10-12T14:20:00+03:00"
       },
       {
         "id": "clm-0987",
@@ -92,8 +88,7 @@
         "title": "Sıcak içeceklerde indirim",
         "tone": 6,
         "status": "used",
-        "usedAt": "2026-10-03T09:10:00+03:00",
-        "buanEarned": 100
+        "usedAt": "2026-10-03T09:10:00+03:00"
       },
       {
         "id": "clm-0950",

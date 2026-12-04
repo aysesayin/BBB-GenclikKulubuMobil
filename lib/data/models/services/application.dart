@@ -5,6 +5,25 @@ part 'application.g.dart';
 
 enum ApplicationStatus { approved, accepted, pendingPayment, waitlist, attended, cancelled, rejected, unknown }
 
+/// Bekleme listesinden yer açıldı: süreli teklif (canlı `bekleme-teklifleri`). Yer bu kişi için ayrılmıştır; kabul
+/// edilince kayıt onaylanır, reddedilince ya da [deadline] geçince yer sıradakine geçer.
+@immutable
+class WaitlistOffer {
+  const WaitlistOffer({
+    required this.id,
+    required this.applicationId,
+    required this.title,
+    required this.deadline,
+    this.place = '',
+    this.group = '',
+  });
+
+  final String id, applicationId, title, place, group;
+
+  /// Son yanıt zamanı (sunucu saati, UTC).
+  final DateTime deadline;
+}
+
 /// Vazgeçme düğmesinin türü: İptal / Vazgeç / İptal talebi.
 enum CancelKind { cancel, withdraw, request }
 

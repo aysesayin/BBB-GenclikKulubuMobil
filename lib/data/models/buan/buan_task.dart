@@ -4,7 +4,8 @@ part 'buan_task.freezed.dart';
 part 'buan_task.g.dart';
 
 /// Görev türü — kartın hangi ekrana gideceğini belirler.
-enum BuanTaskType { watch, steps, spin, quiz, idea, invite, volunteer, biko, follow, qr, photo, useOpportunity, unknown }
+/// `declare`: canlıdaki genel beyan görevi (`BEYAN`; "Yaptım, bildir", gerekirse metinle).
+enum BuanTaskType { watch, steps, spin, quiz, idea, invite, volunteer, biko, follow, qr, photo, declare, unknown }
 
 enum BuanTaskStatus { available, pending, done, locked }
 
@@ -48,6 +49,15 @@ abstract class BuanTask with _$BuanTask {
 
     /// "Nasıl yapılır" adımları (genel görev detayı) — panelden.
     @Default(<String>[]) List<String> steps,
+
+    /// Beyan metni zorunlu mu (canlı `metinGerekir`).
+    @Default(false) bool requiresText,
+
+    /// Görevin dış bağlantısı (yalnız https) → detayda "Bağlantıyı aç".
+    String? link,
+
+    /// Beyan panel onayı bekler mi (canlı `onayGerekir`); false → puan hemen yüklenir.
+    @Default(true) bool needsApproval,
   }) = _BuanTask;
 
   factory BuanTask.fromJson(Map<String, dynamic> json) => _$BuanTaskFromJson(json);

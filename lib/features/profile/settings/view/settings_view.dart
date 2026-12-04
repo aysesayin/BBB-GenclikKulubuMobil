@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +9,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/locale_controller.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_settings.dart';
@@ -129,6 +132,23 @@ class _Content extends StatelessWidget {
       }),
     );
 
+    Widget channel(
+      String title,
+      String? sub,
+      bool value,
+      NotificationChannels Function(NotificationChannels, bool) apply, {
+      bool enabled = true,
+    }) => SettingsSwitchRow(
+      title: title,
+      subtitle: sub,
+      value: value,
+      onChanged: !enabled
+          ? null
+          : (v) => vm.updatePrefs((pr) => pr.copyWith(channels: apply(pr.channels ?? const NotificationChannels(), v))).then((e) {
+              if (context.mounted) _report(context, e);
+            }),
+    );
+
     Widget section(String label, {bool first = false}) =>
         CapsLabel(label, padding: EdgeInsets.fromLTRB(24, first ? 18 : (easy ? 28 : 22), 24, easy ? 10 : 8));
 
@@ -189,36 +209,62 @@ class _Content extends StatelessWidget {
                 ],
         ),
         section(l.profileSectionNotifications),
-        DividedCard(
-          children: [
-            toggle(
-              l.profileNotifOpportunities,
-              l.profileNotifOpportunitiesSub,
-              prefs.opportunities,
-              (pr, v) => pr.copyWith(opportunities: v),
-            ),
-            toggle(l.profileNotifEvents, l.profileNotifEventsSub, prefs.events, (pr, v) => pr.copyWith(events: v)),
-            toggle(l.profileNotifStreak, l.profileNotifStreakSub, prefs.streakReminder, (pr, v) => pr.copyWith(streakReminder: v)),
-            toggle(
-              l.profileNotifAnnouncements,
-              l.profileNotifAnnouncementsSub,
-              prefs.announcements,
-              (pr, v) => pr.copyWith(announcements: v),
-            ),
-            toggle(l.profileNotifAchievements, l.profileNotifAchievementsSub, prefs.achievements, (pr, v) => pr.copyWith(achievements: v)),
-          ],
-        ),
+        // Canlı: sunucu tercihi kanal bazlı ve yalnız ticari iletiyi etkiler → ana izin + kanallar (izin kapalıyken pasif).
+        if (prefs.channels case final ch?) ...[
+          DividedCard(
+            children: [
+              channel(l.profileNotifCommercial, l.profileNotifCommercialSub, ch.commercial, (c, v) => c.copyWith(commercial: v)),
+              channel(l.profileNotifChannelPush, null, ch.push, (c, v) => c.copyWith(push: v), enabled: ch.commercial),
+              channel(l.profileNotifChannelSms, null, ch.sms, (c, v) => c.copyWith(sms: v), enabled: ch.commercial),
+              channel(l.profileNotifChannelEmail, null, ch.email, (c, v) => c.copyWith(email: v), enabled: ch.commercial),
+              channel(l.profileNotifChannelWhatsapp, null, ch.whatsapp, (c, v) => c.copyWith(whatsapp: v), enabled: ch.commercial),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Text(l.profileNotifTransactionalNote, style: AppTypography.body(12, color: context.palette.mut)),
+          ),
+        ] else
+          DividedCard(
+            children: [
+              toggle(
+                l.profileNotifOpportunities,
+                l.profileNotifOpportunitiesSub,
+                prefs.opportunities,
+                (pr, v) => pr.copyWith(opportunities: v),
+              ),
+              toggle(l.profileNotifEvents, l.profileNotifEventsSub, prefs.events, (pr, v) => pr.copyWith(events: v)),
+              toggle(l.profileNotifStreak, l.profileNotifStreakSub, prefs.streakReminder, (pr, v) => pr.copyWith(streakReminder: v)),
+              toggle(
+                l.profileNotifAnnouncements,
+                l.profileNotifAnnouncementsSub,
+                prefs.announcements,
+                (pr, v) => pr.copyWith(announcements: v),
+              ),
+              toggle(l.profileNotifAchievements, l.profileNotifAchievementsSub, prefs.achievements, (pr, v) => pr.copyWith(achievements: v)),
+            ],
+          ),
         section(easy ? l.profileSectionAppearanceEasy : l.profileSectionAppearance),
+        // Arayüz dili cihazda hemen değişir; sunucudaki tercih (canlı `profil/dil`) arkadan yazılır, hatası dili geri almaz.
         AppearanceCard(
-          languageIndex: prefs.language == 'en' ? 1 : 0,
-          onLanguage: (i) => vm.setLanguage(i == 1 ? 'en' : 'tr').then((e) {
-            if (context.mounted) _report(context, e);
-          }),
+          languageIndex: context.watch<LocaleController>().code == 'en' ? 1 : 0,
+          onLanguage: (i) {
+            final code = i == 1 ? 'en' : 'tr';
+            unawaited(context.read<LocaleController>().setCode(code));
+            unawaited(vm.setLanguage(code));
+          },
         ),
         section(l.profileSectionAccount),
         Padding(
           padding: AppSpacing.screenPadding,
-          child: live ? const CentralDeleteSection() : DeleteAccountSection(onRequest: vm.requestDeletion),
+          // Canlı: silme talebi destek kaydı olarak açılır (site de böyle); merkezi Bursa Hesabı için ayrıca bağlantı.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DeleteAccountSection(onRequest: vm.requestDeletion),
+              if (live) const CentralDeleteSection(),
+            ],
+          ),
         ),
       ],
     );

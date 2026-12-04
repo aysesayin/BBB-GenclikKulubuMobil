@@ -22,6 +22,15 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 | ✅ | Uygulama simgesi ve açılış ekranı; kaynak `assets/branding/logo_mark.svg` (README → Marka görselleri) | Tamam · kurum onayı ❓ |
 | ✅ | iOS yalnız iPhone (`TARGETED_DEVICE_FAMILY = 1`); ihracat uyumu beyanı (`ITSAppUsesNonExemptEncryption = false`) | Tamam |
 | ✅ | Zorunlu güncelleme ve bakım modu: açılışta `mobil/surum.json` okunur; dosya yoksa uygulama engellenmez | Tamam |
+| ✅ | Güvenli depo: okuma hatası açılışı düşürmez (misafir açılır), yazma hatasında depo temizlenip yeniden denenir; iOS'ta yeniden kurulumda önceki kurulumun jetonları ilk açılışta silinir; iOS jeton erişimi `first_unlock_this_device` | Tamam · iOS cihazda denenecek |
+| ✅ | Kartım ve Turnike QR'ında ekran kararmaz (uygulamanın kendi kanalı: Android `FLAG_KEEP_SCREEN_ON`, iOS `isIdleTimerDisabled`; `wakelock_plus` SDK çakışması yüzünden yok) | Tamam · iOS ilk Mac derlemesinde denenecek |
+| ✅ | Arama kurs, havuz ve kiralama programlarını da bulur ("Kurs ve hizmetler") | Tamam |
+| ✅ | Jeton yenileme kilitlenmesi giderildi (ayrı Dio, tek uçuş; reddedilen yenileme oturumu kapatır, ağ hatası kapatmaz) | Tamam · cihazda denenecek |
+| ✅ | "Yakında" yer tutucuları için derleme ayarı: varsayılan gizli (Keşfet kartları, Fırsatlar / BUAN sekmeleri, harita fırsat katmanı, bildirimlerde "Kazan" çizilmez); `--dart-define=YAKINDA=true` ile görünür. Karar (3 Ara): varsayılan gizle | Tamam |
+| ✅ | Dil seçimi (TR / EN) bağlı; arayüz cihazda saklanan dille açılır, sunucuya `profil/dil` yazılır | Tamam |
+| ✅ | Hesap silme: KVKK talebi uygulama içinden destek kaydı olarak (site ile aynı yol) | Tamam |
+| ✅ | "Takvime ekle" (`add_2_calendar`): Android izinsiz, iOS 17+ izinsiz, iOS 15–16 takvim izni (Info.plist metinleri eklendi) | Tamam · cihazda denenecek |
+| ⏳ | Giriş penceresi uygulama içinde (iOS ASWebAuthenticationSession, Android Custom Tabs): Bursa Hesabı'nda özel şemalı ikinci dönüş adresi gerekiyor (sunucu talebi 1.2); bugün dış tarayıcı | Sunucu + karar bekliyor |
 | ⏳ | Çökme raporu: hata yakalayıcılar hazır (`CrashReporter`); servis (Crashlytics ya da Sentry) ve hesabı | Karar bekliyor |
 | ⏳ | Değişiklikler commit'lenip GitHub'a gönderilecek | Bekliyor |
 | ⏳ | GitHub depo sırları: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Bekliyor |

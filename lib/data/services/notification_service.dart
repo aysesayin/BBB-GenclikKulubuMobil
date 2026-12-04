@@ -18,4 +18,7 @@ class NotificationService {
   );
 
   Future<ApiResult<void>> readAll() => _client.post(ApiEndpoints.notificationsReadAll, parse: Json.ignore);
+
+  /// Tek bildirim okundu (satır açılınca). Mock sözleşmesinde uç yok: bilgi ekrandaki listede kalır.
+  Future<ApiResult<void>> read(String id) async => const Success(null);
 }

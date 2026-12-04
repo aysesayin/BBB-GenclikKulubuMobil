@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -86,7 +87,8 @@ class DeleteRequestedView extends StatelessWidget {
                       if (emailSent) ...[const SizedBox(height: 16), _EmailNote(text: l.profileDeleteRequestedEmail)],
                       const SizedBox(height: 10),
                       Text(
-                        l.profileDeleteRequestedNote,
+                        // Canlı: talep destek kaydıdır, hesap sonuçlanana kadar açık kalır.
+                        ApiConfig.isLive ? l.profileDeleteRequestedNoteLive : l.profileDeleteRequestedNote,
                         textAlign: TextAlign.center,
                         style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut),
                       ),
@@ -95,7 +97,10 @@ class DeleteRequestedView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              AppButton(label: l.profileMenuLogout, onPressed: () => _signOut(context)),
+              if (ApiConfig.isLive)
+                AppButton(label: l.profileDeleteRequestedTrack, onPressed: () => context.go(Routes.support))
+              else
+                AppButton(label: l.profileMenuLogout, onPressed: () => _signOut(context)),
             ],
           ),
         ),

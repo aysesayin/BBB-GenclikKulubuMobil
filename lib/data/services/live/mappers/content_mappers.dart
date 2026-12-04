@@ -191,17 +191,15 @@ abstract final class ContentMappers {
     return SearchResult(id: str(j['id']), type: SearchResultType.event, title: str(j['ad']), subtitle: parts.join(' · '));
   }
 
-  /// Fırsat satırı → arama sonucu. Web sitesi sözleşmesi (`OpportunityListItem {id, title, brand, discountLabel}`)
-  /// ve olası Türkçe alanlar (`baslik`/`ad`, `marka`, `indirimEtiketi`) birlikte okunur.
-  static SearchResult opportunitySearchResult(Map<String, dynamic> j) {
-    String pick(List<String> keys) => keys.map((k) => str(j[k])).firstWhere((v) => v.isNotEmpty, orElse: () => '');
-    final parts = [pick(['brand', 'marka']), pick(['discountLabel', 'indirimEtiketi'])].where((s) => s.isNotEmpty);
-    return SearchResult(
-      id: str(j['id']),
-      type: SearchResultType.opportunity,
-      title: pick(['title', 'baslik', 'ad']),
-      subtitle: parts.join(' · '),
-    );
+  /// Etkinlik dışı program (kurs, havuz, kiralama…) → arama sonucu; alt satır kategori ve tesis. Kayda kapalıysa
+  /// sonda belirtilir (havuz ve okul ekranlarındaki gibi listede kalır, seans ekranı durumu gösterir).
+  static SearchResult serviceSearchResult(Map<String, dynamic> j) {
+    final parts = [
+      if (str(j['kategoriAdi']).isNotEmpty) str(j['kategoriAdi']),
+      if (str(j['tesisAdi']).isNotEmpty) str(j['tesisAdi']),
+      if (j['kayitAlinabilirMi'] == false) 'Kayıt kapalı',
+    ];
+    return SearchResult(id: str(j['id']), type: SearchResultType.program, title: str(j['ad']), subtitle: parts.join(' · '));
   }
 
   /// Arama karşılaştırması için Türkçe küçük harf + kırpma.

@@ -25,7 +25,6 @@ void main() {
             task(BuanTaskType.volunteer, id: 'tsk-volunteer'),
             task(BuanTaskType.biko, id: 'tsk-biko'),
             task(BuanTaskType.idea, id: 'tsk-idea'),
-            task(BuanTaskType.useOpportunity, id: 'tsk-opp'),
             task(BuanTaskType.unknown, id: 'tsk-unknown'),
             task(BuanTaskType.follow, id: 'tsk-locked', status: BuanTaskStatus.locked),
             task(BuanTaskType.volunteer, id: 'tsk-pending', status: BuanTaskStatus.pending),
@@ -66,7 +65,6 @@ void main() {
     expect((await load('tsk-volunteer')).primaryAction, TaskPrimaryAction.apply);
     expect((await load('tsk-biko')).primaryAction, TaskPrimaryAction.openBiko);
     expect((await load('tsk-idea')).primaryAction, TaskPrimaryAction.openIdea);
-    expect((await load('tsk-opp')).primaryAction, TaskPrimaryAction.openOpportunities);
     expect((await load('tsk-unknown')).primaryAction, TaskPrimaryAction.none);
     expect((await load('tsk-locked')).primaryAction, TaskPrimaryAction.none);
     expect((await load('tsk-pending')).primaryAction, TaskPrimaryAction.none);
@@ -106,6 +104,61 @@ void main() {
     expect(await vm.complete(), isFalse);
     await first;
     verify(() => repo.completeTask(any(), declared: any(named: 'declared'))).called(1);
+  });
+
+  group('canlı beyan görevi', () {
+    BuanTask declare({bool requiresText = false, bool needsApproval = true, String? link}) => BuanTask(
+      id: 'tsk-beyan',
+      type: BuanTaskType.declare,
+      title: 'Kütüphanede kitap oku',
+      points: 50,
+      requiresText: requiresText,
+      needsApproval: needsApproval,
+      link: link,
+    );
+
+    void serve(BuanTask t, TaskCompleteResult result) {
+      when(() => repo.tasks()).thenAnswer(
+        (_) async => Success([BuanTaskGroup(id: 'weekly', title: 'Haftalık', tasks: [t])]),
+      );
+      when(
+        () => repo.completeTask(any(), declared: any(named: 'declared'), text: any(named: 'text')),
+      ).thenAnswer((_) async => Success(result));
+    }
+
+    test('metin zorunluysa en az 10 karakter girilene dek gönderilmez; metin kırpılıp gönderilir', () async {
+      serve(declare(requiresText: true), const TaskCompleteResult(status: BuanTaskStatus.pending));
+      final vm = await load('tsk-beyan');
+      expect(vm.primaryAction, TaskPrimaryAction.report);
+      expect(vm.canSubmit, isFalse);
+      expect(await vm.complete(), isFalse);
+      vm.setText('  kısa  ');
+      expect(vm.canSubmit, isFalse);
+      vm.setText('  Kitabımı okudum, özetini yazdım  ');
+      expect(vm.canSubmit, isTrue);
+      expect(await vm.complete(), isTrue);
+      verify(() => repo.completeTask('tsk-beyan', declared: true, text: 'Kitabımı okudum, özetini yazdım')).called(1);
+      expect(vm.task?.status, BuanTaskStatus.pending);
+      expect(vm.awarded, isNull);
+    });
+
+    test('onaysız beyan: puan hemen yüklenir, görev biter; zorunlu değilse metin gönderilmez', () async {
+      serve(declare(needsApproval: false), const TaskCompleteResult(status: BuanTaskStatus.done, awarded: 50));
+      final vm = await load('tsk-beyan');
+      expect(vm.canSubmit, isTrue);
+      expect(await vm.complete(), isTrue);
+      verify(() => repo.completeTask('tsk-beyan', declared: true)).called(1);
+      expect(vm.awarded, 50);
+      expect(vm.task?.isDone, isTrue);
+      expect(vm.primaryAction, TaskPrimaryAction.none);
+    });
+
+    test('dış bağlantı yalnız görevde varsa', () async {
+      serve(declare(link: 'https://kutuphane.bursa.bel.tr'), const TaskCompleteResult());
+      expect((await load('tsk-beyan')).linkUri, Uri.parse('https://kutuphane.bursa.bel.tr'));
+      serve(declare(), const TaskCompleteResult());
+      expect((await load('tsk-beyan')).linkUri, isNull);
+    });
   });
 
   test('BİKO adresi ve Fikir rotası sabitlerden gelir', () async {

@@ -5,6 +5,12 @@ import '../services/support_service.dart';
 abstract interface class SupportRepository {
   Future<ApiResult<List<SupportTicket>>> tickets();
   Future<ApiResult<List<FaqItem>>> faq();
+
+  /// Talep detayı ve yazışma.
+  Future<ApiResult<SupportTicketDetail>> ticket(String id);
+
+  /// Talebe yanıt.
+  Future<ApiResult<void>> reply(String id, String text);
   Future<ApiResult<SupportTicket>> submit({
     required SupportType type,
     required String topic,
@@ -24,6 +30,12 @@ class SupportRepositoryImpl implements SupportRepository {
 
   @override
   Future<ApiResult<List<FaqItem>>> faq() => _service.faq();
+
+  @override
+  Future<ApiResult<SupportTicketDetail>> ticket(String id) => _service.ticket(id);
+
+  @override
+  Future<ApiResult<void>> reply(String id, String text) => _service.reply(id, text);
 
   @override
   Future<ApiResult<SupportTicket>> submit({

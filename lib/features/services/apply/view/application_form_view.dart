@@ -326,6 +326,20 @@ class _SubmitBar extends StatelessWidget {
               liveRegion: true,
               child: Text(errorMessageOf(context, error), style: AppTypography.body(13, weight: FontWeight.w800, color: p.pinkT)),
             ),
+            // Uygunluk kriteri karşılanmadı (sunucu `sepet.uygunsuz`; çoğu zaman eksik belge): belge kişiye bağlı
+            // yüklenir, taramadan sonra başvuru yeniden denenir.
+            if (error.code == ApplicationFormViewModel.ineligibleCode)
+              AppButton.text(
+                label: l.svcApplyUploadDocs,
+                onPressed: () => context.push(
+                  Uri(
+                    path: Routes.documents,
+                    queryParameters: {
+                      if (vm.participant case final who? when who.relation == Relation.child) 'kisi': who.id,
+                    },
+                  ).toString(),
+                ),
+              ),
             const SizedBox(height: 8),
           ],
           if (items.isNotEmpty && vm.state.dataOrNull != null) ...[

@@ -77,6 +77,10 @@ abstract class ProgramApplication with _$ProgramApplication {
     int? left,
     @Default(false) bool waitlistOpen,
     @Default(false) bool requiresSwimConfirmation,
+
+    /// SEANS modeli (`kayitModeli`; ör. havuz günlük giriş): seçilen tek seans satılır; canlıda yer tutma ve ön
+    /// denetim `seansId` ister, diğer modellerde `seansId` gönderilmez (sunucu 400 döner).
+    @Default(false) bool sessionSale,
     @Default(<ApplicationGroup>[]) List<ApplicationGroup> groups,
     @Default(<ApplicationField>[]) List<ApplicationField> fields,
     @Default(<ApplicationConsent>[]) List<ApplicationConsent> consents,
@@ -95,8 +99,11 @@ abstract class ApplicationSubmission with _$ApplicationSubmission {
     required String programId,
     required String participantId,
 
-    /// Yalnız mock: canlı yer tutma gövdesinde seans yok.
+    /// Seans ekranında seçilen seans. Canlıda yalnız [sessionSale] ise `seansId` olarak gönderilir.
     String? sessionId,
+
+    /// Program SEANS modelinde ([ProgramApplication.sessionSale]).
+    @Default(false) bool sessionSale,
     String? groupId,
     @Default(<String, String>{}) Map<String, String> answers,
     @Default(<String, String>{}) Map<String, String> consents,

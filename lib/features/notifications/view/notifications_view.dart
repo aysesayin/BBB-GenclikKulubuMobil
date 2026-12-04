@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
@@ -68,8 +71,10 @@ class _Body extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               children: [
                 FilterPill(label: l.commonAll, selected: vm.category == null, onTap: () => vm.selectCategory(null)),
+                // Kazan (BUAN) ve fırsat bildirimleri canlıda yok; yer tutucular gizliyse süzgeçleri de çizilmez.
                 for (final c in NotificationCategory.values)
-                  FilterPill(label: notificationCategoryLabel(l, c), selected: vm.category == c, onTap: () => vm.selectCategory(c)),
+                  if (!(ApiConfig.hideComingSoon && (c == NotificationCategory.earn || c == NotificationCategory.opportunity)))
+                    FilterPill(label: notificationCategoryLabel(l, c), selected: vm.category == c, onTap: () => vm.selectCategory(c)),
               ],
             ),
           ),
@@ -138,7 +143,7 @@ class _List extends StatelessWidget {
                   item: n,
                   meta: l.notifMeta(time(s.group, n.createdAt), notificationCategoryLabel(l, n.category)),
                   onTap: () {
-                    vm.markRead(n.id);
+                    unawaited(vm.markRead(n.id));
                     openLink(context, n.link);
                   },
                 ),

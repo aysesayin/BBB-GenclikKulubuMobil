@@ -4,6 +4,7 @@ import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/places/place.dart';
 import '../place_service.dart';
+import 'mappers/content_mappers.dart';
 import 'mappers/place_mappers.dart';
 
 /// Canlı API yerler = tesisler. Kimlik **slug**'dır (`GET tesisler/{slug}`).
@@ -14,17 +15,22 @@ import 'mappers/place_mappers.dart';
 /// (aç/kapa → `FavoriSonucu {basarili, favoride, hataKodu, mesaj}`). Favori ucu tesis **GUID**'i ister; slug → GUID
 /// eşlemesi detay yanıtından tutulur.
 class LivePlaceService extends PlaceService {
-  LivePlaceService(super.live, {bool Function()? isAuthenticated})
+  LivePlaceService(super.live, {bool Function()? isAuthenticated, DateTime Function()? now})
       : _live = live,
-        _isAuthenticated = isAuthenticated ?? _no;
+        _isAuthenticated = isAuthenticated ?? _no,
+        _now = now ?? DateTime.now;
 
   static bool _no() => false;
 
   final DioClient _live;
   final bool Function() _isAuthenticated;
+  final DateTime Function() _now;
   final _guidBySlug = <String, String>{};
 
   static const pageSize = 100;
+
+  /// "Burada yapabileceklerin" bölümündeki en çok etkinlik satırı.
+  static const eventActionLimit = 5;
 
   /// Yakınımda yarıçapı (km).
   static const radiusKm = 25;
@@ -42,8 +48,22 @@ class LivePlaceService extends PlaceService {
     final guid = '${j['id'] ?? ''}';
     if (guid.isNotEmpty) _guidBySlug[id] = guid;
     final detail = PlaceMappers.detail(j);
-    final fav = guid.isEmpty || !_isAuthenticated() ? false : await _isFavorite(guid);
-    return Success(detail.copyWith(favorite: fav), fromCache: (r as Success).fromCache);
+    final (fav, events) = await (
+      guid.isEmpty || !_isAuthenticated() ? Future.value(false) : _isFavorite(guid),
+      guid.isEmpty ? Future.value(const <PlaceAction>[]) : _eventActions(guid),
+    ).wait;
+    return Success(detail.copyWith(favorite: fav, actions: [...detail.actions, ...events]), fromCache: (r as Success).fromCache);
+  }
+
+  /// Tesisteki yaklaşan etkinlikler "Burada yapabileceklerin" satırı olur (`programlar?tesisId=&tip=ETKINLIK`).
+  /// Check-in ve görev (BUAN) canlıda yok. Liste alınamazsa satır çıkmaz, detay yine açılır.
+  Future<List<PlaceAction>> _eventActions(String guid) async {
+    final r = await _live.get(
+      LiveEndpoints.programs,
+      query: {'tesisId': guid, 'tip': ContentMappers.eventCategoryType, 'sayfa': 1, 'boyut': pageSize},
+      parse: (d) => PlaceMappers.eventActions(Json.list(d, (j) => j), today: _now(), limit: eventActionLimit),
+    );
+    return r.dataOrNull ?? const [];
   }
 
   Future<bool> _isFavorite(String guid) async {

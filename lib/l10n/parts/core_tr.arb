@@ -70,6 +70,7 @@
   "errorTitle": "Bir şeyler ters gitti",
   "errorMessage": "Şu an bu içeriği getiremedik. Birazdan tekrar dener misin?",
   "errorMaintenance": "Kısa bir bakımdayız, birazdan döneceğiz.",
+  "errorStorage": "Oturum bilgin telefona kaydedilemedi. Tekrar dene; sorun sürerse uygulamayı silip yeniden yükle.",
   "errorNotFound": "Aradığın içerik artık yok.",
   "errorConflict": "Bu işlem şu an yapılamıyor (stok ya da kontenjan dolmuş olabilir).",
   "errorForbidden": "Bu içerik için uygun değilsin.",

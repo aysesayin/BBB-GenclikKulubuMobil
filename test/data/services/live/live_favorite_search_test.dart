@@ -10,7 +10,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Canlı: tesis favorisi (`favorilerim` / `favori`), fırsat araması (`opportunities`), paylaşım bağlantısı.
+/// Canlı: tesis favorisi (`favorilerim` / `favori`), fırsat araması (`firsatlar`), paylaşım bağlantısı.
 void main() {
   const guid = '01a216ae-aaaa-7000-8000-000000000001';
   Map<String, dynamic> tesis() => {'id': guid, 'ad': 'Fethiye Spor Kompleksi', 'slug': 'fethiye', 'hizmetler': <Object>[]};
@@ -61,15 +61,18 @@ void main() {
   });
 
   group('LiveSearchService fırsatlar', () {
-    test('opportunities {items} → başlık/marka süzgeci, tür opportunity', () async {
+    test('firsatlar {kayitlar} → başlık / iş ortağı süzgeci, tür opportunity', () async {
       final server = _FakeServer({
         'GET /programlar': (_) => {'kayitlar': <Object>[], 'sayfa': 1, 'boyut': 50, 'toplamKayit': 0},
         'GET /tesisler': (_) => {'kayitlar': <Object>[], 'sayfa': 1, 'boyut': 50, 'toplamKayit': 0},
-        'GET /opportunities': (_) => {
-              'items': [
-                {'id': 'o1', 'title': 'Kahve %20 indirim', 'brand': 'Kafe Gençlik', 'discountLabel': '%20'},
-                {'id': 'o2', 'title': 'Sinema bileti', 'brand': 'Kent Sineması', 'discountLabel': '1+1'},
+        'GET /firsatlar': (_) => {
+              'kayitlar': [
+                {'id': 'o1', 'baslik': 'Kahve %20 indirim', 'isOrtagi': {'ad': 'Kafe Gençlik'}, 'indirimEtiketi': '%20'},
+                {'id': 'o2', 'baslik': 'Sinema bileti', 'isOrtagi': {'ad': 'Kent Sineması'}, 'indirimEtiketi': '1+1'},
               ],
+              'sayfa': 1,
+              'boyut': 50,
+              'toplamKayit': 2,
             },
       });
       final r = (await LiveSearchService(await server.client()).search('kafe')).dataOrNull!;
@@ -78,11 +81,11 @@ void main() {
       expect(r.single.subtitle, 'Kafe Gençlik · %20');
     });
 
-    test('Türkçe alanlar da okunur (baslik, marka, indirimEtiketi)', () async {
+    test('Türkçe büyük harfle de bulunur; yalnız fırsat istenirse yalnız firsatlar sorulur', () async {
       final server = _FakeServer({
-        'GET /opportunities': (_) => {
+        'GET /firsatlar': (_) => {
               'kayitlar': [
-                {'id': 'o3', 'baslik': 'Kitap indirimi', 'marka': 'Kitapçı', 'indirimEtiketi': '%15'},
+                {'id': 'o3', 'baslik': 'Kitap indirimi', 'isOrtagi': {'ad': 'Kitapçı'}, 'indirimEtiketi': '%15'},
               ],
               'sayfa': 1,
               'boyut': 50,
@@ -92,6 +95,7 @@ void main() {
       final r = (await LiveSearchService(await server.client()).search('KİTAP', types: ['opportunity'])).dataOrNull!;
       expect(r.single.title, 'Kitap indirimi');
       expect(r.single.subtitle, 'Kitapçı · %15');
+      expect(server.calls.map((c) => c.path), ['/firsatlar']);
     });
 
     test('uç yayında değilse (404) fırsat sonucu boş, arama bozulmaz', () async {
@@ -102,7 +106,23 @@ void main() {
       final r = await LiveSearchService(await server.client()).search('x');
       expect(r, isA<Success<List<SearchResult>>>());
       expect(r.dataOrNull, isEmpty);
-      expect(server.of('GET', '/opportunities'), hasLength(1));
+      expect(server.of('GET', '/firsatlar'), hasLength(1));
+    });
+  });
+
+  group('LiveSearchService popüler etiketler', () {
+    test('aktif spor dalları etiket olur; uç hata verirse liste boş', () async {
+      final server = _FakeServer({
+        'GET /spor-dallari': (_) => [
+              {'id': 'd1', 'ad': 'Yüzme', 'slug': 'yuzme', 'aktifMi': true},
+              {'id': 'd2', 'ad': 'Eskrim', 'slug': 'eskrim', 'aktifMi': false},
+              {'id': 'd3', 'ad': 'Tenis', 'slug': 'tenis', 'aktifMi': true},
+            ],
+      });
+      expect((await LiveSearchService(await server.client()).popular()).dataOrNull, ['Yüzme', 'Tenis']);
+      final r = await LiveSearchService(await _FakeServer({}).client()).popular();
+      expect(r, isA<Success<List<String>>>());
+      expect(r.dataOrNull, isEmpty);
     });
   });
 

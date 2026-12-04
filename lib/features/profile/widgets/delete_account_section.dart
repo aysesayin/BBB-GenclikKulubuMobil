@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -30,7 +31,7 @@ class _DeleteAccountSectionState extends State<DeleteAccountSection> {
     final ok = await showConfirmSheet(
       context,
       title: l.profileDeleteConfirmTitle,
-      message: l.profileDeleteConfirmMessage,
+      message: ApiConfig.isLive ? l.profileDeleteConfirmMessageLive : l.profileDeleteConfirmMessage,
       confirmLabel: l.profileDeleteConfirmCta,
       destructive: true,
     );
@@ -62,8 +63,10 @@ class _DeleteAccountSectionState extends State<DeleteAccountSection> {
             child: InkWell(
               onTap: _busy ? null : _start,
               borderRadius: BorderRadius.circular(26),
+              // En az 52 px; büyük yazıda etiket iki satıra inerse düğme uzar (kırpılmaz).
               child: Container(
-                height: 52,
+                constraints: const BoxConstraints(minHeight: 52),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(26),
@@ -73,6 +76,7 @@ class _DeleteAccountSectionState extends State<DeleteAccountSection> {
                     ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: p.pinkT))
                     : Text(
                         l.profileDeleteCta,
+                        textAlign: TextAlign.center,
                         style: AppTypography.body(15, weight: FontWeight.w900, color: p.pinkT),
                       ),
               ),
@@ -81,7 +85,7 @@ class _DeleteAccountSectionState extends State<DeleteAccountSection> {
         ),
         const SizedBox(height: 8),
         Text(
-          l.profileDeleteNote,
+          ApiConfig.isLive ? l.profileDeleteNoteLive : l.profileDeleteNote,
           textAlign: TextAlign.center,
           style: AppTypography.body(12, color: p.mut),
         ),
@@ -90,7 +94,8 @@ class _DeleteAccountSectionState extends State<DeleteAccountSection> {
   }
 }
 
-/// Canlı: hesap silme Bursa Hesabı'nda yapılır → pembe çerçeveli bağlantı + açıklama (KVKK talebi formu yok).
+/// Canlı: Bursa Hesabı (belediye hizmetlerinde ortak merkezi kimlik) ayrı bir hesaptır; onu silmek isteyen için
+/// [DeleteAccountSection]'ın altında sade bir bağlantı (Gençlik Kulübü verisinin silinmesi talep ile yapılır).
 class CentralDeleteSection extends StatelessWidget {
   const CentralDeleteSection({super.key});
 
@@ -98,18 +103,20 @@ class CentralDeleteSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppButton(
-          label: l.profileDeleteCentralCta,
-          variant: AppButtonVariant.outlineInk,
-          size: AppButtonSize.medium,
-          onPressed: () => openBursaHesap(context),
+    return Semantics(
+      link: true,
+      child: InkWell(
+        onTap: () => openBursaHesap(context),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          child: Text(
+            l.profileDeleteCentralNote,
+            textAlign: TextAlign.center,
+            style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut).copyWith(decoration: TextDecoration.underline),
+          ),
         ),
-        const SizedBox(height: 8),
-        Text(l.profileDeleteCentralNote, textAlign: TextAlign.center, style: AppTypography.body(12, color: p.mut)),
-      ],
+      ),
     );
   }
 }

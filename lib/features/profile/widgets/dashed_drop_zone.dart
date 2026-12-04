@@ -4,7 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import 'profile_icons.dart';
 
-/// 120 px kesik çizgili yükleme alanı: ikon + başlık + açıklama.
+/// En az 120 px kesik çizgili yükleme alanı: ikon + başlık + açıklama.
 class DashedDropZone extends StatelessWidget {
   const DashedDropZone({super.key, required this.title, required this.hint, required this.onTap});
 
@@ -27,27 +27,32 @@ class DashedDropZone extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.tile),
           child: CustomPaint(
             painter: _DashedBorder(color: p.line),
+            // En az 120 px; büyük yazıda başlık ve açıklama sığmazsa alan uzar.
             child: SizedBox(
-              height: 120,
               width: double.infinity,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    AppIcon(ProfileIcons.upload, size: 30, color: p.teal),
-                    const SizedBox(height: 6),
-                    Text(
-                      title,
-                      style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      hint,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.body(12, color: p.mut),
-                    ),
-                  ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 120),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AppIcon(ProfileIcons.upload, size: 30, color: p.teal),
+                      const SizedBox(height: 6),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        hint,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.body(12, color: p.mut),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

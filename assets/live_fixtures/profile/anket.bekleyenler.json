@@ -1,0 +1,18 @@
+[
+  {
+    "gonderimId": "01938f2a-6c1e-7b3a-9f10-2d5e8c4b7a11",
+    "programId": "0192f0c4-1a2b-7c3d-8e4f-5a6b7c8d9e0f",
+    "durum": "GONDERILDI",
+    "gonderimTarihi": "2026-11-25T01:00:04.512Z",
+    "sonGecerlilik": "2026-12-09T01:00:04.512Z",
+    "programAdi": "Yüzme Kursu (7-12 Yaş)"
+  },
+  {
+    "gonderimId": "01938f2a-6c1e-7b3a-9f10-2d5e8c4b7a12",
+    "programId": "0192f0c4-1a2b-7c3d-8e4f-5a6b7c8d9e10",
+    "durum": "GONDERILDI",
+    "gonderimTarihi": "2026-11-28T01:00:04.512Z",
+    "sonGecerlilik": "2026-12-12T01:00:04.512Z",
+    "programAdi": null
+  }
+]

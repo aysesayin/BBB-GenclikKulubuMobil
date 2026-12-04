@@ -40,7 +40,8 @@ class LiveNotificationService extends NotificationService {
     return r;
   }
 
-  /// Tek bildirim: `POST bildirimlerim/{id}/okundu`; 404 → yerel işaretleme.
+  /// Tek bildirim: `POST bildirimlerim/{id}/okundu`; 404 (uç yayında değil) → yerel işaretleme.
+  @override
   Future<ApiResult<void>> read(String id) async {
     final r = await _live.post(LiveEndpoints.notificationRead(id), parse: Json.ignore);
     if (r case Failure(error: NotFoundException())) {

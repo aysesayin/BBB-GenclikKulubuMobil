@@ -115,6 +115,12 @@ final class UnavailableException extends AppException {
   static const liveUnavailableCode = 'live.yok';
 }
 
+/// Oturum cihazın güvenli deposuna yazılamadı (bozuk anahtar deposu vb.; depo bir kez temizlenip yeniden
+/// denenmişti). Yeniden denemek, olmazsa uygulamayı yeniden kurmak gerekir.
+final class StorageException extends AppException {
+  const StorageException() : super(code: 'cihaz.guvenli_depo');
+}
+
 /// Yanıt beklenen biçimde değil (parse hatası).
 final class ParseException extends AppException {
   const ParseException([this.cause]);

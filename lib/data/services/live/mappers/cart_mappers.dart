@@ -197,6 +197,8 @@ abstract final class ProgramApplicationMappers {
       waitlistOpen: LiveJson.flag(p, 'beklemeListesiAcikMi'),
       // TODO(varsayım): yüzme beyanı kriteri detayda dönmüyor; seans ekranıyla aynı kural (yüzme kategorisi/branşı).
       requiresSwimConfirmation: code.contains('YUZME') || LiveJson.str(p, 'sporDaliSlug').toLowerCase().contains('yuz'),
+      // `ProgramDetayDto.KayitModeli` (SEANS | DONEMLIK | DAVETLI); yoksa eski sunucu → dönemlik.
+      sessionSale: LiveJson.str(p, 'kayitModeli').toUpperCase() == 'SEANS',
       groups: LiveJson.maps(p['gruplar']).map(group).toList(),
       fields: fields((p['basvuruFormu'] as Map?)?.cast<String, dynamic>()),
       consents: LiveJson.maps(p['onayMaddeleri']).map(consent).toList(),
@@ -217,6 +219,16 @@ abstract final class ProgramApplicationMappers {
 
 /// `KayitDto` → [Application]; `kayitlarim/{id}/iptal` (204) → [CancelResult]; `kayitlarim/{id}/qr` → [ApplicationTicket].
 abstract final class ApplicationMappers {
+  /// `BeklemeTeklifiDto {id, kayitId, programId, programAdi, tesisAdi, teklifTarihi, sonYanitZamani, grupId, grupAdi}`.
+  static WaitlistOffer offer(Map<String, dynamic> j) => WaitlistOffer(
+    id: LiveJson.str(j, 'id'),
+    applicationId: LiveJson.str(j, 'kayitId'),
+    title: LiveJson.str(j, 'programAdi'),
+    place: LiveJson.str(j, 'tesisAdi'),
+    group: LiveJson.str(j, 'grupAdi'),
+    deadline: LiveJson.date(j['sonYanitZamani']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+  );
+
   static ApplicationStatus status(String durum, String odeme) => switch (durum) {
     'BEKLEMEDE' => odeme == 'BEKLEMEDE' || odeme == 'YOK' ? ApplicationStatus.pendingPayment : ApplicationStatus.approved,
     'ONAYLANDI' => ApplicationStatus.approved,

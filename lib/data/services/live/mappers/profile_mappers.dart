@@ -2,6 +2,7 @@ import '../../../models/profile/account_settings.dart';
 import '../../../models/profile/child_profile.dart';
 import '../../../models/profile/discount.dart';
 import '../../../models/profile/profile_stats.dart';
+import '../../../models/profile/user_document.dart';
 import '../../../models/profile/user_profile.dart';
 
 /// Canlı Kimlik / Odeme DTO'ları → mevcut profil modelleri.
@@ -37,30 +38,47 @@ abstract final class ProfileMappers {
     );
   }
 
-  /// `GET bildirim-tercihlerim` (TercihGorunumu: kanal bazlı) → kategori bazlı [NotificationPrefs].
-  // TODO(varsayım): canlı tercih kanal (sms/eposta/push) ve ticari izin düzeyinde; kategori eşlemesi:
-  // events/opportunities ← pushAcik, announcements ← ticariIzin, streak/achievements (BUAN) ← pushAcik.
-  static NotificationPrefs prefs(Map<String, dynamic> j, {String language = 'tr'}) {
-    final push = _b(j['pushAcik'], fallback: true);
-    return NotificationPrefs(
-      opportunities: push,
-      events: push,
-      streakReminder: push,
-      announcements: _b(j['ticariIzin']),
-      achievements: push,
-      language: language,
-    );
-  }
+  /// `GET bildirim-tercihlerim` (`TercihGorunumu`, kanal bazlı) → [NotificationPrefs.channels]. Varsayılanlar
+  /// sunucudaki `BildirimTercihi.Varsayilan` ile aynı.
+  static NotificationPrefs prefs(Map<String, dynamic> j, {String language = 'tr'}) => NotificationPrefs(
+    language: language,
+    channels: NotificationChannels(
+      push: _b(j['pushAcik'], fallback: true),
+      sms: _b(j['smsAcik'], fallback: true),
+      email: _b(j['epostaAcik'], fallback: true),
+      whatsapp: _b(j['whatsappAcik']),
+      commercial: _b(j['ticariIzin']),
+      reminderHours: _i(j['hatirlatmaSaat'], fallback: 24),
+    ),
+  );
 
-  /// `PUT bildirim-tercihlerim` gövdesi: canlıdaki diğer kanallar [current] üzerinden korunur.
-  static Map<String, dynamic> prefsBody(NotificationPrefs p, Map<String, dynamic> current) => {
-    'smsAcik': _b(current['smsAcik'], fallback: true),
-    'epostaAcik': _b(current['epostaAcik'], fallback: true),
-    'whatsappAcik': _b(current['whatsappAcik']),
-    'pushAcik': p.events || p.opportunities,
-    'ticariIzin': p.announcements,
-    'hatirlatmaSaat': _i(current['hatirlatmaSaat'], fallback: 20),
+  /// `PUT bildirim-tercihlerim` gövdesi (`TercihGorunumu`; tüm alanlar zorunlu).
+  static Map<String, dynamic> prefsBody(NotificationChannels c) => {
+    'smsAcik': c.sms,
+    'epostaAcik': c.email,
+    'whatsappAcik': c.whatsapp,
+    'pushAcik': c.push,
+    'ticariIzin': c.commercial,
+    'hatirlatmaSaat': c.reminderHours.clamp(1, 168),
   };
+
+  /// `BelgeOzeti {belgeId, orijinalDosyaAdi, durum, taramaSonucu, gecerlilikBitis, olusturmaAni, belgeTipi}`.
+  static UserDocument document(Map<String, dynamic> j) => UserDocument(
+    id: _s(j['belgeId']),
+    fileName: _s(j['orijinalDosyaAdi']),
+    state: switch (_s(j['durum'])) {
+      'YUKLENIYOR' => DocumentState.uploading,
+      'TARAMA_BEKLIYOR' => DocumentState.scanning,
+      'AKTIF' => DocumentState.active,
+      'REDDEDILDI' => DocumentState.rejected,
+      'SURESI_DOLDU' => DocumentState.expired,
+      'SILINDI' => DocumentState.deleted,
+      _ => DocumentState.unknown,
+    },
+    createdAt: _date(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    type: _s(j['belgeTipi']).isEmpty ? null : _s(j['belgeTipi']),
+    validUntil: _date(j['gecerlilikBitis']),
+  );
 
   /// `GET indirimlerim` öğesi (IndirimDurumOzeti).
   static UserDiscount discount(Map<String, dynamic> j) => UserDiscount(

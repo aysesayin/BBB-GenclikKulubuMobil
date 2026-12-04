@@ -14,6 +14,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_task.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/buan_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view/market_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/reward_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/detail/view/task_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/view/buan_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_hero.dart';
@@ -157,7 +158,14 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pump(tester, const MarketView());
-    expect(find.byType(IntrinsicHeight), findsNothing);
+    // Tek sütun: her kart içerik genişliğinde (360 − 2 × 20 kenar boşluğu); ızgaradaki gibi yarım genişlik yok.
+    final cards = find.byType(RewardCard);
+    expect(cards, findsWidgets);
+    for (var i = 0; i < cards.evaluate().length; i++) {
+      expect(tester.getSize(cards.at(i)).width, moreOrLessEquals(320, epsilon: 1));
+    }
+    // Kart en az tasarımdaki 230 px; büyük yazıda içeriğe göre uzar.
+    expect(tester.getSize(cards.first).height, greaterThanOrEqualTo(230));
   });
 
   testWidgets('E13 görev detayı: takip beyanı → panel onayı bekleniyor', (tester) async {

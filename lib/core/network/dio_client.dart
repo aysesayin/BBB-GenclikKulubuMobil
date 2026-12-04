@@ -34,17 +34,19 @@ class DioClient {
   );
 
   /// [cacheKey] verilirse başarılı yanıt saklanır; ağ hatasında saklı veri
-  /// `Success(fromCache: true)` olarak döner.
+  /// `Success(fromCache: true)` olarak döner. Anahtar [cacheQuery] ile (verilmezse [query] ile) kurulur: konum gibi
+  /// her istekte değişen parametreler anahtarın dışında kalabilsin.
   Future<ApiResult<T>> get<T>(
     String path, {
     required JsonParser<T> parse,
     Map<String, dynamic>? query,
     String? cacheKey,
+    Map<String, dynamic>? cacheQuery,
     CancelToken? cancelToken,
   }) => _send(
     () => _dio.get<Object?>(path, queryParameters: query, cancelToken: cancelToken),
     parse: parse,
-    cacheKey: cacheKey == null ? null : _key(cacheKey, query),
+    cacheKey: cacheKey == null ? null : _key(cacheKey, cacheQuery ?? query),
   );
 
   Future<ApiResult<T>> post<T>(

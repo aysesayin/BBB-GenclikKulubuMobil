@@ -152,11 +152,11 @@ void main() {
     });
   }
 
-  testWidgets('İlk günün: 3 görev, toplam 2.600, dokununca tamamlandı', (tester) async {
+  testWidgets('İlk günün: 3 görev, toplam 2.200, dokununca tamamlandı', (tester) async {
     await pumpAt(tester, Routes.firstDay, sizes.first);
     await tester.pump(const Duration(milliseconds: 300));
     final l = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
-    expect(find.text(l.onbFirstDayHeader(3, '2.600')), findsOneWidget);
+    expect(find.text(l.onbFirstDayHeader(3, '2.200')), findsOneWidget);
     expect(find.text('QR okut'), findsOneWidget);
     expect(find.text(l.onbFirstDayProgress(0, 3)), findsOneWidget);
   });

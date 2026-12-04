@@ -28,7 +28,8 @@ class DealCard extends StatelessWidget {
     final days = deal.daysLeft(now);
     final urgent = deal.isEndingSoon(now);
     final stock = l.stockLabel(deal);
-    final meta = l.oppMetaLine(l.daysLeft(days), stock);
+    final left = days == null ? l.oppNoEndDate : l.daysLeft(days);
+    final meta = l.oppMetaLine(left, stock);
     return Stack(
       children: [
         AppCard(
@@ -36,7 +37,7 @@ class DealCard extends StatelessWidget {
           padding: EdgeInsets.zero,
           clip: true,
           onTap: onTap,
-          semanticLabel: l.oppCardSemantics(deal.brand, deal.title, deal.discountLabel, l.daysLeft(days), stock),
+          semanticLabel: l.oppCardSemantics(deal.brand, deal.title, deal.discountLabel, left, stock),
           child: ExcludeSemantics(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,7 +50,7 @@ class DealCard extends StatelessWidget {
                     children: [
                       Transform.translate(
                         offset: const Offset(0, -38),
-                        child: OppLogoTile(text: deal.logoText),
+                        child: OppLogoTile(text: deal.logoText, imageUrl: deal.logoUrl),
                       ),
                       const SizedBox(width: 12),
                       Expanded(

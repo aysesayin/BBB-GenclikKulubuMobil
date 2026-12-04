@@ -86,7 +86,9 @@ abstract class HomeDeal with _$HomeDeal {
     /// Kartın sol üstündeki rozet: "%25", "1+1".
     @Default('') String badge,
     required String title,
-    @Default(0) int daysLeft,
+
+    /// Bitişi olmayan fırsatta null ("Süresiz").
+    int? daysLeft,
     @Default(3) int tone,
   }) = _HomeDeal;
 

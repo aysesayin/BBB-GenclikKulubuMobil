@@ -9,6 +9,7 @@ import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/events/event_detail.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/home/home_feed.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/map/map_pin.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/places/place.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/search/search_result.dart';
@@ -364,10 +365,24 @@ void main() {
       expect(list.last.categoryLabel, 'Yüzme · Tenis');
     });
 
-    test('detail: GET tesisler/{slug}', () async {
-      final server = _FakeServer({'GET /tesisler/fethiye-spor-kompleksi': (_) => fixture('tesis_detay')});
-      final r = await LivePlaceService(await server.client()).detail('fethiye-spor-kompleksi');
-      expect((r as Success).data.name, 'Fethiye Spor Kompleksi');
+    test('detail: GET tesisler/{slug}; tesisteki yaklaşan etkinlikler eylem satırı (programlar?tesisId)', () async {
+      final server = _FakeServer({
+        'GET /tesisler/fethiye-spor-kompleksi': (_) => fixture('tesis_detay'),
+        'GET /programlar': (_) => fixture('programlar'),
+      });
+      final r = await LivePlaceService(await server.client(), now: () => DateTime(2026, 10, 19)).detail('fethiye-spor-kompleksi');
+      final place = (r as Success<PlaceDetail>).data;
+      expect(place.name, 'Fethiye Spor Kompleksi');
+      expect(server.call('/programlar').queryParameters['tesisId'], '0193b000-0000-7000-8000-000000000001');
+      // 18.10'daki etkinlik bitti; kalanlar başlangıca göre.
+      expect(place.actions.map((a) => (a.type, a.title, a.targetId)), [
+        (PlaceActionType.event, 'Arduino ile ilk robotun · 22.10', '0193a000-0000-7000-8000-000000000002'),
+        (PlaceActionType.event, 'Gençlik Kampı - Göknükbelen · 24.11', '0193a000-0000-7000-8000-000000000003'),
+      ]);
+
+      final noEvents = _FakeServer({'GET /tesisler/fethiye-spor-kompleksi': (_) => fixture('tesis_detay')});
+      final r2 = await LivePlaceService(await noEvents.client()).detail('fethiye-spor-kompleksi');
+      expect((r2 as Success<PlaceDetail>).data.actions, isEmpty);
     });
 
     test('search: programlar?arama + tesisler?arama birleşir; popular boş', () async {
@@ -375,7 +390,7 @@ void main() {
       final svc = LiveSearchService(await server.client());
       final r = await svc.search('ulu');
       expect(server.call('/programlar').queryParameters['arama'], 'ulu');
-      expect(server.call('/programlar').queryParameters['tip'], 'ETKINLIK');
+      expect(server.call('/programlar').queryParameters.containsKey('tip'), isFalse, reason: 'kurslar da aranır');
       expect(server.call('/tesisler').queryParameters['arama'], 'ulu');
       final items = (r as Success).data;
       expect(items.where((i) => i.type == SearchResultType.event).length, 3);
@@ -385,6 +400,43 @@ void main() {
 
       final onlyPlaces = await svc.search('x', types: ['place']);
       expect((onlyPlaces as Success).data.every((i) => i.type == SearchResultType.place), isTrue);
+    });
+
+    test('search: etkinlik dışı programlar (kurs, havuz, kiralama) ayrı türde; tür süzgeci uyulur', () async {
+      final events = (fixtureMap('programlar')['kayitlar'] as List).cast<Map<String, dynamic>>();
+      final server = _FakeServer({
+        'GET /programlar': (_) => {
+          'kayitlar': [
+            ...events,
+            {
+              'id': 'kurs-1',
+              'ad': 'Yüzme Kursu (7-12 Yaş)',
+              'kategoriAdi': 'Yüzme',
+              'kategoriTipi': 'KURS',
+              'tesisAdi': 'Fethiye Spor Kompleksi',
+              'kayitAlinabilirMi': true,
+            },
+            {'id': 'kira-1', 'ad': 'Tenis Kortu Kiralama', 'kategoriTipi': 'KIRALAMA', 'tesisAdi': 'Millet GSM', 'kayitAlinabilirMi': false},
+          ],
+          'sayfa': 1,
+          'boyut': 50,
+          'toplamKayit': events.length + 2,
+        },
+        'GET /tesisler': (_) => fixture('tesisler'),
+      });
+      final svc = LiveSearchService(await server.client());
+      final all = (await svc.search('y') as Success<List<SearchResult>>).data;
+      expect(all.where((i) => i.type == SearchResultType.event), hasLength(events.length));
+      final programs = all.where((i) => i.type == SearchResultType.program).toList();
+      expect(programs.map((i) => (i.id, i.subtitle)), [
+        ('kurs-1', 'Yüzme · Fethiye Spor Kompleksi'),
+        ('kira-1', 'Millet GSM · Kayıt kapalı'),
+      ]);
+
+      final onlyEvents = (await svc.search('y', types: ['event']) as Success<List<SearchResult>>).data;
+      expect(onlyEvents.every((i) => i.type == SearchResultType.event), isTrue);
+      final onlyPrograms = (await svc.search('y', types: ['program']) as Success<List<SearchResult>>).data;
+      expect(onlyPrograms.map((i) => i.id), ['kurs-1', 'kira-1']);
     });
   });
 
@@ -409,7 +461,7 @@ void main() {
       );
       final feed = ((await svc.home()) as Success).data;
 
-      // Backend'de karşılığı olmayan bloklar: veri yok, ekranda "Yakında"
+      // Backend'de karşılığı olmayan bloklar: veri yok, ekranda "Yakında" (yer tutucu ayarı aşağıdaki testte)
       expect(feed.wallet, isNull);
       expect(feed.tasks, isEmpty);
       expect(feed.stories, isEmpty);
@@ -488,8 +540,21 @@ void main() {
     });
   });
 
+  test('LiveHomeService: "Yakında" blokları varsayılan gelmez, YAKINDA=true iken gelir', () async {
+    final show = ApiConfig.showComingSoon, backend = ApiConfig.backend;
+    addTearDown(() {
+      ApiConfig.showComingSoon = show;
+      ApiConfig.backend = backend;
+    });
+    final live = _FakeServer({'GET /tesisler': (_) => fixture('tesisler')});
+    ApiConfig.backend = ApiBackend.live;
+    expect(((await LiveHomeService(await live.client()).home()) as Success<HomeFeed>).data.soon, isEmpty);
+    ApiConfig.showComingSoon = true;
+    expect(((await LiveHomeService(await live.client()).home()) as Success<HomeFeed>).data.soon, LiveHomeService.soonBlocks);
+  });
+
   group('LiveMapService', () {
-    test('Yerler katmanı: koordinatlı tesis → iğne, koordinatsız elenir; diğer katmanlar boş', () async {
+    test('Yerler katmanı: koordinatlı tesis → iğne, koordinatsız elenir; fırsat katmanı boş', () async {
       final live = _FakeServer({'GET /tesisler': (_) => fixture('tesisler')});
       final svc = LiveMapService(await live.client());
       final places = ((await svc.pins(layer: MapLayer.places)) as Success<MapPinsData>).data.pins;
@@ -497,9 +562,53 @@ void main() {
       expect((places.first.lat, places.first.lng), (40.2129, 28.9861));
       expect(places.every((p) => p.layer == MapLayer.places), isTrue);
       expect(live.call('/tesisler').queryParameters['boyut'], LiveMapService.pageSize);
-      for (final layer in [MapLayer.events, MapLayer.opportunities]) {
-        expect(((await svc.pins(layer: layer)) as Success<MapPinsData>).data.pins, isEmpty);
-      }
+      expect(((await svc.pins(layer: MapLayer.opportunities)) as Success<MapPinsData>).data.pins, isEmpty);
+    });
+
+    test('Etkinlikler katmanı: tesis koordinatına iğne; bitmiş / koordinatsız / tesissiz elenir; kategoriler', () async {
+      Map<String, Object?> event(String id, String slug, String day, {int quota = 20, int taken = 5, String cat = 'k1', String catName = 'Konser'}) => {
+        'id': id,
+        'ad': 'Etkinlik $id',
+        'kategoriTipi': 'ETKINLIK',
+        'kategoriId': cat,
+        'kategoriAdi': catName,
+        'tesisSlug': slug,
+        'tesisAdi': 'Tesis $slug',
+        'baslangicTarihi': day,
+        'bitisTarihi': day,
+        'baslangicSaati': '18:30:00',
+        'kontenjan': quota,
+        'kayitliSayisi': taken,
+        'kalanKontenjan': quota - taken,
+      };
+      final live = _FakeServer({
+        'GET /tesisler': (_) => fixture('tesisler'),
+        'GET /programlar': (_) => {
+          'kayitlar': [
+            event('e1', 'fethiye-spor-kompleksi', '2026-10-20'),
+            event('e2', 'fethiye-spor-kompleksi', '2026-10-21', quota: 10, taken: 10, cat: 'k2', catName: 'Atölye'),
+            event('e3', 'koordinatsiz-salon', '2026-10-20'),
+            event('e4', 'millet-gsm', '2026-10-01'),
+            event('e5', 'bilinmeyen', '2026-10-20'),
+          ],
+          'sayfa': 1,
+          'boyut': 100,
+          'toplamKayit': 5,
+        },
+      });
+      final svc = LiveMapService(await live.client(), now: () => DateTime(2026, 10, 16));
+      final data = ((await svc.pins(layer: MapLayer.events)) as Success<MapPinsData>).data;
+      expect(data.pins.map((p) => p.targetId), ['e1', 'e2']);
+      expect(data.pins.every((p) => p.layer == MapLayer.events), isTrue);
+      final (first, second) = (data.pins[0], data.pins[1]);
+      expect((first.lat, first.lng), (40.2129, 28.9861));
+      expect((second.lat, second.lng), isNot((40.2129, 28.9861))); // aynı tesiste üst üste binmez
+      expect(first.subtitle, '20.10 · 18:30 · Tesis fethiye-spor-kompleksi');
+      expect((first.status, first.statusTone), ('5/20', 'ok'));
+      expect((second.status, second.statusTone), ('10/10', 'warn'));
+      expect(data.categories.map((c) => (c.id, c.label)), [('k1', 'Konser'), ('k2', 'Atölye')]);
+      expect(first.color, data.categories.first.color);
+      expect(live.call('/programlar').queryParameters['tip'], 'ETKINLIK');
     });
   });
 }

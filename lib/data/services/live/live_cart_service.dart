@@ -12,19 +12,31 @@ import 'mappers/services_mappers.dart';
 
 /// Canlı "rezervasyon" (iç adı sepet): yer tut → onayla → ödeme başlat.
 /// Mobil `itemId` = program GUID, `participantId` = vatandaş (kendisi) ya da çocuk GUID.
+///
+/// Servis uygulama boyunca tektir; hesaba bağlı bilgi önbellekte tutulmaz ya da sahibine göre kullanılır
+/// (çıkıp başka hesapla girilince önceki hesabın kimliği ve yer tutma süresi kullanılmaz).
 class LiveCartService extends CartService {
-  LiveCartService(super.live, {required LivePaymentTracker tracker, DateTime Function()? now})
-    : _live = live,
-      _tracker = tracker,
-      _now = now ?? DateTime.now;
+  /// [currentUserId]: oturumdaki kişinin kimliği (`profil.id`, girişte oturuma yazılır); misafirde null.
+  LiveCartService(
+    super.live, {
+    required LivePaymentTracker tracker,
+    DateTime Function()? now,
+    String? Function()? currentUserId,
+  }) : _live = live,
+       _tracker = tracker,
+       _now = now ?? DateTime.now,
+       _currentUserId = currentUserId ?? _noUser;
+
+  static String? _noUser() => null;
 
   final DioClient _live;
   final LivePaymentTracker _tracker;
   final DateTime Function() _now;
+  final String? Function() _currentUserId;
 
-  /// `SepetDto.rezervasyonBitis` yoksa (eski sunucu) son yer tutma yanıtındaki bitiş kullanılır.
+  /// `SepetDto.rezervasyonBitis` yoksa (eski sunucu) son yer tutma yanıtındaki bitiş kullanılır; yalnız aynı hesapta.
   DateTime? _lastExpiry;
-  String? _selfId;
+  String? _lastExpiryOwner;
 
   /// TODO(varsayım): rezervasyon süresi `KayitAyarlari`nda; vatandaş ucu yok → 5 dk.
   static const holdMinutes = 5;
@@ -42,16 +54,21 @@ class LiveCartService extends CartService {
     return switch (r) {
       Failure(error: NotFoundException()) => const Success(Cart()),
       Failure(:final error) => Failure(error),
-      Success(:final data) => Success(CartMappers.cart(data, expiresAt: _lastExpiry, holdMinutes: holdMinutes)),
+      Success(:final data) => Success(
+        CartMappers.cart(data, expiresAt: _lastExpiryOwner == _currentUserId() ? _lastExpiry : null, holdMinutes: holdMinutes),
+      ),
     };
   }
 
   /// `POST rezervasyon` (`SepeteEkleCommand`). Boş sözlükler gönderilmez (web ile aynı).
-  /// TODO(varsayım): takvim seans kimliği yer tutma gövdesinde yok; seçim `grupId` ile yapılır, `sessionId` gönderilmez.
+  /// SEANS modelinde seçilen takvim seansı `seansId` olarak gider (sunucu ister); diğer modellerde seçim `grupId` ile.
   @override
   Future<ApiResult<CartHold>> hold(ApplicationSubmission s) async {
     final r = await _live.post(LiveEndpoints.cart, body: await holdBody(s), parse: (d) => CartMappers.hold(Json.map(d), now: _now()));
-    if (r case Success(:final data)) _lastExpiry = data.expiresAt;
+    if (r case Success(:final data)) {
+      _lastExpiry = data.expiresAt;
+      _lastExpiryOwner = _currentUserId();
+    }
     return r;
   }
 
@@ -68,19 +85,30 @@ class LiveCartService extends CartService {
       'programId': s.programId,
       if (s.participantId != selfId && s.participantId.isNotEmpty) 'cocukId': s.participantId,
       'grupId': ?s.groupId,
+      if (s.sessionSale) 'seansId': ?s.sessionId,
       if (beyanlar.isNotEmpty) 'beyanlar': beyanlar,
       if (s.answers.isNotEmpty) 'basvuruYanitlari': s.answers,
       if (s.consents.isNotEmpty) 'onayKabulleri': s.consents,
     };
   }
 
-  /// `GET rezervasyon/on-denetim?programId&cocukId&grupId`.
+  /// `GET rezervasyon/on-denetim?programId&cocukId&grupId&seansId` ([sessionId] yalnız SEANS modelinde verilir).
   @override
-  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId}) async {
+  Future<ApiResult<Precheck>> precheck({
+    required String programId,
+    required String participantId,
+    String? groupId,
+    String? sessionId,
+  }) async {
     final self = await _resolveSelfId();
     return _live.get(
       LiveEndpoints.cartPrecheck,
-      query: {'programId': programId, if (participantId != self && participantId.isNotEmpty) 'cocukId': participantId, 'grupId': ?groupId},
+      query: {
+        'programId': programId,
+        if (participantId != self && participantId.isNotEmpty) 'cocukId': participantId,
+        'grupId': ?groupId,
+        'seansId': ?sessionId,
+      },
       parse: (d) => ProgramApplicationMappers.precheck(Json.map(d)),
     );
   }
@@ -135,19 +163,39 @@ class LiveCartService extends CartService {
     );
   }
 
+  /// `POST kupon/dogrula {kod, tutar}` → `KuponDogrulamaSonucu {gecerli, indirimTutari, mesaj}`. Önizlemedir, kupon
+  /// harcanmaz. Kategoriye bağlı kupon `kategoriId` ister; site de göndermez (o kupon önizlemede geçersiz görünür).
+  @override
+  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount}) => _live.post(
+    LiveEndpoints.couponVerify,
+    body: {'kod': code.trim(), 'tutar': amount},
+    parse: (d) {
+      final j = Json.map(d);
+      final message = '${j['mesaj'] ?? ''}'.trim();
+      return CouponCheck(
+        valid: j['gecerli'] == true,
+        discount: (j['indirimTutari'] as num?) ?? 0,
+        message: message.isEmpty ? null : message,
+      );
+    },
+  );
+
   /// `POST rezervasyon/onayla` (Idempotency-Key) → ödeme bekleyen kayıt için `POST odeme/baslat`.
   /// [discountId] canlıda gönderilmez: onaylı indirim hakkı sunucuda otomatik uygulanır.
   /// [useCoupon] → `bakiyeKullan` (cüzdan bakiyesi). [joinWaitlist] → `beklemeyeDus` (yalnız kullanıcı onayıyla).
+  /// [couponCode] → `kuponKodu`: sunucu önce kuponu (tam fiyata, tek kaleme), sonra bakiyeyi uygular; geçersiz kupon
+  /// kaydı engellemez, uyarısı kalem `mesaj`ında döner.
   @override
   Future<ApiResult<CheckoutResult>> checkout({
     required String? discountId,
     required bool useCoupon,
     required String idempotencyKey,
     bool joinWaitlist = false,
+    String? couponCode,
   }) async {
     final confirm = await _live.post(
       LiveEndpoints.cartConfirm,
-      body: {'beklemeyeDus': joinWaitlist, 'bakiyeKullan': useCoupon},
+      body: {'beklemeyeDus': joinWaitlist, 'bakiyeKullan': useCoupon, 'kuponKodu': ?couponCode},
       headers: {'Idempotency-Key': idempotencyKey},
       parse: Json.map,
     );
@@ -163,9 +211,12 @@ class LiveCartService extends CartService {
     return startLivePayment(_live, _tracker, pending['kayitId'] as String);
   }
 
+  /// Kendi kaydı mı, çocuk kaydı mı: oturumdaki kişinin kimliği; oturumda yoksa profilden okunur. Önbelleğe alınmaz:
+  /// hesap değişince eski kimlik kalsaydı kişinin kendi kaydı `cocukId` ile çocuk kaydı olarak giderdi.
   Future<String?> _resolveSelfId() async {
-    if (_selfId != null) return _selfId;
+    final id = _currentUserId();
+    if (id != null && id.isNotEmpty) return id;
     final me = await _live.get(LiveEndpoints.profile, parse: Json.map);
-    return _selfId = me.dataOrNull?['id'] as String?;
+    return me.dataOrNull?['id'] as String?;
   }
 }

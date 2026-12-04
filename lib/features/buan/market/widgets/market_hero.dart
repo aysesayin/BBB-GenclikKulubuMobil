@@ -37,62 +37,68 @@ class MarketHero extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: SizedBox(
-            height: 210,
-            child: Stack(
-              children: [
-                Positioned.fill(child: SvgArt(art, fit: BoxFit.cover)),
-                Positioned.fill(
-                  child: LayoutBuilder(
-                    builder: (context, c) => Padding(
-                      padding: EdgeInsets.fromLTRB(18, 18, c.maxWidth * .44 - 18, 18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: p.chip, borderRadius: BorderRadius.circular(10)),
-                            child: Text(
-                              l.buanMarketBigPrize,
-                              style: AppTypography.body(11, weight: FontWeight.w900, color: p.onChip).copyWith(letterSpacing: .4),
-                            ),
+          // Tasarımdaki 210 px en az yükseklik; büyük yazıda (1.35 / Kolay Mod) kart içeriğe göre uzar.
+          child: Stack(
+            children: [
+              Positioned.fill(child: SvgArt(art, fit: BoxFit.cover)),
+              LayoutBuilder(
+                builder: (context, c) => Padding(
+                  padding: EdgeInsets.fromLTRB(18, 18, c.maxWidth * .44 - 18, 18),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 210 - 36),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: p.chip, borderRadius: BorderRadius.circular(10)),
+                          child: Text(
+                            l.buanMarketBigPrize,
+                            style: AppTypography.body(11, weight: FontWeight.w900, color: p.onChip).copyWith(letterSpacing: .4),
                           ),
-                          Text(
-                            reward.title,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.display(26, height: 1.02, color: fg),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (counter != null)
-                                Text(
-                                  counter,
-                                  style: AppTypography.body(13, weight: FontWeight.w900, color: fg),
-                                ),
-                              const SizedBox(height: 6),
-                              Container(
-                                height: 32,
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: p.buanFill, borderRadius: BorderRadius.circular(16)),
+                        ),
+                        const SizedBox(height: 8),
+                        // Büyük yazıda dar sütunda sözcük bölünmez ("Kapadok|ya" olmaz), başlık biraz küçülür.
+                        UnbrokenText(
+                          reward.title,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.display(26, height: 1.02, color: fg),
+                        ),
+                        const SizedBox(height: 8),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (counter != null)
+                              Text(
+                                counter,
+                                style: AppTypography.body(13, weight: FontWeight.w900, color: fg),
+                              ),
+                            const SizedBox(height: 6),
+                            Container(
+                              height: 32,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: p.buanFill, borderRadius: BorderRadius.circular(16)),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
                                 child: Text(
                                   l.buanAmount(Fmt.number(reward.price)),
                                   maxLines: 1,
                                   style: AppTypography.number(14, color: p.onBuan),
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

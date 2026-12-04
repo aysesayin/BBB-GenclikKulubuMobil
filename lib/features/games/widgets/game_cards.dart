@@ -138,19 +138,20 @@ class GameCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                // Dar ekranda / büyük yazıda sözcükler harf ortasından bölünmez; gerekirse yazı biraz küçülür.
+                UnbrokenText(
                   game.title,
                   style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
                 ),
                 const SizedBox(height: 4),
-                Text(game.description, style: AppTypography.body(13, height: 1.3, color: p.mut)),
+                UnbrokenText(game.description, style: AppTypography.body(13, height: 1.3, color: p.mut)),
                 const SizedBox(height: 4),
                 Row(
                   children: [
                     BuanPointsBadge(points: game.reward, minWidth: 56, height: 24),
                     const SizedBox(width: 6),
                     Flexible(
-                      child: Text(
+                      child: UnbrokenText(
                         plays,
                         style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
                       ),

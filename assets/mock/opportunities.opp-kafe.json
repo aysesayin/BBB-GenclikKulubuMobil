@@ -20,13 +20,14 @@
     "tone": 6,
     "categoryName": "Yemek",
     "bannerUrl": null,
+    "partnerTitle": "[Kafe ticari ünvanı]",
+    "website": "https://www.example.com",
     "minAge": 16,
     "maxAge": 30,
-    "buanReward": 100,
     "steps": [
       "“Fırsatı Yakala”ya dokun",
-      "Kasada QR’ı okut ya da 4 haneli kodu söyle",
-      "İndirimini al, +100 BUAN kazan"
+      "Kasada QR’ı okut ya da 6 haneli kodu söyle",
+      "İndirimini al"
     ],
     "conditions": [
       "Bir kullanıcı bu fırsattan 1 kez yararlanabilir.",

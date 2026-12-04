@@ -58,7 +58,7 @@ abstract final class BuanIcons {
     BuanTaskType.follow => at,
     BuanTaskType.qr => qr,
     BuanTaskType.photo => cam,
-    BuanTaskType.useOpportunity => tag,
+    BuanTaskType.declare => AppIcons.check,
     BuanTaskType.unknown => AppIcons.sparkle,
   };
 

@@ -24,7 +24,7 @@ final List<RouteBase> onboardingRoutes = [
   _route(Routes.login, (s) => LoginView(from: s.uri.queryParameters['from'])),
   _route(Routes.summit, (_) => const SummitView()),
   _route(Routes.prePermission, (_) => const PrePermissionView()),
-  _route(Routes.permissions, (_) => const PermissionsView()),
+  _route(Routes.permissions, (s) => PermissionsView(next: s.uri.queryParameters['next'])),
   _route(Routes.firstDay, (_) => const FirstDayView()),
 ];
 

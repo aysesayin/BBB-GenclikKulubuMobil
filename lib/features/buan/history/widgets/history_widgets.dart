@@ -103,7 +103,16 @@ class TransactionRow extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final earn = tx.isEarn;
-    final c = earn ? p.grnT : p.purT;
+    // Onay bekleyen, reddedilen ya da yüklenemeyen puan henüz cüzdanda değil → soluk tutar ve durum etiketi.
+    final status = switch (tx.status) {
+      BuanTxStatus.done => null,
+      BuanTxStatus.queued => l.buanTxQueued,
+      BuanTxStatus.pending => l.buanTxPending,
+      BuanTxStatus.rejected => l.buanTxRejected,
+      BuanTxStatus.failed => l.buanTxFailed,
+    };
+    final settled = tx.status == BuanTxStatus.done || tx.status == BuanTxStatus.queued;
+    final c = !settled ? p.mut : (earn ? p.grnT : p.purT);
     final amount = Fmt.number(tx.amount.abs());
     final time = Fmt.time(tx.createdAt.toLocal(), Localizations.localeOf(context).languageCode);
     return MergeSemantics(
@@ -133,7 +142,11 @@ class TransactionRow extends StatelessWidget {
                       style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
                     ),
                     const SizedBox(height: 2),
-                    Text(time, style: AppTypography.body(12, color: p.mut)),
+                    Text(status == null ? time : '$time · $status', style: AppTypography.body(12, color: p.mut)),
+                    if (tx.note case final note?) ...[
+                      const SizedBox(height: 2),
+                      Text(note, style: AppTypography.body(12, color: p.mut)),
+                    ],
                   ],
                 ),
               ),

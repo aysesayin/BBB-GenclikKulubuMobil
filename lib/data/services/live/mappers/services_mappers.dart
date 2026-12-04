@@ -62,6 +62,10 @@ abstract final class FacilityMappers {
     final id = LiveJson.str(j, 'id');
     final code = LiveJson.str(j, 'kategoriKodu').toUpperCase();
     final perSession = code.contains('SEANS') || code.contains('SERBEST') || code.contains('TOPLU');
+    final capacity = LiveJson.integer(j, 'kontenjan');
+    // Belgedeki "10/60" = dolu / toplam (seans hücresi ve sunucunun `KontenjanGosterimi` de böyle). Dolu, kalandan
+    // türer: paylaşımlı havuzda `kalanKontenjan` havuzun kalanıdır, yalnız bu programın kaydı değil.
+    final taken = (capacity - LiveJson.integer(j, 'kalanKontenjan', capacity)).clamp(0, capacity);
     return ServiceItem(
       id: id,
       title: LiveJson.str(j, 'ad'),
@@ -69,7 +73,7 @@ abstract final class FacilityMappers {
       tags: [
         for (final t in [LiveJson.str(j, 'kategoriAdi'), LiveJson.str(j, 'donemAdi')])
           if (t.isNotEmpty) t,
-        if (LiveJson.flag(j, 'kayitAlinabilirMi')) '${LiveJson.integer(j, 'kalanKontenjan')} / ${LiveJson.integer(j, 'kontenjan')}',
+        if (LiveJson.flag(j, 'kayitAlinabilirMi')) '$taken / $capacity',
       ],
       price: LiveJson.flag(j, 'ucretliMi', true) ? LiveJson.number(j, 'ucret') : 0,
       priceUnit: perSession ? PriceUnit.session : PriceUnit.term,

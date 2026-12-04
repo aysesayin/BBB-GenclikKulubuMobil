@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,7 +8,6 @@ import '../../../../../core/base/base_view.dart';
 import '../../../../../core/base/view_state.dart';
 import '../../../../../core/di/locator.dart';
 import '../../../../../core/network/app_exception.dart';
-import '../../../../../core/router/routes.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/haptics.dart';
 import '../../../../../core/widgets/widgets.dart';
@@ -41,6 +41,7 @@ class _Body extends StatefulWidget {
 
 class _BodyState extends State<_Body> {
   late final TaskDetailViewModel _vm = context.read<TaskDetailViewModel>();
+  final _text = TextEditingController();
 
   @override
   void initState() {
@@ -64,29 +65,38 @@ class _BodyState extends State<_Body> {
     final ok = await _vm.complete();
     if (!ok || !mounted) return;
     Haptics.medium();
-    _snack(action == TaskPrimaryAction.declare ? l.buanTaskDeclaredToast : l.buanTaskAppliedToast);
+    _snack(switch ((action, _vm.awarded)) {
+      (TaskPrimaryAction.report, final points?) when points > 0 => l.buanTaskEarnedToast(points),
+      (TaskPrimaryAction.apply, _) => l.buanTaskAppliedToast,
+      _ => l.buanTaskDeclaredToast,
+    });
   }
 
   Future<void> _openBiko() async {
-    var ok = false;
+    if (!await _launch(_vm.bikoUri) && mounted) _snack(context.l10n.buanTaskBikoFail);
+  }
+
+  /// Canlı görevin dış bağlantısı.
+  Future<void> _openLink(Uri uri) async {
+    if (!await _launch(uri) && mounted) _snack(context.l10n.buanTaskLinkFail);
+  }
+
+  static Future<bool> _launch(Uri uri) async {
     try {
-      ok = await launchUrl(_vm.bikoUri, mode: LaunchMode.externalApplication);
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
     } on Exception {
-      ok = false;
+      return false;
     }
-    if (!ok && mounted) _snack(context.l10n.buanTaskBikoFail);
   }
 
   void _primary() {
     switch (_vm.primaryAction) {
-      case TaskPrimaryAction.declare || TaskPrimaryAction.apply:
+      case TaskPrimaryAction.declare || TaskPrimaryAction.apply || TaskPrimaryAction.report:
         _complete();
       case TaskPrimaryAction.openBiko:
         _openBiko();
       case TaskPrimaryAction.openIdea:
         context.push(TaskDetailViewModel.ideaRoute);
-      case TaskPrimaryAction.openOpportunities:
-        context.go(Routes.opportunities);
       case TaskPrimaryAction.none:
         break;
     }
@@ -95,6 +105,7 @@ class _BodyState extends State<_Body> {
   @override
   void dispose() {
     _vm.removeListener(_onVm);
+    _text.dispose();
     super.dispose();
   }
 
@@ -117,7 +128,8 @@ class _BodyState extends State<_Body> {
                     onRetry: vm.load,
                     skeleton: (_) =>
                         MediaQuery.removePadding(context: context, removeTop: true, child: const BuanSkeleton(rows: 4, rowHeight: 90)),
-                    builder: (context, task, {required offline}) => _Content(task: task, offline: offline, onPrimary: _primary),
+                    builder: (context, task, {required offline}) =>
+                        _Content(task: task, offline: offline, text: _text, onPrimary: _primary, onLink: _openLink),
                   ),
           ),
         ],
@@ -127,11 +139,13 @@ class _BodyState extends State<_Body> {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.task, required this.offline, required this.onPrimary});
+  const _Content({required this.task, required this.offline, required this.text, required this.onPrimary, required this.onLink});
 
   final BuanTask task;
   final bool offline;
+  final TextEditingController text;
   final VoidCallback onPrimary;
+  final ValueChanged<Uri> onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -141,13 +155,14 @@ class _Content extends StatelessWidget {
     final cta = switch (action) {
       TaskPrimaryAction.declare => l.buanTaskFollowCta,
       TaskPrimaryAction.apply => l.buanTaskVolunteerCta,
+      TaskPrimaryAction.report => l.buanTaskDeclareCta,
       TaskPrimaryAction.openBiko => l.buanTaskBikoCta,
       TaskPrimaryAction.openIdea => l.buanTaskIdeaCta,
-      TaskPrimaryAction.openOpportunities => l.buanEarnSheetOpportunities,
       TaskPrimaryAction.none => null,
     };
     final hint = switch (action) {
       TaskPrimaryAction.declare => l.buanTaskFollowHint,
+      TaskPrimaryAction.report => task.needsApproval ? l.buanTaskDeclareHintApproval : l.buanTaskDeclareHintInstant,
       TaskPrimaryAction.openBiko => l.buanTaskBikoHint,
       _ => null,
     };
@@ -161,6 +176,34 @@ class _Content extends StatelessWidget {
               TaskDetailHeader(task: task),
               const SizedBox(height: 14),
               TaskStatusBox(task: task, hint: hint),
+              if (vm.linkUri case final uri?) ...[
+                const SizedBox(height: 12),
+                AppButton(
+                  label: l.buanTaskOpenLink,
+                  icon: AppIcons.globe,
+                  variant: AppButtonVariant.outlineInk,
+                  onPressed: () => onLink(uri),
+                ),
+              ],
+              if (action == TaskPrimaryAction.report && task.requiresText) ...[
+                const SizedBox(height: 16),
+                AppTextField(
+                  label: l.buanTaskTextLabel,
+                  hint: l.buanTaskTextHint,
+                  controller: text,
+                  maxLines: 4,
+                  enabled: !vm.submitting,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  inputFormatters: [LengthLimitingTextInputFormatter(TaskDetailViewModel.maxTextLength)],
+                  onChanged: vm.setText,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  l.buanTaskTextRequired(TaskDetailViewModel.minTextLength),
+                  style: AppTypography.body(12, color: context.palette.mut),
+                ),
+              ],
               if (task.frequency case final f? when f.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 TaskFrequencyLine(frequency: f),
@@ -180,7 +223,7 @@ class _Content extends StatelessWidget {
           StickyBottomBar(
             child: action == TaskPrimaryAction.openBiko
                 ? AppButton(label: cta, icon: AppIcons.share, onPressed: vm.submitting ? null : onPrimary)
-                : AppButton.buan(label: cta, busy: vm.submitting, onPressed: vm.submitting ? null : onPrimary),
+                : AppButton.buan(label: cta, busy: vm.submitting, onPressed: vm.submitting || !vm.canSubmit ? null : onPrimary),
           ),
       ],
     );

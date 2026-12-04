@@ -64,7 +64,8 @@ class FirstDayTaskCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  // Dar ekranda / büyük yazıda sözcükler harf ortasından bölünmez; gerekirse yazı biraz küçülür.
+                  UnbrokenText(
                     task.title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -75,7 +76,7 @@ class FirstDayTaskCard extends StatelessWidget {
                   ),
                   if (task.subtitle.isNotEmpty) ...[
                     const SizedBox(height: 3),
-                    Text(task.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.body(13, height: 1.3, color: p.mut)),
+                    UnbrokenText(task.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.body(13, height: 1.3, color: p.mut)),
                   ],
                 ],
               ),

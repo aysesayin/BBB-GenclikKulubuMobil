@@ -3,7 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'opportunity.freezed.dart';
 part 'opportunity.g.dart';
 
-/// Kod teslim tipi (C3): indirim kodu · QR + 4 hane · PNR → QR.
+/// Kod teslim tipi (C3): indirim kodu · QR + 6 haneli yedek kod · PNR → QR.
 enum ClaimType { code, qr, pnr }
 
 /// Liste filtresi; [query] sunucuya giden `filter=` değeri.
@@ -36,7 +36,9 @@ abstract class Opportunity with _$Opportunity {
     /// "2,4 km", "Tüm şehir", "Online" — sunucu metni.
     @Default('') String locationLabel,
     int? distanceMeters,
-    required DateTime endsAt,
+
+    /// Boş = süresiz (canlı `bitisAni` null).
+    DateTime? endsAt,
     @Default(0) int stockRemaining,
     @Default(0) int stockTotal,
     @Default(false) bool isFavorite,
@@ -48,20 +50,28 @@ abstract class Opportunity with _$Opportunity {
 
   factory Opportunity.fromJson(Map<String, dynamic> json) => _$OpportunityFromJson(json);
 
-  double get stockRatio => stockTotal <= 0 ? 0 : (stockRemaining / stockTotal).clamp(0, 1).toDouble();
+  /// Stok sınırsızsa ([stockTotal] 0, canlı `stok` null) çubuk dolu: "Bol".
+  double get stockRatio => stockTotal <= 0 ? 1 : (stockRemaining / stockTotal).clamp(0, 1).toDouble();
 
   /// Stok %20'nin altında → sıcak pembe çubuk.
-  bool get isLowStock => stockRatio < .2;
+  bool get isLowStock => stockTotal > 0 && stockRatio < .2;
 
-  /// Takvim günü farkı (bugün bitiyorsa 0).
-  int daysLeft(DateTime now) {
-    final e = endsAt.toLocal();
+  /// Takvim günü farkı (bugün bitiyorsa 0); süresiz fırsatta null.
+  int? daysLeft(DateTime now) {
+    final e = endsAt?.toLocal();
+    if (e == null) return null;
     final d = DateTime(e.year, e.month, e.day).difference(DateTime(now.year, now.month, now.day)).inDays;
     return d < 0 ? 0 : d;
   }
 
   // TODO(varsayım): "Bitmek üzere" = son 5 gün (tasarımdaki örneklerde 3 ve 5 gün kalanlar işaretli).
-  bool isEndingSoon(DateTime now) => daysLeft(now) <= 5;
+  bool isEndingSoon(DateTime now) => switch (daysLeft(now)) {
+    final d? => d <= 5,
+    null => false,
+  };
+
+  /// Bitiş anı geçti mi (süresiz fırsat geçmez).
+  bool isExpired(DateTime now) => endsAt?.isBefore(now) ?? false;
 }
 
 /// Kategori karosu (`GET /opportunities/categories`). [icon] → `OppIcons.byKey`.
@@ -86,6 +96,7 @@ abstract class OpportunityBranch with _$OpportunityBranch {
     required String name,
     @Default('') String distanceLabel,
     @Default('') String hours,
+    String? address,
     double? lat,
     double? lng,
   }) = _OpportunityBranch;
@@ -105,9 +116,26 @@ abstract class OpportunityDetail with _$OpportunityDetail {
     @JsonKey(readValue: _self) required Opportunity summary,
     @Default('') String categoryName,
     String? bannerUrl,
+
+    /// İş ortağının tam ticari ünvanı (panelde "Ticari ünvan"); kartta yalnız kısa marka adı görünür.
+    String? partnerTitle,
+
+    /// İş ortağının web adresi (`https://`).
+    String? website,
+
+    /// Fırsatın uzun açıklaması ("Fırsat hakkında").
+    String? description,
+
+    /// İş ortağının tanıtım metni ("Fırsatı sunan" bölümünde).
+    String? partnerDescription,
+
+    /// Kod alındıktan sonra kaç saat geçerli; boş = fırsat bitene dek.
+    int? codeValidityHours,
+
+    /// Kişi başı talep sınırı (0 = belirtilmemiş).
+    @Default(0) int perPersonLimit,
     int? minAge,
     int? maxAge,
-    @Default(0) int buanReward,
     @Default(<String>[]) List<String> steps,
     @Default(<String>[]) List<String> conditions,
     @Default(<String>[]) List<String> validity,

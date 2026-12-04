@@ -27,9 +27,9 @@ class BuanService {
       _client.get(ApiEndpoints.buanTasks, parse: (d) => Json.list(Json.map(d)['groups'], BuanTaskGroup.fromJson), cacheKey: 'buan.tasks');
 
   /// Genel görev beyanı / başvurusu (Takip Et, Gönül Dostu). Sonuç panel onayına bağlıdır.
-  Future<ApiResult<TaskCompleteResult>> completeTask(String id, {required bool declared}) => _client.post(
+  Future<ApiResult<TaskCompleteResult>> completeTask(String id, {required bool declared, String? text}) => _client.post(
     ApiEndpoints.completeTask(id),
-    body: {'declared': declared},
+    body: {'declared': declared, 'text': ?text},
     headers: {'Idempotency-Key': 'task-$id'},
     parse: (d) => TaskCompleteResult.fromJson(Json.map(d)),
   );

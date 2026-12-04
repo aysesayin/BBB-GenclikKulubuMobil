@@ -22,11 +22,10 @@
     "bannerUrl": null,
     "minAge": 16,
     "maxAge": 30,
-    "buanReward": 100,
     "steps": [
       "“Fırsatı Yakala”ya dokun",
       "Kasada QR veya PNR kodunu göster",
-      "İndirimini al, +100 BUAN kazan"
+      "İndirimini al"
     ],
     "conditions": [
       "Bir kullanıcı bu fırsattan 1 kez yararlanabilir.",

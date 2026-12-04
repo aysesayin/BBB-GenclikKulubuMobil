@@ -1,33 +1,38 @@
 import 'package:dio/dio.dart';
 
 import '../../storage/secure_storage.dart';
-import '../api_endpoints.dart';
+import '../token_refresher.dart';
 import 'refresh_interceptor.dart';
 
-/// Canlı API `ClockSkew=0` ile çalışır: erişim jetonu bitmeden ([margin] kala)
-/// istek öncesi yenilenir. 401 sonrası yenileme yine [RefreshInterceptor]'dadır.
-class LiveTokenInterceptor extends QueuedInterceptor {
-  LiveTokenInterceptor({required Dio dio, required SecureStorage secure, this.margin = const Duration(seconds: 45)})
-    : _dio = dio,
+/// Canlı API `ClockSkew=0` ile çalışır: erişim jetonu bitmeden ([margin] kala) istek öncesi yenilenir.
+/// 401 sonrası yenileme [RefreshInterceptor]'dadır; ikisi aynı [TokenRefresher]'ı (tek uçuş) paylaşır.
+///
+/// Düz [Interceptor]: eş zamanlı istekler sıraya girmez, hepsi aynı yenilemeyi bekler. Yenileme kendi Dio'suyla
+/// yapılır; bu istemciyi önleyicinin içinden çağırmak kuyruklu önleyicide kilitlenirdi.
+class LiveTokenInterceptor extends Interceptor {
+  LiveTokenInterceptor({required TokenRefresher refresher, required SecureStorage secure, this.margin = const Duration(seconds: 45)})
+    : _refresher = refresher,
       _secure = secure;
 
-  final Dio _dio;
+  final TokenRefresher _refresher;
   final SecureStorage _secure;
   final Duration margin;
 
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    // `auth/*` yenileme tetiklemez: çıkış gövdesindeki yenileme jetonu bu arada döndürülse çıkış geçersiz kalırdı.
     if (options.path.startsWith('/auth/')) return handler.next(options);
     final expiry = await _secure.accessExpiry;
-    final refresh = await _secure.refreshToken;
-    if (expiry != null && refresh != null && DateTime.now().toUtc().add(margin).isAfter(expiry)) {
-      try {
-        final res = await _dio.post<Map<String, dynamic>>(LiveEndpoints.refreshToken, data: {'refreshToken': refresh});
-        await RefreshInterceptor.saveFrom(res.data, _secure, fallbackRefresh: refresh);
-        options.headers['Authorization'] = 'Bearer ${await _secure.accessToken}';
-      } on Object {
-        // Yenileme başarısızsa istek eski jetonla gider; 401 gelirse RefreshInterceptor oturumu kapatır.
+    if (expiry != null && DateTime.now().toUtc().add(margin).isAfter(expiry)) {
+      final result = await _refresher.refresh();
+      if (result == RefreshResult.refreshed) {
+        final access = await _secure.accessToken;
+        if (access != null) options.headers['Authorization'] = 'Bearer $access';
+      } else if (result == RefreshResult.rejected) {
+        // Oturum kapandı: istek misafir olarak gider (herkese açık uçlar çalışmaya devam eder).
+        options.headers.remove('Authorization');
       }
+      // failed (ağ hatası): istek eski jetonla gider; 401 gelirse RefreshInterceptor yeniden dener.
     }
     handler.next(options);
   }

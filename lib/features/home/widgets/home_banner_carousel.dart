@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -107,6 +108,59 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
   }
 }
 
+/// Banner başlığı: tasarımda 22 px, en çok üç satır. Kart oranı sabit olduğundan dar ekranda ya da büyük yazıda üç
+/// satır kalan yüksekliğe sığmazsa yazı boyu, başlığın tamamı sığana dek adım adım küçülür (dikeyde kesilmez, sözcük
+/// kaybolmaz). En küçük boyda da sığmazsa "…" ile kısalır ve bütün olarak küçültülür. Sığdığında (ör. 393 px,
+/// ölçek 1) tasarımdaki boyutundadır.
+class _BannerTitle extends StatelessWidget {
+  const _BannerTitle(this.text, {required this.color});
+
+  final String text;
+  final Color color;
+
+  static const _size = 22.0, _minSize = 14.0, _maxLines = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = DefaultTextStyle.of(context).style;
+    final dir = Directionality.of(context);
+    final scaled = MediaQuery.textScalerOf(context).scale(_size);
+    return LayoutBuilder(
+      builder: (context, c) {
+        bool fits(double size) {
+          final tp = TextPainter(
+            text: TextSpan(text: text, style: base.merge(AppTypography.display(size))),
+            textDirection: dir,
+            maxLines: _maxLines,
+          )..layout(maxWidth: c.maxWidth);
+          final ok = !tp.didExceedMaxLines && tp.height <= c.maxHeight;
+          tp.dispose();
+          return ok;
+        }
+
+        var size = scaled;
+        while (size > _minSize && !fits(size)) {
+          size = math.max(_minSize, size - 1);
+        }
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: c.maxWidth,
+            child: Text(
+              text,
+              maxLines: _maxLines,
+              overflow: TextOverflow.ellipsis,
+              textScaler: TextScaler.noScaling,
+              style: AppTypography.display(size, color: color),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _BannerCard extends StatelessWidget {
   const _BannerCard({required this.banner, required this.position});
 
@@ -144,55 +198,58 @@ class _BannerCard extends StatelessWidget {
           child: ColoredBox(
             color: bg,
             child: LayoutBuilder(
-              builder: (context, c) => Stack(
-                children: [
-                  Positioned.fill(
-                    child: SvgArt(art, fit: BoxFit.cover, width: c.maxWidth, height: c.maxHeight),
-                  ),
-                  Positioned(
-                    left: 18,
-                    top: 18,
-                    bottom: 18,
-                    width: c.maxWidth * .58,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        if (banner.kicker.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: p.paper.withValues(alpha: .18), borderRadius: BorderRadius.circular(10)),
-                            child: Text(
-                              trUpper(banner.kicker),
-                              maxLines: 1,
-                              style: AppTypography.body(11, weight: FontWeight.w800, color: fg).copyWith(letterSpacing: .4),
-                            ),
-                          ),
-                        Flexible(
-                          child: Text(
-                            banner.title,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.display(22, color: fg),
-                          ),
-                        ),
-                        if (banner.ctaLabel case final cta?)
-                          Container(
-                            height: 34,
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: ctaBg, borderRadius: BorderRadius.circular(17)),
-                            child: Text(
-                              cta,
-                              maxLines: 1,
-                              style: AppTypography.body(13, weight: FontWeight.w900, color: ctaFg),
-                            ),
-                          ),
-                      ],
+              builder: (context, c) {
+                final textWidth = c.maxWidth * .58;
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: SvgArt(art, fit: BoxFit.cover, width: c.maxWidth, height: c.maxHeight),
                     ),
-                  ),
-                ],
-              ),
+                    Positioned(
+                      left: 18,
+                      top: 18,
+                      bottom: 18,
+                      width: textWidth,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          if (banner.kicker.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(color: p.paper.withValues(alpha: .18), borderRadius: BorderRadius.circular(10)),
+                              child: Text(
+                                trUpper(banner.kicker),
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.body(11, weight: FontWeight.w800, color: fg).copyWith(letterSpacing: .4),
+                              ),
+                            ),
+                          Flexible(child: _BannerTitle(banner.title, color: fg)),
+                          if (banner.ctaLabel case final cta?)
+                            Container(
+                              height: 34,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: ctaBg, borderRadius: BorderRadius.circular(17)),
+                              // Fiyat gibi bilgi taşır ("8.000 BUAN ile al"): sığmazsa "…" ile kesilmez, küçülür.
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  cta,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: AppTypography.body(13, weight: FontWeight.w900, color: ctaFg),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),

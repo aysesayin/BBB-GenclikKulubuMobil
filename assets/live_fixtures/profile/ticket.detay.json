@@ -1,0 +1,32 @@
+{
+  "ozet": {
+    "ticketId": "0193a0b1-9999-7000-8000-000000000016",
+    "ticketNo": "TK-2026-000124",
+    "kategoriId": "0193a0b1-aaaa-7000-8000-000000000017",
+    "konu": "Soyunma dolabı arızalı",
+    "durum": "YANIT_BEKLIYOR",
+    "oncelik": "NORMAL",
+    "olusturmaAni": "2026-11-12T09:30:00Z"
+  },
+  "aciklama": "[facilities] Soyunma dolabı arızalı\n112 numaralı dolabın kilidi dönmüyor.",
+  "mesajlar": [
+    {
+      "mesajId": "0193a0b1-7777-7000-8000-000000000001",
+      "yazarTipi": "PERSONEL",
+      "icerik": "Merhaba, kilit bu hafta değiştirilecek.",
+      "olusturmaAni": "2026-11-12T11:00:00Z"
+    },
+    {
+      "mesajId": "0193a0b1-7777-7000-8000-000000000002",
+      "yazarTipi": "VATANDAS",
+      "icerik": "Teşekkürler.",
+      "olusturmaAni": "2026-11-12T12:00:00Z"
+    },
+    {
+      "mesajId": "0193a0b1-7777-7000-8000-000000000003",
+      "yazarTipi": "SISTEM",
+      "icerik": "Talep 'İşlemde' durumuna alındı.",
+      "olusturmaAni": "2026-11-12T12:00:05Z"
+    }
+  ]
+}

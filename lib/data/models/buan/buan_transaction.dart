@@ -6,13 +6,25 @@ part 'buan_transaction.g.dart';
 /// Geçmiş filtresi; sorguda `type=all|earn|spend`.
 enum BuanTxFilter { all, earn, spend }
 
+/// Hareketin durumu (canlı görev geçmişi, `TamamlamaDurumu`): yüklendi, yükleniyor, onay bekliyor, reddedildi,
+/// yüklenemedi (panel yeniden dener).
+enum BuanTxStatus { done, queued, pending, rejected, failed }
+
 /// Tek BUAN hareketi. [amount] işaretli: + kazanç, − harcama.
 @freezed
 abstract class BuanTransaction with _$BuanTransaction {
   const BuanTransaction._();
 
-  const factory BuanTransaction({required String id, required String title, required int amount, required DateTime createdAt}) =
-      _BuanTransaction;
+  const factory BuanTransaction({
+    required String id,
+    required String title,
+    required int amount,
+    required DateTime createdAt,
+    @JsonKey(unknownEnumValue: BuanTxStatus.done) @Default(BuanTxStatus.done) BuanTxStatus status,
+
+    /// Ret gerekçesi (canlı `retGerekcesi`).
+    String? note,
+  }) = _BuanTransaction;
 
   factory BuanTransaction.fromJson(Map<String, dynamic> json) => _$BuanTransactionFromJson(json);
 

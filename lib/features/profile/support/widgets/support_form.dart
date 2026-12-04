@@ -98,8 +98,13 @@ class _SupportFormState extends State<SupportForm> {
             borderRadius: BorderRadius.circular(AppRadii.md),
             dropdownColor: p.sf,
             icon: AppIcon(AppIcons.chevronDown, size: 18, color: p.mut, strokeWidth: 2.6),
-            style: AppTypography.body(15, color: p.ink),
+            // Satır yüksekliği açık verilir: alan yüksekliği buna göre hesaplanır, büyük yazıda seçili konu kırpılmaz.
+            style: AppTypography.body(15, color: p.ink, height: 1.4),
             decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14)),
+            // Alanda seçili konu tek satır (sığmazsa "…"); açılan listede tamamı görünür.
+            selectedItemBuilder: (context) => [
+              for (final t in SupportTopic.values) Text(_topicLabel(l, t), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
             items: [for (final t in SupportTopic.values) DropdownMenuItem(value: t, child: Text(_topicLabel(l, t)))],
             onChanged: (t) {
               if (t != null) vm.setTopic(t);

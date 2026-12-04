@@ -58,7 +58,8 @@ class InviteHero extends StatelessWidget {
                         children: [
                           Semantics(
                             header: true,
-                            child: Text(l.taskInviteHeroTitle, style: AppTypography.display(30, height: 1.02, color: p.onTile)),
+                            // Maskotun yanında dar kalınca sözcük bölünmez ("Arkadaş|ını" olmaz), başlık biraz küçülür.
+                            child: UnbrokenText(l.taskInviteHeroTitle, style: AppTypography.display(30, height: 1.02, color: p.onTile)),
                           ),
                           const SizedBox(height: 6),
                           Text.rich(TextSpan(children: _bold(body, [you, friend], base)), style: base),
@@ -132,32 +133,48 @@ class InviteeRow extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(color: avatarColor, shape: BoxShape.circle),
             alignment: Alignment.center,
-            child: Text(
-              invitee.initials,
-              style: AppTypography.body(14, weight: FontWeight.w900, color: p.onTile),
+            padding: const EdgeInsets.all(4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                invitee.initials,
+                maxLines: 1,
+                style: AppTypography.body(14, weight: FontWeight.w900, color: p.onTile),
+              ),
             ),
           ),
           const SizedBox(width: 12),
+          // Ad ve durum çipi yan yana sığmazsa (dar ekran, büyük yazı) çip adın altına iner; normalde ad solda, çip sağda.
           Expanded(
-            child: Text(
-              invitee.name,
-              style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            height: 26,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
               children: [
-                AppIcon(icon, size: 12, color: fg, strokeWidth: 3),
-                const SizedBox(width: 4),
                 Text(
-                  label,
-                  maxLines: 1,
-                  style: AppTypography.body(12, weight: FontWeight.w900, color: fg),
+                  invitee.name,
+                  style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
+                ),
+                Container(
+                  height: 26,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIcon(icon, size: 12, color: fg, strokeWidth: 3),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.body(12, weight: FontWeight.w900, color: fg),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

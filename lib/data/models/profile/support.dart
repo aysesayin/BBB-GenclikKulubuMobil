@@ -38,6 +38,52 @@ abstract class SupportTicket with _$SupportTicket {
   factory SupportTicket.fromJson(Map<String, dynamic> json) => _$SupportTicketFromJson(json);
 }
 
+/// Talep yazışmasında mesajı yazan.
+enum SupportAuthor { citizen, staff, system }
+
+/// Talep yazışmasındaki tek mesaj (iç notlar sunucuda süzülür).
+@immutable
+class SupportMessage {
+  const SupportMessage({required this.id, required this.author, required this.text, required this.createdAt});
+
+  factory SupportMessage.fromJson(Map<String, dynamic> j) => SupportMessage(
+    id: '${j['id'] ?? ''}',
+    author: SupportAuthor.values.asNameMap()['${j['author']}'] ?? SupportAuthor.staff,
+    text: '${j['text'] ?? ''}',
+    createdAt: DateTime.tryParse('${j['createdAt']}') ?? DateTime.fromMillisecondsSinceEpoch(0),
+  );
+
+  final String id;
+  final SupportAuthor author;
+  final String text;
+  final DateTime createdAt;
+}
+
+/// `GET /support/tickets/{id}`: talep, ilk açıklama ve yazışma.
+@immutable
+class SupportTicketDetail {
+  const SupportTicketDetail({required this.ticket, this.description = '', this.messages = const []});
+
+  factory SupportTicketDetail.fromJson(Map<String, dynamic> j) => SupportTicketDetail(
+    ticket: SupportTicket.fromJson((j['ticket'] as Map).cast<String, dynamic>()),
+    description: '${j['description'] ?? ''}',
+    messages: [
+      for (final m in (j['messages'] as List?) ?? const [])
+        if (m is Map) SupportMessage.fromJson(m.cast<String, dynamic>()),
+    ],
+  );
+
+  final SupportTicket ticket;
+  final String description;
+  final List<SupportMessage> messages;
+
+  /// Kapanan talebe yanıt yazılamaz (canlı `ticket.kapali`); çözülene yazılabilir.
+  bool get canReply => ticket.status != TicketStatus.closed;
+
+  SupportTicketDetail withMessage(SupportMessage m) =>
+      SupportTicketDetail(ticket: ticket, description: description, messages: [...messages, m]);
+}
+
 /// `GET /support/faq` öğesi (panelden yönetilir).
 @freezed
 abstract class FaqItem with _$FaqItem {

@@ -20,7 +20,7 @@ final List<RouteBase> buanBranchRoutes = [
   GoRoute(path: 'lig', builder: (_, _) => const LeagueView()),
   GoRoute(path: 'rozetler', builder: (_, _) => const BadgesView()),
   GoRoute(path: 'gecmis', builder: (_, _) => const HistoryView()),
-  // Genel görev detayı (Takip Et, Gönül Dostu, BİKO, Fikrin ile Kazan, Fırsat Kullan…) — tam ekran.
+  // Genel görev detayı (Takip Et, Gönül Dostu, BİKO, Fikrin ile Kazan…) — tam ekran.
   GoRoute(
     parentNavigatorKey: rootNavigatorKey,
     path: 'gorev/:id',

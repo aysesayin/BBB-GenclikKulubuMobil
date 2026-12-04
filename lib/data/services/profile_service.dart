@@ -3,12 +3,14 @@ import 'package:intl/intl.dart';
 
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
+import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
 import '../models/profile/account_settings.dart';
 import '../models/profile/child_profile.dart';
 import '../models/profile/delete_request.dart';
 import '../models/profile/discount.dart';
 import '../models/profile/profile_stats.dart';
+import '../models/profile/user_document.dart';
 import '../models/profile/user_profile.dart';
 
 /// Profil uç noktaları: kullanıcı, istatistik, iletişim, şifre, tercihler, çocuklar, indirimler, KVKK silme.
@@ -47,6 +49,9 @@ class ProfileService {
   Future<ApiResult<List<ChildProfile>>> children() =>
       _client.get(ApiEndpoints.children, parse: (d) => Json.list(d, ChildProfile.fromJson), cacheKey: 'profile.children');
 
+  /// Listeyi kaynağından tazeler (canlıda merkezi hesapla eşitleme). Mock: yeniden okuma.
+  Future<ApiResult<List<ChildProfile>>> refreshChildren() => children();
+
   /// TCKN yalnız bu istekte gider; hiçbir yerde saklanmaz/önbelleğe yazılmaz (KVKK).
   Future<ApiResult<ChildProfile>> addChild({required String tckn, required DateTime birthDate}) => _client.post(
     ApiEndpoints.children,
@@ -66,6 +71,13 @@ class ProfileService {
     headers: idempotencyKey == null ? null : {'Idempotency-Key': idempotencyKey},
     parse: (d) => UserDiscount.fromJson(Json.map(d)),
   );
+
+  /// "Belgelerim". Mock sözleşmesinde yok → boş liste.
+  Future<ApiResult<List<UserDocument>>> documents() async => const Success([]);
+
+  /// Başvuru kriterleri için belge (sahibi [childId] ya da kişinin kendisi, türü [type]). Mock sözleşmesinde yok.
+  Future<ApiResult<void>> uploadDocument({required String path, required String fileName, String? childId, String? type}) async =>
+      const Failure(NotFoundException());
 
   Future<ApiResult<void>> uploadDiscountDocument(String discountId, {required String path, required String fileName}) async =>
       _client.upload(

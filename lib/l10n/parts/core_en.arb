@@ -42,6 +42,7 @@
   "errorTitle": "Something went wrong",
   "errorMessage": "We couldn't load this right now. Could you try again in a moment?",
   "errorMaintenance": "We're doing a short maintenance, back soon.",
+  "errorStorage": "Your session couldn't be saved on this phone. Try again; if it keeps happening, reinstall the app.",
   "errorNotFound": "This content is no longer available.",
   "errorConflict": "This can't be done right now (stock or quota may be full).",
   "errorForbidden": "You're not eligible for this content.",

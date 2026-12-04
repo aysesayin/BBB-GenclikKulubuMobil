@@ -4,6 +4,7 @@ import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/locale_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/theme_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/app/app_config.dart';
@@ -13,6 +14,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/profile_stats.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/support.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/user_document.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
@@ -20,8 +22,11 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/support_repository.dart
 import 'package:bbb_genclik_kulubu_app/features/profile/children/view/children_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/coupons/view/coupons_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/discounts/view/discounts_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/profile/documents/view/documents_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/settings/view/settings_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/profile/settings/widgets/settings_rows.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/support/view/support_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/profile/support/view/ticket_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/view/profile_view.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -49,6 +54,7 @@ void main() {
   late CacheStore cache;
 
   setUpAll(() async {
+    registerProfileFallbacks();
     await initializeDateFormatting('tr');
     SharedPreferences.setMockInitialValues({});
     cache = await CacheStore.create();
@@ -78,6 +84,9 @@ void main() {
       ),
     );
     when(profile.preferences).thenAnswer((_) async => const Success(NotificationPrefs()));
+    when(profile.documents).thenAnswer(
+      (_) async => Success([UserDocument(id: 'b1', fileName: 'veli-izin.jpg', state: DocumentState.scanning, createdAt: DateTime(2026, 12, 2))]),
+    );
     when(profile.children).thenAnswer(
       (_) async => const Success([ChildProfile(id: 'c1', displayName: 'Deniz S. E.', initial: 'D', age: 9, note: '2 aktif başvuru')]),
     );
@@ -127,6 +136,15 @@ void main() {
       ]),
     );
     when(support.faq).thenAnswer((_) async => const Success([FaqItem(id: 'f', question: 'Soru?', answer: 'Cevap.')]));
+    when(() => support.ticket(any())).thenAnswer(
+      (_) async => Success(
+        SupportTicketDetail(
+          ticket: SupportTicket(id: 't1', number: '24817', subject: 'Havuz soyunma dolabı', createdAt: DateTime(2026, 10, 12)),
+          description: 'Kilit bozuk.',
+          messages: [SupportMessage(id: 'm1', author: SupportAuthor.staff, text: 'Değiştirilecek.', createdAt: DateTime(2026, 10, 12, 14))],
+        ),
+      ),
+    );
     sl
       ..registerSingleton<CacheStore>(cache)
       ..registerSingleton<ProfileRepository>(profile)
@@ -145,6 +163,7 @@ void main() {
           ChangeNotifierProvider<SessionController>.value(value: _FakeSession(cache, guest: guest)),
           ChangeNotifierProvider<ThemeController>(create: (_) => ThemeController(cache)),
           ChangeNotifierProvider<UiPrefsController>(create: (_) => UiPrefsController(cache)),
+          ChangeNotifierProvider<LocaleController>(create: (_) => LocaleController(cache)),
         ],
         child: MaterialApp(
           theme: dark ? AppTheme.dark : AppTheme.light,
@@ -171,6 +190,8 @@ void main() {
     'cocuk': (const ChildrenView(), 'Deniz S. E.'),
     'kuponlar': (const CouponsView(), 'Raporla telafi kuponu'),
     'destek': (const SupportView(), '#24817 · Havuz soyunma dolabı'),
+    'talep': (const TicketDetailView(id: 't1'), 'Değiştirilecek.'),
+    'belgeler': (const DocumentsView(), 'veli-izin.jpg'),
   };
 
   for (final MapEntry(key: name, value: (view, text)) in views.entries) {
@@ -209,9 +230,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('ayarlar (canlı tercih): ticari izin ve kanallar; izin kapalıyken kanallar pasif', (tester) async {
+    final repo = sl<ProfileRepository>();
+    when(repo.preferences).thenAnswer((_) async => const Success(NotificationPrefs(channels: NotificationChannels())));
+    addTearDown(() => when(repo.preferences).thenAnswer((_) async => const Success(NotificationPrefs())));
+    await pump(tester, const SettingsView());
+    expect(find.text('Kampanya ve duyurular'), findsOneWidget);
+    expect(find.text('Seri hatırlatıcı'), findsNothing);
+    final whatsapp = find.widgetWithText(SettingsSwitchRow, 'WhatsApp');
+    await tester.scrollUntilVisible(whatsapp, 200, scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<SettingsSwitchRow>(whatsapp).onChanged, isNull);
+    expect(tester.widget<SettingsSwitchRow>(find.widgetWithText(SettingsSwitchRow, 'Kampanya ve duyurular')).onChanged, isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ayarlar: English seçilince arayüz dili ve sunucudaki tercih güncellenir', (tester) async {
+    final repo = sl<ProfileRepository>();
+    when(() => repo.updatePreferences(any())).thenAnswer((_) async => const Success(null));
+    await pump(tester, const SettingsView());
+    final locale = Provider.of<LocaleController>(tester.element(find.byType(SettingsView)), listen: false);
+    addTearDown(() => cache.writeString('pref.locale', 'tr')); // sonraki testler Türkçe kalsın
+    final english = find.text('English');
+    final list = find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(english, 300, scrollable: list);
+    await tester.ensureVisible(english);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(english);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(locale.code, 'en');
+    verify(() => repo.updatePreferences(any(that: isA<NotificationPrefs>().having((p) => p.language, 'language', 'en')))).called(1);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('destek: yasal metin sheet içinde açılır', (tester) async {
     await pump(tester, const SupportView());
-    await tapText(tester, 'KVKK Aydınlatma Metni');
+    await tapText(tester, 'KVKK Metni');
     expect(find.text('Metin'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

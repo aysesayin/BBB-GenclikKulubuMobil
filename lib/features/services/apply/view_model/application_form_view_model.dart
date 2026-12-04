@@ -32,7 +32,7 @@ class ApplicationFormArgs {
   /// Seans ekranında seçilen katılımcı (hazır seçili gelir).
   final String? participantId;
 
-  /// Seçilen seans (yalnız mock'ta gönderilir) ve başlangıcı (grubu önceden seçmek için).
+  /// Seçilen seans (canlıda yalnız SEANS modelinde gönderilir) ve başlangıcı (grubu önceden seçmek için).
   final String? sessionId;
   final DateTime? slotStart;
 
@@ -241,7 +241,12 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     final p = program, who = participant;
     if (p == null || who == null) return;
     final seq = ++_precheckSeq;
-    final r = await _cart.precheck(programId: p.programId, participantId: who.id, groupId: _groupId);
+    final r = await _cart.precheck(
+      programId: p.programId,
+      participantId: who.id,
+      groupId: _groupId,
+      sessionId: p.sessionSale ? args.sessionId : null,
+    );
     if (isDisposed || seq != _precheckSeq) return;
     _precheck = r.dataOrNull;
     notify();
@@ -252,6 +257,7 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     programId: args.programId,
     participantId: _participantId ?? '',
     sessionId: args.sessionId,
+    sessionSale: program?.sessionSale ?? false,
     groupId: needsGroup ? _groupId : null,
     answers: {
       for (final f in fields)
@@ -266,6 +272,9 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     swimConfirmed: requiresSwim && _swim,
     waitlistConsent: willWaitlist,
   );
+
+  /// Sunucunun uygunluk hatası (yer tutmada 422): engelleyen kriter, çoğunlukla eksik belge (Belgelerim'den yüklenir).
+  static const ineligibleCode = 'sepet.uygunsuz';
 
   Future<ApplyOutcome> submit() async {
     if (!canSubmit) return const ApplyOutcome.failed(null);

@@ -42,11 +42,12 @@ class OpportunityDetailViewModel extends LoadableViewModel<OpportunityDetail> {
     if (_claim != null || d.isClaimed) return ClaimCta.claimed;
     if (!d.eligible) return ClaimCta.ineligible;
     if (d.soldOut) return ClaimCta.soldOut;
-    if (d.summary.endsAt.isBefore(_now())) return ClaimCta.expired;
+    if (d.summary.isExpired(_now())) return ClaimCta.expired;
     return ClaimCta.available;
   }
 
-  int daysLeft() => detail?.summary.daysLeft(_now()) ?? 0;
+  /// Süresiz fırsatta null.
+  int? daysLeft() => detail?.summary.daysLeft(_now());
   bool get endingSoon => detail?.summary.isEndingSoon(_now()) ?? false;
 
   void toggleSection(int i) {

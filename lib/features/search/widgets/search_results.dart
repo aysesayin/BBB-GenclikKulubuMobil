@@ -11,6 +11,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/search/search_result.dart';
 import '../../../l10n/l10n.dart';
 import '../../home/widgets/home_icons.dart';
+import '../../services/widgets/svc_navigation.dart';
 import '../view_model/search_view_model.dart';
 import 'search_empty.dart';
 
@@ -61,6 +62,7 @@ class _ResultList extends StatelessWidget {
       SearchTab.all => l.commonAll,
       SearchTab.opportunities => l.searchTypeOpportunities,
       SearchTab.events => l.searchTypeEvents,
+      SearchTab.programs => l.searchTypePrograms,
       SearchTab.places => l.searchTypePlaces,
     };
     final tabs = SearchTab.values.where((t) => t == SearchTab.all || vm.countFor(t) > 0).toList();
@@ -110,6 +112,7 @@ class _ResultRow extends StatelessWidget {
       SearchResultType.reward => (HomeIcons.tagPlain, p.tile1, Routes.reward(item.id)),
       SearchResultType.event => (AppIcons.calendar, p.tile2, Routes.event(item.id)),
       SearchResultType.place => (AppIcons.pin, p.tile3, Routes.place(item.id)),
+      SearchResultType.program => (AppIcons.ball, p.tile5, Routes.sessions(item.id)),
     };
     return Semantics(
       button: true,
@@ -121,8 +124,13 @@ class _ResultRow extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: () {
-            Haptics.selection();
             vm.rememberQuery();
+            // Kurs / havuz / kiralama: hizmet ekranlarıyla aynı giriş (seans ekranı; misafire giriş daveti).
+            if (item.type == SearchResultType.program) {
+              openSessions(context, item.id);
+              return;
+            }
+            Haptics.selection();
             context.push(route);
           },
           child: Padding(

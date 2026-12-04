@@ -60,6 +60,13 @@ class _MemorySecure extends SecureStorage {
   Future<void> clearTokens() async => _m.clear();
 }
 
+/// Yazma hep başarısız (bozuk anahtar deposu).
+class _BrokenSecure extends _MemorySecure {
+  @override
+  Future<void> saveTokens({required String access, required String refresh, DateTime? accessExpiry, String? sessionId}) async =>
+      throw StateError('depo yazılamadı');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -94,6 +101,9 @@ void main() {
             },
             '/profil' => {'id': 'vat-1', 'ad': 'Ayşe', 'soyad': 'Su', 'tcNoMaskeli': null},
             '/auth/bursa-hesap/cikis' => {'cikisAdresi': 'https://hesap.test/connect/logout?x=1'},
+            '/auth/bursa-hesap/cocuklar/yenile' => [
+              {'id': 'cocuk-1', 'ebeveynId': 'vat-1', 'ad': 'Elif', 'soyad': 'Yılmaz', 'dogumTarihi': '2014-05-17', 'yas': 12},
+            ],
             _ => {'title': 'yok', 'status': 404, 'kod': 'yok'},
           };
           h.resolve(Response<Object?>(requestOptions: o, statusCode: 200, data: body), true);
@@ -156,6 +166,27 @@ void main() {
     expect(calls[1].data, containsPair('kayit', false));
     expect(calls[2].data, containsPair('kod', 'kod-1'));
     expect(await secure.accessToken, 'acc');
+  });
+
+  test('çocuk eşitleme: gövdede uygulamanın yenileme jetonu, yanıt çocuk listesi; jeton yoksa istek yok', () async {
+    final secure = _MemorySecure();
+    await secure.saveTokens(access: 'acc', refresh: 'ref-9');
+    final s = await service(_FakeBrowser(), secure);
+    final kids = (await s.syncChildren()).dataOrNull!;
+    expect(kids.single.displayName, 'Elif Y.');
+    expect(kids.single.age, 12);
+    expect(calls.single.method, 'POST');
+    expect(calls.single.data, {'refreshToken': 'ref-9'});
+
+    final guest = await service(_FakeBrowser(), _MemorySecure());
+    expect((await guest.syncChildren() as Failure).error, isA<UnauthorizedException>());
+    expect(calls, isEmpty);
+  });
+
+  test('oturum cihaza yazılamazsa giriş StorageException ile biter (uygulama çökmez)', () async {
+    final s = await service(_FakeBrowser(), _BrokenSecure());
+    final r = await s.bursaHesapLogin();
+    expect((r as Failure).error, isA<StorageException>());
   });
 
   test('kayıt bayrağı baslat gövdesine gider', () async {

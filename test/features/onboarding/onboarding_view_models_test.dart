@@ -173,6 +173,27 @@ void main() {
       verifyNever(() => gw.request(OnbPermission.notifications));
       expect(await vm.finish(), Routes.firstDay);
       verify(session.markOnboardingSeen).called(1);
+      verify(session.markPermissionsShown).called(1);
+    });
+
+    test('canlı: yalnız konum kartı; bitince hedef rota, izin ekranı bir daha gösterilmez', () async {
+      final gw = MockPermissionGateway();
+      when(() => gw.request(any())).thenAnswer((_) async => true);
+      final session = stubSession();
+      final vm = PermissionsViewModel(gw, session, cards: PermissionsViewModel.liveCards, next: '/kartim');
+      await vm.allow();
+      expect(vm.done, isTrue);
+      expect(vm.granted, 1);
+      verify(() => gw.request(OnbPermission.location)).called(1);
+      expect(await vm.finish(), '/kartim');
+      verify(session.markPermissionsShown).called(1);
+    });
+
+    test('giriş sonrası rota: izinler gösterildiyse doğrudan hedef, değilse önce izin ekranı', () {
+      expect(PermissionsViewModel.routeAfterSignIn(shown: true, next: '/kartim'), '/kartim');
+      final r = Uri.parse(PermissionsViewModel.routeAfterSignIn(shown: false, next: '/kartim'));
+      expect(r.path, Routes.permissions);
+      expect(r.queryParameters['next'], '/kartim');
     });
   });
 
@@ -190,12 +211,12 @@ void main() {
       when(() => auth.markFirstDayDone(any())).thenAnswer((i) async => done.add(i.positionalArguments.first as String));
     });
 
-    test('3 görev yüklenir, toplam ödül 2.600', () async {
+    test('3 görev yüklenir, toplam ödül 2.200', () async {
       final vm = FirstDayViewModel(auth, session);
       await vm.load();
       expect(vm.state, isA<ViewSuccess<List<FirstDayTask>>>());
       expect(vm.tasks, hasLength(3));
-      expect(vm.totalReward, 2600);
+      expect(vm.totalReward, 2200);
       expect(vm.doneCount, 0);
       expect(vm.allDone, isFalse);
     });

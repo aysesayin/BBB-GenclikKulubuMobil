@@ -7,6 +7,7 @@ import '../models/auth/auth_requests.dart';
 import '../models/auth/auth_session.dart';
 import '../models/auth/first_day_task.dart';
 import '../models/auth/otp_challenge.dart';
+import '../models/profile/child_profile.dart';
 
 /// Mock modundaki demo değerleri (tasarım notları): OTP 481926, hatalı şifre "yanlis123".
 abstract final class AuthDemo {
@@ -42,6 +43,9 @@ class AuthService {
 
   /// Sunucuda oturumu kapatır (canlıda tek çıkış); mock/yerel modda yapılacak iş yok.
   Future<void> signOutRemote() async {}
+
+  /// Canlı: çocuk listesini merkezi hesaptan (Bursa Hesabı) eşitler. Mock / yerel sözleşmede yok.
+  Future<ApiResult<List<ChildProfile>>> syncChildren() async => const Failure(NotFoundException());
 
   Future<ApiResult<AuthSession>> biometricLogin({String? deviceId}) =>
       _client.post(ApiEndpoints.biometricLogin, body: {'deviceId': deviceId}, parse: _session);

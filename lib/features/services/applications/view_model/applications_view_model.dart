@@ -24,12 +24,14 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
   final Set<String> _busy = {};
   final Set<String> _paying = {};
   int? _activeCount;
+  List<WaitlistOffer> _offers = const [];
 
   /// Açılınca üretilen (süreli) biletler; listede gelen bilet ([Application.ticket]) önceliklidir.
   final Map<String, ApplicationTicket> _tickets = {};
   final Set<String> _ticketLoading = {};
 
   ApplicationsTab get tab => _tab;
+  DateTime now() => _now();
   String? get openTicketId => _openTicketId;
   bool isBusy(String id) => _busy.contains(id);
   bool isPaying(String id) => _paying.contains(id);
@@ -40,6 +42,10 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
   ApplicationTicket? ticketOf(Application a) => a.ticket ?? _tickets[a.id];
 
   bool isTicketLoading(String id) => _ticketLoading.contains(id);
+
+  /// Bekleme listesinden açılan yer teklifleri: yalnız "Aktif" sekmesinde, süresi geçenler gösterilmez.
+  List<WaitlistOffer> get offers =>
+      _tab != ApplicationsTab.active ? const [] : [for (final o in _offers) if (o.deadline.isAfter(_now())) o];
 
   /// "Aktif · 3" — geçmiş sekmesindeyken son bilinen değer.
   int get activeCount => _activeCount ?? 0;
@@ -57,13 +63,32 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
 
   @override
   Future<void> load() async {
+    final offers = _tab == ApplicationsTab.active ? _repo.offers() : null;
     await super.load();
+    if (isDisposed) return;
+    if (offers != null) _offers = (await offers).dataOrNull ?? const [];
     if (isDisposed) return;
     final all = state.dataOrNull;
     if (all != null && _tab == ApplicationsTab.active) _activeCount = all.where((a) => a.isActive).length;
     if (_tab == ApplicationsTab.active && state is ViewEmpty) _activeCount = 0;
     if (!_ticketTouched) _openTicketId = visible.where((a) => a.ticket != null).firstOrNull?.id;
     notify();
+  }
+
+  /// Teklife yanıt ([accept] → kabul, değilse ret); ardından liste ve teklifler yenilenir. Hata döner (ör. süre
+  /// doldu → `teklif.yanitlanamaz`).
+  Future<AppException?> respondOffer(WaitlistOffer offer, {required bool accept}) async {
+    if (_busy.contains(offer.id)) return null;
+    _busy.add(offer.id);
+    notify();
+    final r = await _repo.respondOffer(offer.id, accept: accept);
+    _busy.remove(offer.id);
+    if (isDisposed) return null;
+    await load();
+    return switch (r) {
+      Failure(:final error) => error,
+      Success() => null,
+    };
   }
 
   Future<void> setTab(ApplicationsTab t) async {

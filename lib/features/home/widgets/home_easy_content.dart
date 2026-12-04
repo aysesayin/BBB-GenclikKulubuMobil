@@ -117,7 +117,7 @@ class HomeEasyShortcuts extends StatelessWidget {
       (l.homeEasyCard, AppIcons.wallet, p.tile2, Routes.card),
       (l.homeEasyEvents, AppIcons.calendar, p.tile3, Routes.events),
       (l.homeEasyPools, AppIcons.pool, p.tile4, Routes.pools),
-    ];
+    ].where((i) => !isHiddenRoute(i.$4));
     return Semantics(
       container: true,
       label: l.homeShortcutsSemantics,
@@ -213,10 +213,11 @@ class HomeEasyTaskRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(task.title, style: AppTypography.body(18, weight: FontWeight.w800, color: p.ink, height: 1.2)),
+                // Dar ekranda Kolay Modda sözcük harf ortasından bölünmez ("Cevapl|a" olmaz), yazı biraz küçülür.
+                UnbrokenText(task.title, style: AppTypography.body(18, weight: FontWeight.w800, color: p.ink, height: 1.2)),
                 if (task.subtitle.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(task.subtitle, style: AppTypography.body(14, color: p.mut)),
+                  UnbrokenText(task.subtitle, style: AppTypography.body(14, color: p.mut)),
                 ],
               ],
             ),

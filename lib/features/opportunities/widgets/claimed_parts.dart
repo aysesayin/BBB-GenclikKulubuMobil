@@ -77,20 +77,13 @@ class KeepAwakeHint extends StatelessWidget {
   }
 }
 
-/// Alt eylemler: Fırsatlarım · Tamam (+ mock modunda "Kullandım" demo butonu / "Kullanıldı" rozeti).
-/// Kolay Mod: butonlar tam genişlik, alt alta.
+/// Alt eylemler: Fırsatlarım · Tamam. Kolay Mod: butonlar tam genişlik, alt alta.
 class ClaimedActions extends StatelessWidget {
-  const ClaimedActions({super.key, required this.used, this.onMarkUsed});
-
-  final bool used;
-
-  /// null → demo butonu gösterilmez (gerçek API modu).
-  final VoidCallback? onMarkUsed;
+  const ClaimedActions({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final p = context.palette;
     final easy = context.easyMode;
     final mine = AppButton(
       label: l.oppMyOpportunities,
@@ -103,18 +96,6 @@ class ClaimedActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (used)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Center(child: TagBadge(label: l.oppUsedBadge, background: p.grnS, foreground: p.grnT)),
-            )
-          else if (onMarkUsed != null)
-            AppButton.text(
-              label: l.oppMarkUsed,
-              icon: AppIcons.check,
-              semanticLabel: l.oppMarkUsedSemantics,
-              onPressed: onMarkUsed,
-            ),
           if (easy) ...[mine, const SizedBox(height: 10), done] else Row(children: [Expanded(child: mine), const SizedBox(width: 10), Expanded(child: done)]),
         ],
       ),

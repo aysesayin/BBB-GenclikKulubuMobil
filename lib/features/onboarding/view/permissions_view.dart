@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -18,11 +20,22 @@ import '../widgets/poster_title.dart';
 
 /// A8 · İzinler — kart destesi. Kaydır ya da butonla fırlat; bitince "Hazırsın!".
 class PermissionsView extends StatelessWidget {
-  const PermissionsView({super.key});
+  const PermissionsView({super.key, this.next});
+
+  /// Bitince gidilecek rota (`?next=`); yoksa mock'ta İlk gün, canlıda Keşfet.
+  final String? next;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => PermissionsViewModel(sl<PermissionGateway>(), sl<SessionController>()),
+        create: (_) => PermissionsViewModel(
+          sl<PermissionGateway>(),
+          sl<SessionController>(),
+          cards: ApiConfig.isLive ? PermissionsViewModel.liveCards : OnbPermission.values,
+          // Yalnız uygulama içi yol kabul edilir (bağlantıyla gelen `next` dış adrese yönlendiremez).
+          next: next != null && next!.startsWith('/') && !next!.startsWith('//')
+              ? next!
+              : (ApiConfig.isLive ? Routes.home : Routes.firstDay),
+        ),
         child: const _Body(),
       );
 }
@@ -55,7 +68,7 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     final vm = context.watch<PermissionsViewModel>();
     final pad = MediaQuery.paddingOf(context);
-    final total = PermissionsViewModel.cards.length;
+    final total = vm.cards.length;
     return Scaffold(
       backgroundColor: p.bg,
       body: Padding(
@@ -77,7 +90,7 @@ class _BodyState extends State<_Body> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  for (var i = PermissionsViewModel.cards.length - 1; i >= 0; i--) _card(vm, i),
+                  for (var i = vm.cards.length - 1; i >= 0; i--) _card(vm, i),
                   if (vm.done) Positioned.fill(child: _Done(granted: vm.granted)),
                 ],
               ),
@@ -102,7 +115,7 @@ class _BodyState extends State<_Body> {
   }
 
   Widget _card(PermissionsViewModel vm, int i) {
-    final kind = PermissionsViewModel.cards[i];
+    final kind = vm.cards[i];
     final out = vm.flungRight(kind);
     final depth = (i - vm.current).toDouble();
     final top = out == null && depth == 0;
@@ -213,7 +226,7 @@ class _Done extends StatelessWidget {
             PosterTitle(lines: [l.onbPermDone], size: 56, lineHeight: 1, align: CrossAxisAlignment.center, animate: false),
             const SizedBox(height: 14),
             Text(
-              l.onbPermSummary(granted),
+              ApiConfig.isLive ? l.onbPermSummaryLive : l.onbPermSummary(granted),
               textAlign: TextAlign.center,
               style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink.withValues(alpha: .9)),
             ),

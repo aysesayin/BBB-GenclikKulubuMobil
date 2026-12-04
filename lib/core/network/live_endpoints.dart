@@ -116,9 +116,17 @@ class LiveEndpoints {
   /// geçmediği için tam adres döner.
   static String mediaUrl(String id) => '${ApiConfig.liveBaseUrl}/medya/${Uri.encodeComponent(id)}/icerik';
 
-  // Fırsatlar — yönetim panelinden eklenecek; web sitesiyle aynı uç ve sözleşme
-  // (`GET opportunities?category&page&pageSize` → `{items:[OpportunityListItem]}`) [yayında değil]
-  static const opportunities = '/opportunities';
+  // Fırsatlar (web sitesiyle aynı uçlar; konum yalnız mesafe için, saklanmaz)
+  static const opportunities = '/firsatlar'; // ?kategori=&siralama=ONERILEN|BITIS|YENI|YAKIN&enlem=&boylam=&sayfa=&boyut= → sayfalı FirsatOzeti
+  static const opportunityCategories = '/firsatlar/kategoriler'; // → [{kategori, firsatSayisi}]
+  static String opportunity(String id) => '/firsatlar/$id'; // ?enlem=&boylam= → FirsatDetayi (uygunluk oturumla)
+  static String opportunityClaim(String id) => '/firsatlar/$id/talep'; // POST, Idempotency-Key → FirsatTalebiSonucu
+  static const myOpportunities = '/firsatlarim'; // ?durum=AKTIF|KULLANILDI|SURESI_DOLDU&sayfa=&boyut= → sayfalı FirsatimOzeti
+
+  // BU'AN görevleri (puan Bursa Hesabı cüzdanına yazılır; bakiye, pazar, lig ve rozet bu API'de yok)
+  static const buanTasks = '/buan/gorevler'; // → [BuanGorevGorunumu] (oturumla kişi durumu dolar)
+  static String buanTaskComplete(String code) => '/buan/gorevler/$code/tamamla'; // POST {metin?} → GorevTamamlamaSonucu
+  static const buanMyTasks = '/buan/gorevlerim'; // ?sayfa=&boyut= → sayfalı GorevlerimSatiri
 
   // İçerik / dil
   static const homeContent = '/icerik/anasayfa';

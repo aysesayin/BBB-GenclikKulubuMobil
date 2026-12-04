@@ -11,6 +11,7 @@
   "@searchTag": {"placeholders": {"tag": {"type": "String"}}},
   "searchTypeOpportunities": "Deals",
   "searchTypeEvents": "Events",
+  "searchTypePrograms": "Courses & services",
   "searchTypePlaces": "Places",
   "searchTabCount": "{label} · {count}",
   "@searchTabCount": {"placeholders": {"label": {"type": "String"}, "count": {"type": "int"}}},

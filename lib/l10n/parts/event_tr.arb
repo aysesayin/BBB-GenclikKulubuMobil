@@ -26,7 +26,7 @@
   "@eventAttendeesOthers": {"placeholders": {"count": {"type": "int"}}},
   "eventProgramTitle": "Program",
   "eventAddToCalendar": "Takvime ekle",
-  "eventCalendarSoon": "Takvime ekleme çok yakında.",
+  "eventCalendarFailed": "Takvim açılamadı. Takvim iznini telefonunun ayarlarından verebilirsin.",
   "eventApply": "Başvur",
   "eventApplied": "Başvurun alındı",
   "eventJoinWaitlist": "Bekleme listesine katıl",

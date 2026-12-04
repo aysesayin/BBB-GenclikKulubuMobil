@@ -258,11 +258,23 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: Row(
-      children: [
-        Expanded(child: Text(label, style: labelStyle)),
-        Text(value, maxLines: 1, softWrap: false, style: valueStyle),
-      ],
+    // Tutar kendi genişliğinde, en çok satırın %60'ı (dar ekran + büyük yazıda tek satırda küçülür);
+    // etiket kalan alanda sözcük bölmeden dizilir.
+    child: LayoutBuilder(
+      builder: (context, c) => Row(
+        children: [
+          Expanded(child: UnbrokenText(label, style: labelStyle)),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: c.maxWidth * .6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(value, maxLines: 1, softWrap: false, style: valueStyle),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

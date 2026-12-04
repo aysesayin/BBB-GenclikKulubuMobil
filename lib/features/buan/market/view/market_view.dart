@@ -125,7 +125,11 @@ class _Content extends StatelessWidget {
                   for (final r in items)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: SizedBox(height: 230, child: _card(context, vm, r)),
+                      // En az 230; büyük yazıda başlık, fiyat ve stok notu kesilmesin diye içeriğe göre uzar.
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 230),
+                        child: IntrinsicHeight(child: _card(context, vm, r)),
+                      ),
                     ),
                 ],
               ),

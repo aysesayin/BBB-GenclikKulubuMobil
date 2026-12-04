@@ -60,7 +60,8 @@ class BuanGroupHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: AppTypography.display(20, color: p.ink)),
+              // Not ile yan yana dar kalınca başlık harf ortasından bölünmez ("Kampanyala|r"), biraz küçülür.
+              child: UnbrokenText(title, style: AppTypography.display(20, color: p.ink)),
             ),
           ),
           if (note.isNotEmpty)

@@ -77,12 +77,13 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
     return true;
   }
 
-  /// Satır açıldığında yerelde okundu işaretlenir.
-  // TODO(varsayım): Tek bildirim için "okundu" uç noktası yok; sunucu satır açılışını ayrıca izlemiyor varsayıldı.
-  void markRead(String id) {
+  /// Satır açıldığında okundu: ekranda hemen, kalıcı olarak arkadan (canlıda uç yayında değilse cihazda saklanır).
+  /// Kayıt hatası ekranı geri almaz; bildirim sonraki yenilemede yine okunmamış görünebilir.
+  Future<void> markRead(String id) async {
     final data = state.dataOrNull;
-    if (data == null) return;
+    if (data == null || !data.any((n) => n.id == id && n.unread)) return;
     _replace(state, [for (final n in data) n.id == id ? n.copyWith(unread: false) : n]);
+    await _repo.read(id);
   }
 
   void _replace(ViewState<List<AppNotification>> from, List<AppNotification> next) {

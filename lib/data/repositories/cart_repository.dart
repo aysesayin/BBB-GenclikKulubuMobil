@@ -17,8 +17,8 @@ abstract interface class CartRepository {
   /// Sepetteki diğer kalemleri bırakıp [s] için yer tutar. Kontenjan doluysa kalem [CartHold.waitlist] döner.
   Future<ApiResult<CartHold>> hold(ApplicationSubmission s);
 
-  /// Kayıt öncesi engel ve uyarılar (yer tutmaz).
-  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId});
+  /// Kayıt öncesi engel ve uyarılar (yer tutmaz). [sessionId] yalnız SEANS modelinde (seçilen seans).
+  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId, String? sessionId});
 
   /// Yer tutulamayan kalem için bekleme listesi onayı (sepet ekranındaki kutucuk).
   void setWaitlistConsent(String cartItemId, {required bool value});
@@ -28,7 +28,15 @@ abstract interface class CartRepository {
   Future<ApiResult<void>> clear();
   Future<ApiResult<List<EligibleDiscount>>> discounts();
   Future<ApiResult<CouponWallet>> coupons();
-  Future<ApiResult<CheckoutResult>> checkout({required String? discountId, required bool useCoupon, required String idempotencyKey});
+
+  /// Kupon kodu önizlemesi ([amount] = indirimden önceki tutar); kupon harcanmaz.
+  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount});
+  Future<ApiResult<CheckoutResult>> checkout({
+    required String? discountId,
+    required bool useCoupon,
+    required String idempotencyKey,
+    String? couponCode,
+  });
 }
 
 /// Sunucu saatine göre rezerv bitişini cihaz saatine çevirir.
@@ -118,8 +126,8 @@ class CartRepositoryImpl implements CartRepository {
   }
 
   @override
-  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId}) =>
-      _service.precheck(programId: programId, participantId: participantId, groupId: groupId);
+  Future<ApiResult<Precheck>> precheck({required String programId, required String participantId, String? groupId, String? sessionId}) =>
+      _service.precheck(programId: programId, participantId: participantId, groupId: groupId, sessionId: sessionId);
 
   @override
   void setWaitlistConsent(String cartItemId, {required bool value}) => _waitlistConsents[cartItemId] = value;
@@ -149,11 +157,25 @@ class CartRepositoryImpl implements CartRepository {
   Future<ApiResult<CouponWallet>> coupons() => _service.coupons();
 
   @override
-  Future<ApiResult<CheckoutResult>> checkout({required String? discountId, required bool useCoupon, required String idempotencyKey}) async {
+  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount}) => _service.verifyCoupon(code, amount: amount);
+
+  @override
+  Future<ApiResult<CheckoutResult>> checkout({
+    required String? discountId,
+    required bool useCoupon,
+    required String idempotencyKey,
+    String? couponCode,
+  }) async {
     // Bekleme listesine yalnız kullanıcı açıkça onayladıysa yazılır; onaysız dolu kalem onayda düşer.
     final waiting = (_last?.items ?? const <CartItem>[]).where((i) => i.waitlist).toList();
     final joinWaitlist = waiting.isNotEmpty && waiting.every((i) => _waitlistConsents[i.id] ?? false);
-    final r = await _service.checkout(discountId: discountId, useCoupon: useCoupon, idempotencyKey: idempotencyKey, joinWaitlist: joinWaitlist);
+    final r = await _service.checkout(
+      discountId: discountId,
+      useCoupon: useCoupon,
+      idempotencyKey: idempotencyKey,
+      joinWaitlist: joinWaitlist,
+      couponCode: couponCode,
+    );
     if (r is Success<CheckoutResult>) {
       _clock.clear();
       _waitlistItems.clear();

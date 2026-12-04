@@ -8,6 +8,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/notifications/app_notification.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/support.dart';
@@ -84,18 +85,17 @@ void main() {
       expect(c.mernisVerified, isTrue);
     });
 
-    test('TercihGorunumu ↔ NotificationPrefs', () {
-      final src = _map('bildirim-tercihlerim.json');
-      final p = ProfileMappers.prefs(src, language: 'en');
-      expect(p.events, isTrue);
-      expect(p.announcements, isFalse);
+    test('TercihGorunumu ↔ NotificationPrefs.channels; boş yanıtta sunucu varsayılanları', () {
+      final p = ProfileMappers.prefs(_map('bildirim-tercihlerim.json'), language: 'en');
       expect(p.language, 'en');
-      final body = ProfileMappers.prefsBody(const NotificationPrefs(events: false, opportunities: false, announcements: true), src);
-      expect(body, {
+      expect(p.channels, const NotificationChannels(email: false, reminderHours: 20));
+      // BildirimTercihi.Varsayilan: sms, e-posta, push açık; WhatsApp ve ticari izin kapalı; 24 saat.
+      expect(ProfileMappers.prefs(const {}).channels, const NotificationChannels());
+      expect(ProfileMappers.prefsBody(p.channels!.copyWith(commercial: true, whatsapp: true)), {
         'smsAcik': true,
         'epostaAcik': false,
-        'whatsappAcik': false,
-        'pushAcik': false,
+        'whatsappAcik': true,
+        'pushAcik': true,
         'ticariIzin': true,
         'hatirlatmaSaat': 20,
       });
@@ -147,6 +147,46 @@ void main() {
     });
   });
 
+  group('SupportMappers.faqFromBlocks', () {
+    test('yalnız SSS blokları; sorular / ogeler / düz dizi; boş soru ya da cevap atlanır', () {
+      final faq = SupportMappers.faqFromBlocks({
+        'bloklar': [
+          {
+            'tip': 'HTML',
+            'icerik': {'html': '<p>x</p>'},
+          },
+          {
+            'tip': 'SSS',
+            'icerik': {
+              'sorular': [
+                {'soru': 'S1', 'cevap': 'C1'},
+                {'soru': ' ', 'cevap': 'C'},
+              ],
+            },
+          },
+          {
+            'tip': 'SSS',
+            'icerik': {
+              'ogeler': [
+                {'soru': 'S2', 'cevap': 'C2'},
+              ],
+            },
+          },
+          {
+            'tip': 'SSS',
+            'icerik': [
+              {'soru': 'S3', 'cevap': 'C3'},
+            ],
+          },
+          {'tip': 'SSS', 'icerik': 'bozuk'},
+        ],
+      });
+      expect(faq.map((f) => (f.question, f.answer)), [('S1', 'C1'), ('S2', 'C2'), ('S3', 'C3')]);
+      expect(faq.map((f) => f.id).toSet(), hasLength(3));
+      expect(SupportMappers.faqFromBlocks(const {}), isEmpty);
+    });
+  });
+
   group('SupportMappers', () {
     test('kategori adından tür, durum eşlemesi', () {
       final cats = _rows('ticket-kategorileri.json');
@@ -171,9 +211,74 @@ void main() {
       expect(me.dataOrNull!.fullName, 'Deniz Örnek');
       expect(adapter.calls, ['GET /api/v1/profil']);
       expect((await svc.addChild(tckn: '1', birthDate: DateTime(2016))), isA<Failure>());
-      expect(((await svc.requestDeletion()) as Failure).error.code, 'live.yok');
       await svc.logout();
       verify(auth.signOutRemote).called(1);
+    });
+
+    test('LiveProfileService.stats → profil sayaçları + "ödeme bekliyor" ve "N açık" rozetleri; liste yoksa rozet 0', () async {
+      final (client, _) = await _client({
+        'GET /api/v1/profil': 'profil.json',
+        'GET /api/v1/kayitlarim': '../services/kayitlarim.json',
+        'GET /api/v1/anket/bekleyenler': 'anket.bekleyenler.json',
+      });
+      final s = (await LiveProfileService(client, authService: MockAuthService()).stats()).dataOrNull!;
+      expect(s.pendingPayments, 1);
+      expect(s.openSurveys, 2);
+
+      final (noList, _) = await _client({'GET /api/v1/profil': 'profil.json'});
+      final s2 = (await LiveProfileService(noList, authService: MockAuthService()).stats()).dataOrNull!;
+      expect(s2.pendingPayments, 0);
+      expect(s2.openSurveys, 0);
+      expect(s2.eventsAttended, s.eventsAttended);
+    });
+
+    test('LiveProfileService.updatePreferences → PUT bildirim-tercihlerim (önce okumadan) + PUT profil/dil', () async {
+      final (client, adapter) = await _client({
+        'PUT /api/v1/bildirim-tercihlerim': 'bildirim-tercihlerim.json',
+        'PUT /api/v1/profil/dil': 'profil.json',
+      });
+      final svc = LiveProfileService(client, authService: MockAuthService());
+      final r = await svc.updatePreferences(const NotificationPrefs(language: 'en', channels: NotificationChannels(commercial: true)));
+      expect(r, isA<Success<void>>());
+      expect(adapter.calls, ['PUT /api/v1/bildirim-tercihlerim', 'PUT /api/v1/profil/dil']);
+      expect(adapter.bodies['PUT /api/v1/bildirim-tercihlerim'], {
+        'smsAcik': true,
+        'epostaAcik': true,
+        'whatsappAcik': false,
+        'pushAcik': true,
+        'ticariIzin': true,
+        'hatirlatmaSaat': 24,
+      });
+      expect(adapter.bodies['PUT /api/v1/profil/dil'], {'dil': 'en'});
+    });
+
+    test('LiveProfileService.refreshChildren → önce GET profil/cocuklar (jeton tazelensin), sonra merkez eşitlemesi', () async {
+      final (client, adapter) = await _client({'GET /api/v1/profil/cocuklar': 'profil.cocuklar.json'});
+      final auth = MockAuthService();
+      const synced = [ChildProfile(id: 'c2', displayName: 'Elif Y.', initial: 'E', age: 12)];
+      when(auth.syncChildren).thenAnswer((_) async {
+        expect(adapter.calls, ['GET /api/v1/profil/cocuklar']);
+        return const Success(synced);
+      });
+      final r = await LiveProfileService(client, authService: auth).refreshChildren();
+      expect(r.dataOrNull, synced);
+      verify(auth.syncChildren).called(1);
+    });
+
+    test('LiveProfileService.requestDeletion → KVKK silme talebi destek kaydı ("Genel talep"); makbuz kayıt numarası', () async {
+      final (client, adapter) = await _client({
+        'GET /api/v1/ticket-kategorileri': 'ticket-kategorileri.json',
+        'POST /api/v1/ticket': 'ticket.post.json',
+      });
+      final svc = LiveProfileService(client, authService: MockAuthService(), now: () => DateTime(2026, 12, 2));
+      final receipt = (await svc.requestDeletion(reason: 'Artık kullanmıyorum')).dataOrNull!;
+      final body = adapter.bodies['POST /api/v1/ticket'] as Map;
+      expect(body['kategoriId'], '0193a0b1-aaaa-7000-8000-000000000020');
+      expect(body['konu'], LiveProfileService.deletionSubject);
+      expect(body['aciklama'], contains('Gerekçe: Artık kullanmıyorum'));
+      expect(receipt.requestNo, 'TK-2026-000140');
+      expect(receipt.processUntil, DateTime(2027, 1, 1));
+      expect(receipt.emailSent, isFalse);
     });
 
     test('LiveProfileService.createDiscount → POST /indirim/basvur {indirimId}', () async {
@@ -226,6 +331,33 @@ void main() {
       expect(body['konu'], 'Havuz saatleri');
       expect((await svc.faq()).dataOrNull, isEmpty);
       expect((await svc.tickets()).dataOrNull!.first.type, SupportType.sikayet);
+    });
+
+    test('LiveSupportService.ticket → VatandasTicketDetayi (konu etiketi süzülür, yazar tipleri); reply → POST mesaj {icerik}', () async {
+      const id = '0193a0b1-9999-7000-8000-000000000016';
+      final (client, adapter) = await _client({
+        'GET /api/v1/ticket-kategorileri': 'ticket-kategorileri.json',
+        'GET /api/v1/ticket/$id': 'ticket.detay.json',
+        'POST /api/v1/ticket/$id/mesaj': 'ticket.post.json',
+      });
+      final svc = LiveSupportService(client);
+      final d = (await svc.ticket(id)).dataOrNull!;
+      expect(d.ticket.number, 'TK-2026-000124');
+      expect(d.ticket.type, SupportType.sikayet);
+      expect(d.ticket.status, TicketStatus.inReview);
+      expect(d.description, 'Soyunma dolabı arızalı\n112 numaralı dolabın kilidi dönmüyor.');
+      expect(d.messages.map((m) => m.author), [SupportAuthor.staff, SupportAuthor.citizen, SupportAuthor.system]);
+      expect(d.canReply, isTrue);
+
+      expect(await svc.reply(id, '  Kilit değişti mi?  '), isA<Success<void>>());
+      expect(adapter.bodies['POST /api/v1/ticket/$id/mesaj'], {'icerik': 'Kilit değişti mi?'});
+    });
+
+    test('LiveSupportService.faq: SSS sayfası yoksa (404) anasayfadaki SSS bloğu', () async {
+      final (client, adapter) = await _client({'GET /api/v1/icerik/anasayfa': 'icerik.anasayfa.sss.json'});
+      final faq = (await LiveSupportService(client).faq()).dataOrNull!;
+      expect(faq.map((f) => f.question), ['Kurs ücreti iade edilir mi?', 'Çocuğumu nasıl eklerim?']);
+      expect(adapter.calls, ['GET /api/v1/icerik/sayfa/sss', 'GET /api/v1/icerik/anasayfa']);
     });
 
     test('ProblemDetails 404 → NotFoundException(code)', () async {

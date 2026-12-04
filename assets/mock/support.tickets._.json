@@ -1,0 +1,36 @@
+{
+  "success": true,
+  "data": {
+    "ticket": {
+      "id": "tck-24817",
+      "number": "24817",
+      "subject": "Havuz soyunma dolabı",
+      "type": "sikayet",
+      "createdAt": "2026-10-12T09:30:00+03:00",
+      "status": "answered"
+    },
+    "description": "Fethiye havuzunda 112 numaralı dolabın kilidi bozuk; anahtar dönmüyor.",
+    "messages": [
+      {
+        "id": "m1",
+        "author": "staff",
+        "text": "Merhaba, bildirimin için teşekkürler. Tesis ekibine ilettik; kilit bu hafta değiştirilecek.",
+        "createdAt": "2026-10-12T14:05:00+03:00"
+      },
+      {
+        "id": "m2",
+        "author": "citizen",
+        "text": "Teşekkürler, o zamana kadar başka bir dolap kullanabilir miyim?",
+        "createdAt": "2026-10-12T15:20:00+03:00"
+      },
+      {
+        "id": "m3",
+        "author": "staff",
+        "text": "Elbette; girişteki görevliden yedek dolap anahtarı alabilirsin.",
+        "createdAt": "2026-10-13T09:10:00+03:00"
+      }
+    ]
+  },
+  "message": "",
+  "errors": []
+}

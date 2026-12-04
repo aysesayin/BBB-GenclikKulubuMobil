@@ -2,14 +2,18 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/live_features.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/utils/formatters.dart';
+import '../../models/buan/buan_task.dart';
 import '../../models/home/app_link.dart';
 import '../../models/home/home_feed.dart';
 import '../../models/home/home_items.dart';
 import '../home_service.dart';
 import '../notification_service.dart';
+import 'mappers/buan_mappers.dart';
 import 'mappers/content_mappers.dart';
+import 'mappers/opportunity_mappers.dart';
 import 'mappers/place_mappers.dart';
 
 /// Keşfet akışı — **yalnız canlı veri** (mock yok); tasarımdaki bloklar korunur:
@@ -20,7 +24,10 @@ import 'mappers/place_mappers.dart';
 /// - `events`  ← `programlar?tip=ETKINLIK&sadeceKayitAcik=true` (en yakın [eventCount])
 /// - `nearby`  ← `tesisler`: konum izni önceden verilmişse en yakın koordinatlı tesis + mesafe, yoksa ilk tesis
 /// - `shortcuts` ← tasarımdaki 8 kısayol ([shortcuts]); canlıda karşılığı olmayan ekranlar "Yakında" rozetiyle çizilir
-/// - [soonBlocks] backend'de henüz yok (BUAN cüzdanı, hikâye, görev, fırsat, lig) → tasarımdaki yerinde "Yakında" kartı.
+/// - `tasks`   ← `buan/gorevler`: yapılabilir görevler, bölüm sırasıyla (en çok [taskCount]); oturumla kişi durumu dolar
+/// - `deals`   ← `firsatlar?siralama=ONERILEN` (en çok [dealCount])
+/// - [soonBlocks] backend'de henüz yok (BUAN cüzdanı, hikâye, lig) → tasarımdaki yerinde "Yakında" kartı.
+/// Görev ve fırsat boş gelirse blok çizilmez.
 /// Hiçbir canlı çağrı yanıt vermezse (ör. çevrimdışı) ilk hata döner → hata / çevrimdışı durumu.
 class LiveHomeService extends HomeService {
   /// [currentUser]: girişli kişi (misafirde null). [unreadCount]: okunmamış bildirim sayısı (misafirde çağrılmaz).
@@ -64,20 +71,38 @@ class LiveHomeService extends HomeService {
   /// Konum beklenirken akış en çok bu kadar gecikir.
   static const locationTimeout = Duration(seconds: 2);
 
+  static const taskCount = 4;
+  static const dealCount = 6;
+
   /// Canlı API'den gelen bloklar.
-  static const liveBlocks = {'banners', 'events', 'nearby', 'shortcuts'};
+  static Set<String> get liveBlocks => {
+    'banners',
+    'events',
+    'nearby',
+    'shortcuts',
+    if (LiveFeatures.on(LiveDomain.buan)) 'tasks',
+    if (LiveFeatures.on(LiveDomain.opportunities)) 'deals',
+  };
 
   /// Backend'de karşılığı henüz olmayan bloklar; uç geldikçe buradan çıkar ve gerçek veriyle dolar.
-  static const soonBlocks = <String>['wallet', 'stories', 'tasks', 'deals', 'league'];
+  static List<String> get soonBlocks => [
+    'wallet',
+    'stories',
+    if (!LiveFeatures.on(LiveDomain.buan)) 'tasks',
+    if (!LiveFeatures.on(LiveDomain.opportunities)) 'deals',
+    'league',
+  ];
 
   @override
   Future<ApiResult<HomeFeed>> home() async {
-    final (banners, events, facilities, unread, location) = await (
+    final (banners, events, facilities, unread, location, tasks, deals) = await (
       _banners(),
       _events(),
       _facilities(),
       _unread(),
       _safeLocation(),
+      _tasks(),
+      _deals(),
     ).wait;
     final failures = [banners.$2, events.$2, facilities.$2].nonNulls.toList();
     if (failures.length == 3) return Failure(failures.first);
@@ -90,8 +115,11 @@ class LiveHomeService extends HomeService {
         banners: banners.$1,
         shortcuts: shortcuts(facilities.$1),
         events: events.$1,
+        tasks: tasks.$1,
+        deals: deals.$1,
         nearby: PlaceMappers.nearby(facilities.$1, at: location),
-        soon: soonBlocks,
+        // Mağaza derlemesinde yer tutucular gizliyse (YAKINDA=false) "Yakında" kartları ve cüzdan çipi çizilmez.
+        soon: ApiConfig.hideComingSoon ? const [] : soonBlocks,
       ),
     );
   }
@@ -169,5 +197,32 @@ class LiveHomeService extends HomeService {
       cacheKey: 'home.nearby',
     );
     return (r.dataOrNull ?? const <Map<String, dynamic>>[], r.errorOrNull);
+  }
+
+  /// "Bugünün Görevleri": yapılabilir BU'AN görevleri, bölüm sırasıyla (günlük önce). BU'AN canlıya bağlı değilse boş.
+  Future<(List<HomeTask>, AppException?)> _tasks() async {
+    if (!LiveFeatures.on(LiveDomain.buan)) return (const <HomeTask>[], null);
+    final r = await _live.get(
+      LiveEndpoints.buanTasks,
+      parse: (d) => [
+        for (final g in BuanMappers.groups(d))
+          for (final t in g.tasks)
+            if (t.status == BuanTaskStatus.available) BuanMappers.homeTask(t),
+      ].take(taskCount).toList(),
+      cacheKey: 'home.tasks',
+    );
+    return (r.dataOrNull ?? const <HomeTask>[], r.errorOrNull);
+  }
+
+  /// "Sana Özel Fırsatlar": önerilen sırayla ilk [dealCount] fırsat. Fırsatlar canlıya bağlı değilse boş.
+  Future<(List<HomeDeal>, AppException?)> _deals() async {
+    if (!LiveFeatures.on(LiveDomain.opportunities)) return (const <HomeDeal>[], null);
+    final r = await _live.get(
+      LiveEndpoints.opportunities,
+      query: const {'siralama': 'ONERILEN', 'sayfa': 1, 'boyut': dealCount},
+      parse: (d) => Json.list(d, OpportunityMappers.homeDeal),
+      cacheKey: 'home.deals',
+    );
+    return (r.dataOrNull ?? const <HomeDeal>[], r.errorOrNull);
   }
 }

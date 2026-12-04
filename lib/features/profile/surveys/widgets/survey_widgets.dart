@@ -36,10 +36,11 @@ class SurveyTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(survey.programName ?? l.surveyProgramFallback, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                // Dar ekranda / büyük yazıda sözcükler harf ortasından bölünmez; gerekirse yazı biraz küçülür.
+                UnbrokenText(survey.programName ?? l.surveyProgramFallback, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
                 if (deadline != null) ...[
                   const SizedBox(height: 2),
-                  Text(surveyDeadlineText(l, deadline), style: AppTypography.body(13, color: p.mut)),
+                  UnbrokenText(surveyDeadlineText(l, deadline), style: AppTypography.body(13, color: p.mut)),
                 ],
               ],
             ),

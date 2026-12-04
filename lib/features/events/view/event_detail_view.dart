@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -71,6 +74,31 @@ class _Body extends StatelessWidget {
     SharePlus.instance.share(ShareParams(text: text));
   }
 
+  /// Cihaz takvimine ekler: Android'de takvim uygulamasının "yeni etkinlik" ekranı (izin gerekmez), iOS'ta sistem
+  /// penceresi (iOS 17+ izinsiz; 15–16'da takvim izni sorulur). Bitiş bilinmiyorsa 2 saat varsayılır.
+  /// Sonuç beklenmez: eklenti iOS 17+'da sonucu hiç döndürmüyor; yalnız açıkça başarısızsa uyarı çıkar.
+  void _addToCalendar(BuildContext context, EventDetail e) {
+    final message = context.l10n.eventCalendarFailed;
+    final messenger = ScaffoldMessenger.of(context);
+    void failed() => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    final event = Event(
+      title: e.title,
+      location: e.placeName.isEmpty ? null : e.placeName,
+      startDate: e.startsAt,
+      endDate: e.endsAt != null && e.endsAt!.isAfter(e.startsAt) ? e.endsAt! : e.startsAt.add(const Duration(hours: 2)),
+    );
+    unawaited(
+      Add2Calendar.addEvent2Cal(event).then(
+        (ok) {
+          if (!ok) failed();
+        },
+        onError: (Object _) => failed(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -114,10 +142,7 @@ class _Body extends StatelessWidget {
               cta: vm.cta,
               busy: vm.applying,
               onApply: () => AuthGate.guard(context, () => _apply(context, vm), title: l.eventGuestTitle),
-              // TODO(varsayım): Cihaz takvimine ekleme için paket henüz yok; şimdilik bilgi mesajı.
-              onCalendar: () => ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(content: Text(l.eventCalendarSoon))),
+              onCalendar: () => _addToCalendar(context, data),
             ),
         ],
       ),

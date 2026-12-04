@@ -5,8 +5,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/buan/buan_wallet.dart';
 import '../../../l10n/l10n.dart';
+import '../../profile/widgets/bursa_hesap_link.dart';
 
-/// Hero'nun açık hâlindeki parçalar: üst satır, bakiye, seviye pill'i.
+/// Hero'nun açık hâlindeki parçalar: üst satır, bakiye (canlıda cüzdan notu), seviye pill'i.
 class HeroTopRow extends StatelessWidget {
   const HeroTopRow({super.key, required this.onHistory});
 
@@ -115,6 +116,52 @@ class HeroLevelPill extends StatelessWidget {
         softWrap: false,
         style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta),
       ),
+    );
+  }
+}
+
+/// Canlıda bakiye bu sistemde tutulmaz: puanlar Bursa Hesabı cüzdanına yazılır. Bakiyenin yerinde kısa not ve
+/// cüzdanı dış tarayıcıda açan buton.
+class HeroWalletNote extends StatelessWidget {
+  const HeroWalletNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Row(
+      children: [
+        const BuanCoin(size: 36, ring: true),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            l.buanWalletNote,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.body(14, weight: FontWeight.w800, color: p.onBuan),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Semantics(
+          button: true,
+          label: l.buanWalletOpen,
+          excludeSemantics: true,
+          child: Material(
+            color: p.paper.withValues(alpha: .16),
+            borderRadius: BorderRadius.circular(22),
+            child: InkWell(
+              onTap: () => openBursaHesap(context),
+              borderRadius: BorderRadius.circular(22),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                child: Text(l.buanWalletOpen, style: AppTypography.body(13, weight: FontWeight.w900, color: p.paper)),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

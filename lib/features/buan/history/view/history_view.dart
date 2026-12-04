@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/live_features.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_transaction.dart';
@@ -39,14 +40,16 @@ class _Body extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
               child: HistorySummary(summary: s),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: SegmentedTabs(
-              labels: [l.commonAll, l.buanHistoryFilterEarn, l.buanHistoryFilterSpend],
-              index: filters.indexOf(vm.filter),
-              onChanged: (i) => vm.setFilter(filters[i]),
+          // Canlıda bu sistemde harcama yok (yalnız görev kazançları) → süzgeç çizilmez.
+          if (!LiveFeatures.on(LiveDomain.buan))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              child: SegmentedTabs(
+                labels: [l.commonAll, l.buanHistoryFilterEarn, l.buanHistoryFilterSpend],
+                index: filters.indexOf(vm.filter),
+                onChanged: (i) => vm.setFilter(filters[i]),
+              ),
             ),
-          ),
           Expanded(
             child: ViewStateBuilder<List<BuanTransaction>>(
               state: vm.state,

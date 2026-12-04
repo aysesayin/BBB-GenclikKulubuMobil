@@ -35,7 +35,7 @@ class ClaimTicket extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
             child: Row(
               children: [
-                OppLogoTile(text: claim.logoText, shadow: false),
+                OppLogoTile(text: claim.logoText, imageUrl: claim.logoUrl, shadow: false),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -61,20 +61,23 @@ class ClaimTicket extends StatelessWidget {
             child: Column(
               children: [
                 if (claim.type == ClaimType.code) _CodeBody(claim: claim, copied: copied, onCopy: onCopy) else _QrBody(claim: claim),
-                const SizedBox(height: 14),
-                HmsCountdown(
-                  deadline: claim.expiresAt,
-                  builder: (context, hms, _) => Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AppIcon(AppIcons.clock, size: 16, color: p.pinkT, strokeWidth: 2.4),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(context.l10n.oppUseWithin(hms), style: AppTypography.number(13, color: p.pinkT)),
-                      ),
-                    ],
+                // Süresiz kodda geri sayım yok.
+                if (claim.expiresAt case final deadline?) ...[
+                  const SizedBox(height: 14),
+                  HmsCountdown(
+                    deadline: deadline,
+                    builder: (context, hms, _) => Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AppIcon(AppIcons.clock, size: 16, color: p.pinkT, strokeWidth: 2.4),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(context.l10n.oppUseWithin(hms), style: AppTypography.number(13, color: p.pinkT)),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -132,6 +135,10 @@ class _CodeBody extends StatelessWidget {
           style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut),
         ),
         const SizedBox(height: 14),
+        if (claim.showQr && code.isNotEmpty) ...[
+          _QrBox(data: code, semanticLabel: l.oppCodeQrSemantics),
+          const SizedBox(height: 14),
+        ],
         Semantics(
           label: l.oppCodeSemantics(spellOut(code)),
           excludeSemantics: true,
@@ -199,27 +206,7 @@ class _QrBody extends StatelessWidget {
           style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut),
         ),
         const SizedBox(height: 14),
-        Semantics(
-          label: l.oppQrSemantics,
-          image: true,
-          excludeSemantics: true,
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: p.paper,
-              borderRadius: BorderRadius.circular(AppRadii.tile),
-              border: Border.all(color: p.line),
-            ),
-            child: QrImageView(
-              data: claim.qrData,
-              size: 160,
-              padding: EdgeInsets.zero,
-              backgroundColor: p.paper,
-              eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile),
-              dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile),
-            ),
-          ),
-        ),
+        _QrBox(data: claim.qrData, semanticLabel: l.oppQrSemantics),
         if (parts.isNotEmpty) ...[
           const SizedBox(height: 14),
           Text(
@@ -230,7 +217,8 @@ class _QrBody extends StatelessWidget {
           Semantics(
             label: l.oppCodeSemantics(spellOut(claim.pin ?? '')),
             excludeSemantics: true,
-            child: PinBoxes(parts: parts),
+            // 6 haneli yedek kod 360 px ekranda sığmayabilir: taşmak yerine küçülür.
+            child: FittedBox(fit: BoxFit.scaleDown, child: PinBoxes(parts: parts)),
           ),
         ],
       ],
@@ -238,7 +226,41 @@ class _QrBody extends StatelessWidget {
   }
 }
 
-/// Tipine göre alt başlık ("Kasada QR’ı okut ya da 4 haneli kodu söyle").
+/// Beyaz zeminli kare kod kutusu.
+class _QrBox extends StatelessWidget {
+  const _QrBox({required this.data, required this.semanticLabel});
+
+  final String data;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      label: semanticLabel,
+      image: true,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: p.paper,
+          borderRadius: BorderRadius.circular(AppRadii.tile),
+          border: Border.all(color: p.line),
+        ),
+        child: QrImageView(
+          data: data,
+          size: 160,
+          padding: EdgeInsets.zero,
+          backgroundColor: p.paper,
+          eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile),
+          dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tipine göre alt başlık ("Kasada QR’ı okut ya da 6 haneli kodu söyle").
 extension ClaimSubtitle on AppLocalizations {
   String claimSubtitle(ClaimType t) => switch (t) {
     ClaimType.code => oppClaimSubCode,

@@ -33,6 +33,20 @@ void main() {
     ),
   ).thenAnswer((_) async => r);
 
+  test('eşitleme: başarıda liste yenilenir; hatada liste korunur ve hata döner', () async {
+    await vm.load();
+    when(() => repo.refreshChildren()).thenAnswer((_) async => const Success([deniz, can]));
+    expect(await vm.sync(), isNull);
+    expect(kids(), [deniz, can]);
+
+    const relogin = ValidationException(code: 'merkezi_kimlik.yeniden_giris');
+    when(() => repo.refreshChildren()).thenAnswer((_) async => const Failure(relogin));
+    expect(await vm.sync(), relogin);
+    expect(kids(), [deniz, can]);
+    expect(ChildrenViewModel.needsRelogin(relogin), isTrue);
+    expect(ChildrenViewModel.needsRelogin(const NetworkException()), isFalse);
+  });
+
   test('tarih ayrıştırma', () {
     expect(ChildrenViewModel.parseDate('02.05.2017'), DateTime(2017, 5, 2));
     expect(ChildrenViewModel.parseDate('31.02.2017'), isNull);

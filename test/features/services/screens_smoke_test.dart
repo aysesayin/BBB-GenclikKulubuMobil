@@ -73,6 +73,7 @@ void main() {
     when(
       () => apps.list(status: any(named: 'status')),
     ).thenAnswer((_) async => Success(Json.list(_data('applications.json'), Application.fromJson)));
+    when(() => apps.offers()).thenAnswer((_) async => const Success([]));
     sl
       ..registerSingleton<FacilityRepository>(facility)
       ..registerSingleton<CartRepository>(MockCartRepository())
@@ -128,7 +129,12 @@ void main() {
       final cart = MockCartRepository();
       when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(items: [kCartItem]), deadline: null)));
       when(
-        () => cart.precheck(programId: any(named: 'programId'), participantId: any(named: 'participantId'), groupId: any(named: 'groupId')),
+        () => cart.precheck(
+          programId: any(named: 'programId'),
+          participantId: any(named: 'participantId'),
+          groupId: any(named: 'groupId'),
+          sessionId: any(named: 'sessionId'),
+        ),
       ).thenAnswer((_) async => const Success(Precheck(warnings: [PrecheckItem(code: 'kayit.yakin_saat', message: 'Yakın saatte başka kaydın var.')])));
       when(() => facility.programApplication(any())).thenAnswer(
         (_) async => Success(ProgramApplication.fromJson(Json.map(_data('services.items.itm-mihrapli-kurs.application.json')))),

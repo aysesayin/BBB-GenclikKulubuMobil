@@ -81,7 +81,7 @@ void main() {
     expect(find.text('Kullanıldı · 1'), findsOneWidget);
     await tester.tap(find.text('Kullanıldı · 1'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('+100 BUAN'), findsOneWidget);
+    expect(find.textContaining('kullanıldı'), findsOneWidget);
     await disposeApp(tester);
   });
 

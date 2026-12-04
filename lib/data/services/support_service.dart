@@ -14,6 +14,14 @@ class SupportService {
   Future<ApiResult<List<SupportTicket>>> tickets() =>
       _client.get(ApiEndpoints.support, parse: (d) => Json.list(d, SupportTicket.fromJson), cacheKey: 'support.tickets');
 
+  /// Talep detayı: açıklama ve yazışma.
+  Future<ApiResult<SupportTicketDetail>> ticket(String id) =>
+      _client.get(ApiEndpoints.supportTicket(id), parse: (d) => SupportTicketDetail.fromJson(Json.map(d)));
+
+  /// Talebe yanıt yazar.
+  Future<ApiResult<void>> reply(String id, String text) =>
+      _client.post(ApiEndpoints.supportTicketMessages(id), body: {'text': text}, parse: Json.ignore);
+
   Future<ApiResult<List<FaqItem>>> faq() =>
       _client.get(ApiEndpoints.faq, parse: (d) => Json.list(d, FaqItem.fromJson), cacheKey: 'support.faq');
 

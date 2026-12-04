@@ -7,7 +7,7 @@ import '../support_service.dart';
 import 'live_document_uploader.dart';
 import 'mappers/support_mappers.dart';
 
-/// Canlı destek: `ticketlarim`, `ticket` (+ `ticket-kategorileri`), ek dosya `dosya/*` (varlık TICKET). SSS ucu yok.
+/// Canlı destek: `ticketlarim`, `ticket` (+ `ticket-kategorileri`), ek dosya `dosya/*` (varlık TICKET), SSS CMS'ten.
 class LiveSupportService extends SupportService {
   LiveSupportService(super.live, {LiveDocumentUploader? uploader}) : _live = live, _uploader = uploader ?? LiveDocumentUploader(live);
 
@@ -25,9 +25,36 @@ class LiveSupportService extends SupportService {
     );
   }
 
-  /// Canlıda SSS ucu yok → boş liste (ekran bölümü gizlenir). TODO(varsayım): `icerik/sayfa/sss` CMS sayfası alternatif.
+  /// `GET ticket/{id}` → `VatandasTicketDetayi {ozet, aciklama, mesajlar}` (iç notlar sunucuda süzülür).
   @override
-  Future<ApiResult<List<FaqItem>>> faq() async => const Success([]);
+  Future<ApiResult<SupportTicketDetail>> ticket(String id) async {
+    final cats = await _categories();
+    final types = SupportMappers.categoryTypes(cats.dataOrNull ?? const []);
+    return _live.get(LiveEndpoints.ticket(id), parse: (d) => SupportMappers.detail(Json.map(d), categoryTypes: types));
+  }
+
+  /// `POST ticket/{id}/mesaj {icerik}` → özet (detay yeniden okunur). Kapanmış talep 422 `ticket.kapali`.
+  @override
+  Future<ApiResult<void>> reply(String id, String text) =>
+      _live.post(LiveEndpoints.ticketMessage(id), body: {'icerik': text.trim()}, parse: Json.ignore);
+
+  /// SSS ayrı bir uç değil, CMS `SSS` bloğudur (site da anasayfadaki bloktan gösterir). Önce `icerik/sayfa/sss`
+  /// (kurum ayrı bir SSS sayfası açarsa), yoksa anasayfa blokları okunur. İkisinde de yoksa boş liste → bölüm gizli.
+  @override
+  Future<ApiResult<List<FaqItem>>> faq() async {
+    final page = await _live.get(
+      LiveEndpoints.page('sss'),
+      parse: (d) => SupportMappers.faqFromBlocks(Json.map(d)),
+      cacheKey: 'support.faq',
+    );
+    if (page.dataOrNull case final items? when items.isNotEmpty) return page;
+    final home = await _live.get(
+      LiveEndpoints.homeContent,
+      parse: (d) => SupportMappers.faqFromBlocks(Json.map(d)),
+      cacheKey: 'home.anasayfa',
+    );
+    return Success(home.dataOrNull ?? const []);
+  }
 
   /// `POST ticket {kategoriId, konu, aciklama}`; mobil "tür" kategoriye, "konu" (topic) açıklamanın başına eşlenir.
   /// Ek varsa kayıt sonrası `dosya/yukle` (varlık TICKET, varlıkId=ticketId) ile bağlanır.

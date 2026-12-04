@@ -1,3 +1,5 @@
+import '../network/live_features.dart';
+
 /// Uygulamadaki tüm yol (path) sabitleri. Özellikler arası gezinme
 /// yalnız bu sabitlerle yapılır: `context.push(Routes.opportunity(id))`.
 abstract final class Routes {
@@ -70,8 +72,10 @@ abstract final class Routes {
   static const settings = '/profil/ayarlar';
   static const discounts = '/profil/indirim';
   static const children = '/profil/cocuk';
+  static const documents = '/profil/belgelerim'; // ?kisi={cocukId}&tur={belgeTipi}: başvurudan gelince seçili
   static const coupons = '/profil/kuponlar'; // sekme içinde
   static const support = '/profil/destek';
+  static String supportTicket(String id) => '$support/$id'; // talep detayı ve yazışma
   static const surveys = '/profil/anketler'; // program memnuniyet anketleri (tam ekran)
   static String survey(String id) => '$surveys/$id'; // anket formu; id = gönderim kimliği
   static const deleteRequested = '/profil/hesap-silme-talebi'; // KVKK talep sonucu
@@ -82,13 +86,27 @@ abstract final class Routes {
   /// Canlıda karşılığı olmayan bölümlerin ortak "Çok yakında" sayfası.
   static const comingSoon = '/yakinda';
 
-  /// Canlı sistemde karşılığı olmayan bölümler (sekme kökleri dahil). Canlı modda bu yolların altı
-  /// [comingSoon] sayfasına (sekme kökleri kendi yerinde "Çok yakında") yönlenir; mock veri gösterilmez.
-  static const liveUnavailableTabs = <String>[opportunities, buan];
+  /// Canlı sistemde karşılığı olmayan sekme kökleri. Canlı modda bu yolların altı [comingSoon] sayfasına (sekme
+  /// kökleri kendi yerinde "Çok yakında") yönlenir; mock veri gösterilmez. Canlı uçlara bağlı Fırsatlar ve BU'AN
+  /// ([LiveFeatures]) listede yer almaz.
+  static List<String> get liveUnavailableTabs => [
+    if (!LiveFeatures.on(LiveDomain.opportunities)) opportunities,
+    if (!LiveFeatures.on(LiveDomain.buan)) buan,
+  ];
+
+  /// BU'AN'ın canlıda karşılığı olmayan alt ekranları: Pazar, Lig, Rozetler (cüzdan uçları yok) ve ucu olmayan görev
+  /// akışları. Kazan listesi, Günlük Şans, geçmiş ve genel görev detayı `buan/gorevler*` uçlarıyla çalışır.
+  static const buanLiveUnavailable = <String>[market, league, badges, watchEarn, steps, quiz, invite, photoReport];
 
   /// `/firsat` hem `/firsatlar/**` hem `/firsat/{id}/**` yollarını kapsar. Harita canlıda tesis koordinatlarından
   /// çizilir (`LiveMapService`), listede değil.
-  static const liveUnavailablePrefixes = <String>['/firsat', buan, qrScan, games, '/hikaye'];
+  static List<String> get liveUnavailablePrefixes => [
+    if (!LiveFeatures.on(LiveDomain.opportunities)) '/firsat',
+    if (LiveFeatures.on(LiveDomain.buan)) ...buanLiveUnavailable else buan,
+    qrScan,
+    games,
+    '/hikaye',
+  ];
 
   /// Canlı modda [location] karşılığı olmayan bir bölüm mü?
   static bool isLiveUnavailable(String location) => liveUnavailablePrefixes.any(location.startsWith);
@@ -105,9 +123,11 @@ abstract final class Routes {
     settings,
     discounts,
     children,
+    documents,
     coupons,
     support,
     surveys,
+    history,
     dailySpin,
     watchEarn,
     steps,

@@ -5,7 +5,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -86,7 +85,7 @@ class _Body extends StatelessWidget {
                       CoverIconButton(
                         icon: AppIcons.back,
                         semanticLabel: l.commonBack,
-                        onPressed: () => context.canPop() ? context.pop() : context.go(ApiConfig.isLive ? Routes.home : Routes.map),
+                        onPressed: () => context.canPop() ? context.pop() : context.go(Routes.map),
                       ),
                       const Spacer(),
                       if (data != null)
@@ -239,30 +238,34 @@ Future<void> _openContact(BuildContext context, PlaceContact contact) async {
 class _Skeleton extends StatelessWidget {
   const _Skeleton();
 
+  // Kısa ekranda iskelet alttan kırpılır (taşma şeridi çıkmaz); kaydırılmaz.
   @override
   Widget build(BuildContext context) => const Shimmer(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SkeletonBox(height: 280, radius: 0),
-            Padding(
-              padding: EdgeInsets.fromLTRB(20, 22, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SkeletonBox(width: 140, height: 14),
-                  SizedBox(height: 10),
-                  SkeletonBox(width: 260, height: 30),
-                  SizedBox(height: 16),
-                  SkeletonBox(height: 60),
-                  SizedBox(height: 16),
-                  SkeletonBox(height: 68, radius: 20),
-                  SizedBox(height: 10),
-                  SkeletonBox(height: 68, radius: 20),
-                ],
+        child: SingleChildScrollView(
+          physics: NeverScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SkeletonBox(height: 280, radius: 0),
+              Padding(
+                padding: EdgeInsets.fromLTRB(20, 22, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(width: 140, height: 14),
+                    SizedBox(height: 10),
+                    SkeletonBox(width: 260, height: 30),
+                    SizedBox(height: 16),
+                    SkeletonBox(height: 60),
+                    SizedBox(height: 16),
+                    SkeletonBox(height: 68, radius: 20),
+                    SizedBox(height: 10),
+                    SkeletonBox(height: 68, radius: 20),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
 }

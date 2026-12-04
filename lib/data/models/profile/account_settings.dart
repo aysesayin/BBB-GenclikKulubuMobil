@@ -4,6 +4,7 @@ part 'account_settings.freezed.dart';
 part 'account_settings.g.dart';
 
 /// `GET/PUT /users/me/preferences` — bildirim tercihleri ve dil.
+/// Mock: kategori anahtarları. Canlı: [channels] dolu, kategori anahtarları kullanılmaz.
 @freezed
 abstract class NotificationPrefs with _$NotificationPrefs {
   const factory NotificationPrefs({
@@ -13,9 +14,25 @@ abstract class NotificationPrefs with _$NotificationPrefs {
     @Default(false) bool announcements,
     @Default(true) bool achievements,
     @Default('tr') String language,
+    @JsonKey(includeFromJson: false, includeToJson: false) NotificationChannels? channels,
   }) = _NotificationPrefs;
 
   factory NotificationPrefs.fromJson(Map<String, dynamic> json) => _$NotificationPrefsFromJson(json);
+}
+
+/// Canlı `bildirim-tercihlerim` (`TercihGorunumu`). Sunucuda kanal anahtarları yalnız ticari iletiyi etkiler:
+/// [commercial] kapalıyken kampanya hiç gönderilmez, açıkken seçili kanallardan gider. İşlem mesajları (başvuru,
+/// ödeme) tercihten bağımsız her zaman gider. [reminderHours] (1–168) ekranda yok, olduğu gibi geri yazılır.
+@freezed
+abstract class NotificationChannels with _$NotificationChannels {
+  const factory NotificationChannels({
+    @Default(true) bool push,
+    @Default(true) bool sms,
+    @Default(true) bool email,
+    @Default(false) bool whatsapp,
+    @Default(false) bool commercial,
+    @Default(24) int reminderHours,
+  }) = _NotificationChannels;
 }
 
 enum ContactKind { phone, email }

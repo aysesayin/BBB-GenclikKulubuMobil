@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/locale_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/theme_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
@@ -75,6 +76,7 @@ void main() {
       ChangeNotifierProvider<SessionController>.value(value: session),
       ChangeNotifierProvider<ThemeController>(create: (_) => ThemeController(cache)),
       ChangeNotifierProvider<UiPrefsController>.value(value: prefs),
+      ChangeNotifierProvider<LocaleController>(create: (_) => LocaleController(cache)),
     ],
     child: app,
   );

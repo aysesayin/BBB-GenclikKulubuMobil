@@ -13,7 +13,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/card_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../opportunities/widgets/ticket_parts.dart';
-import '../utils/brightness_boost.dart';
+import '../utils/keep_awake.dart';
 import '../view_model/card_view_model.dart';
 
 /// D1b · Turnike / gişe modu (`/kartim/turnike`): koyu tam ekran, parlaklık %100,
@@ -43,13 +43,14 @@ class _Body extends StatefulWidget {
 }
 
 class _BodyState extends State<_Body> {
-  final _boost = BrightnessBoost();
+  /// Turnike kodu okutulurken parlaklık %100 ve ekran uykuya geçmez.
+  final _awake = KeepAwake();
   Timer? _closeTimer;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_boost.enable());
+    unawaited(_awake.enable());
     _closeTimer = Timer(widget.autoClose, _close);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<CardViewModel>().setActive(true);
@@ -69,7 +70,7 @@ class _BodyState extends State<_Body> {
   @override
   void dispose() {
     _closeTimer?.cancel();
-    _boost.restore();
+    unawaited(_awake.disable());
     super.dispose();
   }
 
@@ -82,92 +83,99 @@ class _BodyState extends State<_Body> {
     final pin = vm.pin;
     return Scaffold(
       backgroundColor: p.onTile,
+      // Sığdığında tasarımdaki gibi ortalanır; büyük yazıda / küçük ekranda sayfa kayar, QR ve kod küçülmez.
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-          child: Column(
-            children: [
-              Semantics(
-                header: true,
-                child: Text(l.cardTurnstileTitle, style: AppTypography.display(24, color: p.paper)),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l.cardTurnstileHint,
-                textAlign: TextAlign.center,
-                style: AppTypography.body(14, weight: FontWeight.w800, color: p.paper.withValues(alpha: .75)),
-              ),
-              const Spacer(),
-              LayoutBuilder(
-                builder: (context, c) {
-                  final size = math.max(260.0, math.min(c.maxWidth - 32, 340.0));
-                  return Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(color: p.paper, borderRadius: BorderRadius.circular(AppRadii.card)),
-                    child: SizedBox.square(
-                      dimension: size,
-                      child: token != null
-                          ? Semantics(
-                              label: l.cardQrSemantics,
-                              image: true,
-                              excludeSemantics: true,
-                              child: QrImageView(
-                                data: token,
-                                size: size,
-                                padding: EdgeInsets.zero,
-                                backgroundColor: p.paper,
-                                eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile),
-                                dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile),
-                              ),
-                            )
-                          : Center(
-                              child: vm.tokenLoading
-                                  ? CircularProgressIndicator(color: p.onTile)
-                                  : Text(
-                                      vm.offline ? l.cardOfflineQr : l.cardTokenError,
-                                      textAlign: TextAlign.center,
-                                      style: AppTypography.body(14, weight: FontWeight.w800, color: p.onTile),
-                                    ),
+        child: LayoutBuilder(
+          builder: (context, viewport) {
+            // QR: kartın iç boşlukları düşülmüş genişlik, en çok 340 px (dar ekranda kart taşmasın).
+            final size = math.min(viewport.maxWidth - 80, 340.0);
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: math.max(0.0, viewport.maxHeight - 28)),
+                child: IntrinsicHeight(
+                  child: Column(
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(l.cardTurnstileTitle, style: AppTypography.display(24, color: p.paper)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l.cardTurnstileHint,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.body(14, weight: FontWeight.w800, color: p.paper.withValues(alpha: .75)),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(color: p.paper, borderRadius: BorderRadius.circular(AppRadii.card)),
+                        child: SizedBox.square(
+                          dimension: size,
+                          child: token != null
+                              ? Semantics(
+                                  label: l.cardQrSemantics,
+                                  image: true,
+                                  excludeSemantics: true,
+                                  child: QrImageView(
+                                    data: token,
+                                    size: size,
+                                    padding: EdgeInsets.zero,
+                                    backgroundColor: p.paper,
+                                    eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile),
+                                    dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile),
+                                  ),
+                                )
+                              : Center(
+                                  child: vm.tokenLoading
+                                      ? CircularProgressIndicator(color: p.onTile)
+                                      : Text(
+                                          vm.offline ? l.cardOfflineQr : l.cardTokenError,
+                                          textAlign: TextAlign.center,
+                                          style: AppTypography.body(14, weight: FontWeight.w800, color: p.onTile),
+                                        ),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      if (pin != null)
+                        Semantics(
+                          label: l.cardPinSemantics(spellOut(pin)),
+                          excludeSemantics: true,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: _DarkPin(code: pin),
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          ProgressRing(value: vm.ringValue, color: p.cta, size: 32, stroke: 4, track: p.paper.withValues(alpha: .2)),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              l.cardRefreshIn(vm.secondsLeft),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.body(14, weight: FontWeight.w800, color: p.paper),
                             ),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 20),
-              if (pin != null)
-                Semantics(
-                  label: l.cardPinSemantics(spellOut(pin)),
-                  excludeSemantics: true,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: _DarkPin(code: pin),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l.cardTurnstileAutoClose(widget.autoClose.inMinutes),
+                        style: AppTypography.body(12, weight: FontWeight.w700, color: p.paper.withValues(alpha: .6)),
+                      ),
+                      const Spacer(),
+                      AppButton(label: l.commonClose, variant: AppButtonVariant.cta, onPressed: _close),
+                    ],
                   ),
                 ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ProgressRing(value: vm.ringValue, color: p.cta, size: 32, stroke: 4, track: p.paper.withValues(alpha: .2)),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      l.cardRefreshIn(vm.secondsLeft),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(14, weight: FontWeight.w800, color: p.paper),
-                    ),
-                  ),
-                ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                l.cardTurnstileAutoClose(widget.autoClose.inMinutes),
-                style: AppTypography.body(12, weight: FontWeight.w700, color: p.paper.withValues(alpha: .6)),
-              ),
-              const Spacer(),
-              AppButton(label: l.commonClose, variant: AppButtonVariant.cta, onPressed: _close),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

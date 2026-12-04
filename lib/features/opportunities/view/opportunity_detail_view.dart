@@ -10,6 +10,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../data/repositories/opportunity_repository.dart';
@@ -101,11 +102,22 @@ class _Content extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final s = detail.summary;
+    // Canlıda geçerlilik satırları sunucu alanlarından kurulur (mock hazır metin verir).
+    final validity = detail.validity.isNotEmpty
+        ? detail.validity
+        : [
+            if (s.endsAt case final e?) l.oppValidUntil(Fmt.fullDate(e.toLocal(), l.localeName)),
+            if (detail.codeValidityHours case final h? when h > 0) l.oppCodeValidHours(h),
+            if (detail.perPersonLimit > 0) l.oppPerPersonLimit(detail.perPersonLimit),
+          ];
     final sections = <(String, List<String>)>[
+      if (detail.description case final d? when d.isNotEmpty) (l.oppAbout, [d]),
       if (detail.conditions.isNotEmpty) (l.oppConditions, detail.conditions),
-      if (detail.validity.isNotEmpty) (l.oppValidity, detail.validity),
+      if (validity.isNotEmpty) (l.oppValidity, validity),
       if (detail.minAge != null && detail.maxAge != null)
         (l.oppAgeLimit, [l.oppAgeMembers(detail.minAge!, detail.maxAge!), ?detail.ineligibleReason]),
+      if (detail.partnerTitle != null || detail.website != null || detail.partnerDescription != null)
+        (l.oppPartner, [?detail.partnerTitle, ?detail.website, ?detail.partnerDescription]),
     ];
     return SingleChildScrollView(
       child: Column(
@@ -175,8 +187,8 @@ class _CtaBar extends StatelessWidget {
         context.push(Routes.opportunityClaimed(vm.id), extra: data);
       case Failure(:final error):
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessageOf(context, error))));
-        // Stok bitti / yaş kuralı değişti olabilir → güncel durumu çek.
-        if (error is ConflictException || error is ForbiddenException) vm.refresh();
+        // Stok bitti / kişi başı sınır doldu / yaş kuralı değişti olabilir (canlıda 422) → güncel durumu çek.
+        if (error is ConflictException || error is ForbiddenException || error is ValidationException) vm.refresh();
     }
   }
 

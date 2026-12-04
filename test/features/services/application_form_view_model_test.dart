@@ -48,7 +48,12 @@ void main() {
   void stubProgram(ProgramApplication p) => when(() => facility.programApplication(any())).thenAnswer((_) async => Success(p));
 
   void stubPrecheck(Precheck p) => when(
-    () => cart.precheck(programId: any(named: 'programId'), participantId: any(named: 'participantId'), groupId: any(named: 'groupId')),
+    () => cart.precheck(
+      programId: any(named: 'programId'),
+      participantId: any(named: 'participantId'),
+      groupId: any(named: 'groupId'),
+      sessionId: any(named: 'sessionId'),
+    ),
   ).thenAnswer((_) async => Success(p));
 
   /// Bütün zorunlu bilgileri doldurur.
@@ -80,6 +85,21 @@ void main() {
       expect(vm.participant?.id, 'chd-deniz');
       expect(vm.group?.id, 'g-aksam'); // Perşembe 17:00
       verify(() => cart.precheck(programId: 'prg-1', participantId: 'chd-deniz', groupId: 'g-aksam')).called(1);
+    });
+
+    test('SEANS modeli: seçilen seans ön denetime ve yer tutmaya gider; dönemlikte gitmez', () async {
+      final args = ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz', sessionId: 'ses-1', slotStart: DateTime(2026, 10, 15, 17));
+      stubProgram(_program.copyWith(sessionSale: true));
+      final seans = build(args);
+      await seans.load();
+      verify(() => cart.precheck(programId: 'prg-1', participantId: 'chd-deniz', groupId: 'g-aksam', sessionId: 'ses-1')).called(1);
+      expect((seans.submission.sessionId, seans.submission.sessionSale), ('ses-1', true));
+
+      stubProgram(_program);
+      final term = build(args);
+      await term.load();
+      verify(() => cart.precheck(programId: 'prg-1', participantId: 'chd-deniz', groupId: 'g-aksam')).called(1);
+      expect(term.submission.sessionSale, isFalse);
     });
 
     test('tek grup otomatik seçilir; seans yoksa çoklu grupta seçim kullanıcıya kalır', () async {

@@ -4,46 +4,71 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/home/app_link.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
 import '../home_links.dart';
 import 'home_icons.dart';
+import 'home_soon.dart';
 
 /// "Bugünün Görevleri": 158 px kartlar, ilerleme halkası + sabit genişlikli puan rozeti.
+///
+/// [HomeTasks.comingSoon]: görev backend'i gelene dek (canlı) ilk tasarımdaki aynı üç kart — Bir Adım At · İzle Kazan
+/// · Cevapla Kazan; halka boş, puan rozetinin yerinde aynı ölçüde "Yakında", alt satırda görevin kısa tanımı (sahte
+/// ilerleme/puan yok). Dokununca "Çok yakında" sayfası açılır.
 class HomeTasks extends StatelessWidget {
-  const HomeTasks({super.key, required this.tasks});
+  const HomeTasks({super.key, required List<HomeTask> this.tasks});
 
-  final List<HomeTask> tasks;
+  const HomeTasks.comingSoon({super.key}) : tasks = null;
+
+  /// null → "Yakında" kartları.
+  final List<HomeTask>? tasks;
+
+  static List<HomeTask> _soonTasks(AppLocalizations l) => [
+    HomeTask(id: 'soon.steps', title: l.taskStepsTitle, subtitle: l.homeSoonTaskSteps, icon: 'steps', accent: 'green', link: const AppLink(type: 'steps')),
+    HomeTask(id: 'soon.watch', title: l.taskWatchTitle, subtitle: l.homeSoonTaskWatch, icon: 'play', accent: 'teal', link: const AppLink(type: 'watchEarn')),
+    HomeTask(id: 'soon.quiz', title: l.taskQuizTitle, subtitle: l.homeSoonTaskQuiz, icon: 'question', accent: 'pink', link: const AppLink(type: 'quiz')),
+  ];
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 18),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(title: context.l10n.homeTasksTitle, onAction: () => context.go(Routes.buan)),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < tasks.length; i++) ...[if (i > 0) const SizedBox(width: 12), _TaskCard(task: tasks[i])],
-              ],
+  Widget build(BuildContext context) {
+    final soon = tasks == null;
+    final items = tasks ?? _soonTasks(context.l10n);
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(title: context.l10n.homeTasksTitle, onAction: () => context.go(Routes.buan)),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 12),
+                    _TaskCard(task: items[i], soon: soon),
+                  ],
+                ],
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _TaskCard extends StatelessWidget {
-  const _TaskCard({required this.task});
+  const _TaskCard({required this.task, this.soon = false});
 
   final HomeTask task;
+
+  /// "Yakında" kartı: puan yerine "Yakında" rozeti, dokununca "Çok yakında" sayfası.
+  final bool soon;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +84,8 @@ class _TaskCard extends StatelessWidget {
       width: 158,
       child: AppCard(
         padding: const EdgeInsets.all(14),
-        onTap: () => openLink(context, task.link),
+        semanticLabel: soon ? context.l10n.homeSoonItemSemantics(task.title) : null,
+        onTap: soon ? () => context.push(Routes.comingSoon) : () => openLink(context, task.link),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -72,7 +98,7 @@ class _TaskCard extends StatelessWidget {
                   child: AppIcon(HomeIcons.of(task.icon), size: 20, color: accent),
                 ),
                 const SizedBox(width: 6),
-                Flexible(child: BuanPointsBadge(points: task.points)),
+                Flexible(child: soon ? const HomeSoonPointsBadge() : BuanPointsBadge(points: task.points)),
               ],
             ),
             const SizedBox(height: 10),

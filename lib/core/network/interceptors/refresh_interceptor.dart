@@ -1,42 +1,22 @@
 import 'package:dio/dio.dart';
 
-import '../../session/session_controller.dart';
 import '../../storage/secure_storage.dart';
-import '../api_endpoints.dart';
+import '../token_refresher.dart';
 
-/// 401 alındığında refresh token ile yeni access token alır ve isteği
-/// bir kez tekrarlar. Refresh başarısızsa oturum kapatılır (misafire düşer).
-class RefreshInterceptor extends QueuedInterceptor {
-  RefreshInterceptor({
-    required Dio dio,
-    required SecureStorage secure,
-    required SessionController session,
-    this.refreshPath = ApiEndpoints.refreshToken,
-    this.envelope = true,
-  }) : _dio = dio,
-       _secure = secure,
-       _session = session;
+/// 401 alındığında jetonu yeniler ve isteği bir kez tekrarlar. Sunucu yenileme jetonunu reddederse [TokenRefresher]
+/// oturumu kapatır (misafire düşer); ağ hatasında oturum korunur ve istek hatayla döner.
+///
+/// Düz [Interceptor]: tekrar isteği aynı istemciden geçer. Kuyruklu önleyicide tekrar da hata verirse o hata kuyrukta
+/// dış isteği, dış istek de tekrarı beklerdi (kilitlenme). Eş zamanlı 401'ler tek yenilemeyi paylaşır.
+class RefreshInterceptor extends Interceptor {
+  RefreshInterceptor({required Dio dio, required SecureStorage secure, required TokenRefresher refresher})
+    : _dio = dio,
+      _secure = secure,
+      _refresher = refresher;
 
   final Dio _dio;
   final SecureStorage _secure;
-  final SessionController _session;
-
-  /// Canlı API: `LiveEndpoints.refreshToken`, zarfsız `TokenYaniti`.
-  final String refreshPath;
-  final bool envelope;
-
-  /// Yenileme sonucunu güvenli depoya yazar (zarflı `{data:{…}}` ya da düz `TokenYaniti`).
-  static Future<void> saveFrom(Map<String, dynamic>? data, SecureStorage secure, {required String fallbackRefresh}) async {
-    final access = data?['accessToken'] as String?;
-    if (access == null) throw StateError('refresh yanıtı token içermiyor');
-    final expiry = data?['accessTokenBitis'] as String?;
-    await secure.saveTokens(
-      access: access,
-      refresh: data?['refreshToken'] as String? ?? fallbackRefresh,
-      accessExpiry: expiry == null ? null : DateTime.tryParse(expiry),
-      sessionId: data?['oturumId'] as String?,
-    );
-  }
+  final TokenRefresher _refresher;
 
   static const _retried = 'x-retried';
 
@@ -47,18 +27,19 @@ class RefreshInterceptor extends QueuedInterceptor {
     if (err.response?.statusCode != 401 || isAuthCall || req.extra[_retried] == true) {
       return handler.next(err);
     }
-    final refresh = await _secure.refreshToken;
-    if (refresh == null) return handler.next(err);
+    final current = await _secure.accessToken;
+    if (current == null) return handler.next(err); // misafir
+    // İstek eski jetonla gittiyse başka bir istek jetonu zaten yeniledi: yenilemeden tekrarla.
+    if (req.headers['Authorization'] == 'Bearer $current' && await _refresher.refresh() != RefreshResult.refreshed) {
+      return handler.next(err);
+    }
+    req.extra[_retried] = true;
+    // Çok parçalı gövde (belge yükleme) yalnız bir kez gönderilebilir.
+    if (req.data case final FormData form) req.data = form.clone();
     try {
-      final res = await _dio.post<Map<String, dynamic>>(refreshPath, data: {'refreshToken': refresh});
-      final data = envelope ? (res.data?['data'] as Map?)?.cast<String, dynamic>() : res.data;
-      await saveFrom(data, _secure, fallbackRefresh: refresh);
-      req.headers['Authorization'] = 'Bearer ${await _secure.accessToken}';
-      req.extra[_retried] = true;
       handler.resolve(await _dio.fetch<Object?>(req));
-    } on Object {
-      await _session.signOut();
-      handler.next(err);
+    } on DioException catch (e) {
+      handler.next(e);
     }
   }
 }

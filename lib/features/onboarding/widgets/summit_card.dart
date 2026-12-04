@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import 'motion.dart';
 
@@ -205,23 +206,32 @@ class _Back extends StatelessWidget {
               dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile),
             ),
           const SizedBox(width: 16),
+          // Kart boyutu sabit (300×190): büyük yazıda metin sütunu sığmazsa orantılı küçülür; kod tek satır kalır.
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l.onbSummitCheckIn,
-                  style: AppTypography.body(12, weight: FontWeight.w900, color: p.onTile),
-                ),
-                const SizedBox(height: 6),
-                Text(code, style: AppTypography.display(30, color: p.onTile).copyWith(letterSpacing: 2)),
-                const SizedBox(height: 6),
-                Text(
-                  l.onbSummitRefresh,
-                  style: AppTypography.body(11, weight: FontWeight.w800, color: p.onTile),
-                ),
-              ],
+            child: ShrinkToFit(
+              fillHeight: true,
+              alignment: AlignmentDirectional.centerStart,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.onbSummitCheckIn,
+                    style: AppTypography.body(12, weight: FontWeight.w900, color: p.onTile),
+                  ),
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(code, maxLines: 1, style: AppTypography.display(30, color: p.onTile).copyWith(letterSpacing: 2)),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l.onbSummitRefresh,
+                    style: AppTypography.body(11, weight: FontWeight.w800, color: p.onTile),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

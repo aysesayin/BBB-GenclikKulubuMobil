@@ -49,9 +49,9 @@ void main() {
       expect(vm.copied, isTrue);
     });
 
-    test('PIN parçalama: 4 hane tek tek', () {
-      final c = claimOf('x', type: ClaimType.qr).copyWith(pin: '4729');
-      expect(c.pinParts, ['4', '7', '2', '9']);
+    test('PIN parçalama: 6 haneli yedek kod tek tek', () {
+      final c = claimOf('x', type: ClaimType.qr).copyWith(pin: '472915');
+      expect(c.pinParts, ['4', '7', '2', '9', '1', '5']);
     });
   });
 

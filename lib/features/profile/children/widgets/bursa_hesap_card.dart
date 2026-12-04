@@ -8,7 +8,10 @@ import '../../widgets/bursa_hesap_link.dart';
 /// Canlı mod: çocuk ekleme formu yerine açıklama + "Bursa Hesabı'nda yönet" bağlantısı
 /// (çocuk profilleri merkezi kimlikte tutulur, `profil/cocuk` canlıda kapalı).
 class BursaHesapCard extends StatelessWidget {
-  const BursaHesapCard({super.key});
+  const BursaHesapCard({super.key, this.onOpen});
+
+  /// Bağlantı açılmadan hemen önce (ör. dönüşte listeyi eşitlemek için).
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +31,13 @@ class BursaHesapCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(l.profileChildrenCentralBody, style: AppTypography.body(14, color: p.mut)),
           const SizedBox(height: 16),
-          AppButton.outline(label: l.profileChildrenCentralCta, onPressed: () => openBursaHesap(context)),
+          AppButton.outline(
+            label: l.profileChildrenCentralCta,
+            onPressed: () {
+              onOpen?.call();
+              openBursaHesap(context);
+            },
+          ),
         ],
       ),
     );

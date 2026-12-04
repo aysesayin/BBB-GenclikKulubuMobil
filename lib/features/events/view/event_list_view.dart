@@ -4,11 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/events/event_item.dart';
+import '../../../data/models/map/map_pin.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../view_model/event_list_view_model.dart';
@@ -43,15 +43,14 @@ class _Body extends StatelessWidget {
             title: l.eventListTitle,
             titleSize: 28,
             onBack: () => context.canPop() ? context.pop() : context.go(Routes.home),
-            // Harita canlı sisteme bağlı değil → canlıda düğme gösterilmez.
+            // Harita etkinlik katmanında açılır (canlıda etkinlik, tesisinin konumunda gösterilir).
             trailing: [
-              if (!ApiConfig.isLive)
-                AppIconButton(
-                  icon: AppIcons.map,
-                  semanticLabel: l.eventShowOnMap,
-                  background: p.sf,
-                  onPressed: () => context.push(Routes.map),
-                ),
+              AppIconButton(
+                icon: AppIcons.map,
+                semanticLabel: l.eventShowOnMap,
+                background: p.sf,
+                onPressed: () => context.push(Uri(path: Routes.map, queryParameters: {'layer': MapLayer.events.apiValue}).toString()),
+              ),
             ],
           ),
           DayStrip(days: vm.days, isSelected: vm.isSelectedDay, hasEvents: vm.hasEventsOn, onPick: vm.selectDay),

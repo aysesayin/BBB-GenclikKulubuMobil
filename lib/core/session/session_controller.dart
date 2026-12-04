@@ -43,6 +43,8 @@ class SessionController extends ChangeNotifier {
   final CacheStore _cache;
 
   static const _kOnboarding = 'pref.onboardingSeen';
+  static const _kPermissions = 'pref.permissionsShown';
+  static const _kInstalled = 'pref.installed'; // bu kurulumda güvenli depo bir kez gözden geçirildi (çıkışta silinmez)
   static const _kUser = 'user.session';
 
   SessionStatus _status = SessionStatus.unknown;
@@ -54,23 +56,47 @@ class SessionController extends ChangeNotifier {
   bool get isGuest => _status != SessionStatus.authenticated;
   bool get onboardingSeen => _cache.readBool(_kOnboarding) ?? false;
 
-  /// Uygulama açılışında çağrılır (splash).
+  /// Uygulama açılışında çağrılır (splash). Hata fırlatmaz: oturum okunamazsa kişi misafir açılır.
   Future<void> restore() async {
-    final token = await _secure.accessToken;
-    final json = _cache.readJson(_kUser);
-    if (token != null && json != null) {
-      _user = SessionUser.fromJson(json);
-      _status = SessionStatus.authenticated;
-    } else {
+    try {
+      await _forgetPreviousInstall();
+      final token = await _secure.accessToken;
+      final json = _cache.readJson(_kUser);
+      if (token != null && json != null) {
+        _user = SessionUser.fromJson(json);
+        _status = SessionStatus.authenticated;
+      } else {
+        _status = SessionStatus.guest;
+      }
+    } on Object catch (e) {
+      // Bozuk oturum kaydı (ör. eski biçim): misafir açılır, kayıt silinir.
+      debugPrint('[session] restore: $e');
+      _user = null;
       _status = SessionStatus.guest;
+      await _cache.remove(_kUser);
     }
     notifyListeners();
+  }
+
+  /// iOS'ta anahtar zinciri uygulama silinince silinmez: yeniden kurulumda önceki kurulumun jetonları (ve son kart
+  /// kodu) kalır ve misafir isteklerine eski jeton eklenirdi. Bu kurulumun ilk açılışında (yerel ayarlar boş) güvenli
+  /// depo temizlenir. Bu işaretten önce kurulmuş uygulamada (onboarding ya da oturum kaydı var) dokunulmaz.
+  Future<void> _forgetPreviousInstall() async {
+    if (_cache.readBool(_kInstalled) ?? false) return;
+    final earlierInstall = _cache.readBool(_kOnboarding) != null || _cache.readJson(_kUser) != null;
+    if (!earlierInstall) await _secure.wipe();
+    await _cache.writeBool(_kInstalled, value: true);
   }
 
   Future<void> markOnboardingSeen() async {
     await _cache.writeBool(_kOnboarding, value: true);
     notifyListeners();
   }
+
+  /// İzin kartları (A8) bu cihazda gösterildi mi; canlıda girişten sonra bir kez gösterilir (çıkışta silinmez).
+  bool get permissionsShown => _cache.readBool(_kPermissions) ?? false;
+
+  Future<void> markPermissionsShown() => _cache.writeBool(_kPermissions, value: true);
 
   Future<void> signIn({required String accessToken, required String refreshToken, required SessionUser user}) async {
     await _secure.saveTokens(access: accessToken, refresh: refreshToken);

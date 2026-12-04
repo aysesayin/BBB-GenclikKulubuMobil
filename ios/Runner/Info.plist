@@ -17,6 +17,14 @@
 		<string>Adım sayma özelliği için hareket verisi kullanılır.</string>
 		<key>NSFaceIDUsageDescription</key>
 		<string>Hızlı ve güvenli giriş için Face ID kullanılır.</string>
+		<!-- "Takvime ekle" (add_2_calendar): iOS 17+ sistem penceresi izin istemez; iOS 15–16 takvim izni sorar.
+		     Kişiler izni, Apple'ın etkinlik penceresindeki konum önerileri için paketin istediği metindir. -->
+		<key>NSCalendarsUsageDescription</key>
+		<string>Başvurduğun etkinliği takvimine eklemek için kullanılır.</string>
+		<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+		<string>Başvurduğun etkinliği takvimine eklemek için kullanılır.</string>
+		<key>NSContactsUsageDescription</key>
+		<string>Takvime eklerken konum önerileri için kullanılır.</string>
 		<!-- Dönüş bağlantılarını app_links işler; Flutter'ın yerleşik derin bağlantı yönlendirmesi kapalı. -->
 		<key>FlutterDeepLinkingEnabled</key>
 		<false/>

@@ -59,6 +59,11 @@ class CartViewModel extends LoadableViewModel<CartData> {
   bool _paying = false;
   String? _idempotencyKey;
 
+  /// Önizlemesi geçerli kupon kodu ve indirimi (onaylamada `kuponKodu` olarak gider).
+  String? _couponCode;
+  num _couponCodeDiscount = 0;
+  bool _checkingCoupon = false;
+
   Cart? get cart => state.dataOrNull?.cart;
   List<EligibleDiscount> get discounts => state.dataOrNull?.discounts ?? const [];
   CouponWallet get wallet => state.dataOrNull?.wallet ?? const CouponWallet();
@@ -67,6 +72,8 @@ class CartViewModel extends LoadableViewModel<CartData> {
   bool get paying => _paying;
   String? get discountId => _discountId;
   bool get useCoupon => _useCoupon;
+  String? get couponCode => _couponCode;
+  bool get checkingCoupon => _checkingCoupon;
   DateTime now() => _now();
 
   @override
@@ -161,6 +168,39 @@ class CartViewModel extends LoadableViewModel<CartData> {
     notify();
   }
 
+  /// Kupon kodunu önizler (`kupon/dogrula`; kupon harcanmaz). Geçerliyse kod onaylamada gönderilir ve indirim
+  /// toplamda görünür. Geçersizse sunucunun sebebi döner (yoksa boş metin → ekranda genel uyarı).
+  Future<String?> applyCouponCode(String code) async {
+    final trimmed = code.trim();
+    if (trimmed.isEmpty || _checkingCoupon) return null;
+    _checkingCoupon = true;
+    notify();
+    final r = await _repo.verifyCoupon(trimmed, amount: subtotal);
+    _checkingCoupon = false;
+    if (isDisposed) return null;
+    String? problem;
+    switch (r) {
+      case Success(data: CouponCheck(valid: true, :final discount)):
+        _couponCode = trimmed;
+        _couponCodeDiscount = discount;
+        _idempotencyKey = null; // farklı gövdeyle aynı anahtar sunucuda `idempotency.farkli_istek` verir
+      case Success(data: CouponCheck(:final message)):
+        problem = message ?? '';
+      case Failure(:final error):
+        problem = error.serverMessage ?? '';
+    }
+    notify();
+    return problem;
+  }
+
+  void removeCouponCode() {
+    if (_couponCode == null) return;
+    _couponCode = null;
+    _couponCodeDiscount = 0;
+    _idempotencyKey = null;
+    notify();
+  }
+
   num get subtotal => cart?.subtotal ?? 0;
 
   int get discountRate => autoDiscounts ? 0 : discounts.where((d) => d.id == _discountId).firstOrNull?.rate ?? 0;
@@ -174,9 +214,14 @@ class CartViewModel extends LoadableViewModel<CartData> {
 
   num get discountAmount => _round(subtotal * discountRate / 100);
 
-  num get couponAmount => _useCoupon ? _round(math.min(wallet.balance, subtotal - discountAmount)) : 0;
+  /// Kupon kodu indirimi: önizlemedeki tutar, ödenecekten fazla olamaz (sunucu da tam fiyatı aşmaz).
+  num get couponCodeAmount => _couponCode == null ? 0 : _round(math.max(0, math.min(_couponCodeDiscount, subtotal - discountAmount)));
 
-  num get total => _round(math.max(0, subtotal - discountAmount - couponAmount));
+  /// Bakiye kupondan sonra kalan tutarı karşılar (sunucudaki sıra).
+  num get couponAmount =>
+      _useCoupon ? _round(math.max(0, math.min(wallet.balance, subtotal - discountAmount - couponCodeAmount))) : 0;
+
+  num get total => _round(math.max(0, subtotal - discountAmount - couponCodeAmount - couponAmount));
 
   static num _round(num v) => (v * 100).round() / 100;
 
@@ -209,7 +254,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
     _paying = true;
     notify();
     final key = _idempotencyKey ??= 'chk-${_now().microsecondsSinceEpoch}';
-    final r = await _repo.checkout(discountId: _discountId, useCoupon: _useCoupon, idempotencyKey: key);
+    final r = await _repo.checkout(discountId: _discountId, useCoupon: _useCoupon, idempotencyKey: key, couponCode: _couponCode);
     if (isDisposed) return const CheckoutOutcome(PaymentOutcome.failed);
     final outcome = switch (r) {
       Failure(:final error) => CheckoutOutcome(PaymentOutcome.failed, error: error),

@@ -172,11 +172,14 @@ class SegmentedTabs extends StatelessWidget {
 
 /// Küçük etiket rozeti (ör. "%25", "BÜYÜK ÖDÜL", "Popüler").
 class TagBadge extends StatelessWidget {
-  const TagBadge({super.key, required this.label, this.background, this.foreground, this.fontSize = 13, this.radius = 10});
+  const TagBadge({super.key, required this.label, this.background, this.foreground, this.fontSize = 13, this.radius = 10, this.maxLines = 1});
 
   final String label;
   final Color? background, foreground;
   final double fontSize, radius;
+
+  /// Uzun yönlendirme metni için 2 verilebilir (satırlar ortalanır). Sığmayan metin "…" ile biter, kesik kalmaz.
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +187,13 @@ class TagBadge extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: fontSize < 12 ? 8 : 10, vertical: 4),
       decoration: BoxDecoration(color: background ?? p.chip, borderRadius: BorderRadius.circular(radius)),
-      child: Text(label, maxLines: 1, style: AppTypography.body(fontSize, weight: FontWeight.w900, color: foreground ?? p.onChip)),
+      child: Text(
+        label,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        textAlign: maxLines > 1 ? TextAlign.center : null,
+        style: AppTypography.body(fontSize, weight: FontWeight.w900, color: foreground ?? p.onChip),
+      ),
     );
   }
 }

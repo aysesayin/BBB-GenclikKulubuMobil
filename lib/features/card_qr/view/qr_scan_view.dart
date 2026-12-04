@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -142,43 +144,52 @@ class _BodyState extends State<_Body> {
               ],
             ),
           ),
-          Align(
-            alignment: const Alignment(0, -.2),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ScanViewfinder(
-                  semanticLabel: demo ? l.cardViewfinderDemo : l.cardViewfinder,
-                  onTap: demo ? () => vm.onCode(_demoToken) : null,
-                ),
-                const SizedBox(height: 30),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
-                  child: Column(
-                    children: [
-                      Text(
-                        l.cardScanHint,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.body(18, weight: FontWeight.w900, color: p.onNight),
+          // Vizör ve açıklama üst çubukla alt düğmelerin arasında kalır (ortanın biraz üstünde).
+          // Küçük ekranda / büyük yazıda yer yetmezse metin değil vizör küçülür.
+          Positioned.fill(
+            child: CustomSingleChildLayout(
+              delegate: _BetweenBars(top: mq.padding.top + 64, bottom: mq.padding.bottom + 88),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: LayoutBuilder(
+                      builder: (context, c) => ScanViewfinder(
+                        size: math.min(260.0, math.min(c.maxWidth, c.maxHeight)),
+                        semanticLabel: demo ? l.cardViewfinderDemo : l.cardViewfinder,
+                        onTap: demo ? () => vm.onCode(_demoToken) : null,
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        l.cardScanDesc,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.body(14, weight: FontWeight.w600, color: p.onNight),
-                      ),
-                      if (demo) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          l.cardScanDemoHint,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.body(12, weight: FontWeight.w800, color: p.glow),
-                        ),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 30),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      children: [
+                        Text(
+                          l.cardScanHint,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.body(18, weight: FontWeight.w900, color: p.onNight),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          l.cardScanDesc,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.body(14, weight: FontWeight.w600, color: p.onNight),
+                        ),
+                        if (demo) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            l.cardScanDemoHint,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.body(12, weight: FontWeight.w800, color: p.glow),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           Positioned(
@@ -223,6 +234,27 @@ class _BodyState extends State<_Body> {
       ),
     );
   }
+}
+
+/// Çocuğu tasarımdaki yere, ekranın ortasının biraz üstüne (`Alignment(0, -.2)`) koyar; yüksekliğini üst ve alt
+/// boşluklar arasındaki alanla sınırlar ve konumu o alanın içine kıstırır.
+class _BetweenBars extends SingleChildLayoutDelegate {
+  const _BetweenBars({required this.top, required this.bottom});
+
+  final double top, bottom;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(maxWidth: constraints.maxWidth, maxHeight: math.max(0.0, constraints.maxHeight - top - bottom));
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final y = (size.height - childSize.height) / 2 * .8;
+    return Offset((size.width - childSize.width) / 2, y.clamp(top, math.max(top, size.height - bottom - childSize.height)));
+  }
+
+  @override
+  bool shouldRelayout(_BetweenBars oldDelegate) => oldDelegate.top != top || oldDelegate.bottom != bottom;
 }
 
 class _GlassButton extends StatelessWidget {

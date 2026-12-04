@@ -2,7 +2,7 @@
   "success": true,
   "message": "",
   "errors": [],
-  "meta": { "page": 1, "pageSize": 50, "total": 16 },
+  "meta": { "page": 1, "pageSize": 50, "total": 17 },
   "data": {
     "items": [
       { "id": "rwd-teleferik", "type": "reward", "title": "Teleferik + sucuk ekmek", "subtitle": "BUAN Pazar · 8.000 BUAN" },
@@ -16,6 +16,7 @@
       { "id": "evt-uludag-yuruyus", "type": "event", "title": "Gün Batımı Fotoğraf Yürüyüşü", "subtitle": "2 Kas · Teferrüç · Teleferik" },
       { "id": "evt-kariyer-cv", "type": "event", "title": "Kariyer Atölyesi: İlk CV’n", "subtitle": "21 Eki · Millet GSM" },
       { "id": "evt-zumba", "type": "event", "title": "Açık Hava Zumba", "subtitle": "19 Eki · Kültürpark · Ücretsiz" },
+      { "id": "itm-mihrapli-kurs", "type": "program", "title": "Yüzme Kursu · Güz 2026", "subtitle": "Yüzme · Mihraplı Havuzu" },
       { "id": "plc-teferruc", "type": "place", "title": "Teleferik Teferrüç İstasyonu", "subtitle": "Yıldırım · 3,1 km" },
       { "id": "plc-sarialan", "type": "place", "title": "Teleferik Sarıalan İstasyonu", "subtitle": "Uludağ · 22 km" },
       { "id": "plc-asik-veysel-gm", "type": "place", "title": "Aşık Veysel Gençlik Merkezi", "subtitle": "Osmangazi · 650 m · Kodlama, Satranç" },

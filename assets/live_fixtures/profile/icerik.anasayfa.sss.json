@@ -1,0 +1,21 @@
+{
+  "sayfaId": null,
+  "baslik": "Anasayfa",
+  "ozet": null,
+  "icerik": "",
+  "kapakGorsel": null,
+  "seo": { "baslik": "Anasayfa", "aciklama": null, "canonical": "/", "ogGorsel": null, "hreflang": {} },
+  "bloklar": [
+    {"blokId": "0193e000-0000-7000-8000-000000000011", "tip": "HTML", "baslik": null, "varyasyon": "standart", "yerlesim": null, "stil": null, "icerik": {"html": "<p>x</p>"}, "ogeler": []},
+    {"blokId": "0193e000-0000-7000-8000-000000000012", "tip": "SSS", "baslik": "Sık sorulanlar", "varyasyon": "A", "yerlesim": {}, "stil": null,
+     "icerik": {"sorular": [
+       {"soru": "Kurs ücreti iade edilir mi?", "cevap": "Dönem başlamadan yapılan iptallerde ücret iade edilir."},
+       {"soru": "Çocuğumu nasıl eklerim?", "cevap": "Çocuklar Bursa Hesabı'nda eklenir; uygulamada Çocuklarım ekranında görünür."},
+       {"soru": "Boş cevap", "cevap": "  "}
+     ]},
+     "ogeler": []}
+  ],
+  "siteYolu": "/",
+  "kapakAlt": null,
+  "gorseller": []
+}

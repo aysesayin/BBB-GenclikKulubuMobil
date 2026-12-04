@@ -91,8 +91,8 @@ class SettingsViewModel extends LoadableViewModel<SettingsData> {
     return null;
   }
 
-  // TODO(varsayım): Uygulama dili şimdilik `app.dart`'ta 'tr' sabit; tercih sunucuya kaydedilir,
-  // yerel dil değişimi için entegratörün bir LocaleController eklemesi gerekir.
+  /// Sunucudaki dil tercihi (canlı `profil/dil`: sunucu içerik ve ileti dilini buna göre seçer). Arayüz dili
+  /// `LocaleController`'da hemen değişir (görünüm); buradaki hata onu geri almaz.
   Future<AppException?> setLanguage(String code) => updatePrefs((p) => p.copyWith(language: code));
 
   Future<BiometricToggleResult> toggleBiometric({required bool on, required String reason}) async {

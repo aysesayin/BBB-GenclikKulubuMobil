@@ -1,8 +1,7 @@
 import 'api_endpoints.dart';
 
-/// Canlı modda hangi alanların gerçek API'den geldiği. Listede olmayan alanlar
-/// (BUAN, Fırsatlar, harita, hikâyeler, kart QR, davet, fotoğraf raporu, oyunlar)
-/// canlı modda da mock interceptor'dan yanıtlanır ve ekranda "demo" etiketi taşır.
+/// Canlı modda hangi alanların gerçek API'den geldiği. Listede olmayan alanların (hikâyeler, ilgi alanları, oyunlar,
+/// BU'AN cüzdanı / market / lig / rozet gibi merkezî puan uçları) canlıda karşılığı yoktur; ekranları canlıda gizlidir.
 enum LiveDomain {
   auth,
   services,
@@ -16,6 +15,12 @@ enum LiveDomain {
 
   /// Dijital üye kartı (`kartim/kod`); web'de `OZELLIKLER.dijitalKart`.
   card,
+
+  /// Fırsatlar (`firsatlar`, `firsatlarim`); favoriler cihazda.
+  opportunities,
+
+  /// BU'AN görevleri (`buan/gorevler`, `buan/gorevlerim`). Cüzdan, market, lig, rozet uçları henüz yok.
+  buan,
 }
 
 abstract final class LiveFeatures {
@@ -29,6 +34,8 @@ abstract final class LiveFeatures {
     LiveDomain.support,
     LiveDomain.card,
     LiveDomain.surveys,
+    LiveDomain.opportunities,
+    LiveDomain.buan,
     // ratings: canlı uç var, mobilde ekran yok → uyarlayıcı yazılmadı.
   };
 

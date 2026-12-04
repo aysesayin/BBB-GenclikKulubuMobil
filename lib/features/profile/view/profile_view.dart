@@ -90,6 +90,9 @@ class _MemberBody extends StatelessWidget {
       ProfileMenuItem(label: l.profileMenuCoupons, icon: ProfileIcons.coupon, tile: p.tile6, onTap: _go(context, Routes.coupons)),
       ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
       ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
+      // Canlı: başvuru kriterlerinin istediği belgeler (ör. veli izin belgesi) kişiye bağlı yüklenir.
+      if (ApiConfig.isLive)
+        ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, onTap: _go(context, Routes.documents)),
       _surveys(context, data),
       _support(context),
       _settings(context),
@@ -118,6 +121,9 @@ class _MemberBody extends StatelessWidget {
     return [
       ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
       ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
+      // Canlı: başvuru kriterlerinin istediği belgeler (ör. veli izin belgesi) kişiye bağlı yüklenir.
+      if (ApiConfig.isLive)
+        ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, onTap: _go(context, Routes.documents)),
       _surveys(context, data),
       _legal(context),
     ];

@@ -90,14 +90,15 @@ class BadgeTile extends StatelessWidget {
         children: [
           sticker,
           const SizedBox(height: 8),
-          Text(
+          // Dar sütunda / büyük yazıda sözcük harf ortasından bölünmez; gerekirse yazı biraz küçülür.
+          UnbrokenText(
             badge.title,
             textAlign: TextAlign.center,
             style: AppTypography.body(13, weight: FontWeight.w900, height: 1.2, color: p.ink),
           ),
           if (subtitle.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(
+            UnbrokenText(
               subtitle,
               textAlign: TextAlign.center,
               style: AppTypography.body(11, height: 1.3, color: p.mut),

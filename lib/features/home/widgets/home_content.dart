@@ -18,7 +18,8 @@ import 'home_stories.dart';
 import 'home_tasks.dart';
 
 /// B1 içerik: başlık + arama + paneldeki sırayla bloklar. Blob zemini sabit kalır. Sunucuda henüz olmayan bloklar
-/// tasarımdaki yerinde "Yakında" kartıyla ([HomeSoonSection]). Kolay Modda [HomeEasyContent] çizilir.
+/// ilk tasarımdaki yerinde ve kendi bileşeniyle, "Yakında" durumunda çizilir ([_soon]; aynı ölçü ve yazı, sahte veri
+/// yok). Kolay Modda [HomeEasyContent] çizilir.
 class HomeContent extends StatelessWidget {
   const HomeContent({super.key, required this.feed, required this.greeting, required this.offline, required this.onRefresh});
 
@@ -27,7 +28,17 @@ class HomeContent extends StatelessWidget {
   final bool offline;
   final Future<void> Function() onRefresh;
 
-  Widget _block(HomeBlock b) => HomeViewModel.isSoon(feed, b) ? HomeSoonSection(block: b) : switch (b) {
+  /// Sunucunun "yakında" dediği, verisi olmayan blok: tasarımdaki bileşenin "Yakında" hâli. Bileşeni olmayan bir
+  /// blok gelirse genel "Yakında" kartı ([HomeSoonSection]).
+  static Widget _soon(HomeBlock b) => switch (b) {
+    HomeBlock.stories => const HomeStories.comingSoon(),
+    HomeBlock.tasks => const HomeTasks.comingSoon(),
+    HomeBlock.deals => const HomeDeals.comingSoon(),
+    HomeBlock.league => const HomeLeagueCard.comingSoon(),
+    _ => HomeSoonSection(block: b),
+  };
+
+  Widget _block(HomeBlock b) => HomeViewModel.isSoon(feed, b) ? _soon(b) : switch (b) {
     HomeBlock.stories => HomeStories(stories: feed.stories),
     HomeBlock.tasks => HomeTasks(tasks: feed.tasks),
     HomeBlock.banners => HomeBannerCarousel(banners: feed.banners),

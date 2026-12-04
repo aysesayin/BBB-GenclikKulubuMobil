@@ -26,7 +26,7 @@
   "@eventAttendeesOthers": {"placeholders": {"count": {"type": "int"}}},
   "eventProgramTitle": "Programme",
   "eventAddToCalendar": "Add to calendar",
-  "eventCalendarSoon": "Add to calendar is coming soon.",
+  "eventCalendarFailed": "Couldn't open the calendar. You can allow calendar access in your phone settings.",
   "eventApply": "Apply",
   "eventApplied": "Application received",
   "eventJoinWaitlist": "Join the waitlist",

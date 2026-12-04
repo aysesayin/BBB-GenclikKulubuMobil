@@ -149,5 +149,21 @@ void main() {
     final json = jsonDecode(File('assets/mock/search.json').readAsStringSync()) as Map<String, dynamic>;
     final items = ((json['data'] as Map)['items'] as List).map((e) => SearchResult.fromJson(e as Map<String, dynamic>)).toList();
     expect(SearchViewModel.filter(items, 'Teleferik').length, greaterThanOrEqualTo(6));
+    expect(items.where((i) => i.type == SearchResultType.program).map((i) => i.id), ['itm-mihrapli-kurs']);
+  });
+
+  test('kurs ve hizmetler kendi sekmesinde; gruplar etkinliklerden sonra, yerlerden önce', () async {
+    when(() => repo.search(any())).thenAnswer(
+      (_) async => const Success([
+        SearchResult(id: 'plc-1', type: SearchResultType.place, title: 'Yüzme Havuzu'),
+        SearchResult(id: 'kurs-1', type: SearchResultType.program, title: 'Yüzme Kursu'),
+        SearchResult(id: 'evt-1', type: SearchResultType.event, title: 'Yüzme Şenliği'),
+      ]),
+    );
+    final vm = SearchViewModel(repo);
+    await vm.submit('yüzme');
+    expect(SearchViewModel.tabOf(SearchResultType.program), SearchTab.programs);
+    expect(vm.countFor(SearchTab.programs), 1);
+    expect(vm.groups.map((g) => g.tab), [SearchTab.events, SearchTab.programs, SearchTab.places]);
   });
 }

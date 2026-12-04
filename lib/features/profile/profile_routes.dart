@@ -6,8 +6,10 @@ import 'children/view/children_view.dart';
 import 'coupons/view/coupons_view.dart';
 import 'delete_requested/view/delete_requested_view.dart';
 import 'discounts/view/discounts_view.dart';
+import 'documents/view/documents_view.dart';
 import 'settings/view/settings_view.dart';
 import 'support/view/support_view.dart';
+import 'support/view/ticket_detail_view.dart';
 import 'surveys/view/survey_form_view.dart';
 import 'surveys/view/surveys_view.dart';
 
@@ -18,7 +20,17 @@ final List<RouteBase> profileBranchRoutes = [
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'indirim', builder: (_, _) => const DiscountsView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'cocuk', builder: (_, _) => const ChildrenView()),
   GoRoute(path: 'kuponlar', builder: (_, _) => const CouponsView()),
+  GoRoute(
+    parentNavigatorKey: rootNavigatorKey,
+    path: 'belgelerim',
+    builder: (_, state) => DocumentsView(ownerId: state.uri.queryParameters['kisi'], type: state.uri.queryParameters['tur']),
+  ),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'destek', builder: (_, _) => const SupportView()),
+  GoRoute(
+    parentNavigatorKey: rootNavigatorKey,
+    path: 'destek/:id',
+    builder: (_, state) => TicketDetailView(id: state.pathParameters['id'] ?? ''),
+  ),
   GoRoute(
     parentNavigatorKey: rootNavigatorKey,
     path: 'anketler',

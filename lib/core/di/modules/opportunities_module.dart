@@ -4,7 +4,9 @@ import '../../../data/repositories/card_repository.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 import '../../../data/services/card_service.dart';
 import '../../../data/services/live/live_card_service.dart';
+import '../../../data/services/live/live_opportunity_service.dart';
 import '../../../data/services/opportunity_service.dart';
+import '../../../features/map/location/location_provider.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
 import '../locator.dart';
@@ -13,11 +15,27 @@ import '../locator.dart';
 // Not: Kartım için ayrı modül dosyası yok; entegratör isterse `card_module.dart`'a taşıyabilir.
 void registerOpportunitiesModule(GetIt sl) {
   sl
-    ..registerLazySingleton<OpportunityService>(() => OpportunityService(sl()))
+    ..registerLazySingleton<OpportunityService>(
+      () => LiveFeatures.on(LiveDomain.opportunities)
+          ? LiveOpportunityService(
+              sl<DioClient>(instanceName: liveInstance),
+              cache: sl(),
+              location: GeolocatorLocationProvider.grantedLastKnown,
+              askLocation: _askLocation,
+            )
+          : OpportunityService(sl()),
+    )
     ..registerLazySingleton<OpportunityRepository>(() => OpportunityRepositoryImpl(sl()))
     ..registerLazySingleton<CardService>(
       () => LiveFeatures.on(LiveDomain.card) ? LiveCardService(sl<DioClient>(instanceName: liveInstance)) : CardService(sl()),
     )
     // Canlı kart kodu 60 sn'de geçersizleşir: çevrimdışıyken son kod gösterilmez.
     ..registerLazySingleton<CardRepository>(() => CardRepositoryImpl(sl(), sl(), keepOfflinePin: !LiveFeatures.on(LiveDomain.card)));
+}
+
+/// "Yakınımda" süzgeci: gerekirse izin ister, anlık konumu okur. İzin yok / servis kapalı → null.
+Future<(double, double)?> _askLocation() async {
+  final r = await const GeolocatorLocationProvider().current();
+  final p = r.position;
+  return r.isOk && p != null ? (p.latitude, p.longitude) : null;
 }

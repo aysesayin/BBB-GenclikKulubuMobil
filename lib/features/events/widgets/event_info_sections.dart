@@ -136,14 +136,20 @@ class _Avatar extends StatelessWidget {
       width: 30,
       height: 30,
       alignment: Alignment.center,
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: paletteColor(p, attendee.tone),
         shape: BoxShape.circle,
         border: Border.all(color: p.bg, width: 2),
       ),
-      child: Text(
-        attendee.initials,
-        style: AppTypography.body(11, weight: FontWeight.w900, color: p.onTile),
+      // Büyük yazıda baş harfler daireden taşmasın: tek satır, gerekirse küçülür.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          attendee.initials,
+          maxLines: 1,
+          style: AppTypography.body(11, weight: FontWeight.w900, color: p.onTile),
+        ),
       ),
     );
   }

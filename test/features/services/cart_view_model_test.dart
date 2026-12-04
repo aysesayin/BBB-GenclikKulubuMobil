@@ -58,6 +58,52 @@ void main() {
       expect(vm.total, 100);
     });
 
+    test('kupon kodu: geçerliyse indirim önce koddan, bakiye kalandan; kod onaylamaya gider, kaldırılabilir', () async {
+      when(() => repo.verifyCoupon(any(), amount: any(named: 'amount')))
+          .thenAnswer((_) async => const Success(CouponCheck(valid: true, discount: 40)));
+      final vm = build();
+      await vm.load();
+      expect(await vm.applyCouponCode(' genc40 '), isNull);
+      verify(() => repo.verifyCoupon('genc40', amount: 100)).called(1);
+      expect(vm.couponCode, 'genc40');
+      expect(vm.couponCodeAmount, 40, reason: '100 − 50 indirim = 50; kod 40');
+      expect(vm.couponAmount, 10, reason: 'bakiye 30, kalan 10');
+      expect(vm.total, 0);
+
+      stubCheckout(const Success(CheckoutResult(orderId: 'o', status: CheckoutStatus.paid)));
+      when(
+        () => repo.checkout(
+          discountId: any(named: 'discountId'),
+          useCoupon: any(named: 'useCoupon'),
+          idempotencyKey: any(named: 'idempotencyKey'),
+          couponCode: any(named: 'couponCode'),
+        ),
+      ).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'o', status: CheckoutStatus.paid)));
+      await vm.checkout();
+      verify(
+        () => repo.checkout(
+          discountId: any(named: 'discountId'),
+          useCoupon: any(named: 'useCoupon'),
+          idempotencyKey: any(named: 'idempotencyKey'),
+          couponCode: 'genc40',
+        ),
+      ).called(1);
+
+      vm.removeCouponCode();
+      expect(vm.couponCode, isNull);
+      expect(vm.total, 20);
+    });
+
+    test('kupon kodu geçersizse sunucunun sebebi döner, kod uygulanmaz', () async {
+      when(() => repo.verifyCoupon(any(), amount: any(named: 'amount')))
+          .thenAnswer((_) async => const Success(CouponCheck(valid: false, message: 'Kuponun geçerlilik süresi dolmuş.')));
+      final vm = build();
+      await vm.load();
+      expect(await vm.applyCouponCode('ESKI'), 'Kuponun geçerlilik süresi dolmuş.');
+      expect(vm.couponCode, isNull);
+      expect(vm.total, 20);
+    });
+
     test('kupon tutarı ödenecekten büyük olamaz', () async {
       when(() => repo.coupons()).thenAnswer((_) async => const Success(CouponWallet(balance: 80)));
       final vm = build();

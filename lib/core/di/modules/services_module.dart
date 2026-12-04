@@ -13,6 +13,7 @@ import '../../../data/services/live/live_facility_service.dart';
 import '../../../data/services/live/live_payment_launcher.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
+import '../../session/session_controller.dart';
 import '../locator.dart';
 
 /// services özelliğinin service + repository kayıtları.
@@ -25,7 +26,13 @@ void registerServicesModule(GetIt sl) {
     )
     ..registerLazySingleton<FacilityRepository>(() => FacilityRepositoryImpl(sl()))
     ..registerLazySingleton<CartService>(
-      () => live ? LiveCartService(sl<DioClient>(instanceName: liveInstance), tracker: sl()) : CartService(sl()),
+      () => live
+          ? LiveCartService(
+              sl<DioClient>(instanceName: liveInstance),
+              tracker: sl(),
+              currentUserId: () => sl<SessionController>().user?.id,
+            )
+          : CartService(sl()),
     )
     ..registerLazySingleton<CartRepository>(() => CartRepositoryImpl(sl()))
     ..registerLazySingleton<PaymentLauncher>(

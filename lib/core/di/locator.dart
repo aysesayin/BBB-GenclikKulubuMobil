@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -9,10 +11,11 @@ import '../network/api_endpoints.dart';
 import '../network/dio_client.dart';
 import '../network/interceptors/auth_interceptor.dart';
 import '../network/interceptors/error_interceptor.dart';
-import '../network/interceptors/live_token_interceptor.dart';
 import '../network/interceptors/logging_interceptor.dart';
 import '../network/interceptors/mock_interceptor.dart';
 import '../network/interceptors/refresh_interceptor.dart';
+import '../network/live_dio.dart';
+import '../network/token_refresher.dart';
 import '../services/analytics_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/crash_reporter.dart';
@@ -20,6 +23,7 @@ import '../services/oidc_browser_flow.dart';
 import '../session/session_controller.dart';
 import '../storage/cache_store.dart';
 import '../storage/secure_storage.dart';
+import '../theme/locale_controller.dart';
 import '../theme/theme_controller.dart';
 import '../theme/ui_prefs_controller.dart';
 import 'modules/buan_module.dart';
@@ -45,21 +49,34 @@ Future<void> setupLocator() async {
   final cache = await CacheStore.create();
   sl
     ..registerSingleton<CacheStore>(cache)
-    ..registerSingleton<SecureStorage>(SecureStorage())
+    // Depo hataları çökme raporuna gider (okuma hatası uygulamayı düşürmez, bkz. SecureStorage).
+    ..registerSingleton<SecureStorage>(
+      SecureStorage()..onError = (e, s) => unawaited(sl<CrashReporter>().record(e, s, reason: 'secure-storage')),
+    )
     ..registerSingleton<ThemeController>(ThemeController(cache))
     ..registerSingleton<UiPrefsController>(UiPrefsController(cache))
+    ..registerSingleton<LocaleController>(LocaleController(cache))
     ..registerSingleton<AnalyticsService>(DebugAnalyticsService())
     ..registerSingleton<CrashReporter>(DebugCrashReporter())
     ..registerSingleton<ConnectivityService>(ConnectivityService());
   sl.registerSingleton<SessionController>(SessionController(secure: sl(), cache: cache));
 
   final dio = Dio(DioClient.baseOptions());
+  // Yenileme kendi Dio'suyla (bkz. TokenRefresher); mock / yerel uçları aynı yoldan yanıtlansın diye MockInterceptor'lı.
+  final refresher = TokenRefresher(
+    dio: Dio(DioClient.baseOptions())..interceptors.addAll([if (kDebugMode) LoggingInterceptor(), MockInterceptor()]),
+    secure: sl(),
+    path: ApiEndpoints.refreshToken,
+    envelope: true,
+    onRejected: sl<SessionController>().signOut,
+  );
+  String language() => sl<LocaleController>().code;
   dio.interceptors.addAll([
-    AuthInterceptor(sl()),
+    AuthInterceptor(sl(), language: language),
     if (kDebugMode) LoggingInterceptor(),
     MockInterceptor(),
     ErrorInterceptor(),
-    RefreshInterceptor(dio: dio, secure: sl(), session: sl()),
+    RefreshInterceptor(dio: dio, secure: sl(), refresher: refresher),
   ]);
   sl
     ..registerSingleton<Dio>(dio)
@@ -67,14 +84,7 @@ Future<void> setupLocator() async {
 
   // Canlı API istemcisi (zarfsız, Türkçe uçlar). Mock Dio'su eşlenmemiş alanlar için kalır.
   if (ApiConfig.isLive) {
-    final live = Dio(DioClient.baseOptions().copyWith(baseUrl: ApiConfig.liveBaseUrl));
-    live.interceptors.addAll([
-      AuthInterceptor(sl()),
-      LiveTokenInterceptor(dio: live, secure: sl()),
-      if (kDebugMode) LoggingInterceptor(),
-      ErrorInterceptor(),
-      RefreshInterceptor(dio: live, secure: sl(), session: sl(), refreshPath: LiveEndpoints.refreshToken, envelope: false),
-    ]);
+    final live = createLiveDio(baseUrl: ApiConfig.liveBaseUrl, secure: sl(), session: sl(), language: language);
     sl
       ..registerSingleton<Dio>(live, instanceName: liveInstance)
       ..registerSingleton<DioClient>(

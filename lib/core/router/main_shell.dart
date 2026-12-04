@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/l10n.dart';
+import '../network/api_endpoints.dart';
+import '../network/live_features.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_icon.dart';
@@ -33,6 +35,13 @@ class MainShell extends StatelessWidget {
 class AppTabBar extends StatelessWidget {
   const AppTabBar({super.key, required this.index, required this.onTap});
 
+  /// Canlıda karşılığı olmayan sekmelerin dal sırası (Fırsatlar 1, BUAN 3; bkz. [Routes.liveUnavailableTabs]).
+  /// Canlı uca bağlı sekme gizlenmez.
+  static Set<int> get hiddenWhenSoonHidden => {
+    if (!LiveFeatures.on(LiveDomain.opportunities)) 1,
+    if (!LiveFeatures.on(LiveDomain.buan)) 3,
+  };
+
   final int index;
   final ValueChanged<int> onTap;
 
@@ -48,6 +57,11 @@ class AppTabBar extends StatelessWidget {
       (AppIcons.buanTab, l.tabBuan, l.tabBuan),
       (AppIcons.user, l.tabProfile, l.tabProfile),
     ];
+    // Yer tutucular gizliyse Fırsatlar ve BUAN sekmeleri çizilmez; dal sırası (i) değişmez, Kartım ortada kalır.
+    final visible = [
+      for (var i = 0; i < items.length; i++)
+        if (!(ApiConfig.hideComingSoon && hiddenWhenSoonHidden.contains(i))) i,
+    ];
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -62,7 +76,7 @@ class AppTabBar extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            for (var i = 0; i < items.length; i++)
+            for (final i in visible)
               Expanded(
                 child: i == 2
                     ? _CenterItem(icon: items[i].$1, label: items[i].$2, semantics: items[i].$3, active: index == i, onTap: () => onTap(i))
@@ -94,9 +108,11 @@ class _Item extends StatelessWidget {
       child: InkResponse(
         onTap: onTap,
         radius: 32,
-        child: SizedBox(
-          height: 52,
+        // En az 52; büyük yazıda (1.35 / Kolay Mod 1.5) etiket satırı için çubuğun 58 px'ine kadar uzar.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               AnimatedContainer(

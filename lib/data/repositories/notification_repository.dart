@@ -5,6 +5,9 @@ import '../services/notification_service.dart';
 abstract interface class NotificationRepository {
   Future<ApiResult<List<AppNotification>>> list({NotificationCategory? category});
   Future<ApiResult<void>> readAll();
+
+  /// Tek bildirim okundu (satır açılınca).
+  Future<ApiResult<void>> read(String id);
 }
 
 class NotificationRepositoryImpl implements NotificationRepository {
@@ -17,4 +20,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
   @override
   Future<ApiResult<void>> readAll() => _service.readAll();
+
+  @override
+  Future<ApiResult<void>> read(String id) => _service.read(id);
 }

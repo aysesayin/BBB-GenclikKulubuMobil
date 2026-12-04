@@ -120,7 +120,7 @@ class _Status extends StatelessWidget {
         children: [
           AppIcon(offline ? AppIcons.wifiOff : AppIcons.refresh, size: 20, color: offline ? p.pinkT : p.mut, strokeWidth: 2.4),
           const SizedBox(width: 8),
-          Flexible(child: Text(offline ? l.cardOfflineStatus : l.cardTokenError, style: style)),
+          Flexible(child: UnbrokenText(offline ? l.cardOfflineStatus : l.cardTokenError, style: style)),
           if (!offline && onRetry != null) ...[
             const SizedBox(width: 4),
             AppButton.text(label: l.commonRetry, size: AppButtonSize.small, expand: false, onPressed: onRetry),

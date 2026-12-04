@@ -4,7 +4,9 @@ part 'search_result.freezed.dart';
 part 'search_result.g.dart';
 
 /// Arama sonucu türü. Fırsat + BUAN ödülü aynı "Fırsatlar" grubunda gösterilir.
-enum SearchResultType { opportunity, reward, event, place }
+/// [program]: etkinlik dışı program (kurs, havuz seansı, kiralama…; canlı `programlar` `kategoriTipi` ≠ ETKINLIK).
+/// Dokununca seans ekranı açılır.
+enum SearchResultType { opportunity, reward, event, place, program }
 
 /// `GET /search?q=&types=` sonucu tek satır.
 @freezed

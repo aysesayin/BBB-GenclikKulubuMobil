@@ -198,7 +198,7 @@
             "type": "qr",
             "title": "QR Okut Kazan",
             "subtitle": "Gençlik merkezi, kıraathane, seminer",
-            "points": 300,
+            "points": 100,
             "tile": 4,
             "rules": [
               "Etkinlik alanındaki QR kodu okut.",
@@ -215,24 +215,6 @@
             "rules": [
               "Fotoğrafın moderasyondan geçince BUAN yüklenir.",
               "BUAN değeri panelden belirlenir."
-            ]
-          },
-          {
-            "id": "tsk-opportunity",
-            "type": "useOpportunity",
-            "title": "Fırsat Kullan Kazan",
-            "subtitle": "Her fırsat için 1 kez",
-            "points": 100,
-            "tile": 1,
-            "rules": [
-              "Bir fırsatı kullandığında 100 BUAN kazanırsın.",
-              "Her fırsat için 1 kez."
-            ],
-            "frequency": "Fırsat başına 1",
-            "steps": [
-              "Fırsatlar sekmesinden bir fırsat yakala.",
-              "Kodunu iş yerinde kullan.",
-              "Kullanım doğrulanınca 100 BUAN yüklenir."
             ]
           }
         ]

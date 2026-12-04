@@ -63,7 +63,12 @@ class SessionDayPager extends StatelessWidget {
                           height: kCellH,
                           child: Padding(
                             padding: const EdgeInsets.only(top: 6),
-                            child: Text(SvcFmt.minuteLabel(minute), style: AppTypography.number(14, color: p.mut)),
+                            // Saat tek satır kalır ("10:0|0" olmaz); 56 px'e sığmazsa küçülür.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.topStart,
+                              child: Text(SvcFmt.minuteLabel(minute), maxLines: 1, style: AppTypography.number(14, color: p.mut)),
+                            ),
                           ),
                         ),
                         Expanded(child: SlotCell(vm: vm, day: day, slot: s, minute: minute, width: null)),

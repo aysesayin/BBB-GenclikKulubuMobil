@@ -169,9 +169,17 @@ class _CodeCard extends StatelessWidget {
                           children: [
                             AppIcon(share[i].$3, size: 24, color: p.onTile),
                             const SizedBox(height: 6),
-                            Text(
-                              share[i].$1,
-                              style: AppTypography.body(13, weight: FontWeight.w900, color: p.onTile),
+                            // Dar ekranda / büyük yazıda "Instagram" harf ortasından alt satıra kırılmasın: tek satır, gerekirse küçülür.
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  share[i].$1,
+                                  maxLines: 1,
+                                  style: AppTypography.body(13, weight: FontWeight.w900, color: p.onTile),
+                                ),
+                              ),
                             ),
                           ],
                         ),

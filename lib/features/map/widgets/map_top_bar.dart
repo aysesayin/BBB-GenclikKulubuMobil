@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/utils/haptics.dart';
@@ -130,7 +131,12 @@ class _LayerSegment extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final labels = {MapLayer.places: l.mapLayerPlaces, MapLayer.events: l.mapLayerEvents, MapLayer.opportunities: l.mapLayerOpportunities};
+    // Fırsat katmanı canlıda boş; yer tutucular gizliyse (mağaza derlemesi) sekmesi de çizilmez.
+    final labels = {
+      MapLayer.places: l.mapLayerPlaces,
+      MapLayer.events: l.mapLayerEvents,
+      if (!ApiConfig.hideComingSoon) MapLayer.opportunities: l.mapLayerOpportunities,
+    };
     return Semantics(
       label: l.mapLayersLabel,
       container: true,

@@ -70,23 +70,32 @@ class _InterestBubbleState extends State<InterestBubble> with SingleTickerProvid
           ),
           child: CustomPaint(
             painter: on ? null : _DashedCircle(p.isDark ? p.onNight.withValues(alpha: .35) : p.borderStrong),
+            // Küçük ekranda baloncuklar küçülür: simge ve ad baloncuğa sığmazsa birlikte orantılı küçülür,
+            // ad harf ortasından bölünmez (en dar satır genişliği yazı boyutuyla büyür).
             child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppIcon(OnbIcons.interest(o.icon), size: large ? 30 : 24, color: fg, strokeWidth: 2.2),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    width: c.maxWidth * .86,
-                    child: Text(
-                      o.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.display(large ? 18 : 16, height: 1.05, color: fg),
+              child: SizedBox(
+                width: c.maxWidth * .86,
+                height: c.maxHeight * .72,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: math.max(c.maxWidth * .86, MediaQuery.textScalerOf(context).scale(96))),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppIcon(OnbIcons.interest(o.icon), size: large ? 30 : 24, color: fg, strokeWidth: 2.2),
+                        const SizedBox(height: 4),
+                        Text(
+                          o.label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.display(large ? 18 : 16, height: 1.05, color: fg),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),

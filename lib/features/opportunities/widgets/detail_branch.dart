@@ -38,6 +38,7 @@ class DetailBranch extends StatelessWidget {
                     branch.name,
                     style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
                   ),
+                  if (branch.address case final a? when a.isNotEmpty) Text(a, style: AppTypography.body(13, color: p.mut)),
                   if (sub.isNotEmpty) Text(sub, style: AppTypography.body(13, color: p.mut)),
                 ],
               ),

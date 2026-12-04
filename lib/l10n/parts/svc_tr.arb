@@ -262,6 +262,50 @@
     }
   },
   "svcDiscountNone": "İndirim kullanma",
+  "svcCouponCodeTitle": "Kupon kodu",
+  "svcCouponCodeSub": "Kodun varsa ödemeden önce ekle",
+  "svcCouponCodeAdd": "Ekle",
+  "svcCouponCodeRemove": "Kaldır",
+  "svcCouponCodeHint": "Örn. GENC50",
+  "svcCouponCodeApply": "Uygula",
+  "svcCouponCodeInvalid": "Kupon kodu geçersiz.",
+  "svcCouponCodeNote": "İndirim ödemede kesinleşir; kupon tek başvuruya uygulanır.",
+  "svcCouponCodeLine": "Kupon kodu",
+  "svcCouponCodeApplied": "{code} · {amount} indirim",
+  "@svcCouponCodeApplied": {
+    "placeholders": {
+      "code": {"type": "String"},
+      "amount": {"type": "String"}
+    }
+  },
+  "svcOfferSection": "Yer açıldı",
+  "svcOfferAccept": "Kabul et",
+  "svcOfferReject": "Reddet",
+  "svcOfferExpired": "Süre doldu",
+  "svcOfferAccepted": "Yerin onaylandı; başvurun Aktif listede.",
+  "svcOfferRejected": "Teklifi reddettin; yer sıradaki kişiye geçti.",
+  "svcOfferRejectTitle": "Teklifi reddediyor musun?",
+  "svcOfferRejectYes": "Teklifi reddet",
+  "svcOfferDeadlineHours": "{hours} sa {minutes} dk içinde yanıtla",
+  "@svcOfferDeadlineHours": {
+    "placeholders": {
+      "hours": {"type": "int"},
+      "minutes": {"type": "int"}
+    }
+  },
+  "svcOfferDeadlineMinutes": "{minutes} dk içinde yanıtla",
+  "@svcOfferDeadlineMinutes": {
+    "placeholders": {
+      "minutes": {"type": "int"}
+    }
+  },
+  "svcOfferRejectBody": "{title} için açılan yeri reddedersen bekleme listesinden çıkarsın ve yer sıradaki kişiye geçer.",
+  "@svcOfferRejectBody": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "svcApplyUploadDocs": "Belgelerim'e git",
   "svcCouponTitle": "Kupon bakiyesi kullan",
   "svcCouponSub": "Bakiyen {amount} · {source}",
   "@svcCouponSub": {

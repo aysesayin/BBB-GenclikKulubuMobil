@@ -53,7 +53,7 @@ class _Content extends StatelessWidget {
   const _Content({required this.data, required this.balance, required this.offline});
 
   final BuanHomeData data;
-  final int balance;
+  final int? balance;
   final bool offline;
 
   @override
@@ -77,16 +77,18 @@ class _Content extends StatelessWidget {
               onHistory: () => context.push(Routes.history),
             ),
           ),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: BuanTabsHeaderDelegate(
-              onChanged: (i) {
-                const routes = [null, Routes.market, Routes.league, Routes.badges];
-                final r = routes[i];
-                if (r != null) context.push(r);
-              },
+          // Pazar / Lig / Rozetler cüzdanla gelir; canlıda bu uçlar yok → yalnız Kazan listesi.
+          if (data.wallet != null)
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: BuanTabsHeaderDelegate(
+                onChanged: (i) {
+                  const routes = [null, Routes.market, Routes.league, Routes.badges];
+                  final r = routes[i];
+                  if (r != null) context.push(r);
+                },
+              ),
             ),
-          ),
           if (offline) const SliverToBoxAdapter(child: OfflineBanner(margin: EdgeInsets.fromLTRB(20, 4, 20, 0))),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(20, 0, 20, 28 + bottom),

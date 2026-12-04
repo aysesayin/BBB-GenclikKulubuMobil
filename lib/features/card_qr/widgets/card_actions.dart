@@ -63,25 +63,33 @@ class WalletSoonChip extends StatelessWidget {
       child: Container(
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: p.sf2,
           borderRadius: BorderRadius.circular(28),
           border: Border.all(color: p.line, width: 1.5),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        // Yarım genişlikte etiket ve rozet yan yana sığmazsa rozet etiketin altına iner (etiket "Cü…" diye kesilmez).
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
           children: [
-            AppIcon(AppIcons.wallet, size: 18, color: p.mut, strokeWidth: 2.2),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                l.cardAddToWallet,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.body(14, weight: FontWeight.w800, color: p.mut),
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(AppIcons.wallet, size: 18, color: p.mut, strokeWidth: 2.2),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    l.cardAddToWallet,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(14, weight: FontWeight.w800, color: p.mut),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
             TagBadge(label: l.commonComingSoon, background: p.yelS, foreground: p.onTile, fontSize: 11),
           ],
         ),

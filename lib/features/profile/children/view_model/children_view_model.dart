@@ -86,6 +86,28 @@ class ChildrenViewModel extends LoadableViewModel<List<ChildProfile>> {
     }
   }
 
+  bool _syncing = false;
+
+  /// Canlı: listeyi Bursa Hesabı ile eşitler (aşağı çekince, merkezden dönünce). Hata olursa liste korunur ve
+  /// hata döner (ör. `merkezi_kimlik.yeniden_giris` → yeniden giriş gerekir).
+  Future<AppException?> sync() async {
+    if (_syncing) return null;
+    _syncing = true;
+    final result = await _repo.refreshChildren();
+    _syncing = false;
+    if (isDisposed) return null;
+    switch (result) {
+      case Success(:final data):
+        state = ViewSuccess(data);
+        return null;
+      case Failure(:final error):
+        return error;
+    }
+  }
+
+  /// Eşitleme hatası merkezde yeniden giriş gerektiriyor mu (sunucu bu durumda merkez oturumunu silmiştir).
+  static bool needsRelogin(AppException e) => e is UnauthorizedException || e.code == 'merkezi_kimlik.yeniden_giris';
+
   void clearIssues() {
     if (_tcknIssue == null && !_dateInvalid && !_dateFuture && _issue == null && _error == null) return;
     _tcknIssue = null;

@@ -48,7 +48,7 @@ void main() {
       expect(items[0].priceUnit, PriceUnit.session);
       expect(items[0].price, 100);
       expect(items[0].icon, 'wave');
-      expect(items[0].tags, containsAll(['Serbest Yüzme', 'Güz 2026', '40 / 60']));
+      expect(items[0].tags, containsAll(['Serbest Yüzme', 'Güz 2026', '20 / 60'])); // dolu / toplam (kalan 40)
       expect(items[1].priceUnit, PriceUnit.term);
       expect(items[1].icon, 'cap');
       expect(items[2].isFree, isTrue);
@@ -159,6 +159,11 @@ void main() {
 
       final empty = ProgramApplicationMappers.application(fxMap('program_detay'));
       expect([...empty.groups, ...empty.fields, ...empty.consents, ...empty.participants], isEmpty);
+
+      // kayitModeli: yalnız SEANS seçilen seansı satar (yoksa eski sunucu → dönemlik).
+      expect(a.sessionSale, isFalse);
+      expect(ProgramApplicationMappers.application({...fxMap('program_detay'), 'kayitModeli': 'SEANS'}).sessionSale, isTrue);
+      expect(ProgramApplicationMappers.application({...fxMap('program_detay'), 'kayitModeli': 'DONEMLIK'}).sessionSale, isFalse);
     });
 
     test('on-denetim → Precheck (engel + uyarılar)', () {
@@ -235,7 +240,8 @@ void main() {
   group('uyarlayıcılar (sahte Dio)', () {
     late List<RequestOptions> calls;
 
-    Future<DioClient> client() async {
+    /// [overrides]: (yöntem, yol) → yanıt; fikstür yerine kullanılır.
+    Future<DioClient> client({Map<(String, String), Object?> overrides = const {}}) async {
       SharedPreferences.setMockInitialValues({});
       final cache = await CacheStore.create();
       final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
@@ -244,7 +250,8 @@ void main() {
         InterceptorsWrapper(
           onRequest: (o, h) {
             calls.add(o);
-            final Object? body = switch ((o.method, o.path)) {
+            final key = (o.method, o.path);
+            final Object? body = overrides.containsKey(key) ? overrides[key] : switch (key) {
               ('GET', '/tesisler') => fx('tesisler'),
               ('GET', '/programlar') => fx('programlar'),
               ('GET', '/programlar/$program') => fx('program_detay'),
@@ -341,7 +348,8 @@ void main() {
 
       await s.hold(const ApplicationSubmission(programId: program, participantId: child));
       expect(calls.where((c) => c.method == 'POST' && c.path == '/rezervasyon').last.data, {'programId': program, 'cocukId': child});
-      expect(calls.where((c) => c.path == '/profil').length, 1); // kendi kimliği bir kez çözülür
+      // Oturumda kimlik yoksa profilden okunur; önbelleğe alınmaz (hesap değişebilir).
+      expect(calls.where((c) => c.path == '/profil').length, 2);
 
       final cart = await s.cart();
       expect((cart as Success<Cart>).data.items.length, 1);
@@ -365,6 +373,94 @@ void main() {
       expect((await s.discounts()).dataOrNull?.length, 2);
     });
 
+    test('bekleme teklifleri: GET liste (BeklemeTeklifiDto); kabul / red POST (204)', () async {
+      final s = LiveApplicationService(
+        await client(
+          overrides: {
+            ('GET', '/bekleme-teklifleri'): [
+              {
+                'id': 't1',
+                'kayitId': 'k1',
+                'programId': 'p1',
+                'programAdi': 'Yüzme Kursu',
+                'tesisAdi': 'Fethiye Havuzu',
+                'teklifTarihi': '2026-12-01T08:00:00Z',
+                'sonYanitZamani': '2026-12-02T08:00:00Z',
+                'grupId': null,
+                'grupAdi': null,
+              },
+            ],
+            ('POST', '/bekleme-teklifleri/t1/kabul'): '',
+            ('POST', '/bekleme-teklifleri/t1/red'): '',
+          },
+        ),
+        tracker: LivePaymentTracker(),
+      );
+      final offer = (await s.offers()).dataOrNull!.single;
+      expect((offer.id, offer.applicationId, offer.title, offer.place, offer.group), ('t1', 'k1', 'Yüzme Kursu', 'Fethiye Havuzu', ''));
+      expect(offer.deadline, DateTime.utc(2026, 12, 2, 8));
+      expect(await s.respondOffer('t1', accept: true), isA<Success<void>>());
+      expect(await s.respondOffer('t1', accept: false), isA<Success<void>>());
+      expect([for (final c in calls) if (c.method == 'POST') c.path], ['/bekleme-teklifleri/t1/kabul', '/bekleme-teklifleri/t1/red']);
+    });
+
+    test('kupon kodu: kupon/dogrula {kod, tutar} önizleme; onaylamada kuponKodu', () async {
+      final s = LiveCartService(
+        await client(
+          overrides: {
+            ('POST', '/kupon/dogrula'): {'gecerli': true, 'indirimTutari': 75.0, 'mesaj': null},
+          },
+        ),
+        tracker: LivePaymentTracker(),
+      );
+      final check = (await s.verifyCoupon(' GENC75 ', amount: 300)).dataOrNull!;
+      expect((check.valid, check.discount, check.message), (true, 75.0, null));
+      expect(call('POST', '/kupon/dogrula').data, {'kod': 'GENC75', 'tutar': 300});
+
+      await s.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k1', couponCode: 'GENC75');
+      expect(call('POST', '/rezervasyon/onayla').data, {'beklemeyeDus': false, 'bakiyeKullan': false, 'kuponKodu': 'GENC75'});
+    });
+
+    test('kupon kodu geçersiz: gecerli=false ve sunucunun mesajı', () async {
+      final s = LiveCartService(
+        await client(
+          overrides: {
+            ('POST', '/kupon/dogrula'): {'gecerli': false, 'indirimTutari': 0, 'mesaj': 'Kupon kodu geçersiz.'},
+          },
+        ),
+        tracker: LivePaymentTracker(),
+      );
+      final check = (await s.verifyCoupon('X', amount: 100)).dataOrNull!;
+      expect((check.valid, check.message), (false, 'Kupon kodu geçersiz.'));
+    });
+
+    test('hesap değişince önceki hesabın kimliği ve yer tutma süresi kullanılmaz', () async {
+      // v0.41.5 `SepetDto`: `rezervasyonBitis` yok; süre son yer tutma yanıtından gelir.
+      final cart = fxMap('rezervasyon')..remove('rezervasyonBitis');
+      cart['kalemler'] = [for (final k in LiveJson.maps(cart['kalemler'])) Map.of(k)..remove('rezervasyonBitis')];
+      var user = self;
+      final s = LiveCartService(
+        await client(overrides: {('GET', '/rezervasyon'): cart}),
+        tracker: LivePaymentTracker(),
+        currentUserId: () => user,
+      );
+      await s.hold(const ApplicationSubmission(programId: program, participantId: self));
+      expect((await s.cart()).dataOrNull?.expiresAt, isNotNull);
+
+      user = child; // çıkış → başka hesapla giriş; bu kişi kendisi için başvuruyor
+      expect((await s.cart()).dataOrNull?.expiresAt, isNull);
+      await s.hold(const ApplicationSubmission(programId: program, participantId: child));
+      await s.precheck(programId: program, participantId: child);
+
+      final holds = [for (final c in calls) if (c.method == 'POST' && c.path == '/rezervasyon') c.data];
+      expect(holds, [
+        {'programId': program},
+        {'programId': program},
+      ]);
+      expect(calls.where((c) => c.path == '/rezervasyon/on-denetim').last.queryParameters, {'programId': program});
+      expect(calls.where((c) => c.path == '/profil'), isEmpty); // kimlik oturumdan
+    });
+
     test('başvuru bilgileri: program detayı + profil + çocuklar (önbelleksiz); ön denetim sorgusu', () async {
       final f = LiveFacilityService(await client());
       final a = (await f.programApplication('basvurulu')).dataOrNull!;
@@ -378,6 +474,9 @@ void main() {
       expect(pc.dataOrNull?.warnings.single.code, 'kayit.yakin_saat');
       await s.precheck(programId: program, participantId: self);
       expect(calls.where((c) => c.path == '/rezervasyon/on-denetim').last.queryParameters, {'programId': program});
+      // SEANS modeli: seçilen seans sorguya eklenir (yoksa sunucu `seans.gerekli` engeli döner).
+      await s.precheck(programId: program, participantId: self, sessionId: 'ses');
+      expect(calls.where((c) => c.path == '/rezervasyon/on-denetim').last.queryParameters, {'programId': program, 'seansId': 'ses'});
     });
 
     test('yer tutma gövdesi: grup, yanıtlar, onay hash\'leri, beyanlar; boş sözlükler gönderilmez; onayda bekleme onayı', () async {
@@ -403,6 +502,10 @@ void main() {
         'basvuruYanitlari': {'VELI_TELEFONU': '05550000000', 'soru:q1': 'EVET'},
         'onayKabulleri': {'m1': 'a1b2'},
       });
+
+      // SEANS modelinde seçilen seans `seansId` olarak gider; dönemlikte gönderilmez (yukarıda, sunucu 400 verirdi).
+      await s.hold(const ApplicationSubmission(programId: program, participantId: self, sessionId: 'ses', sessionSale: true));
+      expect(calls.where((c) => c.method == 'POST' && c.path == '/rezervasyon').last.data, {'programId': program, 'seansId': 'ses'});
 
       await s.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k', joinWaitlist: true);
       expect(call('POST', '/rezervasyon/onayla').data, {'beklemeyeDus': true, 'bakiyeKullan': false});

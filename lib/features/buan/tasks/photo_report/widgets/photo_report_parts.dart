@@ -67,7 +67,8 @@ class PhotoStage extends StatelessWidget {
                 left: 14,
                 right: 14,
                 child: Center(
-                  child: TagBadge(label: l.taskPhotoEmptyPrompt, background: glass, foreground: p.onTile),
+                  // Dar ekranda / büyük yazıda yönlendirme iki satıra iner, kesilmez.
+                  child: TagBadge(label: l.taskPhotoEmptyPrompt, background: glass, foreground: p.onTile, maxLines: 2),
                 ),
               ),
             ],
@@ -169,7 +170,8 @@ class PhotoReportRow extends StatelessWidget {
                   style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                // Tarih / sayı harf ortasından bölünmesin ("1|2").
+                UnbrokenText(
                   sub,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

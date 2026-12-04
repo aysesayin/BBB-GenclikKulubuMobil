@@ -9,25 +9,43 @@ import '../../widgets/profile_icons.dart';
 import '../../widgets/profile_ui.dart';
 import 'support_form.dart';
 
-/// "Taleplerim" satırı: "#24817 · Konu", "Şikâyet · 12 Eki", durum hapı.
-class TicketTile extends StatelessWidget {
-  const TicketTile({super.key, required this.ticket});
+/// Talep durum hapı (liste satırı ve talep detayı).
+class TicketStatusPill extends StatelessWidget {
+  const TicketStatusPill({super.key, required this.status});
 
-  final SupportTicket ticket;
+  final TicketStatus status;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final (label, icon, bg, fg) = switch (ticket.status) {
+    final (label, icon, bg, fg) = switch (status) {
       TicketStatus.answered => (l.profileTicketAnswered, AppIcons.check, p.grnS, p.grnT),
       TicketStatus.inReview => (l.profileTicketInReview, AppIcons.clock, p.yelS, p.warningText),
       TicketStatus.received => (l.profileTicketReceived, ProfileIcons.chat, p.tealS, p.teal),
       TicketStatus.closed => (l.profileTicketClosed, AppIcons.lock, p.sf2, p.mut),
     };
+    return StatusPill(label: label, icon: icon, background: bg, foreground: fg, fontSize: 11);
+  }
+}
+
+/// "Taleplerim" satırı: "#24817 · Konu", "Şikâyet · 12 Eki", durum hapı. Dokununca talep detayı ([onTap]).
+class TicketTile extends StatelessWidget {
+  const TicketTile({super.key, required this.ticket, this.onTap});
+
+  final SupportTicket ticket;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
     final date = ProfileFmt.dayMonth(ticket.createdAt, Localizations.localeOf(context).languageCode);
     return MergeSemantics(
-      child: Container(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
         constraints: const BoxConstraints(minHeight: 60),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
@@ -41,8 +59,9 @@ class TicketTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            StatusPill(label: label, icon: icon, background: bg, foreground: fg, fontSize: 11),
+            TicketStatusPill(status: ticket.status),
           ],
+        ),
         ),
       ),
     );

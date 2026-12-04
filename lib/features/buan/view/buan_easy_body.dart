@@ -7,17 +7,19 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
+import '../../profile/widgets/bursa_hesap_link.dart';
 import '../view_model/buan_view_model.dart';
 import '../widgets/buan_icons.dart';
 import '../widgets/task_card.dart';
 
 /// Kolay Mod BUAN sekmesi: büyük bakiye + TEK dikey görev listesi (sekme yok);
-/// Pazar / Lig / Rozetler listenin altında üç büyük tam genişlik buton.
+/// Pazar / Lig / Rozetler listenin altında üç büyük tam genişlik buton (cüzdan varsa; canlıda bakiye yerine
+/// Bursa Hesabı cüzdan notu).
 class BuanEasyBody extends StatelessWidget {
   const BuanEasyBody({super.key, required this.data, required this.balance, required this.offline});
 
   final BuanHomeData data;
-  final int balance;
+  final int? balance;
   final bool offline;
 
   @override
@@ -45,31 +47,34 @@ class BuanEasyBody extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: TaskCard(task: t, onTap: () => context.push(BuanViewModel.routeFor(t))),
             ),
-          const SizedBox(height: 8),
-          Semantics(
-            container: true,
-            label: l.buanEasyMoreLabel,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppButton.buan(label: l.buanMarketTitle, icon: BuanIcons.bag, onPressed: () => context.push(Routes.market)),
-                const SizedBox(height: 12),
-                AppButton(
-                  label: l.buanLeagueTitle,
-                  icon: BuanIcons.trophy,
-                  variant: AppButtonVariant.outlineInk,
-                  onPressed: () => context.push(Routes.league),
-                ),
-                const SizedBox(height: 12),
-                AppButton(
-                  label: l.buanBadgesTitle,
-                  icon: BuanIcons.star,
-                  variant: AppButtonVariant.outlineInk,
-                  onPressed: () => context.push(Routes.badges),
-                ),
-              ],
+          // Pazar / Lig / Rozetler cüzdanla gelir; canlıda bu uçlar yok.
+          if (data.wallet != null) ...[
+            const SizedBox(height: 8),
+            Semantics(
+              container: true,
+              label: l.buanEasyMoreLabel,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppButton.buan(label: l.buanMarketTitle, icon: BuanIcons.bag, onPressed: () => context.push(Routes.market)),
+                  const SizedBox(height: 12),
+                  AppButton(
+                    label: l.buanLeagueTitle,
+                    icon: BuanIcons.trophy,
+                    variant: AppButtonVariant.outlineInk,
+                    onPressed: () => context.push(Routes.league),
+                  ),
+                  const SizedBox(height: 12),
+                  AppButton(
+                    label: l.buanBadgesTitle,
+                    icon: BuanIcons.star,
+                    variant: AppButtonVariant.outlineInk,
+                    onPressed: () => context.push(Routes.badges),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -80,16 +85,17 @@ class BuanEasyBody extends StatelessWidget {
 class _EasyBalance extends StatelessWidget {
   const _EasyBalance({required this.balance, required this.onHistory});
 
-  final int balance;
+  final int? balance;
   final VoidCallback onHistory;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    final amount = balance;
     return Semantics(
       container: true,
-      label: l.buanBalanceSemantics(Fmt.number(balance)),
+      label: amount == null ? l.buanWalletNote : l.buanBalanceSemantics(Fmt.number(amount)),
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(gradient: p.buanGradient, borderRadius: BorderRadius.circular(AppRadii.card)),
@@ -106,11 +112,14 @@ class _EasyBalance extends StatelessWidget {
                   const BuanCoin(size: 40, ring: true),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: CountUpText(value: balance, animate: false, style: AppTypography.number(44, height: 1.05, color: p.onBuan)),
-                    ),
+                    child: amount == null
+                        // Canlı: bakiye Bursa Hesabı cüzdanında.
+                        ? Text(l.buanWalletNote, style: AppTypography.body(17, weight: FontWeight.w800, color: p.onBuan))
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: CountUpText(value: amount, animate: false, style: AppTypography.number(44, height: 1.05, color: p.onBuan)),
+                          ),
                   ),
                 ],
               ),
@@ -123,6 +132,15 @@ class _EasyBalance extends StatelessWidget {
               size: AppButtonSize.medium,
               onPressed: onHistory,
             ),
+            if (amount == null) ...[
+              const SizedBox(height: 10),
+              AppButton(
+                label: l.buanWalletOpen,
+                variant: AppButtonVariant.outline,
+                size: AppButtonSize.medium,
+                onPressed: () => openBursaHesap(context),
+              ),
+            ],
           ],
         ),
       ),

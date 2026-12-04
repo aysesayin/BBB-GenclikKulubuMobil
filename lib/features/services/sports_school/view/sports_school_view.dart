@@ -158,13 +158,21 @@ class _BranchRows extends StatelessWidget {
 class _Skeleton extends StatelessWidget {
   const _Skeleton();
 
+  // Dar / kısa ekranda iskelet taşmaz: hap kutuları daralır, alttan kırpılır (kaydırılmaz).
   @override
   Widget build(BuildContext context) => Shimmer(
-        child: Padding(
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
           child: Column(
             children: [
-              const Row(children: [SkeletonBox(width: 150, height: 40, radius: 20), SizedBox(width: 8), SkeletonBox(width: 150, height: 40, radius: 20)]),
+              const Row(
+                children: [
+                  Flexible(child: SkeletonBox(width: 150, height: 40, radius: 20)),
+                  SizedBox(width: 8),
+                  Flexible(child: SkeletonBox(width: 150, height: 40, radius: 20)),
+                ],
+              ),
               const SizedBox(height: 20),
               for (var r = 0; r < 3; r++) ...[
                 const Row(children: [

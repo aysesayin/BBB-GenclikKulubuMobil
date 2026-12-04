@@ -8,6 +8,18 @@ part 'benefits.g.dart';
 
 enum DiscountStatus { approved, expiring, pending, rejected, expired, unknown }
 
+/// Kupon kodu önizlemesi (canlı `kupon/dogrula` → `KuponDogrulamaSonucu`). Kupon harcanmaz; indirim onaylamada
+/// (`rezervasyon/onayla {kuponKodu}`) uygulanır. [message]: geçersizse sunucunun sebebi (ör. "Kuponun geçerlilik
+/// süresi dolmuş.").
+@immutable
+class CouponCheck {
+  const CouponCheck({required this.valid, this.discount = 0, this.message});
+
+  final bool valid;
+  final num discount;
+  final String? message;
+}
+
 /// `GET /users/me/discounts` öğesi — sepetteki "Uygun indirimler" satırı.
 @freezed
 abstract class EligibleDiscount with _$EligibleDiscount {

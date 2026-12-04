@@ -34,18 +34,24 @@ class NearestStrip extends StatelessWidget {
             child: Text(context.l10n.mapNearestTitle, style: AppTypography.body(12, weight: FontWeight.w900, color: p.mut)),
           ),
         ),
-        SizedBox(
-          height: 72,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, i) => _NearestCard(
-              pin: items[i],
-              category: categoryLabelOf(items[i]),
-              distance: formatDistance(context, distanceOf(items[i])),
-              onTap: () => onTap(items[i]),
+        // Kartlar tasarımdaki 64 px yükseklikte; büyük yazıda iki satır sığsın diye şerit içeriğe göre uzar.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  _NearestCard(
+                    pin: items[i],
+                    category: categoryLabelOf(items[i]),
+                    distance: formatDistance(context, distanceOf(items[i])),
+                    onTap: () => onTap(items[i]),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
@@ -79,6 +85,7 @@ class _NearestCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           child: Container(
             width: 196,
+            constraints: const BoxConstraints(minHeight: 64),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: p.cardShadow),
             child: Row(

@@ -4,6 +4,7 @@ import '../models/profile/child_profile.dart';
 import '../models/profile/delete_request.dart';
 import '../models/profile/discount.dart';
 import '../models/profile/profile_stats.dart';
+import '../models/profile/user_document.dart';
 import '../models/profile/user_profile.dart';
 import '../services/profile_service.dart';
 
@@ -20,12 +21,21 @@ abstract interface class ProfileRepository {
   Future<ApiResult<void>> updatePreferences(NotificationPrefs prefs);
 
   Future<ApiResult<List<ChildProfile>>> children();
+
+  /// Çocuk listesini kaynağından tazeler (canlı: Bursa Hesabı ile eşitleme).
+  Future<ApiResult<List<ChildProfile>>> refreshChildren();
   Future<ApiResult<ChildProfile>> addChild({required String tckn, required DateTime birthDate});
 
   Future<ApiResult<List<DiscountType>>> discountTypes();
   Future<ApiResult<List<UserDiscount>>> discounts();
   Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? idempotencyKey});
   Future<ApiResult<void>> uploadDiscountDocument(String discountId, {required String path, required String fileName});
+
+  /// "Belgelerim": yüklenen belgeler ve durumları.
+  Future<ApiResult<List<UserDocument>>> documents();
+
+  /// Başvuru kriterleri için belge yükler (sahibi [childId] ya da kişinin kendisi, türü [type]).
+  Future<ApiResult<void>> uploadDocument({required String path, required String fileName, String? childId, String? type});
 
   Future<ApiResult<void>> uploadAvatar({required String path, required String fileName});
 
@@ -65,6 +75,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
   Future<ApiResult<List<ChildProfile>>> children() => _service.children();
 
   @override
+  Future<ApiResult<List<ChildProfile>>> refreshChildren() => _service.refreshChildren();
+
+  @override
   Future<ApiResult<ChildProfile>> addChild({required String tckn, required DateTime birthDate}) =>
       _service.addChild(tckn: tckn, birthDate: birthDate);
 
@@ -81,6 +94,13 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<ApiResult<void>> uploadDiscountDocument(String discountId, {required String path, required String fileName}) =>
       _service.uploadDiscountDocument(discountId, path: path, fileName: fileName);
+
+  @override
+  Future<ApiResult<List<UserDocument>>> documents() => _service.documents();
+
+  @override
+  Future<ApiResult<void>> uploadDocument({required String path, required String fileName, String? childId, String? type}) =>
+      _service.uploadDocument(path: path, fileName: fileName, childId: childId, type: type);
 
   @override
   Future<ApiResult<void>> uploadAvatar({required String path, required String fileName}) =>

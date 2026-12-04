@@ -52,10 +52,11 @@ class ServiceRowCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
+                      // Kolay Modda dar sütunda sözcük harf ortasından bölünmez ("Basketb|ol"), yazı biraz küçülür.
+                      UnbrokenText(title, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
                       if (subtitle != null) ...[
                         const SizedBox(height: 2),
-                        Text(subtitle!, style: AppTypography.body(12, color: p.mut)),
+                        UnbrokenText(subtitle!, style: AppTypography.body(12, color: p.mut)),
                       ],
                       if (tags.isNotEmpty) ...[
                         const SizedBox(height: 4),
@@ -82,11 +83,15 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    // En az 22 px; dar ekranda / büyük yazıda etiket alt satıra inerse uzar (kırpılmaz).
     return Container(
-      height: 22,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      constraints: const BoxConstraints(minHeight: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(11)),
-      child: Center(widthFactor: 1, child: Text(label, style: AppTypography.body(11, weight: FontWeight.w900, color: p.ink))),
+      child: Center(
+        widthFactor: 1,
+        child: UnbrokenText(label, textAlign: TextAlign.center, style: AppTypography.body(11, weight: FontWeight.w900, color: p.ink)),
+      ),
     );
   }
 }

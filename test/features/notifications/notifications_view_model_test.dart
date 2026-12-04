@@ -43,6 +43,7 @@ void main() {
     repo = _MockNotificationRepository();
     when(() => repo.list(category: any(named: 'category'))).thenAnswer((_) async => Success(_items));
     when(() => repo.readAll()).thenAnswer((_) async => const Success<void>(null));
+    when(() => repo.read(any())).thenAnswer((_) async => const Success<void>(null));
   });
 
   NotificationsViewModel build() => NotificationsViewModel(repo, clock: () => _now);
@@ -92,12 +93,17 @@ void main() {
     expect(vm.hasUnread, isTrue);
   });
 
-  test('satır açılınca okundu işaretlenir', () async {
+  test('satır açılınca okundu işaretlenir ve kaydedilir; okunmuş satır yeniden kaydedilmez', () async {
     final vm = build();
     await vm.load();
-    vm.markRead('n1');
+    await vm.markRead('n1');
     expect(vm.state.dataOrNull!.firstWhere((n) => n.id == 'n1').unread, isFalse);
     expect(vm.state.dataOrNull!.firstWhere((n) => n.id == 'n2').unread, isTrue);
+    verify(() => repo.read('n1')).called(1);
+
+    await vm.markRead('n1'); // zaten okundu
+    await vm.markRead('n3'); // hiç okunmamış değil
+    verifyNever(() => repo.read(any()));
   });
 
   test('groupOf sınırları', () {

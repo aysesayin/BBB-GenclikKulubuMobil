@@ -126,6 +126,7 @@ String errorMessageOf(BuildContext context, AppException e) {
     ConflictException() => l.errorConflict,
     ForbiddenException() => l.errorForbidden,
     RateLimitException() => l.errorRateLimit,
+    StorageException() => l.errorStorage,
     _ => l.errorMessage,
   };
 }

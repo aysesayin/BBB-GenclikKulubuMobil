@@ -59,13 +59,18 @@ Uygulamanın canlı sistemdeki gerçek davranışına göre hazırlandı; KVKK s
 | E-posta, telefon | Evet | Hesap, bildirim | Uygulamada maskeli gösterilir; değişiklik Bursa Hesabı'nda |
 | Çocuk bilgileri (ad, yaş) | Evet (veliler) | Çocuk adına başvuru | Bursa Hesabı'ndan gelir |
 | Satın alma geçmişi | Evet | Başvuru / ödeme takibi | Kart bilgisi uygulamada **işlenmez**, ödeme sayfası belediyenin sanal POS'unda |
-| Fotoğraf / belge | Evet (isteğe bağlı) | İndirim başvurusu belgesi | Yalnız kullanıcı yüklerse |
-| Konum | Hayır (bugün) | — | İzin tanımlı ama canlıda kullanılmıyor; harita/yakınımda açılınca "Evet, isteğe bağlı" yapılmalı |
+| Fotoğraf / belge | Evet (isteğe bağlı) | İndirim başvurusu belgesi, destek talebi eki | Yalnız kullanıcı yüklerse |
+| Sağlık bilgisi | Evet (isteğe bağlı) | Programa başvuru (sağlık beyanı onayı) | Beyan onayı başvuruyla sunucuya gider |
+| Destek mesajları | Evet | Destek talebi, KVKK silme talebi | Kullanıcının yazdığı metin |
+| Konum | Evet (isteğe bağlı) | Haritada konumun, en yakın tesis ve mesafe | İzin girişten sonra bir kez sorulur (yalnız konum kartı). Mesafe cihazda hesaplanır; `tesisler/yakinimda` ucu yayına girerse koordinat sunucuya gider (saklanmaz, teyit edilmeli) |
+| Takvim | Hayır (veri okunmaz) | "Takvime ekle" | Sistem penceresiyle etkinlik eklenir; iOS 15–16 izin sorar, takvim okunmaz |
 | Uygulama etkinliği / analitik | Hayır | — | Analitik/çökme raporu servisi yok |
 | Reklam kimliği | Hayır | — | Reklam yok |
 
 - Veriler aktarım sırasında şifrelenir: **Evet** (HTTPS).
-- Kullanıcı verilerinin silinmesini isteyebilir: **Evet** — Bursa Hesabı üzerinden (adres yukarıda doldurulacak).
+- Kullanıcı verilerinin silinmesini isteyebilir: **Evet** — uygulamada Ayarlar › Hesap › "Hesabımı silme talebi oluştur"
+  (KVKK talebi destek kaydı olarak açılır; site de aynı yolu kullanır: Hesabım › Profil › "Hesabımı sil" → Destek). Merkezi
+  Bursa Hesabı ayrıca hesap.bursa.bel.tr'den silinir. Play "hesap silme adresi" için sitenin bu sayfası verilebilir (teyit).
 - Veriler üçüncü taraflarla paylaşılır mı: ⟨KVKK sorumlusu teyit⟩ — ödeme için banka/sanal POS sağlayıcısı.
 
 ## İçerik derecelendirmesi

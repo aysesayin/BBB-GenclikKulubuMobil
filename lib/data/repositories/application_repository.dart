@@ -13,6 +13,12 @@ abstract interface class ApplicationRepository {
 
   /// Kaydın (süreli) giriş QR'ı.
   Future<ApiResult<ApplicationTicket>> ticket(String id);
+
+  /// Bekleme listesi yer teklifleri (yanıt bekleyenler).
+  Future<ApiResult<List<WaitlistOffer>>> offers();
+
+  /// Teklife yanıt: kabul ya da ret.
+  Future<ApiResult<void>> respondOffer(String id, {required bool accept});
 }
 
 class ApplicationRepositoryImpl implements ApplicationRepository {
@@ -31,4 +37,10 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
 
   @override
   Future<ApiResult<ApplicationTicket>> ticket(String id) => _service.ticket(id);
+
+  @override
+  Future<ApiResult<List<WaitlistOffer>>> offers() => _service.offers();
+
+  @override
+  Future<ApiResult<void>> respondOffer(String id, {required bool accept}) => _service.respondOffer(id, accept: accept);
 }

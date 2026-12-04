@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/repositories/profile_repository.dart';
@@ -77,7 +79,10 @@ class _Content extends StatelessWidget {
               CapsLabel(l.profileSupportMine),
               const SizedBox(height: 8),
               if (data.tickets.isEmpty) Text(l.profileSupportNoTickets, style: AppTypography.body(14, color: p.mut)),
-              for (var i = 0; i < data.tickets.length; i++) ...[if (i > 0) const SizedBox(height: 8), TicketTile(ticket: data.tickets[i])],
+              for (var i = 0; i < data.tickets.length; i++) ...[
+                if (i > 0) const SizedBox(height: 8),
+                TicketTile(ticket: data.tickets[i], onTap: () => context.push(Routes.supportTicket(data.tickets[i].id))),
+              ],
             ],
           ),
         ),
@@ -102,8 +107,9 @@ class _Content extends StatelessWidget {
               const SizedBox(height: 10),
               const LegalLinksCard(),
               const SizedBox(height: 16),
-              // Canlı: hesap silme Bursa Hesabı'nda yapılır (Gençlik Kulübü'nde KVKK silme ucu yok).
-              if (ApiConfig.isLive) const CentralDeleteSection() else DeleteAccountSection(onRequest: vm.requestDeletion),
+              // Canlı: silme talebi destek kaydı olarak açılır; merkezi Bursa Hesabı için ayrıca bağlantı.
+              DeleteAccountSection(onRequest: vm.requestDeletion),
+              if (ApiConfig.isLive) const CentralDeleteSection(),
             ],
           ),
         ),

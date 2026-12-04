@@ -28,9 +28,10 @@ class BuanHeroDelegate extends SliverPersistentHeaderDelegate {
   /// Açık içeriğin (üst dolgu hariç) ihtiyaç duyduğu yükseklik.
   static const _restContent = 150.0;
 
-  final int balance;
-  final BuanLevel level;
-  final BuanStreak streak;
+  /// Canlıda bakiye, seviye ve seri yok → null: bakiye yerine Bursa Hesabı cüzdan notu çizilir.
+  final int? balance;
+  final BuanLevel? level;
+  final BuanStreak? streak;
   final VoidCallback onHistory;
   final double topPadding, screenHeight;
 
@@ -78,9 +79,9 @@ class BuanHeroSurface extends StatelessWidget {
   });
 
   final double t, height, topPadding;
-  final int balance;
-  final BuanLevel level;
-  final BuanStreak streak;
+  final int? balance;
+  final BuanLevel? level;
+  final BuanStreak? streak;
   final VoidCallback onHistory;
 
   @override
@@ -89,6 +90,9 @@ class BuanHeroSurface extends StatelessWidget {
     final l = context.l10n;
     final expandedOpacity = (1 - t * 1.7).clamp(0.0, 1.0);
     final barOpacity = ((t - .55) / .45).clamp(0.0, 1.0);
+    final amount = balance;
+    final lv = level;
+    final st = streak;
     return ClipRRect(
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(32 * (1 - t))),
       child: DecoratedBox(
@@ -124,28 +128,31 @@ class BuanHeroSurface extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         HeroTopRow(onHistory: onHistory),
-                        HeroBalance(balance: balance),
-                        Row(
-                          children: [
-                            HeroLevelPill(level: level),
-                            const Spacer(),
-                            Flexible(
-                              flex: 3,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: StreakDots(streak: streak),
+                        if (amount == null) const HeroWalletNote() else HeroBalance(balance: amount),
+                        if (lv != null && st != null)
+                          Row(
+                            children: [
+                              HeroLevelPill(level: lv),
+                              const Spacer(),
+                              Flexible(
+                                flex: 3,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: StreakDots(streak: st),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          )
+                        else
+                          const SizedBox(height: 24),
                       ],
                     ),
                   ),
                 ),
               ),
             ),
-            // Daralmış çubuk: yalnız bakiye.
+            // Daralmış çubuk: yalnız bakiye (canlıda bakiye yok → başlık).
             Positioned(
               left: 0,
               right: 0,
@@ -154,7 +161,7 @@ class BuanHeroSurface extends StatelessWidget {
               child: _Fade(
                 opacity: barOpacity,
                 child: Semantics(
-                  label: l.buanHeroCollapsedSemantics(Fmt.number(balance)),
+                  label: amount == null ? l.buanHomeTitle : l.buanHeroCollapsedSemantics(Fmt.number(amount)),
                   excludeSemantics: true,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -164,13 +171,16 @@ class BuanHeroSurface extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            Fmt.number(balance),
+                            amount == null ? l.buanHomeTitle : Fmt.number(amount),
                             maxLines: 1,
                             softWrap: false,
-                            style: AppTypography.number(26, height: 1, color: p.onBuan),
+                            style: amount == null
+                                ? AppTypography.display(22, color: p.onBuan)
+                                : AppTypography.number(26, height: 1, color: p.onBuan),
                           ),
                         ),
-                        Text(l.buanUnit, style: AppTypography.body(13, weight: FontWeight.w900, color: p.onBuan.withValues(alpha: .9))),
+                        if (amount != null)
+                          Text(l.buanUnit, style: AppTypography.body(13, weight: FontWeight.w900, color: p.onBuan.withValues(alpha: .9))),
                       ],
                     ),
                   ),

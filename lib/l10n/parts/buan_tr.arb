@@ -128,7 +128,6 @@
   },
   "buanEarnSheetDone": "Bu görevi tamamladın, BUAN'ın hesabında.",
   "buanEarnSheetSoon": "Bu görev yakında uygulama içinden tamamlanabilecek. Şimdilik kuralları inceleyebilirsin.",
-  "buanEarnSheetOpportunities": "Fırsatlara göz at",
   "buanEarnEmptyTitle": "Şu an görev yok",
   "buanEarnEmptyMessage": "Yeni görevler gece 00:00'da yüklenir. Bu arada pazara göz at.",
   "buanMarketTitle": "BUAN Pazar",
@@ -504,5 +503,34 @@
   "buanTaskNotFoundTitle": "Görev bulunamadı",
   "buanTaskNotFoundMessage": "Bu görev artık listede değil. Görevler gece 00:00'da yenilenir.",
   "buanTaskDeclaredToast": "Beyanın alındı",
-  "buanTaskAppliedToast": "Başvurun alındı"
+  "buanTaskAppliedToast": "Başvurun alındı",
+  "buanTaskDeclareCta": "Yaptım, bildir",
+  "buanTaskDeclareHintApproval": "Bildirimin incelendikten sonra puan Bursa Hesabı cüzdanına yüklenir.",
+  "buanTaskDeclareHintInstant": "Bildirdiğinde puan hemen Bursa Hesabı cüzdanına yüklenir.",
+  "buanTaskTextLabel": "Açıklama",
+  "buanTaskTextHint": "Görevi nasıl yaptığını kısaca yaz",
+  "buanTaskTextRequired": "En az {count} karakter yazmalısın.",
+  "@buanTaskTextRequired": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "buanTaskOpenLink": "Bağlantıyı aç",
+  "buanTaskLinkFail": "Bağlantı açılamadı. Daha sonra tekrar dene.",
+  "buanTaskEarnedToast": "+{points} BU'AN kazandın",
+  "@buanTaskEarnedToast": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "buanWalletNote": "BU'AN puanların Bursa Hesabı cüzdanında birikir.",
+  "buanWalletOpen": "Cüzdanı aç",
+  "buanTxPending": "Onay bekliyor",
+  "buanTxQueued": "Yükleniyor",
+  "buanTxRejected": "Reddedildi",
+  "buanTxFailed": "Yüklenemedi, yeniden denenecek"
 }

@@ -37,7 +37,7 @@ class CategoryStrip extends StatelessWidget {
             children: [
               for (final c in categories)
                 EasyPill(
-                  label: c.id == selected ? l.oppCategorySelected(c.label) : c.label,
+                  label: c.id == selected ? l.oppCategorySelected(l.categoryLabel(c.id, c.label)) : l.categoryLabel(c.id, c.label),
                   icon: OppIcons.byKey(c.icon),
                   color: p.tone(c.tone),
                   selected: c.id == selected,
@@ -61,9 +61,10 @@ class CategoryStrip extends StatelessWidget {
           itemBuilder: (context, i) {
             final c = categories[i];
             final isSelected = c.id == selected;
+            final name = l.categoryLabel(c.id, c.label);
             return _CategoryTile(
-              label: c.label,
-              semanticLabel: isSelected ? l.oppCategorySelected(c.label) : c.label,
+              label: name,
+              semanticLabel: isSelected ? l.oppCategorySelected(name) : name,
               icon: OppIcons.byKey(c.icon),
               color: p.tone(c.tone),
               selected: isSelected,

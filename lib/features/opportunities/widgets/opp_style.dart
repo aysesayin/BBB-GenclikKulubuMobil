@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -39,19 +40,41 @@ extension OppTexts on AppLocalizations {
 
   /// "12 Ekim’de" — Türkçe bulunma eki ay adına göre (ARB `select`).
   String dateLoc(DateTime d) => oppDateLoc(d.day, 'm${d.month}');
+
+  /// Kategori adı: canlı kategori kimliği (`ULASIM` …) yerelleştirilir; bilinmeyen kimlikte (mock) verilen ad.
+  String categoryLabel(String id, String fallback) {
+    final name = oppCategoryName(id.toLowerCase());
+    return name.isEmpty ? fallback : name;
+  }
 }
 
-/// Görsel alanındaki logo karosu (48 / 64 px). Logo URL'si yoksa kısaltma yazılır.
+/// Görsel alanındaki logo karosu (48 / 64 px). İş ortağının logosu ([imageUrl]) varsa çizilir; yoksa ya da
+/// yüklenemezse kısaltma ([text]) yazılır.
 class OppLogoTile extends StatelessWidget {
-  const OppLogoTile({super.key, required this.text, this.size = 48, this.radius = 16, this.fontSize = 12, this.shadow = true});
+  const OppLogoTile({
+    super.key,
+    required this.text,
+    this.imageUrl,
+    this.size = 48,
+    this.radius = 16,
+    this.fontSize = 12,
+    this.shadow = true,
+  });
 
   final String text;
+  final String? imageUrl;
   final double size, radius, fontSize;
   final bool shadow;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final monogram = Text(
+      text,
+      maxLines: 1,
+      style: AppTypography.body(fontSize, weight: FontWeight.w900, color: p.onTile),
+    );
+    final url = imageUrl;
     return Container(
       width: size,
       height: size,
@@ -62,11 +85,18 @@ class OppLogoTile extends StatelessWidget {
         boxShadow: shadow ? [BoxShadow(color: p.onTile.withValues(alpha: .12), blurRadius: 10, offset: const Offset(0, 4))] : null,
       ),
       alignment: Alignment.center,
-      child: Text(
-        text,
-        maxLines: 1,
-        style: AppTypography.body(fontSize, weight: FontWeight.w900, color: p.onTile),
-      ),
+      // Logo karonun içinde kenar boşluğuyla, oranı bozulmadan durur (kare olmayan logolar da sığar).
+      child: url == null || url.isEmpty
+          ? monogram
+          : Padding(
+              padding: EdgeInsets.all(size * .14),
+              child: CachedNetworkImage(
+                imageUrl: url,
+                fit: BoxFit.contain,
+                placeholder: (_, _) => monogram,
+                errorWidget: (_, _, _) => monogram,
+              ),
+            ),
     );
   }
 }

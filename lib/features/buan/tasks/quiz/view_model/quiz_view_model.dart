@@ -8,7 +8,8 @@ enum OptionMark { idle, correct, wrong }
 
 /// E10 · Cevapla Kazan. Doğru cevabı yalnız sunucu bilir; istemci seçimi ve
 /// süreyi gönderir, sunucunun kararını (renk + ikon) gösterir.
-// TODO(varsayım): BUAN soru başına (doğru cevapta yanıtın `awarded` alanı) verilir; özet ekranı toplamı gösterir.
+// TODO(varsayım): belge "Cevapla Kazan" için yarışma başına 100 BUAN (haftada 2) der; sunucu bunu doğru cevap başına
+// `awarded` olarak böler (mock: 5 soru × 20). Özet ekranı toplamı gösterir.
 class QuizViewModel extends LoadableViewModel<Quiz?> {
   QuizViewModel(this._repo, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 

@@ -9,7 +9,8 @@ import 'home_icons.dart';
 import 'home_soon.dart';
 
 /// 4 sütunlu kısayol ızgarası (satır arası 14, sütun arası 8). Canlıda karşılığı olmayan ekrana giden kısayol
-/// soluk ikon + "Yakında" rozetiyle çizilir (dokununca "Çok yakında" sayfası).
+/// tasarımdaki aynı karo + karonun alt kenarına binen "Yakında" etiketiyle çizilir (satır yüksekliği değişmez;
+/// dokununca "Çok yakında" sayfası).
 class HomeShortcuts extends StatelessWidget {
   const HomeShortcuts({super.key, required this.items});
 
@@ -19,8 +20,9 @@ class HomeShortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shown = [for (final s in items) if (!isHiddenRoute(routeForLink(s.link))) s];
     final rows = <List<HomeShortcut>>[
-      for (var i = 0; i < items.length; i += columns) items.sublist(i, (i + columns).clamp(0, items.length)),
+      for (var i = 0; i < shown.length; i += columns) shown.sublist(i, (i + columns).clamp(0, shown.length)),
     ];
     return Semantics(
       container: true,
@@ -67,19 +69,23 @@ class _ShortcutItem extends StatelessWidget {
         onTap: () => openLink(context, item.link),
         child: Column(
           children: [
-            Opacity(
-              opacity: soon ? 0.6 : 1,
-              child: IconTile(icon: HomeIcons.of(item.icon), color: toneColor(p, item.tone)),
+            Stack(
+              alignment: Alignment.bottomCenter,
+              clipBehavior: Clip.none,
+              children: [
+                IconTile(icon: HomeIcons.of(item.icon), color: toneColor(p, item.tone)),
+                if (soon) const Positioned(bottom: -HomeSoonPill.overhang, child: HomeSoonPill()),
+              ],
             ),
             const SizedBox(height: 6),
-            Text(
+            // Büyük yazıda ad harf ortasından bölünmez ("Havuzla|r" olmaz); sözcük sığmazsa ad biraz küçülür.
+            UnbrokenText(
               label,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTypography.body(12, weight: FontWeight.w800, color: p.ink, height: 1.15),
             ),
-            if (soon) ...[const SizedBox(height: 4), const HomeSoonBadge(compact: true)],
           ],
         ),
       ),

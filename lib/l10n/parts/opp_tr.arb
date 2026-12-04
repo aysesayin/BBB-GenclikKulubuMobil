@@ -32,7 +32,7 @@
     }
   },
   "oppTypeCode": "İndirim kodu",
-  "oppTypeQr": "QR + 4 hane",
+  "oppTypeQr": "QR + 6 hane",
   "oppTypePnr": "PNR → QR",
   "oppStockLast": "Son {count} kod",
   "@oppStockLast": {
@@ -86,6 +86,7 @@
   "oppHowTo": "Nasıl kullanılır?",
   "oppConditions": "Şartlar",
   "oppValidity": "Geçerlilik",
+  "oppPartner": "Fırsatı sunan",
   "oppAgeLimit": "Yaş sınırı",
   "oppAgeMembers": "{min}–{max} yaş arası Gençlik Kulübü üyeleri.",
   "@oppAgeMembers": {
@@ -119,7 +120,7 @@
     }
   },
   "oppClaimTitle": "Fırsat senin!",
-  "oppClaimSubQr": "Kasada QR’ı okut ya da 4 haneli kodu söyle",
+  "oppClaimSubQr": "Kasada QR’ı okut ya da 6 haneli kodu söyle",
   "oppClaimSubCode": "Kodu kopyala, online alışverişte kullan",
   "oppClaimSubPnr": "PNR kodun QR’a dönüştürüldü",
   "oppBrightnessFull": "Parlaklık %100",
@@ -147,7 +148,6 @@
       }
     }
   },
-  "oppClaimToast": "Kasada kullanınca hesabına geçer",
   "oppMyOpportunities": "Fırsatlarım",
   "oppWalletActive": "Aktif · {count}",
   "@oppWalletActive": {
@@ -186,17 +186,6 @@
   "@oppWalletUsed": {
     "placeholders": {
       "date": {
-        "type": "String"
-      }
-    }
-  },
-  "oppWalletUsedEarned": "{date} kullanıldı · {amount} BUAN",
-  "@oppWalletUsedEarned": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "amount": {
         "type": "String"
       }
     }
@@ -241,21 +230,39 @@
     }
   },
   "oppKeepAwakeHint": "Ekran kapanırsa kodu Fırsatlarım’dan tekrar açabilirsin",
-  "oppMarkUsed": "Kullandım",
-  "oppMarkUsedSemantics": "Demo: kodu kullanılmış işaretle ve puanla",
-  "oppUsedBadge": "Kullanıldı",
-  "oppRatingTitle": "Fırsat nasıldı?",
-  "oppRatingSubtitle": "Puanla, BUAN kazan",
-  "oppRatingStar": "{count} yıldız",
-  "@oppRatingStar": {
+  "oppNoEndDate": "Süresiz",
+  "oppAbout": "Fırsat hakkında",
+  "oppValidUntil": "Son gün: {date}",
+  "@oppValidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "oppCodeValidHours": "Kodu aldıktan sonra {hours} saat içinde kullan.",
+  "@oppCodeValidHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "oppPerPersonLimit": "{count, plural, =1{Kişi başı bir kez alınabilir.} other{Kişi başı en fazla {count} kez alınabilir.}}",
+  "@oppPerPersonLimit": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "oppRatingComment": "Yorum (isteğe bağlı)",
-  "oppRatingCommentHint": "Deneyimini kısaca anlat",
-  "oppRatingSubmit": "Gönder",
-  "oppRatingToast": "Fırsat Kullan Kazan"
+  "oppCategoryName": "{id, select, ulasim{Ulaşım} eglence{Eğlence} yemek{Yemek} kitap{Kitap} egitim{Eğitim} spor{Spor} teknoloji{Teknoloji} guzellik{Güzellik} saglik{Sağlık} alisveris{Alışveriş} turizm{Turizm} other{}}",
+  "@oppCategoryName": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "oppCodeQrSemantics": "Kodunun kare kodu"
 }

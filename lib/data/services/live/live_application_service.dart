@@ -42,6 +42,20 @@ class LiveApplicationService extends ApplicationService {
 
   /// Kayıt bazlı giriş QR'ı (`POST kayitlarim/{id}/qr` → `{basarili, kod, gecerlilik}`); süreli üretilir, listede
   /// taşınmaz. Üretilemezse (`basarili: false`, ör. ödeme kesinleşmedi) sunucu gerekçesiyle [ConflictException];
+  /// `GET bekleme-teklifleri` → yalnız yanıt bekleyen ve süresi geçmemiş teklifler (`BeklemeTeklifiDto`).
+  @override
+  Future<ApiResult<List<WaitlistOffer>>> offers() =>
+      _live.get(LiveEndpoints.waitlistOffers, parse: (d) => Json.list(d, ApplicationMappers.offer));
+
+  /// `POST bekleme-teklifleri/{id}/kabul|red` (204). Kabul kaydı onaylar (sunucu ödeme adımı açmaz); süresi geçmiş
+  /// ya da yanıtlanmış teklif 422 `teklif.yanitlanamaz`.
+  @override
+  Future<ApiResult<void>> respondOffer(String id, {required bool accept}) => _live.post(
+    accept ? LiveEndpoints.waitlistAccept(id) : LiveEndpoints.waitlistReject(id),
+    body: const <String, dynamic>{},
+    parse: Json.ignore,
+  );
+
   /// QR yoklaması kullanılmayan programda sunucu 422 döner.
   @override
   Future<ApiResult<ApplicationTicket>> ticket(String id) async {

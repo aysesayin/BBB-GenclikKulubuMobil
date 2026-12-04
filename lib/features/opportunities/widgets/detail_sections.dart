@@ -17,19 +17,22 @@ class DetailBrandRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final s = detail.summary;
-    final meta = detail.categoryName.isEmpty ? s.brand : '${s.brand} · ${detail.categoryName}';
+    final category = context.l10n.categoryLabel(s.categoryId, detail.categoryName);
+    final meta = category.isEmpty ? s.brand : '${s.brand} · $category';
     // Görünüm bunu 26 px yukarı taşan bir OverflowBox içinde konumlar (tasarım: margin-top −26).
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        OppLogoTile(text: s.logoText, size: 64, radius: AppRadii.tile, fontSize: 14),
+        OppLogoTile(text: s.logoText, imageUrl: s.logoUrl, size: 64, radius: AppRadii.tile, fontSize: 14),
         const SizedBox(width: 12),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(bottom: 4),
+            // Satır yüksekliği sabit konumlandığı için en çok iki satır; sığmazsa "…" ile biter (kesik kalmaz).
             child: Text(
               meta,
               maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: AppTypography.body(14, weight: FontWeight.w800, color: p.mut),
             ),
           ),
@@ -53,12 +56,14 @@ class DetailBrandRow extends StatelessWidget {
   }
 }
 
-/// Kalan gün · yaş aralığı · +BUAN çipleri.
+/// Kalan gün (süresizde "Süresiz") · yaş aralığı çipleri.
 class DetailInfoChips extends StatelessWidget {
   const DetailInfoChips({super.key, required this.detail, required this.daysLeft, required this.urgent});
 
   final OpportunityDetail detail;
-  final int daysLeft;
+
+  /// Süresiz fırsatta null.
+  final int? daysLeft;
   final bool urgent;
 
   @override
@@ -83,7 +88,10 @@ class DetailInfoChips extends StatelessWidget {
               AppIcon(AppIcons.clock, size: 14, color: days, strokeWidth: 2.6),
               const SizedBox(width: 6),
               Text(
-                l.daysLeft(daysLeft),
+                switch (daysLeft) {
+                  final d? => l.daysLeft(d),
+                  null => l.oppNoEndDate,
+                },
                 style: AppTypography.body(13, weight: FontWeight.w900, color: days),
               ),
             ],
@@ -100,26 +108,6 @@ class DetailInfoChips extends StatelessWidget {
               ),
             ),
             p.sf2,
-          ),
-        if (detail.buanReward > 0)
-          Semantics(
-            label: l.buanAmount(Fmt.signed(detail.buanReward)),
-            excludeSemantics: true,
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 112),
-              child: chip(
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const BuanCoin(),
-                    const SizedBox(width: 6),
-                    Text(l.buanAmount(Fmt.signed(detail.buanReward)), softWrap: false, style: AppTypography.number(13, color: p.purT)),
-                  ],
-                ),
-                p.purS,
-                left: 4,
-              ),
-            ),
           ),
       ],
     );

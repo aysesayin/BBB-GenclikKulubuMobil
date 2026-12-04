@@ -1,5 +1,6 @@
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
+import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
 import '../models/services/application.dart';
 import '../models/services/cart.dart';
@@ -24,6 +25,12 @@ class ApplicationService {
   /// Ödeme bekleyen kaydın ödemesini başlatır: 3D Secure adresi ya da (indirimle tutar sıfırsa) ödeme gerekmedi.
   Future<ApiResult<CheckoutResult>> pay(String id) =>
       _client.post(ApiEndpoints.payApplication(id), parse: (d) => CheckoutResult.fromJson(Json.map(d)));
+
+  /// Bekleme listesi yer teklifleri. Mock sözleşmesinde yok → boş liste.
+  Future<ApiResult<List<WaitlistOffer>>> offers() async => const Success([]);
+
+  /// Teklife yanıt: [accept] → kabul (kayıt onaylanır), değilse ret (yer sıradakine geçer).
+  Future<ApiResult<void>> respondOffer(String id, {required bool accept}) async => const Failure(NotFoundException());
 
   /// Kaydın giriş QR'ı ([Application.ticketOnDemand] kayıtlar için; diğerlerinde bilet listede gelir).
   Future<ApiResult<ApplicationTicket>> ticket(String id) =>

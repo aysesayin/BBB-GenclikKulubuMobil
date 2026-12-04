@@ -154,64 +154,70 @@ class _HoloCardState extends State<HoloCard> {
                     ),
                   ),
                 ),
+                // Kart oranı sabit: büyük yazıda (1.35 / Kolay Mod) yazılar karta sığmazsa kart yüzü orantılı küçülür.
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(l.brandCity, style: AppTypography.script(20, color: p.secondary)),
-                                Text(
-                                  l.brandClub,
-                                  style: AppTypography.display(18, height: .95, color: p.onBuan).copyWith(letterSpacing: .6),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (widget.levelLabel case final level?)
-                            Transform.rotate(
-                              angle: 4 * deg,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: p.cta,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: p.onTile, width: 2),
-                                ),
-                                child: Text(level, style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta)),
+                  child: ShrinkToFit(
+                    fillHeight: true,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(l.brandCity, style: AppTypography.script(20, color: p.secondary)),
+                                  Text(
+                                    l.brandClub,
+                                    style: AppTypography.display(18, height: .95, color: p.onBuan).copyWith(letterSpacing: .6),
+                                  ),
+                                ],
                               ),
                             ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(widget.name, maxLines: 1, style: AppTypography.display(26, height: 1, color: p.onBuan)),
-                          ),
-                          // Canlıda üye numarası yok: satır gizlenir.
-                          if (widget.memberNo.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              l.cardMemberNo(widget.memberNo),
-                              style: AppTypography.number(
-                                13,
-                                weight: FontWeight.w800,
-                                color: p.onBuan.withValues(alpha: .9),
-                              ).copyWith(letterSpacing: 1.5),
-                            ),
+                            if (widget.levelLabel case final level?)
+                              Transform.rotate(
+                                angle: 4 * deg,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: p.cta,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: p.onTile, width: 2),
+                                  ),
+                                  child: Text(level, style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta)),
+                                ),
+                              ),
                           ],
-                        ],
-                      ),
-                    ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(widget.name, maxLines: 1, style: AppTypography.display(26, height: 1, color: p.onBuan)),
+                            ),
+                            // Canlıda üye numarası yok: satır gizlenir.
+                            if (widget.memberNo.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                l.cardMemberNo(widget.memberNo),
+                                style: AppTypography.number(
+                                  13,
+                                  weight: FontWeight.w800,
+                                  color: p.onBuan.withValues(alpha: .9),
+                                ).copyWith(letterSpacing: 1.5),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

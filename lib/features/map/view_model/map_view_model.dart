@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/map/map_pin.dart';
 import '../../../data/repositories/map_repository.dart';
@@ -14,7 +15,7 @@ import '../utils/pin_clustering.dart';
 /// kategori filtresi istemcide de uygulanır.
 class MapViewModel extends BaseViewModel {
   MapViewModel(this._repo, this._location, {MapLayer? initialLayer, String? initialCategory})
-      : _layer = initialLayer ?? MapLayer.places,
+      : _layer = (ApiConfig.hideComingSoon && initialLayer == MapLayer.opportunities ? null : initialLayer) ?? MapLayer.places,
         _categoryId = initialCategory;
 
   final MapRepository _repo;

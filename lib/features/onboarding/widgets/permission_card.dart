@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
@@ -21,8 +22,15 @@ class PermissionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    // Canlıda fırsat / indirim modülü yok: konum kartı tesis ve etkinlik mesafesini anlatır.
+    final live = ApiConfig.isLive;
     final (chip, title, body, bg) = switch (kind) {
-      OnbPermission.location => (l.onbPermLocationChip, l.onbPermLocationTitle, l.onbPermLocationBody, p.tile3),
+      OnbPermission.location => (
+        l.onbPermLocationChip,
+        live ? l.onbPermLocationTitleLive : l.onbPermLocationTitle,
+        live ? l.onbPermLocationBodyLive : l.onbPermLocationBody,
+        p.tile3,
+      ),
       OnbPermission.notifications => (l.onbPermNotifChip, l.onbPermNotifTitle, l.onbPermNotifBody, p.tile6),
       OnbPermission.motion => (l.onbPermStepsChip, l.onbPermStepsTitle, l.onbPermStepsBody, p.tile5),
     };
@@ -36,97 +44,120 @@ class PermissionCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(34),
           boxShadow: [BoxShadow(color: p.night.withValues(alpha: .28), blurRadius: 50, offset: const Offset(0, 24))],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              flex: 50,
-              child: ColoredBox(
-                color: bg,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned(
-                      right: -60,
-                      top: -60,
-                      child: Container(width: 220, height: 220, decoration: BoxDecoration(shape: BoxShape.circle, color: p.paper.withValues(alpha: .35))),
-                    ),
-                    Positioned(
-                      bottom: 40,
-                      child: Container(
-                        width: 120,
-                        height: 18,
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(60), color: p.night.withValues(alpha: .16)),
+        // Tasarım: üst yarı sahne, alt yarı metin. Metin yarıya sığmazsa sahne küçülür (kartın en az %30'u kalır);
+        // yine sığmazsa başlık ve açıklama kart içinde kayar, düğmeler hep görünür.
+        child: LayoutBuilder(
+          builder: (context, c) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ColoredBox(
+                  color: bg,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(
+                        right: -60,
+                        top: -60,
+                        child: Container(width: 220, height: 220, decoration: BoxDecoration(shape: BoxShape.circle, color: p.paper.withValues(alpha: .35))),
                       ),
-                    ),
-                    LoopMotion(
-                      duration: const Duration(milliseconds: 1500),
-                      builder: (_, t, child) {
-                        final e = Curves.easeInOut.transform(t);
-                        return Transform.translate(
-                          offset: Offset(0, -10 * e),
-                          child: Transform.rotate(angle: (-4 + 8 * e) * math.pi / 180, child: child),
-                        );
-                      },
-                      child: ExcludeSemantics(child: _Art(kind: kind)),
-                    ),
-                    Positioned(
-                      left: 18,
-                      top: 18,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: p.paper,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: p.onTile, width: 2),
+                      Positioned(
+                        bottom: 40,
+                        child: Container(
+                          width: 120,
+                          height: 18,
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(60), color: p.night.withValues(alpha: .16)),
                         ),
-                        child: Text(chip, style: AppTypography.body(14, weight: FontWeight.w900, color: p.onTile)),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              flex: 50,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(header: true, child: Text(title, style: AppTypography.display(28, height: 1.05, color: p.ink))),
-                    const SizedBox(height: 10),
-                    Flexible(
-                      child: Text(body, overflow: TextOverflow.fade, style: AppTypography.body(15, height: 1.45, color: p.mut)),
-                    ),
-                    const Spacer(),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 10,
-                          child: OutlinedButton(
-                            onPressed: interactive ? onSkip : null,
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(54),
-                              shape: const StadiumBorder(),
-                              side: BorderSide(color: p.borderStrong, width: 2),
-                              foregroundColor: p.ink,
-                            ),
-                            child: Text(l.onbPermNotNow, maxLines: 1, style: AppTypography.buttonM.copyWith(color: p.ink)),
+                      LoopMotion(
+                        duration: const Duration(milliseconds: 1500),
+                        builder: (_, t, child) {
+                          final e = Curves.easeInOut.transform(t);
+                          return Transform.translate(
+                            offset: Offset(0, -10 * e),
+                            child: Transform.rotate(angle: (-4 + 8 * e) * math.pi / 180, child: child),
+                          );
+                        },
+                        // Sahne küçüldüğünde obje de sığacak kadar küçülür.
+                        child: ExcludeSemantics(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: FittedBox(fit: BoxFit.scaleDown, child: _Art(kind: kind)),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          flex: 13,
-                          child: AppButton(label: l.onbPermAllow, size: AppButtonSize.medium, onPressed: interactive ? onAllow : null),
+                      ),
+                      Positioned(
+                        left: 18,
+                        top: 18,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: p.paper,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: p.onTile, width: 2),
+                          ),
+                          child: Text(chip, style: AppTypography.body(14, weight: FontWeight.w900, color: p.onTile)),
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+              ConstrainedBox(
+                constraints: BoxConstraints(minHeight: c.maxHeight * .5, maxHeight: c.maxHeight * .7),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Semantics(header: true, child: Text(title, style: AppTypography.display(28, height: 1.05, color: p.ink))),
+                              const SizedBox(height: 10),
+                              Text(body, style: AppTypography.body(15, height: 1.45, color: p.mut)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 10,
+                            child: OutlinedButton(
+                              onPressed: interactive ? onSkip : null,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(54),
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                shape: const StadiumBorder(),
+                                side: BorderSide(color: p.borderStrong, width: 2),
+                                foregroundColor: p.ink,
+                              ),
+                              // Dar düğmede "Şimdi değil" kesilmesin: tek satır, gerekirse küçülür.
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(l.onbPermNotNow, maxLines: 1, style: AppTypography.buttonM.copyWith(color: p.ink)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            flex: 13,
+                            child: AppButton(label: l.onbPermAllow, size: AppButtonSize.medium, onPressed: interactive ? onAllow : null),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

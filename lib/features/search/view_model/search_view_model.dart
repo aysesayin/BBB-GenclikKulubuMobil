@@ -8,7 +8,7 @@ import '../../../data/models/search/search_result.dart';
 import '../../../data/repositories/search_repository.dart';
 
 /// Sonuç sekmeleri (Tümü · Fırsatlar · Etkinlikler · Yerler).
-enum SearchTab { all, opportunities, events, places }
+enum SearchTab { all, opportunities, events, programs, places }
 
 /// Başlıklı sonuç grubu ("FIRSATLAR" …).
 class SearchGroup {
@@ -129,15 +129,16 @@ class SearchViewModel extends BaseViewModel {
 
   int countFor(SearchTab t) => t == SearchTab.all ? _all.length : _all.where((e) => tabOf(e.type) == t).length;
 
-  /// Seçili sekmeye göre boş olmayan gruplar (Fırsatlar → Etkinlikler → Yerler).
+  /// Seçili sekmeye göre boş olmayan gruplar (Fırsatlar → Etkinlikler → Kurs ve hizmetler → Yerler).
   List<SearchGroup> get groups => [
-    for (final t in const [SearchTab.opportunities, SearchTab.events, SearchTab.places])
+    for (final t in const [SearchTab.opportunities, SearchTab.events, SearchTab.programs, SearchTab.places])
       if (_tab == SearchTab.all || _tab == t) SearchGroup(t, _all.where((e) => tabOf(e.type) == t).toList()),
   ].where((g) => g.items.isNotEmpty).toList();
 
   static SearchTab tabOf(SearchResultType t) => switch (t) {
     SearchResultType.opportunity || SearchResultType.reward => SearchTab.opportunities,
     SearchResultType.event => SearchTab.events,
+    SearchResultType.program => SearchTab.programs,
     SearchResultType.place => SearchTab.places,
   };
 

@@ -45,7 +45,7 @@ const demoSession = AuthSession(
 /// `GET /auth/first-day` taklidi (mock dosyasıyla aynı 3 görev).
 const firstDayTasks = [
   FirstDayTask(id: 'fd-first-deal', title: 'İlk fırsatını yakala', reward: 100, icon: 'tag', route: '/firsatlar'),
-  FirstDayTask(id: 'fd-qr-scan', title: 'QR okut', reward: 500, icon: 'qr', route: '/qr-okut'),
+  FirstDayTask(id: 'fd-qr-scan', title: 'QR okut', reward: 100, icon: 'qr', route: '/qr-okut'),
   FirstDayTask(id: 'fd-invite', title: 'Bir arkadaş davet et', reward: 2000, icon: 'gift', route: '/buan/davet'),
 ];
 
@@ -65,6 +65,8 @@ MockSession stubSession({bool authenticated = false, bool onboardingSeen = false
   when(() => s.isAuthenticated).thenReturn(authenticated);
   when(() => s.onboardingSeen).thenReturn(onboardingSeen);
   when(s.markOnboardingSeen).thenAnswer((_) async {});
+  when(s.markPermissionsShown).thenAnswer((_) async {});
+  when(() => s.permissionsShown).thenReturn(false);
   when(s.continueAsGuest).thenReturn(null);
   when(() => s.user).thenReturn(const SessionUser(id: 'usr-demo', firstName: 'Ayşe', lastName: 'Su'));
   when(

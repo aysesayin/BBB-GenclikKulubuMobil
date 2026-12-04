@@ -22,7 +22,7 @@ abstract interface class BuanRepository {
   Future<ApiResult<List<BuanTaskGroup>>> tasks();
 
   /// Akışı olmayan görevler için beyan (`declared: true`) ya da başvuru.
-  Future<ApiResult<TaskCompleteResult>> completeTask(String id, {bool declared = false});
+  Future<ApiResult<TaskCompleteResult>> completeTask(String id, {bool declared = false, String? text});
   Future<ApiResult<BuanTransactionPage>> transactions({BuanTxFilter filter = BuanTxFilter.all, String? cursor});
   Future<ApiResult<BuanMarket>> market();
   Future<ApiResult<BuanReward>> reward(String id);
@@ -57,8 +57,8 @@ class BuanRepositoryImpl implements BuanRepository {
   Future<ApiResult<List<BuanTaskGroup>>> tasks() => _service.tasks();
 
   @override
-  Future<ApiResult<TaskCompleteResult>> completeTask(String id, {bool declared = false}) =>
-      _service.completeTask(id, declared: declared);
+  Future<ApiResult<TaskCompleteResult>> completeTask(String id, {bool declared = false, String? text}) =>
+      _service.completeTask(id, declared: declared, text: text);
 
   @override
   Future<ApiResult<BuanTransactionPage>> transactions({BuanTxFilter filter = BuanTxFilter.all, String? cursor}) =>

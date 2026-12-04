@@ -39,7 +39,7 @@ void main() {
     expect(TaskCompleteResult.fromJson(Json.map(_data('buan.tasks._.complete.post.json'))).status, BuanTaskStatus.pending);
     final groups = Json.list(Json.map(_data('buan.tasks.json'))['groups'], BuanTaskGroup.fromJson);
     final generic = [for (final g in groups) ...g.tasks].where(
-      (t) => const {BuanTaskType.follow, BuanTaskType.volunteer, BuanTaskType.biko, BuanTaskType.idea, BuanTaskType.useOpportunity}.contains(t.type),
+      (t) => const {BuanTaskType.follow, BuanTaskType.volunteer, BuanTaskType.biko, BuanTaskType.idea}.contains(t.type),
     );
     expect(generic, isNotEmpty);
     for (final t in generic) {

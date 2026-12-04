@@ -63,6 +63,20 @@
       "icon": "health",
       "tone": 2,
       "usageRank": 8
+    },
+    {
+      "id": "cat-alisveris",
+      "label": "Alışveriş",
+      "icon": "bag",
+      "tone": 6,
+      "usageRank": 10
+    },
+    {
+      "id": "cat-turizm",
+      "label": "Turizm",
+      "icon": "globe",
+      "tone": 4,
+      "usageRank": 11
     }
   ],
   "message": "ok",

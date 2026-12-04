@@ -12,7 +12,9 @@ import '../../models/auth/auth_requests.dart';
 import '../../models/auth/auth_session.dart';
 import '../../models/auth/first_day_task.dart';
 import '../../models/auth/otp_challenge.dart';
+import '../../models/profile/child_profile.dart';
 import '../auth_service.dart';
+import 'mappers/profile_mappers.dart';
 
 /// Canlı API kimlik: yalnız Bursa Hesabı (OIDC). Yerel TC/parola/OTP uçları
 /// sunucuda kapalı (404) → burada [NotFoundException] ile kısa devre.
@@ -72,12 +74,17 @@ class LiveAuthService extends AuthService {
     final t = tokens.dataOrNull!;
     final access = t['accessToken'] as String?, refresh = t['refreshToken'] as String?;
     if (access == null || refresh == null) return const Failure(ParseException('TokenYaniti eksik'));
-    await _secure.saveTokens(
-      access: access,
-      refresh: refresh,
-      accessExpiry: DateTime.tryParse(t['accessTokenBitis'] as String? ?? ''),
-      sessionId: t['oturumId'] as String?,
-    );
+    try {
+      await _secure.saveTokens(
+        access: access,
+        refresh: refresh,
+        accessExpiry: DateTime.tryParse(t['accessTokenBitis'] as String? ?? ''),
+        sessionId: t['oturumId'] as String?,
+      );
+    } on Object {
+      // Depo temizlenip yeniden denendiği hâlde yazılamadı: oturum kurulmaz (giriş ekranı uyarıyı gösterir).
+      return const Failure(StorageException());
+    }
 
     // Profil: ad/soyad oturum başlığı için (VatandasDto: id, ad, soyad).
     final me = await _live.get(LiveEndpoints.profile, parse: Json.map);
@@ -99,6 +106,17 @@ class LiveAuthService extends AuthService {
     final r = await _live.post(LiveEndpoints.oidcLogout, body: {'refreshToken': refresh}, parse: Json.map);
     final url = Uri.tryParse((r.dataOrNull?['cikisAdresi'] as String?) ?? '');
     if (url != null && url.hasScheme) await _browser.openLogout(url);
+  }
+
+  /// `POST auth/bursa-hesap/cocuklar/yenile {refreshToken}` → `CocukProfiliDto[]`: sunucu merkezden çocukları çekip
+  /// eşitler. Gövdedeki jeton uygulamanın kendi yenileme jetonudur; `auth/*` yolu istek öncesi yenilenmediğinden
+  /// çağıran önce normal bir istekle erişim jetonunu tazelemelidir. 422 `merkezi_kimlik.yeniden_giris`: merkezdeki
+  /// oturum yenilenemedi, kişi yeniden giriş yapmalı. 200, merkez listesi alınamadıysa saklı listeyi döndürebilir.
+  @override
+  Future<ApiResult<List<ChildProfile>>> syncChildren() async {
+    final refresh = await _secure.refreshToken;
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.post(LiveEndpoints.childrenSync, body: {'refreshToken': refresh}, parse: (d) => Json.list(d, ProfileMappers.child));
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,7 +12,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/card/digital_card.dart';
 import '../../../data/repositories/card_repository.dart';
 import '../../../l10n/l10n.dart';
-import '../utils/brightness_boost.dart';
+import '../utils/keep_awake.dart';
 import '../view_model/card_view_model.dart';
 import '../widgets/card_actions.dart';
 import '../widgets/card_flip.dart';
@@ -49,7 +51,8 @@ class _Body extends StatefulWidget {
 }
 
 class _BodyState extends State<_Body> with WidgetsBindingObserver {
-  final _boost = BrightnessBoost();
+  /// Kod görünürken parlaklık %100 ve ekran uykuya geçmez (sekme gizlenince ya da uygulama arka plana geçince bırakılır).
+  final _awake = KeepAwake();
   bool _visible = false;
   bool _bright = false;
   bool _resumed = true;
@@ -81,10 +84,10 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final on = _visible && _resumed;
     context.read<CardViewModel>().setActive(on);
     if (on) {
-      final ok = await _boost.enable();
+      final ok = await _awake.enable();
       if (mounted && ok != _bright) setState(() => _bright = ok);
     } else {
-      await _boost.restore();
+      await _awake.disable();
       if (mounted && _bright) setState(() => _bright = false);
     }
   }
@@ -92,7 +95,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _boost.restore();
+    unawaited(_awake.disable());
     super.dispose();
   }
 

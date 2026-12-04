@@ -158,6 +158,81 @@ abstract final class PlaceMappers {
     );
   }
 
+  /// Tesis detayı "Burada yapabileceklerin": bitmemiş etkinlikler başlangıca göre sıralı, en çok [limit] satır.
+  /// Başlık dilden bağımsız tarih taşır (`Ad · gün.ay`); dokununca etkinlik detayı açılır.
+  static List<PlaceAction> eventActions(List<Map<String, dynamic>> programs, {required DateTime today, int limit = 5}) {
+    final day = DateTime(today.year, today.month, today.day);
+    final upcoming = <(DateTime, Map<String, dynamic>)>[
+      for (final j in programs.where(ContentMappers.isEventProgram))
+        if (ContentMappers.dateTime(j['baslangicTarihi'], j['baslangicSaati']) case final start?)
+          if (!(DateTime.tryParse(ContentMappers.str(j['bitisTarihi'])) ?? start).isBefore(day)) (start, j),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    String two(int v) => v.toString().padLeft(2, '0');
+    return [
+      for (final (start, j) in upcoming.take(limit))
+        PlaceAction(
+          type: PlaceActionType.event,
+          title: '${ContentMappers.str(j['ad'])} · ${two(start.day)}.${two(start.month)}',
+          targetId: ContentMappers.str(j['id']),
+        ),
+    ];
+  }
+
+  /// Kategori renkleri ve önizleme karoları (sırayla; kategori sırası sunucu yanıtındaki ilk görülüş).
+  static const _eventColors = ['primary', 'cta', 'hotFill', 'secondary', 'teal', 'pink'];
+  static const _eventTones = ['tile3', 'tile6', 'tile1', 'tile5', 'tile4', 'tile2'];
+
+  /// Aynı tesisteki etkinlikler üst üste binmesin diye merkez çevresine aralık (derece, ~25 m).
+  static const _eventSpread = 0.00025;
+
+  /// "Etkinlikler" katmanı: etkinliğin konumu yok → `ProgramOzetDto.tesisSlug` ile tesisin koordinatı. Bitmiş ya da
+  /// tesisi koordinatsız etkinlik gösterilmez. Alt satır dilden bağımsız (gün.ay · saat · tesis), durum `kayıtlı/kontenjan`.
+  static MapPinsData eventPins(List<Map<String, dynamic>> programs, List<Map<String, dynamic>> facilities, {required DateTime today}) {
+    final day = DateTime(today.year, today.month, today.day);
+    final places = {for (final f in facilities) if (hasCoordinates(f)) id(f): f};
+    final categories = <String, MapCategory>{};
+    final perPlace = <String, int>{};
+    final pins = <MapPin>[];
+    for (final j in programs) {
+      final place = places[ContentMappers.str(j['tesisSlug'])];
+      final start = ContentMappers.dateTime(j['baslangicTarihi'], j['baslangicSaati']);
+      final end = DateTime.tryParse(ContentMappers.str(j['bitisTarihi'])) ?? start;
+      if (place == null || start == null || end == null || end.isBefore(day)) continue;
+      final catId = ContentMappers.categoryId(j, const {});
+      final cat = categories.putIfAbsent(
+        catId,
+        () => MapCategory(id: catId, label: ContentMappers.str(j['kategoriAdi'], catId), color: _eventColors[categories.length % _eventColors.length]),
+      );
+      final slot = perPlace.update(id(place), (n) => n + 1, ifAbsent: () => 0);
+      final angle = slot * 2.4; // altın açı: komşu iğneler birbirinden uzak düşer
+      final r = slot == 0 ? 0.0 : _eventSpread * math.sqrt(slot.toDouble());
+      final quota = (j['kontenjan'] as num?)?.toInt() ?? 0, taken = (j['kayitliSayisi'] as num?)?.toInt() ?? 0;
+      final full = quota > 0 && ((j['kalanKontenjan'] as num?)?.toInt() ?? (quota - taken)) <= 0;
+      String two(int v) => v.toString().padLeft(2, '0');
+      pins.add(
+        MapPin(
+          id: 'evt-${ContentMappers.str(j['id'])}',
+          layer: MapLayer.events,
+          name: ContentMappers.str(j['ad']),
+          lat: (place['enlem'] as num).toDouble() + r * math.cos(angle),
+          lng: (place['boylam'] as num).toDouble() + r * math.sin(angle),
+          categoryId: catId,
+          subtitle: [
+            '${two(start.day)}.${two(start.month)} · ${two(start.hour)}:${two(start.minute)}',
+            ContentMappers.str(j['tesisAdi'], ContentMappers.str(place['ad'])),
+          ].where((s) => s.isNotEmpty).join(' · '),
+          status: quota > 0 ? '$taken/$quota' : '',
+          statusTone: full ? 'warn' : 'ok',
+          color: cat.color,
+          tone: _eventTones[categories.keys.toList().indexOf(catId) % _eventTones.length],
+          icon: 'calendar',
+          targetId: ContentMappers.str(j['id']),
+        ),
+      );
+    }
+    return MapPinsData(categories: categories.values.toList(), pins: pins);
+  }
+
   /// Galeri öğesi: `TesisGorselDto {medyaId, alt}` → herkese açık medya adresi (1600 px); eski sunucunun adres
   /// metni de kabul edilir (web `guvenliGorsel` kuralıyla).
   static PlaceGalleryImage? galleryImage(Object? g) {

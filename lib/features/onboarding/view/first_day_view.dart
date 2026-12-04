@@ -109,7 +109,7 @@ class FirstDayBody extends StatelessWidget {
   }
 }
 
-/// "Bugün 3 şey yap, 2.600 BUAN kazan" + ilerleme çubuğu (mor BUAN kartı).
+/// "Bugün 3 şey yap, 2.200 BUAN kazan" + ilerleme çubuğu (mor BUAN kartı).
 class _Header extends StatelessWidget {
   const _Header({required this.vm, required this.count});
 

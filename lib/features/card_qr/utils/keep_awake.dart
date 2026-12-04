@@ -1,12 +1,17 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'brightness_boost.dart';
 
-/// Kod/QR gösterilirken ekranı "uyanık" tutar: parlaklık %100 ([BrightnessBoost])
-/// + uyku kilidi. `wakelock_plus` bağımlılık çakışması yüzünden eklenemedi; kilit
-/// kısmı şimdilik no-op, görünüm kullanıcıya "ekran kapanırsa…" ipucu gösterir.
+/// Kod/QR gösterilirken ekranı "uyanık" tutar: parlaklık %100 ([BrightnessBoost]) + uyku kilidi (ekran kendiliğinden
+/// kararıp kilitlenmez). Kilit uygulamanın kendi kanalıyla ([channel]) kurulur: Android `FLAG_KEEP_SCREEN_ON`
+/// (MainActivity), iOS `isIdleTimerDisabled` (AppDelegate). `wakelock_plus` bu Dart SDK'sıyla `package_info_plus`
+/// 10 ile çakıştığı için kullanılmadı. Kanal yoksa (web, test) kilit sessizce atlanır.
 class KeepAwake {
   KeepAwake({BrightnessBoost? boost}) : _boost = boost ?? BrightnessBoost();
+
+  /// Yerel taraftaki ad ile aynı olmalı (MainActivity.kt, AppDelegate.swift).
+  static const channel = MethodChannel('genclik/keep_awake');
 
   final BrightnessBoost _boost;
   bool _active = false;
@@ -27,9 +32,14 @@ class KeepAwake {
     await _boost.restore();
   }
 
-  // TODO(varsayım): wakelock_plus eklenince `WakelockPlus.toggle(enable: on)` çağrılacak;
-  // şu an platform uyku kilidi yok, bu yüzden görünümde oppKeepAwakeHint gösterilir.
   Future<void> _setWakeLock(bool on) async {
-    if (kDebugMode && !kIsWeb) debugPrint('[keep-awake] wake lock ${on ? 'on' : 'off'} (no-op)');
+    if (kIsWeb) return;
+    try {
+      await channel.invokeMethod<void>('set', on);
+    } on MissingPluginException {
+      // Kanalı olmayan ortam (test, masaüstü): ekran işletim sisteminin süresiyle kararır.
+    } on PlatformException catch (e) {
+      if (kDebugMode) debugPrint('[keep-awake] $e');
+    }
   }
 }

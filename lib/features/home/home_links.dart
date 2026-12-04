@@ -30,6 +30,8 @@ String? routeForLink(AppLink link) {
     'steps' => Routes.steps,
     'watchEarn' => Routes.watchEarn,
     'dailySpin' => Routes.dailySpin,
+    // Genel BU'AN görev detayı (canlı Keşfet "Bugünün Görevleri").
+    'task' => hasId ? Routes.task(id) : Routes.buan,
     'invite' => Routes.invite,
     'photoReport' => Routes.photoReport,
     'reward' => hasId ? Routes.reward(id) : Routes.market,
@@ -65,6 +67,9 @@ void openRoute(BuildContext context, String route) {
 
 /// Canlıda karşılığı olmayan ekran mı? (kısayol ve kartta "Yakında" rozeti; dokununca "Çok yakında" sayfası açılır)
 bool isSoonRoute(String? route) => route != null && ApiConfig.isLive && Routes.isLiveUnavailable(route);
+
+/// Yer tutucular gizliyse (mağaza derlemesi, YAKINDA=false) karşılığı olmayan ekrana giden kısayol hiç çizilmez.
+bool isHiddenRoute(String? route) => ApiConfig.hideComingSoon && isSoonRoute(route);
 
 /// [AppLink]'i açar: `web` (yalnız https) tarayıcıda; eşlenemeyen bağlantı sessizce yok sayılır.
 void openLink(BuildContext context, AppLink? link) {
