@@ -54,13 +54,15 @@ class _Body extends StatelessWidget {
   }
 
   Future<void> _pay(BuildContext context, ApplicationsViewModel vm, Application app) async {
-    final attempt = await vm.pay(app.id);
-    if (attempt == null || !context.mounted) return;
+    final attempt = await vm.pay(app.id, title: app.title);
+    // Ödemeden çıkıldıysa kayıt listede "ödeme bekliyor" olarak durur; ileti gerekmez.
+    if (attempt == null || attempt.kind == PaymentOutcome.cancelled || !context.mounted) return;
     final l = context.l10n;
     final text = switch (attempt.kind) {
       PaymentOutcome.success => l.svcPaySuccess,
       PaymentOutcome.pending => l.svcPayPending,
-      PaymentOutcome.failed => attempt.message ?? (attempt.error == null ? l.svcPayFailed : errorMessageOf(context, attempt.error!)),
+      PaymentOutcome.failed || PaymentOutcome.cancelled =>
+        attempt.message ?? (attempt.error == null ? l.svcPayFailed : errorMessageOf(context, attempt.error!)),
     };
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

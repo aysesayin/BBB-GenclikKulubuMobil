@@ -1,0 +1,7 @@
+{
+  "hizmetBedeli": 100.0,
+  "taksitSunuluyor": false,
+  "secenekler": [
+    { "taksitSayisi": 1, "vadeFarkiOrani": 0, "vadeFarki": 0, "toplam": 100.0, "taksitTutari": 100.0 }
+  ]
+}

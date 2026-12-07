@@ -38,6 +38,7 @@
       },
       {
         "id": "apl-mihrapli-kurs",
+        "escort": "child",
         "title": "Yüzme Kursu · Güz 2026",
         "subtitle": "Deniz (9) · Mihraplı · Sal–Per 17:00",
         "status": "pendingPayment",

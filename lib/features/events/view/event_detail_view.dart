@@ -55,6 +55,7 @@ class _Body extends StatelessWidget {
     final text = switch (outcome.kind) {
       EventApplyKind.paymentPending => [l.eventPaymentPending, ?outcome.message].join(' '),
       EventApplyKind.paymentProcessing => l.svcPayPending,
+      EventApplyKind.failed => outcome.message ?? l.svcPayDeclined,
       EventApplyKind.waitlisted => outcome.message ?? l.eventWaitlisted,
       _ => outcome.message ?? l.eventApplied,
     };

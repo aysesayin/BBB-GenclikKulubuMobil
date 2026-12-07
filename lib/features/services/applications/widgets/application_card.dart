@@ -41,6 +41,7 @@ class ApplicationCard extends StatelessWidget {
     final notes = [
       ...[app.quotaNote, app.note].whereType<String>().where((s) => s.isNotEmpty),
       if (coupon > 0) l.svcAppCouponNote(SvcFmt.price(context, coupon)),
+      if (app.escort == Escort.parent && app.isActive) l.svcEscortParentCancelNote,
     ];
     final actions = _actions(context);
     return Container(
@@ -63,6 +64,15 @@ class ApplicationCard extends StatelessWidget {
             )
           else
             const SizedBox(height: 6),
+          if (app.id.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: AppButton.text(
+                label: l.svcActDetails,
+                expand: false,
+                onPressed: () => context.push('${Routes.applications}/${app.id}', extra: app),
+              ),
+            ),
         ],
       ),
     );

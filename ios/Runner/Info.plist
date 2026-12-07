@@ -13,6 +13,8 @@
 		<string>İndirim belgesi için galeriden fotoğraf seçebilirsin.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>Yakınındaki tesisleri ve etkinlikleri göstermek için konumunu kullanırız.</string>
+		<key>NSHealthShareUsageDescription</key>
+		<string>BU'AN adım görevi için Apple Sağlık'tan yalnız günlük toplam adım sayın okunur.</string>
 		<key>NSMotionUsageDescription</key>
 		<string>Adım sayma özelliği için hareket verisi kullanılır.</string>
 		<key>NSFaceIDUsageDescription</key>

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
@@ -33,7 +35,46 @@ class LiveCardService extends CardService {
     };
   }
 
+  /// Merkeze geliş (BU'AN `TESIS_GELIS`): tesiste asılı QR `{site}/merkez-giris#t=<tesis>&k=<kod>` taşır; konum ve
+  /// doğruluğu zorunlu. Tesis başına günde bir giriş (409 `tesis_girisi.bugun_geldin`); puan birkaç dakikada gelir.
   @override
-  Future<ApiResult<QrCheckInResult>> checkIn({required String rotatingToken, GeoPoint? geo, String? idempotencyKey}) async =>
-      const Failure(UnavailableException());
+  Future<ApiResult<QrCheckInResult>> checkIn({required String rotatingToken, GeoPoint? geo, String? idempotencyKey}) async {
+    final qr = parseFacilityQr(rotatingToken);
+    if (qr == null) return const Failure(ValidationException(code: 'tesis_girisi.kod_gecersiz'));
+    if (geo == null) return const Failure(ValidationException(code: 'tesis_girisi.konum_tanimsiz'));
+    return _live.post(
+      LiveEndpoints.facilityCheckIn,
+      body: {'tesisId': qr.facilityId, 'kod': qr.code, 'enlem': geo.lat, 'boylam': geo.lng, 'dogruluk': geo.accuracy ?? 100.0},
+      parse: (d) {
+        final j = Json.map(d);
+        final points = j['buanPuani'];
+        return QrCheckInResult(
+          placeId: j['tesisId'] as String?,
+          placeName: (j['tesisAdi'] as String?) ?? '',
+          buan: points is num ? points.toInt() : 0,
+        );
+      },
+    );
+  }
+
+  /// QR içeriği: adresin parçası (`#t=…&k=…`), sorgusu ya da `{"tesisId","kod"}` JSON'u; tanınmazsa null.
+  static ({String facilityId, String code})? parseFacilityQr(String raw) {
+    final s = raw.trim();
+    Map<String, String> params;
+    if (s.startsWith('{')) {
+      try {
+        final j = Json.map(jsonDecode(s));
+        params = {'t': '${j['tesisId'] ?? ''}', 'k': '${j['kod'] ?? ''}'};
+      } on Object {
+        return null;
+      }
+    } else {
+      final uri = Uri.tryParse(s);
+      if (uri == null) return null;
+      final fragment = uri.fragment.isNotEmpty ? Uri.splitQueryString(uri.fragment) : const <String, String>{};
+      params = {...uri.queryParameters, ...fragment};
+    }
+    final t = params['t']?.trim() ?? '', k = params['k']?.trim() ?? '';
+    return t.isEmpty || k.isEmpty ? null : (facilityId: t, code: k);
+  }
 }

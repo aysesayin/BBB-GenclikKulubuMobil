@@ -4,6 +4,7 @@ import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/services/facility.dart';
 import '../../models/services/program_application.dart';
+import '../../models/services/program_conditions.dart';
 import '../../models/services/session.dart';
 import '../../models/services/sports.dart';
 import '../facility_service.dart';
@@ -94,6 +95,16 @@ class LiveFacilityService extends FacilityService {
       return Failure(ParseException(e));
     }
   }
+
+  /// `GET programlar/{id}/sartlar?cocukId=`: durum katılımcıya göre beyansız değerlendirilir (beyan maddesi işaretlenene
+  /// kadar EKSIK). Önbelleğe alınmaz: belge yüklenince durum değişir.
+  @override
+  Future<ApiResult<ProgramConditions>> programConditions(String programId, {required String participantId, bool child = false}) =>
+      _live.get(
+        LiveEndpoints.programConditions(programId),
+        query: {if (child) 'cocukId': participantId},
+        parse: (d) => ConditionMappers.conditions(Json.map(d)),
+      );
 
   /// Canlıda vatandaş bekleme listesine kendisi girmez: dolu programa `rezervasyon/onayla`
   /// (`beklemeyeDus: true`) ile düşer, teklifler `bekleme-teklifleri`nden gelir.

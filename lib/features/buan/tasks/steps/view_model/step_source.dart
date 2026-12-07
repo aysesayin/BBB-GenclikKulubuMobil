@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:health/health.dart';
 import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -19,6 +20,55 @@ class StepSensorException implements Exception {
 abstract interface class StepSensor {
   /// Son açılıştan bu yana toplam adım. Hata → [StepSensorException].
   Stream<int> stepsSinceBoot();
+}
+
+/// Günün toplam adımını veren kaynak (Apple Sağlık / Health Connect): değer doğrudan bugünün toplamıdır,
+/// [StepTracker] ile çevrilmez.
+abstract interface class DailyTotalSensor implements StepSensor {
+  /// Dünün son toplamı (gece yarısından sonra bir kez daha bildirilir); okunamazsa null.
+  Future<int?> yesterdayTotal();
+}
+
+/// Canlı BU'AN adım görevi: HealthKit (iOS) / Health Connect (Android) günlük toplamı, açılışta ve 5 dakikada bir.
+/// Yalnız `STEPS` okuma izni istenir. Health Connect kurulu değilse ya da okunamazsa sensör "kullanılamıyor" olur.
+class HealthStepSensor implements DailyTotalSensor {
+  HealthStepSensor({Health? health, this.interval = const Duration(minutes: 5)}) : _health = health ?? Health();
+
+  final Health _health;
+  final Duration interval;
+  static const _types = [HealthDataType.STEPS];
+
+  @override
+  Stream<int> stepsSinceBoot() async* {
+    if (kIsWeb) throw const StepSensorException(denied: false);
+    try {
+      await _health.configure();
+      if (!await _health.isHealthConnectAvailable()) throw const StepSensorException(denied: false);
+      if (defaultTargetPlatform == TargetPlatform.android) await Permission.activityRecognition.request();
+      final granted = await _health.requestAuthorization(_types, permissions: const [HealthDataAccess.READ]);
+      if (!granted) throw const StepSensorException(denied: true);
+    } on StepSensorException {
+      rethrow;
+    } on Object {
+      throw const StepSensorException(denied: false);
+    }
+    while (true) {
+      final now = DateTime.now();
+      yield await _health.getTotalStepsInInterval(DateTime(now.year, now.month, now.day), now) ?? 0;
+      await Future<void>.delayed(interval);
+    }
+  }
+
+  @override
+  Future<int?> yesterdayTotal() async {
+    try {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      return await _health.getTotalStepsInInterval(today.subtract(const Duration(days: 1)), today);
+    } on Object {
+      return null;
+    }
+  }
 }
 
 /// `pedometer` paketi: Android TYPE_STEP_COUNTER, iOS CMPedometer.
@@ -90,8 +140,32 @@ class StepTracker {
       acc = 0;
     }
     last = raw;
-    unawaited(_write(jsonEncode({'day': day, 'last': last, 'acc': acc})));
+    unawaited(_write(jsonEncode({'day': day, 'last': last, 'acc': acc, _yesterdayKey: ?_readAt(_yesterdayKey)})));
     return acc;
+  }
+
+  static const _yesterdayKey = 'user.steps.yesterday';
+
+  /// Dünün son toplamı bugün bildirildi mi (günde bir kez).
+  bool yesterdaySent(DateTime now) => _readAt(_yesterdayKey) == isoDay(now);
+  Future<void> markYesterdaySent(DateTime now) => _writeAt(_yesterdayKey, isoDay(now));
+
+  String? _readAt(String key) {
+    try {
+      return (jsonDecode(_read() ?? '{}') as Map<String, dynamic>)[key] as String?;
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _writeAt(String key, String value) {
+    Map<String, dynamic> j;
+    try {
+      j = jsonDecode(_read() ?? '{}') as Map<String, dynamic>;
+    } on Object {
+      j = {};
+    }
+    return _write(jsonEncode({...j, key: value}));
   }
 
   /// Bugün daha önce kaydedilen cihaz adımı (sensör açılmadan önce gösterim için).

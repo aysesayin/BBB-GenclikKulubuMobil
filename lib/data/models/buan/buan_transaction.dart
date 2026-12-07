@@ -10,6 +10,9 @@ enum BuanTxFilter { all, earn, spend }
 /// yüklenemedi (panel yeniden dener).
 enum BuanTxStatus { done, queued, pending, rejected, failed }
 
+/// Puanın kaynağı (canlı `puanlarim` `kaynak`): BU'AN görevi ya da program tamamlama ödülü.
+enum BuanTxSource { buan, program }
+
 /// Tek BUAN hareketi. [amount] işaretli: + kazanç, − harcama.
 @freezed
 abstract class BuanTransaction with _$BuanTransaction {
@@ -24,6 +27,10 @@ abstract class BuanTransaction with _$BuanTransaction {
 
     /// Ret gerekçesi (canlı `retGerekcesi`).
     String? note,
+    @JsonKey(unknownEnumValue: BuanTxSource.buan) @Default(BuanTxSource.buan) BuanTxSource source,
+
+    /// Velinin çocuğu adına kayıt: puan çocuğun Bursa Hesabı'na yazılır, toplama girmez (canlı `cocukId`).
+    @Default(false) bool forChild,
   }) = _BuanTransaction;
 
   factory BuanTransaction.fromJson(Map<String, dynamic> json) => _$BuanTransactionFromJson(json);
@@ -36,6 +43,22 @@ abstract class BuanMonthSummary with _$BuanMonthSummary {
   const factory BuanMonthSummary({required DateTime month, @Default(0) int earned, @Default(0) int spent}) = _BuanMonthSummary;
 
   factory BuanMonthSummary.fromJson(Map<String, dynamic> json) => _$BuanMonthSummaryFromJson(json);
+}
+
+/// Puanlarım (`GET puanlarim`): bu sistemde kazanılan puan hareketleri, en yeni önce. Toplam bakiye Bursa
+/// Hesabı'nda; burada yalnız kişinin kendi yazılmış puanı ([earned]) ve onay/yazım bekleyen BU'AN puanı ([pending]).
+@freezed
+abstract class PointsPage with _$PointsPage {
+  const factory PointsPage({
+    @Default(<BuanTransaction>[]) List<BuanTransaction> items,
+    @Default(0) int earned,
+    @Default(0) int pending,
+
+    /// Sonraki sayfa numarası; son sayfada null.
+    int? nextPage,
+  }) = _PointsPage;
+
+  factory PointsPage.fromJson(Map<String, dynamic> json) => _$PointsPageFromJson(json);
 }
 
 /// `GET /buan/transactions?type=&cursor=` — imleçli sayfa.

@@ -1,6 +1,7 @@
 import '../../core/network/api_result.dart';
 import '../models/services/facility.dart';
 import '../models/services/program_application.dart';
+import '../models/services/program_conditions.dart';
 import '../models/services/session.dart';
 import '../models/services/sports.dart';
 import '../services/facility_service.dart';
@@ -12,6 +13,7 @@ abstract interface class FacilityRepository {
   Future<ApiResult<SessionWeek>> sessions(String itemId, {required DateTime from, required DateTime to});
   Future<ApiResult<WaitlistResult>> joinWaitlist(String itemId, {required String sessionId});
   Future<ApiResult<ProgramApplication>> programApplication(String programId);
+  Future<ApiResult<ProgramConditions>> programConditions(String programId, {required String participantId, bool child = false});
   Future<ApiResult<SportsCatalog>> sportsCatalog();
   Future<ApiResult<List<TennisProduct>>> tennisProducts();
 }
@@ -37,6 +39,10 @@ class FacilityRepositoryImpl implements FacilityRepository {
 
   @override
   Future<ApiResult<ProgramApplication>> programApplication(String programId) => _service.programApplication(programId);
+
+  @override
+  Future<ApiResult<ProgramConditions>> programConditions(String programId, {required String participantId, bool child = false}) =>
+      _service.programConditions(programId, participantId: participantId, child: child);
 
   @override
   Future<ApiResult<SportsCatalog>> sportsCatalog() => _service.sportsCatalog();

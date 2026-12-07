@@ -122,4 +122,16 @@ void main() {
       DiscountStatus.expired,
     );
   });
+
+  test('belge gerekmeyen türde belgesiz gönderilir, yükleme yapılmaz', () async {
+    when(() => repo.discountTypes()).thenAnswer(
+      (_) async => const Success([DiscountType(id: 'kardes', name: 'Kardeş', documentRequired: false)]),
+    );
+    when(() => repo.createDiscount(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => const Success(created));
+    await vm.load();
+    vm.selectType('kardes');
+    expect(await vm.submit(), isTrue);
+    verifyNever(() => repo.uploadDiscountDocument(any(), path: any(named: 'path'), fileName: any(named: 'fileName')));
+    expect(data().mine.first.id, 'dsc-new');
+  });
 }

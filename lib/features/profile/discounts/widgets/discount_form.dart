@@ -61,12 +61,22 @@ class DiscountForm extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+          if (selected != null && selected.description.isNotEmpty) ...[
+            Text(selected.description, style: AppTypography.body(13, color: p.ink)),
+            const SizedBox(height: 8),
+          ],
           Text(
-            selected == null ? l.profileDiscountSelectType : l.profileDiscountRequiredDoc(selected.requiredDocument),
+            selected == null
+                ? l.profileDiscountSelectType
+                : !selected.documentRequired
+                ? l.profileDiscountNoDocNeeded
+                : l.profileDiscountRequiredDoc(selected.requiredDocument),
             style: AppTypography.body(13, color: p.mut),
           ),
-          const SizedBox(height: 14),
-          DashedDropZone(title: l.profileDiscountUpload, hint: l.profileDiscountUploadHint, onTap: () => _pick(context)),
+          if (selected?.documentRequired ?? true) ...[
+            const SizedBox(height: 14),
+            DashedDropZone(title: l.profileDiscountUpload, hint: l.profileDiscountUploadHint, onTap: () => _pick(context)),
+          ],
           if (doc != null) ...[
             const SizedBox(height: 14),
             PickedFileRow(name: doc.name, removeLabel: l.profileDiscountRemoveFile, onRemove: () => vm.setDocument(null)),

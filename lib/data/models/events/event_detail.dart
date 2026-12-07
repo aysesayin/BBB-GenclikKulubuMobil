@@ -89,7 +89,7 @@ abstract class EventDetail with _$EventDetail {
 abstract class EventApplyResult with _$EventApplyResult {
   const factory EventApplyResult({
     /// applied | waitlisted | paymentPending (kayıt var, ödeme yapılmadı) | paymentProcessing (ödeme sayfası açıldı,
-    /// sonuç henüz kesinleşmedi)
+    /// sonuç henüz kesinleşmedi) | paymentFailed (banka reddetti: kayıt iptal, yer bırakıldı)
     @Default('applied') String status,
     int? attendeeCount,
     String? message,

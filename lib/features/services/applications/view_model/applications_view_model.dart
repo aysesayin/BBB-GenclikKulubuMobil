@@ -129,19 +129,24 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
 
   bool _isFresh(ApplicationTicket? t) => t != null && (t.validUntil == null || t.validUntil!.isAfter(_now()));
 
-  /// Ödeme bekleyen kaydı öder (`odeme/baslat` → 3D Secure). Başarılı ya da sonucu beklenen ödemede liste yenilenir
-  /// (kayıt onaylanmış olabilir). Aynı kayıt için ikinci dokunuş yok sayılır (null).
-  Future<PaymentAttempt?> pay(String id) async {
+  /// Ödeme bekleyen kaydı öder (kart + 3D Secure ekranı). Kaydın durumu değiştiyse liste yenilenir (onaylandı,
+  /// sonucu bekleniyor ya da banka reddiyle iptal edildi). Aynı kayıt için ikinci dokunuş yok sayılır (null).
+  Future<PaymentAttempt?> pay(String id, {String? title}) async {
     if (_paying.contains(id) || _busy.contains(id)) return null;
     _paying.add(id);
     notify();
-    final attempt = await payRegistration(_repo, _payment, id);
+    final attempt = await payRegistration(_repo, _payment, id, title: title);
     if (isDisposed) return attempt;
     _paying.remove(id);
-    if (attempt.kind == PaymentOutcome.failed) {
-      notify();
-    } else {
+    final changed = switch (attempt.kind) {
+      PaymentOutcome.success || PaymentOutcome.pending => true,
+      PaymentOutcome.failed => attempt.closed,
+      PaymentOutcome.cancelled => false,
+    };
+    if (changed) {
       await load();
+    } else {
+      notify();
     }
     return attempt;
   }

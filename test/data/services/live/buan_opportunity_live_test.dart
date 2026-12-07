@@ -2,8 +2,10 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/gift_market_flag.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_task.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_transaction.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/home_feed.dart';
@@ -317,16 +319,211 @@ void main() {
       expect(server.of('GET', '/buan/gorevlerim'), hasLength(2));
     });
 
-    test('bakiye, seviye, pazar, lig ve rozet bu API\'de yok → UnavailableException', () async {
+    test('otomatik görevler: tür, görsel (göreli → tam adres), tavanlar, adım eşiği ve aylık sıklık', () async {
+      Map<String, dynamic> auto(String kod, String tur, [Map<String, dynamic> extra = const {}]) => {
+        'kod': kod,
+        'tur': tur,
+        'ad': kod,
+        'grup': 'GUNLUK',
+        'tutar': 25,
+        'siklikTuru': 'N_GUNDE_BIR',
+        'siklikDegeri': 1,
+        'otomatik': true,
+        'kisiDurumu': 'YAPILABILIR',
+        ...extra,
+      };
+      final server = _FakeServer({
+        'GET /buan/gorevler': (_) => [
+          auto('ANKET_1', 'ANKET', {
+            'gorselUrl': '/api/v1/medya/m9/icerik?boy=800',
+            'gunlukTavan': 2,
+            'haftalikTavan': 0,
+            'aylikTavan': 10,
+            'siklikTuru': 'AYDA_N',
+            'siklikDegeri': 4,
+          }),
+          auto('GELIS', 'TESIS_GELIS'),
+          auto('DERS', 'ETKINLIK_KATILIM'),
+          auto('DAVET_1', 'DAVET'),
+          auto('ADIM_8K', 'ADIM', {'adimEsigi': 8000}),
+          auto('GIRIS', 'UYGULAMA_GIRIS'),
+          auto('YENI', 'GELECEKTEKI_TUR'),
+        ],
+      });
+      final tasks = (await LiveBuanService(await server.client()).tasks()).dataOrNull!.single.tasks;
+      expect(tasks.map((t) => t.type), [
+        BuanTaskType.survey,
+        BuanTaskType.qr,
+        BuanTaskType.attend,
+        BuanTaskType.invite,
+        BuanTaskType.steps,
+        BuanTaskType.appLogin,
+        BuanTaskType.unknown,
+      ]);
+      expect(tasks.every((t) => t.automatic), isTrue);
+      final survey = tasks.first;
+      expect(survey.imageUrl, startsWith('https://'));
+      expect(survey.imageUrl, endsWith('/api/v1/medya/m9/icerik?boy=800'));
+      expect(survey.dailyCap, 2);
+      expect(survey.weeklyCap, isNull, reason: '0 = tavan yok');
+      expect(survey.monthlyCap, 10);
+      expect(survey.frequency, 'Ayda 4');
+      expect(tasks[4].stepGoal, 8000);
+      expect(tasks[1].imageUrl, isNull);
+    });
+
+    test('Puanlarım: BU\'AN ve program satırları, çocuk satırı, toplamlar ve sonraki sayfa', () async {
+      final server = _FakeServer({
+        'GET /puanlarim': (_) => {
+          'kayitlar': [
+            {'id': 'p1', 'kaynak': 'BUAN', 'aciklama': 'Günlük Şans', 'tutar': 20, 'durum': 'YAZILDI', 'tarih': '2026-12-02T10:00:00Z'},
+            {'id': 'p2', 'kaynak': 'PROGRAM', 'aciklama': 'Yüzme Kursu', 'tutar': 500, 'durum': 'YAZILDI', 'tarih': '2026-12-01T10:00:00Z', 'cocukId': 'c1'},
+            {'id': 'p3', 'kaynak': 'BUAN', 'aciklama': 'Kitap oku', 'tutar': 50, 'durum': 'ONAY_BEKLIYOR', 'tarih': '2026-11-30T10:00:00Z'},
+          ],
+          'sayfa': 1,
+          'boyut': LiveBuanService.historyPageSize,
+          'toplamKayit': 45,
+          'kazanilanToplam': 1250,
+          'bekleyenToplam': 50,
+        },
+      });
+      final svc = LiveBuanService(await server.client());
+      final first = (await svc.points()).dataOrNull!;
+      expect(server.of('GET', '/puanlarim').single.queryParameters, {'sayfa': 1, 'boyut': LiveBuanService.historyPageSize});
+      expect(first.earned, 1250);
+      expect(first.pending, 50);
+      expect(first.nextPage, 2);
+      expect(first.items.map((t) => t.source), [BuanTxSource.buan, BuanTxSource.program, BuanTxSource.buan]);
+      expect(first.items.map((t) => t.forChild), [false, true, false]);
+      expect(first.items.map((t) => t.status), [BuanTxStatus.done, BuanTxStatus.done, BuanTxStatus.pending]);
+      expect(first.items[1].title, 'Yüzme Kursu');
+
+      await svc.points(page: 3);
+      expect(server.of('GET', '/puanlarim').last.queryParameters['sayfa'], 3);
+    });
+
+    test('bakiye, seviye, lig ve rozet bu API\'de yok → UnavailableException', () async {
       final svc = LiveBuanService(await _FakeServer({}).client());
       expect((await svc.wallet()).errorOrNull, isA<UnavailableException>());
       expect((await svc.level()).errorOrNull, isA<UnavailableException>());
-      expect((await svc.market()).errorOrNull, isA<UnavailableException>());
       expect((await svc.badges()).errorOrNull, isA<UnavailableException>());
     });
   });
 
+  group('Hediye pazarı (canlı)', () {
+    Map<String, dynamic> card({String id = 'h1', String teslim = 'Kargo', Map<String, dynamic>? uygunluk}) => {
+      'id': id,
+      'ad': 'Termos',
+      'aciklama': 'Çelik termos',
+      'puanMaliyeti': 400,
+      'kategori': 'Ev',
+      'gorselUrl': 'https://cdn.example/t.png',
+      'teslimTuru': teslim,
+      'ortak': false,
+      'kalanStok': 5,
+      'limitler': {'gunlukEnCok': 1},
+      'uygunluk': uygunluk ?? {'uygun': true},
+    };
+
+    test('katalog: kart, teslim türü, sınır ve uygunluk nedeni eşlenir', () async {
+      final server = _FakeServer({
+        'GET /hediyeler': (_) => [card(), card(id: 'h2', teslim: 'Kod', uygunluk: {'uygun': false, 'neden': 'limit_doldu'})],
+      });
+      final market = (await LiveBuanService(await server.client()).market()).dataOrNull!;
+      expect(market.categories.single.label, 'Ev');
+      final first = market.items.first;
+      expect((first.price, first.stock, first.delivery, first.perPersonLimit), (400, 5, GiftDelivery.cargo, 1));
+      expect(first.perPersonPeriod, BuanLimitPeriod.day);
+      expect(first.imageUrl, 'https://cdn.example/t.png');
+      expect(first.limitReached, isFalse);
+      expect(market.items[1].delivery, GiftDelivery.code);
+      expect(market.items[1].limitReached, isTrue);
+    });
+
+    test('al: Idempotency-Key başlıkta, adres gövdede; kodsuz talepte kod boş', () async {
+      final server = _FakeServer({
+        'POST /hediyeler/h1/al': (_) => {
+          'talep': {'id': 't1', 'hediyeAdi': 'Termos', 'teslimTuru': 'Kargo', 'puan': 400, 'durum': 'Alindi'},
+          'kalanBakiye': 600,
+          'tekrar': false,
+        },
+      });
+      const address = GiftAddress(fullName: 'Ad Soyad', phone: '05550000000', address: 'Cad. 1', city: 'Bursa', district: 'Nilüfer');
+      final r = (await LiveBuanService(await server.client()).redeem('h1', idempotencyKey: 'anahtar-123', address: address)).dataOrNull!;
+      expect((r.code, r.balance, r.delivery), ('', 600, GiftDelivery.cargo));
+      final call = server.of('POST', '/hediyeler/h1/al').single;
+      expect(call.headers['Idempotency-Key'], 'anahtar-123');
+      expect((call.data as Map)['teslimAdresi'], {'adSoyad': 'Ad Soyad', 'telefon': '05550000000', 'acikAdres': 'Cad. 1', 'il': 'Bursa', 'ilce': 'Nilüfer'});
+    });
+
+    test('hediyelerim sayfalı; bakiye harcanabilir; pazar durumu etkin', () async {
+      final server = _FakeServer({
+        'GET /hediyelerim': (_) => page([
+          {'id': 't1', 'hediyeAdi': 'Bilet', 'teslimTuru': 'Kod', 'puan': 250, 'durum': 'TeslimEdildi', 'kod': 'SNM-1', 'olusmaZamani': '2026-12-01T10:00:00Z'},
+          {'id': 't2', 'hediyeAdi': 'Termos', 'teslimTuru': 'Kargo', 'puan': 400, 'durum': 'KargoyaVerildi', 'kargoFirmasi': 'PTT', 'kargoTakipNo': 'KP1'},
+        ], total: 45),
+        'GET /hediye-bakiyem': (_) => {'bakiye': 1000, 'rezerve': 200, 'harcanabilir': 800},
+        'GET /hediye-pazari': (_) => {'etkin': true},
+      });
+      final service = LiveBuanService(await server.client());
+      final gifts = (await service.myGifts()).dataOrNull!;
+      expect(gifts.items.map((g) => g.status), [GiftStatus.delivered, GiftStatus.shipped]);
+      expect(gifts.items.first.code, 'SNM-1');
+      expect((gifts.items[1].carrier, gifts.items[1].trackingNo), ('PTT', 'KP1'));
+      expect(gifts.nextPage, 2);
+      expect((await service.giftBalance()).dataOrNull, 800);
+      expect(await service.giftMarketEnabled(), isTrue);
+    });
+
+    test('pazar kapalı (503 hediye.kapali) ya da ulaşılamaz → kapalı', () async {
+      final server = _FakeServer({
+        'GET /hediye-pazari': (_) => const _Status(503, {'title': 'kapalı', 'status': 503, 'kod': 'hediye.kapali'}),
+        'GET /hediyeler': (_) => const _Status(503, {'title': 'kapalı', 'status': 503, 'kod': 'hediye.kapali'}),
+      });
+      final service = LiveBuanService(await server.client());
+      expect(await service.giftMarketEnabled(), isFalse);
+      expect((await service.market() as Failure).error, isA<MaintenanceException>());
+    });
+
+    test('rota: pazar ve Hediyelerim yalnız pazar açıkken', () {
+      final backend = ApiConfig.backend;
+      addTearDown(() {
+        ApiConfig.backend = backend;
+        GiftMarketFlag.enabled.value = false;
+      });
+      ApiConfig.backend = ApiBackend.live;
+      GiftMarketFlag.enabled.value = false;
+      expect(Routes.isLiveUnavailable(Routes.market), isTrue);
+      expect(Routes.isLiveUnavailable(Routes.myGifts), isTrue);
+      GiftMarketFlag.enabled.value = true;
+      expect(Routes.isLiveUnavailable(Routes.reward('h1')), isFalse);
+      expect(Routes.isLiveUnavailable(Routes.myGifts), isFalse);
+      expect(Routes.isLiveUnavailable(Routes.league), isTrue);
+    });
+  });
+
   group('LiveBuanTasksService', () {
+    test('davet: kod, sunucunun bağlantısı ve sayılar; ödül DAVET görevlerinin en yükseği', () async {
+      final server = _FakeServer({
+        'GET /buan/davet-baglantim': (_) => {
+          'kod': 'AYS3K',
+          'baglanti': 'https://genclik.bursa.bel.tr/davet/AYS3K',
+          'eslesen': 3,
+          'tamamlanan': 1,
+          'kazanilanPuan': 100,
+        },
+        'GET /buan/gorevler': (_) => [
+          {'kod': 'D1', 'tur': 'DAVET', 'ad': 'Davet', 'grup': 'KAMPANYA', 'tutar': 100},
+          {'kod': 'D2', 'tur': 'DAVET', 'ad': 'Hoş geldin', 'grup': 'KAMPANYA', 'tutar': 30},
+        ],
+      });
+      final r = (await LiveBuanTasksService(await server.client()).referral()).dataOrNull!;
+      expect(r.code, 'AYS3K');
+      expect(r.link, 'https://genclik.bursa.bel.tr/davet/AYS3K');
+      expect((r.matched, r.completed, r.earned), (3, 1, 100));
+      expect(r.inviterReward, 100);
+    });
+
     test('Günlük Şans: SANS görevinin dilimleri; çevirme aynı görevi tamamlar, liste yeniden istenmez', () async {
       final server = _FakeServer({
         'GET /buan/gorevler': (_) => tasks(),
@@ -350,8 +547,10 @@ void main() {
       expect(server.of('GET', '/buan/gorevler'), hasLength(1));
     });
 
-    test('şans görevi yoksa NotFound; izle / adım / soru akışlarının ucu yok', () async {
-      final svc = LiveBuanTasksService(await _FakeServer({'GET /buan/gorevler': (_) => <Object>[]}).client());
+    test('şans görevi yoksa NotFound; izle / soru akışlarının ucu yok; mobil kapalıyken adım yok', () async {
+      final svc = LiveBuanTasksService(
+        await _FakeServer({'GET /buan/gorevler': (_) => <Object>[], 'GET /buan/mobil-durumu': (_) => {'etkin': false}}).client(),
+      );
       expect((await svc.spinStatus()).errorOrNull, isA<NotFoundException>());
       expect((await svc.steps()).errorOrNull, isA<UnavailableException>());
       expect((await svc.currentVideo()).errorOrNull, isA<UnavailableException>());
@@ -388,10 +587,21 @@ void main() {
     test('sekmeler açık; yalnız ucu olmayan BU\'AN alt ekranları "yakında"', () {
       ApiConfig.backend = ApiBackend.live;
       expect(Routes.liveUnavailableTabs, isEmpty);
-      for (final ok in [Routes.opportunities, Routes.opportunity('o1'), Routes.buan, Routes.dailySpin, Routes.history, Routes.task('x')]) {
+      for (final ok in [
+        Routes.opportunities,
+        Routes.opportunity('o1'),
+        Routes.buan,
+        Routes.dailySpin,
+        Routes.history,
+        Routes.task('x'),
+        Routes.invite,
+        Routes.qrScan,
+        Routes.steps,
+      ]) {
         expect(Routes.isLiveUnavailable(ok), isFalse, reason: ok);
       }
-      for (final soon in [Routes.market, Routes.reward('r1'), Routes.league, Routes.badges, Routes.watchEarn, Routes.steps, Routes.quiz]) {
+      // Pazar `hediye-pazari` kapalıyken (GiftMarketFlag, varsayılan) "yakında".
+      for (final soon in [Routes.market, Routes.reward('r1'), Routes.league, Routes.badges, Routes.watchEarn, Routes.quiz]) {
         expect(Routes.isLiveUnavailable(soon), isTrue, reason: soon);
       }
       expect(Routes.isProtected(Routes.history), isTrue, reason: 'görev geçmişi oturum ister');

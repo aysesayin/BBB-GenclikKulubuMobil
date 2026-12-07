@@ -1,0 +1,42 @@
+{
+  "success": true,
+  "data": {
+    "age": 9,
+    "items": [
+      {
+        "id": "krt-yas",
+        "type": "YAS_ARALIGI",
+        "required": true,
+        "title": "6–12 yaş",
+        "status": "met"
+      },
+      {
+        "id": "krt-veli",
+        "type": "VELI_IZNI",
+        "required": true,
+        "title": "Veli izni",
+        "ageMin": 6,
+        "ageMax": 12,
+        "status": "missing",
+        "declarations": [
+          {"code": "REFAKATCI", "text": "Velisi olarak çocuğuma tesiste eşlik edeceğimi beyan ederim."}
+        ],
+        "documentType": "VELI_IZIN_BELGESI",
+        "declarationReplacesDocument": true,
+        "action": "belge-yukle:VELI_IZIN_BELGESI"
+      },
+      {
+        "id": "krt-saglik",
+        "type": "SAGLIK_BEYANI",
+        "required": true,
+        "title": "Sağlık beyanı",
+        "status": "missing",
+        "declarations": [
+          {"code": "SAGLIK_BEYANI", "text": "Sağlık durumumun bu programa katılmaya uygun olduğunu beyan ederim."}
+        ],
+        "action": "beyan:SAGLIK_BEYANI"
+      }
+    ],
+    "parentFee": 0
+  }
+}

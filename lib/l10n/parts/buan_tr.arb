@@ -532,5 +532,104 @@
   "buanTxPending": "Onay bekliyor",
   "buanTxQueued": "Yükleniyor",
   "buanTxRejected": "Reddedildi",
-  "buanTxFailed": "Yüklenemedi, yeniden denenecek"
+  "buanTxFailed": "Yüklenemedi, yeniden denenecek",
+  "buanTaskAutoLabel": "Otomatik",
+  "buanTaskAuto": "Otomatik: {how}",
+  "@buanTaskAuto": {
+    "placeholders": {
+      "how": {
+        "type": "String"
+      }
+    }
+  },
+  "buanTaskAutoSurvey": "bir anketi yanıtlayınca kazanılır",
+  "buanTaskAutoVisit": "merkeze gelip QR kodu okutunca kazanılır",
+  "buanTaskAutoAttend": "derse katılınca kazanılır; katıldığın her ders sayılır",
+  "buanTaskAutoInvite": "davet ettiğin arkadaşının ilk kaydı onaylanınca kazanılır",
+  "buanTaskAutoSteps": "günde {steps} adımı geçince kazanılır",
+  "@buanTaskAutoSteps": {
+    "placeholders": {
+      "steps": {
+        "type": "String"
+      }
+    }
+  },
+  "buanTaskAutoAppLogin": "uygulamaya girince kazanılır",
+  "buanTaskAutoOther": "şartı yerine gelince kazanılır",
+  "buanTaskAutoApproval": "BU'AN, kazanım onaylanınca yüklenir.",
+  "buanTaskCapDaily": "günde en çok {n}",
+  "@buanTaskCapDaily": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "buanTaskCapWeekly": "haftada en çok {n}",
+  "@buanTaskCapWeekly": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "buanTaskCapMonthly": "ayda en çok {n}",
+  "@buanTaskCapMonthly": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "buanTaskCaps": "Sınır: {caps}",
+  "@buanTaskCaps": {
+    "placeholders": {
+      "caps": {
+        "type": "String"
+      }
+    }
+  },
+  "buanTaskSurveysCta": "Anketlere git",
+  "buanTaskQrCta": "QR kodu okut",
+  "buanTaskInviteCta": "Arkadaşını davet et",
+  "buanGiftMarket": "Hediye Pazarı",
+  "buanMyGifts": "Hediyelerim",
+  "buanMyGiftsEmptyTitle": "Henüz hediyen yok",
+  "buanMyGiftsEmptyMessage": "Puanlarınla Hediye Pazarı'ndan hediye alabilirsin.",
+  "buanGiftRequested": "Talebin alındı. Durumunu Hediyelerim'den izleyebilirsin.",
+  "buanGiftLimitReached": "Hakkın doldu",
+  "buanGiftAddressTitle": "Teslim adresi",
+  "buanGiftAddressNote": "Adres yalnız bu talep için Bursa Hesabı'na gönderilir, cihazda saklanmaz.",
+  "buanGiftAddressName": "Ad soyad",
+  "buanGiftAddressPhone": "Telefon",
+  "buanGiftAddressLine": "Açık adres",
+  "buanGiftAddressCity": "İl",
+  "buanGiftAddressDistrict": "İlçe",
+  "buanGiftAddressPostal": "Posta kodu (isteğe bağlı)",
+  "buanGiftAddressContinue": "Devam et",
+  "buanGiftStatusReceived": "Alındı",
+  "buanGiftStatusPreparing": "Hazırlanıyor",
+  "buanGiftStatusShipped": "Kargoya verildi",
+  "buanGiftStatusReady": "Teslime hazır",
+  "buanGiftStatusDelivered": "Teslim edildi",
+  "buanGiftStatusCancelled": "İptal edildi",
+  "buanGiftCargo": "Kargo: {carrier} · {no}",
+  "@buanGiftCargo": {
+    "placeholders": {
+      "carrier": {
+        "type": "String"
+      },
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "buanGiftRefunded": "{points} puan iade edildi",
+  "@buanGiftRefunded": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  }
 }

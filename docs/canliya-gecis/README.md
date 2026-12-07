@@ -17,7 +17,7 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 | ✅ | Sürüm kodu her CI çalıştırmasında artar (`--build-number=${{ github.run_number }}`) | Tamam |
 | ✅ | Android sürüm imzası `android/key.properties` ile; yükleme anahtarı oluşturuldu | Tamam |
 | ✅ | Android yedekleme kapalı (`allowBackup=false` + `data_extraction_rules.xml`); oturum anahtarı yedekten bozuk gelmez | Tamam |
-| ✅ | App Link yalnız `/giris/donus` ve `/odeme/donus`; iOS entitlements hedefe bağlı | Tamam |
+| ✅ | App Link yalnız `/uygulama/giris-donus` (mobil kanal) ve `/giris/donus` (sanal POS dönüşü 3D web görünümünde biter, App Link'te yok); iOS entitlements hedefe bağlı | Tamam |
 | ✅ | Kullanılmayan izinler sürüm derlemesinden kaldırıldı (adım sayar, biyometrik) | Tamam |
 | ✅ | Uygulama simgesi ve açılış ekranı; kaynak `assets/branding/logo_mark.svg` (README → Marka görselleri) | Tamam · kurum onayı ❓ |
 | ✅ | iOS yalnız iPhone (`TARGETED_DEVICE_FAMILY = 1`); ihracat uyumu beyanı (`ITSAppUsesNonExemptEncryption = false`) | Tamam |
@@ -52,6 +52,7 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 | ⏳ | `mobil/surum.json` yayını (hazır dosya: `mobil/surum.json`; `magaza.ios` App Store adresi belli olunca) | Canlıda 404 |
 | ⏳ | İnceleme için test vatandaş hesabı (App Review / Play) | Bekliyor |
 | ❓ | `MerkeziKimlik:RedirectUri` = `https://genclik.bursa.bel.tr/giris/donus` | Teyit |
+| ⏳ | Mobil kanal: `MerkeziKimlik:MobilRedirectUri` = `https://genclik.bursa.bel.tr/uygulama/giris-donus` + hesap client'ında aynı `redirect_uri` + AASA'da yol (BU'AN adım / uygulama girişi bunu ister; yokken uygulama sitenin kanalıyla girer) | Bekliyor |
 | ❓ | Üretim alanı `genclik.bursa.bel.tr` mi kalacak | Teyit |
 
 ## 3. Mağaza hesapları — mobil ekip / kurum

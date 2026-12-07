@@ -3,6 +3,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/benefits.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/cart/view_model/cart_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,8 @@ void main() {
   late FakeClock clock;
 
   CartViewModel build() => CartViewModel(repo, payment: payment, now: clock.call);
+
+  setUpAll(registerPaymentFallback);
 
   void stubCheckout(ApiResult<CheckoutResult> r) => when(
     () => repo.checkout(
@@ -193,9 +196,9 @@ void main() {
   });
 
   group('ödeme', () {
-    test('3D Secure URL\'si açılır; başarı → success, aynı idempotency anahtarı tekrar kullanılmaz', () async {
-      stubCheckout(const Success(CheckoutResult(orderId: 'o1', paymentUrl: 'https://pos.test/3d')));
-      when(() => payment.open(any())).thenAnswer((_) async => PaymentOutcome.success);
+    test('kart ekranı kayıt ve tutarla açılır; başarı → success, aynı idempotency anahtarı tekrar kullanılmaz', () async {
+      stubCheckout(const Success(CheckoutResult(orderId: 'o1')));
+      when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.success));
       final vm = build();
       await vm.load();
       final o = await vm.checkout();
@@ -207,8 +210,32 @@ void main() {
           idempotencyKey: any(named: 'idempotencyKey'),
         ),
       ).called(1);
-      verify(() => payment.open('https://pos.test/3d')).called(1);
+      final request = verify(() => payment.pay(captureAny())).captured.single as PaymentRequest;
+      // Sunucu tutarı yoksa (mock) sepet toplamı; tek kalemde başlık.
+      expect((request.registrationId, request.amount, request.title), ('o1', 20, 'Bayan Günlük Giriş'));
       expect(vm.paying, isFalse);
+    });
+
+    test('sunucunun hizmet bedeli öncelikli; vazgeçince onaylı sayılır (anahtar yenilenir), red gerekçesi taşınır', () async {
+      stubCheckout(const Success(CheckoutResult(orderId: 'o1', amount: 25)));
+      when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.cancelled));
+      final vm = build();
+      await vm.load();
+      expect((await vm.checkout()).kind, PaymentOutcome.cancelled);
+      expect((verify(() => payment.pay(captureAny())).captured.single as PaymentRequest).amount, 25);
+      clock.advance(const Duration(seconds: 1)); // anahtar saatten üretilir
+
+      when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.failed, message: 'Reddedildi', closed: true));
+      final declined = await vm.checkout();
+      expect((declined.kind, declined.message, declined.confirmed), (PaymentOutcome.failed, 'Reddedildi', true));
+      final keys = verify(
+        () => repo.checkout(
+          discountId: any(named: 'discountId'),
+          useCoupon: any(named: 'useCoupon'),
+          idempotencyKey: captureAny(named: 'idempotencyKey'),
+        ),
+      ).captured;
+      expect(keys.toSet(), hasLength(2));
     });
 
     test('sunucu hatasında aynı anahtarla yeniden denenir', () async {
@@ -235,7 +262,7 @@ void main() {
       final vm = build();
       await vm.load();
       expect((await vm.checkout()).kind, PaymentOutcome.success);
-      verifyNever(() => payment.open(any()));
+      verifyNever(() => payment.pay(any()));
     });
   });
 

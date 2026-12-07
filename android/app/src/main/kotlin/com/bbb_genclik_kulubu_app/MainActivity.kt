@@ -22,5 +22,19 @@ class MainActivity : FlutterFragmentActivity() {
             }
             result.success(null)
         }
+        // Kart bilgisi girilirken (ödeme ve 3D Secure ekranı) ekran görüntüsü, kayıt ve son uygulamalar önizlemesi
+        // engellenir (Dart: SecureScreen.channel). Ekrandan çıkınca Dart tarafı kapatır.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "genclik/secure_screen").setMethodCallHandler { call, result ->
+            if (call.method != "set") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            if (call.arguments == true) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+            result.success(null)
+        }
     }
 }

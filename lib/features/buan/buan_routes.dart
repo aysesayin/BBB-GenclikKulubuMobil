@@ -6,6 +6,7 @@ import 'badges/view/badges_view.dart';
 import 'history/view/history_view.dart';
 import 'league/view/league_view.dart';
 import 'market/view/market_view.dart';
+import 'market/view/my_gifts_view.dart';
 import 'market/view/reward_detail_view.dart';
 import 'tasks/detail/view/task_detail_view.dart';
 
@@ -17,6 +18,7 @@ final List<RouteBase> buanBranchRoutes = [
     path: 'pazar/:id',
     builder: (_, state) => RewardDetailView(rewardId: state.param('id')),
   ),
+  GoRoute(path: 'hediyelerim', builder: (_, _) => const MyGiftsView()),
   GoRoute(path: 'lig', builder: (_, _) => const LeagueView()),
   GoRoute(path: 'rozetler', builder: (_, _) => const BadgesView()),
   GoRoute(path: 'gecmis', builder: (_, _) => const HistoryView()),

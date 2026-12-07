@@ -54,7 +54,14 @@ kopyalanması yeterli:
   Mobil hazır: uç yokken Kartım "Çok yakında" gösterir, uç yayınlanınca uygulama güncellemesi gerekmeden açılır.
 
 ### C. Teyit
-- `MerkeziKimlik:RedirectUri` = `https://genclik.bursa.bel.tr/giris/donus` (mobil App Link bu yolu dinliyor).
+- `MerkeziKimlik:RedirectUri` = `https://genclik.bursa.bel.tr/giris/donus` (mobil App Link bu yolu da dinliyor:
+  mobil kanal kapalıyken giriş buradan döner).
+- **Mobil kanal (BU'AN adım / uygulama girişi için):** uygulama `baslat {mobil:true}` gönderiyor. Açılması için üçü
+  birlikte: `MerkeziKimlik__MobilRedirectUri=https://genclik.bursa.bel.tr/uygulama/giris-donus`; hesap.bursa.bel.tr'de
+  `bursa:genclik-kulubu` client'ının `redirect_uri` listesine aynı adres; sitenin AASA'sına `/uygulama/giris-donus*`
+  (şablon `docs/canliya-gecis/well-known/`). Adres boşken sunucu 422 `merkezi_kimlik.mobil_kapali` döner, uygulama
+  sitenin kanalıyla giriş yapar (oturum açılır, BU'AN mobil uçları 403). AASA güncellenmeden adres açılırsa iPhone'da
+  dönüş Safari'de kalır.
 - Üretim alanı `genclik.bursa.bel.tr` mi kalacak? Değişecekse mobil derleme ayarı (`LIVE_SITE`) ve bu iki dosya birlikte
   değişir.
 - Not: v0.32 dönemindeki yerel çalışma kopyasında duran `rezervasyonBitis` / `DELETE rezervasyon` /
@@ -80,9 +87,9 @@ Sunucu kaynağı (bbbgenclikklulubu-web, ana dal) okunarak bulundu; **denenmedi*
 
 | # | Talep | Neden | Mobildeki geçici durum |
 |---|---|---|---|
-| 1.1 | `/.well-known/assetlinks.json` (Android) ve `/.well-known/apple-app-site-association` (iOS) yayını | OIDC dönüşü `/giris/donus` sabit; uygulama App Link ile yakalıyor | Manifest/entitlements hazır |
+| 1.1 | `/.well-known/assetlinks.json` (Android) ve `/.well-known/apple-app-site-association` (iOS) yayını | OIDC dönüşü `/uygulama/giris-donus` (mobil kanal) ve `/giris/donus`; uygulama App Link ile yakalıyor | Manifest/entitlements hazır |
 | 1.2 | Alternatif: ikinci `redirect_uri` (özel şema `genclikkulubu://giris/donus`) | Özel şema test sürümünde daha güvenilir | 1.1 yeterliyse gerekmez |
-| 1.3 | POS dönüşü `https://genclik.bursa.bel.tr/odeme/donus` kabulü ya da `odeme/{id}/durum` yoklamasının yeterli olduğunun teyidi | Mobil ödemeyi dış tarayıcıda açıyor | 3 sn / 5 dk yoklama |
+| 1.3 | Kartlı ödemenin mobil teyidi: `Odeme:DonusKokenleri` site kökünü içermeli (mobil `redirectUri` = `{site}/odeme/donus`); PCI DSS SAQ D kapsamına mobil uygulama da girer (kart verisi uygulamadan API'ye gider) | Kart formu uygulamada (site `OdemeKartFormu` ile aynı sözleşme); 3D Secure sitenin `/odeme/3d/{no}` ara sayfasıyla uygulama içi web görünümünde, banka dönüşü sitenin `/odeme/donus/{no}` rotasından API'ye | Tek çekim (`taksitSayisi: 1`), sonuç `odeme/{id}/durum` yoklaması; ekran görüntüsü engelli |
 | 1.4 | Test ortamına demo veri (koordinatlı tesis, ETKİNLİK + kurs programı, dönem, duyuru, anasayfa blokları, vatandaş test hesabı) | Listeler 0 kayıt | Boş durum ekranları |
 | 1.5 | Test ortamında CORS (localhost, GitHub Pages) | Web test sürümü bağlanamıyor | Yalnız cihaz |
 
@@ -121,7 +128,7 @@ Mobil ekipten gidecekler: Android paket adı + imza SHA-256, iOS Team ID + bundl
 ## Teyit edilecek varsayımlar
 
 Havuz = branşı "yüz" içeren tesis; tenis = `sporDali=tenis`; yüzme beyanı `YUZME_BILEN`; yaş kuralları sabit;
-rezervasyon 5 dk, takvim ±3 gün; onayla yanıtı `TAMAMLANDI`/`KONTENJAN_DOLDU` yorumu; `odeme/baslat` → `redirectUrl`;
+rezervasyon 5 dk, takvim ±3 gün; onayla yanıtı `TAMAMLANDI`/`KONTENJAN_DOLDU` yorumu; `odeme/baslat` → `yonlendirme` (FORM/HTML: site ara sayfası, YONLENDIR: `redirectUrl`);
 etkinlik = `ETKINLIK` kategorili program, başvuru = rezervasyon + onay (beyan/onay toplanmıyor → 422 gösterilir);
 tesis kimliği slug; bildirim kategorisi `olayKodu`'ndan; tercihler kanal ↔ kategori; belge `varlikTipi/varlikId`;
 destek türü kategori adından; çocuklar girişte eşitlenir; `kayitSayisi` = katılım; token 15 dk, 45 sn önce yenileme.

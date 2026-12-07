@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/app_exception.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/locale_controller.dart';
@@ -207,6 +209,17 @@ class _Content extends StatelessWidget {
                     onChanged: bioKind == null ? null : (v) => _toggleBiometric(context, v),
                   ),
                 ],
+        ),
+        // Açık oturumlar: hem canlıda hem mock'ta.
+        DividedCard(
+          children: [
+            SettingsActionRow(
+              title: l.profileSessionsTitle,
+              value: l.profileSessionsRowValue,
+              action: l.profileSessionsRowAction,
+              onTap: () => context.push(Routes.activeSessions),
+            ),
+          ],
         ),
         section(l.profileSectionNotifications),
         // Canlı: sunucu tercihi kanal bazlı ve yalnız ticari iletiyi etkiler → ana izin + kanallar (izin kapalıyken pasif).

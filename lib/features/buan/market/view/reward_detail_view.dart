@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
@@ -14,6 +15,7 @@ import '../../../../l10n/l10n.dart';
 import '../../widgets/buan_skeleton.dart';
 import '../../widgets/buan_ui.dart';
 import '../view_model/reward_detail_view_model.dart';
+import '../widgets/gift_address_sheet.dart';
 import '../widgets/redeem_sheet.dart';
 import '../widgets/redeem_success.dart';
 import '../widgets/reward_art.dart';
@@ -59,7 +61,9 @@ class RewardDetailBody extends StatelessWidget {
                 result: result,
                 balanceFrom: vm.balanceBefore,
                 balanceTo: vm.balance,
-                onCodes: () => context.go(Routes.myOpportunities),
+                // Canlıda hediye talebi Hediyelerim'de izlenir (kod, kargo).
+                onCodes: () => context.go(ApiConfig.isLive ? Routes.myGifts : Routes.myOpportunities),
+                codesLabel: ApiConfig.isLive ? context.l10n.buanMyGifts : null,
                 onBack: () => context.pop(),
               ),
             ),
@@ -93,7 +97,14 @@ class _Content extends StatelessWidget {
 
   Future<void> _buy(BuildContext context) async {
     final vm = context.read<RewardDetailViewModel>();
-    await AuthGate.guard(context, () => RedeemSheet.show(context, vm));
+    await AuthGate.guard(context, () async {
+      if (vm.needsAddress) {
+        final a = await GiftAddressSheet.show(context, initial: vm.address);
+        if (a == null || !context.mounted) return;
+        vm.setAddress(a);
+      }
+      await RedeemSheet.show(context, vm);
+    });
   }
 
   @override
@@ -104,6 +115,8 @@ class _Content extends StatelessWidget {
     final String label;
     if (vm.soldOut) {
       label = l.buanMarketSoldOut;
+    } else if (vm.limitReached) {
+      label = l.buanGiftLimitReached;
     } else if (!vm.canAfford) {
       label = l.buanRewardMissing(Fmt.number(vm.missing));
     } else {
@@ -139,7 +152,7 @@ class _Content extends StatelessWidget {
           ),
         ),
         StickyBottomBar(
-          child: AppButton.buan(label: label, onPressed: vm.canRedeem ? () => _buy(context) : null),
+          child: AppButton.buan(label: label, onPressed: vm.canStart ? () => _buy(context) : null),
         ),
       ],
     );

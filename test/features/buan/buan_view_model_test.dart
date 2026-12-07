@@ -97,7 +97,17 @@ void main() {
     });
 
     test('akışı olmayan türler genel görev detayına gider', () {
-      for (final t in [BuanTaskType.follow, BuanTaskType.volunteer, BuanTaskType.biko, BuanTaskType.idea, BuanTaskType.declare, BuanTaskType.unknown]) {
+      for (final t in [
+        BuanTaskType.follow,
+        BuanTaskType.volunteer,
+        BuanTaskType.biko,
+        BuanTaskType.idea,
+        BuanTaskType.declare,
+        BuanTaskType.survey,
+        BuanTaskType.attend,
+        BuanTaskType.appLogin,
+        BuanTaskType.unknown,
+      ]) {
         expect(BuanViewModel.routeFor(task(t, id: 'tsk-x')), Routes.task('tsk-x'), reason: t.name);
       }
     });
@@ -106,6 +116,14 @@ void main() {
       expect(BuanViewModel.routeFor(task(BuanTaskType.watch, status: BuanTaskStatus.locked, id: 'w')), Routes.task('w'));
       expect(BuanViewModel.routeFor(task(BuanTaskType.watch, status: BuanTaskStatus.done, id: 'w')), Routes.task('w'));
       expect(BuanViewModel.routeFor(task(BuanTaskType.invite, status: BuanTaskStatus.pending)), Routes.invite);
+    });
+
+    test('canlıda olayla tamamlanan görev (adım, davet, merkeze geliş) kendi akışına değil detaya gider', () {
+      expect(BuanViewModel.routeFor(task(BuanTaskType.steps, id: 'oto').copyWith(automatic: true)), Routes.steps);
+      for (final t in [BuanTaskType.invite, BuanTaskType.qr]) {
+        final auto = task(t, id: 'oto').copyWith(automatic: true);
+        expect(BuanViewModel.routeFor(auto), Routes.task('oto'), reason: t.name);
+      }
     });
   });
 }

@@ -10,6 +10,7 @@ import '../../models/buan/buan_transaction.dart';
 import '../../models/buan/buan_wallet.dart';
 import '../buan_service.dart';
 import 'mappers/buan_mappers.dart';
+import 'mappers/gift_mappers.dart';
 
 /// Canlı BU'AN: görevler (`buan/gorevler`, oturumla kişi durumu dolar), tamamlama (`buan/gorevler/{kod}/tamamla`)
 /// ve görev geçmişi (`buan/gorevlerim`). Puan Bursa Hesabı cüzdanına yazılır; bakiye, seviye, seri, pazar, lig ve
@@ -64,14 +65,52 @@ class LiveBuanService extends BuanService {
     };
   }
 
+  /// `GET puanlarim` (oturumlu): BU'AN ve program tamamlama puanları, en yeni önce.
   @override
-  Future<ApiResult<BuanMarket>> market() => _none();
+  Future<ApiResult<PointsPage>> points({int page = 1}) => _live.get(
+    LiveEndpoints.myPoints,
+    query: {'sayfa': page, 'boyut': historyPageSize},
+    parse: (d) => BuanMappers.points(Json.map(d)),
+    cacheKey: page == 1 ? 'buan.points' : null,
+  );
+
+  /// Hediye pazarı (`hediyeler`): katalog ve uygunluk Bursa Hesabı'ndan; önbelleğe alınmaz (stok, bakiye kişiye göre).
+  @override
+  Future<ApiResult<BuanMarket>> market() => _live.get(LiveEndpoints.gifts, parse: GiftMappers.market);
 
   @override
-  Future<ApiResult<BuanReward>> reward(String id) => _none();
+  Future<ApiResult<BuanReward>> reward(String id) => _live.get(LiveEndpoints.gift(id), parse: (d) => GiftMappers.reward(Json.map(d)));
+
+  /// `POST hediyeler/{id}/al`: aynı anahtarla tekrar aynı talebi döner. Adres cihazda saklanmaz.
+  @override
+  Future<ApiResult<BuanRedeemResult>> redeem(String id, {required String idempotencyKey, GiftAddress? address}) => _live.post(
+    LiveEndpoints.giftBuy(id),
+    headers: {'Idempotency-Key': idempotencyKey},
+    body: {'teslimAdresi': address?.toBody()},
+    parse: (d) => GiftMappers.redeem(Json.map(d)),
+  );
+
+  /// `GET hediye-pazari` (oturumsuz); ulaşılamazsa kapalı sayılır.
+  @override
+  Future<bool> giftMarketEnabled() async =>
+      (await _live.get(LiveEndpoints.giftMarket, parse: Json.map)).dataOrNull?['etkin'] == true;
 
   @override
-  Future<ApiResult<BuanRedeemResult>> redeem(String id, {required String idempotencyKey}) => _none();
+  Future<ApiResult<int>> giftBalance() =>
+      _live.get(LiveEndpoints.giftBalance, parse: (d) => (Json.map(d)['harcanabilir'] as num?)?.toInt() ?? 0);
+
+  @override
+  Future<ApiResult<MyGiftsPage>> myGifts({int page = 1}) async {
+    final r = await _live.get(
+      LiveEndpoints.myGifts,
+      query: {'sayfa': page, 'boyut': historyPageSize},
+      parse: (d) => Json.list(d, GiftMappers.gift),
+    );
+    return switch (r) {
+      Success(:final data, :final meta) => Success(MyGiftsPage(items: data, nextPage: (meta?.hasMore ?? false) ? page + 1 : null)),
+      Failure(:final error) => Failure(error),
+    };
+  }
 
   @override
   Future<ApiResult<BuanLeague>> leaderboard({required BuanLeagueScope scope, String? districtId}) => _none();

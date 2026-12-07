@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "data": {
+    "age": 19,
+    "items": [
+      {
+        "id": "krt-saglik",
+        "type": "SAGLIK_BEYANI",
+        "required": true,
+        "title": "Sağlık beyanı",
+        "status": "missing",
+        "declarations": [
+          {"code": "SAGLIK_BEYANI", "text": "Sağlık durumumun bu programa katılmaya uygun olduğunu beyan ederim."}
+        ],
+        "action": "beyan:SAGLIK_BEYANI"
+      }
+    ]
+  }
+}

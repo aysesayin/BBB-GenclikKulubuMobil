@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import '../../profile/widgets/bursa_hesap_link.dart';
+import '../market/widgets/gift_market_entry.dart';
 import '../view_model/buan_view_model.dart';
 import '../widgets/buan_icons.dart';
 import '../widgets/task_card.dart';
@@ -47,6 +48,7 @@ class BuanEasyBody extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: TaskCard(task: t, onTap: () => context.push(BuanViewModel.routeFor(t))),
             ),
+          if (data.wallet == null) const GiftMarketEntry(padding: EdgeInsets.only(top: 8)),
           // Pazar / Lig / Rozetler cüzdanla gelir; canlıda bu uçlar yok.
           if (data.wallet != null) ...[
             const SizedBox(height: 8),

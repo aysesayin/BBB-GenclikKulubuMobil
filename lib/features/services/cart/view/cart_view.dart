@@ -15,6 +15,7 @@ import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../../apply/widgets/apply_parts.dart';
+import '../../widgets/card_brands.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/cart_view_model.dart';
 import '../widgets/cart_sections.dart';
@@ -98,9 +99,14 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
       case PaymentOutcome.pending:
         messenger.showSnackBar(SnackBar(content: Text(l.svcPayPending)));
         context.go(Routes.applications);
+      case PaymentOutcome.cancelled:
+        messenger.showSnackBar(SnackBar(content: Text(l.svcPayCancelled)));
+        context.go(Routes.applications);
       case PaymentOutcome.failed:
         final e = o.error;
-        messenger.showSnackBar(SnackBar(content: Text(e == null ? l.svcPayFailed : errorMessageOf(context, e))));
+        messenger.showSnackBar(SnackBar(content: Text(o.message ?? (e == null ? l.svcPayFailed : errorMessageOf(context, e)))));
+        // Onay geçtiyse sepet boşalmıştır; kayıt (ya da iptali) Başvurularım'dadır.
+        if (o.confirmed) context.go(Routes.applications);
     }
   }
 
@@ -229,7 +235,7 @@ class _PayBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          const _CardBrands(),
+          const CardBrands(),
           const SizedBox(height: 8),
           if (vm.expired)
             AppButton(label: l.svcReselect, onPressed: onReselect)
@@ -237,36 +243,6 @@ class _PayBar extends StatelessWidget {
             AppButton(label: l.svcApplySubmitWaitlist, busy: vm.paying, onPressed: vm.canPay ? onPay : null)
           else
             AppButton(label: l.svcPayCta(SvcFmt.money(context, vm.total)), busy: vm.paying, onPressed: vm.canPay ? onPay : null),
-        ],
-      ),
-    );
-  }
-}
-
-/// "Sanal POS · 3D Secure" altındaki kabul edilen kart çipleri (metin; logo görseli yok).
-class _CardBrands extends StatelessWidget {
-  const _CardBrands();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final l = context.l10n;
-    final brands = l.svcCardBrands.split('|').where((b) => b.trim().isNotEmpty).toList();
-    return Semantics(
-      label: '${l.svcAcceptedCards}: ${brands.join(', ')}',
-      excludeSemantics: true,
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 6,
-        runSpacing: 4,
-        children: [
-          for (final b in brands)
-            Container(
-              height: 22,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(11), border: Border.all(color: p.line)),
-              child: Center(widthFactor: 1, child: Text(b.trim(), style: AppTypography.body(11, weight: FontWeight.w900, color: p.ink))),
-            ),
         ],
       ),
     );

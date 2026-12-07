@@ -9,7 +9,7 @@ class LiveEndpoints {
   LiveEndpoints._();
 
   // Kimlik (yalnız Bursa Hesabı OIDC; yerel otp/giris/kayit 404)
-  static const oidcStart = '/auth/bursa-hesap/baslat'; // {kayit} → {redirectUrl}
+  static const oidcStart = '/auth/bursa-hesap/baslat'; // {kayit, mobil} → {redirectUrl} (mobil kapalıysa 422 merkezi_kimlik.mobil_kapali)
   static const oidcCallback = '/auth/bursa-hesap/callback'; // {kod, durumToken, cihazTipi, cihazAdi} → TokenYaniti
   static const oidcLogout = '/auth/bursa-hesap/cikis'; // {refreshToken} → {cikisAdresi}
   static const childrenSync = '/auth/bursa-hesap/cocuklar/yenile';
@@ -65,6 +65,7 @@ class LiveEndpoints {
   static String programBySlug(String slug) => '/programlar/slug/$slug';
   static String programLessons(String id) => '/programlar/$id/dersler';
   static String programCalendar(String id) => '/programlar/$id/takvim';
+  static String programConditions(String id) => '/programlar/$id/sartlar'; // ?cocukId= → KatilimSartlariDto (beyanlar, belge, veli kaydı)
   static const calendar = '/takvim';
   static const terms = '/donemler';
   static String trainer(String id) => '/egitmenler/$id';
@@ -95,14 +96,22 @@ class LiveEndpoints {
   static const refundRequest = '/iade/talep';
 
   // Ödeme / bakiye / kupon / indirim / dosya
-  static const paymentStart = '/odeme/baslat'; // → {odemeAdresi}
+  static const paymentStart = '/odeme/baslat'; // {kayitId, redirectUri, kart, taksitSayisi} → OdemeBaslatSonucu
+  static const paymentSummary = '/odeme/taksit-secenekleri'; // ?kayitId= → {hizmetBedeli, …}; taksit kullanılmaz
   static String paymentStatus(String id) => '/odeme/$id/durum';
+
+  /// Sitenin 3D ara sayfası (Nitro, API değil): gövdede `anahtar` ile POST edilir, bankaya otomatik form gönderir.
+  static String paymentBankPage(String attemptNo) => '${ApiConfig.liveSiteUrl}/odeme/3d/${Uri.encodeComponent(attemptNo)}';
+
+  /// Bankadan dönüşün son adımı: site `/odeme/donus/{no}` sonucu API'ye iletip buraya (`/odeme?deneme={no}`) yönlendirir.
+  static const paymentResultPath = '/odeme';
   static const balance = '/bakiyem';
   static const balanceMovements = '/bakiye/hareketler';
   static const coupons = '/kuponlarim';
   static const couponAdd = '/kupon/ekle';
   static const couponVerify = '/kupon/dogrula';
   static const myDiscounts = '/indirimlerim';
+  static const discountDefinitions = '/indirim/tanimlar';
   static const discountApply = '/indirim/basvur';
   static const fileUpload = '/dosya/yukle';
   static String fileComplete(String id) => '/dosya/$id/tamamla';
@@ -126,7 +135,20 @@ class LiveEndpoints {
   // BU'AN görevleri (puan Bursa Hesabı cüzdanına yazılır; bakiye, pazar, lig ve rozet bu API'de yok)
   static const buanTasks = '/buan/gorevler'; // → [BuanGorevGorunumu] (oturumla kişi durumu dolar)
   static String buanTaskComplete(String code) => '/buan/gorevler/$code/tamamla'; // POST {metin?} → GorevTamamlamaSonucu
+  static const buanInviteLink = '/buan/davet-baglantim'; // → DavetBaglantisi {kod, baglanti, eslesen, tamamlanan, kazanilanPuan}
+  static const facilityCheckIn = '/tesis-girisi'; // POST {tesisId, kod, enlem, boylam, dogruluk} → TesisGirisiSonucu
   static const buanMyTasks = '/buan/gorevlerim'; // ?sayfa=&boyut= → sayfalı GorevlerimSatiri
+  static const buanMobileStatus = '/buan/mobil-durumu'; // oturumsuz → {etkin}
+  static const buanSteps = '/buan/adim'; // POST {tarih, adimSayisi, cihazKimligi, kaynak} (mobil kanal) → kazanım
+  static const buanAppLogin = '/buan/uygulama-girisi'; // POST {cihazKimligi} (mobil kanal), günde bir
+  // Hediye pazarı (katalog ve talep Bursa Hesabı'nda; GK aracı). Kapalıyken 503 hediye.kapali.
+  static const giftMarket = '/hediye-pazari'; // oturumsuz → {etkin}
+  static const gifts = '/hediyeler'; // → [HediyeKarti] (uygunluk kişiye göre)
+  static String gift(String id) => '/hediyeler/$id'; // → HediyeKarti
+  static String giftBuy(String id) => '/hediyeler/$id/al'; // POST {teslimAdresi?} + Idempotency-Key → HediyeAlimSonucu
+  static const giftBalance = '/hediye-bakiyem'; // → {bakiye, rezerve, harcanabilir}
+  static const myGifts = '/hediyelerim'; // ?sayfa=&boyut= → sayfalı HediyeTalebiGorunumu
+  static const myPoints = '/puanlarim'; // ?sayfa=&boyut= → PuanlarimSonucu (BU'AN + program tamamlama; bakiye yok)
 
   // İçerik / dil
   static const homeContent = '/icerik/anasayfa';

@@ -6,9 +6,11 @@ import '../../core/network/api_result.dart';
 import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
 import '../models/profile/account_settings.dart';
+import '../models/profile/active_session.dart';
 import '../models/profile/child_profile.dart';
 import '../models/profile/delete_request.dart';
 import '../models/profile/discount.dart';
+import '../models/profile/my_rating.dart';
 import '../models/profile/profile_stats.dart';
 import '../models/profile/user_document.dart';
 import '../models/profile/user_profile.dart';
@@ -99,4 +101,43 @@ class ProfileService {
   );
 
   Future<ApiResult<void>> logout() => _client.post(ApiEndpoints.logout, parse: Json.ignore);
+
+  // Mock'ta açık oturum ve değerlendirme uçları yok: demo veri bellekte.
+  final List<ActiveSession> _demoSessions = [
+    ActiveSession(id: 'bu', deviceType: 'MOBIL', deviceName: 'Bu telefon', lastUsed: DateTime.now(), isCurrent: true),
+    ActiveSession(
+      id: 'web',
+      deviceType: 'WEB',
+      deviceName: 'Chrome · Windows',
+      lastUsed: DateTime.now().subtract(const Duration(days: 2)),
+    ),
+  ];
+
+  Future<ApiResult<List<ActiveSession>>> sessions() async => Success(List.of(_demoSessions));
+
+  Future<ApiResult<void>> closeSession(String id) async {
+    _demoSessions.removeWhere((s) => s.id == id && !s.isCurrent);
+    return const Success(null);
+  }
+
+  /// Kapatılan oturum sayısı.
+  Future<ApiResult<int>> closeOtherSessions() async {
+    final n = _demoSessions.where((s) => !s.isCurrent).length;
+    _demoSessions.removeWhere((s) => !s.isCurrent);
+    return Success(n);
+  }
+
+  Future<ApiResult<List<MyRating>>> myRatings() async => const Success([]);
+
+  Future<ApiResult<RatingEligibility>> ratingEligibility(RatingTarget target, String targetId, {String? lessonId}) async =>
+      const Success(RatingEligibility(allowed: true));
+
+  Future<ApiResult<void>> rate({
+    required RatingTarget target,
+    required String targetId,
+    required int score,
+    String? lessonId,
+    String? comment,
+    bool anonymous = false,
+  }) async => const Success(null);
 }

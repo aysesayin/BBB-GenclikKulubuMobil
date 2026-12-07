@@ -17,6 +17,12 @@ class _Sensor implements StepSensor {
   Stream<int> stepsSinceBoot() => controller.stream;
 }
 
+class _Health extends _Sensor implements DailyTotalSensor {
+  int? yesterday = 12000;
+  @override
+  Future<int?> yesterdayTotal() async => yesterday;
+}
+
 StepTracker _memoryTracker([String? initial]) {
   var store = initial;
   return StepTracker(read: () => store, write: (v) async => store = v);
@@ -143,5 +149,39 @@ void main() {
     expect(vm.error, isA<NetworkException>());
     expect(vm.syncing, isFalse);
     vm.dispose();
+  });
+
+  group('günlük toplam veren kaynak (Apple Sağlık / Health Connect)', () {
+    test('değer doğrudan günün toplamı; yükselince kendiliğinden bildirilir, değişmeyen değer yeniden gönderilmez', () async {
+      final health = _Health()..yesterday = null;
+      when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')))
+          .thenAnswer((inv) async => Success(summary.copyWith(steps: inv.namedArguments[#steps] as int, awarded: 50)));
+      final vm = StepsViewModel(repo, sensor: health, tracker: _memoryTracker(), clock: () => now);
+      await vm.start();
+      health.controller.add(9000);
+      await pumpEventQueue();
+      expect(vm.todaySteps, 9000);
+      verify(() => repo.report(date: '2026-10-16', steps: 9000)).called(1);
+      expect(vm.takeAward(), 50);
+      health.controller.add(9000);
+      await pumpEventQueue();
+      verifyNever(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')));
+      vm.dispose();
+    });
+
+    test('dünün son toplamı günde bir kez bildirilir', () async {
+      final health = _Health();
+      final tracker = _memoryTracker();
+      when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')))
+          .thenAnswer((_) async => Success(summary));
+      final vm = StepsViewModel(repo, sensor: health, tracker: tracker, clock: () => now);
+      await vm.start();
+      verify(() => repo.report(date: '2026-10-15', steps: 12000)).called(1);
+      vm.dispose();
+      final again = StepsViewModel(repo, sensor: health, tracker: tracker, clock: () => now);
+      await again.start();
+      verifyNever(() => repo.report(date: '2026-10-15', steps: any(named: 'steps')));
+      again.dispose();
+    });
   });
 }

@@ -27,7 +27,7 @@ class QrScanView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => QrScanViewModel(sl<CardRepository>(), locate: currentGeoIfPermitted),
+    create: (_) => QrScanViewModel(sl<CardRepository>(), locate: ApiConfig.isLive ? currentGeoRequesting : currentGeoIfPermitted),
     child: const _Body(),
   );
 }

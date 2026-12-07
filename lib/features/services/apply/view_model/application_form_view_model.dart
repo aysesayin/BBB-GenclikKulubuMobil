@@ -4,6 +4,7 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/events/event_detail.dart';
 import '../../../../data/models/services/cart.dart';
 import '../../../../data/models/services/program_application.dart';
+import '../../../../data/models/services/program_conditions.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/repositories/cart_repository.dart';
@@ -63,17 +64,25 @@ class ApplyOutcome {
 
 /// Eksik bırakılan zorunlu bilgiler (gönder düğmesinin üstünde listelenir).
 class ApplyMissing {
-  const ApplyMissing({this.group = false, this.fields = const [], this.consents = const [], this.swim = false, this.waitlist = false});
+  const ApplyMissing({
+    this.group = false,
+    this.fields = const [],
+    this.consents = const [],
+    this.declarations = const [],
+    this.swim = false,
+    this.waitlist = false,
+  });
 
   final bool group, swim, waitlist;
 
-  /// Boş zorunlu alanların etiketleri ve işaretlenmemiş zorunlu onayların başlıkları.
-  final List<String> fields, consents;
+  /// Boş zorunlu alanların etiketleri, işaretlenmemiş zorunlu onayların ve beyan bekleyen zorunlu şartların başlıkları.
+  final List<String> fields, consents, declarations;
 
-  bool get isEmpty => !group && !swim && !waitlist && fields.isEmpty && consents.isEmpty;
+  bool get isEmpty => !group && !swim && !waitlist && fields.isEmpty && consents.isEmpty && declarations.isEmpty;
 }
 
-/// Başvuru bilgileri: kimin için, grup, form, onaylar, beyanlar, bekleme listesi onayı ve ön denetim.
+/// Başvuru bilgileri: kimin için, grup, form, onaylar, katılım şartları (beyanlar, belge, veli kaydı), bekleme
+/// listesi onayı ve ön denetim. Şartlar katılımcıya göre sunucudan gelir; alınamazsa sabit beyan kutuları kalır.
 /// Gönderimde seans akışında sepete yer tutulur, etkinlikte yer tutulup hemen onaylanır; ücretli etkinlikte ödeme
 /// hemen başlatılır (`applications` + `payment`). Hata olursa doldurulanlar korunur.
 class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
@@ -113,6 +122,13 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   late bool _waitlistConsent = args.waitlistMode;
   bool _initialized = false;
 
+  ProgramConditions? _conditions;
+  bool _conditionsLoading = false;
+  int _conditionsSeq = 0;
+
+  /// Şartlardaki işaretli beyan kodları; katılımcı değişince sıfırlanır (beyan kişiye özgü).
+  final Set<String> _declared = {};
+
   Precheck? _precheck;
   int _precheckSeq = 0;
   bool _submitting = false;
@@ -137,7 +153,7 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
       _groupId = _initialGroup(p)?.id;
     }
     notify();
-    await _runPrecheck();
+    await Future.wait([_runPrecheck(), _loadConditions()]);
   }
 
   ApplicationGroup? _initialGroup(ProgramApplication p) {
@@ -170,8 +186,24 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   AppException? get submitError => _submitError;
 
   bool get needsGroup => groups.isNotEmpty;
-  bool get requiresSwim => program?.requiresSwimConfirmation ?? false;
-  bool get showParentConsent => (participant?.age ?? adultAge) < adultAge;
+
+  /// Katılımcıya uygulanan şartlar; null = yükleniyor ya da alınamadı.
+  ProgramConditions? get conditions => _conditions;
+  bool get conditionsLoading => _conditionsLoading;
+
+  /// Şartlar alınamadı (eski sunucu, ağ hatası): sabit sağlık / veli izni / yüzme kutuları gösterilir.
+  bool get legacyDeclarations => _conditions == null && !_conditionsLoading;
+  bool declared(String code) => _declared.contains(code);
+  bool conditionMet(ConditionItem item) => item.satisfied(_declared);
+
+  /// Belgelerim'de belge sahibi: çocuk adına başvuruda çocuk, kendisi için boş.
+  String? get documentOwnerId => switch (participant) {
+    final who? when who.relation == Relation.child => who.id,
+    _ => null,
+  };
+
+  bool get requiresSwim => legacyDeclarations && (program?.requiresSwimConfirmation ?? false);
+  bool get showParentConsent => legacyDeclarations && (participant?.age ?? adultAge) < adultAge;
 
   /// Seçili grubun (grupsuz programda programın) kontenjanı dolu mu? Grup seçilmeden karar verilmez.
   bool get isFull {
@@ -189,21 +221,29 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     group: needsGroup && group == null,
     fields: [for (final f in fields) if (f.required && answer(f.key).trim().isEmpty) f.label],
     consents: [for (final c in consentItems) if (c.required && !_consents.contains(c.id)) c.title],
+    // Belge ve yaş gibi beyansız eksikler ön denetim nedenlerinde görünür.
+    declarations: [
+      for (final i in _conditions?.items ?? const <ConditionItem>[])
+        if (i.required && i.declarations.isNotEmpty && !i.satisfied(_declared)) i.title,
+    ],
     swim: requiresSwim && !_swim,
     waitlist: isFull && waitlistOpen && !_waitlistConsent,
   );
 
   bool get blocked => _precheck?.block != null || (isFull && !waitlistOpen);
 
-  bool get canSubmit => !_submitting && participant != null && !blocked && missing.isEmpty;
+  bool get canSubmit => !_submitting && !_conditionsLoading && participant != null && !blocked && missing.isEmpty;
 
   // ---- Seçimler ----
   void selectParticipant(String id) {
     if (id == _participantId || !participants.any((p) => p.id == id)) return;
     _participantId = id;
     _submitError = null;
+    _conditions = null;
+    _declared.clear();
     notify();
     _runPrecheck();
+    _loadConditions();
   }
 
   void selectGroup(String id) {
@@ -231,6 +271,15 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   void setSwimConfirmed({required bool value}) => _set(() => _swim = value);
   void setWaitlistConsent({required bool value}) => _set(() => _waitlistConsent = value);
 
+  void setDeclaration(String code, {required bool value}) {
+    if (!(_conditions?.declarationCodes.contains(code) ?? false)) return;
+    value ? _declared.add(code) : _declared.remove(code);
+    notify();
+  }
+
+  /// Belgelerim'den dönünce: belge durumu ve engel yeniden okunur, işaretli beyanlar korunur.
+  Future<void> recheck() => Future.wait([_runPrecheck(), _loadConditions()]);
+
   void _set(void Function() change) {
     change();
     notify();
@@ -252,6 +301,19 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     notify();
   }
 
+  // ---- Katılım şartları ----
+  Future<void> _loadConditions() async {
+    final p = program, who = participant;
+    if (p == null || who == null) return;
+    final seq = ++_conditionsSeq;
+    _conditionsLoading = true;
+    final r = await _facility.programConditions(p.programId, participantId: who.id, child: who.relation == Relation.child);
+    if (isDisposed || seq != _conditionsSeq) return;
+    _conditions = r.dataOrNull;
+    _conditionsLoading = false;
+    notify();
+  }
+
   // ---- Gönderim ----
   ApplicationSubmission get submission => ApplicationSubmission(
     programId: args.programId,
@@ -267,9 +329,10 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
       for (final c in consentItems)
         if (_consents.contains(c.id)) c.id: c.hash,
     },
-    health: _health,
+    health: legacyDeclarations && _health,
     parentConsent: showParentConsent && _parentConsent,
     swimConfirmed: requiresSwim && _swim,
+    declarations: _conditions?.declarationCodes.intersection(_declared) ?? const {},
     waitlistConsent: willWaitlist,
   );
 
@@ -302,17 +365,21 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   }
 
   /// Ücretli etkinlik: kayıt oluştu ama yer süreli bloke edildi (`paymentPending`) → ödeme hemen başlatılır.
-  /// Başarılıysa sonuç `applied`; sayfa açılıp sonuç gelmediyse `paymentProcessing`; ödeme yapılamadıysa
-  /// `paymentPending` kalır (gerekçe [EventApplyResult.message]) ve kullanıcı Başvurularım'dan öder.
+  /// Başarılıysa sonuç `applied`; sonuç gelmediyse `paymentProcessing`; banka reddettiyse `paymentFailed` (kayıt
+  /// iptal, yer bırakıldı); ödeme yapılamadıysa `paymentPending` kalır (gerekçe [EventApplyResult.message]) ve
+  /// kullanıcı Başvurularım'dan öder.
   Future<EventApplyResult> _payIfNeeded(EventApplyResult r) async {
     final id = r.registrationId;
     if (r.status != 'paymentPending' || id == null) return r;
-    final attempt = await payRegistration(_applications, _payment, id);
+    final attempt = await payRegistration(_applications, _payment, id, title: program?.title);
     return switch (attempt.kind) {
       // Ayırma bilgisi ("yer 15 dk ayrıldı") ödeme tamamlanınca anlamını yitirir.
       PaymentOutcome.success => r.copyWith(status: 'applied', message: null),
       PaymentOutcome.pending => r.copyWith(status: 'paymentProcessing', message: null),
+      PaymentOutcome.failed when attempt.closed => r.copyWith(status: 'paymentFailed', message: attempt.message),
       PaymentOutcome.failed => r.copyWith(message: attempt.message),
+      // Ödemeden çıkıldı: yer süre dolana kadar ayrılı; Başvurularım'dan ödenir.
+      PaymentOutcome.cancelled => r,
     };
   }
 }

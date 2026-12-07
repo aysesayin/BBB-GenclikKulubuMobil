@@ -38,6 +38,10 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
   bool _syncing = false;
   DateTime? _syncedAt;
   int _pendingAward = 0;
+
+  /// Sunucuya son bildirilen bugünkü toplam (günlük toplam veren kaynakta değişmediyse yeniden gönderilmez).
+  int _reported = 0;
+  bool get _dailyTotal => _sensor is DailyTotalSensor;
   AppException? _error;
 
   StepSensorState get sensorState => _sensorState;
@@ -69,6 +73,23 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
     _listen();
     await load();
     if (_device > (summary?.steps ?? 0)) await sync();
+    await _sendYesterday();
+  }
+
+  /// Gece yarısından sonraki ilk açılışta dünün son toplamı bir kez daha (sunucu düşük değeri yok sayar).
+  Future<void> _sendYesterday() async {
+    final sensor = _sensor;
+    final now = _clock();
+    if (sensor is! DailyTotalSensor || state is! ViewSuccess || _tracker.yesterdaySent(now)) return;
+    final total = await sensor.yesterdayTotal();
+    if (isDisposed || total == null || total <= 0) return;
+    final r = await _repo.report(date: isoDay(now.subtract(const Duration(days: 1))), steps: total);
+    if (isDisposed) return;
+    if (r case Success(:final data)) {
+      _pendingAward += data.awarded;
+      await _tracker.markYesterdaySent(now);
+      notify();
+    }
   }
 
   void _listen() {
@@ -82,9 +103,11 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
     });
     _sub = _sensor.stepsSinceBoot().listen(
       (raw) {
-        _device = _tracker.record(raw, _clock());
+        _device = _dailyTotal ? raw : _tracker.record(raw, _clock());
         _sensorState = StepSensorState.active;
         notify();
+        // Günlük toplam veren kaynakta yükselen değer kendiliğinden bildirilir (görev eşiği sunucuda).
+        if (_dailyTotal && state is ViewSuccess && _device > math.max(_reported, summary?.steps ?? 0)) sync();
       },
       onError: (Object e) {
         _sensorState = e is StepSensorException && e.denied ? StepSensorState.denied : StepSensorState.unavailable;
@@ -112,6 +135,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
     switch (r) {
       case Success(:final data):
         _syncedAt = now;
+        _reported = math.max(_reported, data.steps);
         _pendingAward += data.awarded;
         state = ViewSuccess(data);
       case Failure(:final error):

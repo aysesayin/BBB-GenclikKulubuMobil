@@ -20,10 +20,17 @@ class InviteViewModel extends LoadableViewModel<Referral> {
   Referral? get referral => state.dataOrNull;
 
   /// `{deepLinkBase}/davet/{kod}` — uygulama `/davet/:code` ile kayda yönlendirir.
-  String get link => referral == null ? '' : '${ApiConfig.deepLinkBase}/davet/${Uri.encodeComponent(referral!.code)}';
+  String get link => switch (referral) {
+    null => '',
+    Referral(link: final l?) when l.isNotEmpty => l,
+    final r => '${ApiConfig.deepLinkBase}/davet/${Uri.encodeComponent(r.code)}',
+  };
+
+  /// Canlı: sunucu sayıları var, haftalık sınır yok.
+  bool get live => referral?.matched != null;
 
   bool get copied => _copied;
-  bool get limitReached => referral != null && referral!.weeklyUsed >= referral!.weeklyLimit;
+  bool get limitReached => !live && referral != null && referral!.weeklyUsed >= referral!.weeklyLimit;
   int get remainingThisWeek => referral == null ? 0 : math.max(0, referral!.weeklyLimit - referral!.weeklyUsed);
 
   @override

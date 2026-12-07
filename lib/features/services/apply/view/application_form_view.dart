@@ -19,6 +19,7 @@ import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../view_model/application_form_view_model.dart';
 import '../widgets/apply_parts.dart';
+import '../widgets/condition_parts.dart';
 
 /// Başvuru bilgileri (tam ekran): `/basvuru/:programId`. Seans ekranından gelindiyse başarıda sepete geçer,
 /// etkinlikten gelindiyse sonuçla ([EventApplyResult]) geri döner.
@@ -63,6 +64,13 @@ class _Body extends StatelessWidget {
       case ApplyOutcomeKind.failed:
         Haptics.error();
     }
+  }
+
+  /// Belgelerim (kişi ve tür seçili); dönünce belge durumu ve engel yeniden okunur.
+  static Future<void> _upload(BuildContext context, ApplicationFormViewModel vm, [String? type]) async {
+    final query = {'kisi': ?vm.documentOwnerId, 'tur': ?type};
+    await context.push(Uri(path: Routes.documents, queryParameters: query.isEmpty ? null : query).toString());
+    await vm.recheck();
   }
 
   @override
@@ -129,10 +137,9 @@ class _Body extends StatelessWidget {
                         ),
                       ),
                   ],
-                  ApplySectionTitle(l.svcApplyDeclarations),
-                  _Declarations(vm: vm),
+                  ..._conditions(context, vm),
                   ..._capacity(context, vm),
-                  ..._precheck(vm),
+                  ..._precheck(context, vm),
                 ],
               ),
             ),
@@ -140,6 +147,35 @@ class _Body extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Katılım şartları (sunucudan, katılımcıya göre) ya da alınamadıysa sabit beyan kutuları.
+  List<Widget> _conditions(BuildContext context, ApplicationFormViewModel vm) {
+    final l = context.l10n;
+    if (vm.conditionsLoading) {
+      return [
+        ApplySectionTitle(l.svcCondTitle),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Shimmer(child: SkeletonBox(height: 56, radius: 18))),
+      ];
+    }
+    final c = vm.conditions;
+    if (c == null) return [ApplySectionTitle(l.svcApplyDeclarations), _Declarations(vm: vm)];
+    return [
+      if (c.items.isNotEmpty) ...[
+        ApplySectionTitle(l.svcCondTitle),
+        for (final item in c.items)
+          ConditionCard(
+            key: ValueKey('cond-${item.id}'),
+            item: item,
+            met: vm.conditionMet(item),
+            declared: vm.declared,
+            onDeclare: vm.setDeclaration,
+            onUpload: (type) => _upload(context, vm, type),
+          ),
+      ],
+      if (c.feeExemption case final code?) ApplyNotice(text: l.svcCondFeeExemption(exemptionGroup(l, code))),
+      if (c.parentFee case final fee?) ParentRegistrationNotice(fee: fee),
+    ];
   }
 
   List<Widget> _capacity(BuildContext context, ApplicationFormViewModel vm) {
@@ -155,11 +191,19 @@ class _Body extends StatelessWidget {
     ];
   }
 
-  List<Widget> _precheck(ApplicationFormViewModel vm) {
+  List<Widget> _precheck(BuildContext context, ApplicationFormViewModel vm) {
     final pc = vm.precheck;
     if (pc == null) return const [];
     return [
-      if (pc.block case final b? when b.message.isNotEmpty) ApplyNotice(text: b.message, tone: NoticeTone.danger),
+      if (pc.block case final b? when b.message.isNotEmpty)
+        ApplyNotice(
+          text: b.message,
+          tone: NoticeTone.danger,
+          // Uygunluk engeli nedenleri tek tek: eksik belge "Belge yükle" ile Belgelerim'e gider.
+          child: b.code == ApplicationFormViewModel.ineligibleCode && pc.reasons.isNotEmpty
+              ? PrecheckReasons(reasons: pc.reasons, onUpload: (type) => _upload(context, vm, type))
+              : null,
+        ),
       for (final w in pc.warnings)
         if (w.message.isNotEmpty) ApplyNotice(text: w.message, tone: NoticeTone.warning),
     ];
@@ -307,6 +351,7 @@ class _SubmitBar extends StatelessWidget {
       if (m.group) l.svcApplyMissingGroup,
       ...m.fields,
       ...m.consents,
+      ...m.declarations,
       if (m.swim) l.svcApplyMissingSwim,
       if (m.waitlist) l.svcApplyMissingWaitlist,
     ];
@@ -329,17 +374,7 @@ class _SubmitBar extends StatelessWidget {
             // Uygunluk kriteri karşılanmadı (sunucu `sepet.uygunsuz`; çoğu zaman eksik belge): belge kişiye bağlı
             // yüklenir, taramadan sonra başvuru yeniden denenir.
             if (error.code == ApplicationFormViewModel.ineligibleCode)
-              AppButton.text(
-                label: l.svcApplyUploadDocs,
-                onPressed: () => context.push(
-                  Uri(
-                    path: Routes.documents,
-                    queryParameters: {
-                      if (vm.participant case final who? when who.relation == Relation.child) 'kisi': who.id,
-                    },
-                  ).toString(),
-                ),
-              ),
+              AppButton.text(label: l.svcApplyUploadDocs, onPressed: () => _Body._upload(context, vm)),
             const SizedBox(height: 8),
           ],
           if (items.isNotEmpty && vm.state.dataOrNull != null) ...[

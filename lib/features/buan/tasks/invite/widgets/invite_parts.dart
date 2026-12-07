@@ -8,7 +8,10 @@ import '../../../../../l10n/l10n.dart';
 
 /// Üst kahraman alanı: tile4 zemin, pembe blob, başlık + ödül açıklaması + maskot.
 class InviteHero extends StatelessWidget {
-  const InviteHero({super.key, required this.inviterReward, required this.inviteeReward});
+  const InviteHero({super.key, required this.inviterReward, required this.inviteeReward, this.live = false});
+
+  /// Canlı: davet edilenin ödülü bilinmez → yalnız davet edenin ödülü yazılır.
+  final bool live;
 
   final int inviterReward, inviteeReward;
 
@@ -17,7 +20,7 @@ class InviteHero extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final you = Fmt.signed(inviterReward), friend = Fmt.signed(inviteeReward);
-    final body = l.taskInviteHeroBody(you, friend);
+    final body = live ? l.taskInviteHeroBodyLive(you) : l.taskInviteHeroBody(you, friend);
     final base = AppTypography.body(14, weight: FontWeight.w800, color: p.onTile);
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),

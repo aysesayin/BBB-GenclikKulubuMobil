@@ -92,7 +92,10 @@ Future<void> setupLocator() async {
         instanceName: liveInstance,
       )
       ..registerLazySingleton<OidcBrowserFlow>(
-        () => AppLinksOidcBrowserFlow(cache: cache, returnUrl: Uri.parse(ApiConfig.oidcReturnUrl)),
+        () => AppLinksOidcBrowserFlow(
+          cache: cache,
+          returnUrls: [Uri.parse(ApiConfig.oidcMobileReturnUrl), Uri.parse(ApiConfig.oidcReturnUrl)],
+        ),
       );
   }
   sl

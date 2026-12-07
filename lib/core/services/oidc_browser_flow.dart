@@ -7,8 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../storage/cache_store.dart';
 
 /// Bursa Hesabı (OIDC) için tarayıcı turu: yetkilendirme adresi sistem tarayıcısında
-/// açılır; merkez `ApiConfig.oidcReturnUrl`'e (`…/giris/donus?code&state`) döner ve
-/// bu adres App Link / Universal Link olarak uygulamaya gelir.
+/// açılır; merkez dönüş adresine (`…/uygulama/giris-donus?code&state`, mobil kanal kapalıysa sitenin
+/// `…/giris/donus`'ü) döner ve bu adres App Link / Universal Link olarak uygulamaya gelir.
 ///
 /// Dönüş, giriş ekranı beklerken gelmeyebilir: merkezdeki kayıt sihirbazı (kimlik, SMS kodu, e-posta ve şifre)
 /// [authorize] beklemesinden uzun sürebilir ya da işletim sistemi arka plandaki uygulamayı kapatır ve dönüş
@@ -46,21 +46,22 @@ final class OidcCancelled implements Exception {
 }
 
 class AppLinksOidcBrowserFlow implements OidcBrowserFlow {
-  /// [links] ve [launch] testte verilir; varsayılanlar app_links akışı ve dış tarayıcı.
+  /// [returnUrls]: kabul edilen dönüş adresleri (mobil kanal + sitenin dönüşü). [links] ve [launch] testte verilir;
+  /// varsayılanlar app_links akışı ve dış tarayıcı.
   AppLinksOidcBrowserFlow({
     required CacheStore cache,
-    required Uri returnUrl,
+    required List<Uri> returnUrls,
     Stream<Uri>? links,
     Future<bool> Function(Uri url)? launch,
     DateTime Function()? clock,
   }) : _cache = cache,
-       _returnUrl = returnUrl,
+       _returnUrls = returnUrls,
        _links = links,
        _launch = launch ?? _launchExternal,
        _clock = clock ?? DateTime.now;
 
   final CacheStore _cache;
-  final Uri _returnUrl;
+  final List<Uri> _returnUrls;
   final Stream<Uri>? _links;
   final Future<bool> Function(Uri url) _launch;
   final DateTime Function() _clock;
@@ -164,7 +165,7 @@ class AppLinksOidcBrowserFlow implements OidcBrowserFlow {
       ? _cache.remove(_kPending)
       : _cache.writeJson(_kPending, {for (final e in pending.entries) e.key: e.value.toIso8601String()});
 
-  bool _isReturn(Uri uri) => uri.host == _returnUrl.host && _trimSlash(uri.path) == _trimSlash(_returnUrl.path);
+  bool _isReturn(Uri uri) => _returnUrls.any((r) => uri.host == r.host && _trimSlash(uri.path) == _trimSlash(r.path));
 
   static String _trimSlash(String path) => path.replaceAll(RegExp(r'/$'), '');
 

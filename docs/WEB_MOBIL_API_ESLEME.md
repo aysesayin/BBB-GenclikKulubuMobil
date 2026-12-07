@@ -1,7 +1,8 @@
-# Web ↔ Mobil API Eşlemesi (30 Kas 2026)
+# Web ↔ Mobil API Eşlemesi (7 Ara 2026)
 
-Karşılaştırılan sürümler: backend `bbb-bbbgenclikkulubu` **v0.41.5** (controller kodu), web vatandaş sitesi `panel/site`
+Karşılaştırılan sürümler: backend `bbb-bbbgenclikkulubu` **v0.44.0** (controller kodu), web vatandaş sitesi `panel/site`
 (`api.get/post/put/del` çağrıları) ve mobil `main` (`_live.*(LiveEndpoints.*)` çağrıları). Eşleme yöntem + yol üzerinden yapıldı.
+İlk sürüm 30 Kas 2026'da v0.41.5 ile çıkarıldı; BU'AN, puan, hediye ve fırsat uçları sonradan eklendi.
 Panelin yönetim uçları (`/yonetim/**` ve personel yetkili uçlar, 347 adet) vatandaş uygulamasının kapsamı dışında, bu yüzden listede yok.
 
 **Mobil:** ✅ bağlı (bir servis çağırıyor) · ⚠️ bağlı ama istek/yanıt eksik kullanılıyor · ◻️ `LiveEndpoints`'te tanımlı ama çağrılmıyor · ❌ mobilde hiç yok
@@ -10,132 +11,165 @@ Panelin yönetim uçları (`/yonetim/**` ve personel yetkili uçlar, 347 adet) v
 
 | Küme | Uç | Mobilde bağlı | Eksik |
 |---|---|---|---|
-| **Web sitesinin kullandığı vatandaş uçları** | **74** | **41** | **33** |
-| Backend'de olup web'in de kullanmadığı vatandaş uçları | 37 | 2 | 35 |
-| Mobile gerekmeyen (sunucu→sunucu, kapalı yerel giriş, eğitmen) | 15 | — | — |
-| **Toplam vatandaş ucu** | **126** | **43** | **68** |
+| **Web sitesinin kullandığı vatandaş uçları** | **94** | **87** | **7** |
+| Backend'de olup web'in de kullanmadığı vatandaş uçları | 41 | 10 | 31 |
+| Mobile gerekmeyen (sunucu→sunucu, kapalı yerel giriş, eğitmen, site çerezi) | 16 | — | — |
+| **Toplam vatandaş ucu** | **151** | **97** | **38** |
 
-**Sonuç:** Web sitesinin kullandığı 74 ucun 41 tanesi mobilde bağlı. **33 tanesi eksik:** bunların 32 tanesi `LiveEndpoints`'te tanımlı ama ekranı ya da servisi yok, 1 tanesi (`medya/{id}/icerik`) mobilde hiç tanımlı değil. Bağlı görünen 41 ucun 4'ü de eksik kullanılıyor (⚠️): kayıt formu, onaylar, grup, kupon kodu ve görseller. Yani web sitesindeki uçların **tam karşılığı mobilde 37/74**.
+**Sonuç:** Web sitesinin kullandığı 94 ucun 87'si mobilde bağlı, 86'sı tam karşılıklı (30 Kas'ta 37/74). **Eksik 7 uç:**
+`profil/onaylar` (GET + POST, KVKK onayları), `fiyat/hesapla`, başkalarının değerlendirmeleri (`degerlendirme/{tur}/{id}`,
+`degerlendirme/{id}/begen`), belge indirme (`dosya/{id}`) ve `diller`. Kısmi kalan tek uç `programlar`: liste kartları
+tasarım gereği ikonlu, kapak görseli yalnız detayda. Mobilin çağırıp backend'de olmayan 6 uç §4'te.
 
-## 1. Web sitesinin kullandığı uçlar (74): hedef bunların tamamı
+## 1. Web sitesinin kullandığı uçlar (94): hedef bunların tamamı
 
 Her bölümde önce eksikler, sonra bağlı olanlar sıralı.
 
-### Kimlik ve profil — 8/14
+### Kimlik ve profil — 12/14
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
-| POST | `/auth/bursa-hesap/cocuklar/yenile` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/profil/onaylar` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | POST | `/profil/onaylar` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/profil/oturumlar` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/profil/oturumlar/digerlerini-kapat` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| DELETE | `/profil/oturumlar/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/auth/bursa-hesap/baslat` | ✅ bağlı | live_auth_service |
+| POST | `/auth/bursa-hesap/baslat` | ✅ bağlı | live_auth_service (`mobil: true`; `mobil_kapali` → site kanalı) |
 | POST | `/auth/bursa-hesap/callback` | ✅ bağlı | live_auth_service |
 | POST | `/auth/bursa-hesap/cikis` | ✅ bağlı | live_auth_service |
+| POST | `/auth/bursa-hesap/cocuklar/yenile` | ✅ bağlı | live_auth_service (çocuklar Bursa Hesabı'ndan yenilenir) |
 | POST | `/auth/token-yenile` | ✅ bağlı | live_token_interceptor |
 | GET | `/onay-metinleri` | ✅ bağlı | live_app_service |
 | GET | `/profil` | ✅ bağlı | live_auth_service, live_cart_service, live_facility_service, live_profile_service |
 | GET | `/profil/cocuklar` | ✅ bağlı | live_facility_service, live_profile_service |
 | PUT | `/profil/dil` | ✅ bağlı | live_profile_service |
+| GET | `/profil/oturumlar` | ✅ bağlı | live_profile_service: Profil › Aktif oturumlar |
+| POST | `/profil/oturumlar/digerlerini-kapat` | ✅ bağlı | live_profile_service: Aktif oturumlar › "Diğerlerini kapat" |
+| DELETE | `/profil/oturumlar/{}` | ✅ bağlı | live_profile_service: Aktif oturumlar › tek oturumu kapat |
 
-### Katalog (tesis, program, takvim) — 8/9
+### Katalog (tesis, program, takvim) — 9/10
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
 | POST | `/fiyat/hesapla` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/programlar` | ⚠️ bağlı, eksik | `kapakMedyaId` okunmuyor → kapak görseli boş |
-| GET | `/programlar/{}` | ⚠️ bağlı, eksik | `medya` / `kapakMedyaId` okunmuyor; grup ve başvuru formu ekranda yok |
+| GET | `/programlar` | ⚠️ bağlı, eksik | liste kartları tasarım gereği ikonlu, `kapakMedyaId` okunmuyor (kapak detayda okunuyor) |
 | GET | `/donemler` | ✅ bağlı | live_facility_service |
 | GET | `/kategoriler` | ✅ bağlı | live_event_service, live_facility_service |
+| GET | `/programlar/{}` | ✅ bağlı | live_event_service (kapak + vitrin görseli), live_facility_service (grup, başvuru formu, onay maddeleri) |
+| GET | `/programlar/{}/sartlar` | ✅ bağlı | live_facility_service `programConditions` (`cocukId` yalnız çocukta): şart kartları, beyan kutuları, "Belge yükle", ücret muafiyeti, veli kaydı |
 | GET | `/programlar/{}/takvim` | ✅ bağlı | live_facility_service |
 | GET | `/spor-dallari` | ✅ bağlı | live_facility_service, live_home_service |
 | GET | `/tesisler` | ✅ bağlı | live_facility_service, live_home_service, live_place_service, live_search_service |
 | GET | `/tesisler/{}` | ✅ bağlı | live_place_service |
 
-### Sepet, kayıt, bekleme, telafi, iade — 7/17
+### Sepet, kayıt, bekleme, telafi, iade — 17/17
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
-| GET | `/bekleme-teklifleri` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/bekleme-teklifleri/{}/kabul` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/bekleme-teklifleri/{}/red` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/iade/hesapla/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/iade/talep` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/iade/taleplerim` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/kayitlarim/{}/katilimlarim` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/rezervasyon/on-denetim` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/telafi/talep` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/telafi/taleplerim` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/rezervasyon` | ⚠️ bağlı, eksik | gövdede `grupId`, `basvuruYanitlari`, `onayKabulleri` yok (web gönderiyor) → formlu/onaylı programda 422 |
-| POST | `/rezervasyon/onayla` | ⚠️ bağlı, eksik | `kuponKodu` gönderilmiyor; `beklemeyeDus` sabit `true` |
+| GET | `/bekleme-teklifleri` | ✅ bağlı | live_application_service: yer teklifi |
+| POST | `/bekleme-teklifleri/{}/kabul` | ✅ bağlı | live_application_service: yer teklifi › kabul |
+| POST | `/bekleme-teklifleri/{}/red` | ✅ bağlı | live_application_service: yer teklifi › red |
+| GET | `/iade/hesapla/{}` | ✅ bağlı | live_application_service: başvuru detayı › iade tutarı |
+| POST | `/iade/talep` | ✅ bağlı | live_application_service: başvuru detayı › iade talebi |
+| GET | `/iade/taleplerim` | ✅ bağlı | live_application_service: başvuru detayı › iade durumu |
 | GET | `/kayitlarim` | ✅ bağlı | live_application_service |
 | POST | `/kayitlarim/{}/iptal` | ✅ bağlı | live_application_service |
+| GET | `/kayitlarim/{}/katilimlarim` | ✅ bağlı | live_application_service: başvuru detayı › yoklama |
 | POST | `/kayitlarim/{}/qr` | ✅ bağlı | live_application_service |
 | GET | `/rezervasyon` | ✅ bağlı | live_cart_service |
+| POST | `/rezervasyon` | ✅ bağlı | live_cart_service `buildHoldBody`: `grupId`, `seansId` (SEANS), `basvuruYanitlari`, `onayKabulleri`, `beyanlar` (şartlardaki işaretli kodlar) |
 | DELETE | `/rezervasyon/kalem/{}` | ✅ bağlı | live_cart_service |
+| GET | `/rezervasyon/on-denetim` | ✅ bağlı | live_cart_service `precheck`: engel, uyarılar ve uygunluk `nedenler`i (eksik belgede "Belge yükle") |
+| POST | `/rezervasyon/onayla` | ✅ bağlı | live_cart_service (`kuponKodu`; `beklemeyeDus` yalnız kullanıcı onayıyla) |
+| POST | `/telafi/talep` | ✅ bağlı | live_application_service: başvuru detayı › telafi talebi |
+| GET | `/telafi/taleplerim` | ✅ bağlı | live_application_service: başvuru detayı › telafi talepleri |
 
-### Ödeme, bakiye, kupon, indirim — 7/8
+### Ödeme, bakiye, kupon, indirim — 10/10
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
-| POST | `/kupon/dogrula` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/bakiye/hareketler` | ✅ bağlı | live_coupon_service |
 | GET | `/bakiyem` | ✅ bağlı | live_cart_service, live_coupon_service |
+| GET | `/indirim/tanimlar` | ✅ bağlı | live_profile_service: başvurulabilir indirim türleri |
 | GET | `/indirimlerim` | ✅ bağlı | live_cart_service, live_profile_service |
+| POST | `/kupon/dogrula` | ✅ bağlı | live_cart_service: sepette kupon kodu |
 | POST | `/kupon/ekle` | ✅ bağlı | live_coupon_service |
 | GET | `/kuponlarim` | ✅ bağlı | live_cart_service, live_coupon_service |
-| POST | `/odeme/baslat` | ✅ bağlı | live_cart_service |
-| GET | `/odeme/{}/durum` | ✅ bağlı | live_payment_launcher |
+| POST | `/odeme/baslat` | ✅ bağlı | live_payment_service (kartlı; ücretsize düşen kayıt kartsız) |
+| GET | `/odeme/taksit-secenekleri` | ✅ bağlı | live_payment_service (yalnız hizmet bedeli; taksit kullanılmaz) |
+| GET | `/odeme/{}/durum` | ✅ bağlı | live_payment_service |
 
-### Bildirim ve destek — 5/7
+### Bildirim ve destek — 7/7
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
-| GET | `/ticket/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/ticket/{}/mesaj` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/bildirim-tercihlerim` | ✅ bağlı | live_profile_service |
 | PUT | `/bildirim-tercihlerim` | ✅ bağlı | live_profile_service |
 | POST | `/ticket` | ✅ bağlı | live_support_service |
 | GET | `/ticket-kategorileri` | ✅ bağlı | live_support_service |
+| GET | `/ticket/{}` | ✅ bağlı | live_support_service: destek yazışması |
+| POST | `/ticket/{}/mesaj` | ✅ bağlı | live_support_service: destek yazışması › yanıt |
 | GET | `/ticketlarim` | ✅ bağlı | live_support_service |
 
-### Anket, değerlendirme, favori — 2/10
+### Anket, değerlendirme, favori — 8/10
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
-| GET | `/anket/bekleyenler` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/anket/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/anket/{}/yanit` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/degerlendirme` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | POST | `/degerlendirme/{}/begen` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/degerlendirme/{}/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/degerlendirme/{}/{}/hakkim` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/degerlendirmelerim` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
+| GET | `/anket/bekleyenler` | ✅ bağlı | live_survey_service, live_profile_service |
+| GET | `/anket/{}` | ✅ bağlı | live_survey_service |
+| POST | `/anket/{}/yanit` | ✅ bağlı | live_survey_service |
+| POST | `/degerlendirme` | ✅ bağlı | live_profile_service: değerlendirme formu |
+| GET | `/degerlendirme/{}/{}/hakkim` | ✅ bağlı | live_profile_service: değerlendirme hakkı |
+| GET | `/degerlendirmelerim` | ✅ bağlı | live_profile_service: Profil › Değerlendirmelerim |
 | POST | `/favori` | ✅ bağlı | live_place_service |
 | GET | `/favorilerim` | ✅ bağlı | live_place_service |
 
-### Dosya ve medya — 2/5
+### Dosya ve medya — 4/5
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
-| GET | `/medya/{}/icerik` | ❌ yok | `LiveEndpoints`'te yok |
-| GET | `/dosya/belgelerim` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/dosya/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
+| GET | `/dosya/belgelerim` | ✅ bağlı | live_profile_service: Belgelerim |
 | POST | `/dosya/yukle` | ✅ bağlı | live_document_uploader |
 | POST | `/dosya/{}/tamamla` | ✅ bağlı | live_document_uploader |
+| GET | `/medya/{}/icerik` | ✅ bağlı | görsel adresi `LiveEndpoints.mediaUrl`: program kapağı, tesis galerisi, içerik görselleri |
 
-### İçerik, dil, captcha — 2/4
+### İçerik, dil, captcha — 3/4
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
 | GET | `/diller` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/icerik/sayfa/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/icerik/anasayfa` | ✅ bağlı | live_home_service |
 | GET | `/icerik/duyurular` | ✅ bağlı | live_home_service |
+| GET | `/icerik/sayfa/{}` | ✅ bağlı | live_support_service: içerik sayfaları |
 
-## 2. Web'in de kullanmadığı vatandaş uçları (37)
+### BU'AN, puan ve hediye — 12/12
+
+| Yöntem | Yol | Mobil | Mobil kaynak / not |
+|---|---|---|---|
+| GET | `/buan/davet-baglantim` | ✅ bağlı | live_buan_tasks_service: "Arkadaşını davet et" |
+| GET | `/buan/gorevler` | ✅ bağlı | live_buan_service (otomatik görev, görsel, tavanlar) |
+| POST | `/buan/gorevler/{}/tamamla` | ✅ bağlı | live_buan_service |
+| GET | `/buan/gorevlerim` | ✅ bağlı | live_buan_service: görev geçmişi |
+| GET | `/hediye-bakiyem` | ✅ bağlı | live_buan_service |
+| GET | `/hediye-pazari` | ✅ bağlı | live_buan_service: pazar açık mı (`GiftMarketFlag`) |
+| GET | `/hediyeler` | ✅ bağlı | live_buan_service |
+| GET | `/hediyeler/{}` | ✅ bağlı | live_buan_service |
+| POST | `/hediyeler/{}/al` | ✅ bağlı | live_buan_service (`Idempotency-Key`; adres logda maskeli) |
+| GET | `/hediyelerim` | ✅ bağlı | live_buan_service: BU'AN › Hediyelerim |
+| GET | `/puanlarim` | ✅ bağlı | live_buan_service: Profil › Puanlarım |
+| POST | `/tesis-girisi` | ✅ bağlı | live_card_service: merkez QR'ı + konum |
+
+### Fırsatlar — 5/5
+
+| Yöntem | Yol | Mobil | Mobil kaynak / not |
+|---|---|---|---|
+| GET | `/firsatlar` | ✅ bağlı | live_opportunity_service, live_home_service |
+| GET | `/firsatlar/kategoriler` | ✅ bağlı | live_opportunity_service |
+| GET | `/firsatlar/{}` | ✅ bağlı | live_opportunity_service |
+| POST | `/firsatlar/{}/talep` | ✅ bağlı | live_opportunity_service (`Idempotency-Key`) |
+| GET | `/firsatlarim` | ✅ bağlı | live_opportunity_service |
+
+## 2. Web'in de kullanmadığı vatandaş uçları (41)
 
 Backend'de var, web sitesi henüz kullanmıyor. Mobilde gerekip gerekmediğine ayrıca karar verilmeli.
 
@@ -156,27 +190,27 @@ Backend'de var, web sitesi henüz kullanmıyor. Mobilde gerekip gerekmediğine a
 | GET | `/profil/giris-baglantilari` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/profil/yetkilerim` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 
-### Katalog (tesis, program, takvim) — 0/5
+### Katalog (tesis, program, takvim) — 1/5
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
 | GET | `/egitmenler/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/programlar/slug/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/programlar/{}/dersler` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/takvim` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/tesisler/{}/hizmetler` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
+| GET | `/programlar/slug/{}` | ✅ bağlı | live_event_service: slug ile açılan bağlantı |
 
-### Sepet, kayıt, bekleme, telafi, iade — 0/7
+### Sepet, kayıt, bekleme, telafi, iade — 3/7
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
-| GET | `/kayitlarim/kalan-hak/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/kayitlarim/{}/basvuru` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | PUT | `/kayitlarim/{}/basvuru` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| GET | `/kayitlarim/{}/onaylar` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/rezervasyon/kalem/{}/basvuru` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/rezervasyon/kalem/{}/onaylar` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
-| POST | `/telafi/{}/iptal` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
+| GET | `/kayitlarim/kalan-hak/{}` | ✅ bağlı | live_application_service: başvuru detayı › kalan hak |
+| GET | `/kayitlarim/{}/onaylar` | ✅ bağlı | live_application_service: başvuru detayı › onaylar |
+| POST | `/telafi/{}/iptal` | ✅ bağlı | live_application_service: telafi talebini geri çek |
 
 ### Ödeme, bakiye, kupon, indirim — 1/1
 
@@ -211,7 +245,16 @@ Backend'de var, web sitesi henüz kullanmıyor. Mobilde gerekip gerekmediğine a
 | GET | `/icerik/menu/{}` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 | GET | `/tema` | ◻️ tanımlı, çağrılmıyor | `LiveEndpoints`'te var, hiçbir servis çağırmıyor |
 
-## 3. Mobile gerekmeyen uçlar (15)
+### BU'AN mobil ve dijital kart — 4/4
+
+| Yöntem | Yol | Mobil | Mobil kaynak / not |
+|---|---|---|---|
+| POST | `/buan/adim` | ✅ bağlı | live_buan_tasks_service: HealthKit / Health Connect adımları |
+| GET | `/buan/mobil-durumu` | ✅ bağlı | live_buan_tasks_service: mobil uçlar açık mı |
+| POST | `/buan/uygulama-girisi` | ✅ bağlı | live_buan_tasks_service: günlük uygulama girişi |
+| POST | `/kartim/kod` | ✅ bağlı | live_card_service: dijital kart kodu |
+
+## 3. Mobile gerekmeyen uçlar (16)
 
 | Yöntem | Yol | Neden |
 |---|---|---|
@@ -230,23 +273,16 @@ Backend'de var, web sitesi henüz kullanmıyor. Mobilde gerekip gerekmediğine a
 | PUT | `/profil/egitmen` | eğitmene özel |
 | POST | `/profil/parola` | canlıda kapalı (yalnız Bursa Hesabı) |
 | POST | `/webhook/iletim` | sunucu→sunucu |
+| POST | `/buan/davet/ziyaret` | site davet çerezi (mobil davet bağlantısı siteyi açar) |
 
 ## 4. Backend'de olmayan çağrılar
 
 | Taraf | Yöntem | Yol | Durum |
 |---|---|---|---|
-| Web | GET | `/buan/market` | `OZELLIKLER` bayrağıyla kapalı (BUAN, fırsatlar, dijital kart) |
-| Web | GET | `/buan/tasks` | `OZELLIKLER` bayrağıyla kapalı (BUAN, fırsatlar, dijital kart) |
-| Web | GET | `/me/card` | `OZELLIKLER` bayrağıyla kapalı (BUAN, fırsatlar, dijital kart) |
-| Web | GET | `/me/card/token` | `OZELLIKLER` bayrağıyla kapalı (BUAN, fırsatlar, dijital kart) |
-| Web | GET | `/me/wallet` | `OZELLIKLER` bayrağıyla kapalı (BUAN, fırsatlar, dijital kart) |
-| Web | GET | `/opportunities` | `OZELLIKLER` bayrağıyla kapalı (BUAN, fırsatlar, dijital kart) |
-| Web | POST | `/buan/market/{}/redeem` | `OZELLIKLER` bayrağıyla kapalı (BUAN, fırsatlar, dijital kart) |
-| Web | POST | `/buan/tasks/{}/complete` | `OZELLIKLER` bayrağıyla kapalı (BUAN, fırsatlar, dijital kart) |
-| Web | POST | `/opportunities/{}/claim` | `OZELLIKLER` bayrağıyla kapalı (BUAN, fırsatlar, dijital kart) |
+| Web | GET | `/me/card` | `OZELLIKLER` bayrağıyla kapalı (dijital kart) |
+| Web | GET | `/me/card/token` | `OZELLIKLER` bayrağıyla kapalı (dijital kart) |
 | Mobil | DELETE | `/cihazlar/token` | 404 alınca eski davranışa dönüyor; backend ekibinden istendi |
 | Mobil | DELETE | `/rezervasyon` | 404 alınca eski davranışa dönüyor; backend ekibinden istendi |
-| Mobil | GET | `/opportunities` | 404 alınca eski davranışa dönüyor; backend ekibinden istendi |
 | Mobil | GET | `/tesisler/yakinimda` | 404 alınca eski davranışa dönüyor; backend ekibinden istendi |
 | Mobil | POST | `/bildirimlerim/okundu` | 404 alınca eski davranışa dönüyor; backend ekibinden istendi |
 | Mobil | POST | `/bildirimlerim/{}/okundu` | 404 alınca eski davranışa dönüyor; backend ekibinden istendi |

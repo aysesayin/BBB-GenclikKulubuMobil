@@ -106,5 +106,40 @@
   "taskPhotoSubmit": "Submit",
   "taskPhotoSentTitle": "Your submission is in review",
   "taskPhotoSentBody": "Once approved by moderators, {amount} will be added to your account.",
-  "taskPhotoPickError": "Couldn’t get the photo. Please check camera and gallery permissions."
+  "taskPhotoPickError": "Couldn’t get the photo. Please check camera and gallery permissions.",
+  "taskInviteHeroBodyLive": "When your friend signs in with Bursa Account through your link and their first registration is approved, you get {you} BU'AN.",
+  "@taskInviteHeroBodyLive": {
+    "placeholders": {
+      "you": {
+        "type": "String"
+      }
+    }
+  },
+  "taskInviteShareTextLive": "Join Bursa Metropolitan Youth Club! My invite code: {code} {link}",
+  "@taskInviteShareTextLive": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "taskInviteStatsLive": "{matched} joined · {completed} registrations approved · +{earned} BU'AN",
+  "@taskInviteStatsLive": {
+    "placeholders": {
+      "matched": {
+        "type": "int"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "earned": {
+        "type": "String"
+      }
+    }
+  },
+  "taskStepsRelogin": "Log in again in the app to earn step points.",
+  "taskStepsReloginAction": "Log in"
 }

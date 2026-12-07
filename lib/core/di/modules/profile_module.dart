@@ -15,6 +15,7 @@ import '../../../data/services/support_service.dart';
 import '../../../data/services/survey_service.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
+import '../../storage/secure_storage.dart';
 import '../locator.dart';
 
 /// profile özelliğinin service + repository kayıtları.
@@ -22,7 +23,11 @@ void registerProfileModule(GetIt sl) {
   final live = LiveFeatures.on(LiveDomain.profile);
   sl
     ..registerLazySingleton<ProfileService>(
-      () => live ? LiveProfileService(sl<DioClient>(instanceName: liveInstance), authService: sl<AuthService>()) : ProfileService(sl()),
+      () => live ? LiveProfileService(
+              sl<DioClient>(instanceName: liveInstance),
+              authService: sl<AuthService>(),
+              refreshToken: () => sl<SecureStorage>().refreshToken,
+            ) : ProfileService(sl()),
     )
     ..registerLazySingleton<ProfileRepository>(() => ProfileRepositoryImpl(sl()))
     ..registerLazySingleton<CouponService>(() => live ? LiveCouponService(sl<DioClient>(instanceName: liveInstance)) : CouponService(sl()))

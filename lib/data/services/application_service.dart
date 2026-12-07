@@ -3,6 +3,7 @@ import '../../core/network/api_result.dart';
 import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
 import '../models/services/application.dart';
+import '../models/services/application_details.dart';
 import '../models/services/cart.dart';
 
 /// Başvurularım: liste (durum filtresi), iptal, ödeme bekleyen kaydın ödemesi ve giriş QR'ı.
@@ -35,4 +36,16 @@ class ApplicationService {
   /// Kaydın giriş QR'ı ([Application.ticketOnDemand] kayıtlar için; diğerlerinde bilet listede gelir).
   Future<ApiResult<ApplicationTicket>> ticket(String id) =>
       _client.post(ApiEndpoints.applicationTicket(id), parse: (d) => ApplicationTicket.fromJson(Json.map(d)));
+
+  // Başvuru ayrıntısı: mock sözleşmesinde yok → boş; talepler kapalı.
+  Future<ApiResult<List<AttendanceRecord>>> attendance(String id) async => const Success([]);
+  Future<ApiResult<List<AcceptedConsent>>> consents(String id) async => const Success([]);
+  Future<ApiResult<List<RemainingQuota>>> remainingQuota(String programId, {String? childId}) async => const Success([]);
+  Future<ApiResult<List<MakeUpRequest>>> makeUpRequests() async => const Success([]);
+  Future<ApiResult<void>> requestMakeUp(String id, {required String lessonId, required MakeUpReason reason, String? note}) async =>
+      const Failure(NotFoundException());
+  Future<ApiResult<void>> cancelMakeUp(String requestId) async => const Failure(NotFoundException());
+  Future<ApiResult<List<RefundRequest>>> refundRequests() async => const Success([]);
+  Future<ApiResult<RefundQuote>> refundQuote(String id) async => const Failure(NotFoundException());
+  Future<ApiResult<RefundResult>> requestRefund(String id, {String? note}) async => const Failure(NotFoundException());
 }

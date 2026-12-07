@@ -1,8 +1,10 @@
 import '../../core/network/api_result.dart';
 import '../models/profile/account_settings.dart';
+import '../models/profile/active_session.dart';
 import '../models/profile/child_profile.dart';
 import '../models/profile/delete_request.dart';
 import '../models/profile/discount.dart';
+import '../models/profile/my_rating.dart';
 import '../models/profile/profile_stats.dart';
 import '../models/profile/user_document.dart';
 import '../models/profile/user_profile.dart';
@@ -42,6 +44,23 @@ abstract interface class ProfileRepository {
   /// KVKK hesap silme talebi; makbuz (talep no + süreç bitiş tarihi) döner.
   Future<ApiResult<DeleteRequestReceipt>> requestDeletion({String? reason});
   Future<ApiResult<void>> logout();
+
+  /// Ayarlar › Açık oturumlar.
+  Future<ApiResult<List<ActiveSession>>> sessions();
+  Future<ApiResult<void>> closeSession(String id);
+  Future<ApiResult<int>> closeOtherSessions();
+
+  /// Değerlendirmelerim ve puanlama.
+  Future<ApiResult<List<MyRating>>> myRatings();
+  Future<ApiResult<RatingEligibility>> ratingEligibility(RatingTarget target, String targetId, {String? lessonId});
+  Future<ApiResult<void>> rate({
+    required RatingTarget target,
+    required String targetId,
+    required int score,
+    String? lessonId,
+    String? comment,
+    bool anonymous = false,
+  });
 }
 
 class ProfileRepositoryImpl implements ProfileRepository {
@@ -111,4 +130,30 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<ApiResult<void>> logout() => _service.logout();
+
+  @override
+  Future<ApiResult<List<ActiveSession>>> sessions() => _service.sessions();
+
+  @override
+  Future<ApiResult<void>> closeSession(String id) => _service.closeSession(id);
+
+  @override
+  Future<ApiResult<int>> closeOtherSessions() => _service.closeOtherSessions();
+
+  @override
+  Future<ApiResult<List<MyRating>>> myRatings() => _service.myRatings();
+
+  @override
+  Future<ApiResult<RatingEligibility>> ratingEligibility(RatingTarget target, String targetId, {String? lessonId}) =>
+      _service.ratingEligibility(target, targetId, lessonId: lessonId);
+
+  @override
+  Future<ApiResult<void>> rate({
+    required RatingTarget target,
+    required String targetId,
+    required int score,
+    String? lessonId,
+    String? comment,
+    bool anonymous = false,
+  }) => _service.rate(target: target, targetId: targetId, score: score, lessonId: lessonId, comment: comment, anonymous: anonymous);
 }

@@ -25,6 +25,15 @@ enum TaskPrimaryAction {
   /// Çek Kazan ekranının "Fikir" sekmesi.
   openIdea,
 
+  /// Otomatik anket görevi: "Anketlere git" (puan anket yanıtlanınca kendiliğinden gelir).
+  openSurveys,
+
+  /// Otomatik merkeze geliş: QR okutma ekranı.
+  openQrScan,
+
+  /// Otomatik davet: Davet Et ekranı.
+  openInvite,
+
   /// Eylem yok (bilinmeyen tür / kilitli / tamamlanmış).
   none,
 }
@@ -80,6 +89,14 @@ class TaskDetailViewModel extends LoadableViewModel<BuanTask> {
   TaskPrimaryAction get primaryAction {
     final t = task;
     if (t == null || t.isLocked || t.isDone || t.status == BuanTaskStatus.pending) return TaskPrimaryAction.none;
+    if (t.automatic) {
+      return switch (t.type) {
+        BuanTaskType.survey => TaskPrimaryAction.openSurveys,
+        BuanTaskType.qr => TaskPrimaryAction.openQrScan,
+        BuanTaskType.invite => TaskPrimaryAction.openInvite,
+        _ => TaskPrimaryAction.none,
+      };
+    }
     return switch (t.type) {
       BuanTaskType.follow => TaskPrimaryAction.declare,
       BuanTaskType.declare => TaskPrimaryAction.report,

@@ -6,7 +6,14 @@ part 'discount.g.dart';
 /// `GET /discount-types` öğesi (personel, şehit/gazi yakını, engelli, öğrenci, kardeş, yoksulluk belgesi).
 @freezed
 abstract class DiscountType with _$DiscountType {
-  const factory DiscountType({required String id, required String name, @Default('') String requiredDocument}) = _DiscountType;
+  const factory DiscountType({
+    required String id,
+    required String name,
+    @Default('') String requiredDocument,
+    @Default('') String description,
+    /// false → başvuru belgesiz gönderilir (canlı `belgeGerekliMi`).
+    @Default(true) bool documentRequired,
+  }) = _DiscountType;
 
   factory DiscountType.fromJson(Map<String, dynamic> json) => _$DiscountTypeFromJson(json);
 }

@@ -6,6 +6,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/escort_badge.dart';
 import '../../widgets/svc_format.dart';
 
 /// Durum rozeti: renk + ikon + metin (yalnız renge dayanmaz).
@@ -175,7 +176,15 @@ class ApplicationHeader extends StatelessWidget {
                 const SizedBox(height: 3),
                 if (app.subtitle.isNotEmpty) Text(app.subtitle, style: AppTypography.body(12, color: p.mut)),
                 const SizedBox(height: 7),
-                ApplicationStatusBadge(app: app, hoursLeft: hoursLeft),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ApplicationStatusBadge(app: app, hoursLeft: hoursLeft),
+                    if (app.escort != Escort.none) EscortBadge(escort: app.escort),
+                  ],
+                ),
               ],
             ),
           ),

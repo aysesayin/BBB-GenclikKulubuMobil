@@ -1,0 +1,96 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'program_conditions.freezed.dart';
+part 'program_conditions.g.dart';
+
+/// Şartın katılımcı için durumu (`SAGLANIYOR` / `EKSIK`); null = değerlendirilmedi.
+enum ConditionStatus { met, missing }
+
+/// Şartın istediği beyan. [code] yer tutmada `beyanlar` sözlüğüne `"true"` ile gider; [text] sunucunun Türkçe metni
+/// (kayıtta saklanan metin), bilinen kodlar uygulama dilinde gösterilir.
+@freezed
+abstract class ConditionDeclaration with _$ConditionDeclaration {
+  const factory ConditionDeclaration({required String code, @Default('') String text}) = _ConditionDeclaration;
+
+  factory ConditionDeclaration.fromJson(Map<String, dynamic> json) => _$ConditionDeclarationFromJson(json);
+}
+
+/// Katılım şartı maddesi (`SartMaddesiDto`). [type] sunucunun kriter tipi (`VELI_IZNI`, `REFAKATCI`, `YETERLILIK`…).
+@freezed
+abstract class ConditionItem with _$ConditionItem {
+  const ConditionItem._();
+
+  const factory ConditionItem({
+    required String id,
+    @Default('') String type,
+
+    /// Sağlanmazsa başvuru alınmaz (uygulama `ENGELLE`); değilse bilgi/uyarı.
+    @Default(false) bool required,
+    @Default('') String title,
+    @Default('') String message,
+    int? ageMin,
+    int? ageMax,
+    ConditionStatus? status,
+    @Default(<ConditionDeclaration>[]) List<ConditionDeclaration> declarations,
+    String? documentType,
+
+    /// Beyan belgenin yerine geçer ("izin belgesi yükle ya da eşlik edeceğini beyan et"): kutulardan biri yeter.
+    @Default(false) bool declarationReplacesDocument,
+
+    /// `belge-yukle:{tür}` ya da `beyan:{kod}`.
+    String? action,
+  }) = _ConditionItem;
+
+  factory ConditionItem.fromJson(Map<String, dynamic> json) => _$ConditionItemFromJson(json);
+
+  /// Personel onaylı yeterlilik: beyanla karşılanmaz, eğitmen panelden verir.
+  static const competenceType = 'YETERLILIK';
+
+  bool get isCompetence => type == competenceType;
+
+  /// Sunucu sağlandı dediyse ya da beyan kutuları işaretliyse (belgeye denk beyanda biri, düz beyanda hepsi).
+  bool satisfied(Set<String> checked) {
+    if (status == ConditionStatus.met) return true;
+    if (declarations.isEmpty) return false;
+    return declarationReplacesDocument
+        ? declarations.any((d) => checked.contains(d.code))
+        : declarations.every((d) => checked.contains(d.code));
+  }
+
+  /// Eksikse Belgelerim'de yüklenecek tür: eylemdeki, yoksa şartın belge türü.
+  String? get uploadType => status == ConditionStatus.missing ? documentTypeOfAction(action) ?? documentType : null;
+}
+
+/// `belge-yukle:VELI_IZIN_BELGESI` → `VELI_IZIN_BELGESI`; başka eylemde null.
+String? documentTypeOfAction(String? action) {
+  const prefix = 'belge-yukle:';
+  if (action == null || !action.startsWith(prefix) || action.length == prefix.length) return null;
+  return action.substring(prefix.length);
+}
+
+/// `GET programlar/{id}/sartlar?cocukId=` (`KatilimSartlariDto`): katılımcıya uygulanan şartlar.
+@freezed
+abstract class ProgramConditions with _$ProgramConditions {
+  const ProgramConditions._();
+
+  const factory ProgramConditions({
+    int? age,
+    @Default(<ConditionItem>[]) List<ConditionItem> items,
+
+    /// Katılımcının niteliği programın ücretsiz listesinde (`engelli`, `ogrenci:lise`…): ücret 0.
+    String? feeExemption,
+
+    /// Veli eşlikli yaş bandı: veli de kayıt olur ve kontenjandan düşer; ücreti (0 = ücretsiz). null = gerekmez.
+    double? parentFee,
+  }) = _ProgramConditions;
+
+  factory ProgramConditions.fromJson(Map<String, dynamic> json) => _$ProgramConditionsFromJson(json);
+
+  bool get parentRegistration => parentFee != null;
+
+  /// Şartların tanıdığı beyan kodları; yer tutmaya yalnız bunlar gider.
+  Set<String> get declarationCodes => {
+    for (final i in items)
+      for (final d in i.declarations) d.code,
+  };
+}

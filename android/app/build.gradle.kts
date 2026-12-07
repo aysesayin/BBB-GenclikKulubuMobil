@@ -40,7 +40,7 @@ android {
         applicationId = "com.bbb_genclik_kulubu_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 24
+        minSdk = 26 // health (Health Connect) en az 26 ister
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

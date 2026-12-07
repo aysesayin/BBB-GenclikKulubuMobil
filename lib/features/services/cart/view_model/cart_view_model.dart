@@ -6,6 +6,7 @@ import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/services/benefits.dart';
 import '../../../../data/models/services/cart.dart';
+import '../../../../data/models/services/payment.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 
@@ -25,10 +26,16 @@ class CartData {
 }
 
 class CheckoutOutcome {
-  const CheckoutOutcome(this.kind, {this.error});
+  const CheckoutOutcome(this.kind, {this.error, this.message, this.confirmed = false});
 
   final PaymentOutcome kind;
   final AppException? error;
+
+  /// Ödeme ekranının gerekçesi (banka reddi, süre doldu …).
+  final String? message;
+
+  /// Kayıt sunucuda oluştu (onay geçti): sonuç ne olursa olsun sepet boşalmıştır, kayıt Başvurularım'dadır.
+  final bool confirmed;
 }
 
 /// H3 · Sepet: 5 dk rezerv sayacı (sunucu saatine göre), indirim/kupon, toplamlar, ödeme.
@@ -258,14 +265,23 @@ class CartViewModel extends LoadableViewModel<CartData> {
     if (isDisposed) return const CheckoutOutcome(PaymentOutcome.failed);
     final outcome = switch (r) {
       Failure(:final error) => CheckoutOutcome(PaymentOutcome.failed, error: error),
-      Success(:final data) when data.status == CheckoutStatus.paid => const CheckoutOutcome(PaymentOutcome.success),
-      Success(:final data) when data.paymentUrl != null => CheckoutOutcome(await _payment.open(data.paymentUrl!)),
-      Success() => const CheckoutOutcome(PaymentOutcome.failed),
+      Success(:final data) when data.status == CheckoutStatus.paid => const CheckoutOutcome(PaymentOutcome.success, confirmed: true),
+      Success(:final data) when data.status == CheckoutStatus.pending3ds => await _pay(data),
+      Success(:final data) => CheckoutOutcome(PaymentOutcome.failed, message: data.message, confirmed: true),
     };
     if (isDisposed) return outcome;
-    if (outcome.kind != PaymentOutcome.failed) _idempotencyKey = null;
+    if (outcome.kind != PaymentOutcome.failed || outcome.confirmed) _idempotencyKey = null;
     _paying = false;
     notify();
     return outcome;
+  }
+
+  /// Onay geçti, kart gerekli: ödeme ekranı (tutar sunucudan; mock'ta sepet toplamı).
+  Future<CheckoutOutcome> _pay(CheckoutResult data) async {
+    final items = cart?.items ?? const [];
+    final r = await _payment.pay(
+      PaymentRequest(registrationId: data.orderId, amount: data.amount ?? total, title: items.length == 1 ? items.single.title : null),
+    );
+    return CheckoutOutcome(r.outcome, message: r.message, confirmed: true);
   }
 }

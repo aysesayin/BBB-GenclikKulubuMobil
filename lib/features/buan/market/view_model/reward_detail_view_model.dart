@@ -32,7 +32,20 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
   bool get canAfford => reward != null && reward!.price <= balance;
   int get missing => max(0, (reward?.price ?? 0) - balance);
   bool get soldOut => reward?.soldOut ?? false;
-  bool get canRedeem => reward != null && canAfford && !soldOut;
+  bool get limitReached => reward?.limitReached ?? false;
+
+  /// Kargo teslimli hediyede adres zorunlu; yalnız bellekte tutulur.
+  bool get needsAddress => reward?.delivery == GiftDelivery.cargo;
+  GiftAddress? _address;
+  GiftAddress? get address => _address;
+  void setAddress(GiftAddress? a) {
+    _address = a;
+    notify();
+  }
+
+  /// Takas başlatılabilir mi (adres, kargo hediyesinde sheet'ten önce sorulur).
+  bool get canStart => reward != null && canAfford && !soldOut && !limitReached;
+  bool get canRedeem => canStart && (!needsAddress || (_address?.isComplete ?? false));
 
   bool get redeeming => _redeeming;
   AppException? get redeemError => _redeemError;
@@ -45,7 +58,7 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
   @override
   Future<ApiResult<BuanReward>> fetch() async {
     final reward = _repo.reward(rewardId);
-    if (_repo.balance.value == null) await _repo.wallet();
+    if (_repo.balance.value == null) await _repo.loadGiftBalance();
     return reward;
   }
 
@@ -73,7 +86,7 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
     _redeeming = true;
     _redeemError = null;
     notify();
-    final res = await _repo.redeem(r, idempotencyKey: key);
+    final res = await _repo.redeem(r, idempotencyKey: key, address: needsAddress ? _address : null);
     if (isDisposed) return false;
     _redeeming = false;
     switch (res) {
@@ -81,6 +94,7 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
         _balanceBefore = before;
         _result = data;
         _idempotencyKey = null;
+        _address = null;
         notify();
         return true;
       case Failure(:final error):

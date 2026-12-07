@@ -7,6 +7,9 @@ import 'coupons/view/coupons_view.dart';
 import 'delete_requested/view/delete_requested_view.dart';
 import 'discounts/view/discounts_view.dart';
 import 'documents/view/documents_view.dart';
+import 'points/view/points_view.dart';
+import 'ratings/view/ratings_view.dart';
+import 'sessions/view/sessions_view.dart';
 import 'settings/view/settings_view.dart';
 import 'support/view/support_view.dart';
 import 'support/view/ticket_detail_view.dart';
@@ -25,6 +28,9 @@ final List<RouteBase> profileBranchRoutes = [
     path: 'belgelerim',
     builder: (_, state) => DocumentsView(ownerId: state.uri.queryParameters['kisi'], type: state.uri.queryParameters['tur']),
   ),
+  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'puanlarim', builder: (_, _) => const PointsView()),
+  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'oturumlar', builder: (_, _) => const SessionsView()),
+  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'degerlendirmelerim', builder: (_, _) => const RatingsView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'destek', builder: (_, _) => const SupportView()),
   GoRoute(
     parentNavigatorKey: rootNavigatorKey,

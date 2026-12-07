@@ -159,5 +159,104 @@
   "buanTxPending": "Awaiting approval",
   "buanTxQueued": "Being added",
   "buanTxRejected": "Rejected",
-  "buanTxFailed": "Not added yet, will retry"
+  "buanTxFailed": "Not added yet, will retry",
+  "buanTaskAutoLabel": "Automatic",
+  "buanTaskAuto": "Automatic: {how}",
+  "@buanTaskAuto": {
+    "placeholders": {
+      "how": {
+        "type": "String"
+      }
+    }
+  },
+  "buanTaskAutoSurvey": "earned when you answer a survey",
+  "buanTaskAutoVisit": "earned when you visit a centre and scan its QR code",
+  "buanTaskAutoAttend": "earned when you attend a class; every class counts",
+  "buanTaskAutoInvite": "earned when a friend you invited has their first registration approved",
+  "buanTaskAutoSteps": "earned when you pass {steps} steps in a day",
+  "@buanTaskAutoSteps": {
+    "placeholders": {
+      "steps": {
+        "type": "String"
+      }
+    }
+  },
+  "buanTaskAutoAppLogin": "earned when you open the app",
+  "buanTaskAutoOther": "earned when the condition is met",
+  "buanTaskAutoApproval": "BU'AN is credited once the reward is approved.",
+  "buanTaskCapDaily": "at most {n} a day",
+  "@buanTaskCapDaily": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "buanTaskCapWeekly": "at most {n} a week",
+  "@buanTaskCapWeekly": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "buanTaskCapMonthly": "at most {n} a month",
+  "@buanTaskCapMonthly": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "buanTaskCaps": "Limit: {caps}",
+  "@buanTaskCaps": {
+    "placeholders": {
+      "caps": {
+        "type": "String"
+      }
+    }
+  },
+  "buanTaskSurveysCta": "Go to surveys",
+  "buanTaskQrCta": "Scan the QR code",
+  "buanTaskInviteCta": "Invite a friend",
+  "buanGiftMarket": "Gift Market",
+  "buanMyGifts": "My gifts",
+  "buanMyGiftsEmptyTitle": "No gifts yet",
+  "buanMyGiftsEmptyMessage": "You can get gifts from the Gift Market with your points.",
+  "buanGiftRequested": "Your request was received. Track it in My gifts.",
+  "buanGiftLimitReached": "Limit reached",
+  "buanGiftAddressTitle": "Delivery address",
+  "buanGiftAddressNote": "The address is sent to Bursa Account only for this request and is not stored on the device.",
+  "buanGiftAddressName": "Full name",
+  "buanGiftAddressPhone": "Phone",
+  "buanGiftAddressLine": "Address",
+  "buanGiftAddressCity": "Province",
+  "buanGiftAddressDistrict": "District",
+  "buanGiftAddressPostal": "Postal code (optional)",
+  "buanGiftAddressContinue": "Continue",
+  "buanGiftStatusReceived": "Received",
+  "buanGiftStatusPreparing": "Preparing",
+  "buanGiftStatusShipped": "Shipped",
+  "buanGiftStatusReady": "Ready for pickup",
+  "buanGiftStatusDelivered": "Delivered",
+  "buanGiftStatusCancelled": "Cancelled",
+  "buanGiftCargo": "Cargo: {carrier} · {no}",
+  "@buanGiftCargo": {
+    "placeholders": {
+      "carrier": {
+        "type": "String"
+      },
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "buanGiftRefunded": "{points} points refunded",
+  "@buanGiftRefunded": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  }
 }

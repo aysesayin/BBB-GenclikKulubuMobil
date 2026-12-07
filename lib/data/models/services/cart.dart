@@ -1,5 +1,9 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'escort.dart';
+
+export 'escort.dart';
+
 part 'cart.freezed.dart';
 part 'cart.g.dart';
 
@@ -25,6 +29,9 @@ abstract class CartItem with _$CartItem {
 
     /// Kullanıcı bekleme listesine yazılmayı açıkça onayladı mı?
     @Default(false) bool waitlistConsent,
+
+    /// Veli eşlikli kayıtta velinin kalemi ya da eşlik edilen çocuğun kalemi (ikisi birlikte kaldırılır).
+    @JsonKey(unknownEnumValue: Escort.none) @Default(Escort.none) Escort escort,
   }) = _CartItem;
 
   factory CartItem.fromJson(Map<String, dynamic> json) => _$CartItemFromJson(json);
@@ -62,7 +69,8 @@ abstract class CartHold with _$CartHold {
 
 enum CheckoutStatus { paid, pending3ds, failed, unknown }
 
-/// `POST /cart/checkout` yanıtı. [paymentUrl] → 3D Secure sayfası.
+/// `POST /cart/checkout` yanıtı. [CheckoutStatus.pending3ds] → kart gerekli: ödeme ekranı [orderId] kaydını öder
+/// (kart formu + 3D Secure). [paymentUrl] yalnız mock sözleşmesinde gelir, kullanılmaz.
 @freezed
 abstract class CheckoutResult with _$CheckoutResult {
   const factory CheckoutResult({
@@ -72,6 +80,9 @@ abstract class CheckoutResult with _$CheckoutResult {
 
     /// Ödeme başlatılamadıysa sunucunun gerekçesi (ör. rezervasyon süresi doldu).
     String? message,
+
+    /// Ödenecek tutar (canlıda sunucunun hizmet bedeli, indirimler uygulanmış).
+    num? amount,
   }) = _CheckoutResult;
 
   factory CheckoutResult.fromJson(Map<String, dynamic> json) => _$CheckoutResultFromJson(json);

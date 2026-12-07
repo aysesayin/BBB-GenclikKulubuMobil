@@ -11,6 +11,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/my_rating.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/support.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/auth_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_coupon_service.dart';
@@ -38,12 +39,14 @@ class _FixtureAdapter implements HttpClientAdapter {
   final Map<String, String> routes;
   final calls = <String>[];
   final bodies = <String, Object?>{};
+  final headers = <String, Map<String, dynamic>>{};
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancel) async {
     final key = '${o.method} ${o.uri.path}';
     calls.add(key);
     bodies[key] = o.data;
+    headers[key] = o.headers;
     final file = routes[key];
     if (file == null) return ResponseBody.fromString('{"title":"yok","status":404,"kod":"test.yok"}', 404, headers: _json);
     return ResponseBody.fromString(jsonEncode(_fixture(file)), 200, headers: _json);
@@ -364,6 +367,60 @@ void main() {
       final (client, _) = await _client(const {});
       final r = await LiveCouponService(client).movements();
       expect((r as Failure).error, isA<NotFoundException>().having((e) => e.code, 'code', 'test.yok'));
+    });
+
+    test('LiveProfileService.discountTypes → GET indirim/tanimlar (belgeGerekliMi); uç yoksa haklardan türetilir', () async {
+      final (client, _) = await _client({'GET /api/v1/indirim/tanimlar': 'indirim.tanimlar.json'});
+      final types = (await LiveProfileService(client, authService: MockAuthService()).discountTypes()).dataOrNull!;
+      expect(types.map((t) => t.id), ['tip-ogr', 'tip-kardes']);
+      expect(types.first.description, 'Lise ve üniversite öğrencileri');
+      expect(types.first.documentRequired, isTrue);
+      expect(types.last.documentRequired, isFalse);
+
+      final (old, adapter) = await _client({'GET /api/v1/indirimlerim': 'indirimlerim.json'});
+      final derived = await LiveProfileService(old, authService: MockAuthService()).discountTypes();
+      expect(derived, isA<Success<List<DiscountType>>>());
+      expect(adapter.calls, contains('GET /api/v1/indirimlerim'));
+    });
+
+    test('LiveProfileService oturumlar: başlıkta bu cihazın jetonu; diğerlerini kapat gövdede jetonla, jeton yoksa gitmez', () async {
+      final (client, adapter) = await _client({
+        'GET /api/v1/profil/oturumlar': 'profil.oturumlar.json',
+        'POST /api/v1/profil/oturumlar/digerlerini-kapat': 'profil.oturumlar.digerlerini-kapat.post.json',
+      });
+      final svc = LiveProfileService(client, authService: MockAuthService(), refreshToken: () async => 'rt-1');
+      final list = (await svc.sessions()).dataOrNull!;
+      expect(adapter.headers['GET /api/v1/profil/oturumlar']?['X-Mevcut-Refresh-Token'], 'rt-1');
+      expect(list.last.isCurrent, isTrue);
+      expect(list.last.deviceName, 'Pixel 8');
+      expect(list.first.ipAddress, '10.0.0.4');
+      expect((await svc.closeOtherSessions()).dataOrNull, 1);
+      expect(adapter.bodies['POST /api/v1/profil/oturumlar/digerlerini-kapat'], {'mevcutRefreshToken': 'rt-1'});
+
+      final noToken = LiveProfileService(client, authService: MockAuthService());
+      expect(await noToken.closeOtherSessions(), isA<Failure<int>>());
+      expect(adapter.calls.where((c) => c.contains('digerlerini-kapat')), hasLength(1));
+    });
+
+    test('LiveProfileService değerlendirme: degerlendirmelerim, hakkim ve reddedilen gönderim', () async {
+      final (client, adapter) = await _client({
+        'GET /api/v1/degerlendirmelerim': 'degerlendirmelerim.json',
+        'GET /api/v1/degerlendirme/PROGRAM/prg-1/hakkim': 'degerlendirme.hakkim.json',
+        'POST /api/v1/degerlendirme': 'degerlendirme.reddedildi.post.json',
+      });
+      final svc = LiveProfileService(client, authService: MockAuthService());
+      final mine = (await svc.myRatings()).dataOrNull!;
+      expect(mine.first.target, RatingTarget.program);
+      expect(mine.first.targetName, 'Yüzme (8-12 yaş)');
+      expect(mine.last.visibility, RatingVisibility.hidden);
+
+      final e = (await svc.ratingEligibility(RatingTarget.program, 'prg-1')).dataOrNull!;
+      expect(e.allowed, isTrue);
+      expect(e.existing?.score, 4);
+
+      final r = await svc.rate(target: RatingTarget.program, targetId: 'prg-1', score: 5, anonymous: true);
+      expect((r as Failure).error.code, 'degerlendirme.katilim_yok');
+      expect(adapter.bodies['POST /api/v1/degerlendirme'], {'hedefTipi': 'PROGRAM', 'hedefId': 'prg-1', 'puan': 5, 'anonimMi': true});
     });
   });
 }

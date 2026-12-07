@@ -362,5 +362,40 @@
       }
     }
   },
-  "taskPhotoPickError": "Fotoğraf alınamadı. Kamera ve galeri izinlerini kontrol eder misin?"
+  "taskPhotoPickError": "Fotoğraf alınamadı. Kamera ve galeri izinlerini kontrol eder misin?",
+  "taskInviteHeroBodyLive": "Arkadaşın bağlantınla Bursa Hesabı'yla girip ilk kaydı onaylanınca sana {you} BU'AN.",
+  "@taskInviteHeroBodyLive": {
+    "placeholders": {
+      "you": {
+        "type": "String"
+      }
+    }
+  },
+  "taskInviteShareTextLive": "Bursa Büyükşehir Gençlik Kulübü'ne katıl! Davet kodum: {code} {link}",
+  "@taskInviteShareTextLive": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "taskInviteStatsLive": "{matched} kişi katıldı · {completed} kişinin kaydı onaylandı · +{earned} BU'AN",
+  "@taskInviteStatsLive": {
+    "placeholders": {
+      "matched": {
+        "type": "int"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "earned": {
+        "type": "String"
+      }
+    }
+  },
+  "taskStepsRelogin": "Adım puanı için uygulamadan yeniden giriş yapmalısın.",
+  "taskStepsReloginAction": "Giriş yap"
 }

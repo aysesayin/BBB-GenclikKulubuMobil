@@ -9,7 +9,7 @@ import '../../../data/repositories/event_repository.dart';
 enum EventCta { apply, applied, waitlist, waitlisted, full, closed, quotaBlocked }
 
 /// [paymentPending]: kayıt oluştu, ödeme yapılmadı (Başvurularım'dan ödenir). [paymentProcessing]: ödeme sayfası açıldı,
-/// sonuç henüz kesinleşmedi.
+/// sonuç henüz kesinleşmedi. [failed]: ödeme reddedildi, kayıt iptal edildi (başvurulmamış sayılır).
 enum EventApplyKind { applied, waitlisted, paymentPending, paymentProcessing, failed }
 
 class EventApplyOutcome {
@@ -71,8 +71,10 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> {
       'waitlisted' => EventApplyKind.waitlisted,
       'paymentPending' => EventApplyKind.paymentPending,
       'paymentProcessing' => EventApplyKind.paymentProcessing,
+      'paymentFailed' => EventApplyKind.failed,
       _ => EventApplyKind.applied,
     };
+    if (kind == EventApplyKind.failed) return EventApplyOutcome(kind, message: data.message);
     final waitlisted = kind == EventApplyKind.waitlisted;
     // Ödemesi bekleyen kayıt da başvurulmuş sayılır (kayıt oluştu; yer süreli bloke).
     state = ViewSuccess(current.copyWith(

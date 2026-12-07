@@ -66,6 +66,14 @@ void main() {
     expect(vm.applied(const EventApplyResult(status: 'paymentProcessing'))!.kind, EventApplyKind.paymentProcessing);
   });
 
+  test('ücretli etkinlik: banka reddetti → failed (kayıt iptal: CTA ve katılımcı sayısı değişmez)', () async {
+    await loadWith(_detail());
+    final outcome = vm.applied(const EventApplyResult(status: 'paymentFailed', registrationId: 'k1', message: 'Reddedildi'));
+    expect((outcome!.kind, outcome.message), (EventApplyKind.failed, 'Reddedildi'));
+    expect(vm.cta, EventCta.apply);
+    expect(vm.state.dataOrNull!.attendeeCount, 34);
+  });
+
   test('sunucu sayıyı verirse o kullanılır', () async {
     await loadWith(_detail());
     vm.applied(const EventApplyResult(attendeeCount: 40));

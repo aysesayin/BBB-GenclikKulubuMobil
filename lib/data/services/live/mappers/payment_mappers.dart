@@ -1,0 +1,69 @@
+import '../../../../core/network/api_endpoints.dart';
+import '../../../models/services/payment.dart';
+import 'services_mappers.dart';
+
+/// `odeme/taksit-secenekleri` (TaksitSecenekleriSonucu), `odeme/baslat` (OdemeBaslatCommand / OdemeBaslatSonucu),
+/// `odeme/{id}/durum` (OdemeDurumSonucu) → ödeme modelleri.
+abstract final class PaymentMappers {
+  /// Başlatma gövdesi. Kart yalnız bu gövdede gider (yanıtta, logda yok); taksit kullanılmaz (tek çekim).
+  /// Kartsız gövde yalnız indirimle ücretsize düşen kayıtta gönderilir (sunucu onaylar).
+  static Map<String, Object?> startBody(String kayitId, {CardInput? card}) => {
+    'kayitId': kayitId,
+    'redirectUri': ApiConfig.paymentReturnUrl,
+    if (card != null) ...{
+      'kart': {
+        'kartNo': card.number,
+        'sonKullanmaAy': card.expiryMonth,
+        'sonKullanmaYil': card.expiryYear,
+        'cvv': card.cvv,
+        'kartSahibi': card.holder,
+      },
+      'taksitSayisi': 1,
+    },
+  };
+
+  static PaymentSummary summary(Map<String, dynamic> j) => PaymentSummary(amount: j['hizmetBedeli'] as num?);
+
+  /// `yonlendirme` adla gelir; eski / üretilmiş tipte sayı (1–4) olabilir.
+  static String? redirection(Object? v) => switch ('${v ?? ''}') {
+    '' => null,
+    '1' => 'YONLENDIR',
+    '2' => 'FORM',
+    '3' => 'HTML',
+    '4' => 'TAMAMLANDI',
+    final s => s,
+  };
+
+  /// `OdemeBaslatSonucu` → [PaymentStart]; anlaşılamayan yanıt null (ödeme başlatılamadı sayılır).
+  /// Başarısız başlatma sunucuda hata yanıtıdır (404/422); `basarili:false` gelirse çağıran yine reddeder.
+  static PaymentStart? start(Map<String, dynamic> j) {
+    if (!LiveJson.flag(j, 'basarili', true)) return null;
+    if (LiveJson.flag(j, 'odemeGerekmiyor')) return const PaymentStart(kind: PaymentStartKind.free);
+    final paymentId = j['odemeId'] as String?;
+    if (paymentId == null) return null;
+    final redirectUrl = j['redirectUrl'] as String?;
+    final attemptNo = j['denemeNo'] as String?;
+    final pageKey = j['araSayfaKey'] as String?;
+    final kind = redirection(j['yonlendirme']) ?? (redirectUrl != null ? 'YONLENDIR' : null);
+    return switch (kind) {
+      'YONLENDIR' when redirectUrl != null => PaymentStart(kind: PaymentStartKind.redirect, paymentId: paymentId, redirectUrl: redirectUrl),
+      'FORM' || 'HTML' when attemptNo != null && pageKey != null => PaymentStart(
+        kind: PaymentStartKind.bankForm,
+        paymentId: paymentId,
+        attemptNo: attemptNo,
+        pageKey: pageKey,
+      ),
+      'TAMAMLANDI' => PaymentStart(kind: PaymentStartKind.completed, paymentId: paymentId, attemptNo: attemptNo),
+      _ => null,
+    };
+  }
+
+  /// `OdemeDurumu` adla ya da sayıyla.
+  static PaymentStatus status(Map<String, dynamic> j) => switch ('${j['durum'] ?? ''}') {
+    'BEKLEMEDE' || '1' => PaymentStatus.pending,
+    'TAMAMLANDI' || '2' => PaymentStatus.completed,
+    'BASARISIZ' || '3' => PaymentStatus.failed,
+    'IADE_EDILDI' || 'KISMI_IADE' || '4' || '5' => PaymentStatus.refunded,
+    _ => PaymentStatus.unknown,
+  };
+}

@@ -9,14 +9,16 @@ import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/program_conditions.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
-import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_application_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_cart_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_facility_service.dart';
-import 'package:bbb_genclik_kulubu_app/data/services/live/live_payment_launcher.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_payment_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/cart_mappers.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/payment_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/services_mappers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -178,15 +180,89 @@ void main() {
       expect(ProgramApplicationMappers.precheck({'engel': null, 'uyarilar': []}).block, isNull);
     });
 
-    test('onayla + odeme/baslat → CheckoutResult; başarısız onay → ConflictException verisi', () {
+    test('on-denetim uygunluk engeli → nedenler (eylemiyle); boş mesajlı neden atılır', () {
+      final p = ProgramApplicationMappers.precheck({
+        'engel': {'kod': 'sepet.uygunsuz', 'mesaj': 'Katılım şartları sağlanmıyor.'},
+        'uyarilar': [],
+        'nedenler': [
+          {'kod': 'uygunluk.belge_eksik', 'mesaj': 'Veli izin belgesi yüklenmeli.', 'eylem': 'belge-yukle:VELI_IZIN_BELGESI'},
+          {'kod': 'uygunluk.yeterlilik', 'mesaj': '25 m yüzme eğitmen onayı gerekir.'},
+          {'kod': 'uygunluk.kural', 'mesaj': ''},
+        ],
+      });
+      expect(p.block?.code, 'sepet.uygunsuz');
+      expect(p.reasons.map((r) => r.code), ['uygunluk.belge_eksik', 'uygunluk.yeterlilik']);
+      expect(documentTypeOfAction(p.reasons.first.action), 'VELI_IZIN_BELGESI');
+      expect(documentTypeOfAction(p.reasons.last.action), isNull);
+      expect(documentTypeOfAction('beyan:REFAKATCI'), isNull);
+      expect(documentTypeOfAction('belge-yukle:'), isNull);
+      expect(ProgramApplicationMappers.precheck({'engel': null}).reasons, isEmpty);
+    });
+
+    test('şartlar → ProgramConditions: durum, beyanlar, belge eylemi, muafiyet, veli kaydı', () {
+      final c = ConditionMappers.conditions(fxMap('program_sartlar'));
+      expect(c.age, 9);
+      expect(c.items.map((i) => i.type), ['YAS_ARALIGI', 'VELI_IZNI', 'SAGLIK_BEYANI', 'YETERLILIK']);
+      expect(c.items.map((i) => i.status), [ConditionStatus.met, ConditionStatus.missing, ConditionStatus.missing, ConditionStatus.missing]);
+      expect(c.feeExemption, 'ogrenci:lise');
+      expect((c.parentRegistration, c.parentFee), (true, 50.0));
+      expect(c.declarationCodes, {'REFAKATCI', 'SAGLIK_BEYANI'});
+
+      final [age, parent, health, competence] = c.items;
+      expect((age.required, age.satisfied({}), age.uploadType), (true, true, null));
+      expect((parent.ageMin, parent.ageMax, parent.documentType, parent.declarationReplacesDocument), (6, 12, 'VELI_IZIN_BELGESI', true));
+      expect(parent.declarations.single.text, startsWith('Velisi olarak'));
+      expect(parent.uploadType, 'VELI_IZIN_BELGESI');
+      expect(parent.satisfied({}), isFalse);
+      expect(parent.satisfied({'REFAKATCI'}), isTrue, reason: 'belgeye denk beyanda tek kutu yeter');
+      expect(health.satisfied({'REFAKATCI'}), isFalse);
+      expect(health.satisfied({'SAGLIK_BEYANI'}), isTrue);
+      expect(health.uploadType, isNull, reason: 'beyan eylemi belge yüklemesi değil');
+      expect((competence.isCompetence, competence.required, competence.satisfied({'REFAKATCI', 'SAGLIK_BEYANI'})), (true, false, false));
+
+      // Bağlamsız istek: durum yok; veli kaydı ve muafiyet yok.
+      final bare = ConditionMappers.conditions({
+        'yas': null,
+        'maddeler': [
+          {
+            'kriterId': 'k',
+            'tip': 'BECERI_BEYANI',
+            'zorunlu': true,
+            'baslik': 'Yüzme bilme beyanı',
+            'durum': null,
+            'beyanlar': [
+              {'kod': 'YUZME_BILEN', 'metin': 'x'},
+              {'kod': '', 'metin': 'boş kod atılır'},
+            ],
+          },
+        ],
+      });
+      expect((bare.age, bare.feeExemption, bare.parentRegistration), (null, null, false));
+      expect(bare.items.single.status, isNull);
+      expect(bare.items.single.declarations.map((d) => d.code), ['YUZME_BILEN']);
+      expect(bare.items.single.uploadType, isNull);
+    });
+
+    test('veli eşliği: sepet kalemi ve kayıt; veli kaydı tek başına iptal edilemez', () {
+      final base = LiveJson.maps(fxMap('rezervasyon')['kalemler']).first;
+      expect(CartMappers.item(base).escort, Escort.none);
+      expect(CartMappers.item({...base, 'eslikGrubuId': 'e1', 'veliKalemi': true}).escort, Escort.parent);
+      expect(CartMappers.item({...base, 'eslikGrubuId': 'e1', 'veliKalemi': false}).escort, Escort.child);
+
+      final kayit = fxList('kayitlarim').firstWhere((k) => k['durum'] == 'ONAYLANDI');
+      final plain = ApplicationMappers.application(kayit);
+      expect((plain.escort, plain.canCancel), (Escort.none, true));
+      final parent = ApplicationMappers.application({...kayit, 'veliKaydiMi': true});
+      expect((parent.escort, parent.canCancel), (Escort.parent, false));
+      final kid = ApplicationMappers.application({...kayit, 'veliEsligi': true, 'veliKaydiId': 'v1'});
+      expect((kid.escort, kid.canCancel), (Escort.child, true));
+      expect(ApplicationMappers.application({...kayit, 'veliKaydiId': 'v1'}).escort, Escort.child);
+    });
+
+    test('onayla → ödeme bekleyen kalem; başarısız onay → ConflictException verisi', () {
       final ok = fxMap('rezervasyon_onayla');
       expect(CartMappers.failure(ok), isNull);
       expect(CartMappers.paymentPendingItem(ok)?['kayitId'], '01932000-0000-7000-8000-000000000601');
-      final r = CartMappers.checkout(fxMap('odeme_baslat'), fallbackOrderId: 'k');
-      expect(r.status, CheckoutStatus.pending3ds);
-      expect(r.orderId, '01933000-0000-7000-8000-000000000701');
-      expect(CartMappers.checkout(const {'basarili': true, 'odemeGerekmiyor': true}, fallbackOrderId: 'k').status, CheckoutStatus.paid);
-      expect(CartMappers.checkout(const {'basarili': false, 'hataKodu': 'x'}, fallbackOrderId: 'k').status, CheckoutStatus.failed);
 
       final bad = CartMappers.failure(fxMap('rezervasyon_onayla_basarisiz'));
       expect(bad?.code, 'KONTENJAN_DOLDU');
@@ -229,11 +305,40 @@ void main() {
       expect(ApplicationMappers.ticketFailure(nope), (code: 'kayit.odeme_bekliyor', message: 'Ödeme tamamlanmadan QR üretilemez.'));
     });
 
-    test('odeme/baslat → CheckoutResult: başlatılamadıysa sunucu gerekçesi taşınır; tutar sıfırsa ödeme gerekmez', () {
-      final failed = CartMappers.checkout({'basarili': false, 'mesaj': ' Rezervasyon süresi doldu. '}, fallbackOrderId: 'k');
-      expect((failed.status, failed.message), (CheckoutStatus.failed, 'Rezervasyon süresi doldu.'));
-      final free = CartMappers.checkout({'basarili': true, 'odemeGerekmiyor': true, 'uygulananIndirim': 120}, fallbackOrderId: 'k');
-      expect((free.status, free.message, free.orderId), (CheckoutStatus.paid, null, 'k'));
+    test('odeme/baslat → PaymentStart: FORM/HTML ara sayfa, YONLENDIR adres, TAMAMLANDI, ücretsiz; eksikse null', () {
+      final form = PaymentMappers.start(fxMap('odeme_baslat'))!;
+      expect((form.kind, form.paymentId, form.attemptNo, form.pageKey), (
+        PaymentStartKind.bankForm,
+        '01933000-0000-7000-8000-000000000701',
+        'GK2610161500AB12',
+        'k3yAraSayfa_0123456789abcdef',
+      ));
+      // Üretilmiş tipte yönlendirme sayı gelebilir (3 = HTML).
+      expect(PaymentMappers.start({'odemeId': 'o', 'yonlendirme': 3, 'denemeNo': 'n', 'araSayfaKey': 'a'})?.kind, PaymentStartKind.bankForm);
+      final go = PaymentMappers.start({'odemeId': 'o', 'redirectUrl': 'https://pos.example.test/3d'})!;
+      expect((go.kind, go.redirectUrl), (PaymentStartKind.redirect, 'https://pos.example.test/3d'));
+      expect(PaymentMappers.start({'odemeId': 'o', 'yonlendirme': 'TAMAMLANDI'})?.kind, PaymentStartKind.completed);
+      expect(PaymentMappers.start({'basarili': true, 'odemeGerekmiyor': true})?.kind, PaymentStartKind.free);
+      expect(PaymentMappers.start({'basarili': false, 'mesaj': 'x'}), isNull);
+      // FORM ama ara sayfa anahtarı yok → açılamaz.
+      expect(PaymentMappers.start({'odemeId': 'o', 'yonlendirme': 'FORM', 'denemeNo': 'n'}), isNull);
+
+      expect(PaymentMappers.summary(fxMap('odeme_taksit_secenekleri')).amount, 100);
+      expect(PaymentMappers.status(fxMap('odeme_durum')), PaymentStatus.completed);
+      expect(
+        ['BEKLEMEDE', 'BASARISIZ', 'IADE_EDILDI', 'KISMI_IADE', 2, 'YENI'].map((d) => PaymentMappers.status({'durum': d})),
+        [PaymentStatus.pending, PaymentStatus.failed, PaymentStatus.refunded, PaymentStatus.refunded, PaymentStatus.completed, PaymentStatus.unknown],
+      );
+
+      const card = CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123');
+      expect(PaymentMappers.startBody('k', card: card), {
+        'kayitId': 'k',
+        'redirectUri': ApiConfig.paymentReturnUrl,
+        'kart': {'kartNo': '4543600299100712', 'sonKullanmaAy': 12, 'sonKullanmaYil': 2030, 'cvv': '123', 'kartSahibi': null},
+        'taksitSayisi': 1,
+      });
+      expect(PaymentMappers.startBody('k'), {'kayitId': 'k', 'redirectUri': ApiConfig.paymentReturnUrl});
+      expect('$card', isNot(contains('4543')));
     });
   });
 
@@ -263,6 +368,7 @@ void main() {
                 ],
               },
               ('GET', '/programlar/$program/takvim') => fx('takvim'),
+              ('GET', '/programlar/$program/sartlar') => fx('program_sartlar'),
               ('GET', '/spor-dallari') => fx('spor_dallari'),
               ('GET', '/donemler') => fx('donemler'),
               ('GET', '/kategoriler') => fx('kategoriler'),
@@ -273,6 +379,7 @@ void main() {
               ('DELETE', '/rezervasyon/kalem/01931000-0000-7000-8000-000000000502') => '',
               ('POST', '/rezervasyon/onayla') => fx('rezervasyon_onayla'),
               ('POST', '/odeme/baslat') => fx('odeme_baslat'),
+              ('GET', '/odeme/taksit-secenekleri') => fx('odeme_taksit_secenekleri'),
               ('GET', '/odeme/01933000-0000-7000-8000-000000000701/durum') => fx('odeme_durum'),
               ('GET', '/indirimlerim') => fx('indirimlerim'),
               ('GET', '/bakiyem') => fx('bakiyem'),
@@ -336,8 +443,7 @@ void main() {
     });
 
     test('sepet: yer tut (kendisi → cocukId yok, beyan) → cart rezerv bitişi → sil → onayla+ödeme', () async {
-      final tracker = LivePaymentTracker();
-      final s = LiveCartService(await client(), tracker: tracker, now: () => DateTime(2026, 10, 16, 18));
+      final s = LiveCartService(await client(), now: () => DateTime(2026, 10, 16, 18));
       final hold = await s.hold(const ApplicationSubmission(programId: program, participantId: self, sessionId: 'ses', swimConfirmed: true));
       expect(hold.dataOrNull?.cartItemId, '01931000-0000-7000-8000-000000000502');
       expect(hold.dataOrNull?.waitlist, isFalse);
@@ -362,11 +468,14 @@ void main() {
       expect(confirm.headers['Idempotency-Key'], 'idem-1');
       // Bekleme listesine yalnız açık onayla düşülür.
       expect(confirm.data, {'beklemeyeDus': false, 'bakiyeKullan': true});
-      final pay = call('POST', '/odeme/baslat');
-      expect((pay.data as Map)['kayitId'], '01932000-0000-7000-8000-000000000601');
-      expect((pay.data as Map)['redirectUri'], 'https://genclik.bursa.bel.tr/odeme/donus');
-      expect(r.dataOrNull?.status, CheckoutStatus.pending3ds);
-      expect(tracker.pendingPaymentId, '01933000-0000-7000-8000-000000000701');
+      // Ödeme kart ekranında başlar: burada yalnız hizmet bedeli sorulur (kart yok, odeme/baslat yok).
+      expect(call('GET', '/odeme/taksit-secenekleri').queryParameters, {'kayitId': '01932000-0000-7000-8000-000000000601'});
+      expect(calls.where((c) => c.path == '/odeme/baslat'), isEmpty);
+      expect((r.dataOrNull?.status, r.dataOrNull?.orderId, r.dataOrNull?.amount), (
+        CheckoutStatus.pending3ds,
+        '01932000-0000-7000-8000-000000000601',
+        100,
+      ));
 
       final wallet = await s.coupons();
       expect(wallet.dataOrNull?.balance, 30);
@@ -394,7 +503,6 @@ void main() {
             ('POST', '/bekleme-teklifleri/t1/red'): '',
           },
         ),
-        tracker: LivePaymentTracker(),
       );
       final offer = (await s.offers()).dataOrNull!.single;
       expect((offer.id, offer.applicationId, offer.title, offer.place, offer.group), ('t1', 'k1', 'Yüzme Kursu', 'Fethiye Havuzu', ''));
@@ -411,7 +519,6 @@ void main() {
             ('POST', '/kupon/dogrula'): {'gecerli': true, 'indirimTutari': 75.0, 'mesaj': null},
           },
         ),
-        tracker: LivePaymentTracker(),
       );
       final check = (await s.verifyCoupon(' GENC75 ', amount: 300)).dataOrNull!;
       expect((check.valid, check.discount, check.message), (true, 75.0, null));
@@ -428,7 +535,6 @@ void main() {
             ('POST', '/kupon/dogrula'): {'gecerli': false, 'indirimTutari': 0, 'mesaj': 'Kupon kodu geçersiz.'},
           },
         ),
-        tracker: LivePaymentTracker(),
       );
       final check = (await s.verifyCoupon('X', amount: 100)).dataOrNull!;
       expect((check.valid, check.message), (false, 'Kupon kodu geçersiz.'));
@@ -441,7 +547,6 @@ void main() {
       var user = self;
       final s = LiveCartService(
         await client(overrides: {('GET', '/rezervasyon'): cart}),
-        tracker: LivePaymentTracker(),
         currentUserId: () => user,
       );
       await s.hold(const ApplicationSubmission(programId: program, participantId: self));
@@ -468,7 +573,7 @@ void main() {
       expect(a.participants, hasLength(2));
       expect(calls.map((c) => c.path), containsAll(['/programlar/basvurulu', '/profil', '/profil/cocuklar']));
 
-      final s = LiveCartService(await client(), tracker: LivePaymentTracker());
+      final s = LiveCartService(await client());
       final pc = await s.precheck(programId: program, participantId: child, groupId: 'g1');
       expect(call('GET', '/rezervasyon/on-denetim').queryParameters, {'programId': program, 'cocukId': child, 'grupId': 'g1'});
       expect(pc.dataOrNull?.warnings.single.code, 'kayit.yakin_saat');
@@ -479,8 +584,31 @@ void main() {
       expect(calls.where((c) => c.path == '/rezervasyon/on-denetim').last.queryParameters, {'programId': program, 'seansId': 'ses'});
     });
 
+    test('katılım şartları: çocukta cocukId, kendisinde sorgusuz; şart beyanları yer tutmada beyanlar sözlüğüne girer', () async {
+      final f = LiveFacilityService(await client());
+      final c = (await f.programConditions(program, participantId: child, child: true)).dataOrNull!;
+      expect(c.items, hasLength(4));
+      expect(call('GET', '/programlar/$program/sartlar').queryParameters, {'cocukId': child});
+      await f.programConditions(program, participantId: self);
+      expect(calls.where((c) => c.path == '/programlar/$program/sartlar').last.queryParameters, isEmpty);
+      final missing = await LiveFacilityService(
+        await client(overrides: {('GET', '/programlar/$program/sartlar'): null}),
+      ).programConditions(program, participantId: self);
+      expect((missing as Failure).error, isA<NotFoundException>());
+
+      final body = LiveCartService.buildHoldBody(
+        const ApplicationSubmission(programId: program, participantId: child, declarations: {'REFAKATCI', 'SAGLIK_BEYANI'}),
+        selfId: self,
+      );
+      expect(body, {
+        'programId': program,
+        'cocukId': child,
+        'beyanlar': {'REFAKATCI': 'true', 'SAGLIK_BEYANI': 'true'},
+      });
+    });
+
     test('yer tutma gövdesi: grup, yanıtlar, onay hash\'leri, beyanlar; boş sözlükler gönderilmez; onayda bekleme onayı', () async {
-      final s = LiveCartService(await client(), tracker: LivePaymentTracker(), now: () => DateTime(2026, 10, 16, 18));
+      final s = LiveCartService(await client(), now: () => DateTime(2026, 10, 16, 18));
       await s.hold(
         const ApplicationSubmission(
           programId: program,
@@ -511,26 +639,37 @@ void main() {
       expect(call('POST', '/rezervasyon/onayla').data, {'beklemeyeDus': true, 'bakiyeKullan': false});
     });
 
-    test('ödeme başlatıcı: dış tarayıcı + durum yoklama → success', () async {
-      final tracker = LivePaymentTracker()..pendingPaymentId = '01933000-0000-7000-8000-000000000701';
-      Uri? opened;
-      final launcher = LivePaymentLauncher(
-        await client(),
-        tracker: tracker,
-        opener: (u) async {
-          opened = u;
-          return true;
-        },
-        interval: Duration.zero,
+    test('ödeme servisi: hizmet bedeli, kartlı başlatma (tek çekim) → ara sayfa, durum', () async {
+      final s = LivePaymentService(await client());
+      expect((await s.summary('k1')).dataOrNull?.amount, 100);
+      expect(call('GET', '/odeme/taksit-secenekleri').queryParameters, {'kayitId': 'k1'});
+
+      const card = CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123', holder: 'AYŞE YILMAZ');
+      final start = (await s.start('k1', card)).dataOrNull!;
+      expect((start.kind, start.attemptNo), (PaymentStartKind.bankForm, 'GK2610161500AB12'));
+      final sent = call('POST', '/odeme/baslat').data as Map;
+      expect((sent['taksitSayisi'], (sent['kart'] as Map)['kartSahibi']), (1, 'AYŞE YILMAZ'));
+
+      expect((await s.status('01933000-0000-7000-8000-000000000701')).dataOrNull, PaymentStatus.completed);
+    });
+
+    test('ödeme servisi: başlatma reddi (basarili:false) gerekçesiyle ValidationException', () async {
+      final s = LivePaymentService(
+        await client(
+          overrides: {
+            ('POST', '/odeme/baslat'): {'basarili': false, 'hataKodu': 'kayit.rezervasyon_doldu', 'mesaj': ' Ödeme süresi doldu. '},
+          },
+        ),
       );
-      expect(await launcher.open('https://pos.example.test/3d/x'), PaymentOutcome.success);
-      expect(opened.toString(), 'https://pos.example.test/3d/x');
-      expect(call('GET', '/odeme/01933000-0000-7000-8000-000000000701/durum'), isNotNull);
-      expect(await launcher.open('bozuk'), PaymentOutcome.failed);
+      final r = await s.start('k1', const CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123'));
+      expect(
+        (r as Failure).error,
+        isA<ValidationException>().having((e) => (e.code, e.serverMessage), 'kod', ('kayit.rezervasyon_doldu', 'Ödeme süresi doldu.')),
+      );
     });
 
     test('başvurular: liste süzgeci istemcide, iptal 204, QR üretimi', () async {
-      final s = LiveApplicationService(await client(), tracker: LivePaymentTracker());
+      final s = LiveApplicationService(await client());
       final all = await s.list();
       expect(all.dataOrNull?.length, 4);
       expect(call('GET', '/kayitlarim').queryParameters, isEmpty);
@@ -544,14 +683,36 @@ void main() {
       expect((e.code, e.serverMessage), ('kayit.odeme_bekliyor', 'Ödeme tamamlanmadan QR üretilemez.'));
     });
 
-    test('başvurular: "Öde" → odeme/baslat {kayitId, redirectUri}; 3D Secure kimliği ödeme yoklamasına aktarılır', () async {
-      final tracker = LivePaymentTracker();
-      final s = LiveApplicationService(await client(), tracker: tracker);
+    test('başvurular: "Öde" → hizmet bedeli sorulur, kart ekranına tutarla geçilir (odeme/baslat yok)', () async {
+      final s = LiveApplicationService(await client());
       final r = await s.pay('01932000-0000-7000-8000-000000000602');
-      expect(call('POST', '/odeme/baslat').data, {'kayitId': '01932000-0000-7000-8000-000000000602', 'redirectUri': ApiConfig.paymentReturnUrl});
-      expect(r.dataOrNull?.status, CheckoutStatus.pending3ds);
-      expect(r.dataOrNull?.paymentUrl, isNotNull);
-      expect(tracker.pendingPaymentId, r.dataOrNull?.orderId);
+      expect(call('GET', '/odeme/taksit-secenekleri').queryParameters, {'kayitId': '01932000-0000-7000-8000-000000000602'});
+      expect(calls.where((c) => c.path == '/odeme/baslat'), isEmpty);
+      expect((r.dataOrNull?.status, r.dataOrNull?.orderId, r.dataOrNull?.amount), (
+        CheckoutStatus.pending3ds,
+        '01932000-0000-7000-8000-000000000602',
+        100,
+      ));
+    });
+
+    test('başvurular: indirimle ücretsize düşen kayıt kartsız başlatılır ve onaylanır', () async {
+      final s = LiveApplicationService(
+        await client(
+          overrides: {
+            ('GET', '/odeme/taksit-secenekleri'): {'hizmetBedeli': 0, 'taksitSunuluyor': false, 'secenekler': <Object?>[]},
+            ('POST', '/odeme/baslat'): {'basarili': true, 'odemeGerekmiyor': true, 'uygulananIndirim': 120},
+          },
+        ),
+      );
+      final r = await s.pay('k9');
+      expect(call('POST', '/odeme/baslat').data, {'kayitId': 'k9', 'redirectUri': ApiConfig.paymentReturnUrl});
+      expect(r.dataOrNull?.status, CheckoutStatus.paid);
+    });
+
+    test('başvurular: kayıt artık ödeme beklemiyor (taksit-secenekleri 404) → NotFoundException', () async {
+      final s = LiveApplicationService(await client(overrides: {('GET', '/odeme/taksit-secenekleri'): null}));
+      expect(((await s.pay('k9')) as Failure).error, isA<NotFoundException>());
+      expect(calls.where((c) => c.path == '/odeme/baslat'), isEmpty);
     });
   });
 }

@@ -56,6 +56,14 @@ void main() {
             final body = switch ((o.method, o.path)) {
               ('GET', '/profil') => {'id': 'v1', 'ad': 'Ayşe', 'soyad': 'Su'},
               ('POST', '/kartim/kod') when cardCodeLive => kod,
+              ('POST', '/tesis-girisi') => {
+                'girisId': 'g1',
+                'tesisId': 't-1',
+                'tesisAdi': 'Gençlik Merkezi',
+                'gun': '2026-12-07',
+                'buanPuani': 40,
+                'onayBekleyenBuanPuani': 0,
+              },
               _ => null,
             };
             if (body == null) {
@@ -69,7 +77,7 @@ void main() {
       return DioClient(dio: dio, cache: await CacheStore.create(), envelope: false);
     }
 
-    test('kart profilden; her kod POST kartim/kod ile yeni üretilir; QR Okut (BUAN) canlıda yok', () async {
+    test('kart profilden; her kod POST kartim/kod ile yeni üretilir', () async {
       final s = LiveCardService(await client());
 
       expect((await s.card()).dataOrNull?.fullName, 'Ayşe Su');
@@ -77,9 +85,28 @@ void main() {
       await s.token();
       expect(calls.where((c) => c.method == 'POST' && c.path == '/kartim/kod'), hasLength(2));
 
-      final scan = await s.checkIn(rotatingToken: 'x');
-      expect((scan as Failure<QrCheckInResult>).error, isA<UnavailableException>());
-      expect(calls.where((c) => c.path.contains('buan')), isEmpty);
+    });
+
+    test('merkeze geliş: QR adresindeki t/k + konum ve doğruluk tesis-girisi gövdesinde; sonuç tesis adı ve puan', () async {
+      final s = LiveCardService(await client());
+      final r = await s.checkIn(
+        rotatingToken: 'https://genclik.bursa.bel.tr/merkez-giris#t=t-1&k=ABC123',
+        geo: const GeoPoint(40.2, 29.0, accuracy: 12),
+      );
+      expect(r.dataOrNull?.placeName, 'Gençlik Merkezi');
+      expect(r.dataOrNull?.buan, 40);
+      final post = calls.singleWhere((c) => c.path == '/tesis-girisi');
+      expect(post.data, {'tesisId': 't-1', 'kod': 'ABC123', 'enlem': 40.2, 'boylam': 29.0, 'dogruluk': 12.0});
+    });
+
+    test('merkeze geliş: tanınmayan QR ya da konumsuz istek sunucuya gitmez', () async {
+      final s = LiveCardService(await client());
+      final bad = await s.checkIn(rotatingToken: 'rastgele', geo: const GeoPoint(1, 1));
+      expect(bad.errorOrNull?.code, 'tesis_girisi.kod_gecersiz');
+      final noGeo = await s.checkIn(rotatingToken: '{"tesisId":"t-1","kod":"K"}');
+      expect(noGeo.errorOrNull?.code, 'tesis_girisi.konum_tanimsiz');
+      expect(calls.where((c) => c.path == '/tesis-girisi'), isEmpty);
+      expect(LiveCardService.parseFacilityQr('https://x.test/merkez-giris?t=a&k=b'), (facilityId: 'a', code: 'b'));
     });
 
     test('kartim/kod canlıda yoksa (404) "çok yakında"; kart yüzü yine profilden', () async {

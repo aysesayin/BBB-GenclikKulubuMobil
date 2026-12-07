@@ -7,16 +7,21 @@ import 'package:provider/provider.dart';
 
 import 'core/di/locator.dart';
 import 'core/network/api_endpoints.dart';
+import 'core/network/live_features.dart';
 import 'core/router/app_router.dart';
 import 'core/router/routes.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/session/session_controller.dart';
+import 'core/storage/cache_store.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/locale_controller.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/theme/ui_prefs_controller.dart';
 import 'data/repositories/app_repository.dart';
+import 'data/services/buan_tasks_service.dart';
+import 'data/services/live/live_buan_tasks_service.dart';
 import 'features/auth/bursa_hesap_return.dart';
+import 'features/buan/tasks/steps/app_login_reporter.dart';
 import 'features/onboarding/view_model/permissions_view_model.dart';
 import 'l10n/l10n.dart';
 
@@ -34,6 +39,9 @@ class _GenclikAppState extends State<GenclikApp> {
   /// yeniden açılan uygulama) girişi kendisi tamamlar.
   BursaHesapReturnHandler? _bursaHesapReturn;
 
+  /// Canlı BU'AN: günde bir "uygulamaya giriş" bildirimi.
+  BuanAppLoginReporter? _appLogin;
+
   @override
   void initState() {
     super.initState();
@@ -48,12 +56,16 @@ class _GenclikAppState extends State<GenclikApp> {
           PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: Routes.home),
         ),
       )..start();
+      if (sl<BuanTasksService>() case final LiveBuanTasksService buan when LiveFeatures.on(LiveDomain.buan)) {
+        _appLogin = BuanAppLoginReporter(session: sl(), cache: sl<CacheStore>(), send: buan.appLogin)..start();
+      }
     }
   }
 
   @override
   void dispose() {
     unawaited(_bursaHesapReturn?.dispose());
+    _appLogin?.dispose();
     _router.dispose();
     super.dispose();
   }

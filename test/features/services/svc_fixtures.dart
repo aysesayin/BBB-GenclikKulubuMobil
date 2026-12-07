@@ -1,5 +1,6 @@
 import 'package:bbb_genclik_kulubu_app/data/models/services/benefits.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/application_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/cart_repository.dart';
@@ -14,6 +15,9 @@ class MockCartRepository extends Mock implements CartRepository {}
 class MockApplicationRepository extends Mock implements ApplicationRepository {}
 
 class MockPaymentLauncher extends Mock implements PaymentLauncher {}
+
+/// `payment.pay(any())` için: mocktail özel tipte yedek değer ister.
+void registerPaymentFallback() => registerFallbackValue(const PaymentRequest(registrationId: ''));
 
 /// Elle ilerletilen saat.
 class FakeClock {

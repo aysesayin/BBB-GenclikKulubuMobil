@@ -1,9 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
-/// Yalnız debug derlemede; TCKN, şifre, token gibi alanları maskeler.
+/// Yalnız debug derlemede; TCKN, şifre, token, kart gibi alanları maskeler (`kart` iç içe nesnenin tamamı).
 class LoggingInterceptor extends Interceptor {
-  static const _sensitive = {'tckn', 'password', 'newPassword', 'accessToken', 'refreshToken', 'otp', 'pin', 'code'};
+  static const _sensitive = {
+    'tckn', 'password', 'newPassword', 'accessToken', 'refreshToken', 'otp', 'pin', 'code', 'kart', 'anahtar', 'araSayfaKey',
+    'teslimAdresi',
+  };
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {

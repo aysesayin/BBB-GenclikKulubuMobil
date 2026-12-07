@@ -1,0 +1,71 @@
+{
+  "yas": 9,
+  "maddeler": [
+    {
+      "kriterId": "0193c000-0000-7000-8000-000000000a01",
+      "tip": "YAS_ARALIGI",
+      "uygulama": "ENGELLE",
+      "zorunlu": true,
+      "baslik": "6–12 yaş",
+      "mesaj": "Bu program 6–12 yaş içindir.",
+      "yasAlt": null,
+      "yasUst": null,
+      "durum": "SAGLANIYOR",
+      "beyanlar": [],
+      "belgeTuru": null,
+      "beyanBelgeyeDenk": false,
+      "eylem": null
+    },
+    {
+      "kriterId": "0193c000-0000-7000-8000-000000000a02",
+      "tip": "VELI_IZNI",
+      "uygulama": "ENGELLE",
+      "zorunlu": true,
+      "baslik": "Veli izni",
+      "mesaj": "Veli izni gerekli.",
+      "yasAlt": 6,
+      "yasUst": 12,
+      "durum": "EKSIK",
+      "beyanlar": [
+        {"kod": "REFAKATCI", "metin": "Velisi olarak çocuğuma tesiste eşlik edeceğimi beyan ederim.", "metinHash": "3f2a"}
+      ],
+      "belgeTuru": "VELI_IZIN_BELGESI",
+      "beyanBelgeyeDenk": true,
+      "eylem": "belge-yukle:VELI_IZIN_BELGESI"
+    },
+    {
+      "kriterId": "0193c000-0000-7000-8000-000000000a03",
+      "tip": "SAGLIK_BEYANI",
+      "uygulama": "ENGELLE",
+      "zorunlu": true,
+      "baslik": "Sağlık beyanı",
+      "mesaj": "Sağlık beyanı gerekli.",
+      "yasAlt": null,
+      "yasUst": null,
+      "durum": "EKSIK",
+      "beyanlar": [
+        {"kod": "SAGLIK_BEYANI", "metin": "Sağlık durumumun bu programa katılmaya uygun olduğunu beyan ederim.", "metinHash": "9c1d"}
+      ],
+      "belgeTuru": null,
+      "beyanBelgeyeDenk": false,
+      "eylem": "beyan:SAGLIK_BEYANI"
+    },
+    {
+      "kriterId": "0193c000-0000-7000-8000-000000000a04",
+      "tip": "YETERLILIK",
+      "uygulama": "UYAR",
+      "zorunlu": false,
+      "baslik": "25 m yüzme",
+      "mesaj": "Eğitmen onayı gerekir.",
+      "yasAlt": null,
+      "yasUst": null,
+      "durum": "EKSIK",
+      "beyanlar": [],
+      "belgeTuru": null,
+      "beyanBelgeyeDenk": false,
+      "eylem": null
+    }
+  ],
+  "ucretMuafiyeti": "ogrenci:lise",
+  "veliKaydi": {"ucret": 50.0}
+}

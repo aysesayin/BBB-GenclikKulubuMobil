@@ -52,8 +52,11 @@ abstract class QrCheckInResult with _$QrCheckInResult {
 
 /// Check-in sırasında gönderilen konum (izin varsa).
 class GeoPoint {
-  const GeoPoint(this.lat, this.lng);
+  const GeoPoint(this.lat, this.lng, {this.accuracy});
   final double lat, lng;
+
+  /// Doğruluk yarıçapı, metre (canlı merkeze geliş ister).
+  final double? accuracy;
 
   Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng};
 }

@@ -43,8 +43,9 @@ class DioClient {
     String? cacheKey,
     Map<String, dynamic>? cacheQuery,
     CancelToken? cancelToken,
+    Map<String, String>? headers,
   }) => _send(
-    () => _dio.get<Object?>(path, queryParameters: query, cancelToken: cancelToken),
+    () => _dio.get<Object?>(path, queryParameters: query, cancelToken: cancelToken, options: Options(headers: headers)),
     parse: parse,
     cacheKey: cacheKey == null ? null : _key(cacheKey, cacheQuery ?? query),
   );

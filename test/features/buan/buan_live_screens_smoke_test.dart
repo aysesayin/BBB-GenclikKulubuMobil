@@ -18,6 +18,7 @@ import 'package:bbb_genclik_kulubu_app/features/buan/tasks/detail/view/task_deta
 import 'package:bbb_genclik_kulubu_app/features/buan/view/buan_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_hero.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_hero_parts.dart';
+import 'package:bbb_genclik_kulubu_app/features/profile/points/view/points_view.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -47,6 +48,17 @@ const _declare = BuanTask(
 );
 
 const _spin = BuanTask(id: 'GUNLUK_SANS', type: BuanTaskType.spin, title: 'Günlük Şans', points: 10, pointsMax: 200);
+
+const _survey = BuanTask(
+  id: 'ANKET_1',
+  type: BuanTaskType.survey,
+  title: 'Program anketini yanıtla',
+  points: 25,
+  automatic: true,
+  frequency: 'Ayda 4',
+  dailyCap: 2,
+  monthlyCap: 10,
+);
 
 void main() {
   late MockBuanRepository repo;
@@ -103,6 +115,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     prefs = UiPrefsController(await CacheStore.create());
     repo = MockBuanRepository();
+    when(() => repo.giftMarketEnabled()).thenAnswer((_) async => false);
     when(() => repo.wallet()).thenAnswer((_) async => const Failure(UnavailableException()));
     when(() => repo.level()).thenAnswer((_) async => const Failure(UnavailableException()));
     when(() => repo.streak()).thenAnswer((_) async => const Failure(UnavailableException()));
@@ -114,7 +127,10 @@ void main() {
         BuanTaskGroup(
           id: 'campaign',
           title: 'Özel Kampanyalar',
-          tasks: [for (var i = 1; i <= 6; i++) BuanTask(id: 'KAMPANYA_$i', type: BuanTaskType.declare, title: 'Kampanya görevi $i', points: 20)],
+          tasks: [
+            _survey,
+            for (var i = 1; i <= 6; i++) BuanTask(id: 'KAMPANYA_$i', type: BuanTaskType.declare, title: 'Kampanya görevi $i', points: 20),
+          ],
         ),
       ]),
     );
@@ -141,6 +157,25 @@ void main() {
               note: 'Kanıt eksik',
             ),
             BuanTransaction(id: 'g3', title: 'Günlük Şans', amount: 20, createdAt: DateTime.now().subtract(const Duration(days: 1))),
+          ],
+        ),
+      ),
+    );
+    when(() => repo.points(page: any(named: 'page'))).thenAnswer(
+      (_) async => Success(
+        PointsPage(
+          earned: 1250,
+          pending: 50,
+          items: [
+            BuanTransaction(id: 'p1', title: 'Kütüphanede kitap oku', amount: 50, createdAt: DateTime.now(), status: BuanTxStatus.pending),
+            BuanTransaction(
+              id: 'p2',
+              title: 'Yüzme Kursu',
+              amount: 500,
+              createdAt: DateTime.now().subtract(const Duration(days: 1)),
+              source: BuanTxSource.program,
+              forChild: true,
+            ),
           ],
         ),
       ),
@@ -220,6 +255,29 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     verify(() => repo.completeTask('HAFTALIK_KITAP', declared: true, text: 'Kitabımı okudum, özetini yazdım')).called(1);
     expect(find.text('+50 BU\'AN kazandın'), findsOneWidget);
+  });
+
+  testWidgets('E13 canlı otomatik görev: nasıl kazanıldığı, tavanlar, onay notu; "Yaptım" yok, anketlere götürür', (tester) async {
+    await forEachVariant(tester, (dark) async {
+      await pump(tester, const TaskDetailView(taskId: 'ANKET_1'), dark: dark);
+      expect(find.text('Otomatik: bir anketi yanıtlayınca kazanılır'), findsOneWidget);
+      expect(find.text('Sınır: günde en çok 2, ayda en çok 10'), findsOneWidget);
+      expect(find.text("BU'AN, kazanım onaylanınca yüklenir."), findsOneWidget);
+      expect(find.text('Anketlere git'), findsOneWidget);
+      expect(find.text('Yaptım, bildir'), findsNothing);
+    });
+  });
+
+  testWidgets('Puanlarım: kazanılan ve bekleyen toplam, program ve çocuk satırı', (tester) async {
+    await forEachVariant(tester, (dark) async {
+      await pump(tester, const PointsView(), dark: dark);
+      expect(find.text("Gençlik Kulübü'nde kazandığın puan"), findsOneWidget);
+      expect(find.text('1.250'), findsOneWidget);
+      expect(find.text('50 puan onay bekliyor'), findsOneWidget);
+      expect(find.text('Cüzdanı aç'), findsOneWidget);
+      expect(find.textContaining('Program tamamlama · Çocuğunun hesabına'), findsOneWidget);
+      expect(find.textContaining('Onay bekliyor'), findsOneWidget);
+    });
   });
 
   testWidgets('E6 canlı geçmiş: harcama süzgeci yok; durum etiketi ve ret gerekçesi', (tester) async {

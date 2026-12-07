@@ -20,7 +20,10 @@ void main() {
   late MockPaymentLauncher payment;
   late FakeClock clock;
 
-  setUpAll(() => initializeDateFormatting('tr'));
+  setUpAll(() async {
+    await initializeDateFormatting('tr');
+    registerPaymentFallback();
+  });
 
   setUp(() {
     repo = MockCartRepository();
@@ -131,8 +134,8 @@ void main() {
         useCoupon: any(named: 'useCoupon'),
         idempotencyKey: any(named: 'idempotencyKey'),
       ),
-    ).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'o1', paymentUrl: 'https://pos.test/3d')));
-    when(() => payment.open(any())).thenAnswer((_) async => PaymentOutcome.success);
+    ).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'o1')));
+    when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.success));
     await pumpCart(tester);
 
     await tester.tap(find.text('Ödemeye geç · 20,00 ₺'));

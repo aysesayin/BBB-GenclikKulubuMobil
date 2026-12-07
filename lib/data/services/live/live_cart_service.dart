@@ -6,11 +6,11 @@ import '../../models/services/benefits.dart';
 import '../../models/services/cart.dart';
 import '../../models/services/program_application.dart';
 import '../cart_service.dart';
-import 'live_payment_launcher.dart';
+import 'live_payment_service.dart';
 import 'mappers/cart_mappers.dart';
 import 'mappers/services_mappers.dart';
 
-/// Canlı "rezervasyon" (iç adı sepet): yer tut → onayla → ödeme başlat.
+/// Canlı "rezervasyon" (iç adı sepet): yer tut → onayla → ödeme hazırlığı (kart ekranı ödemeyi başlatır).
 /// Mobil `itemId` = program GUID, `participantId` = vatandaş (kendisi) ya da çocuk GUID.
 ///
 /// Servis uygulama boyunca tektir; hesaba bağlı bilgi önbellekte tutulmaz ya da sahibine göre kullanılır
@@ -19,18 +19,15 @@ class LiveCartService extends CartService {
   /// [currentUserId]: oturumdaki kişinin kimliği (`profil.id`, girişte oturuma yazılır); misafirde null.
   LiveCartService(
     super.live, {
-    required LivePaymentTracker tracker,
     DateTime Function()? now,
     String? Function()? currentUserId,
   }) : _live = live,
-       _tracker = tracker,
        _now = now ?? DateTime.now,
        _currentUserId = currentUserId ?? _noUser;
 
   static String? _noUser() => null;
 
   final DioClient _live;
-  final LivePaymentTracker _tracker;
   final DateTime Function() _now;
   final String? Function() _currentUserId;
 
@@ -75,11 +72,13 @@ class LiveCartService extends CartService {
   Future<Map<String, dynamic>> holdBody(ApplicationSubmission s) async => buildHoldBody(s, selfId: await _resolveSelfId());
 
   /// `SepeteEkleCommand` gövdesi (etkinlik başvurusu da kullanır). [selfId] dışındaki katılımcı `cocukId` olur.
+  /// Beyanlar katılım şartlarından ([ApplicationSubmission.declarations]); şartlar alınamadıysa sabit kutulardan.
   static Map<String, dynamic> buildHoldBody(ApplicationSubmission s, {required String? selfId}) {
     final beyanlar = {
       if (s.health) healthDeclarationKey: 'true',
       if (s.parentConsent) parentConsentKey: 'true',
       if (s.swimConfirmed) swimDeclarationKey: 'true',
+      for (final code in s.declarations) code: 'true',
     };
     return {
       'programId': s.programId,
@@ -180,7 +179,8 @@ class LiveCartService extends CartService {
     },
   );
 
-  /// `POST rezervasyon/onayla` (Idempotency-Key) → ödeme bekleyen kayıt için `POST odeme/baslat`.
+  /// `POST rezervasyon/onayla` (Idempotency-Key) → ödeme bekleyen kayıt kart adımına hazırlanır
+  /// ([prepareLivePayment]: ücretsize düştüyse kartsız onaylanır, değilse kart ekranı açılır).
   /// [discountId] canlıda gönderilmez: onaylı indirim hakkı sunucuda otomatik uygulanır.
   /// [useCoupon] → `bakiyeKullan` (cüzdan bakiyesi). [joinWaitlist] → `beklemeyeDus` (yalnız kullanıcı onayıyla).
   /// [couponCode] → `kuponKodu`: sunucu önce kuponu (tam fiyata, tek kaleme), sonra bakiyeyi uygular; geçersiz kupon
@@ -208,7 +208,7 @@ class LiveCartService extends CartService {
     final pending = CartMappers.paymentPendingItem(checkout);
     if (pending == null) return Success(CartMappers.checkoutWithoutPayment(checkout));
 
-    return startLivePayment(_live, _tracker, pending['kayitId'] as String);
+    return prepareLivePayment(_live, pending['kayitId'] as String);
   }
 
   /// Kendi kaydı mı, çocuk kaydı mı: oturumdaki kişinin kimliği; oturumda yoksa profilden okunur. Önbelleğe alınmaz:

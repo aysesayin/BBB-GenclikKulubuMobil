@@ -3,9 +3,11 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/profile/account_settings.dart';
+import '../../models/profile/active_session.dart';
 import '../../models/profile/child_profile.dart';
 import '../../models/profile/delete_request.dart';
 import '../../models/profile/discount.dart';
+import '../../models/profile/my_rating.dart';
 import '../../models/profile/profile_stats.dart';
 import '../../models/profile/support.dart';
 import '../../models/profile/user_document.dart';
@@ -29,7 +31,9 @@ class LiveProfileService extends ProfileService {
     LiveDocumentUploader? uploader,
     LiveSupportService? support,
     DateTime Function()? now,
+    Future<String?> Function()? refreshToken,
   }) : _live = live,
+       _refreshToken = refreshToken ?? (() async => null),
        _auth = authService,
        _uploader = uploader ?? LiveDocumentUploader(live),
        _support = support ?? LiveSupportService(live),
@@ -40,6 +44,9 @@ class LiveProfileService extends ProfileService {
   final LiveDocumentUploader _uploader;
   final LiveSupportService _support;
   final DateTime Function() _now;
+
+  /// Bu cihazın oturumunu tanımak ve "diğerlerini kapat"ta korumak için.
+  final Future<String?> Function() _refreshToken;
 
   /// KVKK silme talebinin yasal sonuçlanma süresi (makbuzdaki tarih).
   static const deletionDays = 30;
@@ -126,7 +133,16 @@ class LiveProfileService extends ProfileService {
 
   /// Vatandaşa açık tanım listesi yok → mevcut haklardan türetilir (yeniden başvuru).
   @override
-  Future<ApiResult<List<DiscountType>>> discountTypes() async => (await discounts()).map(ProfileMappers.discountTypesFrom);
+  Future<ApiResult<List<DiscountType>>> discountTypes() async {
+    final defs = await _live.get(
+      LiveEndpoints.discountDefinitions,
+      parse: (d) => Json.list(d, ProfileMappers.discountType),
+      cacheKey: 'profile.discountTypes',
+    );
+    // Uç yoksa (eski API) türler mevcut haklardan türetilir.
+    if (defs case Failure(error: NotFoundException())) return (await discounts()).map(ProfileMappers.discountTypesFrom);
+    return defs;
+  }
 
   @override
   Future<ApiResult<List<UserDiscount>>> discounts() =>
@@ -207,5 +223,71 @@ class LiveProfileService extends ProfileService {
   Future<ApiResult<void>> logout() async {
     await _auth.signOutRemote();
     return const Success(null);
+  }
+
+  @override
+  Future<ApiResult<List<ActiveSession>>> sessions() async {
+    final token = await _refreshToken();
+    return _live.get(
+      LiveEndpoints.sessions,
+      headers: token == null ? null : {'X-Mevcut-Refresh-Token': token},
+      parse: (d) => Json.list(d, ProfileMappers.session),
+    );
+  }
+
+  @override
+  Future<ApiResult<void>> closeSession(String id) => _live.delete(LiveEndpoints.session(id), parse: Json.ignore);
+
+  @override
+  Future<ApiResult<int>> closeOtherSessions() async {
+    final token = await _refreshToken();
+    // Token yoksa sunucu bu cihazı da kapatırdı: göndermeden durdur.
+    if (token == null || token.isEmpty) return const Failure(UnauthorizedException());
+    return _live.post(
+      LiveEndpoints.closeOtherSessions,
+      body: {'mevcutRefreshToken': token},
+      parse: (d) => d is num ? d.toInt() : 0,
+    );
+  }
+
+  @override
+  Future<ApiResult<List<MyRating>>> myRatings() =>
+      _live.get(LiveEndpoints.myRatings, parse: (d) => Json.list(d, ProfileMappers.myRating), cacheKey: 'profile.ratings');
+
+  @override
+  Future<ApiResult<RatingEligibility>> ratingEligibility(RatingTarget target, String targetId, {String? lessonId}) =>
+      _live.get(
+        LiveEndpoints.myRating(target.code, targetId),
+        query: {'dersId': ?lessonId},
+        parse: (d) => ProfileMappers.ratingEligibility(Json.map(d)),
+      );
+
+  @override
+  Future<ApiResult<void>> rate({
+    required RatingTarget target,
+    required String targetId,
+    required int score,
+    String? lessonId,
+    String? comment,
+    bool anonymous = false,
+  }) async {
+    final r = await _live.post(
+      LiveEndpoints.rate,
+      body: {
+        'hedefTipi': target.code,
+        'hedefId': targetId,
+        'puan': score,
+        'dersId': ?lessonId,
+        'yorum': ?comment,
+        'anonimMi': anonymous,
+      },
+      parse: Json.map,
+    );
+    return switch (r) {
+      Success(:final data) when data['basarili'] == false =>
+        Failure(ValidationException(code: (data['hataKodu'] as String?) ?? 'degerlendirme.reddedildi')),
+      Success() => const Success(null),
+      Failure(:final error) => Failure(error),
+    };
   }
 }

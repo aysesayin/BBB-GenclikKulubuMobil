@@ -4,8 +4,10 @@ part 'buan_task.freezed.dart';
 part 'buan_task.g.dart';
 
 /// Görev türü — kartın hangi ekrana gideceğini belirler.
-/// `declare`: canlıdaki genel beyan görevi (`BEYAN`; "Yaptım, bildir", gerekirse metinle).
-enum BuanTaskType { watch, steps, spin, quiz, idea, invite, volunteer, biko, follow, qr, photo, declare, unknown }
+/// `declare`: canlıdaki genel beyan görevi (`BEYAN`; "Yaptım, bildir", gerekirse metinle). Canlıda olayla tamamlanan
+/// türler: `survey` (ANKET), `qr` (TESIS_GELIS), `attend` (ETKINLIK_KATILIM), `invite` (DAVET), `steps` (ADIM),
+/// `appLogin` (UYGULAMA_GIRIS).
+enum BuanTaskType { watch, steps, spin, quiz, idea, invite, volunteer, biko, follow, qr, photo, declare, survey, attend, appLogin, unknown }
 
 enum BuanTaskStatus { available, pending, done, locked }
 
@@ -58,6 +60,20 @@ abstract class BuanTask with _$BuanTask {
 
     /// Beyan panel onayı bekler mi (canlı `onayGerekir`); false → puan hemen yüklenir.
     @Default(true) bool needsApproval,
+
+    /// Olayla tamamlanır (canlı `otomatik`: anket, merkeze geliş, ders, davet, adım, uygulama girişi); "Yaptım" yok.
+    @Default(false) bool automatic,
+
+    /// Kart görseli (canlı `gorselUrl`); kurum girmediyse null → renkli karo ve ikon.
+    String? imageUrl,
+
+    /// Sıklığın üstüne günde / haftada / ayda en çok kaç kez (canlı `gunlukTavan` …).
+    int? dailyCap,
+    int? weeklyCap,
+    int? monthlyCap,
+
+    /// ADIM görevinde günlük adım eşiği (canlı `adimEsigi`).
+    int? stepGoal,
   }) = _BuanTask;
 
   factory BuanTask.fromJson(Map<String, dynamic> json) => _$BuanTaskFromJson(json);

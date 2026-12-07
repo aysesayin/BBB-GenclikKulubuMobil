@@ -81,10 +81,11 @@ docs/         ARCHITECTURE.md (kurallar), CANLI_API_ESLEME.md (canlı API), canl
 Uygulama üç veri kaynağıyla çalışır: `--dart-define=BACKEND=live|mock|local` (varsayılan **live**).
 Canlı mod, belediyenin gerçek sistemine (`https://genclik.bursa.bel.tr/api/v1`, zarfsız Türkçe uçlar, RFC 9457
 hatalar) `lib/data/services/live/*` uyarlayıcılarıyla bağlanır; ekranlar ve modeller değişmez. Giriş yalnız
-**Bursa Hesabı** (hesap.bursa.bel.tr, OIDC) ile yapılır; dönüş adresi `https://genclik.bursa.bel.tr/giris/donus`
-App Link / Universal Link olarak yakalanır. Canlı modda **mock veri hiç gösterilmez**: karşılığı
-olmayan bölümler (Fırsatlar, Kartım, BUAN, harita, hikâyeler, oyunlar) "Çok yakında" sayfası açar; veri gelmeyen listeler
-boş durum tasarımını gösterir. Ayrıntı ve eşleme tablosu: `docs/CANLI_API_ESLEME.md`.
+**Bursa Hesabı** (hesap.bursa.bel.tr, OIDC) ile yapılır; dönüş adresi mobil kanalda
+`https://genclik.bursa.bel.tr/uygulama/giris-donus`, mobil kanal kapalıysa `…/giris/donus`; ikisi de App Link /
+Universal Link olarak yakalanır. Canlı modda **mock veri hiç gösterilmez**: karşılığı olmayan bölümler (BU'AN lig,
+rozetler ve ucu olmayan görev akışları, hikâyeler, oyunlar) gizlenir ya da "Çok yakında" sayfası açar; veri gelmeyen
+listeler boş durum tasarımını gösterir. Ayrıntı ve eşleme tablosu: `docs/CANLI_API_ESLEME.md`.
 
 ```bash
 flutter run -d <android-cihaz> --dart-define=BACKEND=live
@@ -125,7 +126,8 @@ flutter build appbundle --release --dart-define=ENV=prod
 - **Alan adı:** test dönemi `genclik.bursa.bel.tr`. Üretim alanı değişirse üçü birlikte değişir:
   `--dart-define=LIVE_SITE=https://…` (uygulama), `APP_LINK_HOST=…` ortam değişkeni (Android App Link),
   `ios/Flutter/AppLink.xcconfig` (iOS Associated Domains).
-- **App Link / Universal Link:** yalnız `/giris/donus` (Bursa Hesabı) ve `/odeme/donus` (sanal POS) uygulamaya gelir.
+- **App Link / Universal Link:** yalnız `/uygulama/giris-donus` ve `/giris/donus` (Bursa Hesabı) uygulamaya gelir. Sanal POS dönüşü (`/odeme/donus`)
+  bilerek yok: 3D Secure uygulama içi web görünümünde biter, banka sonucu sitenin dönüş rotasından API'ye gider.
   Sunucuda `/.well-known/assetlinks.json` (Android imza SHA-256'sı ile) ve `apple-app-site-association`
   (Team ID + bundle id) yayınlanmadan giriş dönüşü uygulamaya ulaşmaz. iOS'ta Apple Developer'da App ID için
   Associated Domains yeteneği açık olmalı.
@@ -166,7 +168,7 @@ Demo giriş: TCKN `10000000146` / şifre `demo1234`, OTP `481926`.
 - Push bildirimi ve analitik bağlı değil (Firebase yok; `AnalyticsService` debug uygulaması). Çökme raporu için hata
   yakalayıcılar hazır (`lib/core/services/crash_reporter.dart`); servis (Crashlytics ya da Sentry) seçilince
   `DebugCrashReporter` yerine bağlanır.
-- `webview_flutter` yok: 3D Secure ödeme `url_launcher` ile tarayıcıda açılıyor. Canlı kontenjan WebSocket yerine 30 sn yenileme.
+- Canlı kontenjan WebSocket yerine 30 sn yenileme.
 - Cüzdana ekle (Apple / Google Wallet), HealthKit / Health Connect, Android SMS Retriever, PDF belge yükleme (`file_picker`),
   dil değiştirme (LocaleController) ve oyun motoru (Flame) henüz yok — ayrıntı: kodda `TODO(varsayım)` işaretleri.
 - `permission_handler` iOS'ta Podfile makroları gerektirir (ilk `pod install` sonrası `PERMISSION_SENSORS=1`).

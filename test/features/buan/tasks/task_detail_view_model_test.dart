@@ -28,6 +28,9 @@ void main() {
             task(BuanTaskType.unknown, id: 'tsk-unknown'),
             task(BuanTaskType.follow, id: 'tsk-locked', status: BuanTaskStatus.locked),
             task(BuanTaskType.volunteer, id: 'tsk-pending', status: BuanTaskStatus.pending),
+            task(BuanTaskType.survey, id: 'tsk-anket').copyWith(automatic: true),
+            task(BuanTaskType.qr, id: 'tsk-gelis').copyWith(automatic: true),
+            task(BuanTaskType.survey, id: 'tsk-anket-bitti', status: BuanTaskStatus.done).copyWith(automatic: true),
           ],
         ),
       ]),
@@ -68,6 +71,12 @@ void main() {
     expect((await load('tsk-unknown')).primaryAction, TaskPrimaryAction.none);
     expect((await load('tsk-locked')).primaryAction, TaskPrimaryAction.none);
     expect((await load('tsk-pending')).primaryAction, TaskPrimaryAction.none);
+  });
+
+  test('otomatik görevde "Yaptım" yok; anket görevi anketlere götürür', () async {
+    expect((await load('tsk-anket')).primaryAction, TaskPrimaryAction.openSurveys);
+    expect((await load('tsk-gelis')).primaryAction, TaskPrimaryAction.openQrScan);
+    expect((await load('tsk-anket-bitti')).primaryAction, TaskPrimaryAction.none);
   });
 
   test('takip beyanı: declared=true gönderir, durum pending olur', () async {

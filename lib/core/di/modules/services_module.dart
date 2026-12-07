@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import '../../../data/repositories/application_repository.dart';
 import '../../../data/repositories/cart_repository.dart';
 import '../../../data/repositories/facility_repository.dart';
+import '../../../data/repositories/payment_repository.dart';
 import '../../../data/services/application_service.dart';
 import '../../../data/services/cart_payment_launcher.dart';
 import '../../../data/services/cart_service.dart';
@@ -10,7 +11,9 @@ import '../../../data/services/facility_service.dart';
 import '../../../data/services/live/live_application_service.dart';
 import '../../../data/services/live/live_cart_service.dart';
 import '../../../data/services/live/live_facility_service.dart';
-import '../../../data/services/live/live_payment_launcher.dart';
+import '../../../data/services/live/live_payment_service.dart';
+import '../../../data/services/payment_service.dart';
+import '../../../features/services/payment/payment_launcher.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
 import '../../session/session_controller.dart';
@@ -20,7 +23,6 @@ import '../locator.dart';
 void registerServicesModule(GetIt sl) {
   final live = LiveFeatures.on(LiveDomain.services);
   sl
-    ..registerLazySingleton<LivePaymentTracker>(LivePaymentTracker.new)
     ..registerLazySingleton<FacilityService>(
       () => live ? LiveFacilityService(sl<DioClient>(instanceName: liveInstance)) : FacilityService(sl()),
     )
@@ -29,17 +31,18 @@ void registerServicesModule(GetIt sl) {
       () => live
           ? LiveCartService(
               sl<DioClient>(instanceName: liveInstance),
-              tracker: sl(),
               currentUserId: () => sl<SessionController>().user?.id,
             )
           : CartService(sl()),
     )
     ..registerLazySingleton<CartRepository>(() => CartRepositoryImpl(sl()))
-    ..registerLazySingleton<PaymentLauncher>(
-      () => live ? LivePaymentLauncher(sl<DioClient>(instanceName: liveInstance), tracker: sl()) : const UrlPaymentLauncher(),
+    ..registerLazySingleton<PaymentService>(
+      () => live ? LivePaymentService(sl<DioClient>(instanceName: liveInstance)) : const MockPaymentService(),
     )
+    ..registerLazySingleton<PaymentRepository>(() => PaymentRepositoryImpl(sl()))
+    ..registerLazySingleton<PaymentLauncher>(() => const ScreenPaymentLauncher())
     ..registerLazySingleton<ApplicationService>(
-      () => live ? LiveApplicationService(sl<DioClient>(instanceName: liveInstance), tracker: sl()) : ApplicationService(sl()),
+      () => live ? LiveApplicationService(sl<DioClient>(instanceName: liveInstance)) : ApplicationService(sl()),
     )
     ..registerLazySingleton<ApplicationRepository>(() => ApplicationRepositoryImpl(sl()));
 }

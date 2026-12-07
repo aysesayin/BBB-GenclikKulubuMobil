@@ -2,10 +2,11 @@ import '../../../models/services/application.dart';
 import '../../../models/services/benefits.dart';
 import '../../../models/services/cart.dart';
 import '../../../models/services/program_application.dart';
+import '../../../models/services/program_conditions.dart';
 import '../../../models/services/session.dart';
 import 'services_mappers.dart';
 
-/// `rezervasyon` (SepetDto), `rezervasyon/onayla` (CheckoutSonucu), `odeme/baslat` (OdemeBaslatSonucu),
+/// `rezervasyon` (SepetDto), `rezervasyon/onayla` (CheckoutSonucu),
 /// `kayitlarim` (KayitDto), `indirimlerim`, `kuponlarim` → mevcut sepet / başvuru modelleri.
 abstract final class CartMappers {
   static const selfType = 'KENDISI';
@@ -29,6 +30,11 @@ abstract final class CartMappers {
       tile: LiveJson.tile(programId),
       icon: 'wave',
       waitlist: LiveJson.str(k, 'kalemDurumu') == quotaFull,
+      escort: LiveJson.flag(k, 'veliKalemi')
+          ? Escort.parent
+          : k['eslikGrubuId'] != null
+          ? Escort.child
+          : Escort.none,
     );
   }
 
@@ -66,24 +72,6 @@ abstract final class CartMappers {
   static CheckoutResult checkoutWithoutPayment(Map<String, dynamic> checkout) {
     final first = LiveJson.maps(checkout['kalemler']).firstOrNull;
     return CheckoutResult(orderId: (first?['kayitId'] as String?) ?? LiveJson.str(checkout, 'sepetId'), status: CheckoutStatus.paid);
-  }
-
-  /// `OdemeBaslatSonucu` → [CheckoutResult]. Alan adı kodda `redirectUrl` (belgede `odemeAdresi`); ikisi de okunur.
-  static CheckoutResult checkout(Map<String, dynamic> odeme, {required String fallbackOrderId}) {
-    final url = (odeme['redirectUrl'] ?? odeme['odemeAdresi']) as String?;
-    final ok = LiveJson.flag(odeme, 'basarili', true);
-    return CheckoutResult(
-      orderId: (odeme['odemeId'] as String?) ?? fallbackOrderId,
-      paymentUrl: url,
-      status: !ok
-          ? CheckoutStatus.failed
-          : LiveJson.flag(odeme, 'odemeGerekmiyor')
-          ? CheckoutStatus.paid
-          : url == null
-          ? CheckoutStatus.failed
-          : CheckoutStatus.pending3ds,
-      message: ok ? null : LiveJson.str(odeme, 'mesaj').trim().isEmpty ? null : LiveJson.str(odeme, 'mesaj').trim(),
-    );
   }
 
   /// `IndirimDurumOzeti` → [EligibleDiscount]. Yalnız YUZDE tipi oran taşır; TUTAR tipi oran 0 (sepette kullanılamaz).
@@ -209,12 +197,54 @@ abstract final class ProgramApplicationMappers {
     );
   }
 
-  static PrecheckItem _precheckItem(Map<String, dynamic> m) => PrecheckItem(code: LiveJson.str(m, 'kod'), message: LiveJson.str(m, 'mesaj'));
+  static PrecheckItem _precheckItem(Map<String, dynamic> m) =>
+      PrecheckItem(code: LiveJson.str(m, 'kod'), message: LiveJson.str(m, 'mesaj'), action: m['eylem'] as String?);
 
+  /// `OnDenetimSonucu {engel, uyarilar, nedenler: [UygunlukNedeni {kod, mesaj, eylem}]}`.
   static Precheck precheck(Map<String, dynamic> j) {
     final block = (j['engel'] as Map?)?.cast<String, dynamic>();
-    return Precheck(block: block == null ? null : _precheckItem(block), warnings: LiveJson.maps(j['uyarilar']).map(_precheckItem).toList());
+    return Precheck(
+      block: block == null ? null : _precheckItem(block),
+      warnings: LiveJson.maps(j['uyarilar']).map(_precheckItem).toList(),
+      reasons: LiveJson.maps(j['nedenler']).map(_precheckItem).where((r) => r.message.isNotEmpty).toList(),
+    );
   }
+}
+
+/// `KatilimSartlariDto {yas, maddeler, ucretMuafiyeti, veliKaydi: {ucret}}` → [ProgramConditions].
+abstract final class ConditionMappers {
+  static ProgramConditions conditions(Map<String, dynamic> j) {
+    final parent = (j['veliKaydi'] as Map?)?.cast<String, dynamic>();
+    return ProgramConditions(
+      age: (j['yas'] as num?)?.toInt(),
+      items: LiveJson.maps(j['maddeler']).map(item).toList(),
+      feeExemption: j['ucretMuafiyeti'] as String?,
+      parentFee: parent == null ? null : LiveJson.number(parent, 'ucret').toDouble(),
+    );
+  }
+
+  /// `SartMaddesiDto`. `zorunlu` = uygulama ENGELLE.
+  static ConditionItem item(Map<String, dynamic> m) => ConditionItem(
+    id: LiveJson.str(m, 'kriterId'),
+    type: LiveJson.str(m, 'tip'),
+    required: LiveJson.flag(m, 'zorunlu'),
+    title: LiveJson.str(m, 'baslik'),
+    message: LiveJson.str(m, 'mesaj'),
+    ageMin: (m['yasAlt'] as num?)?.toInt(),
+    ageMax: (m['yasUst'] as num?)?.toInt(),
+    status: switch (m['durum']) {
+      'SAGLANIYOR' => ConditionStatus.met,
+      'EKSIK' => ConditionStatus.missing,
+      _ => null,
+    },
+    declarations: [
+      for (final b in LiveJson.maps(m['beyanlar']))
+        if (LiveJson.str(b, 'kod').isNotEmpty) ConditionDeclaration(code: LiveJson.str(b, 'kod'), text: LiveJson.str(b, 'metin')),
+    ],
+    documentType: m['belgeTuru'] as String?,
+    declarationReplacesDocument: LiveJson.flag(m, 'beyanBelgeyeDenk'),
+    action: m['eylem'] as String?,
+  );
 }
 
 /// `KayitDto` → [Application]; `kayitlarim/{id}/iptal` (204) → [CancelResult]; `kayitlarim/{id}/qr` → [ApplicationTicket].
@@ -250,6 +280,11 @@ abstract final class ApplicationMappers {
       ApplicationStatus.approved || ApplicationStatus.pendingPayment || ApplicationStatus.waitlist => true,
       _ => false,
     };
+    final escort = LiveJson.flag(j, 'veliKaydiMi')
+        ? Escort.parent
+        : LiveJson.flag(j, 'veliEsligi') || j['veliKaydiId'] != null
+        ? Escort.child
+        : Escort.none;
     return Application(
       id: LiveJson.str(j, 'id'),
       title: LiveJson.str(j, 'programAdi'),
@@ -266,7 +301,8 @@ abstract final class ApplicationMappers {
       note: queue == null ? null : 'Bekleme sırası: $queue',
       // Giriş QR'ı yalnız onaylı kayıtta (web `/bilet/{kayitId}` ile aynı); süreli olduğu için açılınca üretilir.
       ticketOnDemand: LiveJson.str(j, 'durum') == 'ONAYLANDI',
-      canCancel: active,
+      // Veli kaydı tek başına iptal edilemez (`kayit.veli_kaydi_iptal_edilemez`); çocuğun kaydıyla kapanır.
+      canCancel: active && escort != Escort.parent,
       cancelKind: switch (st) {
         ApplicationStatus.waitlist => CancelKind.withdraw,
         ApplicationStatus.pendingPayment => CancelKind.cancel,
@@ -274,8 +310,10 @@ abstract final class ApplicationMappers {
       },
       sourceType: ApplicationSource.service,
       sourceId: programId,
+      childId: j['cocukId'] as String?,
       tile: LiveJson.tile(programId),
       icon: 'wave',
+      escort: escort,
     );
   }
 

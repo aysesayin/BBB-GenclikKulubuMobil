@@ -23,12 +23,16 @@ class RedeemSuccess extends StatefulWidget {
     required this.balanceTo,
     required this.onCodes,
     required this.onBack,
+    this.codesLabel,
   });
 
   final BuanReward reward;
   final BuanRedeemResult result;
   final int balanceFrom, balanceTo;
   final VoidCallback onCodes, onBack;
+
+  /// Birincil buton metni (canlıda "Hediyelerim").
+  final String? codesLabel;
 
   @override
   State<RedeemSuccess> createState() => _RedeemSuccessState();
@@ -68,7 +72,9 @@ class _RedeemSuccessState extends State<RedeemSuccess> with SingleTickerProvider
     final p = context.palette;
     final l = context.l10n;
     final mq = MediaQuery.paddingOf(context);
-    final info = widget.result.info ?? widget.reward.redeemInfo ?? l.buanRedeemDefaultInfo;
+    final info = widget.result.info ??
+        widget.reward.redeemInfo ??
+        (widget.result.code.isEmpty ? l.buanGiftRequested : l.buanRedeemDefaultInfo);
     return Material(
       color: p.buanFill,
       child: Stack(
@@ -111,7 +117,7 @@ class _RedeemSuccessState extends State<RedeemSuccess> with SingleTickerProvider
                             style: AppTypography.body(15, color: p.onBuan.withValues(alpha: .92)),
                           ),
                           const SizedBox(height: 14),
-                          Semantics(
+                          if (widget.result.code.isNotEmpty) Semantics(
                             button: true,
                             label: l.buanRedeemCodeSemantics(widget.result.code),
                             excludeSemantics: true,
@@ -139,7 +145,7 @@ class _RedeemSuccessState extends State<RedeemSuccess> with SingleTickerProvider
                           ),
                           const Spacer(),
                           const SizedBox(height: 32),
-                          AppButton(label: l.buanRedeemGoCodes, onPressed: widget.onCodes),
+                          AppButton(label: widget.codesLabel ?? l.buanRedeemGoCodes, onPressed: widget.onCodes),
                           const SizedBox(height: 6),
                           SizedBox(
                             height: 48,

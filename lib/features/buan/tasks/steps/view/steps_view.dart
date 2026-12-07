@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../../../../core/base/base_view.dart';
 import '../../../../../core/di/locator.dart';
+import '../../../../../core/network/app_exception.dart';
+import '../../../../../core/network/live_features.dart';
+import '../../../../../core/session/session_controller.dart';
 import '../../../../../core/storage/cache_store.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
@@ -23,7 +26,7 @@ class StepsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => StepsViewModel(sl<StepsRepository>(), sensor: const PedometerStepSensor(), tracker: StepTracker.cache(sl<CacheStore>()))..start(),
+    create: (_) => StepsViewModel(sl<StepsRepository>(), sensor: LiveFeatures.on(LiveDomain.buan) ? HealthStepSensor() : const PedometerStepSensor(), tracker: StepTracker.cache(sl<CacheStore>()))..start(),
     child: const _Body(),
   );
 }
@@ -54,7 +57,15 @@ class _BodyState extends State<_Body> {
     }
     if (_vm.error case final e?) {
       _vm.clearError();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessageOf(context, e))));
+      final l = context.l10n;
+      // Oturum web kanalından (mobil girişten önce açılmış): adım ancak mobil girişle açılan oturumla kabul edilir.
+      final relogin = e is ForbiddenException && e.code == 'buan.mobil_kanal_gerekli';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(relogin ? l.taskStepsRelogin : errorMessageOf(context, e)),
+          action: relogin ? SnackBarAction(label: l.taskStepsReloginAction, onPressed: () => sl<SessionController>().signOut()) : null,
+        ),
+      );
     }
   }
 

@@ -12,8 +12,10 @@ canlı uca gittiğini, eşlenemeyenleri ve backend ekibinden istenenleri tutar.
   (bitişten 45 sn önce yenile), `RefreshInterceptor` (401 → yenile ve bir kez tekrarla). Sunucu yenilemeyi reddederse
   (4xx) oturum kapanır; ağ / 5xx hatasında oturum korunur. `Accept-Language` uygulamanın arayüz dilidir
   (`LocaleController`).
-- **Kimlik:** yalnız Bursa Hesabı. `LiveAuthService`: `POST auth/bursa-hesap/baslat` → sistem tarayıcısı →
-  `https://genclik.bursa.bel.tr/giris/donus?code&state` App Link ile uygulamaya döner (`AppLinksOidcBrowserFlow`) →
+- **Kimlik:** yalnız Bursa Hesabı. `LiveAuthService`: `POST auth/bursa-hesap/baslat {kayit, mobil: true}` → sistem
+  tarayıcısı → `https://genclik.bursa.bel.tr/uygulama/giris-donus?code&state` App Link ile uygulamaya döner
+  (`AppLinksOidcBrowserFlow`; token `kanal=MOBIL`). Sunucu 422 `merkezi_kimlik.mobil_kapali` derse aynı tur `mobil: false`
+  ile sitenin `/giris/donus`'üne döner (web kanalı; BU'AN mobil uçları 403) →
   `POST auth/bursa-hesap/callback` → `TokenYaniti` → `GET profil`. Çıkış: `POST auth/bursa-hesap/cikis` → merkez çıkış adresi.
   Giriş/kayıt ekranları canlıda `BursaHesapPanel` / `LiveRegisterView` gösterir; TC/OTP/MERNİS adımları gizlidir.
 - **Uyarlayıcılar:** `lib/data/services/live/live_<alan>_service.dart` mevcut servis sınıfını genişletir, canlı DTO'yu
@@ -42,7 +44,7 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 ### Kimlik ve profil
 | Mobil | Canlı | Durum |
 |---|---|---|
-| `AuthRepository.signInWithBursaHesap()` | `auth/bursa-hesap/baslat` → tarayıcı → `auth/bursa-hesap/callback {kod, durumToken, cihazTipi, cihazAdi}` | Eşlendi |
+| `AuthRepository.signInWithBursaHesap()` | `auth/bursa-hesap/baslat {kayit, mobil: true}` (`mobil_kapali` → `mobil: false`) → tarayıcı → `auth/bursa-hesap/callback {kod, durumToken, cihazTipi, cihazAdi}` | Eşlendi |
 | `login/sendOtp/verifyOtp/verifyMernis/register/forgotPassword/parentConsent` | sunucuda 404 (`Kimlik:YalnizMerkeziGiris`) → `NotFoundException(code: kimlik.yalniz_merkezi_giris)` | Yok |
 | token yenileme | `POST auth/token-yenile {refreshToken}` → `TokenYaniti` (döndürmeli; anonim uç). Kilitlenme testleri: `test/core/network/token_refresh_test.dart` | Eşlendi |
 | `ProfileService.me()` | `GET profil` (VatandasDto) → `UserProfile` (seviye/BUAN/seri varsayılan) | Eşlendi |
@@ -74,12 +76,13 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 | `FacilityService.pools()` | `GET tesisler` (branşı "yüz…" olanlar) | Kısmen |
 | `items(facilityId)` | `GET programlar?tesisId=` | Eşlendi |
 | `sessions(itemId, from, to)` | `GET programlar/{id}/takvim?tarih=` + `GET programlar/{id}` + `GET profil` + `GET profil/cocuklar` | Eşlendi |
+| `programConditions(programId, participantId, child)` | `GET programlar/{id}/sartlar?cocukId=` (`KatilimSartlariDto`: maddeler + durum, beyanlar, `belgeTuru`, `beyanBelgeyeDenk`, `eylem`; `ucretMuafiyeti`; `veliKaydi.ucret`). Hata/404 → başvuru ekranı sabit beyan kutularına döner | Eşlendi |
 | `joinWaitlist()` | doğrudan uç yok (bekleme `rezervasyon/onayla {beklemeyeDus:true}`; teklifler `bekleme-teklifleri`) | Yok |
 | `sportsCatalog()` | `GET spor-dallari` + `donemler` + `kategoriler` + `programlar?sadeceKayitAcik=true` | Kısmen |
 | `tennisProducts()` | `GET programlar?sporDali=tenis` | Kısmen |
-| `CartService.cart()/hold()/removeItem()/clear()` | `GET rezervasyon` (`rezervasyonBitis` → expiresAt, `sunucuZamani` → serverTime; alan yoksa son yer-tut yanıtı), `POST rezervasyon {programId, cocukId?, grupId?, seansId?, beyanlar?}` (`seansId` yalnız `kayitModeli=SEANS` programda, ön denetimde de; diğer modellerde sunucu 400 döner), `DELETE rezervasyon/kalem/{id}`, clear = `DELETE rezervasyon` (404/405 → kalem kalem). `rezervasyonBitis`/`sunucuZamani`/`DELETE rezervasyon` **[yayında değil]** | Kısmen |
-| `checkout()` | `POST rezervasyon/onayla {beklemeyeDus, bakiyeKullan}` + `Idempotency-Key` → ödeme gerekiyorsa `POST odeme/baslat {kayitId, redirectUri}` | Eşlendi (discountId yok) |
-| `PaymentLauncher.open()` | dış tarayıcı + `GET odeme/{id}/durum` yoklaması (3 sn, 5 dk) | Eşlendi |
+| `CartService.cart()/hold()/removeItem()/clear()` | `GET rezervasyon` (`rezervasyonBitis` → expiresAt, `sunucuZamani` → serverTime; alan yoksa son yer-tut yanıtı), `POST rezervasyon {programId, cocukId?, grupId?, seansId?, beyanlar?, basvuruYanitlari?, onayKabulleri?}` (`beyanlar` = katılım şartlarında işaretlenen kodlar; şart ucu yoksa sabit sağlık/veli/yüzme beyanı) (`seansId` yalnız `kayitModeli=SEANS` programda, ön denetimde de; diğer modellerde sunucu 400 döner), `DELETE rezervasyon/kalem/{id}`, clear = `DELETE rezervasyon` (404/405 → kalem kalem). `rezervasyonBitis`/`sunucuZamani`/`DELETE rezervasyon` **[yayında değil]** | Kısmen |
+| `checkout()` | `POST rezervasyon/onayla {beklemeyeDus, bakiyeKullan}` + `Idempotency-Key` → ödeme gerekiyorsa `GET odeme/taksit-secenekleri?kayitId=` (hizmet bedeli; 0 ise kartsız `POST odeme/baslat`, kayıt onaylanır) | Eşlendi (discountId yok) |
+| `PaymentLauncher.pay()` | kart ekranı → `POST odeme/baslat {kayitId, redirectUri, kart, taksitSayisi: 1}` → `FORM`/`HTML`: sitenin `/odeme/3d/{denemeNo}` ara sayfası (POST `anahtar`) uygulama içi web görünümünde, `YONLENDIR`: `redirectUrl`; site `/odeme?deneme=` adresine dönünce `GET odeme/{id}/durum` (6 deneme, 1–5 sn) | Eşlendi |
 | `ApplicationService.list()/cancel()/ticket()` | `GET kayitlarim`, `POST kayitlarim/{id}/iptal`, `POST kayitlarim/{id}/qr` | Eşlendi |
 
 ### İçerik, etkinlik, yer, arama
@@ -112,9 +115,10 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 | `mine()` | `GET firsatlarim?sayfa=1&boyut=100` → AKTIF / KULLANILDI / SURESI_DOLDU; kod yalnız aktif talepte | Eşlendi |
 | `setFavorite()` | uç yok → cihazda (`opportunities.favorites`) | Cihazda |
 | Fırsat puanlama / "Fırsat Kullan Kazan" | analiz kararıyla kaldırıldı: fırsat kullanımına ya da puanlamaya BU'AN verilmez (site ve mobil) | Kaldırıldı |
-| `BuanService.tasks()` (`LiveBuanService`) | `GET buan/gorevler` (oturumla kişi durumu dolar) → Günlük / Haftalık / Tek Seferlik / Özel Kampanyalar. `kisiDurumu`: YAPILABILIR → yapılabilir, ONAY_BEKLIYOR → bekliyor, UYGUN_DEGIL → yaş kilidi, TAMAMLANDI + `sonrakiZaman` → o ana dek sıklık kilidi, TAMAMLANDI → bitti; `siklikTuru/Degeri` → "Haftada 2"; `donemdeTamamlanan/donemHakki` → ilerleme. Yaş ve sözleşme denetimi sunucuda (Bursa Hesabı) | Eşlendi |
+| `BuanService.tasks()` (`LiveBuanService`) | `GET buan/gorevler` (oturumla kişi durumu dolar) → Günlük / Haftalık / Tek Seferlik / Özel Kampanyalar. `kisiDurumu`: YAPILABILIR → yapılabilir, ONAY_BEKLIYOR → bekliyor, UYGUN_DEGIL → yaş kilidi, TAMAMLANDI + `sonrakiZaman` → o ana dek sıklık kilidi, TAMAMLANDI → bitti; `siklikTuru/Degeri` → "Haftada 2"; `donemdeTamamlanan/donemHakki` → ilerleme; `AYDA_N` → "Ayda N". Otomatik türler (`otomatik`: ANKET → survey, TESIS_GELIS → qr, ETKINLIK_KATILIM → attend, DAVET → invite, ADIM → steps + `adimEsigi`, UYGULAMA_GIRIS → appLogin) kartta "Otomatik" ve nasıl kazanıldığı, detayda "Yaptım" yok (anket görevinde "Anketlere git"); `gorselUrl` (göreli → API kökü) kart karosu ve detay görseli; `gunlukTavan/haftalikTavan/aylikTavan` → "Sınır: günde en çok N …". Yaş ve sözleşme denetimi sunucuda (Bursa Hesabı) | Eşlendi |
 | `completeTask()` | `POST buan/gorevler/{kod}/tamamla {metin?}` → `GorevTamamlamaSonucu`. BEYAN görevi detayda "Yaptım, bildir" (`metinGerekir` ise 10–1000 karakter açıklama; https `baglanti` → "Bağlantıyı aç"). YAZILDI / YAZILACAK → bitti + "+N BU'AN kazandın"; ONAY_BEKLIYOR → panel onayı bekler. 422 `beyan_metni_gerekli`, `donem_hakki_doldu`, `onay_bekliyor`, `yas_uygun_degil`, `merkez_hesabi_yok`, `merkez_reddetti`, `puan_kapali` → sunucu mesajı | Eşlendi |
 | `transactions()` | `GET buan/gorevlerim?sayfa&boyut=20` → geçmiş, sayfa imleci; satırda durum (Onay bekliyor / Yükleniyor / Reddedildi + gerekçe / Yüklenemedi). Bu sistemde harcama yok → canlıda Harcama süzgeci gizli. Geçmiş oturum ister | Eşlendi |
+| `points()` | `GET puanlarim?sayfa&boyut=20` → Profil › Puanlarım: `kazanilanToplam` (kişinin kendi yazılmış puanı), `bekleyenToplam`, satırlar BU'AN görevi ya da "Program tamamlama", `cocukId` dolu satır "Çocuğunun hesabına"; sonraki sayfa `sayfa × boyut < toplamKayit`. Bakiye Bursa Hesabı'nda ("Cüzdanı aç") | Eşlendi |
 | `BuanTasksService.spinStatus()/spin()` (`LiveBuanTasksService`) | `buan/gorevler` içindeki SANS görevi: dilimler `sansDilimleri`; çevirme `POST buan/gorevler/{kod}/tamamla` (dilim ve tutar sunucuda seçilir, `dilimSirasi` 0 tabanlı) | Eşlendi |
 | `wallet()/level()/streak()`, Pazar, Lig, Rozetler | uç yok: puan hesap.bursa.bel.tr cüzdanına yazılır → BU'AN ekranında bakiye yerine "Bursa Hesabı cüzdanı" notu ve "Cüzdanı aç"; Pazar / Lig / Rozetler sekmeleri ve rotaları canlıda kapalı | Yok |
 | İzle / Adım / Cevapla / Davet / Çek Kazan | uç yok → rotalar canlıda kapalı (`Routes.buanLiveUnavailable`) | Yok |
@@ -123,7 +127,7 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 
 Havuz = branşı "yüz" içeren tesis; yaş kuralları ve yüzme beyanı (`YUZME_BILEN`) sabit; rezerv süresi 5 dk, bitiş
 `SepetDto.rezervasyonBitis` (eski sunucuda son yer-tut yanıtı); ödeme dönüş adresi `ApiConfig.paymentReturnUrl`
-(`/odeme/donus`); tenis = `sporDali=tenis`; etkinlik kategorisi `kategoriId` (eski sunucuda ada göre); yer id = slug;
+(`/odeme/donus`, sitenin rotası; App Link değil); tenis = `sporDali=tenis`; etkinlik kategorisi `kategoriId` (eski sunucuda ada göre); yer id = slug;
 yakınımda yarıçapı 25 km; bildirim kategorisi `olayKodu`'ndan sezgisel; destek türü
 kategori adından; indirim belgesi `varlikId=hakId` ile bağlanır; profil sayaçları `kayitSayisi` + listelerden türetilir;
 çocuk listesi girişte ve Çocuklarım'dan (`cocuklar/yenile`) merkezle eşitlenir; hesap silme destek kaydıyla istenir.
@@ -131,7 +135,7 @@ kategori adından; indirim belgesi `varlikId=hakId` ile bağlanır; profil saya�
 ## Backend ekibine talepler (öncelik sırasıyla)
 
 1. **Mobil OIDC dönüşü:** `/.well-known/assetlinks.json` (Android) ve `apple-app-site-association` (iOS) yayını; ya da
-   `MerkeziKimlik` için ikinci `redirect_uri` (özel şema). Sanal POS dönüşü için de aynı (`/odeme/donus`).
+   `MerkeziKimlik` için ikinci `redirect_uri` (özel şema). Sanal POS dönüşü uygulamaya gelmez (3D web görünümünde biter).
 2. **Test ortamına demo veri:** tesis, program (ETKINLIK dahil), dönem, duyuru; şu an listeler 0 kayıt.
 3. Cihaz token ucu (`cihazlar/token`), bildirim okundu ucu (`bildirimlerim/okundu`, `bildirimlerim/{id}/okundu`),
    bildirimde hedef (`hedefTipi/hedefId`), SSS ucu. **Mobil hazır** (404 → yerel işaretleme); backend'de yok.

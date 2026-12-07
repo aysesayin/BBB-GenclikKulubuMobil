@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -25,6 +26,55 @@ String buanTaskLockLabel(AppLocalizations l, BuanTask t, {DateTime? now}) {
   return l.buanEarnStatusLocked;
 }
 
+/// Otomatik görevin nasıl kazanıldığı ("bir anketi yanıtlayınca kazanılır").
+String buanTaskAutoHow(AppLocalizations l, BuanTask t) => switch (t.type) {
+  BuanTaskType.survey => l.buanTaskAutoSurvey,
+  BuanTaskType.qr => l.buanTaskAutoVisit,
+  BuanTaskType.attend => l.buanTaskAutoAttend,
+  BuanTaskType.invite => l.buanTaskAutoInvite,
+  BuanTaskType.steps when t.stepGoal != null => l.buanTaskAutoSteps(Fmt.number(t.stepGoal!)),
+  BuanTaskType.appLogin => l.buanTaskAutoAppLogin,
+  _ => l.buanTaskAutoOther,
+};
+
+/// Tavanlar: "günde en çok 2, ayda en çok 10"; tavansız görevde null.
+String? buanTaskCaps(AppLocalizations l, BuanTask t) {
+  final caps = [
+    if (t.dailyCap case final n?) l.buanTaskCapDaily(n),
+    if (t.weeklyCap case final n?) l.buanTaskCapWeekly(n),
+    if (t.monthlyCap case final n?) l.buanTaskCapMonthly(n),
+  ];
+  return caps.isEmpty ? null : caps.join(', ');
+}
+
+/// Kart / detay karosu: kurum görseli varsa o (yüklenemezse karo), yoksa renkli karo ve tür ikonu.
+class TaskTile extends StatelessWidget {
+  const TaskTile({super.key, required this.task, this.size = 52});
+
+  final BuanTask task;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final radius = size >= 64 ? 20.0 : 18.0;
+    final tile = IconTile(icon: BuanIcons.task(task.type), color: buanTile(p, task.tile), size: size, radius: radius, iconSize: size / 2);
+    final url = task.imageUrl;
+    if (url == null) return tile;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: CachedNetworkImage(
+        imageUrl: url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => tile,
+        errorWidget: (_, _, _) => tile,
+      ),
+    );
+  }
+}
+
 /// Görev kartı: 52 px karo · başlık · alt metin; altında durum rozeti + puan rozeti satırı;
 /// ilerleme çubuğu kendi satırında. 360 px'te hiçbir şey kırılmaz / kesilmez.
 class TaskCard extends StatelessWidget {
@@ -39,6 +89,7 @@ class TaskCard extends StatelessWidget {
     final l = context.l10n;
     final easy = context.easyMode;
     final (String label, String icon, Color bg, Color fg) = switch (task.status) {
+      BuanTaskStatus.available when task.automatic => (l.buanTaskAutoLabel, AppIcons.sparkle, p.tealS, p.teal),
       BuanTaskStatus.available => (l.buanEarnStatusAvailable, BuanIcons.arrowRight, p.tealS, p.teal),
       BuanTaskStatus.pending => (l.buanEarnStatusPending, AppIcons.clock, p.yelS, p.warningText),
       BuanTaskStatus.done => (l.buanEarnStatusDone, AppIcons.check, p.grnS, p.grnT),
@@ -46,12 +97,14 @@ class TaskCard extends StatelessWidget {
     };
     final dim = task.isDone || task.isLocked;
     final showProgress = task.progress != null && !dim;
+    final how = buanTaskAutoHow(l, task);
+    final subtitle = task.subtitle.isNotEmpty || !task.automatic ? task.subtitle : '${trUpper(how.substring(0, 1))}${how.substring(1)}';
     return Opacity(
       opacity: dim ? .75 : 1,
       child: AppCard(
         onTap: onTap,
         padding: const EdgeInsets.all(12),
-        semanticLabel: l.buanEarnCardSemantics(task.title, task.subtitle, label),
+        semanticLabel: l.buanEarnCardSemantics(task.title, subtitle, label),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: easy ? 72 : 0),
           child: ExcludeSemantics(
@@ -62,7 +115,7 @@ class TaskCard extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconTile(icon: BuanIcons.task(task.type), color: buanTile(p, task.tile), size: 52, radius: 18, iconSize: 26),
+                    TaskTile(task: task),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -72,10 +125,10 @@ class TaskCard extends StatelessWidget {
                             task.title,
                             style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, height: 1.2, color: p.ink),
                           ),
-                          if (task.subtitle.isNotEmpty) ...[
+                          if (subtitle.isNotEmpty) ...[
                             const SizedBox(height: 4),
                             Text(
-                              task.subtitle,
+                              subtitle,
                               maxLines: easy ? 3 : 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.body(easy ? 14 : 12, color: p.mut),

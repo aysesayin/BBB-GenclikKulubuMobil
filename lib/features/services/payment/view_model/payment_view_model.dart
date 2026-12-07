@@ -1,0 +1,350 @@
+import '../../../../core/base/base_view_model.dart';
+import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/network/api_result.dart';
+import '../../../../core/network/app_exception.dart';
+import '../../../../data/models/services/payment.dart';
+import '../../../../data/repositories/cart_repository.dart' show Clock;
+import '../../../../data/repositories/payment_repository.dart';
+import '../../../../data/services/cart_payment_launcher.dart';
+import '../card_rules.dart';
+
+enum PaymentPhase {
+  /// Kart formu.
+  form,
+
+  /// `odeme/baslat` sürüyor.
+  starting,
+
+  /// Bankanın 3D Secure sayfası açık.
+  bank,
+
+  /// Sonuç sunucuya soruluyor.
+  verifying,
+}
+
+enum CardField { number, expiry, cvv, holder }
+
+/// Formun üstündeki bilgi notu.
+enum PaymentNotice {
+  /// 3D Secure tamamlanmadan çıkıldı; tahsilat yok, yeniden denenebilir.
+  bankIncomplete,
+
+  /// Banka sayfası açılamadı.
+  bankPageFailed,
+}
+
+/// Ödemenin ekrandan çıkış nedeni (metni görünüm seçer).
+enum PaymentEndReason {
+  paid,
+
+  /// Banka yanıtı gecikti; mutabakat kapatır.
+  pending,
+
+  /// Banka reddetti: kayıt iptal edildi, yer bırakıldı.
+  declined,
+
+  /// Ödeme rezervasyon süresinden sonra ulaştı, iade edildi.
+  refunded,
+
+  /// Kayıt artık ödeme beklemiyor (süre doldu, iptal edildi); gerekçe [PaymentEnd.serverMessage].
+  closed,
+}
+
+class PaymentEnd {
+  const PaymentEnd(this.reason, {this.serverMessage});
+
+  final PaymentEndReason reason;
+  final String? serverMessage;
+
+  PaymentOutcome get outcome => switch (reason) {
+    PaymentEndReason.paid => PaymentOutcome.success,
+    PaymentEndReason.pending => PaymentOutcome.pending,
+    _ => PaymentOutcome.failed,
+  };
+}
+
+/// Formdaki değerler. Yalnız görünümün alanlarında yaşar; buraya yalnız doğrulama ve gönderim anında gelir.
+class CardDraft {
+  const CardDraft({this.number = '', this.expiry = '', this.cvv = '', this.holder = ''});
+
+  final String number, expiry, cvv, holder;
+
+  String get digits => CardRules.digits(number);
+
+  /// "AA/YY" → (ay, yıl).
+  (String, String) get expiryParts {
+    final d = CardRules.digits(expiry);
+    return (d.length >= 2 ? d.substring(0, 2) : d, d.length > 2 ? d.substring(2) : '');
+  }
+
+  @override
+  String toString() => 'CardDraft(gizli)';
+}
+
+/// Bankaya açılacak sayfa: `GET` ([body] yok) ya da sitenin 3D ara sayfasına form `POST`'u.
+class BankPage {
+  const BankPage(this.uri, {this.body});
+
+  final Uri uri;
+
+  /// `application/x-www-form-urlencoded` alanları (tek kullanımlık `anahtar`).
+  final Map<String, String>? body;
+
+  /// Bankadan dönüşün son adımı: site `/odeme/donus/{no}` sonucu işleyip buraya yönlendirir. Daha önceki adımlar
+  /// (ara sayfa, banka, dönüş rotası) web görünümünde yürür; buraya gelince görünüm kapanır.
+  static bool isReturn(Uri uri) {
+    final site = Uri.parse(ApiConfig.liveSiteUrl);
+    final path = uri.path.endsWith('/') && uri.path.length > 1 ? uri.path.substring(0, uri.path.length - 1) : uri.path;
+    return uri.scheme == site.scheme && uri.host == site.host && uri.port == site.port && path == LiveEndpoints.paymentResultPath;
+  }
+
+  @override
+  String toString() => 'BankPage(${uri.path})';
+}
+
+/// Kart bilgileri + 3D Secure (sitenin `OdemeKartFormu` + `/odeme` dönüş yoklamasıyla aynı akış; taksit yok).
+///
+/// Kart verisi VM'de durmaz: [submit] taslağı alır, isteği kurar, bırakır. Başarısız başlatmada kayıt hâlâ ödeme
+/// bekliyorsa form kalır; banka reddi kaydı sunucuda iptal eder (ekran kapanır).
+class PaymentViewModel extends BaseViewModel {
+  PaymentViewModel(this._repo, {required this.request, Clock? now, Future<void> Function(Duration)? wait})
+    : _now = now ?? DateTime.now,
+      _wait = wait ?? Future<void>.delayed,
+      _amount = request.amount;
+
+  final PaymentRepository _repo;
+  final PaymentRequest request;
+  final Clock _now;
+  final Future<void> Function(Duration) _wait;
+
+  /// Web ile aynı: sonuç gecikirse artan aralıkla en çok 6 kez sorulur (1+2+3+4+5 sn).
+  static const maxPolls = 6;
+
+  /// 3D'den kullanıcı çıktıysa kısa yoklama (bankaya ulaşmış ödeme kaçmasın).
+  static const closedPolls = 2;
+
+  PaymentPhase _phase = PaymentPhase.form;
+  PaymentPhase get phase => _phase;
+
+  num? _amount;
+  num? get amount => _amount;
+
+  bool _loadingAmount = false;
+  bool get loadingAmount => _loadingAmount;
+
+  bool _tried = false;
+  bool get tried => _tried;
+
+  Map<CardField, String> _errors = const {};
+
+  /// Sunucunun alan hatası (`kart.*`; değer taşımaz). Alan değişene kadar görünür.
+  (CardField, String)? _serverField;
+
+  /// Alan hataları: istemci kuralı (ilk denemeden sonra) ve sunucunun `kart.*` kodu.
+  Map<CardField, String> get errors => {
+    if (_tried) ..._errors,
+    if (_serverField case (final field, final code)) field: code,
+  };
+
+  /// Formun üstündeki genel hata (sunucu iletisi ya da tipli hata).
+  AppException? _error;
+  AppException? get error => _error;
+
+  PaymentNotice? _notice;
+  PaymentNotice? get notice => _notice;
+
+  BankPage? _bankPage;
+  BankPage? get bankPage => _bankPage;
+
+  String? _paymentId;
+
+  bool get busy => _phase == PaymentPhase.starting || _phase == PaymentPhase.verifying;
+
+  /// Tutar çağırandan gelmediyse sunucuya sorulur. Kayıt artık ödeme beklemiyorsa ekran kapanır.
+  Future<PaymentEnd?> init() async {
+    if (_amount != null) return null;
+    _loadingAmount = true;
+    notify();
+    final r = await _repo.summary(request.registrationId);
+    if (isDisposed) return null;
+    _loadingAmount = false;
+    switch (r) {
+      case Success(:final data):
+        _amount = data.amount;
+      case Failure(error: final NotFoundException e):
+        notify();
+        return PaymentEnd(PaymentEndReason.closed, serverMessage: e.serverMessage);
+      case Failure():
+      // Tutar sorulamazsa ödeme engellenmez: sunucu tutarı zaten kayıttan okur.
+    }
+    notify();
+    return null;
+  }
+
+  /// Hata kodları: `number`, `expiry`, `cvv:{hane}`, `holder`. Görünüm metne çevirir.
+  Map<CardField, String> validate(CardDraft d) {
+    final (month, year) = d.expiryParts;
+    return {
+      if (!CardRules.luhn(d.digits)) CardField.number: 'number',
+      if (!CardRules.expiryValid(month, year, _now())) CardField.expiry: 'expiry',
+      if (!CardRules.cvvValid(d.cvv, d.digits)) CardField.cvv: 'cvv:${CardRules.cvvLength(d.digits)}',
+      if (d.holder.trim().length > CardRules.maxHolder) CardField.holder: 'holder',
+    };
+  }
+
+  /// Alan değişince: ilk denemeden sonra hatalar canlı güncellenir; sunucu hatası ve not silinir.
+  void edited(CardDraft d) {
+    if (!_tried && _error == null && _notice == null && _serverField == null) return;
+    if (_tried) _errors = validate(d);
+    _serverField = null;
+    _error = null;
+    _notice = null;
+    notify();
+  }
+
+  static const _serverFields = {
+    'kart.numara_gecersiz': CardField.number,
+    'kart.son_kullanma_gecersiz': CardField.expiry,
+    'kart.cvv_gecersiz': CardField.cvv,
+    'kart.sahibi_gecersiz': CardField.holder,
+  };
+
+  /// Ödemeyi başlatır. Ekran kapanacaksa sonucu döner; bankaya gidilecekse [bankPage] dolar (null döner).
+  /// [onSent]: istek yanıtlandı (başarılı ya da değil): görünüm kart alanlarını hemen siler (web ile aynı).
+  Future<PaymentEnd?> submit(CardDraft d, {void Function()? onSent}) async {
+    if (busy || _phase == PaymentPhase.bank) return null;
+    _tried = true;
+    _errors = validate(d);
+    _serverField = null;
+    _error = null;
+    _notice = null;
+    if (_errors.isNotEmpty) {
+      notify();
+      return null;
+    }
+    _phase = PaymentPhase.starting;
+    notify();
+    final (month, year) = d.expiryParts;
+    final holder = d.holder.trim();
+    final card = CardInput(
+      number: d.digits,
+      expiryMonth: int.parse(month),
+      expiryYear: CardRules.fullYear(year)!,
+      cvv: d.cvv,
+      holder: holder.isEmpty ? null : holder,
+    );
+    final cvvLength = CardRules.cvvLength(card.number);
+    final r = await _repo.start(request.registrationId, card);
+    if (isDisposed) return null;
+    onSent?.call();
+    _tried = false;
+    _errors = const {};
+    switch (r) {
+      case Success(:final data):
+        return _started(data);
+      case Failure(:final error):
+        return _startFailed(error, cvvLength);
+    }
+  }
+
+  Future<PaymentEnd?> _started(PaymentStart s) async {
+    _paymentId = s.paymentId ?? _paymentId;
+    switch (s.kind) {
+      case PaymentStartKind.free:
+        return const PaymentEnd(PaymentEndReason.paid);
+      case PaymentStartKind.completed:
+        return _verify(maxPolls);
+      case PaymentStartKind.redirect:
+        final uri = Uri.tryParse(s.redirectUrl ?? '');
+        if (uri == null || !uri.hasScheme) return _backToForm(PaymentNotice.bankPageFailed);
+        _openBank(BankPage(uri));
+      case PaymentStartKind.bankForm:
+        _openBank(BankPage(Uri.parse(LiveEndpoints.paymentBankPage(s.attemptNo!)), body: {'anahtar': s.pageKey!}));
+    }
+    return null;
+  }
+
+  void _openBank(BankPage page) {
+    _bankPage = page;
+    _phase = PaymentPhase.bank;
+    notify();
+  }
+
+  Future<PaymentEnd?> _startFailed(AppException e, int cvvLength) async {
+    if (_serverFields[e.code] case final field?) {
+      _serverField = (field, switch (field) {
+        CardField.cvv => 'cvv:$cvvLength',
+        CardField.number => 'number',
+        CardField.expiry => 'expiry',
+        CardField.holder => 'holder',
+      });
+      _phase = PaymentPhase.form;
+      notify();
+      return null;
+    }
+    // Kayıt hâlâ ödeme bekliyor mu (3D'siz banka reddi kaydı iptal eder; süre dolmuş olabilir)?
+    final still = await _repo.summary(request.registrationId);
+    if (isDisposed) return null;
+    if (still case Failure(error: NotFoundException())) {
+      // Önceki deneme bu arada tamamlandıysa (ör. 3D'den erken çıkıldı) ödeme alınmıştır.
+      if (_paymentId != null && await _status() == PaymentStatus.completed) return const PaymentEnd(PaymentEndReason.paid);
+      return PaymentEnd(PaymentEndReason.closed, serverMessage: e.serverMessage);
+    }
+    _error = e;
+    _phase = PaymentPhase.form;
+    notify();
+    return null;
+  }
+
+  /// Web görünümü site dönüşüne ulaştı ([BankPage.isReturn]).
+  Future<PaymentEnd?> bankReturned() async {
+    if (_phase != PaymentPhase.bank) return null;
+    return _verify(maxPolls);
+  }
+
+  /// Kullanıcı 3D sayfasından çıktı. Ödeme bankaya ulaştıysa sonuç alınır; ulaşmadıysa form yeniden açılır.
+  Future<PaymentEnd?> bankClosed() async {
+    if (_phase != PaymentPhase.bank) return null;
+    return _verify(closedPolls, onPending: PaymentNotice.bankIncomplete);
+  }
+
+  /// Banka / ara sayfa açılamadı (ağ hatası, süresi dolmuş anahtar). Deneme sunucuda mutabakatla kapanır.
+  Future<PaymentEnd?> bankFailed() async {
+    if (_phase != PaymentPhase.bank) return null;
+    return _verify(1, onPending: PaymentNotice.bankPageFailed);
+  }
+
+  Future<PaymentEnd?> _verify(int polls, {PaymentNotice? onPending}) async {
+    _bankPage = null;
+    _phase = PaymentPhase.verifying;
+    notify();
+    var status = PaymentStatus.pending;
+    for (var i = 1; i <= polls; i++) {
+      status = await _status() ?? PaymentStatus.pending;
+      if (isDisposed) return null;
+      if (status != PaymentStatus.pending && status != PaymentStatus.unknown) break;
+      if (i < polls) await _wait(Duration(seconds: i));
+      if (isDisposed) return null;
+    }
+    return switch (status) {
+      PaymentStatus.completed => const PaymentEnd(PaymentEndReason.paid),
+      PaymentStatus.failed => const PaymentEnd(PaymentEndReason.declined),
+      PaymentStatus.refunded => const PaymentEnd(PaymentEndReason.refunded),
+      PaymentStatus.pending || PaymentStatus.unknown => onPending == null ? const PaymentEnd(PaymentEndReason.pending) : _backToForm(onPending),
+    };
+  }
+
+  PaymentEnd? _backToForm(PaymentNotice notice) {
+    _bankPage = null;
+    _notice = notice;
+    _phase = PaymentPhase.form;
+    notify();
+    return null;
+  }
+
+  Future<PaymentStatus?> _status() async {
+    final id = _paymentId;
+    if (id == null) return null;
+    return (await _repo.status(id)).dataOrNull;
+  }
+}

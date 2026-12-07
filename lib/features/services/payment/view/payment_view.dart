@@ -1,0 +1,448 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../core/di/locator.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/haptics.dart';
+import '../../../../core/utils/secure_screen.dart';
+import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/services/payment.dart';
+import '../../../../data/repositories/payment_repository.dart';
+import '../../../../data/services/cart_payment_launcher.dart';
+import '../../../../l10n/l10n.dart';
+import '../../apply/widgets/apply_parts.dart';
+import '../../widgets/card_brands.dart';
+import '../../widgets/svc_format.dart';
+import '../card_rules.dart';
+import '../view_model/payment_view_model.dart';
+import '../widgets/bank_web_view.dart';
+
+typedef BankViewBuilder = Widget Function(BuildContext context, BankPage page, {required VoidCallback onReturned, required VoidCallback onFailed});
+
+/// Kart bilgileri + 3D Secure (tasarımda kart ekranı yok; Sepet ekranının dili: başlık, kart, sabit alt çubuk).
+/// Kapanınca [PaymentResult] döner; geri tuşuyla çıkılırsa sonuç null (çağıran "vazgeçti" sayar).
+///
+/// Kart verisi yalnız bu ekranın alanlarındadır: istek yanıtlanınca ve ekrandan çıkarken silinir; ekran görüntüsü
+/// engellenir ([SecureScreen]).
+class PaymentView extends StatelessWidget {
+  const PaymentView({super.key, required this.request, @visibleForTesting this.createViewModel, @visibleForTesting this.bankViewBuilder});
+
+  final PaymentRequest request;
+  final PaymentViewModel Function()? createViewModel;
+
+  /// Testte web görünümünün yerine geçer.
+  final BankViewBuilder? bankViewBuilder;
+
+  @override
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (_) => createViewModel?.call() ?? PaymentViewModel(sl<PaymentRepository>(), request: request),
+    child: _Body(bankViewBuilder: bankViewBuilder),
+  );
+}
+
+class _Body extends StatefulWidget {
+  const _Body({this.bankViewBuilder});
+
+  final BankViewBuilder? bankViewBuilder;
+
+  @override
+  State<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends State<_Body> {
+  final _number = TextEditingController();
+  final _expiry = TextEditingController();
+  final _cvv = TextEditingController();
+  final _holder = TextEditingController();
+  bool _finished = false;
+
+  List<TextEditingController> get _fields => [_number, _expiry, _cvv, _holder];
+
+  CardDraft get _draft => CardDraft(number: _number.text, expiry: _expiry.text, cvv: _cvv.text, holder: _holder.text);
+
+  @override
+  void initState() {
+    super.initState();
+    SecureScreen.set(on: true);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final end = await context.read<PaymentViewModel>().init();
+      if (end != null) _finish(end);
+    });
+  }
+
+  @override
+  void dispose() {
+    SecureScreen.set(on: false);
+    for (final c in _fields) {
+      c
+        ..clear()
+        ..dispose();
+    }
+    super.dispose();
+  }
+
+  void _clearCard() {
+    for (final c in _fields) {
+      c.clear();
+    }
+  }
+
+  Future<void> _submit(PaymentViewModel vm) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final end = await vm.submit(_draft, onSent: _clearCard);
+    if (end != null) _finish(end);
+  }
+
+  Future<void> _bankDone(Future<PaymentEnd?> Function() step) async {
+    final end = await step();
+    if (end != null) _finish(end);
+  }
+
+  /// 3D sayfasından çıkış onaylanırsa kısa yoklama: ödeme bankaya ulaşmadıysa form yeniden açılır.
+  Future<void> _leaveBank(PaymentViewModel vm) async {
+    final l = context.l10n;
+    final leave = await AppSheet.show<bool>(
+      context,
+      builder: (ctx) {
+        final p = ctx.palette;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text(l.svcBankLeaveTitle, style: AppTypography.display(24, color: p.ink))),
+            const SizedBox(height: 10),
+            Text(l.svcBankLeaveBody, style: AppTypography.body(15, color: p.mut, height: 1.4)),
+            const SizedBox(height: 20),
+            AppButton(label: l.svcBankStay, onPressed: () => Navigator.of(ctx).pop(false)),
+            const SizedBox(height: 8),
+            AppButton(
+              label: l.svcBankLeave,
+              variant: AppButtonVariant.outlineInk,
+              size: AppButtonSize.medium,
+              onPressed: () => Navigator.of(ctx).pop(true),
+            ),
+          ],
+        );
+      },
+    );
+    if (leave ?? false) await _bankDone(vm.bankClosed);
+  }
+
+  void _finish(PaymentEnd end) {
+    if (!mounted || _finished) return;
+    _finished = true;
+    final l = context.l10n;
+    final message = switch (end.reason) {
+      PaymentEndReason.paid || PaymentEndReason.pending => null,
+      PaymentEndReason.declined => l.svcPayDeclined,
+      PaymentEndReason.refunded => l.svcPayRefunded,
+      PaymentEndReason.closed => end.serverMessage ?? l.svcPayClosed,
+    };
+    if (end.reason == PaymentEndReason.paid) Haptics.medium();
+    // Açık alt sayfa varsa (3D'den çıkış sorusu) önce o kapanır.
+    final route = ModalRoute.of(context);
+    Navigator.of(context)
+      ..popUntil((r) => r == route)
+      ..pop(PaymentResult(end.outcome, message: message, closed: end.outcome == PaymentOutcome.failed));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<PaymentViewModel>();
+    final p = context.palette;
+    final l = context.l10n;
+    final page = vm.bankPage;
+    return PopScope(
+      canPop: vm.phase == PaymentPhase.form,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && vm.phase == PaymentPhase.bank) _leaveBank(vm);
+      },
+      child: Scaffold(
+        backgroundColor: p.bg,
+        bottomNavigationBar: vm.phase == PaymentPhase.form || vm.phase == PaymentPhase.starting
+            ? _PayBar(vm: vm, onPay: () => _submit(vm))
+            : null,
+        body: switch (vm.phase) {
+          PaymentPhase.bank when page != null => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppBackHeader(
+                title: l.svcBankTitle,
+                titleSize: 22,
+                onBack: () => _leaveBank(vm),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: (widget.bankViewBuilder ?? _bankView)(
+                  context,
+                  page,
+                  onReturned: () => _bankDone(vm.bankReturned),
+                  onFailed: () => _bankDone(vm.bankFailed),
+                ),
+              ),
+            ],
+          ),
+          PaymentPhase.verifying || PaymentPhase.bank => const _Verifying(),
+          _ => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppBackHeader(title: l.svcCardTitle, titleSize: 28),
+              Expanded(child: _CardForm(vm: vm, number: _number, expiry: _expiry, cvv: _cvv, holder: _holder, onEdited: () => vm.edited(_draft))),
+            ],
+          ),
+        },
+      ),
+    );
+  }
+
+  static Widget _bankView(BuildContext context, BankPage page, {required VoidCallback onReturned, required VoidCallback onFailed}) =>
+      BankWebView(page: page, onReturned: onReturned, onFailed: onFailed);
+}
+
+class _CardForm extends StatelessWidget {
+  const _CardForm({required this.vm, required this.number, required this.expiry, required this.cvv, required this.holder, required this.onEdited});
+
+  final PaymentViewModel vm;
+  final TextEditingController number, expiry, cvv, holder;
+  final VoidCallback onEdited;
+
+  String? _error(BuildContext context, CardField field) {
+    final l = context.l10n;
+    final code = vm.errors[field];
+    if (code == null) return null;
+    if (code.startsWith('cvv:')) return l.svcCardErrCvv(int.tryParse(code.substring(4)) ?? 3);
+    return switch (field) {
+      CardField.number => l.svcCardErrNumber,
+      CardField.expiry => l.svcCardErrExpiry,
+      CardField.cvv => l.svcCardErrCvv(3),
+      CardField.holder => l.svcCardErrHolder,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final enabled = vm.phase == PaymentPhase.form;
+    final notice = switch (vm.notice) {
+      PaymentNotice.bankIncomplete => l.svcCardBankIncomplete,
+      PaymentNotice.bankPageFailed => l.svcCardBankPageFailed,
+      null => null,
+    };
+    final error = vm.error;
+    return AutofillGroup(
+      child: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          _AmountCard(vm: vm),
+          if (notice != null) ApplyNotice(text: notice, tone: NoticeTone.warning),
+          if (error != null) ApplyNotice(text: errorMessageOf(context, error), tone: NoticeTone.danger),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppTextField(
+                  label: l.svcCardNumber,
+                  controller: number,
+                  enabled: enabled,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: const [CardNumberFormatter()],
+                  autofillHints: const [AutofillHints.creditCardNumber],
+                  textInputAction: TextInputAction.next,
+                  errorText: _error(context, CardField.number),
+                  onChanged: (_) => onEdited(),
+                  letterSpacing: 1,
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: AppTextField(
+                        label: l.svcCardExpiry,
+                        hint: l.svcCardExpiryHint,
+                        controller: expiry,
+                        enabled: enabled,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: const [CardExpiryFormatter()],
+                        autofillHints: const [AutofillHints.creditCardExpirationDate],
+                        textInputAction: TextInputAction.next,
+                        errorText: _error(context, CardField.expiry),
+                        onChanged: (_) => onEdited(),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AppTextField(
+                        label: l.svcCardCvv,
+                        controller: cvv,
+                        enabled: enabled,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                        autofillHints: const [AutofillHints.creditCardSecurityCode],
+                        textInputAction: TextInputAction.next,
+                        errorText: _error(context, CardField.cvv),
+                        onChanged: (_) => onEdited(),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(l.svcCardCvvHelp, style: AppTypography.body(12, weight: FontWeight.w600, color: p.mut, height: 1.35)),
+                const SizedBox(height: 14),
+                AppTextField(
+                  label: l.svcCardHolder,
+                  controller: holder,
+                  enabled: enabled,
+                  keyboardType: TextInputType.name,
+                  inputFormatters: [LengthLimitingTextInputFormatter(CardRules.maxHolder + 10)],
+                  autofillHints: const [AutofillHints.creditCardName],
+                  textInputAction: TextInputAction.done,
+                  errorText: _error(context, CardField.holder),
+                  onChanged: (_) => onEdited(),
+                ),
+                const SizedBox(height: 6),
+                Text(l.svcCardHolderHelp, style: AppTypography.body(12, weight: FontWeight.w600, color: p.mut, height: 1.35)),
+                const SizedBox(height: 20),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: AppIcon(AppIcons.lock, size: 16, color: p.mut, strokeWidth: 2.4),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(l.svcCardSecurityNote, style: AppTypography.body(13, weight: FontWeight.w600, color: p.mut, height: 1.4)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ödenecek tutar (sunucunun hizmet bedeli) + tek çekim etiketi.
+class _AmountCard extends StatelessWidget {
+  const _AmountCard({required this.vm});
+
+  final PaymentViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final amount = vm.amount;
+    final title = vm.request.title?.trim() ?? '';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: AppCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (title.isNotEmpty) ...[
+              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.cardTitle.copyWith(color: p.ink)),
+              const SizedBox(height: 10),
+            ],
+            Text(l.svcCardAmount, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),
+            const SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: vm.loadingAmount
+                      ? const Align(alignment: Alignment.centerLeft, child: Shimmer(child: SkeletonBox(width: 120, height: 30, radius: 10)))
+                      : Text(
+                          amount == null ? '—' : SvcFmt.money(context, amount),
+                          style: AppTypography.display(30, color: p.ink),
+                        ),
+                ),
+                Container(
+                  height: 26,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(13), border: Border.all(color: p.line)),
+                  child: Center(widthFactor: 1, child: Text(l.svcCardSingle, style: AppTypography.body(12, weight: FontWeight.w800, color: p.ink))),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PayBar extends StatelessWidget {
+  const _PayBar({required this.vm, required this.onPay});
+
+  final PaymentViewModel vm;
+  final VoidCallback onPay;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final amount = vm.amount;
+    return StickyBottomBar(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AppIcon(AppIcons.lock, size: 14, color: p.mut, strokeWidth: 2.6),
+              const SizedBox(width: 6),
+              Flexible(child: Text(l.svcSecurePayment, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut))),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const CardBrands(),
+          const SizedBox(height: 8),
+          AppButton(
+            label: amount == null ? l.svcCardPayPlain : l.svcCardPay(SvcFmt.money(context, amount)),
+            busy: vm.phase == PaymentPhase.starting,
+            onPressed: vm.phase == PaymentPhase.form && !vm.loadingAmount ? onPay : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sonuç sunucuya sorulurken (en çok ~15 sn).
+class _Verifying extends StatelessWidget {
+  const _Verifying();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Semantics(
+            liveRegion: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(width: 44, height: 44, child: CircularProgressIndicator(strokeWidth: 4, color: p.teal)),
+                const SizedBox(height: 20),
+                Text(l.svcCardVerifying, textAlign: TextAlign.center, style: AppTypography.display(22, color: p.ink)),
+                const SizedBox(height: 8),
+                Text(l.svcCardVerifyingSub, textAlign: TextAlign.center, style: AppTypography.body(15, color: p.mut, height: 1.4)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

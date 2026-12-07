@@ -45,7 +45,13 @@ class ApiConfig {
   /// TODO(varsayim): assetlinks.json / apple-app-site-association yayini backend ekibinde.
   static const oidcReturnUrl = '$liveSiteUrl/giris/donus';
 
-  /// Sanal POS donus sayfasi (canli `odeme/baslat {redirectUri}`). TODO(varsayim): backend ekibiyle dogrulanacak.
+  /// Mobil kanal girişinin dönüşü (`baslat {mobil:true}`) — backend `MerkeziKimlik:MobilRedirectUri` ile birebir.
+  /// Bu yoldan açılan oturumun token'ı `kanal=MOBIL` taşır (BU'AN adım ve uygulama girişi yalnız onu kabul eder).
+  static const oidcMobileReturnUrl = '$liveSiteUrl/uygulama/giris-donus';
+
+  /// Sanal POS dönüşü (canlı `odeme/baslat {redirectUri}`, sitenin gönderdiğiyle aynı): API sonuna deneme numarasını
+  /// ekler, banka 3D web görünümünde `/odeme/donus/{no}` sitesine döner (site sonucu API'ye iletir). Uygulama bu
+  /// adresi App Link olarak YAKALAMAZ: yakalasaydı bankanın sonucu API'ye hiç ulaşmazdı.
   static const paymentReturnUrl = '$liveSiteUrl/odeme/donus';
 
   /// Uzaktan en düşük sürüm / bakım dosyası: sitenin kökünde statik dosya (`/api/v1` altında DEĞİL; web'de
@@ -172,6 +178,7 @@ class ApiEndpoints {
   static String sessions(String itemId) => '/services/items/$itemId/sessions'; // ?from=&to=
   static String waitlistSession(String itemId) => '/services/items/$itemId/waitlist'; // POST {sessionId}
   static String programApplication(String itemId) => '/services/items/$itemId/application'; // grup, form, onay, katılımcılar
+  static String programConditions(String itemId, String participantId) => '/services/items/$itemId/conditions/$participantId';
   static const cart = '/cart';
   static const cartHold = '/cart/hold'; // 5 dk kontenjan rezervasyonu
   static String cartItem(String id) => '/cart/items/$id';
@@ -189,9 +196,11 @@ class ApiEndpoints {
   static const buanTasks = '/buan/tasks';
   static String completeTask(String id) => '/buan/tasks/$id/complete';
   static const buanTransactions = '/buan/transactions';
+  static const buanPoints = '/buan/points'; // ?page= → PointsPage (Puanlarım)
   static const buanRewards = '/buan/rewards';
   static String rewardDetail(String id) => '/buan/rewards/$id';
   static String redeemReward(String id) => '/buan/rewards/$id/redeem';
+  static const myGifts = '/buan/gifts'; // ?page= → MyGiftsPage (Hediyelerim)
   static const leaderboard = '/buan/leaderboard'; // ?scope=global|district|friends
   static const leagueSummary = '/buan/leaderboard/me';
   static const badges = '/buan/badges';

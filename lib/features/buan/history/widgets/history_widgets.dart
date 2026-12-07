@@ -115,6 +115,13 @@ class TransactionRow extends StatelessWidget {
     final c = !settled ? p.mut : (earn ? p.grnT : p.purT);
     final amount = Fmt.number(tx.amount.abs());
     final time = Fmt.time(tx.createdAt.toLocal(), Localizations.localeOf(context).languageCode);
+    // Puanlarım satırları: program tamamlama ödülü ve çocuğun hesabına yazılan puan ayrıca belirtilir.
+    final meta = [
+      time,
+      if (tx.source == BuanTxSource.program) l.pointsSourceProgram,
+      if (tx.forChild) l.pointsForChild,
+      ?status,
+    ].join(' · ');
     return MergeSemantics(
       child: Container(
         constraints: const BoxConstraints(minHeight: 60),
@@ -142,7 +149,7 @@ class TransactionRow extends StatelessWidget {
                       style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
                     ),
                     const SizedBox(height: 2),
-                    Text(status == null ? time : '$time · $status', style: AppTypography.body(12, color: p.mut)),
+                    Text(meta, style: AppTypography.body(12, color: p.mut)),
                     if (tx.note case final note?) ...[
                       const SizedBox(height: 2),
                       Text(note, style: AppTypography.body(12, color: p.mut)),

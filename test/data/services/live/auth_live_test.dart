@@ -73,7 +73,13 @@ void main() {
   late List<RequestOptions> calls;
 
   /// [staleStateOnce]: ilk callback sunucudaki 10 dk'lık `state` ömrü dolmuş gibi 401 `giris.durum_gecersiz` döner.
-  Future<LiveAuthService> service(_FakeBrowser browser, SecureStorage secure, {bool staleStateOnce = false}) async {
+  /// [mobileClosed]: sunucuda mobil dönüş adresi yok — `baslat {mobil:true}` 422 `merkezi_kimlik.mobil_kapali`.
+  Future<LiveAuthService> service(
+    _FakeBrowser browser,
+    SecureStorage secure, {
+    bool staleStateOnce = false,
+    bool mobileClosed = false,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     final cache = await CacheStore.create();
     final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
@@ -87,6 +93,12 @@ void main() {
             stale = false;
             final problem = {'title': 'Giriş oturumu geçersiz', 'status': 401, 'kod': 'giris.durum_gecersiz'};
             final response = Response<Object?>(requestOptions: o, statusCode: 401, data: problem);
+            h.reject(DioException(requestOptions: o, response: response, type: DioExceptionType.badResponse), true);
+            return;
+          }
+          if (mobileClosed && o.path == '/auth/bursa-hesap/baslat' && (o.data as Map)['mobil'] == true) {
+            final problem = {'title': 'Mobil giriş kapalı', 'status': 422, 'kod': 'merkezi_kimlik.mobil_kapali'};
+            final response = Response<Object?>(requestOptions: o, statusCode: 422, data: problem);
             h.reject(DioException(requestOptions: o, response: response, type: DioExceptionType.badResponse), true);
             return;
           }
@@ -134,6 +146,18 @@ void main() {
     expect((cb.data as Map)['kod'], 'kod-1');
     expect((cb.data as Map)['durumToken'], 'durum-1');
     expect((calls.first.data as Map)['kayit'], isFalse);
+    expect((calls.first.data as Map)['mobil'], isTrue, reason: 'mobil kanal: token kanal=MOBIL');
+  });
+
+  test('sunucuda mobil giriş kapalıysa (mobil_kapali) sitenin kanalıyla giriş yapılır', () async {
+    final browser = _FakeBrowser();
+    final s = await service(browser, _MemorySecure(), mobileClosed: true);
+    final r = await s.bursaHesapLogin(register: true);
+    expect((r as Success).data.accessToken, 'acc');
+    expect(calls.map((c) => c.path).take(2), ['/auth/bursa-hesap/baslat', '/auth/bursa-hesap/baslat']);
+    expect(calls[0].data, {'kayit': true, 'mobil': true});
+    expect(calls[1].data, {'kayit': true, 'mobil': false});
+    expect(browser.opened, isNotNull);
   });
 
   test('geç dönüş (giriş ekranı artık beklemiyor): tarayıcı açılmadan aynı callback ile oturum kurulur', () async {

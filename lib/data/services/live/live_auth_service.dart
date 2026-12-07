@@ -48,8 +48,16 @@ class LiveAuthService extends AuthService {
   /// (sonradan gelen dönüş yine geç dönüş olarak işlenir).
   static const _ssoReturn = Duration(seconds: 30);
 
+  /// Sunucuda mobil dönüş adresi tanımlı değil (`MerkeziKimlik:MobilRedirectUri` boş).
+  static const _mobileClosed = 'merkezi_kimlik.mobil_kapali';
+
+  /// Önce mobil kanal (`mobil:true` → token `kanal=MOBIL`, dönüş `/uygulama/giris-donus`); sunucu kapalı derse
+  /// sitenin kanalıyla (`/giris/donus`) giriş yapılır — oturum açılır ama BU'AN adım ve uygulama girişi çalışmaz.
   Future<ApiResult<AuthSession>> _signIn({bool register = false, Duration timeout = const Duration(minutes: 5)}) async {
-    final start = await _live.post(LiveEndpoints.oidcStart, body: {'kayit': register}, parse: Json.map);
+    Future<ApiResult<Map<String, dynamic>>> begin({required bool mobile}) =>
+        _live.post(LiveEndpoints.oidcStart, body: {'kayit': register, 'mobil': mobile}, parse: Json.map);
+    var start = await begin(mobile: true);
+    if (start case Failure(error: ValidationException(code: _mobileClosed))) start = await begin(mobile: false);
     if (start case Failure(:final error)) return Failure(error);
     final url = Uri.tryParse((start.dataOrNull?['redirectUrl'] as String?) ?? '');
     if (url == null) return const Failure(ParseException('redirectUrl yok'));

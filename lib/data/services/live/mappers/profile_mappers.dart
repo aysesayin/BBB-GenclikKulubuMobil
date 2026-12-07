@@ -1,6 +1,8 @@
 import '../../../models/profile/account_settings.dart';
+import '../../../models/profile/active_session.dart';
 import '../../../models/profile/child_profile.dart';
 import '../../../models/profile/discount.dart';
+import '../../../models/profile/my_rating.dart';
 import '../../../models/profile/profile_stats.dart';
 import '../../../models/profile/user_document.dart';
 import '../../../models/profile/user_profile.dart';
@@ -100,12 +102,63 @@ abstract final class ProfileMappers {
     ];
   }
 
+  /// `GET indirim/tanimlar` öğesi (`BasvurulabilirIndirim`).
+  static DiscountType discountType(Map<String, dynamic> j) => DiscountType(
+    id: _s(j['indirimId']),
+    name: _s(j['ad']),
+    description: _s(j['aciklama']),
+    documentRequired: j['belgeGerekliMi'] != false,
+  );
+
   static DiscountStatus discountStatus(String? durum) => switch (durum) {
     'ONAYLANDI' => DiscountStatus.approved,
     'RED' => DiscountStatus.rejected,
     'SURESI_DOLDU' => DiscountStatus.expired,
     _ => DiscountStatus.pending,
   };
+
+  /// `OturumOzetiDto`.
+  static ActiveSession session(Map<String, dynamic> j) => ActiveSession(
+    id: _s(j['id']),
+    deviceType: _s(j['cihazTipi']),
+    deviceName: j['cihazAdi'] as String?,
+    ipAddress: j['ipAdresi'] as String?,
+    lastUsed: _date(j['sonKullanim']),
+    expiresAt: _date(j['gecerlilikBitis']),
+    isCurrent: _b(j['buCihazMi']),
+  );
+
+  /// `BenimDegerlendirmem`.
+  static MyRating myRating(Map<String, dynamic> j) => MyRating(
+    id: _s(j['id']),
+    target: RatingTargetCode.parse(j['hedefTipi'] as String?),
+    targetId: _s(j['hedefId']),
+    targetName: j['hedefAdi'] as String?,
+    lessonId: j['dersId'] as String?,
+    score: _i(j['puan']),
+    comment: _s(j['yorum']),
+    anonymous: _b(j['anonimMi']),
+    visibility: switch (j['durum']) {
+      'GIZLI' => RatingVisibility.hidden,
+      'BILDIRILEN' => RatingVisibility.reported,
+      _ => RatingVisibility.published,
+    },
+    helpfulCount: _i(j['faydaliSayisi']),
+    createdAt: _date(j['olusturmaAni']),
+  );
+
+  /// `GET degerlendirme/{tip}/{id}/hakkim`.
+  static RatingEligibility ratingEligibility(Map<String, dynamic> j) {
+    final m = j['mevcut'];
+    return RatingEligibility(
+      allowed: _b(j['hakVar']),
+      reasonCode: j['hataKodu'] as String?,
+      message: j['mesaj'] as String?,
+      existing: m is Map
+          ? (id: _s(m['id']), score: _i(m['puan']), comment: _s(m['yorum']), anonymous: _b(m['anonimMi']))
+          : null,
+    );
+  }
 
   static String _s(Object? v) => v == null ? '' : v.toString();
   static int _i(Object? v, {int fallback = 0}) => v is num ? v.toInt() : fallback;

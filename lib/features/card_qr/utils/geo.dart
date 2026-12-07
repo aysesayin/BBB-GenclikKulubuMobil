@@ -19,6 +19,23 @@ Future<GeoPoint?> currentGeoIfPermitted() async {
   }
 }
 
+/// Canlı merkeze geliş: konum zorunlu → izin yoksa bir kez sorulur; doğrulukla döner.
+Future<GeoPoint?> currentGeoRequesting() async {
+  try {
+    var perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+    if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever || perm == LocationPermission.unableToDetermine) {
+      return null;
+    }
+    final pos = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)),
+    );
+    return GeoPoint(pos.latitude, pos.longitude, accuracy: pos.accuracy);
+  } on Object {
+    return null;
+  }
+}
+
 /// Kamera izni reddedildiyse uygulama ayarlarını açar (geolocator yardımcı API'si).
 Future<void> openAppSettings() async {
   try {

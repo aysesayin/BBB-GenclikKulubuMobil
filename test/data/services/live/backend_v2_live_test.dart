@@ -11,7 +11,6 @@ import 'package:bbb_genclik_kulubu_app/data/services/live/live_device_service.da
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_event_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_notification_service.dart';
-import 'package:bbb_genclik_kulubu_app/data/services/live/live_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_place_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_search_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/cart_mappers.dart';
@@ -134,7 +133,7 @@ void main() {
 
     test('clear → DELETE rezervasyon (204), kalem silinmez', () async {
       final server = _FakeServer({'DELETE /rezervasyon': (_) => ''});
-      final s = LiveCartService(await server.client(), tracker: LivePaymentTracker());
+      final s = LiveCartService(await server.client());
       expect(await s.clear(), isA<Success<void>>());
       expect(server.calls.map((c) => '${c.method} ${c.path}'), ['DELETE /rezervasyon']);
     });
@@ -146,7 +145,7 @@ void main() {
           'GET /rezervasyon': (_) => fixture('services', 'rezervasyon'),
           'DELETE /rezervasyon/kalem/01931000-0000-7000-8000-000000000502': (_) => '',
         });
-        final s = LiveCartService(await server.client(), tracker: LivePaymentTracker());
+        final s = LiveCartService(await server.client());
         expect(await s.clear(), isA<Success<void>>());
         expect(server.of('DELETE', '/rezervasyon/kalem/01931000-0000-7000-8000-000000000502'), hasLength(1));
       });
@@ -154,7 +153,7 @@ void main() {
 
     test('clear: başka hata (409) olduğu gibi döner', () async {
       final server = _FakeServer({'DELETE /rezervasyon': (_) => const Status(409)});
-      final r = await LiveCartService(await server.client(), tracker: LivePaymentTracker()).clear();
+      final r = await LiveCartService(await server.client()).clear();
       expect((r as Failure).error, isA<ConflictException>());
       expect(server.of('GET', '/rezervasyon'), isEmpty);
     });

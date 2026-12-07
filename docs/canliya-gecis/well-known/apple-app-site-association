@@ -4,8 +4,8 @@
       {
         "appIDs": ["TEAMID.com.bbbGenclikKulubuApp"],
         "components": [
-          { "/": "/giris/donus*", "comment": "Bursa Hesabı (OIDC) dönüşü" },
-          { "/": "/odeme/donus*", "comment": "Sanal POS dönüşü" }
+          { "/": "/uygulama/giris-donus*", "comment": "Bursa Hesabı mobil kanal dönüşü (MerkeziKimlik:MobilRedirectUri)" },
+          { "/": "/giris/donus*", "comment": "Bursa Hesabı (OIDC) dönüşü — mobil kanal kapalıyken" }
         ]
       }
     ]

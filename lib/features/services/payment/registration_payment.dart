@@ -1,29 +1,35 @@
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../data/models/services/cart.dart';
+import '../../../data/models/services/payment.dart';
 import '../../../data/repositories/application_repository.dart';
 import '../../../data/services/cart_payment_launcher.dart';
 
 /// Ödeme denemesinin sonucu (ekrandaki mesaj için).
 class PaymentAttempt {
-  const PaymentAttempt(this.kind, {this.error, this.message});
+  const PaymentAttempt(this.kind, {this.error, this.message, this.closed = false});
+
+  PaymentAttempt.of(PaymentResult r) : this(r.outcome, message: r.message, closed: r.closed);
 
   final PaymentOutcome kind;
   final AppException? error;
 
-  /// Sunucunun ödemeyi başlatamama gerekçesi (ör. rezervasyon süresi doldu).
+  /// Sunucunun ya da ödeme ekranının gerekçesi (ör. rezervasyon süresi doldu, banka reddetti).
   final String? message;
+
+  /// Kayıt kapandı (banka reddi / iade): Başvurularım'dan yeniden ödenemez ([PaymentResult.closed]).
+  final bool closed;
 }
 
-/// Ödeme bekleyen kaydı öder: `odeme/baslat` → tutar sıfırsa doğrudan onay; değilse 3D Secure sayfası dış tarayıcıda
-/// açılır ve sonuç yoklanır ([PaymentLauncher]). Başvurularım'daki "Öde" ve ücretli etkinlik başvurusu kullanır.
-Future<PaymentAttempt> payRegistration(ApplicationRepository repo, PaymentLauncher launcher, String registrationId) async {
+/// Ödeme bekleyen kaydı öder: hazırlık (canlıda hizmet bedeli; indirimle ücretsize düştüyse kartsız onay), sonra
+/// kart + 3D Secure ekranı ([PaymentLauncher]). Başvurularım'daki "Öde" ve ücretli etkinlik başvurusu kullanır.
+Future<PaymentAttempt> payRegistration(ApplicationRepository repo, PaymentLauncher launcher, String registrationId, {String? title}) async {
   final r = await repo.pay(registrationId);
   return switch (r) {
     Failure(:final error) => PaymentAttempt(PaymentOutcome.failed, error: error),
     Success(:final data) when data.status == CheckoutStatus.paid => const PaymentAttempt(PaymentOutcome.success),
-    Success(:final data) when data.status == CheckoutStatus.pending3ds && data.paymentUrl != null => PaymentAttempt(
-      await launcher.open(data.paymentUrl!),
+    Success(:final data) when data.status == CheckoutStatus.pending3ds => PaymentAttempt.of(
+      await launcher.pay(PaymentRequest(registrationId: data.orderId, amount: data.amount, title: title)),
     ),
     Success(:final data) => PaymentAttempt(PaymentOutcome.failed, message: data.message),
   };

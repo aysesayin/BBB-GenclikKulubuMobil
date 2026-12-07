@@ -29,6 +29,7 @@ class CartService {
           'participantId': s.participantId,
           'swimConfirmed': s.swimConfirmed,
           'groupId': ?s.groupId,
+          if (s.declarations.isNotEmpty) 'declarations': s.declarations.toList(),
           if (s.answers.isNotEmpty) 'answers': s.answers,
           if (s.consents.isNotEmpty) 'consents': s.consents,
         },

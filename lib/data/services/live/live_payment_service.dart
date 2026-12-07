@@ -1,0 +1,64 @@
+import '../../../core/network/api_endpoints.dart';
+import '../../../core/network/api_result.dart';
+import '../../../core/network/app_exception.dart';
+import '../../../core/network/dio_client.dart';
+import '../../models/services/cart.dart';
+import '../../models/services/payment.dart';
+import '../payment_service.dart';
+import 'mappers/payment_mappers.dart';
+import 'mappers/services_mappers.dart';
+
+/// Canlı ödeme (`odeme/*`, site kart formuyla aynı sözleşme). Kart verisi yalnız [start] gövdesinde gider.
+class LivePaymentService implements PaymentService {
+  LivePaymentService(this._live);
+
+  final DioClient _live;
+
+  @override
+  Future<ApiResult<PaymentSummary>> summary(String registrationId) => livePaymentSummary(_live, registrationId);
+
+  @override
+  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card) async {
+    final r = await _live.post(LiveEndpoints.paymentStart, body: PaymentMappers.startBody(registrationId, card: card), parse: Json.map);
+    return switch (r) {
+      Failure(:final error) => Failure(error),
+      Success(:final data) => switch (PaymentMappers.start(data)) {
+        final start? => Success(start),
+        null => Failure(ValidationException(serverMessage: _message(data), code: data['hataKodu'] as String?)),
+      },
+    };
+  }
+
+  @override
+  Future<ApiResult<PaymentStatus>> status(String paymentId) =>
+      _live.get(LiveEndpoints.paymentStatus(paymentId), parse: (d) => PaymentMappers.status(Json.map(d)));
+}
+
+Future<ApiResult<PaymentSummary>> livePaymentSummary(DioClient live, String kayitId) => live.get(
+  LiveEndpoints.paymentSummary,
+  query: {'kayitId': kayitId},
+  parse: (d) => PaymentMappers.summary(Json.map(d)),
+);
+
+/// Ödeme bekleyen kaydı kart adımına hazırlar (sitenin `odemeyeGec`'i): hizmet bedeli sorulur; indirimler tutarı
+/// sıfırladıysa kartsız başlatılır ve kayıt onaylanır ([CheckoutStatus.paid]); değilse kart gerekir
+/// ([CheckoutStatus.pending3ds], tutar [CheckoutResult.amount]'ta).
+Future<ApiResult<CheckoutResult>> prepareLivePayment(DioClient live, String kayitId) async {
+  final summary = await livePaymentSummary(live, kayitId);
+  if (summary case Failure(:final error)) return Failure(error);
+  final amount = summary.dataOrNull?.amount;
+  if (amount == null || amount > 0) {
+    return Success(CheckoutResult(orderId: kayitId, status: CheckoutStatus.pending3ds, amount: amount));
+  }
+  final r = await live.post(LiveEndpoints.paymentStart, body: PaymentMappers.startBody(kayitId), parse: Json.map);
+  return r.map(
+    (j) => LiveJson.flag(j, 'odemeGerekmiyor') || LiveJson.flag(j, 'kayitOnaylandi')
+        ? CheckoutResult(orderId: kayitId, status: CheckoutStatus.paid)
+        : CheckoutResult(orderId: kayitId, status: CheckoutStatus.failed, message: _message(j)),
+  );
+}
+
+String? _message(Map<String, dynamic> j) {
+  final m = LiveJson.str(j, 'mesaj').trim();
+  return m.isEmpty ? null : m;
+}

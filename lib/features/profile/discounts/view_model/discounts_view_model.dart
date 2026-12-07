@@ -81,8 +81,9 @@ class DiscountsViewModel extends LoadableViewModel<DiscountsData> {
     final typeId = _typeId;
     final doc = _document;
     _error = null;
-    _issue = typeId == null ? DiscountFormIssue.noType : (doc == null ? DiscountFormIssue.noDocument : null);
-    if (_issue != null || typeId == null || doc == null) {
+    final needsDoc = selectedType?.documentRequired ?? true;
+    _issue = typeId == null ? DiscountFormIssue.noType : (doc == null && needsDoc ? DiscountFormIssue.noDocument : null);
+    if (_issue != null || typeId == null) {
       notify();
       return false;
     }
@@ -102,10 +103,10 @@ class DiscountsViewModel extends LoadableViewModel<DiscountsData> {
   /// Belge yüklemesi başarısız olursa oluşturulan kayıt saklanır; tekrar denemede yeniden oluşturulmaz.
   UserDiscount? _created;
 
-  Future<bool> _send(String typeId, PickedDocument doc) async {
+  Future<bool> _send(String typeId, PickedDocument? doc) async {
     var discount = _created?.typeId == typeId ? _created : null;
     if (discount == null) {
-      final created = await _repo.createDiscount(typeId, idempotencyKey: 'dsc-$typeId-${doc.sizeBytes}-${doc.name}');
+      final created = await _repo.createDiscount(typeId, idempotencyKey: 'dsc-$typeId-${doc?.sizeBytes ?? 0}-${doc?.name ?? ''}');
       switch (created) {
         case Failure(:final error):
           _error = error;
@@ -114,10 +115,12 @@ class DiscountsViewModel extends LoadableViewModel<DiscountsData> {
           discount = _created = data;
       }
     }
-    final upload = await _repo.uploadDiscountDocument(discount.id, path: doc.path, fileName: doc.name);
-    if (upload case Failure(:final error)) {
-      _error = error;
-      return false;
+    if (doc != null) {
+      final upload = await _repo.uploadDiscountDocument(discount.id, path: doc.path, fileName: doc.name);
+      if (upload case Failure(:final error)) {
+        _error = error;
+        return false;
+      }
     }
     _created = null;
     final data = state.dataOrNull;

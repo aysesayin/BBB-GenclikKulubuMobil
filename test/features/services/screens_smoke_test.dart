@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
@@ -10,7 +11,9 @@ import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/program_conditions.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/sports.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/application_repository.dart';
@@ -21,6 +24,9 @@ import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart'
 import 'package:bbb_genclik_kulubu_app/features/services/applications/view/applications_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/apply/view/application_form_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/apply/view_model/application_form_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/apply/widgets/condition_parts.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/payment/view/payment_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/payment/view_model/payment_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/pool/view/pools_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/session/view/session_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/sports_school/view/sports_school_view.dart';
@@ -34,6 +40,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
 import '../events/discover_test_app.dart';
+import 'payment/payment_fakes.dart';
 import 'svc_fixtures.dart';
 
 class _MockEventRepository extends Mock implements EventRepository {}
@@ -48,6 +55,15 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('tr');
     registerFallbackValue(DateTime(2026));
+  });
+
+  /// Demo şartları kişiye göre (mock varlığı); olmayan kişi 404 → sabit kutular.
+  void stubDemoConditions() => when(
+    () => facility.programConditions(any(), participantId: any(named: 'participantId'), child: any(named: 'child')),
+  ).thenAnswer((i) async {
+    final file = File('assets/mock/services.items.itm-mihrapli-kurs.conditions.${i.namedArguments[#participantId]}.json');
+    if (!file.existsSync()) return const Failure(NotFoundException());
+    return Success(ProgramConditions.fromJson(Json.map((jsonDecode(file.readAsStringSync()) as Map)['data'])));
   });
 
   setUp(() {
@@ -125,7 +141,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Başvuru bilgileri @$width: sepet uyarısı, grup, form, onay, veli izni; doldurunca düğme açılır', (tester) async {
+    testWidgets('Başvuru bilgileri @$width: sepet uyarısı, grup, form, onay, katılım şartları; doldurunca düğme açılır', (tester) async {
       final cart = MockCartRepository();
       when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(items: [kCartItem]), deadline: null)));
       when(
@@ -139,6 +155,7 @@ void main() {
       when(() => facility.programApplication(any())).thenAnswer(
         (_) async => Success(ProgramApplication.fromJson(Json.map(_data('services.items.itm-mihrapli-kurs.application.json')))),
       );
+      stubDemoConditions();
       final args = ApplicationFormArgs(programId: 'itm-mihrapli-kurs', participantId: 'chd-deniz', slotStart: DateTime(2026, 10, 13, 17));
       late ApplicationFormViewModel vm;
       await pump(
@@ -167,11 +184,91 @@ void main() {
         ..setAnswer('soru:q-alerji', 'HAYIR')
         ..setConsent('mad-kvkk', value: true);
       await tester.pump();
-      await tester.scrollUntilVisible(find.textContaining('Veli olarak'), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.textContaining('Veli olarak'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Yakın saatte başka kaydın var.'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Eksik: Veli izni, Sağlık beyanı'), findsOneWidget);
+      final list = find.byType(Scrollable).first;
+      Finder inCard(String id, Finder f) => find.descendant(of: find.byKey(ValueKey('cond-$id')), matching: f);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('cond-krt-yas')), 200, scrollable: list);
+      expect(find.text('Katılım şartları'), findsOneWidget);
+      expect(inCard('krt-yas', find.text('Sağlanıyor')), findsOneWidget);
+      await tester.scrollUntilVisible(find.textContaining('eşlik edeceğimi'), 200, scrollable: list);
+      expect(inCard('krt-veli', find.text('Beyan gerekli')), findsOneWidget);
+      expect(inCard('krt-veli', find.text('Veli izin belgesi yükle ya da çocuğuna eşlik edeceğini beyan et.')), findsOneWidget);
+      expect(inCard('krt-veli', find.text('Belge yükle')), findsOneWidget);
+      // Satır alt çubuğun altında kalmasın.
+      await tester.drag(list, const Offset(0, -200));
+      await tester.pump();
+      await tester.tap(find.textContaining('eşlik edeceğimi'));
+      await tester.pump();
+      expect(inCard('krt-veli', find.text('Sağlanıyor')), findsOneWidget);
+      expect(find.text('Eksik: Sağlık beyanı'), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('cond-krt-saglik')), 200, scrollable: list);
+      expect(inCard('krt-saglik', find.text('Beyan gerekli')), findsOneWidget);
+      vm.setDeclaration('SAGLIK_BEYANI', value: true);
+      await tester.pump();
+      await tester.scrollUntilVisible(find.text('Veli de kayıt olur'), 200, scrollable: list);
+      expect(find.text('Veli kaydı ücretsiz'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Yakın saatte başka kaydın var.'), 200, scrollable: list);
       expect(find.text('Yakın saatte başka kaydın var.'), findsOneWidget);
+      expect(find.textContaining('Eksik:'), findsNothing);
       expect(submit().onPressed, isNotNull);
+      expect(vm.submission.declarations, {'REFAKATCI', 'SAGLIK_BEYANI'});
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Başvuru bilgileri @$width: uygunluk engeli nedenleri ve belge yükleme', (tester) async {
+      final cart = MockCartRepository();
+      when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(), deadline: null)));
+      when(
+        () => cart.precheck(
+          programId: any(named: 'programId'),
+          participantId: any(named: 'participantId'),
+          groupId: any(named: 'groupId'),
+          sessionId: any(named: 'sessionId'),
+        ),
+      ).thenAnswer(
+        (_) async => const Success(
+          Precheck(
+            block: PrecheckItem(code: 'sepet.uygunsuz', message: 'Katılım şartları sağlanmıyor.'),
+            reasons: [
+              PrecheckItem(
+                code: 'uygunluk.belge_eksik',
+                message: 'Veli izin belgesi yüklenmeli ve onaylanmalı.',
+                action: 'belge-yukle:VELI_IZIN_BELGESI',
+              ),
+              PrecheckItem(code: 'uygunluk.yeterlilik', message: '25 m yüzme için eğitmen onayı gerekir.'),
+            ],
+          ),
+        ),
+      );
+      when(() => facility.programApplication(any())).thenAnswer(
+        (_) async => Success(ProgramApplication.fromJson(Json.map(_data('services.items.itm-mihrapli-kurs.application.json')))),
+      );
+      stubDemoConditions();
+      const args = ApplicationFormArgs(programId: 'itm-mihrapli-kurs', participantId: 'chd-deniz');
+      await pump(
+        tester,
+        ApplicationFormView(
+          args: args,
+          createViewModel: () => ApplicationFormViewModel(
+            facility,
+            cart,
+            _MockEventRepository(),
+            applications: MockApplicationRepository(),
+            payment: MockPaymentLauncher(),
+            args: args,
+          ),
+        ),
+        width,
+      );
+      final list = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(find.text('Veli izin belgesi yüklenmeli ve onaylanmalı.'), 200, scrollable: list);
+      expect(find.text('Katılım şartları sağlanmıyor.'), findsOneWidget);
+      expect(find.textContaining('beyanla karşılanmaz'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(PrecheckReasons), matching: find.text('Belge yükle')),
+        findsOneWidget,
+        reason: 'eksik belge nedeninde; yeterlilikte yok',
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -182,6 +279,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Özel ders'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Kart ödeme @$width: uzun ad, büyük tutar, alt çubuk taşmaz', (tester) async {
+      const request = PaymentRequest(
+        registrationId: 'k1',
+        amount: 12500.5,
+        title: 'Yetişkin Yüzme Kursu · Fethiye Havuzu (Pazartesi–Çarşamba akşam grubu)',
+      );
+      await pump(
+        tester,
+        PaymentView(request: request, createViewModel: () => PaymentViewModel(FakePaymentRepository(), request: request)),
+        width,
+      );
+      expect(find.text('Kart bilgileri'), findsOneWidget);
+      expect(find.text('12.500,50 ₺ öde'), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(4));
       expect(tester.takeException(), isNull);
     });
 
@@ -214,6 +328,8 @@ void main() {
       await pump(tester, const ApplicationsView(), width);
       expect(find.text('Aktif · 3'), findsOneWidget);
       expect(find.text('Turnikede okut'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Veli eşliğinde'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Veli eşliğinde'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

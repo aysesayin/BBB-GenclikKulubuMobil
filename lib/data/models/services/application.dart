@@ -1,5 +1,9 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'escort.dart';
+
+export 'escort.dart';
+
 part 'application.freezed.dart';
 part 'application.g.dart';
 
@@ -69,8 +73,14 @@ abstract class Application with _$Application {
     @JsonKey(unknownEnumValue: CancelKind.cancel) @Default(CancelKind.cancel) CancelKind cancelKind,
     @JsonKey(unknownEnumValue: ApplicationSource.unknown) @Default(ApplicationSource.service) ApplicationSource sourceType,
     @Default('') String sourceId,
+
+    /// Kayıt çocuk adınaysa çocuğun kimliği (canlı `cocukId`; kalan hak sorgusu).
+    String? childId,
     @Default(3) int tile,
     @Default('wave') String icon,
+
+    /// Veli eşliği: velinin eşlik kaydı ([Escort.parent], tek başına iptal edilemez) ya da çocuğun kaydı.
+    @JsonKey(unknownEnumValue: Escort.none) @Default(Escort.none) Escort escort,
   }) = _Application;
 
   factory Application.fromJson(Map<String, dynamic> json) => _$ApplicationFromJson(json);

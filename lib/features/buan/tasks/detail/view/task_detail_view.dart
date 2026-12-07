@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import '../../../../../core/base/base_view.dart';
 import '../../../../../core/base/view_state.dart';
 import '../../../../../core/di/locator.dart';
 import '../../../../../core/network/app_exception.dart';
+import '../../../../../core/router/routes.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/haptics.dart';
 import '../../../../../core/widgets/widgets.dart';
@@ -15,6 +17,7 @@ import '../../../../../data/models/buan/buan_task.dart';
 import '../../../../../data/repositories/buan_repository.dart';
 import '../../../../../l10n/l10n.dart';
 import '../../../widgets/buan_skeleton.dart';
+import '../../../widgets/task_card.dart';
 import '../view_model/task_detail_view_model.dart';
 import '../widgets/task_detail_parts.dart';
 
@@ -97,6 +100,12 @@ class _BodyState extends State<_Body> {
         _openBiko();
       case TaskPrimaryAction.openIdea:
         context.push(TaskDetailViewModel.ideaRoute);
+      case TaskPrimaryAction.openSurveys:
+        context.push(Routes.surveys);
+      case TaskPrimaryAction.openQrScan:
+        context.push(Routes.qrScan);
+      case TaskPrimaryAction.openInvite:
+        context.push(Routes.invite);
       case TaskPrimaryAction.none:
         break;
     }
@@ -158,14 +167,19 @@ class _Content extends StatelessWidget {
       TaskPrimaryAction.report => l.buanTaskDeclareCta,
       TaskPrimaryAction.openBiko => l.buanTaskBikoCta,
       TaskPrimaryAction.openIdea => l.buanTaskIdeaCta,
+      TaskPrimaryAction.openSurveys => l.buanTaskSurveysCta,
+      TaskPrimaryAction.openQrScan => l.buanTaskQrCta,
+      TaskPrimaryAction.openInvite => l.buanTaskInviteCta,
       TaskPrimaryAction.none => null,
     };
     final hint = switch (action) {
       TaskPrimaryAction.declare => l.buanTaskFollowHint,
       TaskPrimaryAction.report => task.needsApproval ? l.buanTaskDeclareHintApproval : l.buanTaskDeclareHintInstant,
       TaskPrimaryAction.openBiko => l.buanTaskBikoHint,
+      _ when task.automatic => l.buanTaskAuto(buanTaskAutoHow(l, task)),
       _ => null,
     };
+    final caps = buanTaskCaps(l, task);
     return Column(
       children: [
         Expanded(
@@ -173,9 +187,27 @@ class _Content extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
+              if (task.imageUrl case final url?) ...[
+                ExcludeSemantics(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadii.lg),
+                    child: CachedNetworkImage(
+                      imageUrl: url,
+                      height: 160,
+                      fit: BoxFit.cover,
+                      errorWidget: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               TaskDetailHeader(task: task),
               const SizedBox(height: 14),
               TaskStatusBox(task: task, hint: hint),
+              if (task.automatic && task.needsApproval && task.status == BuanTaskStatus.available) ...[
+                const SizedBox(height: 8),
+                Text(l.buanTaskAutoApproval, style: AppTypography.body(12, color: context.palette.mut)),
+              ],
               if (vm.linkUri case final uri?) ...[
                 const SizedBox(height: 12),
                 AppButton(
@@ -207,6 +239,10 @@ class _Content extends StatelessWidget {
               if (task.frequency case final f? when f.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 TaskFrequencyLine(frequency: f),
+              ],
+              if (caps != null) ...[
+                const SizedBox(height: 8),
+                TaskCapsLine(caps: caps),
               ],
               if (task.steps.isNotEmpty) ...[
                 const SizedBox(height: 20),

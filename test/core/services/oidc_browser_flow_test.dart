@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// bağlantısıyla yeniden açıldığında.
 void main() {
   final returnUrl = Uri.parse('https://genclik.test/giris/donus');
+  final mobileReturnUrl = Uri.parse('https://genclik.test/uygulama/giris-donus');
   Uri authorizeUrl(String state) => Uri.parse('https://hesap.test/connect/authorize?client_id=gk&state=$state');
   Uri back(String state, {String code = 'kod'}) => returnUrl.replace(queryParameters: {'code': code, 'state': state});
   const short = Duration(milliseconds: 10);
@@ -26,7 +27,7 @@ void main() {
 
   AppLinksOidcBrowserFlow flow(StreamController<Uri> links) => AppLinksOidcBrowserFlow(
     cache: cache,
-    returnUrl: returnUrl,
+    returnUrls: [mobileReturnUrl, returnUrl],
     links: links.stream,
     launch: (url) async {
       launched.add(url);
@@ -51,6 +52,16 @@ void main() {
     links.add(back('s1', code: 'k1'));
     await pumpEventQueue();
     expect(late, isEmpty);
+  });
+
+  test('mobil kanal dönüşü (/uygulama/giris-donus) turu tamamlar', () async {
+    final links = StreamController<Uri>();
+    final f = flow(links);
+    final pending = f.authorize(authorizeUrl('m1'));
+    await pumpEventQueue();
+    links.add(mobileReturnUrl.replace(queryParameters: {'code': 'km', 'state': 'm1'}));
+    final r = await pending;
+    expect((r.code, r.state), ('km', 'm1'));
   });
 
   test('tanınmayan state ya da başka bir dönüş adresi bekleyen turu bitirmez', () async {

@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- BU'AN adım görevi: Health Connect'ten yalnız günlük toplam adım okunur (health paketi). -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- POST_NOTIFICATIONS push (FCM) kurulunca eklenecek; titreşim Flutter HapticFeedback ile (VIBRATE gerekmez). -->
 
@@ -34,15 +36,17 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- App Link: yalnız Bursa Hesabı (OIDC) ve sanal POS dönüşleri uygulamaya gelir; sitenin diğer sayfaları
-                 tarayıcıda açılır. Alan derlemede verilir (build.gradle.kts → appLinkHost, varsayılan genclik.bursa.bel.tr)
+            <!-- App Link: yalnız Bursa Hesabı (OIDC) dönüşü uygulamaya gelir (mobil kanal /uygulama/giris-donus; sunucuda mobil
+                 giriş kapalıyken sitenin /giris/donus'ü); sitenin diğer sayfaları tarayıcıda açılır.
+                 Sanal POS dönüşü (/odeme/donus) bilerek yok: 3D Secure uygulama içi web görünümünde biter, banka sonucu
+                 sitenin dönüş rotasından API'ye gider; uygulama yakalasaydı sonuç API'ye ulaşmazdı. Alan derlemede verilir (build.gradle.kts → appLinkHost, varsayılan genclik.bursa.bel.tr)
                  ve uygulamadaki LIVE_SITE ile aynı olmalı. Doğrulama için sitede /.well-known/assetlinks.json gerekir. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${appLinkHost}" android:pathPrefix="/uygulama/giris-donus" />
                 <data android:scheme="https" android:host="${appLinkHost}" android:pathPrefix="/giris/donus" />
-                <data android:scheme="https" android:host="${appLinkHost}" android:pathPrefix="/odeme/donus" />
             </intent-filter>
             <!-- Dönüş bağlantılarını app_links (AppLinksOidcBrowserFlow) işler; Flutter'ın yerleşik yönlendirmesi kapalı,
                  yoksa router /giris/donus için "sayfa bulunamadı" açar. -->
@@ -51,7 +55,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Health Connect izin gerekçesi ekranı -->
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
         </activity>
+        <!-- Health Connect izin ekranındaki "gizlilik politikası" bağlantısı uygulamayı açar (Play incelemesi). -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -64,6 +83,11 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Health Connect kurulu mu (BU'AN adım) -->
+        <package android:name="com.google.android.apps.healthdata" />
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />

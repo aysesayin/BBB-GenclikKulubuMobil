@@ -93,6 +93,8 @@ class _MemberBody extends StatelessWidget {
       // Canlı: başvuru kriterlerinin istediği belgeler (ör. veli izin belgesi) kişiye bağlı yüklenir.
       if (ApiConfig.isLive)
         ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, onTap: _go(context, Routes.documents)),
+      _points(context),
+      _ratings(context),
       _surveys(context, data),
       _support(context),
       _settings(context),
@@ -124,6 +126,8 @@ class _MemberBody extends StatelessWidget {
       // Canlı: başvuru kriterlerinin istediği belgeler (ör. veli izin belgesi) kişiye bağlı yüklenir.
       if (ApiConfig.isLive)
         ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, onTap: _go(context, Routes.documents)),
+      _points(context),
+      _ratings(context),
       _surveys(context, data),
       _legal(context),
     ];
@@ -144,6 +148,21 @@ class _MemberBody extends StatelessWidget {
       onTap: _go(context, ApiConfig.isLive ? Routes.surveys : Routes.quiz),
     );
   }
+
+  /// BU'AN görevleri ve program tamamlamadan kazanılan puanlar (bakiye Bursa Hesabı'nda).
+  ProfileMenuItem _ratings(BuildContext context) => ProfileMenuItem(
+    label: context.l10n.profileMenuRatings,
+    icon: AppIcons.sparkle,
+    tile: context.palette.tile3,
+    onTap: _go(context, Routes.ratings),
+  );
+
+  ProfileMenuItem _points(BuildContext context) => ProfileMenuItem(
+    label: context.l10n.profileMenuPoints,
+    icon: AppIcons.trophy,
+    tile: context.palette.tile5,
+    onTap: _go(context, Routes.points),
+  );
 
   ProfileMenuItem _applications(BuildContext context, ProfileOverview data) {
     final l = context.l10n;

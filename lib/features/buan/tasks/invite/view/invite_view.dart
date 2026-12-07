@@ -51,7 +51,7 @@ class _Body extends StatelessWidget {
         builder: (context, r, {required offline}) => ListView(
           padding: EdgeInsets.only(bottom: 30 + MediaQuery.paddingOf(context).bottom),
           children: [
-            InviteHero(inviterReward: r.inviterReward, inviteeReward: r.inviteeReward),
+            InviteHero(inviterReward: r.inviterReward, inviteeReward: r.inviteeReward, live: vm.live),
             if (offline) const OfflineBanner(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -71,7 +71,8 @@ class _CodeCard extends StatelessWidget {
   final InviteViewModel vm;
   final Referral referral;
 
-  String _shareText(AppLocalizations l) => l.taskInviteShareText(Fmt.number(referral.inviteeReward), referral.code, vm.link);
+  String _shareText(AppLocalizations l) =>
+      vm.live ? l.taskInviteShareTextLive(referral.code, vm.link) : l.taskInviteShareText(Fmt.number(referral.inviteeReward), referral.code, vm.link);
 
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: referral.code));
@@ -106,7 +107,9 @@ class _CodeCard extends StatelessWidget {
     final l = context.l10n;
     final locale = Localizations.localeOf(context).languageCode;
     final reset = referral.nextResetAt;
-    final limitText = vm.limitReached
+    final limitText = vm.live
+        ? l.taskInviteStatsLive(referral.matched ?? 0, referral.completed ?? 0, Fmt.number(referral.earned ?? 0))
+        : vm.limitReached
         ? l.taskInviteLimitUsed(referral.weeklyLimit, reset == null ? '' : DateFormat.EEEE(locale).format(reset.toLocal()))
         : l.taskInviteLimitLeft(referral.weeklyLimit, vm.remainingThisWeek);
     final share = [

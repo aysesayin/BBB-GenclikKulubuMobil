@@ -16,7 +16,7 @@ import '../../l10n/l10n.dart';
 /// Bursa Hesabı dönüşünü giriş ekranı artık beklemiyorken tamamlar ve kişiyi içeri alır (yalnız canlı mod).
 ///
 /// Merkezdeki kayıt sihirbazı (kimlik, SMS kodu, e-posta ve şifre) giriş ekranının 5 dakikalık beklemesini
-/// aşabilir ya da işletim sistemi arka plandaki uygulamayı kapatır; merkez yine de `…/giris/donus`'e döner.
+/// aşabilir ya da işletim sistemi arka plandaki uygulamayı kapatır; merkez yine de dönüş adresine (`…/uygulama/giris-donus` ya da `…/giris/donus`) döner.
 /// Önceden bu dönüş boşa düşüyor, kişi hesabını açtığı hâlde giriş ekranında kalıp yeniden "Giriş yap"a basmak
 /// zorunda kalıyordu. Artık oturum açılır ve kişi uygulamaya alınır (yönü [onSignedIn] belirler).
 class BursaHesapReturnHandler {

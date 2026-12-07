@@ -1,0 +1,6 @@
+{
+  "items": [
+    {"id": "g1", "title": "Kulüp termosu", "points": 400, "createdAt": "2026-12-01T10:00:00Z", "delivery": "cargo", "status": "shipped", "carrier": "PTT", "trackingNo": "KP000123"},
+    {"id": "g2", "title": "Sinema bileti", "points": 250, "createdAt": "2026-11-20T09:00:00Z", "delivery": "code", "status": "delivered", "code": "SNM-4821"}
+  ]
+}

@@ -3,6 +3,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/applications/view_model/applications_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +41,8 @@ void main() {
   ];
 
   ApplicationsViewModel build() => ApplicationsViewModel(repo, payment: payment, now: clock.call);
+
+  setUpAll(registerPaymentFallback);
 
   setUp(() {
     repo = MockApplicationRepository();
@@ -154,22 +157,39 @@ void main() {
       final attempt = await vm.pay('a3');
       expect(attempt?.kind, PaymentOutcome.success);
       expect(vm.isPaying('a3'), isFalse);
-      verifyNever(() => payment.open(any()));
+      verifyNever(() => payment.pay(any()));
       verify(() => repo.list(status: 'active')).called(2);
     });
 
-    test('3D Secure: ödeme sayfası açılır, sonucu döner; ödeme sürerken ikinci dokunuş ve iptal yok sayılır', () async {
-      when(() => repo.pay('a3')).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'o1', paymentUrl: 'https://pos/3d')));
-      when(() => payment.open('https://pos/3d')).thenAnswer((_) async => PaymentOutcome.pending);
+    test('kart ekranı tutar ve adla açılır, sonucu döner; ödeme sürerken ikinci dokunuş ve iptal yok sayılır', () async {
+      when(() => repo.pay('a3')).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'a3', amount: 120)));
+      when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.pending));
       final vm = build();
       await vm.load();
-      final first = vm.pay('a3');
+      final first = vm.pay('a3', title: 'Kurs');
       expect(vm.isPaying('a3'), isTrue);
       expect(await vm.pay('a3'), isNull);
       expect(await vm.cancel('a3'), isNull);
       verifyNever(() => repo.cancel(any()));
       expect((await first)?.kind, PaymentOutcome.pending);
-      verify(() => payment.open('https://pos/3d')).called(1);
+      final request = verify(() => payment.pay(captureAny())).captured.single as PaymentRequest;
+      expect((request.registrationId, request.amount, request.title), ('a3', 120, 'Kurs'));
+      verify(() => repo.list(status: 'active')).called(2);
+    });
+
+    test('banka reddi (kayıt kapandı) → gerekçe döner, liste yenilenir; vazgeçince yenilenmez', () async {
+      when(() => repo.pay('a3')).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'a3', amount: 120)));
+      when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.failed, message: 'Reddedildi', closed: true));
+      final vm = build();
+      await vm.load();
+      final declined = await vm.pay('a3');
+      expect((declined?.kind, declined?.message, declined?.closed), (PaymentOutcome.failed, 'Reddedildi', true));
+      verify(() => repo.list(status: 'active')).called(2);
+
+      when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.cancelled));
+      expect((await vm.pay('a3'))?.kind, PaymentOutcome.cancelled);
+      verifyNever(() => repo.list(status: 'active'));
+      expect(vm.isPaying('a3'), isFalse);
     });
 
     test('sunucu ödemeyi başlatamazsa gerekçe döner, liste yenilenmez', () async {

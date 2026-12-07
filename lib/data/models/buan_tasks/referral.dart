@@ -37,6 +37,12 @@ abstract class Referral with _$Referral {
     @Default(0) int weeklyUsed,
     DateTime? nextResetAt,
     @Default(<Invitee>[]) List<Invitee> invitees,
+
+    /// Canlı `davet-baglantim`: sunucunun verdiği paylaşım adresi ve sayılar (haftalık sınır ve kişi listesi yok).
+    String? link,
+    int? matched,
+    int? completed,
+    int? earned,
   }) = _Referral;
 
   factory Referral.fromJson(Map<String, dynamic> json) => _$ReferralFromJson(json);

@@ -41,17 +41,38 @@ class BuanService {
     cacheKey: cursor == null ? 'buan.transactions' : null,
   );
 
+  /// Puanlarım: bu sistemde kazanılan puanlar (görev + program tamamlama) ve toplamlar.
+  Future<ApiResult<PointsPage>> points({int page = 1}) => _client.get(
+    ApiEndpoints.buanPoints,
+    query: {'page': page},
+    parse: (d) => PointsPage.fromJson(Json.map(d)),
+    cacheKey: page == 1 ? 'buan.points' : null,
+  );
+
   Future<ApiResult<BuanMarket>> market() =>
       _client.get(ApiEndpoints.buanRewards, parse: (d) => BuanMarket.fromJson(Json.map(d)), cacheKey: 'buan.market');
 
   Future<ApiResult<BuanReward>> reward(String id) =>
       _client.get(ApiEndpoints.rewardDetail(id), parse: (d) => BuanReward.fromJson(Json.map(d)), cacheKey: 'buan.reward.$id');
 
-  /// Takas. Aynı [idempotencyKey] ile tekrar deneme sunucuda çift düşüm yapmaz.
-  Future<ApiResult<BuanRedeemResult>> redeem(String id, {required String idempotencyKey}) => _client.post(
+  /// Takas. Aynı [idempotencyKey] ile tekrar deneme sunucuda çift düşüm yapmaz. [address] yalnız kargo teslimde.
+  Future<ApiResult<BuanRedeemResult>> redeem(String id, {required String idempotencyKey, GiftAddress? address}) => _client.post(
     ApiEndpoints.redeemReward(id),
     headers: {'Idempotency-Key': idempotencyKey},
     parse: (d) => BuanRedeemResult.fromJson(Json.map(d)),
+  );
+
+  /// Pazar açık mı (mock'ta her zaman).
+  Future<bool> giftMarketEnabled() async => true;
+
+  /// Hediyede harcanabilir bakiye (mock: cüzdan bakiyesi).
+  Future<ApiResult<int>> giftBalance() async => (await wallet()).map((w) => w.balance);
+
+  /// Hediyelerim: alınan hediyeler, yeniden eskiye.
+  Future<ApiResult<MyGiftsPage>> myGifts({int page = 1}) => _client.get(
+    ApiEndpoints.myGifts,
+    query: {'page': page},
+    parse: (d) => MyGiftsPage.fromJson(Json.map(d)),
   );
 
   Future<ApiResult<BuanLeague>> leaderboard({required BuanLeagueScope scope, String? districtId}) => _client.get(

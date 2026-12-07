@@ -3,6 +3,7 @@ import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
 import '../models/services/facility.dart';
 import '../models/services/program_application.dart';
+import '../models/services/program_conditions.dart';
 import '../models/services/session.dart';
 import '../models/services/sports.dart';
 
@@ -31,6 +32,13 @@ class FacilityService {
   Future<ApiResult<ProgramApplication>> programApplication(String programId) => _client.get(
         ApiEndpoints.programApplication(programId),
         parse: (d) => ProgramApplication.fromJson(Json.map(d)),
+      );
+
+  /// Katılımcıya uygulanan katılım şartları (beyanlar, belge durumu, veli kaydı). [child] katılımcı çocuksa.
+  Future<ApiResult<ProgramConditions>> programConditions(String programId, {required String participantId, bool child = false}) =>
+      _client.get(
+        ApiEndpoints.programConditions(programId, participantId),
+        parse: (d) => ProgramConditions.fromJson(Json.map(d)),
       );
 
   /// Dolu seans için bekleme listesine giriş.

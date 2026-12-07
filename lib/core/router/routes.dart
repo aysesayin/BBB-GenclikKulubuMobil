@@ -1,3 +1,4 @@
+import '../network/gift_market_flag.dart';
 import '../network/live_features.dart';
 
 /// Uygulamadaki tüm yol (path) sabitleri. Özellikler arası gezinme
@@ -40,6 +41,7 @@ abstract final class Routes {
   // E · BUAN (sekme içinde: pazar, lig, rozetler, geçmiş; diğerleri tam ekran)
   static const market = '/buan/pazar';
   static String reward(String id) => '/buan/pazar/$id';
+  static const myGifts = '/buan/hediyelerim';
   static const league = '/buan/lig';
   static const badges = '/buan/rozetler';
   static const history = '/buan/gecmis';
@@ -65,6 +67,7 @@ abstract final class Routes {
   static const sportsSchools = '/kesfet/spor-okullari'; // sekme içinde
   static String sessions(String itemId) => '/seans/$itemId';
   static const cart = '/sepet';
+  static const payment = '/odeme'; // kart bilgileri + 3D Secure (extra: PaymentRequest)
   static String apply(String programId) => '/basvuru/$programId'; // extra: ApplicationFormArgs
   static const applications = '/profil/basvurularim'; // sekme içinde
 
@@ -76,6 +79,9 @@ abstract final class Routes {
   static const coupons = '/profil/kuponlar'; // sekme içinde
   static const support = '/profil/destek';
   static String supportTicket(String id) => '$support/$id'; // talep detayı ve yazışma
+  static const activeSessions = '/profil/oturumlar'; // Ayarlar › Açık oturumlar
+  static const ratings = '/profil/degerlendirmelerim';
+  static const points = '/profil/puanlarim'; // BU'AN + program tamamlama puanları (tam ekran)
   static const surveys = '/profil/anketler'; // program memnuniyet anketleri (tam ekran)
   static String survey(String id) => '$surveys/$id'; // anket formu; id = gönderim kimliği
   static const deleteRequested = '/profil/hesap-silme-talebi'; // KVKK talep sonucu
@@ -96,14 +102,15 @@ abstract final class Routes {
 
   /// BU'AN'ın canlıda karşılığı olmayan alt ekranları: Pazar, Lig, Rozetler (cüzdan uçları yok) ve ucu olmayan görev
   /// akışları. Kazan listesi, Günlük Şans, geçmiş ve genel görev detayı `buan/gorevler*` uçlarıyla çalışır.
-  static const buanLiveUnavailable = <String>[market, league, badges, watchEarn, steps, quiz, invite, photoReport];
+  static const buanLiveUnavailable = <String>[market, league, badges, watchEarn, quiz, photoReport];
 
   /// `/firsat` hem `/firsatlar/**` hem `/firsat/{id}/**` yollarını kapsar. Harita canlıda tesis koordinatlarından
   /// çizilir (`LiveMapService`), listede değil.
   static List<String> get liveUnavailablePrefixes => [
     if (!LiveFeatures.on(LiveDomain.opportunities)) '/firsat',
-    if (LiveFeatures.on(LiveDomain.buan)) ...buanLiveUnavailable else buan,
-    qrScan,
+    if (LiveFeatures.on(LiveDomain.buan)) ...buanLiveUnavailable.where((p) => p != market) else buan,
+    // Hediye pazarı canlıda `hediye-pazari` açıksa çalışır (GiftMarketFlag).
+    if (LiveFeatures.on(LiveDomain.buan) && !GiftMarketFlag.enabled.value) ...[market, myGifts],
     games,
     '/hikaye',
   ];
@@ -119,6 +126,7 @@ abstract final class Routes {
     firstDay,
     deleteRequested,
     cart,
+    payment,
     applications,
     settings,
     discounts,
@@ -127,6 +135,9 @@ abstract final class Routes {
     coupons,
     support,
     surveys,
+    points,
+    activeSessions,
+    ratings,
     history,
     dailySpin,
     watchEarn,

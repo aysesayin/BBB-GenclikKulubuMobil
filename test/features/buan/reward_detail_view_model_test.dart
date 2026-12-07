@@ -103,4 +103,32 @@ void main() {
     final key = vm.idempotencyKey!;
     expect(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(key), isTrue, reason: key);
   });
+
+  test('kargo hediyesi: adres tamamlanmadan takas yok; adres gönderilir, başarıdan sonra bırakılır', () async {
+    when(() => repo.reward('rwd-teleferik')).thenAnswer((_) async => Success(reward().copyWith(delivery: GiftDelivery.cargo)));
+    when(
+      () => repo.redeem(any(), idempotencyKey: any(named: 'idempotencyKey'), address: any(named: 'address')),
+    ).thenAnswer((_) async => const Success(BuanRedeemResult(code: '')));
+    final vm = build();
+    await vm.load();
+    expect(vm.needsAddress, isTrue);
+    expect(vm.canStart, isTrue);
+    expect(vm.canRedeem, isFalse);
+    expect(await vm.redeem(), isFalse);
+
+    const address = GiftAddress(fullName: 'A B', phone: '05550000000', address: 'Cad. 1', city: 'Bursa', district: 'Nilüfer');
+    vm.setAddress(address);
+    vm.beginRedeem();
+    expect(await vm.redeem(), isTrue);
+    verify(() => repo.redeem(any(), idempotencyKey: 'key-1', address: address)).called(1);
+    expect(vm.address, isNull);
+  });
+
+  test('kişi sınırı dolduysa takas kapalı', () async {
+    when(() => repo.reward('rwd-teleferik')).thenAnswer((_) async => Success(reward().copyWith(blockReason: 'limit_doldu')));
+    final vm = build();
+    await vm.load();
+    expect(vm.limitReached, isTrue);
+    expect(vm.canStart, isFalse);
+  });
 }

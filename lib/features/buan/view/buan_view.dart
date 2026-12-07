@@ -10,6 +10,7 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/buan_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../market/widgets/gift_market_entry.dart';
 import '../view_model/buan_view_model.dart';
 import '../widgets/buan_hero.dart';
 import '../widgets/buan_skeleton.dart';
@@ -89,6 +90,8 @@ class _Content extends StatelessWidget {
                 },
               ),
             ),
+          if (data.wallet == null)
+            const SliverToBoxAdapter(child: GiftMarketEntry(padding: EdgeInsets.fromLTRB(20, 12, 20, 0))),
           if (offline) const SliverToBoxAdapter(child: OfflineBanner(margin: EdgeInsets.fromLTRB(20, 4, 20, 0))),
           SliverPadding(
             padding: EdgeInsets.fromLTRB(20, 0, 20, 28 + bottom),

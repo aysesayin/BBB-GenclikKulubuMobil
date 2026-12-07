@@ -123,6 +123,27 @@ class TaskFrequencyLine extends StatelessWidget {
   }
 }
 
+/// "Sınır: günde en çok 2, ayda en çok 10" satırı.
+class TaskCapsLine extends StatelessWidget {
+  const TaskCapsLine({super.key, required this.caps});
+
+  final String caps;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Row(
+      children: [
+        AppIcon(AppIcons.clock, size: 16, color: p.mut, strokeWidth: 2.4),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(context.l10n.buanTaskCaps(caps), style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
+        ),
+      ],
+    );
+  }
+}
+
 /// Başlıklı bölüm (Nasıl yapılır? / Kurallar).
 class TaskSection extends StatelessWidget {
   const TaskSection({super.key, required this.title, required this.children});

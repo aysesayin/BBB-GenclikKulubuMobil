@@ -111,19 +111,27 @@ abstract class ApplicationSubmission with _$ApplicationSubmission {
     @Default(false) bool parentConsent,
     @Default(false) bool swimConfirmed,
 
+    /// Katılım şartlarında işaretlenen beyan kodları (şartların tanıdığı kodlardan).
+    @Default(<String>{}) Set<String> declarations,
+
     /// Kontenjan doluysa bekleme listesine yazılmaya açık onay.
     @Default(false) bool waitlistConsent,
   }) = _ApplicationSubmission;
 }
 
-/// `rezervasyon/on-denetim` maddesi (sunucunun Türkçe metni).
+/// `rezervasyon/on-denetim` maddesi ya da uygunluk nedeni (sunucunun Türkçe metni). [action] `belge-yukle:{tür}`.
 @freezed
 abstract class PrecheckItem with _$PrecheckItem {
-  const factory PrecheckItem({required String code, @Default('') String message}) = _PrecheckItem;
+  const factory PrecheckItem({required String code, @Default('') String message, String? action}) = _PrecheckItem;
 }
 
-/// [block] gönderimi kapatır; [warnings] bilgi amaçlıdır.
+/// [block] gönderimi kapatır; [warnings] bilgi amaçlıdır. [reasons] uygunluk engelinin (`sepet.uygunsuz`) tek tek
+/// nedenleri: eksik belge, yaş, yeterlilik…
 @freezed
 abstract class Precheck with _$Precheck {
-  const factory Precheck({PrecheckItem? block, @Default(<PrecheckItem>[]) List<PrecheckItem> warnings}) = _Precheck;
+  const factory Precheck({
+    PrecheckItem? block,
+    @Default(<PrecheckItem>[]) List<PrecheckItem> warnings,
+    @Default(<PrecheckItem>[]) List<PrecheckItem> reasons,
+  }) = _Precheck;
 }

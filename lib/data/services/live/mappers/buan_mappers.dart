@@ -4,10 +4,12 @@ import '../../../models/buan_tasks/daily_spin.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/home/home_items.dart';
 import 'content_mappers.dart';
+import 'opportunity_mappers.dart';
 
-/// Canlı BU'AN modülü DTO'ları (`BuanGorevGorunumu`, `GorevTamamlamaSonucu`, `GorevlerimSatiri`) → mobil modeller.
-/// Bu sistem bakiye tutmaz: puan Bursa Hesabı cüzdanına yazılır. Görev türleri: `BEYAN` (vatandaş "yaptım" der,
-/// gerekirse metinle) ve `SANS` (günlük şans çarkı; tutar sunucuda seçilir).
+/// Canlı BU'AN modülü DTO'ları (`BuanGorevGorunumu`, `GorevTamamlamaSonucu`, `GorevlerimSatiri`, `PuanlarimSonucu`)
+/// → mobil modeller. Bu sistem bakiye tutmaz: puan Bursa Hesabı cüzdanına yazılır. Vatandaşın tamamladığı türler
+/// `BEYAN` (vatandaş "yaptım" der, gerekirse metinle) ve `SANS` (günlük şans çarkı; tutar sunucuda seçilir); diğerleri
+/// olayla tamamlanır (`otomatik`).
 abstract final class BuanMappers {
   static String _str(Object? v) => ContentMappers.str(v).trim();
   static String? _opt(Object? v) {
@@ -24,6 +26,18 @@ abstract final class BuanMappers {
 
   static const spinType = 'SANS';
   static const declareType = 'BEYAN';
+
+  /// `GorevTuru` → mobil tür; bilinmeyen (sonradan eklenen) tür genel detaya düşer.
+  static const _types = <String, BuanTaskType>{
+    spinType: BuanTaskType.spin,
+    declareType: BuanTaskType.declare,
+    'ANKET': BuanTaskType.survey,
+    'TESIS_GELIS': BuanTaskType.qr,
+    'ETKINLIK_KATILIM': BuanTaskType.attend,
+    'DAVET': BuanTaskType.invite,
+    'ADIM': BuanTaskType.steps,
+    'UYGULAMA_GIRIS': BuanTaskType.appLogin,
+  };
 
   static bool isSpin(Map<String, dynamic> j) => _str(j['tur']).toUpperCase() == spinType;
 
@@ -55,12 +69,19 @@ abstract final class BuanMappers {
     ];
   }
 
-  /// "Günde 1", "3 günde 1", "Haftada 2", "2 haftada 1", "1 kez" (tasarımdaki biçim).
+  /// "Günde 1", "3 günde 1", "Haftada 2", "2 haftada 1", "Ayda 4", "1 kez" (tasarımdaki biçim).
   static String? frequency(Object? kind, int n) => switch (_str(kind).toUpperCase()) {
     'N_GUNDE_BIR' => n <= 1 ? 'Günde 1' : '$n günde 1',
     'HAFTADA_N' => 'Haftada $n',
     'N_HAFTADA_BIR' => n <= 1 ? 'Haftada 1' : '$n haftada 1',
+    'AYDA_N' => 'Ayda $n',
     'BIR_KEZ' => '1 kez',
+    _ => null,
+  };
+
+  /// Tavan yalnız pozitifse anlamlı (0 ya da boş = tavan yok).
+  static int? _cap(Object? v) => switch (_int(v)) {
+    final n? when n > 0 => n,
     _ => null,
   };
 
@@ -82,11 +103,7 @@ abstract final class BuanMappers {
     final link = _opt(j['baglanti']);
     return BuanTask(
       id: code,
-      type: switch (kind) {
-        spinType => BuanTaskType.spin,
-        declareType => BuanTaskType.declare,
-        _ => BuanTaskType.unknown,
-      },
+      type: _types[kind] ?? BuanTaskType.unknown,
       title: _str(j['ad']),
       subtitle: _str(j['altBaslik']),
       points: _int(j['tutar']) ?? 0,
@@ -105,6 +122,12 @@ abstract final class BuanMappers {
       requiresText: j['metinGerekir'] == true,
       link: link != null && link.startsWith('https://') ? link : null,
       needsApproval: j['onayGerekir'] != false,
+      automatic: j['otomatik'] == true,
+      imageUrl: OpportunityMappers.mediaUrl(j['gorselUrl']),
+      dailyCap: _cap(j['gunlukTavan']),
+      weeklyCap: _cap(j['haftalikTavan']),
+      monthlyCap: _cap(j['aylikTavan']),
+      stepGoal: _cap(j['adimEsigi']),
     );
   }
 
@@ -136,6 +159,28 @@ abstract final class BuanMappers {
     createdAt: _time(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     status: txStatus(j['durum']),
     note: _opt(j['retGerekcesi']),
+  );
+
+  /// `PuanlarimSonucu` → Puanlarım sayfası. Satırlar BU'AN görevi ya da program tamamlama; `cocukId` dolu satır
+  /// çocuğun hesabına yazılır (toplama girmez). Sonraki sayfa `sayfa × boyut < toplamKayit` ise.
+  static PointsPage points(Map<String, dynamic> j) {
+    final page = _int(j['sayfa']) ?? 1, size = _int(j['boyut']) ?? 0, total = _int(j['toplamKayit']) ?? 0;
+    return PointsPage(
+      items: [for (final r in rows(j['kayitlar'])) pointEntry(r)],
+      earned: _int(j['kazanilanToplam']) ?? 0,
+      pending: _int(j['bekleyenToplam']) ?? 0,
+      nextPage: size > 0 && page * size < total ? page + 1 : null,
+    );
+  }
+
+  static BuanTransaction pointEntry(Map<String, dynamic> j) => BuanTransaction(
+    id: _str(j['id']),
+    title: _str(j['aciklama']),
+    amount: _int(j['tutar']) ?? 0,
+    createdAt: _time(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    status: txStatus(j['durum']),
+    source: _str(j['kaynak']).toUpperCase() == 'PROGRAM' ? BuanTxSource.program : BuanTxSource.buan,
+    forChild: _opt(j['cocukId']) != null,
   );
 
   /// Şans görevi → çark durumu. Dilim kimliği sırasıdır (sonuçtaki `dilimSirasi` 0 tabanlı).
