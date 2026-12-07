@@ -3,6 +3,15 @@
   "data": {
     "items": [
       {
+        "id": "game-gunun-kelimesi",
+        "title": "Günün Kelimesi",
+        "description": "Bursa’dan 5 harfli kelimeyi 6 tahminde bul.",
+        "kind": "dailyWord",
+        "reward": 100,
+        "playsPerDay": 1,
+        "playsLeft": 1
+      },
+      {
         "id": "game-bursa-bilgi",
         "title": "Bursa Bilgi Yarışması",
         "description": "10 soru, 15’er saniye. Ne kadar Bursalısın?",

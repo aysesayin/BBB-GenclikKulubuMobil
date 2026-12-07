@@ -11,8 +11,25 @@ enum GameKind {
   whereIsIt,
   @JsonValue('memory')
   memory,
+  @JsonValue('dailyWord')
+  dailyWord,
   @JsonValue('other')
   other,
+}
+
+/// Bilinen oyunların kimlikleri (mock `games.json` ve canlıdaki cihaz içi katalog aynı kimlikleri kullanır).
+/// Canlıda puan, kodu `oyun-<kimliğin game- sonrası>` olan BU'AN beyan görevinden gelir ([taskCodeOf]).
+abstract final class GameIds {
+  static const quiz = 'game-bursa-bilgi';
+  static const whereIsIt = 'game-nerede-bu';
+  static const dailyWord = 'game-gunun-kelimesi';
+  static const memory = 'game-hafiza';
+
+  /// `game-nerede-bu` → `oyun-nerede-bu`.
+  static String taskCodeOf(String gameId) => 'oyun-${gameId.startsWith('game-') ? gameId.substring(5) : gameId}';
+
+  /// `oyun-nerede-bu` → `game-nerede-bu`; oyun görevi değilse null.
+  static String? gameIdOfTask(String taskCode) => taskCode.startsWith('oyun-') ? 'game-${taskCode.substring(5)}' : null;
 }
 
 /// `GET /games` öğesi.
@@ -23,11 +40,16 @@ abstract class Game with _$Game {
     required String title,
     @Default('') String description,
     @Default(GameKind.other) GameKind kind,
+
+    /// Kazanılabilecek BU'AN (0 → puansız oyun).
     @Default(0) int reward,
 
     /// Günlük hak (null → sınırsız pratik).
     int? playsPerDay,
     @Default(0) int playsLeft,
+
+    /// Hak dolduysa yenileneceği an (canlıda BU'AN görevinin `sonrakiZaman`ı).
+    DateTime? nextAvailableAt,
   }) = _Game;
 
   factory Game.fromJson(Map<String, dynamic> json) => _$GameFromJson(json);
@@ -50,10 +72,56 @@ abstract class Tournament with _$Tournament {
   factory Tournament.fromJson(Map<String, dynamic> json) => _$TournamentFromJson(json);
 }
 
+/// Bitmiş bir oyunun istemci özeti. Puan sunucuda (canlıda BU'AN görevinde) belirlenir; istemci yalnız ne olduğunu
+/// bildirir. [success] false ise (kelime bulunamadı, eşik altı skor) puan istenmez.
+@freezed
+abstract class GameFinish with _$GameFinish {
+  const factory GameFinish({
+    /// Tekrar gönderimde aynı kalır (idempotency).
+    required String sessionId,
+    required int durationMs,
+    @Default(0) int moves,
+    @Default(0) int score,
+    @Default(true) bool success,
+
+    /// Beyan metni olarak gider, ör. "Günün Kelimesi · 4/6". En çok 200 karakter.
+    String? summary,
+  }) = _GameFinish;
+}
+
 /// `POST /games/{id}/score` yanıtı — puan sunucuda hesaplanır.
 @freezed
 abstract class GameScoreResult with _$GameScoreResult {
-  const factory GameScoreResult({@Default(0) int awarded, int? rank}) = _GameScoreResult;
+  const factory GameScoreResult({
+    @Default(0) int awarded,
+    int? rank,
+
+    /// Bu dönemin puanı daha önce alındı (oyun yine oynanır).
+    @Default(false) bool alreadyClaimed,
+
+    /// Puan panel onayından sonra yüklenecek.
+    @Default(false) bool pending,
+
+    /// Misafir: puan için giriş gerekir.
+    @Default(false) bool signInRequired,
+  }) = _GameScoreResult;
 
   factory GameScoreResult.fromJson(Map<String, dynamic> json) => _$GameScoreResultFromJson(json);
+}
+
+/// "Nerede Bu?" turu: fotoğraf (yoksa ad ipucu) + doğru konum. Konum istemcide; puan BU'AN görevinde sınırlı.
+@freezed
+abstract class WhereRound with _$WhereRound {
+  const factory WhereRound({
+    required String id,
+
+    /// Yerin adı (cevaptan sonra gösterilir; fotoğraf yoksa soru olarak).
+    required String title,
+    String? imageUrl,
+    required double lat,
+    required double lng,
+    String? hint,
+  }) = _WhereRound;
+
+  factory WhereRound.fromJson(Map<String, dynamic> json) => _$WhereRoundFromJson(json);
 }

@@ -17,6 +17,7 @@ void main() {
   const games = [Game(id: 'g1', title: 'Bilgi', kind: GameKind.quiz), Game(id: 'g2', title: 'Hafıza', kind: GameKind.memory)];
   final tournament = Tournament(id: 't', title: 'Turnuva', gameId: 'g1', totalPrize: 5000, endsAt: DateTime(2026, 10, 19));
 
+  setUpAll(() => registerFallbackValue(const GameFinish(sessionId: 's', durationMs: 0)));
   setUp(() => repo = _Repo());
 
   group('GamesViewModel', () {
@@ -65,12 +66,7 @@ void main() {
 
     test('eşleşmeyenler kapanır, hepsi eşleşince skor gönderilir', () async {
       when(
-        () => repo.submitScore(
-          any(),
-          moves: any(named: 'moves'),
-          durationMs: any(named: 'durationMs'),
-          sessionId: any(named: 'sessionId'),
-        ),
+        () => repo.finish(any(), any()),
       ).thenAnswer((_) async => const Success(GameScoreResult(awarded: 80)));
       final vm = make();
       expect(vm.deck, hasLength(4));
@@ -92,14 +88,8 @@ void main() {
       await vm.flip(b1);
       expect(vm.finished, isTrue);
       expect(vm.result!.awarded, 80);
-      verify(
-        () => repo.submitScore(
-          'g2',
-          moves: 3,
-          durationMs: any(named: 'durationMs'),
-          sessionId: any(named: 'sessionId'),
-        ),
-      ).called(1);
+      final sent = verify(() => repo.finish('g2', captureAny())).captured.single as GameFinish;
+      expect(sent.moves, 3);
 
       vm.restart();
       expect(vm.finished, isFalse);
@@ -109,12 +99,7 @@ void main() {
 
     test('skor gönderimi başarısızsa yeniden denenir', () async {
       when(
-        () => repo.submitScore(
-          any(),
-          moves: any(named: 'moves'),
-          durationMs: any(named: 'durationMs'),
-          sessionId: any(named: 'sessionId'),
-        ),
+        () => repo.finish(any(), any()),
       ).thenAnswer((_) async => const Failure(NetworkException()));
       final vm = make();
       for (final s in [0, 1]) {
@@ -124,12 +109,7 @@ void main() {
       }
       expect(vm.submitFailed, isTrue);
       when(
-        () => repo.submitScore(
-          any(),
-          moves: any(named: 'moves'),
-          durationMs: any(named: 'durationMs'),
-          sessionId: any(named: 'sessionId'),
-        ),
+        () => repo.finish(any(), any()),
       ).thenAnswer((_) async => const Success(GameScoreResult(awarded: 80)));
       await vm.retrySubmit();
       expect(vm.submitFailed, isFalse);

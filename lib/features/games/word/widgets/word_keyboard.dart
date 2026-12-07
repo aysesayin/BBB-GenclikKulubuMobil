@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/ui_prefs_controller.dart';
+import '../../../../core/widgets/widgets.dart';
+import '../../../../l10n/l10n.dart';
+import '../data/word_rules.dart';
+import 'word_tile.dart';
+
+/// Türkçe Q ekran klavyesi. Her satır 11 birim genişliğinde: üst satır 10 harf + iki yarım boşluk,
+/// alt satırda Gir ve Sil 1,5'er birim.
+class WordKeyboard extends StatelessWidget {
+  const WordKeyboard({super.key, required this.states, required this.onLetter, required this.onEnter, required this.onDelete});
+
+  static const rows = [
+    ['E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', 'Ğ', 'Ü'],
+    ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ş', 'İ'],
+    ['Z', 'C', 'V', 'B', 'N', 'M', 'Ö', 'Ç'],
+  ];
+
+  /// Silme tuşu ikonu (geri ok + çarpı).
+  static const _backspaceIcon = 'M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM17 9.5l-5 5M12 9.5l5 5';
+
+  final Map<String, LetterState> states;
+  final ValueChanged<String> onLetter;
+  final VoidCallback onEnter, onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final easy = context.easyMode;
+    final keyH = easy ? 56.0 : 50.0;
+    const gap = 5.0;
+    final l = context.l10n;
+    Widget row(List<Widget> children) => SizedBox(
+      height: keyH,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+    List<Widget> letters(List<String> keys) => [
+      for (var i = 0; i < keys.length; i++) ...[
+        if (i > 0) const SizedBox(width: gap),
+        Expanded(flex: 2, child: _Key(label: keys[i], state: states[keys[i]], onTap: () => onLetter(keys[i]))),
+      ],
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          row([const Spacer(), const SizedBox(width: gap / 2), ...letters(rows[0]), const SizedBox(width: gap / 2), const Spacer()]),
+          const SizedBox(height: 7),
+          row(letters(rows[1])),
+          const SizedBox(height: 7),
+          row([
+            Expanded(flex: 3, child: _Key(label: l.gameWordEnter, wide: true, onTap: onEnter)),
+            const SizedBox(width: gap),
+            ...letters(rows[2]),
+            const SizedBox(width: gap),
+            Expanded(
+              flex: 3,
+              child: _Key(label: l.gameWordDelete, icon: _backspaceIcon, wide: true, onTap: onDelete),
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+class _Key extends StatelessWidget {
+  const _Key({required this.label, required this.onTap, this.state, this.icon, this.wide = false});
+
+  final String label;
+  final LetterState? state;
+  final String? icon;
+  final bool wide;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final s = state;
+    final bg = s == null ? p.sf2 : WordColors.fill(p, s);
+    final fg = s == null ? p.ink : WordColors.text(p, s);
+    final semantic = switch (s) {
+      null => label,
+      LetterState.hit => l.gameWordKeyHit(label),
+      LetterState.present => l.gameWordKeyPresent(label),
+      LetterState.absent => l.gameWordKeyAbsent(label),
+    };
+    const radius = 10.0;
+    final ic = icon;
+    return Semantics(
+      button: true,
+      label: semantic,
+      excludeSemantics: true,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(radius),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(radius),
+          onTap: onTap,
+          child: WordStateDecoration(
+            state: s,
+            radius: radius,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+              child: Center(
+                child: ic != null
+                    ? AppIcon(ic, size: 22, color: fg, strokeWidth: 2)
+                    : FittedBox(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: wide ? AppTypography.body(15, weight: FontWeight.w900, color: fg) : AppTypography.display(19, color: fg, height: 1),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

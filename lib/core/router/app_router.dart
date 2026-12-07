@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/models/games/game.dart';
 import '../../features/buan/buan_routes.dart';
 import '../../features/buan/tasks/tasks_routes.dart';
 import '../../features/buan/view/buan_view.dart';
@@ -87,11 +88,14 @@ GoRouter createRouter(SessionController session) => GoRouter(
         ...cardRootRoutes,
         ...eventsRootRoutes,
         ...servicesRootRoutes,
+        ...gamesRootRoutes,
       ],
     );
 
 String? _guard(SessionController session, GoRouterState state) {
   final loc = state.matchedLocation;
+  // BU'AN listesindeki oyun görevi (`oyun-*` beyanı) "Yaptım" ile değil oyunla tamamlanır → oyuna git.
+  if (gameRouteForTask(loc) case final game?) return game;
   // Canlıda ilgi alanı ucu yok; kayıt doğrudan Bursa Hesabı'yla başlar (ilgi alanı adımı atlanır).
   if (ApiConfig.isLive && loc == Routes.interests) return Routes.register;
   // Tanıtım hikâyesi BUAN / indirim vaadi üzerine kurulu; canlıda bunlar yok → doğrudan karşılama.
@@ -107,6 +111,15 @@ String? _guard(SessionController session, GoRouterState state) {
     return Uri(path: Routes.welcome, queryParameters: {'from': state.uri.toString()}).toString();
   }
   return null;
+}
+
+/// `/buan/gorev/oyun-<ad>` → oyunun ekranı (bilinmiyorsa Oyunlar listesi); oyun görevi değilse null.
+String? gameRouteForTask(String location) {
+  const prefix = '/buan/gorev/';
+  if (!location.startsWith(prefix)) return null;
+  final gameId = GameIds.gameIdOfTask(location.substring(prefix.length).split('/').first);
+  if (gameId == null) return null;
+  return GameRoutes.of(gameId) ?? Routes.games;
 }
 
 /// Rota parametresi okuma kısayolu.

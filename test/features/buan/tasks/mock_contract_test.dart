@@ -33,7 +33,7 @@ void main() {
     expect(Json.list(_data('photo-reports.types.json'), PhotoReportType.fromJson), hasLength(3));
     expect(Json.list(_data('photo-reports.mine.json'), PhotoReport.fromJson).map((r) => r.status), ReportStatus.values);
     expect(PhotoReport.fromJson(Json.map(_data('photo-reports.post.json'))).status, ReportStatus.pending);
-    expect(Json.list(_data('games.json'), Game.fromJson).map((g) => g.kind), [GameKind.quiz, GameKind.whereIsIt, GameKind.memory]);
+    expect(Json.list(_data('games.json'), Game.fromJson).map((g) => g.kind), [GameKind.dailyWord, GameKind.quiz, GameKind.whereIsIt, GameKind.memory]);
     expect(Tournament.fromJson(Json.map(_data('games.tournament.current.json'))).rank, 37);
     expect(GameScoreResult.fromJson(Json.map(_data('games._.score.post.json'))).awarded, 80);
     expect(TaskCompleteResult.fromJson(Json.map(_data('buan.tasks._.complete.post.json'))).status, BuanTaskStatus.pending);

@@ -4,6 +4,9 @@ import '../../../data/models/games/game.dart';
 /// Oyunlara özgü ikon yolları (24×24).
 abstract final class GameIcons {
   static const memory = 'M3 4h8v10H3zM13 10h8v10h-8zM7 9h.01M17 15h.01';
+
+  /// Harf karoları (Günün Kelimesi).
+  static const word = 'M3 7h5v5H3zM9.5 7h5v5h-5zM16 7h5v5h-5zM3 14h5v5H3zM5.5 9.5h.01M12 9.5h.01';
   static const trophyArt = 'M90 60h60v30a30 30 0 0 1-60 0zM120 120v26M100 150h40';
 
   /// Hafıza kartı sembolleri: koza, kılıç-kalkan, Karagöz, kubbe, teleferik, kestane.
@@ -21,6 +24,7 @@ abstract final class GameIcons {
     GameKind.quiz => AppIcons.question,
     GameKind.whereIsIt => AppIcons.pin,
     GameKind.memory => memory,
+    GameKind.dailyWord => word,
     GameKind.other => AppIcons.game,
   };
 }

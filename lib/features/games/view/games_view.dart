@@ -4,14 +4,15 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
-import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
 import '../../../data/repositories/games_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../games_routes.dart';
 import '../view_model/games_view_model.dart';
 import '../widgets/game_cards.dart';
+import '../widgets/game_reward_note.dart';
 import '../widgets/memory_game_sheet.dart';
 
 /// F1 · Oyunlar — Keşfet sekmesi içinde (alt navigasyon görünür).
@@ -26,18 +27,17 @@ class _Body extends StatelessWidget {
   const _Body();
 
   void _open(BuildContext context, Game game) {
-    final l = context.l10n;
-    if (game.playsPerDay != null && game.playsLeft <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.gameNoPlaysLeft)));
-      return;
-    }
+    // Hak bitince de oynanır (pratik); puan BU'AN görevinin dönem hakkıyla sınırlı. Günün Kelimesi günde bir kelime.
     switch (game.kind) {
-      // TODO(varsayım): Bilgi yarışması şimdilik BUAN "Cevapla Kazan" ekranını açar; ayrı oyun motoru (Flame) gelince değişir.
-      case GameKind.quiz:
-        context.push(Routes.quiz);
       case GameKind.memory:
         MemoryGameSheet.show(context, game);
-      case GameKind.whereIsIt || GameKind.other:
+      case GameKind.quiz || GameKind.whereIsIt || GameKind.dailyWord:
+        if (GameRoutes.of(game.id) case final route?) {
+          context.push(route, extra: game);
+        } else {
+          _comingSoon(context, game);
+        }
+      case GameKind.other:
         _comingSoon(context, game);
     }
   }
@@ -56,7 +56,7 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            l.gameComingSoonBody(game.title),
+            l.gameComingSoonBody(game.localTitle(l)),
             textAlign: TextAlign.center,
             style: AppTypography.body(15, color: ctx.palette.mut, height: 1.4),
           ),

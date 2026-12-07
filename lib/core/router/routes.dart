@@ -111,7 +111,7 @@ abstract final class Routes {
     if (LiveFeatures.on(LiveDomain.buan)) ...buanLiveUnavailable.where((p) => p != market) else buan,
     // Hediye pazarı canlıda `hediye-pazari` açıksa çalışır (GiftMarketFlag).
     if (LiveFeatures.on(LiveDomain.buan) && !GiftMarketFlag.enabled.value) ...[market, myGifts],
-    games,
+    // Oyunlar canlıda cihazda oynanır (`LiveGamesService`), listede değil.
     '/hikaye',
   ];
 

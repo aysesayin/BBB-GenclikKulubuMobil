@@ -1,0 +1,31 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "ulu-cami",
+      "title": "Ulu Cami",
+      "imageUrl": null,
+      "lat": 40.184,
+      "lng": 29.0614,
+      "hint": "20 kubbeli, Yıldırım Bayezid’in yaptırdığı cami"
+    },
+    {
+      "id": "yesil-cami",
+      "title": "Yeşil Cami",
+      "imageUrl": null,
+      "lat": 40.1815,
+      "lng": 29.0745,
+      "hint": "Çinileriyle ünlü, Çelebi Mehmed’in camisi"
+    },
+    {
+      "id": "muradiye",
+      "title": "Muradiye Külliyesi",
+      "imageUrl": null,
+      "lat": 40.1903,
+      "lng": 29.0453,
+      "hint": "II. Murad’ın külliyesi ve türbeleri"
+    }
+  ],
+  "message": null,
+  "errors": []
+}

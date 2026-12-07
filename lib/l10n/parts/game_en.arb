@@ -22,5 +22,19 @@
   "gameSymbolKaragoz": "Karagöz",
   "gameSymbolCami": "Grand Mosque",
   "gameSymbolTeleferik": "Cable car",
-  "gameSymbolKestane": "Candied chestnut"
+  "gameSymbolKestane": "Candied chestnut",
+  "gameRewardAlreadyClaimed": "You already got today’s points — still a great game!",
+  "gameRewardPending": "Your points will be added after approval.",
+  "gameRewardSignIn": "Sign in to earn points.",
+  "gameRewardUpTo": "Win +{amount} BUAN",
+  "gameNoReward": "No points",
+  "gameNextAt": "Next play: {time}",
+  "gameNameDailyWord": "Word of the Day",
+  "gameDescDailyWord": "Find the 5-letter Bursa word in 6 guesses.",
+  "gameNameWhereIsIt": "Where Is It?",
+  "gameDescWhereIsIt": "Pin the place in the photo on the map.",
+  "gameNameQuiz": "Bursa Quiz",
+  "gameDescQuiz": "10 questions, 15 seconds each. How Bursa are you?",
+  "gameNameMemory": "Memory Cards",
+  "gameDescMemory": "Match Bursa icons: Cocoon, Sword & Shield, Karagöz…"
 }

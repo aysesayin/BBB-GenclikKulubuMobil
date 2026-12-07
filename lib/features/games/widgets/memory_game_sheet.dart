@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
@@ -11,6 +10,7 @@ import '../../../data/repositories/games_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../view_model/memory_game_view_model.dart';
 import 'game_icons.dart';
+import 'game_reward_note.dart';
 
 /// Hafıza Kartları — alt sayfada oynanan yerleşik mini oyun (4×3).
 abstract final class MemoryGameSheet {
@@ -18,7 +18,7 @@ abstract final class MemoryGameSheet {
     context,
     builder: (_) => ChangeNotifierProvider(
       create: (_) => MemoryGameViewModel(sl<GamesRepository>(), gameId: game.id),
-      child: _MemoryBody(title: game.title),
+      child: _MemoryBody(title: game.localTitle(context.l10n)),
     ),
   );
 }
@@ -82,12 +82,7 @@ class _MemoryBody extends StatelessWidget {
               style: AppTypography.display(20, color: p.ink),
             ),
           ),
-          if (reward > 0)
-            Text(
-              l.buanAmount(Fmt.signed(reward)),
-              textAlign: TextAlign.center,
-              style: AppTypography.number(28, color: p.buanFill),
-            ),
+          if (vm.result case final r?) GameRewardNote(result: r),
           const SizedBox(height: 12),
           if (vm.submitFailed)
             AppButton(label: l.commonRetry, onPressed: vm.retrySubmit)

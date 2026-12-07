@@ -3,7 +3,7 @@ import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
 import '../models/games/game.dart';
 
-/// F · Oyunlar uç noktaları.
+/// F · Oyunlar uç noktaları (mock/referans backend). Canlıda [LiveGamesService] cihaz içi katalog + BU'AN görevi.
 class GamesService {
   GamesService(this._client);
 
@@ -14,12 +14,22 @@ class GamesService {
   Future<ApiResult<Tournament?>> tournament() =>
       _client.get(ApiEndpoints.gameTournament, parse: (d) => d == null ? null : Tournament.fromJson(Json.map(d)), cacheKey: 'games.tournament');
 
-  /// Oyun yalnız ham ilerlemeyi bildirir; BUAN sunucuda hesaplanır.
-  Future<ApiResult<GameScoreResult>> submitScore(String gameId, {required int moves, required int durationMs, required String sessionId}) =>
-      _client.post(
-        ApiEndpoints.submitGameScore(gameId),
-        parse: (d) => GameScoreResult.fromJson(Json.map(d)),
-        body: {'moves': moves, 'durationMs': durationMs, 'sessionId': sessionId},
-        headers: {'Idempotency-Key': sessionId},
-      );
+  /// Oyun yalnız özetini bildirir; BUAN sunucuda hesaplanır.
+  Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish f) => _client.post(
+    ApiEndpoints.submitGameScore(gameId),
+    parse: (d) => GameScoreResult.fromJson(Json.map(d)),
+    body: {
+      'moves': f.moves,
+      'durationMs': f.durationMs,
+      'sessionId': f.sessionId,
+      'score': f.score,
+      'success': f.success,
+      if (f.summary != null) 'summary': f.summary,
+    },
+    headers: {'Idempotency-Key': f.sessionId},
+  );
+
+  /// "Nerede Bu?" turları (`GET /games/{id}/rounds`).
+  Future<ApiResult<List<WhereRound>>> whereRounds() =>
+      _client.get('${ApiEndpoints.games}/${GameIds.whereIsIt}/rounds', parse: (d) => Json.list(d, WhereRound.fromJson));
 }

@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "gameQuizProgress": "Question {current} / {total}",
+  "gameQuizSeconds": "{seconds} s",
+  "gameQuizSecondsSemantics": "{seconds} seconds left",
+  "gameQuizNoTimer": "Easy Mode: no time limit",
+  "gameQuizCorrectCount": "{count} correct",
+  "gameQuizFeedbackCorrect": "Correct! {info}",
+  "gameQuizFeedbackWrong": "The correct answer is {answer}. {info}",
+  "gameQuizFeedbackTimeUp": "Time’s up — the correct answer is {answer}. {info}",
+  "gameQuizNext": "Next",
+  "gameQuizFinish": "See result",
+  "gameQuizResultWin": "Well done, you’re a true Bursa local!",
+  "gameQuizResultLose": "So close!",
+  "gameQuizResultScore": "{correct} / {total} correct",
+  "gameQuizResultHint": "You need at least {min} correct answers to win. Try again!",
+  "gameQuizSendFailed": "We couldn’t send your result.",
+  "gameQuizPlayAgain": "Play again",
+  "gameQuizBack": "Back to games"
+}

@@ -80,5 +80,33 @@
   "gameSymbolKaragoz": "Karagöz",
   "gameSymbolCami": "Ulu Cami",
   "gameSymbolTeleferik": "Teleferik",
-  "gameSymbolKestane": "Kestane şekeri"
+  "gameSymbolKestane": "Kestane şekeri",
+  "gameRewardAlreadyClaimed": "Bugünkü puanını almıştın; yine de güzel oyundu!",
+  "gameRewardPending": "Puanın onaydan sonra yüklenecek.",
+  "gameRewardSignIn": "Puan kazanmak için giriş yap.",
+  "gameRewardUpTo": "Kazanırsan +{amount} BUAN",
+  "@gameRewardUpTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameNoReward": "Puansız",
+  "gameNextAt": "Yeni hak: {time}",
+  "@gameNextAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameNameDailyWord": "Günün Kelimesi",
+  "gameDescDailyWord": "Bursa’dan 5 harfli kelimeyi 6 tahminde bul.",
+  "gameNameWhereIsIt": "Nerede Bu?",
+  "gameDescWhereIsIt": "Fotoğraftaki yeri haritada işaretle.",
+  "gameNameQuiz": "Bursa Bilgi Yarışması",
+  "gameDescQuiz": "10 soru, 15’er saniye. Ne kadar Bursalısın?",
+  "gameNameMemory": "Hafıza Kartları",
+  "gameDescMemory": "Bursa simgelerini eşleştir: Koza, Kılıç Kalkan, Karagöz…"
 }

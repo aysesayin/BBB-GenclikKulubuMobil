@@ -1,0 +1,95 @@
+{
+  "@@locale": "tr",
+  "gameQuizProgress": "Soru {current} / {total}",
+  "@gameQuizProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameQuizSeconds": "{seconds} sn",
+  "@gameQuizSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gameQuizSecondsSemantics": "{seconds} saniye kaldı",
+  "@gameQuizSecondsSemantics": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gameQuizNoTimer": "Kolay Mod: süre sınırı yok",
+  "gameQuizCorrectCount": "{count} doğru",
+  "@gameQuizCorrectCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameQuizFeedbackCorrect": "Doğru! {info}",
+  "@gameQuizFeedbackCorrect": {
+    "placeholders": {
+      "info": {
+        "type": "String"
+      }
+    }
+  },
+  "gameQuizFeedbackWrong": "Doğru cevap: {answer}. {info}",
+  "@gameQuizFeedbackWrong": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      },
+      "info": {
+        "type": "String"
+      }
+    }
+  },
+  "gameQuizFeedbackTimeUp": "Süre doldu — doğru cevap: {answer}. {info}",
+  "@gameQuizFeedbackTimeUp": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      },
+      "info": {
+        "type": "String"
+      }
+    }
+  },
+  "gameQuizNext": "Sonraki",
+  "gameQuizFinish": "Sonucu gör",
+  "gameQuizResultWin": "Tebrikler, gerçek bir Bursalısın!",
+  "gameQuizResultLose": "Az kaldı!",
+  "gameQuizResultScore": "{correct} / {total} doğru",
+  "@gameQuizResultScore": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameQuizResultHint": "Başarı için en az {min} doğru gerekiyor. Bir daha dene!",
+  "@gameQuizResultHint": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "gameQuizSendFailed": "Sonucun gönderilemedi.",
+  "gameQuizPlayAgain": "Tekrar oyna",
+  "gameQuizBack": "Oyunlara dön"
+}

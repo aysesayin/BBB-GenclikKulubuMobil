@@ -1,0 +1,154 @@
+{
+  "@@locale": "tr",
+  "gameWordTooShort": "Kelime 5 harf olmalı",
+  "gameWordEnter": "Gir",
+  "gameWordDelete": "Sil",
+  "gameWordGuessesLeft": "{count, plural, =1{Son tahmin hakkın} other{{count} tahmin hakkın var}}",
+  "@gameWordGuessesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameWordRow": "{row}. tahmin",
+  "@gameWordRow": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "gameWordTileEmpty": "{index}. harf boş",
+  "@gameWordTileEmpty": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "gameWordTileTyped": "{index}. harf {letter}",
+  "@gameWordTileTyped": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordTileHit": "{index}. harf {letter}, doğru yerde",
+  "@gameWordTileHit": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordTilePresent": "{index}. harf {letter}, kelimede var ama başka yerde",
+  "@gameWordTilePresent": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordTileAbsent": "{index}. harf {letter}, kelimede yok",
+  "@gameWordTileAbsent": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordKeyHit": "{letter}, doğru yerde bulundu",
+  "@gameWordKeyHit": {
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordKeyPresent": "{letter}, kelimede var",
+  "@gameWordKeyPresent": {
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordKeyAbsent": "{letter}, kelimede yok",
+  "@gameWordKeyAbsent": {
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordHelpTitle": "Nasıl oynanır?",
+  "gameWordHelpBody": "Bursa’dan 5 harfli günün kelimesini {count} tahminde bul. Her tahmin 5 harfli olmalı; Gir’e basınca harfler renklenir. Herkes aynı gün aynı kelimeyi çözer.",
+  "@gameWordHelpBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameWordLegendHit": "Yeşil, köşesi işaretli: harf doğru yerde.",
+  "gameWordLegendPresent": "Sarı, noktalı çerçeveli: harf kelimede var ama başka yerde.",
+  "gameWordLegendAbsent": "Gri, düz: harf kelimede yok.",
+  "gameWordWonTitle": "Buldun!",
+  "gameWordWonBody": "Günün kelimesini {score} tahminde bildin.",
+  "@gameWordWonBody": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordLostTitle": "Bu sefer olmadı",
+  "gameWordLostBody": "Günün kelimesi buydu, yarın yeni bir kelime seni bekliyor:",
+  "gameWordAnswer": "Günün kelimesi: {word}",
+  "@gameWordAnswer": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordNextIn": "Yeni kelime {time} sonra",
+  "@gameWordNextIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWordSending": "Sonucun gönderiliyor…",
+  "gameWordSendFailed": "Sonucun gönderilemedi. Bağlantını kontrol edip tekrar dene.",
+  "gameWordShare": "Sonucu paylaş",
+  "gameWordShareText": "Günün Kelimesi {date} · {score}\n{grid}",
+  "@gameWordShareText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      },
+      "grid": {
+        "type": "String"
+      }
+    }
+  }
+}

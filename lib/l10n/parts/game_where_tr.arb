@@ -1,0 +1,109 @@
+{
+  "@@locale": "tr",
+  "gameWhereRound": "Tur {current}/{total}",
+  "@gameWhereRound": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameWhereQuestionPhoto": "Bu fotoğraf Bursa'nın neresinde?",
+  "gameWhereQuestionName": "«{name}» nerede?",
+  "@gameWhereQuestionName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWherePhotoLabel": "Tahmin edilecek yerin fotoğrafı",
+  "gameWhereHint": "İpucu: {hint}",
+  "@gameWhereHint": {
+    "placeholders": {
+      "hint": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereShowHint": "İpucunu göster",
+  "gameWhereTapToGuess": "Haritada bir noktaya dokun, iğneni bırak.",
+  "gameWhereMapLabel": "Bursa haritası. Tahminini işaretlemek için bir noktaya dokun.",
+  "gameWhereMapTapHint": "iğneyi haritanın ortasına koy",
+  "gameWhereGuessPin": "Tahminin",
+  "gameWhereAnswerPin": "Doğru konum: {name}",
+  "@gameWhereAnswerPin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereGuess": "Tahmin et",
+  "gameWhereNext": "Sonraki tur",
+  "gameWhereSeeResult": "Sonucu gör",
+  "gameWhereZoomIn": "Yakınlaştır",
+  "gameWhereZoomOut": "Uzaklaştır",
+  "gameWhereMeters": "{value} m",
+  "@gameWhereMeters": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereKilometers": "{value} km",
+  "@gameWhereKilometers": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereDistance": "{distance} uzaktaydın",
+  "@gameWhereDistance": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereBullseye": "Tam isabet!",
+  "gameWherePoints": "{points} puan",
+  "@gameWherePoints": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereEmptyTitle": "Şu an tur yok",
+  "gameWhereEmptyBody": "Yeni Bursa yerleri hazırlanıyor. Birazdan tekrar bak!",
+  "gameWhereTotal": "Toplam puan",
+  "gameWhereOutOf": "{max} puan üzerinden",
+  "@gameWhereOutOf": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereSuccess": "Bursa'yı avucunun içi gibi biliyorsun!",
+  "gameWhereTryAgain": "Fena değil! Bir daha dene, iğneni daha yakına bırak.",
+  "gameWhereRoundsTitle": "Turlar",
+  "gameWhereRoundLine": "{title} · {distance}",
+  "@gameWhereRoundLine": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereAgain": "Tekrar oyna"
+}

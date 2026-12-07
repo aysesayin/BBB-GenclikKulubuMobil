@@ -62,7 +62,8 @@ ayrıntı `WEB_MOBIL_API_ESLEME.md`'de.
 | Adım (`buan/adim`): HealthKit / Health Connect; uygulama girişi (`buan/uygulama-girisi`); `buan/mobil-durumu` | ✅ mobil kanal token'ı ister (web token'ı 403 → yeniden giriş) |
 | Hediye pazarı (`hediyeler*`, `hediye-bakiyem`, `hediyelerim`) | ✅ `hediye-pazari` kapalıyken gizli |
 | Fırsatlar (`firsatlar*`, `firsatlarim`) ve dijital kart kodu (`kartim/kod`) | ✅ |
-| BU'AN lig, rozetler, izle-kazan, bilgi yarışması, fotoğraf bildirimi; oyunlar; hikâyeler | ◻️ backend'de yok, canlıda gizli |
+| BU'AN lig, rozetler, izle-kazan, bilgi yarışması, fotoğraf bildirimi; hikâyeler | ◻️ backend'de yok, canlıda gizli |
+| Oyunlar (Günün Kelimesi, Nerede Bu?, Bursa Bilgi Yarışması, Hafıza Kartları) | ✅ cihazda oynanır (`LiveGamesService`); Nerede Bu? turları `tesisler`'den. **Puan web değişmeden:** panelde BU'AN › Görevler'de kodu `oyun-gunun-kelimesi`, `oyun-nerede-bu`, `oyun-bursa-bilgi`, `oyun-hafiza` olan **BEYAN** görevi (onay gerekmez, metin gerekmez, yüzey UYGULAMA, ör. günde 1) açılınca oyun kartında tutar görünür, oyun başarıyla bitince `buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır; görev yoksa oyun puansız. Sonuç sunucuda doğrulanmaz, kötüye kullanım görevin dönem hakkı/tavanıyla sınırlı. Turnuva yok |
 
 ## C. Altyapı eksikleri — mobilde
 

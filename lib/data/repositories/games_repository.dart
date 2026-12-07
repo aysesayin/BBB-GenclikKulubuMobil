@@ -7,18 +7,30 @@ abstract interface class GamesRepository {
 
   /// Aktif turnuva yoksa `Success(null)`.
   Future<ApiResult<Tournament?>> tournament();
-  Future<ApiResult<GameScoreResult>> submitScore(String gameId, {required int moves, required int durationMs, required String sessionId});
+
+  /// Oyun bitti: puan sunucuda. Misafirde istek atılmaz (`signInRequired`); başarısız oyunda puan istenmez.
+  Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish result);
+
+  /// "Nerede Bu?" turları (canlıda koordinatlı, görselli tesisler).
+  Future<ApiResult<List<WhereRound>>> whereRounds();
 }
 
 class GamesRepositoryImpl implements GamesRepository {
-  GamesRepositoryImpl(this._s);
+  GamesRepositoryImpl(this._s, {bool Function()? isGuest}) : _isGuest = isGuest ?? (() => false);
   final GamesService _s;
+  final bool Function() _isGuest;
 
   @override
   Future<ApiResult<List<Game>>> games() => _s.games();
   @override
   Future<ApiResult<Tournament?>> tournament() => _s.tournament();
   @override
-  Future<ApiResult<GameScoreResult>> submitScore(String gameId, {required int moves, required int durationMs, required String sessionId}) =>
-      _s.submitScore(gameId, moves: moves, durationMs: durationMs, sessionId: sessionId);
+  Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish result) async {
+    if (!result.success) return const Success(GameScoreResult());
+    if (_isGuest()) return const Success(GameScoreResult(signInRequired: true));
+    return _s.finish(gameId, result);
+  }
+
+  @override
+  Future<ApiResult<List<WhereRound>>> whereRounds() => _s.whereRounds();
 }

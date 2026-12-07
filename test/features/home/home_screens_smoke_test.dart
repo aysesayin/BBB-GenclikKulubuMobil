@@ -184,10 +184,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Yakında'), findsNothing);
       expect(find.byType(HomeSoonWalletChip), findsNothing);
-      for (final s in ['Bugünün Görevleri', 'Sana Özel Fırsatlar', 'Haftalık Lig', 'Çok yakında başlıyor', 'Oyunlar']) {
+      for (final s in ['Bugünün Görevleri', 'Sana Özel Fırsatlar', 'Haftalık Lig', 'Çok yakında başlıyor']) {
         expect(find.text(s), findsNothing, reason: s);
       }
-      for (final s in ['Harita', 'Etkinlikler', 'Havuzlar', 'Spor Okulları', 'Tenis', 'Gençlik Merkezleri']) {
+      // Oyunlar canlıda cihazda oynanır (7 Ara 2026) → kısayol görünür.
+      for (final s in ['Harita', 'Etkinlikler', 'Havuzlar', 'Spor Okulları', 'Tenis', 'Gençlik Merkezleri', 'Oyunlar']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
       expect(find.text('Fethiye Spor Tesisleri'), findsOneWidget);
@@ -246,10 +247,10 @@ void main() {
       Finder card(String text) => find.ancestor(of: find.text(text), matching: find.byType(AppCard));
       expect(tester.getSize(card('Kütüphanede kitap oku')).width, 158, reason: 'tasarımdaki görev kartı');
       expect(tester.getSize(card('Kahve %20 indirim')).width, 262, reason: 'tasarımdaki fırsat kartı');
-      // 5 hikâye halkası + BUAN çipi + canlıda karşılığı olmayan her kısayol (Oyunlar; harita ve Anketler canlıya
-      // bağlıysa rozetsiz).
+      // 5 hikâye halkası + BUAN çipi + canlıda karşılığı olmayan her kısayol (Oyunlar, harita ve Anketler canlıda
+      // çalışır → rozetsiz).
       final soonShortcuts = live.shortcuts.where((s) => isSoonRoute(routeForLink(s.link))).length;
-      expect(soonShortcuts, greaterThanOrEqualTo(1), reason: 'Oyunlar canlıda yok');
+      expect(soonShortcuts, 0, reason: 'Oyunlar cihazda oynanır');
       expect(find.text('Yakında'), findsNWidgets(6 + soonShortcuts));
       // Kısayol ızgarası tasarımdaki gibi: "Yakında" etiketi karoya biner, kısayolun yüksekliğini değiştirmez.
       Finder shortcut(String label) => find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first;

@@ -10,6 +10,7 @@ import '../../../l10n/l10n.dart';
 import '../../buan/tasks/widgets/task_dates.dart';
 import '../../buan/tasks/widgets/task_icons.dart';
 import 'game_icons.dart';
+import 'game_reward_note.dart';
 
 /// Haftalık turnuva kartı (chip zemin, mor blob + kupa).
 class TournamentCard extends StatelessWidget {
@@ -113,12 +114,16 @@ class GameCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final plays = game.playsPerDay == null ? l.gameUnlimited : l.gamePlaysLeft(game.playsLeft, game.playsPerDay!);
+    final plays = game.reward <= 0
+        ? l.gameNoReward
+        : game.playsPerDay == null
+        ? l.gameUnlimited
+        : l.gamePlaysLeft(game.playsLeft, game.playsPerDay!);
     return AppCard(
       radius: AppRadii.card,
       padding: const EdgeInsets.all(12),
       onTap: onTap,
-      semanticLabel: l.gamePlay(game.title),
+      semanticLabel: l.gamePlay(game.localTitle(l)),
       child: Row(
         children: [
           Transform.rotate(
@@ -140,16 +145,18 @@ class GameCard extends StatelessWidget {
               children: [
                 // Dar ekranda / büyük yazıda sözcükler harf ortasından bölünmez; gerekirse yazı biraz küçülür.
                 UnbrokenText(
-                  game.title,
+                  game.localTitle(l),
                   style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
                 ),
                 const SizedBox(height: 4),
-                UnbrokenText(game.description, style: AppTypography.body(13, height: 1.3, color: p.mut)),
+                UnbrokenText(game.localDescription(l), style: AppTypography.body(13, height: 1.3, color: p.mut)),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    BuanPointsBadge(points: game.reward, minWidth: 56, height: 24),
-                    const SizedBox(width: 6),
+                    if (game.reward > 0) ...[
+                      BuanPointsBadge(points: game.reward, minWidth: 56, height: 24),
+                      const SizedBox(width: 6),
+                    ],
                     Flexible(
                       child: UnbrokenText(
                         plays,

@@ -1,0 +1,156 @@
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/core/router/app_router.dart';
+import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_games_service.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/games_routes.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Canlı Oyunlar: cihaz içi katalog + BU'AN beyan görevi (`oyun-*`) ile puan; web tarafında değişiklik yok.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late List<RequestOptions> calls;
+
+  Map<String, dynamic> gorev(String kod, {int tutar = 100, String durum = 'YAPILABILIR', int hak = 1, int yapilan = 0, String tur = 'BEYAN'}) => {
+    'kod': kod,
+    'tur': tur,
+    'ad': kod,
+    'grup': 'GUNLUK',
+    'tutar': tutar,
+    'siklikTuru': 'N_GUNDE_BIR',
+    'siklikDegeri': 1,
+    'onayGerekir': false,
+    'metinGerekir': false,
+    'kisiDurumu': durum,
+    'donemHakki': hak,
+    'donemdeTamamlanan': yapilan,
+    if (durum == 'TAMAMLANDI') 'sonrakiZaman': '2026-12-07T21:00:00Z',
+  };
+
+  Future<LiveGamesService> service(Map<String, Object Function(RequestOptions)> routes) async {
+    SharedPreferences.setMockInitialValues({});
+    final cache = await CacheStore.create();
+    calls = [];
+    final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (o, h) {
+          calls.add(o);
+          final route = routes['${o.method} ${o.path}'];
+          final body = route?.call(o) ?? {'status': 404, 'kod': 'yok'};
+          final status = body is Map && body['status'] is int ? body['status'] as int : 200;
+          final r = Response<Object?>(requestOptions: o, statusCode: status, data: body);
+          if (status >= 400) {
+            h.reject(DioException(requestOptions: o, response: r, type: DioExceptionType.badResponse), true);
+          } else {
+            h.resolve(r, true);
+          }
+        },
+      ),
+    );
+    return LiveGamesService(DioClient(dio: dio, cache: cache, envelope: false), clock: () => DateTime(2026, 12, 7, 10));
+  }
+
+  const finish = GameFinish(sessionId: 'word-2026-12-07', durationMs: 60000, moves: 4, summary: 'Günün Kelimesi · 4/6');
+
+  test('katalog her zaman dört oyun; yalnız oyun-* BEYAN görevleri puan verir', () async {
+    final s = await service({
+      'GET /buan/gorevler': (_) => [
+        gorev('oyun-gunun-kelimesi', tutar: 150),
+        gorev('oyun-hafiza', durum: 'TAMAMLANDI', yapilan: 1),
+        gorev('oyun-nerede-bu', tur: 'SANS'),
+        gorev('gunluk-kitap'),
+      ],
+    });
+    final games = (await s.games()).dataOrNull!;
+    expect(games.map((g) => g.id), [GameIds.dailyWord, GameIds.whereIsIt, GameIds.quiz, GameIds.memory]);
+    final word = games.first;
+    expect((word.kind, word.reward, word.playsPerDay, word.playsLeft), (GameKind.dailyWord, 150, 1, 1));
+    final where = games[1];
+    expect((where.reward, where.playsPerDay), (0, null), reason: 'SANS türü oyun görevi sayılmaz');
+    final memory = games.last;
+    expect((memory.reward, memory.playsLeft), (100, 0));
+    expect(memory.nextAvailableAt, DateTime.utc(2026, 12, 7, 21));
+    expect((await s.tournament()).dataOrNull, isNull);
+  });
+
+  test('görev listesi alınamazsa oyunlar puansız görünür', () async {
+    final s = await service({'GET /buan/gorevler': (_) => {'status': 500}});
+    final games = (await s.games()).dataOrNull!;
+    expect(games, hasLength(4));
+    expect(games.every((g) => g.reward == 0 && g.playsPerDay == null), isTrue);
+  });
+
+  test('bitiş: tamamla ucu metinle; YAZILDI → kazanılan', () async {
+    final s = await service({
+      'POST /buan/gorevler/oyun-gunun-kelimesi/tamamla': (_) => {'tamamlamaId': 't1', 'durum': 'YAZILDI', 'tutar': 150},
+    });
+    final r = (await s.finish(GameIds.dailyWord, finish)).dataOrNull!;
+    expect(r.awarded, 150);
+    expect(calls.single.data, {'metin': 'Günün Kelimesi · 4/6'});
+    expect(calls.single.headers['Idempotency-Key'], 'word-2026-12-07');
+  });
+
+  test('bitiş hataları: dönem dolu, onay, görev yok, oturum yok', () async {
+    Future<GameScoreResult> run(Object body) async {
+      final s = await service({'POST /buan/gorevler/oyun-hafiza/tamamla': (_) => body});
+      return (await s.finish(GameIds.memory, finish)).dataOrNull!;
+    }
+
+    expect((await run({'status': 422, 'kod': 'buan.donem_hakki_doldu'})).alreadyClaimed, isTrue);
+    expect((await run({'status': 422, 'kod': 'buan.onay_bekliyor'})).pending, isTrue);
+    expect((await run({'durum': 'ONAY_BEKLIYOR', 'tutar': 100})).pending, isTrue);
+    expect(await run({'status': 404, 'kod': 'buan.gorev_bulunamadi'}), const GameScoreResult());
+    expect(await run({'status': 422, 'kod': 'buan.merkez_hesabi_yok'}), const GameScoreResult());
+    final s = await service({'POST /buan/gorevler/oyun-hafiza/tamamla': (_) => {'status': 500}});
+    expect(await s.finish(GameIds.memory, finish), isA<Failure<GameScoreResult>>(), reason: 'sunucu hatası → yeniden dene');
+  });
+
+  test('depo: misafir ve başarısız oyunda istek yok', () async {
+    final s = await service({});
+    var guest = true;
+    final repo = GamesRepositoryImpl(s, isGuest: () => guest);
+    expect((await repo.finish(GameIds.quiz, finish)).dataOrNull!.signInRequired, isTrue);
+    guest = false;
+    expect((await repo.finish(GameIds.quiz, finish.copyWith(success: false))).dataOrNull, const GameScoreResult());
+    expect(calls, isEmpty);
+  });
+
+  test('Nerede Bu? turları: koordinatlı tesisler, görselliler önce, en çok 3, aynı gün aynı', () async {
+    Map<String, dynamic> tesis(String slug, {bool coords = true, bool image = false}) => {
+      'slug': slug,
+      'ad': 'Tesis $slug',
+      'adres': 'Nilüfer / Bursa',
+      if (coords) ...{'enlem': 40.2, 'boylam': 29.0},
+      'gorseller': [if (image) 'https://genclik.bursa.bel.tr/depo/tesis/$slug.jpg'],
+    };
+    final s = await service({
+      'GET /tesisler': (_) => {
+        'kayitlar': [tesis('a'), tesis('b', image: true), tesis('c', coords: false, image: true), tesis('d'), tesis('e', image: true)],
+      },
+    });
+    final rounds = (await s.whereRounds()).dataOrNull!;
+    expect(rounds, hasLength(3));
+    expect(rounds.map((r) => r.id), isNot(contains('c')));
+    expect(rounds.take(2).every((r) => r.imageUrl != null), isTrue);
+    expect(rounds.first.title, startsWith('Tesis '));
+    final again = LiveGamesService.pickRounds(
+      [tesis('a'), tesis('b', image: true), tesis('d'), tesis('e', image: true)],
+      day: DateTime(2026, 12, 7, 23),
+    );
+    expect(again.map((r) => r.id), rounds.map((r) => r.id));
+  });
+
+  test('BU\'AN listesindeki oyun görevi oyuna yönlenir', () {
+    expect(GameIds.taskCodeOf(GameIds.whereIsIt), 'oyun-nerede-bu');
+    expect(gameRouteForTask(Routes.task('oyun-gunun-kelimesi')), GameRoutes.dailyWord);
+    expect(gameRouteForTask(Routes.task('oyun-hafiza')), Routes.games);
+    expect(gameRouteForTask(Routes.task('gunluk-kitap')), isNull);
+    expect(gameRouteForTask(Routes.games), isNull);
+  });
+}

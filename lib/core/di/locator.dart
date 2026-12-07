@@ -29,6 +29,7 @@ import '../theme/ui_prefs_controller.dart';
 import 'modules/buan_module.dart';
 import 'modules/buan_tasks_module.dart';
 import 'modules/events_module.dart';
+import 'modules/games_module.dart';
 import 'modules/home_module.dart';
 import 'modules/onboarding_module.dart';
 import 'modules/opportunities_module.dart';
@@ -110,6 +111,7 @@ Future<void> setupLocator() async {
   registerOpportunitiesModule(sl);
   registerBuanModule(sl);
   registerBuanTasksModule(sl);
+  registerGamesModule(sl);
   registerEventsModule(sl);
   registerServicesModule(sl);
   registerProfileModule(sl);

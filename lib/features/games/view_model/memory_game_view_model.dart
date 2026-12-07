@@ -107,7 +107,10 @@ class MemoryGameViewModel extends BaseViewModel {
     _submitFailed = false;
     notify();
     final ms = _clock().difference(_startedAt ?? _clock()).inMilliseconds;
-    final r = await _repo.submitScore(gameId, moves: _moves, durationMs: ms, sessionId: _sessionId);
+    final r = await _repo.finish(
+      gameId,
+      GameFinish(sessionId: _sessionId, durationMs: ms, moves: _moves, score: _moves, summary: 'Hafıza Kartları · $_moves hamle'),
+    );
     if (isDisposed) return;
     _submitting = false;
     switch (r) {

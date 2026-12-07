@@ -63,7 +63,7 @@ void main() {
   group('Routes.isLiveUnavailable', () {
     test('karşılığı olmayan bölümler', () {
       for (final p in ['/firsatlar', '/firsatlar/cuzdan', '/firsat/x', '/firsat/x/yakalandi',
-        '/buan', '/buan/lig', '/buan/quiz', '/kesfet/oyunlar', '/hikaye/s1']) {
+        '/buan', '/buan/lig', '/buan/quiz', '/hikaye/s1']) {
         expect(Routes.isLiveUnavailable(p), isTrue, reason: p);
       }
     });
@@ -71,7 +71,7 @@ void main() {
     test('canlı bölümler etkilenmez', () {
       for (final p in [Routes.home, Routes.events, Routes.pools, Routes.sportsSchools, Routes.applications, Routes.profile,
         Routes.notifications, Routes.search, Routes.event('e1'), Routes.place('p1'), Routes.cart, Routes.card, Routes.turnstile,
-        Routes.map, Routes.surveys, Routes.survey('s1'), Routes.qrScan]) {
+        Routes.map, Routes.surveys, Routes.survey('s1'), Routes.qrScan, Routes.games, '/oyun/gunun-kelimesi']) {
         expect(Routes.isLiveUnavailable(p), isFalse, reason: p);
       }
     });

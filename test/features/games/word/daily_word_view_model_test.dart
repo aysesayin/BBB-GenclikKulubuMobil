@@ -1,0 +1,197 @@
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/word/data/word_rules.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/word/view_model/daily_word_view_model.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Repo extends Mock implements GamesRepository {}
+
+void main() {
+  late _Repo repo;
+  late CacheStore store;
+  var now = DateTime(2026, 12, 7, 10);
+
+  setUpAll(() => registerFallbackValue(const GameFinish(sessionId: 's', durationMs: 0)));
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    store = await CacheStore.create();
+    repo = _Repo();
+    now = DateTime(2026, 12, 7, 10);
+    when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 20)));
+  });
+
+  DailyWordViewModel make({int max = 6}) =>
+      DailyWordViewModel(repo, store, maxGuesses: max, clock: () => now, answers: const ['KUBBE']);
+
+  Future<void> guess(DailyWordViewModel vm, String word) async {
+    for (final ch in word.split('')) {
+      vm.type(ch);
+    }
+    await vm.enter();
+  }
+
+  GameFinish lastFinish() => verify(() => repo.finish(GameIds.dailyWord, captureAny())).captured.last as GameFinish;
+
+  test('harf girişi: Türkçe büyük harf, yabancı harf yok, 5 harf sınırı, sil', () {
+    final vm = make();
+    vm
+      ..type('i')
+      ..type('ı')
+      ..type('q')
+      ..type('w')
+      ..type('ş')
+      ..type('1');
+    expect(vm.current, 'İIŞ');
+    vm
+      ..type('a')
+      ..type('b')
+      ..type('c');
+    expect(vm.current, 'İIŞAB');
+    vm.backspace();
+    expect(vm.current, 'İIŞA');
+  });
+
+  test('eksik harfte uyarı, gönderim yok; yeni harf uyarıyı kaldırır', () async {
+    final vm = make();
+    vm
+      ..type('K')
+      ..type('U');
+    expect(await vm.enter(), isFalse);
+    expect(vm.notice, WordNotice.tooShort);
+    expect(vm.guesses, isEmpty);
+    vm.type('B');
+    expect(vm.notice, isNull);
+  });
+
+  test('kazanma → finish bir kez, güne özgü oturum; sonuç kaydedilir, yeniden açınca gönderilmez', () async {
+    final vm = make();
+    await guess(vm, 'BEBEK');
+    expect(vm.status, WordStatus.playing);
+    expect(vm.guessesLeft, 5);
+    verifyNever(() => repo.finish(any(), any()));
+    now = now.add(const Duration(minutes: 2));
+    await guess(vm, 'kubbe');
+    expect(vm.status, WordStatus.won);
+    expect(vm.finishedNow, isTrue);
+    expect(vm.result?.awarded, 20);
+    final f = lastFinish();
+    expect(f.sessionId, 'word-2026-12-07');
+    expect(f.success, isTrue);
+    expect(f.moves, 2);
+    expect(f.score, 2);
+    expect(f.durationMs, greaterThan(0));
+    expect(f.summary, 'Günün Kelimesi · 2/6');
+
+    // Bitmiş günde girdi yok sayılır.
+    vm.type('A');
+    expect(vm.current, isEmpty);
+
+    final again = make();
+    await pumpEventQueue();
+    expect(again.status, WordStatus.won);
+    expect(again.finishedNow, isFalse);
+    expect(again.guesses, ['BEBEK', 'KUBBE']);
+    expect(again.result?.awarded, 20);
+    verifyNever(() => repo.finish(any(), any()));
+  });
+
+  test('kaybetme → finish success:false, skor X/6', () async {
+    when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult()));
+    final vm = make();
+    for (var i = 0; i < 6; i++) {
+      await guess(vm, 'HAMAM');
+    }
+    expect(vm.status, WordStatus.lost);
+    expect(vm.scoreText, 'X/6');
+    final f = lastFinish();
+    expect(f.success, isFalse);
+    expect(f.moves, 6);
+    expect(f.summary, 'Günün Kelimesi · X/6');
+    expect(await vm.enter(), isFalse);
+  });
+
+  test('Kolay Mod 8 hak; başlamış oyun kaydedildiği hak sayısıyla sürer', () async {
+    final easy = make(max: 8);
+    expect(easy.maxGuesses, 8);
+    await guess(easy, 'HAMAM');
+    final normal = make();
+    expect(normal.maxGuesses, 8);
+    expect(normal.guesses, ['HAMAM']);
+    expect(normal.status, WordStatus.playing);
+  });
+
+  test('yarıda kalan gün geri yüklenir; yazılmakta olan satır saklanmaz', () async {
+    final vm = make();
+    await guess(vm, 'BEBEK');
+    vm.type('K');
+    final again = make();
+    expect(again.guesses, ['BEBEK']);
+    expect(again.current, isEmpty);
+    expect(again.status, WordStatus.playing);
+    expect(store.readJson('${DailyWordViewModel.storagePrefix}2026-12-07'), isNotNull);
+  });
+
+  test('gönderim hatası → yeniden dene aynı oturum kimliğiyle', () async {
+    when(() => repo.finish(any(), any())).thenAnswer((_) async => const Failure(NetworkException()));
+    final vm = make();
+    await guess(vm, 'KUBBE');
+    expect(vm.submitFailed, isTrue);
+    expect(vm.result, isNull);
+
+    when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(pending: true)));
+    await vm.retrySubmit();
+    expect(vm.submitFailed, isFalse);
+    expect(vm.result?.pending, isTrue);
+    final calls = verify(() => repo.finish(GameIds.dailyWord, captureAny())).captured.cast<GameFinish>();
+    expect(calls, hasLength(2));
+    expect(calls.map((c) => c.sessionId).toSet(), {'word-2026-12-07'});
+
+    // Sonuç kaydedildi: yeniden açınca gönderilmez.
+    final again = make();
+    await pumpEventQueue();
+    expect(again.result?.pending, isTrue);
+    verifyNever(() => repo.finish(any(), any()));
+  });
+
+  test('bitmiş ama sonucu alınamamış gün açılışta kendiliğinden gönderilir', () async {
+    when(() => repo.finish(any(), any())).thenAnswer((_) async => const Failure(NetworkException()));
+    await guess(make(), 'KUBBE');
+    when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 5)));
+    final again = make();
+    await pumpEventQueue();
+    expect(again.result?.awarded, 5);
+    expect(lastFinish().sessionId, 'word-2026-12-07');
+  });
+
+  test('klavye durumları en iyi bilgiyi tutar; paylaşım ızgarası harf içermez', () async {
+    final vm = make();
+    await guess(vm, 'BEBEK');
+    await guess(vm, 'KUBBE');
+    final keys = vm.keyStates;
+    expect(keys['B'], LetterState.hit);
+    expect(keys['K'], LetterState.hit);
+    expect(keys['E'], LetterState.hit);
+    expect(vm.shareGrid, '🟨🟨🟩⬛🟨\n🟩🟩🟩🟩🟩');
+    expect(RegExp('[A-ZÇĞİÖŞÜ]').hasMatch(vm.shareGrid), isFalse);
+  });
+
+  test('gece yarısı geçince yeni güne geçer', () async {
+    final vm = make();
+    await guess(vm, 'BEBEK');
+    vm.checkDay();
+    expect(vm.guesses, hasLength(1));
+    now = DateTime(2026, 12, 8, 0, 0, 1);
+    vm.checkDay();
+    expect(vm.day, '2026-12-08');
+    expect(vm.guesses, isEmpty);
+    expect(vm.nextWordTime, DateTime(2026, 12, 9));
+    // Önceki günün kaydı temizlenir.
+    expect(store.readJson('${DailyWordViewModel.storagePrefix}2026-12-07'), isNull);
+  });
+}

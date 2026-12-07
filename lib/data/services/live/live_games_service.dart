@@ -1,0 +1,140 @@
+import 'dart:math' as math;
+
+import '../../../core/network/api_endpoints.dart';
+import '../../../core/network/api_result.dart';
+import '../../../core/network/app_exception.dart';
+import '../../../core/network/dio_client.dart';
+import '../../models/buan/buan_task.dart';
+import '../../models/games/game.dart';
+import '../games_service.dart';
+import 'mappers/buan_mappers.dart';
+import 'mappers/place_mappers.dart';
+
+/// Canlı Oyunlar. Canlı API'de oyun ucu yok: oyunlar cihazda oynanır, katalog uygulamayla gelir.
+///
+/// Puan, web tarafı değişmeden BU'AN beyan görevlerinden gelir: panelde kodu `oyun-<ad>` olan **BEYAN** görevi
+/// (onay gerekmez, metin gerekmez, yüzey UYGULAMA, ör. günde 1) tanımlanınca oyun kartında tutarı ve hakkı görünür;
+/// oyun başarıyla bitince `POST buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır. Görev yoksa oyun puansız oynanır.
+/// Sonuç sunucuda doğrulanamaz; kötüye kullanım görevin dönem hakkı ve tavanlarıyla sınırlıdır (her beyan görevi gibi).
+class LiveGamesService extends GamesService {
+  LiveGamesService(super.live, {DateTime Function()? clock}) : _live = live, _clock = clock ?? DateTime.now;
+
+  final DioClient _live;
+  final DateTime Function() _clock;
+
+  /// Cihaz içi katalog (sıra = ekrandaki sıra). Başlık/açıklama arayüzde kimliğe göre yerelleştirilir.
+  static const catalog = <Game>[
+    Game(
+      id: GameIds.dailyWord,
+      title: 'Günün Kelimesi',
+      description: 'Bursa’dan 5 harfli kelimeyi 6 tahminde bul.',
+      kind: GameKind.dailyWord,
+    ),
+    Game(id: GameIds.whereIsIt, title: 'Nerede Bu?', description: 'Fotoğraftaki yeri haritada işaretle.', kind: GameKind.whereIsIt),
+    Game(id: GameIds.quiz, title: 'Bursa Bilgi Yarışması', description: '10 soru, 15’er saniye. Ne kadar Bursalısın?', kind: GameKind.quiz),
+    Game(id: GameIds.memory, title: 'Hafıza Kartları', description: 'Bursa simgelerini eşleştir: Koza, Kılıç Kalkan, Karagöz…', kind: GameKind.memory),
+  ];
+
+  /// "Nerede Bu?" bir oyunda en çok bu kadar tur.
+  static const whereRoundCount = 3;
+
+  @override
+  Future<ApiResult<List<Game>>> games() async {
+    final tasks = await _gameTasks();
+    return Success([for (final g in catalog) _withTask(g, tasks[GameIds.taskCodeOf(g.id)])]);
+  }
+
+  /// Oyun görevleri (`oyun-*`) koduna göre. Liste alınamazsa boş: oyunlar puansız görünür, yine oynanır.
+  Future<Map<String, Map<String, dynamic>>> _gameTasks() async {
+    final r = await _live.get(LiveEndpoints.buanTasks, parse: BuanMappers.rows);
+    return {
+      for (final j in r.dataOrNull ?? const <Map<String, dynamic>>[])
+        if (GameIds.gameIdOfTask('${j['kod']}') != null && '${j['tur']}'.toUpperCase() == BuanMappers.declareType) '${j['kod']}': j,
+    };
+  }
+
+  static Game _withTask(Game g, Map<String, dynamic>? j) {
+    if (j == null) return g;
+    final t = BuanMappers.task(j);
+    final quota = (j['donemHakki'] as num?)?.toInt() ?? 1;
+    final used = (j['donemdeTamamlanan'] as num?)?.toInt() ?? 0;
+    final left = t.status == BuanTaskStatus.available ? math.max(0, quota - used) : 0;
+    return g.copyWith(reward: t.points, playsPerDay: quota, playsLeft: left, nextAvailableAt: t.availableAt);
+  }
+
+  /// Canlıda turnuva yok.
+  @override
+  Future<ApiResult<Tournament?>> tournament() async => const Success(null);
+
+  @override
+  Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish f) async {
+    final code = GameIds.taskCodeOf(gameId);
+    final summary = f.summary;
+    final r = await _live.post(
+      LiveEndpoints.buanTaskComplete(code),
+      body: {if (summary != null && summary.isNotEmpty) 'metin': summary.length > 200 ? summary.substring(0, 200) : summary},
+      parse: Json.map,
+      headers: {'Idempotency-Key': f.sessionId},
+    );
+    return switch (r) {
+      Success(:final data) => Success(_result(data)),
+      Failure(:final error) => switch (error) {
+        // Görev tanımlı değil / yayında değil → puansız oyun.
+        NotFoundException() => const Success(GameScoreResult()),
+        ValidationException(code: 'buan.donem_hakki_doldu') => const Success(GameScoreResult(alreadyClaimed: true)),
+        ValidationException(code: 'buan.onay_bekliyor') => const Success(GameScoreResult(pending: true)),
+        // Yaş, Bursa Hesabı bağı, puan kapısı: oyun yine sayılır, puan yok.
+        ValidationException(code: 'buan.yas_uygun_degil' || 'buan.merkez_hesabi_yok' || 'buan.puan_kapali' || 'buan.otomatik_gorev') =>
+          const Success(GameScoreResult()),
+        UnauthorizedException() => const Success(GameScoreResult(signInRequired: true)),
+        _ => Failure(error),
+      },
+    };
+  }
+
+  /// `GorevTamamlamaSonucu`: YAZILDI/YAZILACAK → kazanıldı; ONAY_BEKLIYOR → onayda.
+  static GameScoreResult _result(Map<String, dynamic> j) {
+    final s = '${j['durum']}'.toUpperCase();
+    final amount = (j['tutar'] as num?)?.toInt() ?? 0;
+    return switch (s) {
+      'YAZILDI' || 'YAZILACAK' => GameScoreResult(awarded: amount),
+      'ONAY_BEKLIYOR' => const GameScoreResult(pending: true),
+      _ => const GameScoreResult(),
+    };
+  }
+
+  /// Turlar: koordinatı olan tesisler (`GET tesisler`); görseli olan önce. Herkese aynı gün aynı turlar.
+  @override
+  Future<ApiResult<List<WhereRound>>> whereRounds() async {
+    final r = await _live.get(LiveEndpoints.facilities, query: const {'sayfa': 1, 'boyut': 100}, parse: _rows, cacheKey: 'games.whereRounds');
+    return r.map((rows) => pickRounds(rows, day: _clock()));
+  }
+
+  static List<Map<String, dynamic>> _rows(Object? d) {
+    final list = d is Map ? (d['kayitlar'] ?? d['items']) : d;
+    return [
+      for (final j in (list as List?) ?? const <Object?>[])
+        if (j is Map) j.cast<String, dynamic>(),
+    ];
+  }
+
+  /// Gün tohumlu karıştırma; görselliler önce, en çok [whereRoundCount].
+  static List<WhereRound> pickRounds(List<Map<String, dynamic>> rows, {required DateTime day}) {
+    final rounds = <WhereRound>[
+      for (final j in rows.where(PlaceMappers.hasCoordinates))
+        WhereRound(
+          id: PlaceMappers.id(j),
+          title: '${j['ad'] ?? ''}'.trim(),
+          imageUrl: [for (final g in (j['gorseller'] as List?) ?? const []) ?PlaceMappers.galleryImage(g)].firstOrNull?.url,
+          lat: (j['enlem'] as num).toDouble(),
+          lng: (j['boylam'] as num).toDouble(),
+          hint: '${j['adres'] ?? ''}'.trim().isEmpty ? null : '${j['adres']}'.trim(),
+        ),
+    ].where((r) => r.title.isNotEmpty).toList();
+    final seed = day.year * 10000 + day.month * 100 + day.day;
+    rounds
+      ..shuffle(math.Random(seed))
+      ..sort((a, b) => (a.imageUrl == null ? 1 : 0).compareTo(b.imageUrl == null ? 1 : 0));
+    return rounds.take(whereRoundCount).toList();
+  }
+}

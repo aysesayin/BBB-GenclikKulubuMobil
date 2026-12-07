@@ -36,13 +36,15 @@ void main() {
   test('kısayol: karşılığı olmayan ekran gizlenir, canlı ekran kalır', () {
     ApiConfig.backend = ApiBackend.live;
     ApiConfig.showComingSoon = false;
-    expect(isHiddenRoute(Routes.games), isTrue);
+    expect(isHiddenRoute(Routes.games), isFalse, reason: 'Oyunlar cihazda oynanır (7 Ara 2026)');
+    expect(isHiddenRoute('/hikaye/s1'), isTrue, reason: 'Hikâye ucu yok');
     expect(isHiddenRoute(Routes.events), isFalse);
     expect(isHiddenRoute(Routes.opportunity('o1')), isFalse, reason: 'Fırsatlar canlıya bağlı');
     expect(isHiddenRoute(Routes.market), isTrue, reason: 'BU\'AN Pazar ucu yok');
     ApiConfig.showComingSoon = true;
-    expect(isHiddenRoute(Routes.games), isFalse);
-    expect(isSoonRoute(Routes.games), isTrue);
+    expect(isHiddenRoute('/hikaye/s1'), isFalse);
+    expect(isSoonRoute('/hikaye/s1'), isTrue);
+    expect(isSoonRoute(Routes.games), isFalse);
   });
 
   Future<List<int>> pumpTabs(WidgetTester tester) async {
