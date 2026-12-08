@@ -169,7 +169,7 @@
   "authRegisterLink": "Kayıt ol",
   "authBursaHesapTitle": "Bursa Hesabı ile giriş",
   "authBursaHesapRegisterTitle": "Bursa Hesabı ile üye ol",
-  "authBursaHesapHint": "Giriş ve kayıt Bursa Büyükşehir Belediyesi'nin ortak hesabında (hesap.bursa.bel.tr) yapılır. Tarayıcıya yönlendirileceksin; işlem bitince uygulamaya dönersin.",
+  "authBursaHesapHint": "Giriş ve kayıt Bursa Büyükşehir Belediyesi'nin ortak hesabında (hesap.bursa.bel.tr) yapılır. Sayfa uygulamanın içinde açılır; işlem bitince kendiliğinden kapanır.",
   "authBursaHesapLogin": "Bursa Hesabı ile giriş yap",
   "authBursaHesapRegister": "Bursa Hesabı ile üye ol",
   "authBursaHesapRedirecting": "Bursa Hesabı'na yönlendiriliyorsun…",

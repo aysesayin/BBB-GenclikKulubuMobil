@@ -94,7 +94,7 @@
   "authRegisterLink": "Sign up",
   "authBursaHesapTitle": "Sign in with Bursa Account",
   "authBursaHesapRegisterTitle": "Join with Bursa Account",
-  "authBursaHesapHint": "Sign-in and sign-up happen on the Bursa Metropolitan Municipality shared account (hesap.bursa.bel.tr). You will be taken to the browser and returned to the app when done.",
+  "authBursaHesapHint": "Sign-in and sign-up happen on the Bursa Metropolitan Municipality shared account (hesap.bursa.bel.tr). The page opens inside the app and closes by itself when you are done.",
   "authBursaHesapLogin": "Sign in with Bursa Account",
   "authBursaHesapRegister": "Join with Bursa Account",
   "authBursaHesapRedirecting": "Taking you to Bursa Account…",

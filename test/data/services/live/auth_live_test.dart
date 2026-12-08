@@ -2,9 +2,11 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/services/oidc_browser_flow.dart';
+import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/auth/auth_requests.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/auth/auth_session.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_auth_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -15,25 +17,19 @@ class _FakeBrowser implements OidcBrowserFlow {
   _FakeBrowser({this.cancel = false});
   final bool cancel;
   Uri? opened;
-  Duration? timeout;
-  Uri? logout;
+  int opens = 0;
+  bool signedOut = false;
 
   @override
-  void start() {}
-
-  @override
-  Stream<OidcReturn> get lateReturns => const Stream.empty();
-
-  @override
-  Future<OidcReturn> authorize(Uri authorizeUrl, {Duration timeout = const Duration(minutes: 5)}) async {
+  Future<OidcReturn> authorize(Uri authorizeUrl) async {
     opened = authorizeUrl;
-    this.timeout = timeout;
+    opens++;
     if (cancel) throw const OidcCancelled('user');
     return const OidcReturn(code: 'kod-1', state: 'durum-1');
   }
 
   @override
-  Future<void> openLogout(Uri logoutUrl) async => logout = logoutUrl;
+  Future<void> signOut() async => signedOut = true;
 }
 
 /// Bellek içi güvenli depo (platform kanalı yok).
@@ -72,25 +68,25 @@ void main() {
 
   late List<RequestOptions> calls;
 
-  /// [staleStateOnce]: ilk callback sunucudaki 10 dk'lık `state` ömrü dolmuş gibi 401 `giris.durum_gecersiz` döner.
+  /// [staleStates]: ilk bu kadar callback sunucudaki 10 dk'lık `state` ömrü dolmuş gibi 401 `giris.durum_gecersiz` döner.
   /// [mobileClosed]: sunucuda mobil dönüş adresi yok — `baslat {mobil:true}` 422 `merkezi_kimlik.mobil_kapali`.
   Future<LiveAuthService> service(
     _FakeBrowser browser,
     SecureStorage secure, {
-    bool staleStateOnce = false,
+    int staleStates = 0,
     bool mobileClosed = false,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final cache = await CacheStore.create();
     final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
     calls = [];
-    var stale = staleStateOnce;
+    var stale = staleStates;
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (o, h) {
           calls.add(o);
-          if (stale && o.path == '/auth/bursa-hesap/callback') {
-            stale = false;
+          if (stale > 0 && o.path == '/auth/bursa-hesap/callback') {
+            stale--;
             final problem = {'title': 'Giriş oturumu geçersiz', 'status': 401, 'kod': 'giris.durum_gecersiz'};
             final response = Response<Object?>(requestOptions: o, statusCode: 401, data: problem);
             h.reject(DioException(requestOptions: o, response: response, type: DioExceptionType.badResponse), true);
@@ -136,7 +132,7 @@ void main() {
     final r = await s.bursaHesapLogin();
     final session = (r as Success).data;
     expect(browser.opened.toString(), contains('hesap.test/connect/authorize'));
-    expect(browser.timeout, const Duration(minutes: 5));
+    expect(browser.opens, 1);
     expect(session.user.firstName, 'Ayşe');
     expect(session.accessToken, 'acc');
     expect(await secure.accessToken, 'acc');
@@ -160,36 +156,51 @@ void main() {
     expect(browser.opened, isNotNull);
   });
 
-  test('geç dönüş (giriş ekranı artık beklemiyor): tarayıcı açılmadan aynı callback ile oturum kurulur', () async {
+  test('giriş bir kez yapılır: uygulama kapanıp açılınca oturum geri yüklenir, giriş penceresi yeniden açılmaz', () async {
     final browser = _FakeBrowser();
     final secure = _MemorySecure();
     final s = await service(browser, secure);
-    final r = await s.completeBursaHesapReturn(const OidcReturn(code: 'kod-9', state: 'durum-9'));
-    expect((r as Success).data.user.firstName, 'Ayşe');
-    expect(browser.opened, isNull);
-    expect(calls.map((c) => c.path), ['/auth/bursa-hesap/callback', '/profil']);
-    expect(calls.first.data, containsPair('kod', 'kod-9'));
-    expect(calls.first.data, containsPair('durumToken', 'durum-9'));
-    expect(await secure.accessToken, 'acc');
+    final session = ((await s.bursaHesapLogin()) as Success<AuthSession>).data;
+    // Giriş ekranının yaptığı gibi oturum açılır (jetonlar güvenli depoda, kişi özeti yerel ayarlarda).
+    await SessionController(secure: secure, cache: await CacheStore.create())
+        .signIn(accessToken: session.accessToken, refreshToken: session.refreshToken, user: session.user.toSessionUser());
+
+    // Uygulama kapanıp yeniden açılır: yeni süreç, aynı cihaz depoları; açılış ekranı oturumu geri yükler.
+    final reopened = SessionController(secure: secure, cache: await CacheStore.create());
+    await reopened.restore();
+    expect(reopened.isAuthenticated, isTrue);
+    expect(reopened.user?.firstName, 'Ayşe');
+    expect(await secure.refreshToken, 'ref');
+    expect(browser.opens, 1, reason: 'şifre yalnız ilk girişte sorulur');
   });
 
-  test('geç dönüşün state ömrü dolduysa (giris.durum_gecersiz) yeni giriş turu açılır ve oturum kurulur', () async {
+  test('kayıt state ömrünü aştıysa (giris.durum_gecersiz) bir kez yeni giriş turu açılır ve oturum kurulur', () async {
     final browser = _FakeBrowser();
     final secure = _MemorySecure();
-    final s = await service(browser, secure, staleStateOnce: true);
-    final r = await s.completeBursaHesapReturn(const OidcReturn(code: 'kod-eski', state: 'durum-eski'));
+    final s = await service(browser, secure, staleStates: 1);
+    final r = await s.bursaHesapLogin(register: true);
     expect((r as Success).data.accessToken, 'acc');
-    expect(browser.opened.toString(), contains('hesap.test/connect/authorize'));
-    expect(browser.timeout, const Duration(seconds: 30), reason: 'merkezde oturum açık: kilit kısa sürmeli');
+    expect(browser.opens, 2, reason: 'merkezde oturum açık: ikinci tur pencerede form göstermeden döner');
     expect(calls.map((c) => c.path), [
+      '/auth/bursa-hesap/baslat',
       '/auth/bursa-hesap/callback',
       '/auth/bursa-hesap/baslat',
       '/auth/bursa-hesap/callback',
       '/profil',
     ]);
-    expect(calls[1].data, containsPair('kayit', false));
-    expect(calls[2].data, containsPair('kod', 'kod-1'));
+    expect(calls[0].data, containsPair('kayit', true));
+    expect(calls[2].data, containsPair('kayit', false), reason: 'hesap açıldı: ikinci tur giriş');
     expect(await secure.accessToken, 'acc');
+  });
+
+  test('state ömrü ikinci turda da dolduysa yeniden denenmez, hata döner', () async {
+    final browser = _FakeBrowser();
+    final secure = _MemorySecure();
+    final s = await service(browser, secure, staleStates: 2);
+    final r = await s.bursaHesapLogin();
+    expect((r as Failure).error, isA<UnauthorizedException>());
+    expect(browser.opens, 2);
+    expect(await secure.accessToken, isNull);
   });
 
   test('çocuk eşitleme: gövdede uygulamanın yenileme jetonu, yanıt çocuk listesi; jeton yoksa istek yok', () async {
@@ -234,13 +245,23 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  test('çıkış: refresh token ile cikis → merkez adresi tarayıcıda', () async {
+  test('çıkış: refresh token ile cikis, giriş penceresinin çerezleri silinir (merkez adresi açılmaz)', () async {
     final browser = _FakeBrowser();
     final secure = _MemorySecure();
     await secure.saveTokens(access: 'a', refresh: 'r');
     final s = await service(browser, secure);
     await s.signOutRemote();
-    expect(browser.logout.toString(), contains('connect/logout'));
+    expect(calls.single.path, '/auth/bursa-hesap/cikis');
     expect((calls.single.data as Map)['refreshToken'], 'r');
+    expect(browser.signedOut, isTrue);
+    expect(browser.opened, isNull);
+  });
+
+  test('çıkış: jeton yoksa sunucuya gidilmez ama pencerenin çerezleri yine silinir', () async {
+    final browser = _FakeBrowser();
+    final s = await service(browser, _MemorySecure());
+    await s.signOutRemote();
+    expect(calls, isEmpty);
+    expect(browser.signedOut, isTrue);
   });
 }

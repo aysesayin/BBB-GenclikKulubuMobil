@@ -17,7 +17,7 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 | ✅ | Sürüm kodu her CI çalıştırmasında artar (`--build-number=${{ github.run_number }}`) | Tamam |
 | ✅ | Android sürüm imzası `android/key.properties` ile; yükleme anahtarı oluşturuldu | Tamam |
 | ✅ | Android yedekleme kapalı (`allowBackup=false` + `data_extraction_rules.xml`); oturum anahtarı yedekten bozuk gelmez | Tamam |
-| ✅ | App Link yalnız `/uygulama/giris-donus` (mobil kanal) ve `/giris/donus` (sanal POS dönüşü 3D web görünümünde biter, App Link'te yok); iOS entitlements hedefe bağlı | Tamam |
+| ✅ | Bursa Hesabı girişi uygulama içi pencerede (WebView); dönüş pencerede yakalanır, App Link / Universal Link yok (8 Ara 2026); sanal POS dönüşü 3D web görünümünde biter | Tamam · e-Devlet yönlendirmesi gerçek cihazda denenmeli |
 | ✅ | Kullanılmayan izinler sürüm derlemesinden kaldırıldı (adım sayar, biyometrik) | Tamam |
 | ✅ | Uygulama simgesi ve açılış ekranı; kaynak `assets/branding/logo_mark.svg` (README → Marka görselleri) | Tamam · kurum onayı ❓ |
 | ✅ | iOS yalnız iPhone (`TARGETED_DEVICE_FAMILY = 1`); ihracat uyumu beyanı (`ITSAppUsesNonExemptEncryption = false`) | Tamam |
@@ -44,24 +44,21 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 ## 2. Sunucu / web ekibi — ayrıntı `../BACKEND_EKIBI_TALEPLER.md` ("Canlıya geçiş — acil")
 | | İş | Durum (1 Ara 2026) |
 |---|---|---|
-| ⏳ | `assetlinks.json` yayını (hazır dosya: `well-known/assetlinks.json`) | Canlıda 404 |
-| ⏳ | `apple-app-site-association` yayını (hazır dosya; `TEAMID` doldurulacak) | Canlıda 404 |
 | ⏳ | Onay metinleri: KVKK, aydınlatma, gizlilik, kayıt şartları, sağlık beyanı | Canlıda 0 |
 | ⏳ | Tesis, dönem, program, etkinlik, duyuru verisi | 3 tesis, 1 program (kayda açık 0), duyuru 0 |
 | ⏳ | `kartim/kod` ucunun canlıya alınması (kaynakta var, canlıda 404) | Bekliyor |
 | ⏳ | `mobil/surum.json` yayını (hazır dosya: `mobil/surum.json`; `magaza.ios` App Store adresi belli olunca) | Canlıda 404 |
 | ⏳ | İnceleme için test vatandaş hesabı (App Review / Play) | Bekliyor |
 | ❓ | `MerkeziKimlik:RedirectUri` = `https://genclik.bursa.bel.tr/giris/donus` | Teyit |
-| ⏳ | Mobil kanal: `MerkeziKimlik:MobilRedirectUri` = `https://genclik.bursa.bel.tr/uygulama/giris-donus` + hesap client'ında aynı `redirect_uri` + AASA'da yol (BU'AN adım / uygulama girişi bunu ister; yokken uygulama sitenin kanalıyla girer) | Bekliyor |
+| ⏳ | Mobil kanal: `HESAP_MOBIL_GIRIS_ENABLED=true` (`MerkeziKimlik:MobilRedirectUri` = `https://genclik.bursa.bel.tr/uygulama/giris-donus`) + hesap client'ında aynı `redirect_uri` (BU'AN adım / uygulama girişi bunu ister; yokken uygulama sitenin kanalıyla girer) | Bekliyor |
 | ❓ | Üretim alanı `genclik.bursa.bel.tr` mi kalacak | Teyit |
 
 ## 3. Mağaza hesapları — mobil ekip / kurum
 | | İş | Durum |
 |---|---|---|
 | ❓ | Google Play Console'da uygulama (`com.bbb_genclik_kulubu_app`) | Teyit |
-| ⏳ | Play → Kurulum → Uygulama imzalama SHA-256'sını sunucu ekibine ilet (`assetlinks.json`'a 2. parmak izi) | Play kurulumundan sonra |
-| ❓ | Apple Developer: App ID `com.bbbGenclikKulubuApp` + **Associated Domains** açık | Teyit |
-| ⏳ | Apple Team ID (developer.apple.com → Membership, 10 karakter) → AASA'daki `TEAMID` ve Xcode → Signing & Capabilities → Team | Bekliyor |
+| ❓ | Apple Developer: App ID `com.bbbGenclikKulubuApp` (HealthKit açık) | Teyit |
+| ⏳ | Apple Team ID (developer.apple.com → Membership, 10 karakter) → Xcode → Signing & Capabilities → Team | Bekliyor |
 | ⏳ | Gizlilik politikası adresi: `https://genclik.bursa.bel.tr/yasal/gizlilik-politikasi` | GIZLILIK metni yayınlanınca açılır (bugün 404) |
 | ✅ | Destek adresi (App Store): `https://genclik.bursa.bel.tr/iletisim` | Canlıda açık |
 | ⏳ | Destek e-postası (Play zorunlu) | Kurumdan |

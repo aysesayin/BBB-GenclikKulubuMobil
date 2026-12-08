@@ -2,7 +2,6 @@ import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
-import '../../core/services/oidc_browser_flow.dart';
 import '../models/auth/auth_requests.dart';
 import '../models/auth/auth_session.dart';
 import '../models/auth/first_day_task.dart';
@@ -33,15 +32,11 @@ class AuthService {
   }
 
   /// Bursa Hesabı (OIDC) girişi. Mock/yerel modda demo oturum döner (`auth.login.post.json`);
-  /// canlı modda [LiveAuthService] tarayıcı turunu yapar.
+  /// canlı modda [LiveAuthService] giriş penceresini açar.
   Future<ApiResult<AuthSession>> bursaHesapLogin({bool register = false}) =>
       _client.post(ApiEndpoints.login, body: {'method': 'bursaHesap', 'register': register}, parse: _session);
 
-  /// Canlı: giriş ekranı beklemiyorken gelen Bursa Hesabı dönüşünü tamamlar (bkz. [LiveAuthService]).
-  /// Mock / yerel modda tarayıcı turu yok.
-  Future<ApiResult<AuthSession>> completeBursaHesapReturn(OidcReturn ret) async => const Failure(NotFoundException());
-
-  /// Sunucuda oturumu kapatır (canlıda tek çıkış); mock/yerel modda yapılacak iş yok.
+  /// Sunucuda oturumu kapatır (canlıda merkezin bu cihazdaki oturumu da silinir); mock/yerel modda yapılacak iş yok.
   Future<void> signOutRemote() async {}
 
   /// Canlı: çocuk listesini merkezi hesaptan (Bursa Hesabı) eşitler. Mock / yerel sözleşmede yok.

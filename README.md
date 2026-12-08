@@ -82,8 +82,9 @@ Uygulama üç veri kaynağıyla çalışır: `--dart-define=BACKEND=live|mock|lo
 Canlı mod, belediyenin gerçek sistemine (`https://genclik.bursa.bel.tr/api/v1`, zarfsız Türkçe uçlar, RFC 9457
 hatalar) `lib/data/services/live/*` uyarlayıcılarıyla bağlanır; ekranlar ve modeller değişmez. Giriş yalnız
 **Bursa Hesabı** (hesap.bursa.bel.tr, OIDC) ile yapılır; dönüş adresi mobil kanalda
-`https://genclik.bursa.bel.tr/uygulama/giris-donus`, mobil kanal kapalıysa `…/giris/donus`; ikisi de App Link /
-Universal Link olarak yakalanır. Canlı modda **mock veri hiç gösterilmez**: karşılığı olmayan bölümler (BU'AN lig,
+`https://genclik.bursa.bel.tr/uygulama/giris-donus`, mobil kanal kapalıysa `…/giris/donus`. Giriş sayfası uygulama
+içi pencerede (WebView) açılır; pencere dönüş adresine gidişi sayfa yüklenmeden yakalar (App Link / Universal Link
+yok). Kişi pencereyi kapatırsa giriş iptal olur; çıkışta pencere çerezleri silinir. Canlı modda **mock veri hiç gösterilmez**: karşılığı olmayan bölümler (BU'AN lig,
 rozetler ve ucu olmayan görev akışları, hikâyeler, oyunlar) gizlenir ya da "Çok yakında" sayfası açar; veri gelmeyen
 listeler boş durum tasarımını gösterir. Ayrıntı ve eşleme tablosu: `docs/CANLI_API_ESLEME.md`.
 
@@ -106,8 +107,7 @@ flutter run -d web-server --web-port 8691 --dart-define=BACKEND=live --dart-defi
 ```
 
 Web'de yalnız herkese açık uçlar (Keşfet, etkinlikler, havuz/spor okulu listeleri, arama) denenebilir; Bursa Hesabı
-girişi uygulamaya dönüşü App Link ile yakaladığından web'de ve `assetlinks.json` yayınlanana dek Android'de
-tamamlanamaz. Test sunucusunda `programlar` / `tesisler` şimdilik boş: bu sayfalar canlıya bağlıyken boş görünür.
+girişi uygulama içi pencerede (WebView) açıldığından web'de tamamlanamaz. Test sunucusunda `programlar` / `tesisler` şimdilik boş: bu sayfalar canlıya bağlıyken boş görünür.
 
 ## Mağaza (sürüm) derlemesi
 
@@ -123,14 +123,11 @@ flutter build appbundle --release --dart-define=ENV=prod
 - **Sürüm kodu:** Play ve TestFlight her yüklemede daha büyük bir derleme numarası ister. CI bunu çalıştırma
   numarasından verir (`--build-number=${{ github.run_number }}`). Elle derlenen paket yüklenecekse
   `--build-number=<n>` ile son yüklenenden büyük bir numara verin; verilmezse pubspec'teki `+1` kullanılır.
-- **Alan adı:** test dönemi `genclik.bursa.bel.tr`. Üretim alanı değişirse üçü birlikte değişir:
-  `--dart-define=LIVE_SITE=https://…` (uygulama), `APP_LINK_HOST=…` ortam değişkeni (Android App Link),
-  `ios/Flutter/AppLink.xcconfig` (iOS Associated Domains).
-- **App Link / Universal Link:** yalnız `/uygulama/giris-donus` ve `/giris/donus` (Bursa Hesabı) uygulamaya gelir. Sanal POS dönüşü (`/odeme/donus`)
-  bilerek yok: 3D Secure uygulama içi web görünümünde biter, banka sonucu sitenin dönüş rotasından API'ye gider.
-  Sunucuda `/.well-known/assetlinks.json` (Android imza SHA-256'sı ile) ve `apple-app-site-association`
-  (Team ID + bundle id) yayınlanmadan giriş dönüşü uygulamaya ulaşmaz. iOS'ta Apple Developer'da App ID için
-  Associated Domains yeteneği açık olmalı.
+- **Alan adı:** test dönemi `genclik.bursa.bel.tr`. Üretim alanı değişirse uygulama
+  `--dart-define=LIVE_SITE=https://…` ile derlenir (App Link alanı artık yok).
+- **Bursa Hesabı dönüşü:** App Link / Universal Link yok; sunucuda `assetlinks.json` / `apple-app-site-association`
+  gerekmez. Dönüş uygulama içi pencerede yakalanır. Sanal POS dönüşü (`/odeme/donus`) de uygulama içi web görünümünde
+  biter, banka sonucu sitenin dönüş rotasından API'ye gider.
 - **İzinler:** sürüm derlemesinde adım sayar (`ACTIVITY_RECOGNITION`) ve biyometrik giriş izinleri kaldırılır
   (`android/app/src/release/AndroidManifest.xml`); bu özellikler canlıya gelince oradan silinmeli.
 - CI: `dev` = demo (mock) APK, `staging` / `prod` = canlı.

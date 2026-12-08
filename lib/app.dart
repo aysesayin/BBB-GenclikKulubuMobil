@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +7,6 @@ import 'core/di/locator.dart';
 import 'core/network/api_endpoints.dart';
 import 'core/network/live_features.dart';
 import 'core/router/app_router.dart';
-import 'core/router/routes.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/session/session_controller.dart';
 import 'core/storage/cache_store.dart';
@@ -20,9 +17,7 @@ import 'core/theme/ui_prefs_controller.dart';
 import 'data/repositories/app_repository.dart';
 import 'data/services/buan_tasks_service.dart';
 import 'data/services/live/live_buan_tasks_service.dart';
-import 'features/auth/bursa_hesap_return.dart';
 import 'features/buan/tasks/steps/app_login_reporter.dart';
-import 'features/onboarding/view_model/permissions_view_model.dart';
 import 'l10n/l10n.dart';
 
 class GenclikApp extends StatefulWidget {
@@ -35,10 +30,6 @@ class GenclikApp extends StatefulWidget {
 class _GenclikAppState extends State<GenclikApp> {
   late final GoRouter _router = createRouter(sl<SessionController>());
 
-  /// Canlı: Bursa Hesabı dönüşü giriş ekranı beklemiyorken gelirse (uzun süren kayıt, kapanıp dönüş bağlantısıyla
-  /// yeniden açılan uygulama) girişi kendisi tamamlar.
-  BursaHesapReturnHandler? _bursaHesapReturn;
-
   /// Canlı BU'AN: günde bir "uygulamaya giriş" bildirimi.
   BuanAppLoginReporter? _appLogin;
 
@@ -46,16 +37,6 @@ class _GenclikAppState extends State<GenclikApp> {
   void initState() {
     super.initState();
     if (ApiConfig.isLive) {
-      _bursaHesapReturn = BursaHesapReturnHandler(
-        browser: sl(),
-        auth: sl(),
-        session: sl(),
-        ready: () => waitUntilOffSplash(_router),
-        // Giriş / kayıt ekranıyla aynı yol: bu cihazda ilk girişse konum izni kartı, sonra Keşfet.
-        onSignedIn: () => _router.go(
-          PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: Routes.home),
-        ),
-      )..start();
       if (sl<BuanTasksService>() case final LiveBuanTasksService buan when LiveFeatures.on(LiveDomain.buan)) {
         _appLogin = BuanAppLoginReporter(session: sl(), cache: sl<CacheStore>(), send: buan.appLogin)..start();
       }
@@ -64,7 +45,6 @@ class _GenclikAppState extends State<GenclikApp> {
 
   @override
   void dispose() {
-    unawaited(_bursaHesapReturn?.dispose());
     _appLogin?.dispose();
     _router.dispose();
     super.dispose();
@@ -104,11 +84,9 @@ class _GenclikAppState extends State<GenclikApp> {
               final prefs = context.watch<UiPrefsController>();
               final base = mq.textScaler.clamp(maxScaleFactor: 1.35);
               final scaler = prefs.easyMode ? TextScaler.linear((base.scale(1) * prefs.textScale).clamp(1.2, 1.5)) : base;
-              final page = child ?? const SizedBox.shrink();
-              final oidc = _bursaHesapReturn;
               return MediaQuery(
                 data: mq.copyWith(textScaler: scaler, disableAnimations: mq.disableAnimations || prefs.easyMode),
-                child: oidc == null ? page : BursaHesapReturnOverlay(handler: oidc, child: page),
+                child: child ?? const SizedBox.shrink(),
               );
             },
           ),

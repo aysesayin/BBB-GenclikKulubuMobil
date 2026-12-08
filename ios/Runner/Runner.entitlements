@@ -2,19 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Bursa Hesabı (OIDC) dönüşü: https://$(APP_LINK_HOST)/uygulama/giris-donus (mobil kanal) ve /giris/donus uygulamaya gelir (yollar sunucudaki AASA'da;
-	     sanal POS dönüşü bilerek yok: 3D Secure uygulama içi web görünümünde biter).
-	     APP_LINK_HOST: ios/Flutter/AppLink.xcconfig (uygulamadaki LIVE_SITE ile aynı olmalı).
-	     Xcode: Runner target → Signing & Capabilities → Associated Domains (bu dosya hedefe bağlanmalı,
-	     CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements). Sunucu: /.well-known/apple-app-site-association. -->
 	<!-- BU'AN adım görevi: Apple Sağlık'tan günlük toplam adım (yalnız okuma). -->
 	<key>com.apple.developer.healthkit</key>
 	<true/>
 	<key>com.apple.developer.healthkit.access</key>
 	<array/>
-	<key>com.apple.developer.associated-domains</key>
-	<array>
-		<string>applinks:$(APP_LINK_HOST)</string>
-	</array>
 </dict>
 </plist>

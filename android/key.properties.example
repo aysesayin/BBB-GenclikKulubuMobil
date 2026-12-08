@@ -1,8 +1,6 @@
 # Sürüm imzası şablonu. Bu dosyayı android/key.properties olarak kopyalayıp doldurun (git'e GİRMEZ).
 # storeFile, android/app/ klasörüne göredir. Anahtar üretimi:
 #   keytool -genkey -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-# App Link için SHA-256 parmak izi (assetlinks.json'a backend ekibi yazar):
-#   keytool -list -v -keystore android/app/upload-keystore.jks -alias upload
 storeFile=upload-keystore.jks
 storePassword=
 keyAlias=upload

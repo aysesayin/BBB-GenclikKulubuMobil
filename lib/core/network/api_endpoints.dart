@@ -36,13 +36,12 @@ class ApiConfig {
   static String get liveBaseUrl => _liveBaseOverride.isNotEmpty ? _liveBaseOverride : '$liveSiteUrl/api/v1';
 
   /// Canlı web sitesi (vatandaş sitesi): API tabanı, paylaşım bağlantıları, OIDC / ödeme dönüşleri hep buradan.
-  /// Üretim alanı için `--dart-define=LIVE_SITE=https://…` (Android `APP_LINK_HOST`, iOS `AppLink.xcconfig` ile aynı
-  /// alan olmalı; sunucuda `MerkeziKimlik:RedirectUri` = `{LIVE_SITE}/giris/donus`).
+  /// Üretim alanı için `--dart-define=LIVE_SITE=https://…` (sunucuda `MerkeziKimlik:RedirectUri` =
+  /// `{LIVE_SITE}/giris/donus`).
   static const liveSiteUrl = String.fromEnvironment('LIVE_SITE', defaultValue: 'https://genclik.bursa.bel.tr');
 
-  /// Bursa Hesabi (OIDC) girisinden donus adresi - backend `MerkeziKimlik:RedirectUri` ile birebir.
-  /// Uygulama bu adresi App Link / Universal Link olarak yakalar (AndroidManifest, Runner entitlements).
-  /// TODO(varsayim): assetlinks.json / apple-app-site-association yayini backend ekibinde.
+  /// Bursa Hesabı (OIDC) girişinden dönüş adresi — backend `MerkeziKimlik:RedirectUri` ile birebir. Giriş uygulama içi
+  /// pencerede yapılır; pencere bu adrese gidişi sayfa yüklenmeden yakalar (App Link / Universal Link gerekmez).
   static const oidcReturnUrl = '$liveSiteUrl/giris/donus';
 
   /// Mobil kanal girişinin dönüşü (`baslat {mobil:true}`) — backend `MerkeziKimlik:MobilRedirectUri` ile birebir.
@@ -51,7 +50,7 @@ class ApiConfig {
 
   /// Sanal POS dönüşü (canlı `odeme/baslat {redirectUri}`, sitenin gönderdiğiyle aynı): API sonuna deneme numarasını
   /// ekler, banka 3D web görünümünde `/odeme/donus/{no}` sitesine döner (site sonucu API'ye iletir). Uygulama bu
-  /// adresi App Link olarak YAKALAMAZ: yakalasaydı bankanın sonucu API'ye hiç ulaşmazdı.
+  /// adrese gidişi DURDURMAZ: dursaydı bankanın sonucu API'ye hiç ulaşmazdı.
   static const paymentReturnUrl = '$liveSiteUrl/odeme/donus';
 
   /// Uzaktan en düşük sürüm / bakım dosyası: sitenin kökünde statik dosya (`/api/v1` altında DEĞİL; web'de

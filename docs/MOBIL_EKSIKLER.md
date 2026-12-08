@@ -84,7 +84,7 @@ ayrıntı `WEB_MOBIL_API_ESLEME.md`'de.
 | D4 | `GET tesisler/yakinimda` | Mesafe telefonda hesaplanıyor (`TesisOzetDto` `enlem`/`boylam`) |
 | D5 | `DELETE rezervasyon`; `SepetDto.rezervasyonBitis` / `sunucuZamani` | Kalemler tek tek siliniyor; bitiş süresi kalemden alınıyor |
 | D6 | `ProgramDetayDto.basvuruDurumu` | Etkinlikte "başvurdun" durumu boş görünüyor |
-| D7 | Mobil giriş kanalı: `MerkeziKimlik:MobilRedirectUri`, hesap client'ına `…/uygulama/giris-donus` `redirect_uri`'si, AASA'da aynı yol | Mobil, `mobil_kapali` alınca site kanalına düşüyor; bu durumda BU'AN adım ve uygulama girişi 403 verir. Ayrıntı `BACKEND_EKIBI_TALEPLER.md` |
+| D7 | Mobil giriş kanalı (yalnız BU'AN adım / uygulama girişi için): `HESAP_MOBIL_GIRIS_ENABLED=true` (`MerkeziKimlik:MobilRedirectUri`), hesap client'ına `…/uygulama/giris-donus` `redirect_uri`'si. AASA / assetlinks gerekmez (giriş uygulama içi pencerede, 8 Ara 2026) | Mobil, `mobil_kapali` alınca site kanalına düşüyor; bu durumda BU'AN adım ve uygulama girişi 403 verir. Ayrıntı `BACKEND_EKIBI_TALEPLER.md` |
 | D8 | Profil sayaçları | 0 gösteriliyor |
 
 ## E. Yayından önce el ile yapılacaklar

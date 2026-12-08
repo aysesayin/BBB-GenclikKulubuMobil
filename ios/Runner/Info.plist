@@ -27,7 +27,7 @@
 		<string>Başvurduğun etkinliği takvimine eklemek için kullanılır.</string>
 		<key>NSContactsUsageDescription</key>
 		<string>Takvime eklerken konum önerileri için kullanılır.</string>
-		<!-- Dönüş bağlantılarını app_links işler; Flutter'ın yerleşik derin bağlantı yönlendirmesi kapalı. -->
+		<!-- Uygulama dış bağlantıyla açılmaz; Flutter'ın yerleşik derin bağlantı yönlendirmesi kapalı. -->
 		<key>FlutterDeepLinkingEnabled</key>
 		<false/>
 		<!-- İhracat uyumu (App Store Connect): uygulama yalnız işletim sisteminin şifrelemesini (HTTPS, Keychain) kullanır.

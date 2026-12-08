@@ -36,20 +36,7 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- App Link: yalnız Bursa Hesabı (OIDC) dönüşü uygulamaya gelir (mobil kanal /uygulama/giris-donus; sunucuda mobil
-                 giriş kapalıyken sitenin /giris/donus'ü); sitenin diğer sayfaları tarayıcıda açılır.
-                 Sanal POS dönüşü (/odeme/donus) bilerek yok: 3D Secure uygulama içi web görünümünde biter, banka sonucu
-                 sitenin dönüş rotasından API'ye gider; uygulama yakalasaydı sonuç API'ye ulaşmazdı. Alan derlemede verilir (build.gradle.kts → appLinkHost, varsayılan genclik.bursa.bel.tr)
-                 ve uygulamadaki LIVE_SITE ile aynı olmalı. Doğrulama için sitede /.well-known/assetlinks.json gerekir. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="${appLinkHost}" android:pathPrefix="/uygulama/giris-donus" />
-                <data android:scheme="https" android:host="${appLinkHost}" android:pathPrefix="/giris/donus" />
-            </intent-filter>
-            <!-- Dönüş bağlantılarını app_links (AppLinksOidcBrowserFlow) işler; Flutter'ın yerleşik yönlendirmesi kapalı,
-                 yoksa router /giris/donus için "sayfa bulunamadı" açar. -->
+            <!-- Uygulama dış bağlantıyla açılmaz; Flutter'ın yerleşik derin bağlantı yönlendirmesi kapalı. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

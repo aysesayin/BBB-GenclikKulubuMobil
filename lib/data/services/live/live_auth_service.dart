@@ -33,27 +33,17 @@ class LiveAuthService extends AuthService {
   @override
   Future<ApiResult<AuthSession>> bursaHesapLogin({bool register = false}) => _signIn(register: register);
 
-  /// Giriş ekranı artık beklemiyorken gelen dönüş ([OidcBrowserFlow.lateReturns]: kayıt beklemeden uzun sürdü ya
-  /// da dönüş bağlantısı kapanmış uygulamayı açtı) aynı callback'le tamamlanır. Merkezdeki işlem sunucunun
-  /// 10 dakikalık `state` ömrünü aştıysa callback 401 `giris.durum_gecersiz` döner; kişi merkezde oturum açmış
-  /// olduğundan yeni tur tarayıcıda form göstermeden hemen geri döner (yeniden "Giriş yap"a basmak gerekmez).
-  @override
-  Future<ApiResult<AuthSession>> completeBursaHesapReturn(OidcReturn ret) async {
-    final r = await _complete(ret);
-    if (r case Failure(error: UnauthorizedException(code: 'giris.durum_gecersiz'))) return _signIn(timeout: _ssoReturn);
-    return r;
-  }
-
-  /// Merkezde oturum açıkken tur birkaç saniyede döner; dönmezse "Giriş yapılıyor" kilidi uzun sürmesin
-  /// (sonradan gelen dönüş yine geç dönüş olarak işlenir).
-  static const _ssoReturn = Duration(seconds: 30);
-
   /// Sunucuda mobil dönüş adresi tanımlı değil (`MerkeziKimlik:MobilRedirectUri` boş).
   static const _mobileClosed = 'merkezi_kimlik.mobil_kapali';
 
   /// Önce mobil kanal (`mobil:true` → token `kanal=MOBIL`, dönüş `/uygulama/giris-donus`); sunucu kapalı derse
   /// sitenin kanalıyla (`/giris/donus`) giriş yapılır — oturum açılır ama BU'AN adım ve uygulama girişi çalışmaz.
-  Future<ApiResult<AuthSession>> _signIn({bool register = false, Duration timeout = const Duration(minutes: 5)}) async {
+  /// İki dönüş de uygulama içi pencerede yakalanır ([OidcBrowserFlow]); kişi siteye düşmez.
+  ///
+  /// Merkezdeki işlem (ör. uzun süren kayıt) sunucunun 10 dakikalık `state` ömrünü aştıysa callback 401
+  /// `giris.durum_gecersiz` döner. Kişi merkezde oturum açmış olduğundan yeni tur pencerede form göstermeden hemen
+  /// döner: bir kez kendiliğinden denenir (yeniden "Giriş yap"a basmak gerekmez).
+  Future<ApiResult<AuthSession>> _signIn({bool register = false, bool retried = false}) async {
     Future<ApiResult<Map<String, dynamic>>> begin({required bool mobile}) =>
         _live.post(LiveEndpoints.oidcStart, body: {'kayit': register, 'mobil': mobile}, parse: Json.map);
     var start = await begin(mobile: true);
@@ -64,11 +54,15 @@ class LiveAuthService extends AuthService {
 
     final OidcReturn ret;
     try {
-      ret = await _browser.authorize(url, timeout: timeout);
+      ret = await _browser.authorize(url);
     } on OidcCancelled {
       return const Failure(CancelledException());
     }
-    return _complete(ret);
+    final r = await _complete(ret);
+    if (r case Failure(error: UnauthorizedException(code: 'giris.durum_gecersiz')) when !retried) {
+      return _signIn(retried: true);
+    }
+    return r;
   }
 
   /// `callback {kod, durumToken}` → jetonlar cihaza → profil (ad/soyad) → oturum.
@@ -106,14 +100,17 @@ class LiveAuthService extends AuthService {
     );
   }
 
-  /// Oturumu sunucuda kapatır; merkez çıkış adresi dönerse tarayıcıda açar (tek çıkış).
+  /// Oturumu sunucuda kapatır ve merkezin bu cihazdaki oturumunu (giriş penceresinin çerezleri) siler: sonraki
+  /// giriş şifre sorar, başka biri bu cihazda önceki hesapla şifresiz giremez. Sunucunun döndürdüğü merkez çıkış
+  /// adresi (`cikisAdresi`) açılmaz; merkezin oturumu yalnız pencerenin çerezinde.
   @override
   Future<void> signOutRemote() async {
-    final refresh = await _secure.refreshToken;
-    if (refresh == null) return;
-    final r = await _live.post(LiveEndpoints.oidcLogout, body: {'refreshToken': refresh}, parse: Json.map);
-    final url = Uri.tryParse((r.dataOrNull?['cikisAdresi'] as String?) ?? '');
-    if (url != null && url.hasScheme) await _browser.openLogout(url);
+    try {
+      final refresh = await _secure.refreshToken;
+      if (refresh != null) await _live.post(LiveEndpoints.oidcLogout, body: {'refreshToken': refresh}, parse: Json.map);
+    } finally {
+      await _browser.signOut();
+    }
   }
 
   /// `POST auth/bursa-hesap/cocuklar/yenile {refreshToken}` → `CocukProfiliDto[]`: sunucu merkezden çocukları çekip

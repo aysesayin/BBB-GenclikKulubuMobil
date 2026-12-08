@@ -1,35 +1,21 @@
-import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
-import 'package:app_links/app_links.dart';
-import 'package:flutter/foundation.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../widgets/oidc_login_page.dart';
 
-import '../storage/cache_store.dart';
-
-/// Bursa Hesabı (OIDC) için tarayıcı turu: yetkilendirme adresi sistem tarayıcısında
-/// açılır; merkez dönüş adresine (`…/uygulama/giris-donus?code&state`, mobil kanal kapalıysa sitenin
-/// `…/giris/donus`'ü) döner ve bu adres App Link / Universal Link olarak uygulamaya gelir.
-///
-/// Dönüş, giriş ekranı beklerken gelmeyebilir: merkezdeki kayıt sihirbazı (kimlik, SMS kodu, e-posta ve şifre)
-/// [authorize] beklemesinden uzun sürebilir ya da işletim sistemi arka plandaki uygulamayı kapatır ve dönüş
-/// bağlantısı onu yeniden açar. Bu yüzden bağlantılar uygulama açılışından itibaren dinlenir ([start]); bu
-/// cihazın başlattığı bir tura ait olup bekleyeni olmayan dönüşler [lateReturns]'e düşer.
+/// Bursa Hesabı (OIDC) turu: yetkilendirme adresi uygulamanın içindeki pencerede ([OidcLoginPage]) açılır. Merkez
+/// işi bitince dönüş adresine (`…/uygulama/giris-donus?code&state`, mobil kanal kapalıysa sitenin `…/giris/donus`'ü)
+/// yönlendirir; pencere bu gidişi sayfa yüklenmeden yakalar ve kapanır. Kişi siteye düşmez, kod sitede harcanmaz;
+/// App Link / Universal Link (assetlinks.json, apple-app-site-association) gerekmez.
 ///
 /// Testlerde sahte uygulama ile değiştirilir.
 abstract interface class OidcBrowserFlow {
-  /// Dönüş bağlantılarını dinlemeye başlar (uygulama açılışında bir kez; tekrar çağrı etkisiz).
-  void start();
+  /// [authorizeUrl]'i pencerede açar, dönüşü bekler, `code` ve `state`'i döner. Kişi pencereyi kapatırsa, merkez hata
+  /// dönerse ya da dönüş bu tura ait değilse [OidcCancelled] fırlatır.
+  Future<OidcReturn> authorize(Uri authorizeUrl);
 
-  /// [authorizeUrl]'i açar, dönüşü bekler, `code` ve `state`'i döner. Kişi vazgeçerse, tarayıcı açılamazsa ya da
-  /// [timeout] dolarsa [OidcCancelled] fırlatır; süre dolduktan sonra gelen dönüş [lateReturns]'e düşer.
-  Future<OidcReturn> authorize(Uri authorizeUrl, {Duration timeout = const Duration(minutes: 5)});
-
-  /// Bu cihazın başlattığı bir tura ait olup [authorize] artık beklemiyorken gelen dönüşler (tek dinleyici;
-  /// dinleyici bağlanana kadar biriktirilir).
-  Stream<OidcReturn> get lateReturns;
-
-  /// Merkezin çıkış adresini (isteğe bağlı) tarayıcıda açar.
-  Future<void> openLogout(Uri logoutUrl);
+  /// Merkezin bu cihazdaki oturumunu kapatır (pencerenin çerezleri silinir): sonraki giriş şifre sorar.
+  Future<void> signOut();
 }
 
 class OidcReturn {
@@ -45,129 +31,81 @@ final class OidcCancelled implements Exception {
   String toString() => 'OidcCancelled($reason)';
 }
 
-class AppLinksOidcBrowserFlow implements OidcBrowserFlow {
-  /// [returnUrls]: kabul edilen dönüş adresleri (mobil kanal + sitenin dönüşü). [links] ve [launch] testte verilir;
-  /// varsayılanlar app_links akışı ve dış tarayıcı.
-  AppLinksOidcBrowserFlow({
-    required CacheStore cache,
+/// Pencerede yakalanacak dönüş adresleri: alan ve yol eşleşir (sondaki `/` ve sorgu önemsiz).
+class OidcReturnMatcher {
+  const OidcReturnMatcher(this.returnUrls);
+  final List<Uri> returnUrls;
+
+  bool matches(Uri uri) =>
+      (uri.scheme == 'https' || uri.scheme == 'http') &&
+      returnUrls.any((r) => uri.host == r.host && _trimSlash(uri.path) == _trimSlash(r.path));
+
+  static String _trimSlash(String path) => path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+}
+
+/// Yakalanan dönüş adresinden turun sonucu. [expectedState] yetkilendirme adresindeki `state`'tir: başka `state`
+/// taşıyan dönüş bu tura ait değildir. Merkezin hatası (`error`, ör. `access_denied`) ve eksik dönüş [OidcCancelled].
+OidcReturn readOidcReturn(Uri back, {String? expectedState}) {
+  final q = back.queryParameters;
+  final error = q['error'];
+  if (error != null) throw OidcCancelled(error);
+  final code = q['code'], state = q['state'];
+  if (code == null || code.isEmpty || state == null || state.isEmpty) throw const OidcCancelled('eksik dönüş');
+  if (expectedState != null && expectedState.isNotEmpty && state != expectedState) throw const OidcCancelled('state');
+  return OidcReturn(code: code, state: state);
+}
+
+/// Pencereyi kuran işlev; testte sahte sayfa verilir. Sayfa yakalanan dönüş adresiyle kapanır, kişi kapatırsa `null`.
+typedef OidcPageBuilder = Widget Function(Uri authorizeUrl, OidcReturnMatcher matcher);
+
+class WebViewOidcBrowserFlow implements OidcBrowserFlow {
+  /// [navigatorKey]: pencerenin açılacağı kök gezgin. [returnUrls]: mobil kanal + sitenin dönüşü.
+  WebViewOidcBrowserFlow({
+    required GlobalKey<NavigatorState> navigatorKey,
     required List<Uri> returnUrls,
-    Stream<Uri>? links,
-    Future<bool> Function(Uri url)? launch,
-    DateTime Function()? clock,
-  }) : _cache = cache,
-       _returnUrls = returnUrls,
-       _links = links,
-       _launch = launch ?? _launchExternal,
-       _clock = clock ?? DateTime.now;
+    OidcPageBuilder? page,
+    Future<void> Function()? clearCookies,
+  }) : _navigatorKey = navigatorKey,
+       _matcher = OidcReturnMatcher(returnUrls),
+       _page = page ?? ((url, matcher) => OidcLoginPage(authorizeUrl: url, matcher: matcher)),
+       _clearCookies = clearCookies ?? _clearWebViewCookies;
 
-  final CacheStore _cache;
-  final List<Uri> _returnUrls;
-  final Stream<Uri>? _links;
-  final Future<bool> Function(Uri url) _launch;
-  final DateTime Function() _clock;
+  final GlobalKey<NavigatorState> _navigatorKey;
+  final OidcReturnMatcher _matcher;
+  final OidcPageBuilder _page;
+  final Future<void> Function() _clearCookies;
 
-  /// Başlatılan turların `state` → başlangıç anı (uygulama kapanıp açılsa da kalır). Yalnız buradaki `state` ile
-  /// gelen dönüş kabul edilir: başkasının ürettiği ya da eski bir bağlantı oturum açtıramaz.
-  static const _kPending = 'oidc.pending';
-
-  /// Sunucu `state`'i 10 dk saklar; daha eski dönüşü reddeder (`giris.durum_gecersiz`) ama dönüşün bu cihazdan
-  /// başlatıldığı bir süre daha tanınır ki uygulama kişiyi yeni bir turla içeri alabilsin.
-  static const pendingLifetime = Duration(hours: 1);
-
-  StreamSubscription<Uri>? _sub;
-  Completer<OidcReturn>? _waiter;
-  final _late = StreamController<OidcReturn>();
+  /// Aynı anda tek pencere: açıkken gelen ikinci tur reddedilir (çift dokunuş vb.).
+  bool _open = false;
 
   @override
-  Stream<OidcReturn> get lateReturns => _late.stream;
-
-  @override
-  void start() {
-    // app_links, dinleyici yokken gelen ilk bağlantıyı saklar ve ilk dinleyiciye verir: uygulamayı dönüş
-    // bağlantısı açtıysa (soğuk açılış) o dönüş de buraya düşer.
-    _sub ??= (_links ?? AppLinks().uriLinkStream).listen(_onLink, onError: (Object e) => debugPrint('[oidc] bağlantı: $e'));
-  }
-
-  @override
-  Future<OidcReturn> authorize(Uri authorizeUrl, {Duration timeout = const Duration(minutes: 5)}) async {
-    start();
-    final state = authorizeUrl.queryParameters['state'];
-    if (state != null && state.isNotEmpty) await _remember(state);
-    // Önceki bekleme hâlâ açıksa yenisi devralır (aynı anda tek tarayıcı turu beklenir).
-    final previous = _waiter;
-    if (previous != null && !previous.isCompleted) previous.completeError(const OidcCancelled('superseded'));
-    final waiter = _waiter = Completer<OidcReturn>();
+  Future<OidcReturn> authorize(Uri authorizeUrl) async {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) throw const OidcCancelled('navigator');
+    if (_open) throw const OidcCancelled('busy');
+    _open = true;
     try {
-      final opened = await _launch(authorizeUrl).catchError((Object _) => false);
-      if (!opened) throw const OidcCancelled('launch');
-      return await waiter.future.timeout(timeout, onTimeout: () => throw const OidcCancelled('timeout'));
+      final back = await navigator.push<Uri>(
+        MaterialPageRoute(fullscreenDialog: true, builder: (_) => _page(authorizeUrl, _matcher)),
+      );
+      if (back == null) throw const OidcCancelled('closed');
+      return readOidcReturn(back, expectedState: authorizeUrl.queryParameters['state']);
     } finally {
-      if (identical(_waiter, waiter)) _waiter = null;
+      _open = false;
     }
   }
 
   @override
-  Future<void> openLogout(Uri logoutUrl) => _launch(logoutUrl);
-
-  void _onLink(Uri uri) {
-    if (!_isReturn(uri)) return;
-    final q = uri.queryParameters;
-    final code = q['code'], state = q['state'], error = q['error'];
-    // Tanınan `state` tek kullanımlıktır: aynı bağlantı ikinci kez gelirse (yeniden teslim) yok sayılır.
-    final known = state != null && _take(state);
-    // Açık bekleme varsa dönüş ona; yoksa (süre doldu, uygulama yeniden açıldı) geç dönüşlere.
-    final waiter = switch (_waiter) {
-      final w? when !w.isCompleted => w,
-      _ => null,
-    };
-
-    if (error != null || code == null || state == null) {
-      // Merkezde vazgeçildi ya da eksik dönüş: yalnız bekleyen tur sonlanır (ona ait değilse yok sayılır).
-      if (waiter != null && (state == null || known)) {
-        waiter.completeError(OidcCancelled(error ?? q['error_description'] ?? 'eksik dönüş'));
-      }
-      return;
-    }
-    if (!known) {
-      debugPrint('[oidc] tanınmayan ya da kullanılmış dönüş yok sayıldı');
-      return;
-    }
-    final ret = OidcReturn(code: code, state: state);
-    if (waiter != null) {
-      waiter.complete(ret);
-    } else {
-      _late.add(ret);
+  Future<void> signOut() async {
+    try {
+      await _clearCookies();
+    } on Object catch (e) {
+      // Çerezler silinemezse çıkış yine tamamlanır; sonraki giriş merkezde açık oturumla şifresiz geçebilir.
+      debugPrint('[oidc] pencere çerezleri silinemedi: $e');
     }
   }
 
-  Map<String, DateTime> _pending() {
-    final raw = _cache.readJson(_kPending) ?? const <String, dynamic>{};
-    final now = _clock();
-    final pending = <String, DateTime>{};
-    for (final e in raw.entries) {
-      final at = DateTime.tryParse('${e.value}');
-      if (at != null && now.difference(at) < pendingLifetime) pending[e.key] = at;
-    }
-    return pending;
+  static Future<void> _clearWebViewCookies() async {
+    await WebViewCookieManager().clearCookies();
   }
-
-  Future<void> _remember(String state) => _save(_pending()..[state] = _clock());
-
-  /// [state] bu cihazın başlattığı, ömrü dolmamış bir tura aitse kaydı siler ve true döner.
-  bool _take(String state) {
-    final pending = _pending();
-    if (pending.remove(state) == null) return false;
-    unawaited(_save(pending));
-    return true;
-  }
-
-  Future<void> _save(Map<String, DateTime> pending) => pending.isEmpty
-      ? _cache.remove(_kPending)
-      : _cache.writeJson(_kPending, {for (final e in pending.entries) e.key: e.value.toIso8601String()});
-
-  bool _isReturn(Uri uri) => _returnUrls.any((r) => uri.host == r.host && _trimSlash(uri.path) == _trimSlash(r.path));
-
-  static String _trimSlash(String path) => path.replaceAll(RegExp(r'/$'), '');
-
-  static Future<bool> _launchExternal(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
 }

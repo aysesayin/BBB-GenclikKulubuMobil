@@ -15,12 +15,6 @@ val keystoreProperties = Properties().apply {
 }
 val hasReleaseKey = keystoreProperties.getProperty("storeFile")?.isNotBlank() == true
 
-// App Link / Universal Link alanı (OIDC ve ödeme dönüşü). Uygulamadaki LIVE_SITE ile aynı olmalı.
-// Öncelik: APP_LINK_HOST ortam değişkeni → -PappLinkHost → test alanı.
-val appLinkHost: String = System.getenv("APP_LINK_HOST")
-    ?: (project.findProperty("appLinkHost") as String?)
-    ?: "genclik.bursa.bel.tr"
-
 android {
     namespace = "com.bbb_genclik_kulubu_app"
     compileSdk = flutter.compileSdkVersion
@@ -45,7 +39,6 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         resValue("string", "app_name", "Gençlik Kulübü")
-        manifestPlaceholders["appLinkHost"] = appLinkHost
     }
 
     signingConfigs {

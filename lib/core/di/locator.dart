@@ -16,6 +16,7 @@ import '../network/interceptors/mock_interceptor.dart';
 import '../network/interceptors/refresh_interceptor.dart';
 import '../network/live_dio.dart';
 import '../network/token_refresher.dart';
+import '../router/navigator_keys.dart';
 import '../services/analytics_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/crash_reporter.dart';
@@ -92,9 +93,10 @@ Future<void> setupLocator() async {
         DioClient(dio: live, cache: cache, envelope: false),
         instanceName: liveInstance,
       )
+      // Bursa Hesabı girişi uygulama içi pencerede; dönüş (mobil kanal ya da sitenin dönüşü) orada yakalanır.
       ..registerLazySingleton<OidcBrowserFlow>(
-        () => AppLinksOidcBrowserFlow(
-          cache: cache,
+        () => WebViewOidcBrowserFlow(
+          navigatorKey: rootNavigatorKey,
           returnUrls: [Uri.parse(ApiConfig.oidcMobileReturnUrl), Uri.parse(ApiConfig.oidcReturnUrl)],
         ),
       );

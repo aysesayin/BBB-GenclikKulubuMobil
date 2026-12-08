@@ -12,10 +12,11 @@ canlı uca gittiğini, eşlenemeyenleri ve backend ekibinden istenenleri tutar.
   (bitişten 45 sn önce yenile), `RefreshInterceptor` (401 → yenile ve bir kez tekrarla). Sunucu yenilemeyi reddederse
   (4xx) oturum kapanır; ağ / 5xx hatasında oturum korunur. `Accept-Language` uygulamanın arayüz dilidir
   (`LocaleController`).
-- **Kimlik:** yalnız Bursa Hesabı. `LiveAuthService`: `POST auth/bursa-hesap/baslat {kayit, mobil: true}` → sistem
-  tarayıcısı → `https://genclik.bursa.bel.tr/uygulama/giris-donus?code&state` App Link ile uygulamaya döner
-  (`AppLinksOidcBrowserFlow`; token `kanal=MOBIL`). Sunucu 422 `merkezi_kimlik.mobil_kapali` derse aynı tur `mobil: false`
-  ile sitenin `/giris/donus`'üne döner (web kanalı; BU'AN mobil uçları 403) →
+- **Kimlik:** yalnız Bursa Hesabı. `LiveAuthService`: `POST auth/bursa-hesap/baslat {kayit, mobil: true}` → uygulama içi
+  pencere (WebView, `OidcLoginPage`); pencere `https://genclik.bursa.bel.tr/uygulama/giris-donus?code&state` gidişini sayfa
+  yüklenmeden yakalar, `code`/`state`'i okur ve kapanır (`WebViewOidcBrowserFlow`; token `kanal=MOBIL`). App Link yok;
+  pencere kapatılırsa giriş iptal olur, çıkışta pencere çerezleri silinir. Sunucu 422 `merkezi_kimlik.mobil_kapali` derse aynı tur `mobil: false`
+  ile sitenin `/giris/donus`'üne döner (aynı pencerede yakalanır) (web kanalı; BU'AN mobil uçları 403) →
   `POST auth/bursa-hesap/callback` → `TokenYaniti` → `GET profil`. Çıkış: `POST auth/bursa-hesap/cikis` → merkez çıkış adresi.
   Giriş/kayıt ekranları canlıda `BursaHesapPanel` / `LiveRegisterView` gösterir; TC/OTP/MERNİS adımları gizlidir.
 - **Uyarlayıcılar:** `lib/data/services/live/live_<alan>_service.dart` mevcut servis sınıfını genişletir, canlı DTO'yu
@@ -127,15 +128,15 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 
 Havuz = branşı "yüz" içeren tesis; yaş kuralları ve yüzme beyanı (`YUZME_BILEN`) sabit; rezerv süresi 5 dk, bitiş
 `SepetDto.rezervasyonBitis` (eski sunucuda son yer-tut yanıtı); ödeme dönüş adresi `ApiConfig.paymentReturnUrl`
-(`/odeme/donus`, sitenin rotası; App Link değil); tenis = `sporDali=tenis`; etkinlik kategorisi `kategoriId` (eski sunucuda ada göre); yer id = slug;
+(`/odeme/donus`, sitenin rotası); tenis = `sporDali=tenis`; etkinlik kategorisi `kategoriId` (eski sunucuda ada göre); yer id = slug;
 yakınımda yarıçapı 25 km; bildirim kategorisi `olayKodu`'ndan sezgisel; destek türü
 kategori adından; indirim belgesi `varlikId=hakId` ile bağlanır; profil sayaçları `kayitSayisi` + listelerden türetilir;
 çocuk listesi girişte ve Çocuklarım'dan (`cocuklar/yenile`) merkezle eşitlenir; hesap silme destek kaydıyla istenir.
 
 ## Backend ekibine talepler (öncelik sırasıyla)
 
-1. **Mobil OIDC dönüşü:** `/.well-known/assetlinks.json` (Android) ve `apple-app-site-association` (iOS) yayını; ya da
-   `MerkeziKimlik` için ikinci `redirect_uri` (özel şema). Sanal POS dönüşü uygulamaya gelmez (3D web görünümünde biter).
+1. **Mobil giriş kanalı (BU'AN için):** `HESAP_MOBIL_GIRIS_ENABLED=true` + hesap client'ında `/uygulama/giris-donus`
+   `redirect_uri`'si. assetlinks / AASA gerekmez (dönüş uygulama penceresinde yakalanır, 8 Ara 2026).
 2. **Test ortamına demo veri:** tesis, program (ETKINLIK dahil), dönem, duyuru; şu an listeler 0 kayıt.
 3. Cihaz token ucu (`cihazlar/token`), bildirim okundu ucu (`bildirimlerim/okundu`, `bildirimlerim/{id}/okundu`),
    bildirimde hedef (`hedefTipi/hedefId`), SSS ucu. **Mobil hazır** (404 → yerel işaretleme); backend'de yok.
@@ -169,5 +170,5 @@ flutter run -d <android-cihaz> --dart-define=BACKEND=live
 ```
 
 Doğrulanan: `flutter analyze` temiz; tüm testler yeşil (çekirdek + uyarlayıcı + mevcut ekran testleri). Canlı ortamda
-uçtan uca giriş App Link doğrulaması (madde 1) ve demo veri (madde 2) gelmeden cihazda denenemedi; herkese açık uçlar
+uçtan uca giriş (madde 1) ve demo veri (madde 2) gelmeden cihazda denenemedi; herkese açık uçlar
 (`kategoriler`, `spor-dallari`, `diller`, `takvim`, `icerik/anasayfa`, boş `programlar`/`tesisler`) curl ile doğrulandı.
