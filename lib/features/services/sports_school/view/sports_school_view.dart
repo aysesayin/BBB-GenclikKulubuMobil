@@ -19,7 +19,7 @@ import '../view_model/sports_school_view_model.dart';
 import '../widgets/branch_card.dart';
 
 /// H4 · Spor Okulları ve Tenis (Keşfet sekmesi içinde). Havuz akışıyla aynı:
-/// branş → dönem → grup/seans → sepet.
+/// branş → dönem → grup/seans → satın al.
 class SportsSchoolView extends StatelessWidget {
   const SportsSchoolView({super.key});
 
@@ -63,11 +63,21 @@ class _Body extends StatelessWidget {
                   if (offline) const OfflineBanner(),
                   const SizedBox(height: 12),
                   PillRow(children: [
-                    for (final t in vm.terms) FilterPill(label: t.label, selected: t.id == vm.termId, onTap: () => vm.selectTerm(t.id)),
+                    for (final t in vm.terms)
+                      FilterPill(label: t.label, selected: t.id == vm.termId, onTap: () => vm.selectTerm(t.id), fontSize: easy ? 14 : 13),
                   ]),
                   const SizedBox(height: 8),
                   PillRow(children: [
-                    for (final a in vm.ageGroups) FilterPill(label: a.label, selected: a.id == vm.ageGroupId, onTap: () => vm.selectAgeGroup(a.id)),
+                    // Tasarımda yaş çipleri dönem çiplerinden küçük (36 px); Kolay Mod'da standart boy kalır.
+                    for (final a in vm.ageGroups)
+                      FilterPill(
+                        label: a.label,
+                        selected: a.id == vm.ageGroupId,
+                        onTap: () => vm.selectAgeGroup(a.id),
+                        height: easy ? 40 : 36,
+                        horizontalPadding: easy ? 14 : 12,
+                        fontSize: easy ? 14 : 13,
+                      ),
                   ]),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),

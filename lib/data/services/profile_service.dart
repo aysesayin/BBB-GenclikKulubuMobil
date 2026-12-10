@@ -5,6 +5,7 @@ import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
+import '../models/profile/account_ops.dart';
 import '../models/profile/account_settings.dart';
 import '../models/profile/active_session.dart';
 import '../models/profile/child_profile.dart';
@@ -54,12 +55,24 @@ class ProfileService {
   /// Listeyi kaynağından tazeler (canlıda merkezi hesapla eşitleme). Mock: yeniden okuma.
   Future<ApiResult<List<ChildProfile>>> refreshChildren() => children();
 
+  /// Çocuk ekleme formu gösterilsin mi. Mock: hep açık.
+  Future<ApiResult<bool>> childAddAvailable() async => const Success(true);
+
+  /// Bursa Hesabı'na bağlı işlemlerin durumu (çocuk ekleme/kaldırma, telefon/e-posta değişimi). Mock: hepsi açık.
+  Future<ApiResult<AccountOps>> accountOperations() async => const Success(AccountOps.allOpen);
+
   /// TCKN yalnız bu istekte gider; hiçbir yerde saklanmaz/önbelleğe yazılmaz (KVKK).
-  Future<ApiResult<ChildProfile>> addChild({required String tckn, required DateTime birthDate}) => _client.post(
-    ApiEndpoints.children,
-    body: {'tckn': tckn, 'birthDate': _isoDate.format(birthDate), 'guardianDeclaration': true},
-    parse: (d) => ChildProfile.fromJson(Json.map(d)),
-  );
+  Future<ApiResult<ChildAddResult>> addChild({required String tckn, required DateTime birthDate, required String idempotencyKey}) async =>
+      (await _client.post(
+        ApiEndpoints.children,
+        body: {'tckn': tckn, 'birthDate': _isoDate.format(birthDate), 'guardianDeclaration': true},
+        headers: {'Idempotency-Key': idempotencyKey},
+        parse: (d) => ChildProfile.fromJson(Json.map(d)),
+      )).map((c) => ChildAddResult(added: c));
+
+  /// Çocuğu veliden ayırır, güncel listeyi döner. Mock sözleşmesinde uç yok: mevcut liste o çocuk olmadan.
+  Future<ApiResult<List<ChildProfile>>> removeChild({required String id, required String idempotencyKey}) async =>
+      (await children()).map((list) => list.where((c) => c.id != id).toList());
 
   Future<ApiResult<List<DiscountType>>> discountTypes() =>
       _client.get(ApiEndpoints.discountTypes, parse: (d) => Json.list(d, DiscountType.fromJson), cacheKey: 'profile.discountTypes');

@@ -56,7 +56,7 @@ class DiscountForm extends StatelessWidget {
               runSpacing: 8,
               children: [
                 for (final t in data.types)
-                  FilterPill(label: t.name, selected: t.id == vm.selectedTypeId, onTap: () => vm.selectType(t.id)),
+                  FilterPill(label: t.name, selected: t.id == vm.selectedTypeId, onTap: () => vm.selectType(t.id), fontSize: 13),
               ],
             ),
           ),

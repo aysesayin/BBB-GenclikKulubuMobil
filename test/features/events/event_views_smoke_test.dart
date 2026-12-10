@@ -118,11 +118,9 @@ void main() {
       expect(find.text('Uludağ Doğa Yürüyüşü'), findsOneWidget);
       expect(find.text('34/50'), findsOneWidget);
       expect(find.text('DOLU'), findsOneWidget);
-      expect(find.text('Check-in’de +300'), findsOneWidget);
-      expect(find.bySemanticsLabel('Sonraki hafta'), findsOneWidget);
-      expect(find.bySemanticsLabel('Önceki hafta'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Sonraki hafta'));
-      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Check-in +300 BUAN'), findsOneWidget);
+      // Tasarımdaki şeritte hafta oku yok (yalnız Kolay Mod'da).
+      expect(find.bySemanticsLabel('Sonraki hafta'), findsNothing);
       expect(tester.takeException(), isNull);
 
       await tester.ensureVisible(find.text('Kariyer'));
@@ -138,6 +136,9 @@ void main() {
       expect(find.text('Uludağ Doğa Yürüyüşü'), findsOneWidget);
       final tile = tester.getSize(find.ancestor(of: find.text('${today.day}'), matching: find.byType(AnimatedContainer)).first);
       expect(tile.width, 72);
+      expect(find.bySemanticsLabel('Önceki hafta'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Sonraki hafta'));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(tester.takeException(), isNull);
     });
 

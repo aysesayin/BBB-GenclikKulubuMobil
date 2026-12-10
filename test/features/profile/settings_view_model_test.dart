@@ -1,6 +1,7 @@
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/account_ops.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/delete_request.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/settings/view_model/biometric_login.dart';
@@ -100,5 +101,23 @@ void main() {
     when(() => repo.me()).thenAnswer((_) async => Success(demoUser.copyWith(phoneMasked: '0555 *** ** 12')));
     await vm.refreshUser();
     expect((vm.state as ViewSuccess<SettingsData>).data.user.phoneMasked, '0555 *** ** 12');
+  });
+  test('canlı işlem durumu okunur; okunamazsa repository yakında döner', () async {
+    when(() => repo.accountOperations()).thenAnswer((_) async => const Success(AccountOps(profileEdit: AccountOpState.reconnect)));
+    expect(vm.ops, isNull);
+    await vm.loadOps();
+    expect(vm.ops?.profileEdit, AccountOpState.reconnect);
+  });
+
+  test('yeniden giriş: başarıda durum ve özet tazelenir; iptal hatası iletilir', () async {
+    var answer = const CancelledException() as AppException?;
+    final live = SettingsViewModel(repo, bio, reconnect: () async => answer);
+    when(() => repo.accountOperations()).thenAnswer((_) async => const Success(AccountOps.allOpen));
+    await live.load();
+    expect(await live.reconnect(), isA<CancelledException>());
+    verifyNever(() => repo.accountOperations());
+    answer = null;
+    expect(await live.reconnect(), isNull);
+    expect(live.ops?.profileEdit, AccountOpState.open);
   });
 }

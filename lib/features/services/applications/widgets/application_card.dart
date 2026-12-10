@@ -50,12 +50,24 @@ class ApplicationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ApplicationHeader(app: app, hoursLeft: vm.hoursLeft(app), icon: SvcIcons.of(app.icon)),
+          // Tasarımdaki kartta ayrı bir "Ayrıntılar" düğmesi yok: başvuru ayrıntısı kart başlığına dokununca açılır.
+          Semantics(
+            button: app.id.isNotEmpty,
+            hint: app.id.isEmpty ? null : l.svcActDetails,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: app.id.isEmpty ? null : () => context.push('${Routes.applications}/${app.id}', extra: app),
+                child: ApplicationHeader(app: app, hoursLeft: vm.hoursLeft(app), icon: SvcIcons.of(app.icon)),
+              ),
+            ),
+          ),
           for (final n in notes) ApplicationNote(n),
-          if (open) ApplicationTicketView(ticket: ticket),
+          // Tasarım: başlıktan sonra bilet ve düğmeler 12 px aşağıda; notun kendi 8 px alt boşluğu sayılır.
+          if (open) Padding(padding: EdgeInsets.only(top: notes.isEmpty ? 8 : 0), child: ApplicationTicketView(ticket: ticket)),
           if (actions.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              padding: EdgeInsets.fromLTRB(16, notes.isNotEmpty && !open ? 4 : 12, 16, 14),
               child: Row(
                 children: [
                   for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: actions[i])],
@@ -64,15 +76,6 @@ class ApplicationCard extends StatelessWidget {
             )
           else
             const SizedBox(height: 6),
-          if (app.id.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: AppButton.text(
-                label: l.svcActDetails,
-                expand: false,
-                onPressed: () => context.push('${Routes.applications}/${app.id}', extra: app),
-              ),
-            ),
         ],
       ),
     );

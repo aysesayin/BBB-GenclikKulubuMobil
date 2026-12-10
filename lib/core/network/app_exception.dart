@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 /// Uygulama genelindeki hata tipleri. UI mesajı l10n'den seçilir ([kind]'a göre);
 /// sunucu `message` gönderdiyse [serverMessage] öncelikli gösterilir.
 sealed class AppException implements Exception {
-  const AppException({this.serverMessage, this.fieldErrors = const {}, this.code});
+  const AppException({this.serverMessage, this.fieldErrors = const {}, this.code, this.extras = const {}});
 
   final String? serverMessage;
 
@@ -12,6 +12,16 @@ sealed class AppException implements Exception {
 
   /// `errors: [{field, message}]` alanlarından türetilir (form doğrulama).
   final Map<String, String> fieldErrors;
+
+  /// ProblemDetails'in standart dışı alanları (ör. `kalanDeneme`, `hataliKodlar`, `beklemeBitis`): ekran, sunucunun
+  /// hatayla birlikte verdiği ayrıntıyı (kalan hak, hangi kod yanlış, bekleme bitişi) bununla gösterir.
+  final Map<String, Object?> extras;
+
+  /// Zarfın ve ProblemDetails'in kendi alanları; [extras]'a girmez.
+  static const _standardKeys = {
+    'type', 'title', 'status', 'detail', 'instance', 'kod', 'code', 'errors', 'message', 'mesaj', 'success', 'data',
+    'correlationId', 'izlemeKimligi', 'traceId',
+  };
 
   static AppException fromDio(DioException e) {
     final err = e.error;
@@ -31,10 +41,17 @@ sealed class AppException implements Exception {
     String? message;
     String? code;
     final fields = <String, String>{};
+    final extras = <String, Object?>{};
     if (data is Map) {
-      // Zarf: {message, errors:[{field,message}]} — ProblemDetails: {title, detail, kod, errors:{alan:[mesaj]}}
-      message = (data['message'] ?? data['title'] ?? data['detail']) as String?;
-      code = data['kod'] as String?;
+      // Zarf: {message, errors:[{field,message}]} — ProblemDetails: {title, detail, kod, errors:{alan:[mesaj]}};
+      // hız sınırı gövdesi {kod, mesaj}.
+      message = [data['message'], data['title'], data['detail'], data['mesaj']].whereType<String>().firstOrNull;
+      final rawCode = data['kod'];
+      code = rawCode is String ? rawCode : null;
+      for (final e in data.entries) {
+        final key = e.key;
+        if (key is String && !_standardKeys.contains(key)) extras[key] = e.value;
+      }
       final errors = data['errors'];
       if (errors is List) {
         for (final item in errors.whereType<Map>()) {
@@ -50,15 +67,22 @@ sealed class AppException implements Exception {
       }
     }
     return switch (r?.statusCode) {
-      401 => UnauthorizedException(serverMessage: message, code: code),
-      403 => ForbiddenException(serverMessage: message, code: code),
-      404 => NotFoundException(serverMessage: message, code: code),
-      409 => ConflictException(serverMessage: message, code: code),
-      422 || 400 => ValidationException(serverMessage: message, fieldErrors: fields, code: code),
-      429 => RateLimitException(serverMessage: message, code: code),
-      503 => MaintenanceException(serverMessage: message, code: code),
-      _ => ServerException(serverMessage: message, statusCode: r?.statusCode, code: code),
+      401 => UnauthorizedException(serverMessage: message, code: code, extras: extras),
+      403 => ForbiddenException(serverMessage: message, code: code, extras: extras),
+      404 => NotFoundException(serverMessage: message, code: code, extras: extras),
+      409 => ConflictException(serverMessage: message, code: code, extras: extras),
+      422 || 400 => ValidationException(serverMessage: message, fieldErrors: fields, code: code, extras: extras),
+      429 => RateLimitException(serverMessage: message, code: code, extras: extras, retryAfterSeconds: _retryAfter(r, data)),
+      503 => MaintenanceException(serverMessage: message, code: code, extras: extras),
+      _ => ServerException(serverMessage: message, statusCode: r?.statusCode, code: code, extras: extras),
     };
+  }
+
+  /// 429: ProblemDetails `tekrarDeneSaniye` ya da `Retry-After` (saniye).
+  static int? _retryAfter(Response<dynamic>? r, Object? data) {
+    final v = data is Map ? data['tekrarDeneSaniye'] : null;
+    if (v is num) return v.toInt();
+    return int.tryParse(r?.headers.value('retry-after') ?? '');
   }
 }
 
@@ -73,37 +97,40 @@ final class CancelledException extends AppException {
 
 /// Oturum yok veya süresi doldu → misafir duvarı / giriş.
 final class UnauthorizedException extends AppException {
-  const UnauthorizedException({super.serverMessage, super.code});
+  const UnauthorizedException({super.serverMessage, super.code, super.extras});
 }
 
 /// Yaş sınırı, kota vb. iş kuralı reddi.
 final class ForbiddenException extends AppException {
-  const ForbiddenException({super.serverMessage, super.code});
+  const ForbiddenException({super.serverMessage, super.code, super.extras});
 }
 
 final class NotFoundException extends AppException {
-  const NotFoundException({super.serverMessage, super.code});
+  const NotFoundException({super.serverMessage, super.code, super.extras});
 }
 
 /// Stok bitti, kontenjan doldu, zaten alındı.
 final class ConflictException extends AppException {
-  const ConflictException({super.serverMessage, super.code});
+  const ConflictException({super.serverMessage, super.code, super.extras});
 }
 
 final class ValidationException extends AppException {
-  const ValidationException({super.serverMessage, super.fieldErrors, super.code});
+  const ValidationException({super.serverMessage, super.fieldErrors, super.code, super.extras});
 }
 
 final class RateLimitException extends AppException {
-  const RateLimitException({super.serverMessage, super.code});
+  const RateLimitException({super.serverMessage, super.code, super.extras, this.retryAfterSeconds});
+
+  /// Kaç saniye sonra yeniden denenebilir (sunucu bildirdiyse).
+  final int? retryAfterSeconds;
 }
 
 final class MaintenanceException extends AppException {
-  const MaintenanceException({super.serverMessage, super.code});
+  const MaintenanceException({super.serverMessage, super.code, super.extras});
 }
 
 final class ServerException extends AppException {
-  const ServerException({super.serverMessage, this.statusCode, super.code});
+  const ServerException({super.serverMessage, this.statusCode, super.code, super.extras});
   final int? statusCode;
 }
 

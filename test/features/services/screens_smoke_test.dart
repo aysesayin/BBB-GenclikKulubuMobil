@@ -175,7 +175,7 @@ void main() {
       expect(find.text('Başlangıç Grubu · Sal-Per'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Veli telefonu *'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Veli telefonu *'), findsOneWidget);
-      AppButton submit() => tester.widget<AppButton>(find.widgetWithText(AppButton, 'Sepete ekle'));
+      AppButton submit() => tester.widget<AppButton>(find.widgetWithText(AppButton, 'Satın al'));
       expect(submit().onPressed, isNull);
       expect(find.textContaining('Eksik:'), findsOneWidget);
 

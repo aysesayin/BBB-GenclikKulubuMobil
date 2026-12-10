@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/base/base_view.dart';
 import '../../../../../core/base/view_state.dart';
 import '../../../../../core/di/locator.dart';
+import '../../../../../core/network/api_endpoints.dart';
 import '../../../../../core/network/app_exception.dart';
 import '../../../../../core/router/routes.dart';
 import '../../../../../core/theme/app_theme.dart';
@@ -79,8 +82,13 @@ class _BodyState extends State<_Body> {
     if (!await _launch(_vm.bikoUri) && mounted) _snack(context.l10n.buanTaskBikoFail);
   }
 
-  /// Canlı görevin dış bağlantısı.
+  /// Canlı görevin dış bağlantısı. Bursa Hesabı'na yalnız giriş/üyelik için gidilir: oraya giden bağlantı Hesap
+  /// Ayarları'nı açar.
   Future<void> _openLink(Uri uri) async {
+    if (ApiConfig.isBursaHesap(uri)) {
+      unawaited(context.push(Routes.settings));
+      return;
+    }
     if (!await _launch(uri) && mounted) _snack(context.l10n.buanTaskLinkFail);
   }
 

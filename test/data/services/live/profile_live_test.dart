@@ -204,7 +204,7 @@ void main() {
   });
 
   group('Live adapters', () {
-    test('LiveProfileService.me → GET /profil; addChild → live.yok; logout → signOutRemote', () async {
+    test('LiveProfileService.me → GET /profil; logout → signOutRemote', () async {
       final (client, adapter) = await _client({'GET /api/v1/profil': 'profil.json'});
       final auth = MockAuthService();
       when(auth.signOutRemote).thenAnswer((_) async {});
@@ -213,9 +213,45 @@ void main() {
       expect(me, isA<Success>());
       expect(me.dataOrNull!.fullName, 'Deniz Örnek');
       expect(adapter.calls, ['GET /api/v1/profil']);
-      expect((await svc.addChild(tckn: '1', birthDate: DateTime(2016))), isA<Failure>());
       await svc.logout();
       verify(auth.signOutRemote).called(1);
+    });
+
+    test('LiveProfileService.addChild → önce GET profil/cocuklar, sonra POST auth/bursa-hesap/cocuklar (beyan + anahtar)', () async {
+      final (client, adapter) = await _client({
+        'GET /api/v1/profil/cocuklar': 'profil.cocuklar.json',
+        'POST /api/v1/auth/bursa-hesap/cocuklar': 'bursa-hesap.cocuklar.post.json',
+        'GET /api/v1/auth/bursa-hesap/cocuklar/ekleme': 'bursa-hesap.cocuklar.ekleme.json',
+      });
+      final svc = LiveProfileService(client, authService: MockAuthService(), refreshToken: () async => 'rt-1');
+      expect((await svc.childAddAvailable()).dataOrNull, isTrue);
+
+      final r = (await svc.addChild(tckn: '10000000146', birthDate: DateTime(2019, 3, 10), idempotencyKey: 'anahtar-123')).dataOrNull!;
+      expect(adapter.calls.skip(1), ['GET /api/v1/profil/cocuklar', 'POST /api/v1/auth/bursa-hesap/cocuklar']);
+      expect(adapter.bodies['POST /api/v1/auth/bursa-hesap/cocuklar'], {
+        'refreshToken': 'rt-1',
+        'tcKimlikNo': '10000000146',
+        'dogumTarihi': '2019-03-10',
+        'sorumlulukBeyani': true,
+      });
+      expect(adapter.headers['POST /api/v1/auth/bursa-hesap/cocuklar']!['Idempotency-Key'], 'anahtar-123');
+      expect(r.children!.map((c) => c.displayName), ['Ela Ö.', 'Can Ö.']);
+      expect(r.added!.displayName, 'Can Ö.');
+    });
+
+    test('LiveProfileService.addChild: oturum yoksa istek gitmez; ekleme ucu okunamazsa form kapalı', () async {
+      final (client, adapter) = await _client({'GET /api/v1/profil/cocuklar': 'profil.cocuklar.json'});
+      final svc = LiveProfileService(client, authService: MockAuthService());
+      final r = await svc.addChild(tckn: '10000000146', birthDate: DateTime(2019, 3, 10), idempotencyKey: 'anahtar-123');
+      expect((r as Failure).error, isA<UnauthorizedException>());
+      expect(adapter.calls, ['GET /api/v1/profil/cocuklar']);
+      expect((await svc.childAddAvailable()).dataOrNull, isNull);
+    });
+
+    test('ProfileMappers.childAdd: profilId yoksa eklenen çocuk bilinmez, liste yine döner', () {
+      final r = ProfileMappers.childAdd({'profilId': null, 'yeniHesap': false, 'cocuklar': _rows('profil.cocuklar.json')});
+      expect(r.added, isNull);
+      expect(r.children!.single.displayName, 'Ela Ö.');
     });
 
     test('LiveProfileService.stats → profil sayaçları + "ödeme bekliyor" ve "N açık" rozetleri; liste yoksa rozet 0', () async {

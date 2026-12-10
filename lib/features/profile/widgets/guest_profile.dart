@@ -60,9 +60,10 @@ class GuestProfileBody extends StatelessWidget {
                 children: [
                   AppButton(label: guestRegisterLabel(l, bonus), onPressed: () => context.push(Routes.interests)),
                   const SizedBox(height: 8),
+                  // S2 duvarındaki "Giriş yap" ile aynı: 2 px `line` çerçeve, ink yazı.
                   AppButton(
                     label: l.guestLogin,
-                    variant: AppButtonVariant.outlineInk,
+                    variant: AppButtonVariant.outlineLine,
                     size: AppButtonSize.medium,
                     onPressed: () => context.push(Routes.login),
                   ),

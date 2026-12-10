@@ -9,9 +9,9 @@ import '../../../data/models/opportunities/opportunity.dart';
 import '../../../l10n/l10n.dart';
 import 'opp_style.dart';
 
-/// C1 fırsat kartı: 1050×360 görsel alanı (indirim rozeti sol üst, favori kalbi sağ üst,
-/// tip rozeti sağ alt), logo karosu, "12 gün kaldı · Son 40 kod" tek satır + ince stok çubuğu.
-/// Kolay Mod: başlık 18 px.
+/// C1 fırsat kartı: 1050×360 görsel alanı (indirim rozeti sol üst, tip rozeti sağ üst), logo karosu,
+/// "12 gün kaldı ▬▬ Son 40 kod" satırı (stok çubuğu ortada), favori kalbi gövdenin sağında.
+/// Kolay Mod: başlık 18 px; büyük yazı sığsın diye kalan gün/stok tek satır, çubuk altında.
 class DealCard extends StatelessWidget {
   const DealCard({super.key, required this.deal, required this.now, required this.onTap, required this.onFavorite});
 
@@ -30,6 +30,7 @@ class DealCard extends StatelessWidget {
     final stock = l.stockLabel(deal);
     final left = days == null ? l.oppNoEndDate : l.daysLeft(days);
     final meta = l.oppMetaLine(left, stock);
+    final bar = AppProgressBar(value: deal.stockRatio, color: deal.isLowStock ? p.hotFill : p.primary, semanticsValue: stock);
     return Stack(
       children: [
         AppCard(
@@ -54,42 +55,67 @@ class DealCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              deal.locationLabel.isEmpty ? deal.brand : '${deal.brand} · ${deal.locationLabel}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              deal.title,
-                              style: AppTypography.body(easy ? 18 : 16, weight: FontWeight.w800, height: 1.25, color: p.ink),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                AppIcon(AppIcons.clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    meta,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w800, color: urgent ? p.pinkT : p.mut),
-                                  ),
+                        child: Padding(
+                          // Sağdaki kalp butonuna yer.
+                          padding: const EdgeInsetsDirectional.only(end: 30),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                deal.locationLabel.isEmpty ? deal.brand : '${deal.brand} · ${deal.locationLabel}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                deal.title,
+                                style: AppTypography.body(easy ? 18 : 16, weight: FontWeight.w800, height: 1.25, color: p.ink),
+                              ),
+                              const SizedBox(height: 8),
+                              if (easy) ...[
+                                Row(
+                                  children: [
+                                    AppIcon(AppIcons.clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        meta,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.body(14, weight: FontWeight.w800, color: urgent ? p.pinkT : p.mut),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            AppProgressBar(
-                              value: deal.stockRatio,
-                              color: deal.isLowStock ? p.hotFill : p.primary,
-                              semanticsValue: stock,
-                            ),
-                          ],
+                                const SizedBox(height: 8),
+                                bar,
+                              ] else
+                                Row(
+                                  children: [
+                                    AppIcon(AppIcons.clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        left,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.body(12, weight: FontWeight.w800, color: urgent ? p.pinkT : p.mut),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(child: bar),
+                                    const SizedBox(width: 10),
+                                    Text(
+                                      stock,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                                    ),
+                                  ],
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -99,10 +125,10 @@ class DealCard extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
-          right: 10,
-          top: 10,
-          child: FavoriteButton(active: deal.isFavorite, onTap: onFavorite, background: p.paper),
+        PositionedDirectional(
+          end: 10,
+          bottom: 50,
+          child: FavoriteButton(active: deal.isFavorite, onTap: onFavorite),
         ),
       ],
     );
@@ -134,7 +160,7 @@ class DealImage extends StatelessWidget {
           Positioned(left: 14, top: 14, child: TagBadge(label: deal.discountLabel, fontSize: 15, radius: 12)),
           Positioned(
             right: 14,
-            bottom: 12,
+            top: 14,
             child: TagBadge(
               label: context.l10n.claimTypeLabel(deal.claimType),
               fontSize: 11,
@@ -179,7 +205,9 @@ class FavoriteButton extends StatelessWidget {
             decoration: BoxDecoration(
               color: background,
               shape: BoxShape.circle,
-              boxShadow: background == null ? null : [BoxShadow(color: p.onTile.withValues(alpha: .15), blurRadius: 8, offset: const Offset(0, 2))],
+              boxShadow: background == null
+                  ? null
+                  : [BoxShadow(color: p.onTile.withValues(alpha: .15), blurRadius: 8, offset: const Offset(0, 2))],
             ),
             alignment: Alignment.center,
             child: AnimatedSwitcher(

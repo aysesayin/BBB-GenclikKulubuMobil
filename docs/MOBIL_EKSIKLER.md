@@ -8,6 +8,11 @@ DTO kayıtları, `LiveEndpoints`, `lib/data/services/live/**` ve web sitesinin (
 B listesinin çoğu kapandı; BU'AN, Puanlarım, hediye pazarı, Fırsatlar ve merkeze geliş de canlıya bağlandı. Uç bazında
 ayrıntı `WEB_MOBIL_API_ESLEME.md`'de.
 
+**10 Ara 2026:** Uygulama Bursa Hesabı'na (hesap.bursa.bel.tr) yalnız giriş ve üyelik için gider. Telefon ve e-posta
+değişimi, çocuk ekleme ve kaldırma Gençlik Kulübü API'siyle uygulamanın içinde yapılır (B13, B24); Ayarlar, Çocuk
+İşlemleri, hesap silme ve içerik bağlantılarındaki Bursa Hesabı bağlantıları kaldırıldı. Sepet yok: kayıt tek tek alınır,
+düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çıkılınca tutulan yer bırakılır).
+
 **Durum:** ✅ kapandı · ⚠️ kısmen · ◻️ açık
 
 ---
@@ -18,7 +23,7 @@ ayrıntı `WEB_MOBIL_API_ESLEME.md`'de.
 |---|---|---|
 | A1 | Sepete eklerken başvuru formu ve onay metinleri gönderilmiyordu | ✅ `POST rezervasyon` gövdesinde `grupId`, `seansId`, `basvuruYanitlari`, `onayKabulleri`, `beyanlar`; katılım şartları ekranı (`programlar/{id}/sartlar`), "Belge yükle", veli kaydı |
 | A2 | Grup seçimi yoktu | ✅ program detayındaki gruplar başvuru akışında seçiliyor |
-| A3 | Ödemede kupon kodu girilemiyordu | ✅ sepette `kupon/dogrula`, onaylamada `kuponKodu` |
+| A3 | Ödemede kupon kodu girilemiyordu | ✅ Satın al ekranında `kupon/dogrula`, onaylamada `kuponKodu` |
 | A4 | Bekleme listesine kullanıcıya sormadan düşülüyordu | ✅ `beklemeyeDus` yalnız kullanıcı onayıyla; önce `rezervasyon/on-denetim` |
 | A5 | Program ve etkinlik görselleri gösterilmiyordu | ⚠️ detayda kapak ve vitrin görselleri (`medya/{id}/icerik`) var; liste kartları tasarım gereği ikonlu, `kapakMedyaId` okunmuyor |
 
@@ -40,12 +45,15 @@ ayrıntı `WEB_MOBIL_API_ESLEME.md`'de.
 | B10 | Oturum yönetimi | ✅ Profil › Aktif oturumlar (tek tek ya da diğerlerini kapat) |
 | B11 | KVKK onay durumu (`profil/onaylar`) | ◻️ açık |
 | B12 | Öğrencilik yenileme (`profil/ogrencilik-yenile`, çocuk için de) | ◻️ açık; `LiveEndpoints`'te de yok |
-| B13 | Çocukları Bursa Hesabı'ndan yenile | ✅ |
+| B13 | Çocuklar: Bursa Hesabı'ndan yenile, uygulamadan ekle ve kaldır | ✅ `cocuklar/yenile`; ekleme `POST auth/bursa-hesap/cocuklar` (veli beyanı kutusu), kaldırma `DELETE auth/bursa-hesap/cocuklar/{id}` (ikisi de `Idempotency-Key`). Form `auth/bursa-hesap/islemler` durumuna göre: açık / "yeniden giriş" (uygulama içi pencere, oturum kapanmaz) / "Yakında". Bursa Hesabı'na bağlantı yok |
 | B14 | Belgelerim | ⚠️ liste var. **Açık:** belgeyi açma/indirme (`dosya/{id}`) |
 | B15 | Karne (`karnem`) | ◻️ açık |
 | B16 | CMS sayfaları ve haberler | ⚠️ `icerik/sayfa/{slug}` (SSS, yasal metinler) bağlı. **Açık:** `icerik/haberler`, `icerik/menu/{konum}` |
 | B17 | Fiyat hesaplama (`fiyat/hesapla`) | ◻️ açık |
 | B18 | Hesap devri (`hesap-devir/*`) | ◻️ açık; `LiveEndpoints`'te de yok |
+| B24 | Telefon ve e-posta değişimi (`auth/bursa-hesap/profil/telefon/degisim*`, `…/eposta/degisim*`) | ✅ Ayarlar › Telefon / E-posta: kodlar uygulamada girilir (iki adımlı doğrulama açıksa uygulama kodu da), `islemler.profilDuzenleme` durumuna göre açık / "yeniden giriş" / "Yakında". Şifre değişiminin ucu yok: satır "Yakında" |
+| B25 | Niteliklerim (`auth/bursa-hesap/nitelik-basvurulari`: öğrenci, engelli vb. başvurusu ve belgesi) | ◻️ açık; sitede Hesabım › Niteliklerim var, mobil tasarımda ekranı yok |
+| B26 | Girişte `invalid_scope` kurtarması (`auth/bursa-hesap/scope-reddi`) | ◻️ açık; merkez scope'u reddederse giriş hata verir, kişi yeniden dener |
 
 **Öncelik 4 (gerekmeyebilir):** `programlar/{id}/dersler`, `tesisler/{id}/hizmetler`, `egitmenler/{id}`, `takvim`,
 `icerik/kategoriler`, `tema`, `diller`, `aktif-dil/*`, `captcha/*`, `profil/giris-baglantilari`, `profil/yetkilerim`,
@@ -82,10 +90,12 @@ ayrıntı `WEB_MOBIL_API_ESLEME.md`'de.
 | D2 | `POST/DELETE cihazlar/token` | Push yok (C1) |
 | D3 | `BildirimOzeti.hedefTipi` / `hedefId` | Bildirime dokununca ilgili ekrana gidilmiyor |
 | D4 | `GET tesisler/yakinimda` | Mesafe telefonda hesaplanıyor (`TesisOzetDto` `enlem`/`boylam`) |
-| D5 | `DELETE rezervasyon`; `SepetDto.rezervasyonBitis` / `sunucuZamani` | Kalemler tek tek siliniyor; bitiş süresi kalemden alınıyor |
+| D5 | `DELETE rezervasyon`; `SepetDto.rezervasyonBitis` / `sunucuZamani` | Kalemler tek tek siliniyor (404 = eşlik grubuyla birlikte silinmiş); bitiş yer-tut yanıtından, sunucu saati HTTP `Date` başlığından |
 | D6 | `ProgramDetayDto.basvuruDurumu` | Etkinlikte "başvurdun" durumu boş görünüyor |
 | D7 | Mobil giriş kanalı (yalnız BU'AN adım / uygulama girişi için): `HESAP_MOBIL_GIRIS_ENABLED=true` (`MerkeziKimlik:MobilRedirectUri`), hesap client'ına `…/uygulama/giris-donus` `redirect_uri`'si. AASA / assetlinks gerekmez (giriş uygulama içi pencerede, 8 Ara 2026) | Mobil, `mobil_kapali` alınca site kanalına düşüyor; bu durumda BU'AN adım ve uygulama girişi 403 verir. Ayrıntı `BACKEND_EKIBI_TALEPLER.md` |
 | D8 | Profil sayaçları | 0 gösteriliyor |
+| D9 | Onay sürerken gelen kalem silme ve süre temizliği onaylamayla sıralanmıyor (`SepetServisi.KalemCikar` ve `SuresiDolanRezervasyonlariTemizle` kişi kilidini almıyor; sepetin CHECKOUT durumu işlem bitince yazılıyor) — koddan okundu, testle doğrulanmadı | Mobil süre dolunca ve ödeme sürerken yeri silmiyor, ödeme sürerken Satın al ekranından çıkılamıyor; etkinlik başvurusunda onayın sonucu belirsizse (zaman aşımı, 5xx) kalemi silmiyor ve her denemede yeni Idempotency-Key gönderiyor (yarıda kesilen onayın kaydı yeniden denemeyi 409 ile kilitlemesin). Açık sitede, sonraki seçimin eski kalemi temizlemesinde ve sunucu temizliğinde duruyor: onay çoğunlukla 500 ile düşer, çok dar bir zamanlamada aynı yer iki kişiye satılabilir |
+| D10 | Veli eşliğinde kupon yalnız velinin kalemine uygulanıyor (`SepetServisi.EslikGrubunuIsle`); velinin kalemi ücretsizse kod uyarısız düşüyor | Kupon önizlemesi velinin kalemiyle yapılıyor, veli ücretsizse kupon satırı gizli. Sunucu kuponu çocuğun kaydına uygularsa önizleme kalemi (`couponItem`) de çocuğa döner |
 
 ## E. Yayından önce el ile yapılacaklar
 
@@ -102,3 +112,4 @@ ayrıntı `WEB_MOBIL_API_ESLEME.md`'de.
 4. **B14:** belge açma/indirme. **B11:** KVKK onay durumu.
 5. **B9:** başkalarının yorumları ve ortalama puan.
 6. **B12, B15, B17, B18** ve **C1** (push, backend D2 ile birlikte).
+8. **B25:** Niteliklerim için ekran tasarımı gelince `nitelik-basvurulari` uçları bağlanır. **B26:** giriş kurtarması.

@@ -61,6 +61,7 @@ class _ErrorStateViewState extends State<ErrorStateView> {
     return _MascotMessage(
       mood: MascotMood.surprised,
       motion: MascotMotion.wobble,
+      titleSize: 30,
       title: offline ? l.offlineTitle : l.errorTitle,
       message: offline ? offlineMessageOf(l) : errorMessageOf(context, widget.error),
       actions: [
@@ -115,8 +116,10 @@ class ComingSoonState extends StatelessWidget {
 String offlineMessageOf(AppLocalizations l) => ApiConfig.isLive ? l.offlineMessageLive : l.offlineMessage;
 
 /// Hata tipine göre yerelleştirilmiş kısa mesaj (snackbar / satır içi).
-String errorMessageOf(BuildContext context, AppException e) {
-  final l = context.l10n;
+String errorMessageOf(BuildContext context, AppException e) => errorMessageFor(context.l10n, e);
+
+/// [errorMessageOf]'un bağlamsız biçimi: istek sürerken ekran yeniden kurulabiliyorsa [l] await'ten önce alınır.
+String errorMessageFor(AppLocalizations l, AppException e) {
   if (isUnavailable(e)) return l.errorUnavailable;
   if (e.serverMessage case final m? when m.isNotEmpty) return m;
   return switch (e) {
@@ -132,12 +135,22 @@ String errorMessageOf(BuildContext context, AppException e) {
 }
 
 class _MascotMessage extends StatelessWidget {
-  const _MascotMessage({required this.mood, required this.motion, required this.title, required this.message, required this.actions});
+  const _MascotMessage({
+    required this.mood,
+    required this.motion,
+    required this.title,
+    required this.message,
+    required this.actions,
+    this.titleSize = 28,
+  });
 
   final MascotMood mood;
   final MascotMotion motion;
   final String title, message;
   final List<Widget> actions;
+
+  /// Başlık boyu: boş durum 28 (S4), hata / çevrimdışı 30 (S3).
+  final double titleSize;
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +177,7 @@ class _MascotMessage extends StatelessWidget {
                 const SizedBox(height: 16),
                 Semantics(
                   header: true,
-                  child: Text(title, textAlign: TextAlign.center, style: AppTypography.display(28, height: 1.05, color: p.ink)),
+                  child: Text(title, textAlign: TextAlign.center, style: AppTypography.display(titleSize, height: 1.05, color: p.ink)),
                 ),
                 const SizedBox(height: 10),
                 Padding(

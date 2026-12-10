@@ -46,23 +46,26 @@ final demoList = [
   opp('opp-kafe', cat: 'cat-yemek', dist: 650, daysLeft: 3, isNew: true),
 ];
 
-ClaimResult claimOf(String id, {ClaimType type = ClaimType.pnr}) => ClaimResult(
+ClaimResult claimOf(String id, {ClaimType type = ClaimType.pnr, int buanReward = 100}) => ClaimResult(
   opportunityId: id,
   type: type,
   qr: 'GK-PNR-K7Q2M8',
   pin: type == ClaimType.code ? null : 'K7Q2M8',
   code: type == ClaimType.code ? 'EXT-7K2Q-91' : null,
   expiresAt: DateTime.now().add(const Duration(hours: 47)),
+  buanReward: buanReward,
   brand: 'Extrempark',
   logoText: 'EXT',
   title: 'Tırmanma duvarı · 1+1',
 );
 
-OpportunityDetail detailOf(Opportunity o, {bool eligible = true, int? minAge = 16, int? maxAge = 30, String? reason}) => OpportunityDetail(
+OpportunityDetail detailOf(Opportunity o, {bool eligible = true, int? minAge = 16, int? maxAge = 30, String? reason, int buanReward = 100}) =>
+    OpportunityDetail(
   summary: o,
   categoryName: 'Eğlence',
   minAge: minAge,
   maxAge: maxAge,
+  buanReward: buanReward,
   steps: const ['Adım 1', 'Adım 2', 'Adım 3'],
   conditions: const ['Şart 1'],
   validity: const ['21 Ekim 2026'],
@@ -73,7 +76,7 @@ OpportunityDetail detailOf(Opportunity o, {bool eligible = true, int? minAge = 1
 final walletItems = [
   WalletItem(id: 'w1', opportunityId: 'opp-extrempark', status: WalletStatus.active, claim: claimOf('opp-extrempark')),
   const WalletItem(id: 'w2', opportunityId: 'opp-burulas', status: WalletStatus.active),
-  const WalletItem(id: 'w3', opportunityId: 'opp-teleferik', status: WalletStatus.used),
+  WalletItem(id: 'w3', opportunityId: 'opp-teleferik', status: WalletStatus.used, usedAt: DateTime(2026, 10, 12, 14, 20), buanEarned: 100),
   const WalletItem(id: 'w4', opportunityId: 'opp-sinema', status: WalletStatus.expired),
 ];
 

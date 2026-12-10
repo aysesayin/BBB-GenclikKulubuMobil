@@ -32,13 +32,14 @@ class LiveAppService extends AppService {
   /// Sürüm dosyası için toplam süre sınırı: açılış bundan uzun beklemez.
   static const versionTimeout = Duration(seconds: 4);
 
-  /// Uygulama yasal metin anahtarı → canlı `OnayTipi`.
+  /// Uygulama yasal metin anahtarı → canlı `OnayTipi`. Panelde `KVKK` türü açık rıza metnidir ("KVKK açık rıza"),
+  /// `AYDINLATMA` aydınlatma metni: tasarımdaki "KVKK Aydınlatma Metni" AYDINLATMA'dan, "Açık Rıza Metni" KVKK'dan okunur.
   static const consentTypes = {
     'terms': 'KAYIT_SARTLARI',
     'privacy': 'GIZLILIK',
-    'kvkk': 'KVKK',
-    'consent': 'AYDINLATMA',
-    'explicit-consent': 'AYDINLATMA',
+    'kvkk': 'AYDINLATMA',
+    'consent': 'KVKK',
+    'explicit-consent': 'KVKK',
     'health': 'SAGLIK_BEYANI',
   };
 

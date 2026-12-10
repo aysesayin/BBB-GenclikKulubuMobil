@@ -69,7 +69,10 @@ class LiveEventService extends EventService {
   ///
   /// - Sepette başka kalem bırakılmaz: sunucu onayda sepetteki her kalemi kesinleştirir (tek kayıt kuralı).
   /// - `beklemeyeDus` yalnız kullanıcı bekleme listesini açıkça onayladıysa true.
-  /// - Onay başarısızsa tutulan kalem bırakılır; sepette asılı kalmaz, yeniden denemede 409 alınmaz.
+  /// - Onay kesin reddedilirse (4xx) tutulan kalem bırakılır; sepette asılı kalmaz, yeniden denemede 409 alınmaz.
+  ///   Sonuç belirsizse (zaman aşımı, bağlantı hatası, 5xx, 503) kalem kalır: onay sunucuda sürüyor olabilir; yer
+  ///   süre dolunca boşalır. [idempotencyKey] her denemede yeni olmalı (her çağrı yeniden yer tutar); önceki denemenin
+  ///   anahtarıyla gelen 409 `idempotency.isleniyor` o denemenin onayıdır, bu kalemi işlemez: kalem bırakılır.
   /// - Ücretli etkinlikte kalem `TAMAMLANDI` + `odemeBekliyor` döner: yer geçici bloke edilir, sonuç `paymentPending`
   ///   ve `registrationId` (kayıt) ile döner; ödemeyi başvuru ekranı hemen başlatır (`odeme/baslat`).
   @override
@@ -89,19 +92,29 @@ class LiveEventService extends EventService {
       parse: Json.map,
     );
     if (confirm case Failure(:final error)) {
-      if (itemId != null && itemId.isNotEmpty) await _live.delete(LiveEndpoints.cartItem(itemId), parse: Json.ignore);
+      // Yalnız kesin retten sonra silinir: zaman aşımında ya da 5xx'te onay sunucuda sürüyor olabilir; silmek onu
+      // bozar, yer süre dolunca boşalır.
+      final rejected = switch (error) {
+        NotFoundException() || ConflictException() || ValidationException() => true,
+        UnauthorizedException() || ForbiddenException() || RateLimitException() => true,
+        _ => false,
+      };
+      if (rejected && itemId != null && itemId.isNotEmpty) {
+        await _live.delete(LiveEndpoints.cartItem(itemId), parse: Json.ignore);
+      }
       return Failure(error);
     }
     return _applyResult(confirm.dataOrNull!, programId: s.programId, itemId: itemId);
   }
 
-  /// Açık sepet yoksa (404) boş sayılır.
+  /// Açık sepet yoksa (404) boş sayılır. Veli eşliğinde bir kalem silinince sunucu grubun kalanını da siler:
+  /// sonraki kalemin 404'ü "zaten bırakıldı" demektir.
   Future<ApiResult<void>> _releaseCart() async {
     final cart = await _live.get(LiveEndpoints.cart, parse: Json.map);
     if (cart case Failure(:final error)) return error is NotFoundException ? const Success(null) : Failure(error);
     for (final k in LiveJson.maps(cart.dataOrNull?['kalemler'])) {
       final r = await _live.delete(LiveEndpoints.cartItem(LiveJson.str(k, 'id')), parse: Json.ignore);
-      if (r case Failure(:final error)) return Failure(error);
+      if (r case Failure(:final error) when error is! NotFoundException) return Failure(error);
     }
     return const Success(null);
   }
@@ -111,11 +124,12 @@ class LiveEventService extends EventService {
       for (final k in (r['kalemler'] as List?) ?? const [])
         if (k is Map) k.cast<String, dynamic>(),
     ];
-    Map<String, dynamic>? item;
-    for (final k in items) {
-      if (k['kalemId']?.toString() == itemId || k['programId']?.toString() == programId) item = k;
-    }
-    item ??= items.isEmpty ? null : items.first;
+    // Kişinin kendi kalemi: yer tutmadaki kalem kimliği; yoksa programın veli kalemi olmayan kalemi. Veli eşliğinde
+    // velinin kendi kalemi de aynı programdadır: ona düşülseydi çocuğun ödemesi hiç başlamazdı.
+    final item =
+        items.where((k) => itemId != null && itemId.isNotEmpty && k['kalemId']?.toString() == itemId).firstOrNull ??
+        items.where((k) => k['programId']?.toString() == programId && k['veliKalemi'] != true).firstOrNull ??
+        items.firstOrNull;
     if (item == null) {
       return (r['tamamlananSayisi'] as num? ?? 0) > 0
           ? const Success(EventApplyResult())
@@ -124,9 +138,16 @@ class LiveEventService extends EventService {
     final status = item['durum']?.toString().toUpperCase() ?? '';
     final message = item['mesaj']?.toString();
     if (status == 'TAMAMLANDI') {
-      final kayitId = item['kayitId']?.toString() ?? '';
-      if (item['odemeBekliyor'] == true && kayitId.isNotEmpty) {
-        return Success(EventApplyResult(status: 'paymentPending', registrationId: kayitId, message: message));
+      // Ödeme bekleyen kayıtlar: önce kendi kaydı, sonra veli eşliğinde velinin kaydı; her biri ayrı ödenir.
+      final group = item['eslikGrubuId'];
+      final pending = [
+        for (final k in [item, ...items.where((k) => !identical(k, item) && group != null && k['eslikGrubuId'] == group)])
+          if (k['odemeBekliyor'] == true && (k['kayitId']?.toString() ?? '').isNotEmpty) k['kayitId'].toString(),
+      ];
+      if (pending.isNotEmpty) {
+        return Success(
+          EventApplyResult(status: 'paymentPending', registrationId: pending.first, moreRegistrationIds: pending.sublist(1), message: message),
+        );
       }
       return Success(EventApplyResult(status: 'applied', message: message));
     }

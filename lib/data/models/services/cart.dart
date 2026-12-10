@@ -20,6 +20,9 @@ abstract class CartItem with _$CartItem {
 
     /// true → katılımcı kullanıcının kendisi ("Kendim").
     @Default(false) bool forSelf,
+
+    /// Çocuk kaydında çocuğun kimliği (`SepetKalemiDto.cocukId`); null → kullanıcının kendi kalemi.
+    String? childId,
     @Default(0) num price,
     @Default(3) int tile,
     @Default('wave') String icon,
@@ -78,11 +81,17 @@ abstract class CheckoutResult with _$CheckoutResult {
     String? paymentUrl,
     @JsonKey(unknownEnumValue: CheckoutStatus.unknown) @Default(CheckoutStatus.pending3ds) CheckoutStatus status,
 
-    /// Ödeme başlatılamadıysa sunucunun gerekçesi (ör. rezervasyon süresi doldu).
+    /// Ödeme başlatılamadıysa sunucunun iş gerekçesi (canlıda yalnız `odeme/baslat` 200 gövdesinin `mesaj`'ı; hata
+    /// yanıtının başlığı taşınmaz, ekran kendi metnini gösterir).
     String? message,
 
     /// Ödenecek tutar (canlıda sunucunun hizmet bedeli, indirimler uygulanmış).
     num? amount,
+
+    /// Aynı onayda ödeme bekleyen öteki kayıtlar (veli eşliğinde çocuğun ya da velinin kaydı): [orderId]'den sonra
+    /// sırayla ödenir; sonuç [CheckoutStatus.failed] ise bunlar da Başvurularım'da ödenmeyi bekler. Biri ödenmezse süre
+    /// dolunca sunucu eşlik zincirini birlikte iptal eder.
+    @Default(<String>[]) List<String> moreOrderIds,
   }) = _CheckoutResult;
 
   factory CheckoutResult.fromJson(Map<String, dynamic> json) => _$CheckoutResultFromJson(json);

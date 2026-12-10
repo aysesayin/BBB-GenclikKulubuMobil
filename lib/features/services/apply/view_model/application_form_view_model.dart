@@ -109,8 +109,10 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   /// Veli izni bu yaşın altında istenir (sunucu kuralı katılımcının yaşına bakar).
   static const adultAge = 18;
 
-  /// Etkinlikte aynı gönderim niyeti için sabit anahtar (ağ hatasında yeniden denense de tek kayıt).
-  late final String _idempotencyKey = 'apply-${args.programId}-${_now().microsecondsSinceEpoch}';
+  /// Etkinlikte her denemenin anahtarı yeni: deneme yeniden yer tutar, mükerrer kaydı tutmadaki program denetimi
+  /// önler. Sabit anahtar yarıda kesilen onayın `işleniyor` kaydına takılırdı (site de her yer tutmada yeniler).
+  String _newKey() => 'apply-${args.programId}-${_now().microsecondsSinceEpoch}-${++_attempts}';
+  int _attempts = 0;
 
   String? _participantId;
   String? _groupId;
@@ -194,7 +196,8 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   /// Şartlar alınamadı (eski sunucu, ağ hatası): sabit sağlık / veli izni / yüzme kutuları gösterilir.
   bool get legacyDeclarations => _conditions == null && !_conditionsLoading;
   bool declared(String code) => _declared.contains(code);
-  bool conditionMet(ConditionItem item) => item.satisfied(_declared);
+  bool conditionMet(ConditionItem item) => item.satisfied(_declared, child: _forChild);
+  bool get _forChild => participant?.relation == Relation.child;
 
   /// Belgelerim'de belge sahibi: çocuk adına başvuruda çocuk, kendisi için boş.
   String? get documentOwnerId => switch (participant) {
@@ -224,7 +227,7 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     // Belge ve yaş gibi beyansız eksikler ön denetim nedenlerinde görünür.
     declarations: [
       for (final i in _conditions?.items ?? const <ConditionItem>[])
-        if (i.required && i.declarations.isNotEmpty && !i.satisfied(_declared)) i.title,
+        if (i.required && i.declarations.isNotEmpty && !conditionMet(i)) i.title,
     ],
     swim: requiresSwim && !_swim,
     waitlist: isFull && waitlistOpen && !_waitlistConsent,
@@ -332,9 +335,18 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     health: legacyDeclarations && _health,
     parentConsent: showParentConsent && _parentConsent,
     swimConfirmed: requiresSwim && _swim,
-    declarations: _conditions?.declarationCodes.intersection(_declared) ?? const {},
+    declarations: _submittedDeclarations,
     waitlistConsent: willWaitlist,
   );
+
+  /// İşaretli kutulardan yalnız sunucunun hâlâ eksik dediği şartlarınki gider: belge yüklenip şart sağlanınca kutular
+  /// gizlenir (`condition_parts`), işaretli kalmış beyan (ör. "eşlik edeceğim") görünmeden kayda yazılmamalı.
+  Set<String> get _submittedDeclarations => {
+    for (final i in _conditions?.items ?? const <ConditionItem>[])
+      if (i.status != ConditionStatus.met)
+        for (final d in i.declarations)
+          if (_declared.contains(d.code)) d.code,
+  };
 
   /// Sunucunun uygunluk hatası (yer tutmada 422): engelleyen kriter, çoğunlukla eksik belge (Belgelerim'den yüklenir).
   static const ineligibleCode = 'sepet.uygunsuz';
@@ -350,7 +362,7 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
         Success(:final data) => ApplyOutcome.held(data),
         Failure(:final error) => ApplyOutcome.failed(error),
       },
-      ApplySource.event => switch (await _events.apply(s, idempotencyKey: _idempotencyKey)) {
+      ApplySource.event => switch (await _events.apply(s, idempotencyKey: _newKey())) {
         Success(:final data) => ApplyOutcome.eventDone(await _payIfNeeded(data)),
         Failure(:final error) => ApplyOutcome.failed(error),
       },
@@ -367,19 +379,25 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   /// Ücretli etkinlik: kayıt oluştu ama yer süreli bloke edildi (`paymentPending`) → ödeme hemen başlatılır.
   /// Başarılıysa sonuç `applied`; sonuç gelmediyse `paymentProcessing`; banka reddettiyse `paymentFailed` (kayıt
   /// iptal, yer bırakıldı); ödeme yapılamadıysa `paymentPending` kalır (gerekçe [EventApplyResult.message]) ve
-  /// kullanıcı Başvurularım'dan öder.
+  /// kullanıcı Başvurularım'dan öder. Veli eşliğinde velinin kendi kaydı da ödeme bekleyebilir: kayıtlar sırayla
+  /// ödenir; biri ödenmezse sonuç `paymentPending` kalır (süre dolunca sunucu ikisini birlikte iptal eder).
   Future<EventApplyResult> _payIfNeeded(EventApplyResult r) async {
     final id = r.registrationId;
     if (r.status != 'paymentPending' || id == null) return r;
-    final attempt = await payRegistration(_applications, _payment, id, title: program?.title);
-    return switch (attempt.kind) {
-      // Ayırma bilgisi ("yer 15 dk ayrıldı") ödeme tamamlanınca anlamını yitirir.
-      PaymentOutcome.success => r.copyWith(status: 'applied', message: null),
-      PaymentOutcome.pending => r.copyWith(status: 'paymentProcessing', message: null),
-      PaymentOutcome.failed when attempt.closed => r.copyWith(status: 'paymentFailed', message: attempt.message),
-      PaymentOutcome.failed => r.copyWith(message: attempt.message),
-      // Ödemeden çıkıldı: yer süre dolana kadar ayrılı; Başvurularım'dan ödenir.
-      PaymentOutcome.cancelled => r,
-    };
+    final ids = [id, ...r.moreRegistrationIds];
+    for (var i = 0; i < ids.length; i++) {
+      final attempt = await payRegistration(_applications, _payment, ids[i], title: program?.title, step: i + 1, steps: ids.length);
+      if (attempt.kind == PaymentOutcome.success) continue;
+      return switch (attempt.kind) {
+        PaymentOutcome.pending when i == ids.length - 1 => r.copyWith(status: 'paymentProcessing', message: null),
+        PaymentOutcome.failed when attempt.closed => r.copyWith(status: 'paymentFailed', message: attempt.message),
+        PaymentOutcome.failed => r.copyWith(message: attempt.message),
+        // Ödemeden çıkıldı ya da sonucu beklenen ödemeden sonra ödenecek kayıt kaldı: yer süre dolana kadar
+        // ayrılı; Başvurularım'dan ödenir.
+        _ => r,
+      };
+    }
+    // Ayırma bilgisi ("yer 15 dk ayrıldı") ödeme tamamlanınca anlamını yitirir.
+    return r.copyWith(status: 'applied', message: null);
   }
 }

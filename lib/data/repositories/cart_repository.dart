@@ -1,4 +1,5 @@
 import '../../core/network/api_result.dart';
+import '../../core/network/app_exception.dart';
 import '../models/services/benefits.dart';
 import '../models/services/cart.dart';
 import '../models/services/program_application.dart';
@@ -24,13 +25,14 @@ abstract interface class CartRepository {
   void setWaitlistConsent(String cartItemId, {required bool value});
   Future<ApiResult<void>> removeItem(String id);
 
-  /// Süre dolunca / kullanıcı boşaltınca.
+  /// Kullanıcı ödemeye geçmeden ayrılınca. Süresi dolan yeri sunucu kendisi bırakır; bunun için çağrılmaz.
   Future<ApiResult<void>> clear();
   Future<ApiResult<List<EligibleDiscount>>> discounts();
   Future<ApiResult<CouponWallet>> coupons();
 
-  /// Kupon kodu önizlemesi ([amount] = indirimden önceki tutar); kupon harcanmaz.
-  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount});
+  /// Kupon kodu önizlemesi; kupon harcanmaz. [amount] = kalemin indirimden önceki fiyatı; [programId] ve [childId]
+  /// (çocuk kaydında) verilince sunucu kuponun kapsamını ve katılımcının indirim haklarını onlardan çözer.
+  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount, String? programId, String? childId});
   Future<ApiResult<CheckoutResult>> checkout({
     required String? discountId,
     required bool useCoupon,
@@ -114,12 +116,13 @@ class CartRepositoryImpl implements CartRepository {
   }
 
   /// Tek kayıt kuralı: yeni kayda başlamadan sepetteki her kalem bırakılır (kullanıcıya başvuru ekranında söylenir).
+  /// Veli eşliğinde bir kalem silinince sunucu grubun kalanını da siler: sonraki kalemin 404'ü "zaten bırakıldı".
   Future<ApiResult<void>> _releaseAll() async {
     final current = await _service.cart();
     if (current case Failure(:final error)) return Failure(error);
     for (final item in current.dataOrNull?.items ?? const <CartItem>[]) {
       final r = await removeItem(item.id);
-      if (r case Failure(:final error)) return Failure(error);
+      if (r case Failure(:final error) when error is! NotFoundException) return Failure(error);
     }
     _clock.clear();
     return const Success(null);
@@ -132,10 +135,11 @@ class CartRepositoryImpl implements CartRepository {
   @override
   void setWaitlistConsent(String cartItemId, {required bool value}) => _waitlistConsents[cartItemId] = value;
 
+  /// 404: kalem sunucuda zaten yok (eşlik grubuyla birlikte silindi); yerel bekleme kaydı da düşer.
   @override
   Future<ApiResult<void>> removeItem(String id) async {
     final r = await _service.removeItem(id);
-    if (r is Success) {
+    if (r case Success() || Failure(error: NotFoundException())) {
       _waitlistItems.remove(id);
       _waitlistConsents.remove(id);
     }
@@ -157,7 +161,8 @@ class CartRepositoryImpl implements CartRepository {
   Future<ApiResult<CouponWallet>> coupons() => _service.coupons();
 
   @override
-  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount}) => _service.verifyCoupon(code, amount: amount);
+  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount, String? programId, String? childId}) =>
+      _service.verifyCoupon(code, amount: amount, programId: programId, childId: childId);
 
   @override
   Future<ApiResult<CheckoutResult>> checkout({

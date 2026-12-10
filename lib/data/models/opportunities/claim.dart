@@ -24,6 +24,9 @@ abstract class ClaimResult with _$ClaimResult {
     /// Boş = süresiz (canlı `sonKullanmaAni` null): geri sayım gösterilmez.
     DateTime? expiresAt,
 
+    /// Kasada kullanınca kazanılacak BU'AN (0 = ödül yok; canlıda henüz alan yok).
+    @Default(0) int buanReward,
+
     /// Kod türünde kod kare kod olarak da gösterilir (canlı `kodQrGosterilir`, ör. bilet / PNR kodu).
     @Default(false) bool showQr,
     @Default('') String brand,
@@ -63,6 +66,9 @@ abstract class WalletItem with _$WalletItem {
     @JsonKey(unknownEnumValue: WalletStatus.expired) @Default(WalletStatus.active) WalletStatus status,
     DateTime? expiresAt,
     DateTime? usedAt,
+
+    /// Kullanımda kazanılan BU'AN (0 = yok; canlıda henüz alan yok).
+    @Default(0) int buanEarned,
 
     /// Aktif öğelerde kodun kendisi (çevrimdışı da gösterilebilsin diye).
     ClaimResult? claim,

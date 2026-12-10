@@ -10,8 +10,8 @@ import 'easy_pill.dart';
 import 'opp_icons.dart';
 import 'opp_style.dart';
 
-/// Kategori karoları (kullanım sırasına göre, "Tümü" yok): 72 px sütun, 58 px karo;
-/// seçili → sticker (2,5 px ink çerçeve + 3/3 sert gölge). Seçiliye tekrar dokunmak kaldırır.
+/// Kategori karoları: başta "Tümü" (tasarımdaki gibi, kategori seçili değilken seçili), sonra kullanım sırası;
+/// 72 px sütun, 58 px karo; seçili → sticker (2,5 px ink çerçeve + 3/3 sert gölge). Seçiliye tekrar dokunmak kaldırır.
 /// Kolay Mod: yatay kaydırma yerine 56 px çiplerden oluşan dikey sarmal.
 class CategoryStrip extends StatelessWidget {
   const CategoryStrip({super.key, required this.categories, required this.selected, required this.onSelect});
@@ -35,6 +35,7 @@ class CategoryStrip extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
+              EasyPill(label: l.commonAll, icon: AppIcons.grid, color: p.tile6, selected: selected == null, onTap: () => onSelect(null)),
               for (final c in categories)
                 EasyPill(
                   label: c.id == selected ? l.oppCategorySelected(l.categoryLabel(c.id, c.label)) : l.categoryLabel(c.id, c.label),
@@ -56,10 +57,24 @@ class CategoryStrip extends StatelessWidget {
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-          itemCount: categories.length,
+          itemCount: categories.length + 1,
           separatorBuilder: (_, _) => const SizedBox(width: 10),
           itemBuilder: (context, i) {
-            final c = categories[i];
+            if (i == 0) {
+              final all = selected == null;
+              return _CategoryTile(
+                label: l.commonAll,
+                semanticLabel: l.commonAll,
+                icon: AppIcons.grid,
+                color: p.tile6,
+                selected: all,
+                onTap: () {
+                  Haptics.selection();
+                  onSelect(null);
+                },
+              );
+            }
+            final c = categories[i - 1];
             final isSelected = c.id == selected;
             final name = l.categoryLabel(c.id, c.label);
             return _CategoryTile(

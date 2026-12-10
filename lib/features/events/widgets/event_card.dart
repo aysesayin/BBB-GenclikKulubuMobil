@@ -9,7 +9,7 @@ import 'discover_palette.dart';
 import 'event_format.dart';
 import 'events_icons.dart';
 
-/// G1 etkinlik kartı: 110 px renkli üst bant + başlık, yer, kontenjan çubuğu + metin, etiketler.
+/// G1 etkinlik kartı: 110 px renkli üst bant + başlık, yer, kontenjan çubuğu + metin, etiketler (check-in kazancı dahil).
 class EventCard extends StatelessWidget {
   const EventCard({super.key, required this.event, required this.onTap});
 
@@ -19,6 +19,7 @@ class EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final buan = event.checkInBuan ?? 0;
     return AppCard(
       onTap: onTap,
       padding: EdgeInsets.zero,
@@ -54,9 +55,17 @@ class EventCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 _Capacity(event: event),
-                if (event.tags.isNotEmpty) ...[
+                if (event.tags.isNotEmpty || buan > 0) ...[
                   const SizedBox(height: 6),
-                  Wrap(spacing: 6, runSpacing: 6, children: [for (final t in event.tags) _Tag(label: t)]),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final t in event.tags) _Tag(label: t),
+                      // Tasarımda check-in kazancı etiketlerden biridir ("Check-in +300 BUAN").
+                      if (buan > 0) _Tag(label: context.l10n.eventCheckInTag(Fmt.number(buan))),
+                    ],
+                  ),
                 ],
               ],
             ),
@@ -87,11 +96,11 @@ class _Banner extends StatelessWidget {
             Positioned.fill(child: SvgArt(wave, fit: BoxFit.fill)),
             Positioned(
               right: 22,
-              bottom: 12,
-              child: AppIcon(EventIcons.forKey(event.icon), size: 48, color: p.onTile, strokeWidth: 1.8),
+              top: 0,
+              bottom: 0,
+              child: Center(child: AppIcon(EventIcons.forKey(event.icon), size: 54, color: p.onTile, strokeWidth: 1.8)),
             ),
             Positioned(left: 14, top: 14, child: TagBadge(label: event.categoryLabel, fontSize: 12)),
-            if (event.checkInBuan case final buan? when buan > 0) Positioned(right: 14, top: 14, child: _CheckInChip(buan: buan)),
             Positioned(
               left: 14,
               bottom: 14,
@@ -102,36 +111,6 @@ class _Banner extends StatelessWidget {
                 foreground: p.onTile,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Kapak sağ üst: fırsat kartlarındaki indirim rozeti gibi çip — jeton + "Check-in'de +150".
-class _CheckInChip extends StatelessWidget {
-  const _CheckInChip({required this.buan});
-
-  final int buan;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final text = context.l10n.eventCheckInBadge(Fmt.number(buan));
-    return Semantics(
-      label: context.l10n.buanAmount(text),
-      excludeSemantics: true,
-      child: Container(
-        height: 26,
-        padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
-        decoration: BoxDecoration(color: p.paper.withValues(alpha: .92), borderRadius: BorderRadius.circular(13)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const BuanCoin(size: 16),
-            const SizedBox(width: 5),
-            Text(text, maxLines: 1, softWrap: false, style: AppTypography.number(12, color: p.onTile)),
           ],
         ),
       ),

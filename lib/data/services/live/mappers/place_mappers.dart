@@ -61,8 +61,8 @@ abstract final class PlaceMappers {
       gallery: [for (final g in (j['gorseller'] as List?) ?? const []) ?galleryImage(g)],
       amenities: [for (final s in services) ContentMappers.str(s['ad'])],
       contacts: contacts(j['iletisim']),
-      // TODO(varsayım): canlı API'de check-in / BUAN yok → alt CTA kapalı.
-      checkInEnabled: false,
+      // Canlıda check-in tesisin giriş QR'ı okutularak yapılır (`tesis-girisi`); düğme QR Okut'u açar.
+      checkInEnabled: true,
     );
   }
 
@@ -359,6 +359,9 @@ abstract final class HomeContentMappers {
       'hesabim' when second == 'kart' => const AppLink(type: 'card'),
       'hesabim' when second == 'basvurular' => const AppLink(type: 'applications'),
       'hesabim' => const AppLink(type: 'profile'),
+      // Sitenin giriş/kayıt sayfası Bursa Hesabı'na yönlendirir: uygulamada kendi giriş/üyelik akışı açılır.
+      'giris' => const AppLink(type: 'login'),
+      'kayit' => const AppLink(type: 'register'),
       _ => AppLink(type: 'web', id: '${ApiConfig.liveSiteUrl}$path'),
     };
   }

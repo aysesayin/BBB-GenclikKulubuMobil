@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/buan/buan_wallet.dart';
 import '../../../l10n/l10n.dart';
-import '../../profile/widgets/bursa_hesap_link.dart';
 
 /// Hero'nun açık hâlindeki parçalar: üst satır, bakiye (canlıda cüzdan notu), seviye pill'i.
 class HeroTopRow extends StatelessWidget {
@@ -121,7 +122,7 @@ class HeroLevelPill extends StatelessWidget {
 }
 
 /// Canlıda bakiye bu sistemde tutulmaz: puanlar Bursa Hesabı cüzdanına yazılır. Bakiyenin yerinde kısa not ve
-/// cüzdanı dış tarayıcıda açan buton.
+/// uygulama içi cüzdanı (Puanlarım: kazanılan, bekleyen, okunabiliyorsa bakiye) açan buton; siteye gitmez.
 class HeroWalletNote extends StatelessWidget {
   const HeroWalletNote({super.key});
 
@@ -150,7 +151,7 @@ class HeroWalletNote extends StatelessWidget {
             color: p.paper.withValues(alpha: .16),
             borderRadius: BorderRadius.circular(22),
             child: InkWell(
-              onTap: () => openBursaHesap(context),
+              onTap: () => context.push(Routes.points),
               borderRadius: BorderRadius.circular(22),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44, minWidth: 44),

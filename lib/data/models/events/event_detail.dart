@@ -96,6 +96,10 @@ abstract class EventApplyResult with _$EventApplyResult {
 
     /// Ödeme bekleyen kaydın kimliği (`odeme/baslat` girdisi).
     String? registrationId,
+
+    /// Aynı başvuruda ödeme bekleyen öteki kayıtlar (veli eşliğinde velinin kendi kaydı); [registrationId]'den sonra
+    /// sırayla ödenir.
+    @Default(<String>[]) List<String> moreRegistrationIds,
   }) = _EventApplyResult;
 
   factory EventApplyResult.fromJson(Map<String, dynamic> json) => _$EventApplyResultFromJson(json);

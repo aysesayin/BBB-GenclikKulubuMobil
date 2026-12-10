@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 class LoggingInterceptor extends Interceptor {
   static const _sensitive = {
     'tckn', 'password', 'newPassword', 'accessToken', 'refreshToken', 'otp', 'pin', 'code', 'kart', 'anahtar', 'araSayfaKey',
-    'teslimAdresi',
+    'teslimAdresi', 'tcKimlikNo', 'dogumTarihi',
+    // Bursa Hesabı işlemleri: doğrulama kodları, yeni iletişim bilgisi ve oturum jetonları (backend de loglamaz).
+    'kod', 'eskiKod', 'yeniKod', 'totpKodu', 'yeniTelefon', 'yeniEposta', 'durumToken', 'mevcutRefreshToken',
   };
 
   @override

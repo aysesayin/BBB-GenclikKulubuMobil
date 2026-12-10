@@ -13,6 +13,23 @@ class LiveEndpoints {
   static const oidcCallback = '/auth/bursa-hesap/callback'; // {kod, durumToken, cihazTipi, cihazAdi} → TokenYaniti
   static const oidcLogout = '/auth/bursa-hesap/cikis'; // {refreshToken} → {cikisAdresi}
   static const childrenSync = '/auth/bursa-hesap/cocuklar/yenile';
+  static const childAddStatus = '/auth/bursa-hesap/cocuklar/ekleme'; // GET {etkin} (anonim)
+  // POST {refreshToken, tcKimlikNo, dogumTarihi, sorumlulukBeyani} + Idempotency-Key → 201 {profilId, yeniHesap, cocuklar}
+  static const childAdd = '/auth/bursa-hesap/cocuklar';
+  // DELETE {refreshToken} + Idempotency-Key → 200 CocukProfiliDto[] (409 cocuk_kaldirma.acik_kayit_var)
+  static String childRemove(String id) => '/auth/bursa-hesap/cocuklar/${Uri.encodeComponent(id)}';
+  // GET → {durumlar: {cocukEkleme, cocukKaldirma, profilDuzenleme, nitelikBasvurusu}}; her biri acik | yenidenBaglan | yakinda
+  static const accountOps = '/auth/bursa-hesap/islemler';
+  // POST {refreshToken, yeniTelefon} → {eskiTalepId, yeniTalepId, eskiMaskeli, yeniMaskeli, yenidenGonderSaniye, totpGerekli}
+  static const phoneChangeStart = '/auth/bursa-hesap/profil/telefon/degisim';
+  // POST {refreshToken, yeniTelefon, eskiTalepId, eskiKod, yeniTalepId, yeniKod, totpKodu?} → VatandasDto
+  static const phoneChangeComplete = '/auth/bursa-hesap/profil/telefon/degisim/tamamla';
+  // POST {refreshToken} → {dogrulamaTalebiId, kanal: sms|eposta, maskeliTelefon, maskeliEposta, yenidenGonderSaniye, totpGerekli};
+  // DELETE {refreshToken} → 204 (bekleyen değişikliği iptal)
+  static const emailChange = '/auth/bursa-hesap/profil/eposta/degisim';
+  // POST {refreshToken, dogrulamaTalebiId, kod, yeniEposta, totpKodu?} → {maskeli, sonGecerlilik, kalanDeneme}
+  static const emailChangeSubmit = '/auth/bursa-hesap/profil/eposta/degisim/tamamla';
+  static const emailChangeVerify = '/auth/bursa-hesap/profil/eposta/degisim/dogrula'; // POST {refreshToken, kod} → VatandasDto
   static const refreshToken = '/auth/token-yenile'; // {refreshToken} → TokenYaniti
   static const logout = '/auth/cikis';
   static const loginMethods = '/auth/giris-yontemleri';

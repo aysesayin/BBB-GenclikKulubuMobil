@@ -82,6 +82,8 @@ void main() {
     await tester.tap(find.text('Kullanıldı · 1'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('kullanıldı'), findsOneWidget);
+    // C4 tasarımı: kullanılan fırsatın durum satırında kazanılan BU'AN.
+    expect(find.textContaining('kullanıldı · +100 BUAN'), findsOneWidget);
     await disposeApp(tester);
   });
 

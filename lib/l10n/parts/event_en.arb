@@ -41,5 +41,7 @@
   "eventOpenPlace": "{name}, open place details",
   "@eventOpenPlace": {"placeholders": {"name": {"type": "String"}}},
   "eventStripPrevWeek": "Previous week",
-  "eventStripNextWeek": "Next week"
+  "eventStripNextWeek": "Next week",
+  "eventCheckInTag": "Check-in +{amount} BUAN",
+  "@eventCheckInTag": {"placeholders": {"amount": {"type": "String"}}}
 }

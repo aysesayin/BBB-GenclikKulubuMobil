@@ -1,3 +1,7 @@
+import 'dart:io' show HttpDate, HttpHeaders;
+
+import 'package:dio/dio.dart' show Headers;
+
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
@@ -17,6 +21,7 @@ import 'mappers/services_mappers.dart';
 /// (çıkıp başka hesapla girilince önceki hesabın kimliği ve yer tutma süresi kullanılmaz).
 class LiveCartService extends CartService {
   /// [currentUserId]: oturumdaki kişinin kimliği (`profil.id`, girişte oturuma yazılır); misafirde null.
+  /// [now]: cihaz saati; sunucu saati rezervasyon yanıtlarının `Date` başlığından buna göre kurulur.
   LiveCartService(
     super.live, {
     DateTime Function()? now,
@@ -35,6 +40,9 @@ class LiveCartService extends CartService {
   DateTime? _lastExpiry;
   String? _lastExpiryOwner;
 
+  /// Sunucu saati − cihaz saati (son okunan `Date` başlığından); hiç okunamadıysa null → cihaz saati.
+  Duration? _clockOffset;
+
   /// TODO(varsayım): rezervasyon süresi `KayitAyarlari`nda; vatandaş ucu yok → 5 dk.
   static const holdMinutes = 5;
 
@@ -47,27 +55,57 @@ class LiveCartService extends CartService {
 
   @override
   Future<ApiResult<Cart>> cart() async {
-    final r = await _live.get(LiveEndpoints.cart, parse: Json.map);
+    final r = await _live.get(LiveEndpoints.cart, parse: Json.map, onHeaders: _readClock);
     return switch (r) {
       Failure(error: NotFoundException()) => const Success(Cart()),
       Failure(:final error) => Failure(error),
       Success(:final data) => Success(
-        CartMappers.cart(data, expiresAt: _lastExpiryOwner == _currentUserId() ? _lastExpiry : null, holdMinutes: holdMinutes),
+        CartMappers.cart(
+          data,
+          expiresAt: _lastExpiryOwner == _currentUserId() ? _lastExpiry : null,
+          holdMinutes: holdMinutes,
+          now: _serverNow(),
+        ),
       ),
     };
   }
 
   /// `POST rezervasyon` (`SepeteEkleCommand`). Boş sözlükler gönderilmez (web ile aynı).
   /// SEANS modelinde seçilen takvim seansı `seansId` olarak gider (sunucu ister); diğer modellerde seçim `grupId` ile.
+  /// Sayaç sunucu saatiyle kurulur (yanıtın `Date` başlığı, `sunucuZamani` gelirse o): cihaz saati yanlışsa da kaymaz.
   @override
   Future<ApiResult<CartHold>> hold(ApplicationSubmission s) async {
-    final r = await _live.post(LiveEndpoints.cart, body: await holdBody(s), parse: (d) => CartMappers.hold(Json.map(d), now: _now()));
+    final r = await _live.post(
+      LiveEndpoints.cart,
+      body: await holdBody(s),
+      parse: (d) => CartMappers.hold(Json.map(d), now: _serverNow()),
+      onHeaders: _readClock,
+    );
     if (r case Success(:final data)) {
       _lastExpiry = data.expiresAt;
       _lastExpiryOwner = _currentUserId();
     }
     return r;
   }
+
+  /// `Date` saniyeye kesilir: +1 sn, kesinti yüzünden sunucu saati geride tahmin edilip yerel bitiş sunucununkini
+  /// geçmesin diye. Başlık yoksa ya da okunamazsa önceki fark kalır.
+  void _readClock(Headers headers) {
+    if (_httpDate(headers[HttpHeaders.dateHeader]?.firstOrNull) case final date?) {
+      _clockOffset = date.add(const Duration(seconds: 1)).difference(_now());
+    }
+  }
+
+  static DateTime? _httpDate(String? v) {
+    if (v == null) return null;
+    try {
+      return HttpDate.parse(v);
+    } on Object {
+      return null; // bozuk başlık sepet yanıtını düşürmesin
+    }
+  }
+
+  DateTime _serverNow() => _now().add(_clockOffset ?? Duration.zero);
 
   Future<Map<String, dynamic>> holdBody(ApplicationSubmission s) async => buildHoldBody(s, selfId: await _resolveSelfId());
 
@@ -118,12 +156,13 @@ class LiveCartService extends CartService {
   /// `DELETE rezervasyon` (204). Uç yayında değilse (404 / 405) kalemler tek tek silinir.
   @override
   Future<ApiResult<void>> clear() async {
+    final expiry = _lastExpiry;
     final r = await _live.delete(LiveEndpoints.cart, parse: Json.ignore);
     if (!_endpointMissing(r)) {
-      if (r is Success) _lastExpiry = null;
+      if (r is Success) _forgetExpiry(expiry);
       return r;
     }
-    return _clearItemByItem();
+    return _clearItemByItem(expiry);
   }
 
   static bool _endpointMissing(ApiResult<void> r) => switch (r) {
@@ -132,15 +171,22 @@ class LiveCartService extends CartService {
     _ => false,
   };
 
-  Future<ApiResult<void>> _clearItemByItem() async {
+  /// Veli eşliğinde velinin ya da son çocuğun kalemi silinince sunucu grubun kalanını da siler: sonraki kalemin
+  /// 404'ü "zaten bırakıldı" demektir, boşaltma sürer.
+  Future<ApiResult<void>> _clearItemByItem(DateTime? expiry) async {
     final c = await cart();
     if (c case Failure(:final error)) return Failure(error);
     for (final item in c.dataOrNull?.items ?? const <CartItem>[]) {
       final r = await removeItem(item.id);
-      if (r case Failure(:final error)) return Failure(error);
+      if (r case Failure(:final error) when error is! NotFoundException) return Failure(error);
     }
-    _lastExpiry = null;
+    _forgetExpiry(expiry);
     return const Success(null);
+  }
+
+  /// Boşaltma sürerken yeni yer tutulduysa ([hold] yeni değer yazar) onun bitişi silinmez.
+  void _forgetExpiry(DateTime? seen) {
+    if (identical(_lastExpiry, seen)) _lastExpiry = null;
   }
 
   @override
@@ -162,12 +208,13 @@ class LiveCartService extends CartService {
     );
   }
 
-  /// `POST kupon/dogrula {kod, tutar}` → `KuponDogrulamaSonucu {gecerli, indirimTutari, mesaj}`. Önizlemedir, kupon
-  /// harcanmaz. Kategoriye bağlı kupon `kategoriId` ister; site de göndermez (o kupon önizlemede geçersiz görünür).
+  /// `POST kupon/dogrula {kod, tutar, programId, cocukId}` → `KuponDogrulamaSonucu {gecerli, indirimTutari, mesaj}`.
+  /// Önizlemedir, kupon harcanmaz. [programId] verilince sunucu kategori/kurum kapsamını programdan çözer ve tutarı
+  /// katılımcının ([childId]; yoksa kendisi) indirim haklarından sonraki fiyata indirir (site de ikisini gönderir).
   @override
-  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount}) => _live.post(
+  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount, String? programId, String? childId}) => _live.post(
     LiveEndpoints.couponVerify,
-    body: {'kod': code.trim(), 'tutar': amount},
+    body: {'kod': code.trim(), 'tutar': amount, 'programId': ?programId, 'cocukId': ?childId},
     parse: (d) {
       final j = Json.map(d);
       final message = '${j['mesaj'] ?? ''}'.trim();
@@ -205,10 +252,34 @@ class LiveCartService extends CartService {
     if (CartMappers.failure(checkout) case final f?) {
       return Failure(ConflictException(serverMessage: f.message.isEmpty ? null : f.message, code: f.code));
     }
-    final pending = CartMappers.paymentPendingItem(checkout);
-    if (pending == null) return Success(CartMappers.checkoutWithoutPayment(checkout));
+    final pending = CartMappers.paymentPendingIds(checkout);
+    if (pending.isEmpty) return Success(CartMappers.checkoutWithoutPayment(checkout));
+    return _preparePayments(pending);
+  }
 
-    return prepareLivePayment(_live, pending['kayitId'] as String);
+  /// Ödeme bekleyen her kayıt kart adımına hazırlanır ([prepareLivePayment]; ücretsize düşen kartsız onaylanır). Kart
+  /// isteyenlerin ilki [CheckoutResult.orderId], kalanı [CheckoutResult.moreOrderIds]: veli eşliğinde velinin kaydı
+  /// da ödenmezse süre dolunca sunucu ikisini birlikte iptal eder, ödenmiş olanı da.
+  /// Onay geçtiği için hazırlık hatası da onaylı sonuçtur ([CheckoutStatus.failed]): kayıt oluştu, ödemesi
+  /// Başvurularım'da; `Failure` dönseydi ekran yeri hâlâ ayrılmış sanırdı. Hatanın başlığı taşınmaz (500/404'te genel
+  /// metin; açıklamayı ekran verir). Ödenmemiş öteki kayıtlar bu sonuçta da [CheckoutResult.moreOrderIds]'te.
+  Future<ApiResult<CheckoutResult>> _preparePayments(List<String> ids) async {
+    final card = <CheckoutResult>[];
+    // [i]'de kalınca: karta hazırlanmış öncekiler ve hiç hazırlanmamış sonrakiler hâlâ ödeme bekler.
+    List<String> rest(int i) => [for (final c in card) c.orderId, ...ids.skip(i + 1)];
+    for (var i = 0; i < ids.length; i++) {
+      switch (await prepareLivePayment(_live, ids[i])) {
+        case Failure():
+          return Success(CheckoutResult(orderId: ids[i], status: CheckoutStatus.failed, moreOrderIds: rest(i)));
+        case Success(:final data) when data.status == CheckoutStatus.pending3ds:
+          card.add(data);
+        case Success(:final data) when data.status != CheckoutStatus.paid:
+          return Success(data.copyWith(moreOrderIds: rest(i)));
+        case Success():
+      }
+    }
+    if (card.isEmpty) return Success(CheckoutResult(orderId: ids.first, status: CheckoutStatus.paid));
+    return Success(card.first.copyWith(moreOrderIds: [for (final c in card.skip(1)) c.orderId]));
   }
 
   /// Kendi kaydı mı, çocuk kaydı mı: oturumdaki kişinin kimliği; oturumda yoksa profilden okunur. Önbelleğe alınmaz:

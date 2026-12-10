@@ -136,6 +136,9 @@ abstract class OpportunityDetail with _$OpportunityDetail {
     @Default(0) int perPersonLimit,
     int? minAge,
     int? maxAge,
+
+    /// Fırsat kullanılınca kazanılacak BU'AN (0 = ödül yok; canlıda henüz alan yok).
+    @Default(0) int buanReward,
     @Default(<String>[]) List<String> steps,
     @Default(<String>[]) List<String> conditions,
     @Default(<String>[]) List<String> validity,

@@ -9,6 +9,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/profile/account_ops.dart';
 import '../../../../data/models/profile/child_profile.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../l10n/l10n.dart';
@@ -16,8 +17,8 @@ import '../../widgets/bottom_cta_bar.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
 import '../view_model/children_view_model.dart';
-import '../widgets/bursa_hesap_card.dart';
-import '../widgets/child_input_formatters.dart';
+import '../widgets/child_add_card.dart';
+import '../widgets/child_remove_flow.dart';
 import '../widgets/child_tile.dart';
 
 /// I4 · Çocuk İşlemleri (tam ekran).
@@ -39,29 +40,12 @@ class _Body extends StatefulWidget {
 class _BodyState extends State<_Body> {
   final _tckn = TextEditingController();
   final _birth = TextEditingController();
-  late final AppLifecycleListener _lifecycle;
-
-  /// Bursa Hesabı açıldı: uygulamaya dönünce liste merkezle eşitlenir (eklenen çocuk hemen görünsün).
-  bool _awaitingCentral = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _onResume);
-  }
 
   @override
   void dispose() {
-    _lifecycle.dispose();
     _tckn.dispose();
     _birth.dispose();
     super.dispose();
-  }
-
-  void _onResume() {
-    if (!_awaitingCentral) return;
-    _awaitingCentral = false;
-    unawaited(_sync());
   }
 
   Future<void> _sync() async {
@@ -69,20 +53,41 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     final error = await vm.sync();
     if (error == null || !mounted) return;
-    showProfileSnack(context, ChildrenViewModel.needsRelogin(error) ? l.profileChildrenSyncRelogin : errorMessageOf(context, error));
+    if (!ChildrenViewModel.needsReconnect(error)) {
+      showProfileSnack(context, errorMessageOf(context, error));
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l.childrenSyncReconnect),
+          action: SnackBarAction(label: l.profileChildReloginAction, onPressed: () => unawaited(_reconnect())),
+        ),
+      );
+  }
+
+  /// Uygulama içi Bursa Hesabı girişi; kişi pencereyi kapattıysa sessiz.
+  Future<void> _reconnect() async {
+    final error = await context.read<ChildrenViewModel>().reconnect();
+    if (error != null && mounted) showProfileSnack(context, errorMessageOf(context, error));
   }
 
   Future<void> _submit() async {
     final vm = context.read<ChildrenViewModel>();
     final l = context.l10n;
     FocusScope.of(context).unfocus();
-    final child = await vm.add(tckn: _tckn.text, birthDate: _birth.text);
-    if (child == null || !mounted) return;
-    // KVKK: başarıdan sonra TCKN alanda bile kalmaz.
-    _tckn.clear();
-    _birth.clear();
+    final result = await vm.add(tckn: _tckn.text, birthDate: _birth.text);
+    if (!mounted) return;
+    // KVKK: başarıdan sonra ya da form kapanınca TCKN alanda bile kalmaz.
+    if (result != null || !vm.canAdd) {
+      _tckn.clear();
+      _birth.clear();
+    }
+    if (result == null) return;
     Haptics.medium();
-    showProfileSnack(context, l.profileChildAdded(child.displayName));
+    final added = result.added;
+    showProfileSnack(context, added == null ? l.profileChildAddedPending : l.profileChildAdded(added.displayName));
   }
 
   @override
@@ -103,8 +108,8 @@ class _BodyState extends State<_Body> {
               builder: (context, kids, {required offline}) => _content(context, vm, kids, offline: offline),
             ),
           ),
-          // Canlı modda çocuk ekleme merkezde (Bursa Hesabı) yapılır → form ve CTA yok.
-          if (hasData && !ApiConfig.isLive)
+          // CTA yalnız ekleme açıkken (yeniden bağlan / yakında kartında gönderim yok).
+          if (hasData && vm.canAdd)
             BottomCtaBar(
               child: AppButton(label: l.profileChildSubmit, busy: vm.submitting, onPressed: _submit),
             ),
@@ -116,14 +121,9 @@ class _BodyState extends State<_Body> {
   Widget _content(BuildContext context, ChildrenViewModel vm, List<ChildProfile> kids, {required bool offline}) {
     final p = context.palette;
     final l = context.l10n;
-    final tcknIssue = vm.tcknIssue;
-    final dateError = vm.dateInvalid ? l.profileErrDate : (vm.dateFuture ? l.profileChildFutureDate : null);
-    final alert = switch (vm.issue) {
-      ChildFormIssue.overAge => l.profileChildOverAge,
-      ChildFormIssue.mernisFailed => l.profileChildMernisFailed,
-      ChildFormIssue.alreadyAdded => l.profileChildAlreadyAdded,
-      null => vm.error == null ? null : errorMessageOf(context, vm.error!),
-    };
+    // Kaldırma kapalıysa ("yakında") satır dokunulmaz; görünüm değişmez.
+    final removable = vm.removeState != AccountOpState.soon;
+    final showAddCard = vm.addState != AccountOpState.soon || !ApiConfig.hideComingSoon;
     return RefreshIndicator(
       onRefresh: _sync,
       child: ListView(
@@ -140,55 +140,23 @@ class _BodyState extends State<_Body> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (kids.isEmpty) Text(l.profileChildrenEmpty, style: AppTypography.body(14, color: p.mut)),
-                for (var i = 0; i < kids.length; i++) ...[if (i > 0) const SizedBox(height: 10), ChildTile(child: kids[i], index: i)],
+                for (var i = 0; i < kids.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  ChildTile(
+                    child: kids[i],
+                    index: i,
+                    onTap: removable && vm.removingId == null
+                        ? () => unawaited(openChildRemoveSheet(context, vm, kids[i], onReconnect: _reconnect))
+                        : null,
+                  ),
+                ],
               ],
             ),
           ),
-          if (ApiConfig.isLive)
-            BursaHesapCard(onOpen: () => _awaitingCentral = true)
+          if (showAddCard)
+            ChildAddCard(vm: vm, tckn: _tckn, birth: _birth, onSubmit: _submit, onReconnect: () => unawaited(_reconnect()))
           else
-            Container(
-              margin: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.card)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(l.profileChildAddTitle, style: AppTypography.display(20, color: p.ink)),
-                  ),
-                  const SizedBox(height: 14),
-                  AppTextField(
-                    label: l.profileChildTckn,
-                    controller: _tckn,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: const [
-                      GroupedDigitsFormatter([3, 3, 3, 2]),
-                    ],
-                    letterSpacing: 1,
-                    textInputAction: TextInputAction.next,
-                    errorText: tcknIssue == null ? null : validationText(l, tcknIssue),
-                    onChanged: (_) => vm.clearIssues(),
-                  ),
-                  const SizedBox(height: 14),
-                  AppTextField(
-                    label: l.profileChildBirth,
-                    controller: _birth,
-                    hint: l.profileChildBirthHint,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: const [DateDotsFormatter()],
-                    textInputAction: TextInputAction.done,
-                    errorText: dateError,
-                    onChanged: (_) => vm.clearIssues(),
-                    onSubmitted: (_) => _submit(),
-                  ),
-                  if (alert != null) ...[const SizedBox(height: 14), InlineAlert(alert)],
-                  const SizedBox(height: 14),
-                  Text(l.profileChildNote, style: AppTypography.body(12, color: p.mut)),
-                ],
-              ),
-            ),
+            const SizedBox(height: 24),
         ],
       ),
     );

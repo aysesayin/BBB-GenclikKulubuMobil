@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/claim.dart';
 import '../../../l10n/l10n.dart';
@@ -109,7 +110,7 @@ class CouponCard extends StatelessWidget {
       case WalletStatus.used:
         final date = item.usedAt == null ? '' : l.dateLoc(item.usedAt!.toLocal());
         return (
-          l.oppWalletUsed(date),
+          item.buanEarned > 0 ? l.oppWalletUsedEarned(date, Fmt.signed(item.buanEarned)) : l.oppWalletUsed(date),
           p.grnT,
           AppIcons.check,
         );

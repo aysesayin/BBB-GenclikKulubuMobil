@@ -37,14 +37,14 @@ class CartItemCard extends StatelessWidget {
               children: [
                 Text(item.title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
                 const SizedBox(height: 2),
-                Text(l.svcCartItemMeta(item.facilityName, when, who), style: AppTypography.body(12, color: p.mut)),
+                Text(l.svcPurchaseItemMeta(item.facilityName, when, who), style: AppTypography.body(12, color: p.mut)),
                 if (item.waitlist || item.escort != Escort.none) ...[
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      if (item.waitlist) TagBadge(label: l.svcCartWaitlistTag, background: p.yelS, foreground: p.warningText, fontSize: 11),
+                      if (item.waitlist) TagBadge(label: l.svcPurchaseWaitlistTag, background: p.yelS, foreground: p.warningText, fontSize: 11),
                       if (item.escort != Escort.none) EscortBadge(escort: item.escort, fontSize: 11),
                     ],
                   ),

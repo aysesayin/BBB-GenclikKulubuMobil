@@ -1,5 +1,6 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/benefits.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/cart_repository.dart';
@@ -108,6 +109,28 @@ void main() {
       verifyNever(() => service.hold(any()));
     });
 
+    test('veli eşliği: ilk kalem silinince sunucu grubu da siler; ikincinin 404\'ü engel değil, yer tutulur', () async {
+      const kid = CartItem(id: 'k-cocuk', title: 'Kurs', escort: Escort.child);
+      const parent = CartItem(id: 'k-veli', title: 'Veli', escort: Escort.parent);
+      when(() => service.cart()).thenAnswer((_) async => const Success(Cart(items: [kid, parent])));
+      when(() => service.removeItem('k-veli')).thenAnswer((_) async => const Failure(NotFoundException()));
+      when(() => service.hold(sub)).thenAnswer(
+        (_) async => Success(CartHold(cartItemId: 'c', expiresAt: server.add(const Duration(minutes: 5)), serverTime: server)),
+      );
+      expect(await repo.hold(sub), isA<Success<CartHold>>());
+      verifyInOrder([() => service.removeItem('k-cocuk'), () => service.removeItem('k-veli'), () => service.hold(sub)]);
+    });
+
+    test('kalem sunucuda zaten yoksa (404) yerel bekleme kaydı da düşer', () async {
+      when(() => service.cart()).thenAnswer((_) async => const Success(Cart()));
+      when(() => service.hold(sub)).thenAnswer((_) async => Success(CartHold(cartItemId: 'crt-1', serverTime: server, waitlist: true)));
+      await repo.hold(sub);
+      when(() => service.removeItem('crt-1')).thenAnswer((_) async => const Failure(NotFoundException()));
+      expect(await repo.removeItem('crt-1'), isA<Failure<void>>());
+      when(() => service.cart()).thenAnswer((_) async => const Success(Cart(items: [kCartItem])));
+      expect((await repo.cart()).dataOrNull!.cart.items.single.waitlist, isFalse);
+    });
+
     test('yer tutulamayan kalem: sayaç yok; bekleme onayı yoksa onayda beklemeye düşülmez', () async {
       when(() => service.cart()).thenAnswer((_) async => const Success(Cart()));
       when(() => service.hold(sub)).thenAnswer((_) async => Success(CartHold(cartItemId: 'crt-1', serverTime: server, waitlist: true)));
@@ -143,6 +166,20 @@ void main() {
       repo.setWaitlistConsent('crt-2', value: true);
       await repo.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k3');
       expect(lastJoinWaitlist(), isTrue);
+    });
+
+    test('kupon önizlemesi: program ve çocuk kimliği servise aynen geçer (kuponun kapsamı onlardan çözülür)', () async {
+      when(
+        () => service.verifyCoupon(
+          any(),
+          amount: any(named: 'amount'),
+          programId: any(named: 'programId'),
+          childId: any(named: 'childId'),
+        ),
+      ).thenAnswer((_) async => const Success(CouponCheck(valid: true, discount: 30)));
+      final r = await repo.verifyCoupon('K', amount: 300, programId: 'prg-1', childId: 'chd-1');
+      expect(r.dataOrNull?.discount, 30);
+      verify(() => service.verifyCoupon('K', amount: 300, programId: 'prg-1', childId: 'chd-1')).called(1);
     });
   });
 }

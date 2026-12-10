@@ -16,6 +16,7 @@ import '../../../l10n/l10n.dart';
 import '../../home/home_links.dart';
 import '../view_model/notifications_view_model.dart';
 import '../widgets/notification_tile.dart';
+import '../widgets/soon_filter_pill.dart';
 
 /// B3 · Bildirimler (tam ekran).
 class NotificationsView extends StatelessWidget {
@@ -71,9 +72,12 @@ class _Body extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               children: [
                 FilterPill(label: l.commonAll, selected: vm.category == null, onTap: () => vm.selectCategory(null)),
-                // Kazan (BUAN) ve fırsat bildirimleri canlıda yok; yer tutucular gizliyse süzgeçleri de çizilmez.
+                // Kazan (BUAN) ve fırsat bildirimleri canlıda yok: süzgeç yerinde "Yakında" ile; yer tutucular gizliyse çizilmez.
                 for (final c in NotificationCategory.values)
-                  if (!(ApiConfig.hideComingSoon && (c == NotificationCategory.earn || c == NotificationCategory.opportunity)))
+                  if (ApiConfig.isLive && (c == NotificationCategory.earn || c == NotificationCategory.opportunity)) ...[
+                    if (!ApiConfig.hideComingSoon)
+                      SoonFilterPill(label: notificationCategoryLabel(l, c), selected: vm.category == c, onTap: () => vm.selectCategory(c)),
+                  ] else
                     FilterPill(label: notificationCategoryLabel(l, c), selected: vm.category == c, onTap: () => vm.selectCategory(c)),
               ],
             ),

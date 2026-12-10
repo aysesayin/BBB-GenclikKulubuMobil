@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "childrenAddReconnectBody": "To add a child, sign in again with Bursa Account once. You stay signed in.",
+  "childrenAddFailed": "The child could not be added; please try again later.",
+  "childrenSyncReconnect": "To update the list, sign in again with Bursa Account.",
+  "childrenRemoveAction": "Remove child",
+  "childrenRemoveBody": "They will be removed from your children; past registrations are not deleted.",
+  "childrenRemoveReconnectBody": "To remove a child, sign in again with Bursa Account once.",
+  "childrenRemoved": "{name} was removed",
+  "childrenRemoveOpenRegs": "The child has an ongoing registration or application; cancel it first.",
+  "childrenRemoveRateLimited": "Too many attempts; please try again later.",
+  "childrenRemoveUnavailable": "Removing a child is not available right now.",
+  "childrenRemoveFailed": "The child could not be removed; please try again later.",
+  "childrenRemoveHint": "Opens the option to remove the child"
+}

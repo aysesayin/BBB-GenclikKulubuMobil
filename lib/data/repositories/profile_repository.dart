@@ -1,4 +1,5 @@
 import '../../core/network/api_result.dart';
+import '../models/profile/account_ops.dart';
 import '../models/profile/account_settings.dart';
 import '../models/profile/active_session.dart';
 import '../models/profile/child_profile.dart';
@@ -26,7 +27,18 @@ abstract interface class ProfileRepository {
 
   /// Çocuk listesini kaynağından tazeler (canlı: Bursa Hesabı ile eşitleme).
   Future<ApiResult<List<ChildProfile>>> refreshChildren();
-  Future<ApiResult<ChildProfile>> addChild({required String tckn, required DateTime birthDate});
+
+  /// Çocuk ekleme formu açık mı (canlı: Bursa Hesabı ekleme yetkisi yapılandırılmış mı).
+  Future<ApiResult<bool>> childAddAvailable();
+
+  /// Bursa Hesabı'na bağlı işlemlerin durumu: açık / yeniden giriş gerekir / yakında (canlı: `auth/bursa-hesap/islemler`).
+  Future<ApiResult<AccountOps>> accountOperations();
+
+  /// [idempotencyKey] gönderim başına üretilir; yalnız ağ hatasından sonra aynı gönderim için yeniden kullanılır.
+  Future<ApiResult<ChildAddResult>> addChild({required String tckn, required DateTime birthDate, required String idempotencyKey});
+
+  /// Çocuğu veliden ayırır; güncel çocuk listesi döner. Anahtar kuralı [addChild] ile aynı.
+  Future<ApiResult<List<ChildProfile>>> removeChild({required String id, required String idempotencyKey});
 
   Future<ApiResult<List<DiscountType>>> discountTypes();
   Future<ApiResult<List<UserDiscount>>> discounts();
@@ -97,8 +109,18 @@ class ProfileRepositoryImpl implements ProfileRepository {
   Future<ApiResult<List<ChildProfile>>> refreshChildren() => _service.refreshChildren();
 
   @override
-  Future<ApiResult<ChildProfile>> addChild({required String tckn, required DateTime birthDate}) =>
-      _service.addChild(tckn: tckn, birthDate: birthDate);
+  Future<ApiResult<bool>> childAddAvailable() => _service.childAddAvailable();
+
+  @override
+  Future<ApiResult<AccountOps>> accountOperations() => _service.accountOperations();
+
+  @override
+  Future<ApiResult<ChildAddResult>> addChild({required String tckn, required DateTime birthDate, required String idempotencyKey}) =>
+      _service.addChild(tckn: tckn, birthDate: birthDate, idempotencyKey: idempotencyKey);
+
+  @override
+  Future<ApiResult<List<ChildProfile>>> removeChild({required String id, required String idempotencyKey}) =>
+      _service.removeChild(id: id, idempotencyKey: idempotencyKey);
 
   @override
   Future<ApiResult<List<DiscountType>>> discountTypes() => _service.discountTypes();

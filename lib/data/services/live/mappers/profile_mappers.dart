@@ -40,6 +40,14 @@ abstract final class ProfileMappers {
     );
   }
 
+  /// `POST auth/bursa-hesap/cocuklar` (MerkeziCocukEklemeDto): `profilId` liste merkezden okunamadıysa null.
+  static ChildAddResult childAdd(Map<String, dynamic> j) {
+    final raw = j['cocuklar'];
+    final kids = raw is List ? raw.whereType<Map<dynamic, dynamic>>().map((e) => child(e.cast<String, dynamic>())).toList() : null;
+    final id = j['profilId'] as String?;
+    return ChildAddResult(added: id == null ? null : kids?.where((c) => c.id == id).firstOrNull, children: kids);
+  }
+
   /// `GET bildirim-tercihlerim` (`TercihGorunumu`, kanal bazlı) → [NotificationPrefs.channels]. Varsayılanlar
   /// sunucudaki `BildirimTercihi.Varsayilan` ile aynı.
   static NotificationPrefs prefs(Map<String, dynamic> j, {String language = 'tr'}) => NotificationPrefs(

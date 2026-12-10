@@ -23,13 +23,21 @@ class PaymentAttempt {
 
 /// Ödeme bekleyen kaydı öder: hazırlık (canlıda hizmet bedeli; indirimle ücretsize düştüyse kartsız onay), sonra
 /// kart + 3D Secure ekranı ([PaymentLauncher]). Başvurularım'daki "Öde" ve ücretli etkinlik başvurusu kullanır.
-Future<PaymentAttempt> payRegistration(ApplicationRepository repo, PaymentLauncher launcher, String registrationId, {String? title}) async {
+/// [step]/[steps]: aynı başvuruda birden çok kayıt sırayla ödeniyorsa (veli eşliği) ekranda sıra.
+Future<PaymentAttempt> payRegistration(
+  ApplicationRepository repo,
+  PaymentLauncher launcher,
+  String registrationId, {
+  String? title,
+  int step = 1,
+  int steps = 1,
+}) async {
   final r = await repo.pay(registrationId);
   return switch (r) {
     Failure(:final error) => PaymentAttempt(PaymentOutcome.failed, error: error),
     Success(:final data) when data.status == CheckoutStatus.paid => const PaymentAttempt(PaymentOutcome.success),
     Success(:final data) when data.status == CheckoutStatus.pending3ds => PaymentAttempt.of(
-      await launcher.pay(PaymentRequest(registrationId: data.orderId, amount: data.amount, title: title)),
+      await launcher.pay(PaymentRequest(registrationId: data.orderId, amount: data.amount, title: title, step: step, steps: steps)),
     ),
     Success(:final data) => PaymentAttempt(PaymentOutcome.failed, message: data.message),
   };

@@ -9,7 +9,7 @@ import '../../widgets/svc_format.dart';
 import '../view_model/session_view_model.dart';
 import 'session_cell_sheet.dart';
 
-/// Alt şerit: kural uyarıları, seçim özeti ve "Sepete ekle" (başvuru bilgileri ekranını açar).
+/// Alt şerit: kural uyarıları, seçim özeti ve "Satın al" (başvuru bilgileri ekranını açar).
 class SessionBottomBar extends StatelessWidget {
   const SessionBottomBar({super.key, required this.vm, required this.onAdd});
 
@@ -21,7 +21,6 @@ class SessionBottomBar extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final slot = vm.selectedSlot;
-    final week = vm.state.dataOrNull;
     return StickyBottomBar(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -37,7 +36,7 @@ class SessionBottomBar extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           AppButton(
-            label: l.svcAddToCart('${week?.holdMinutes ?? 5}'),
+            label: l.svcBuy,
             onPressed: vm.canAdd ? onAdd : null,
           ),
         ],

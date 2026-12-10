@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
@@ -20,7 +21,8 @@ class GamesView extends StatelessWidget {
   const GamesView({super.key});
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(create: (_) => GamesViewModel(sl<GamesRepository>())..load(), child: const _Body());
+  Widget build(BuildContext context) =>
+      ChangeNotifierProvider(create: (_) => GamesViewModel(sl<GamesRepository>())..load(), child: const _Body());
 }
 
 class _Body extends StatelessWidget {
@@ -118,7 +120,9 @@ class _Body extends StatelessWidget {
                       if (g != null) _open(context, g);
                     },
                   ),
-                ),
+                )
+              else if (ApiConfig.isLive && !ApiConfig.hideComingSoon)
+                const Padding(padding: EdgeInsets.fromLTRB(20, 14, 20, 0), child: TournamentCard.soon()),
               for (var i = 0; i < hub.games.length; i++)
                 Padding(
                   padding: EdgeInsets.fromLTRB(20, i == 0 ? 18 : 12, 20, 0),

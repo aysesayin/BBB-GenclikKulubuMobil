@@ -3,42 +3,18 @@ import 'dart:math' as math;
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
-import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/services/benefits.dart';
 import '../../../../data/models/services/cart.dart';
 import '../../../../data/models/services/payment.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
+import 'cart_data.dart';
+
+export 'cart_data.dart';
 
 enum HoldPhase { none, active, low, expired }
 
-/// Sepet ekranının tüm verisi (sepet + indirimler + kupon bakiyesi).
-class CartData {
-  const CartData({required this.snapshot, this.discounts = const [], this.wallet = const CouponWallet()});
-
-  final CartSnapshot snapshot;
-  final List<EligibleDiscount> discounts;
-  final CouponWallet wallet;
-
-  Cart get cart => snapshot.cart;
-
-  CartData withSnapshot(CartSnapshot s) => CartData(snapshot: s, discounts: discounts, wallet: wallet);
-}
-
-class CheckoutOutcome {
-  const CheckoutOutcome(this.kind, {this.error, this.message, this.confirmed = false});
-
-  final PaymentOutcome kind;
-  final AppException? error;
-
-  /// Ödeme ekranının gerekçesi (banka reddi, süre doldu …).
-  final String? message;
-
-  /// Kayıt sunucuda oluştu (onay geçti): sonuç ne olursa olsun sepet boşalmıştır, kayıt Başvurularım'dadır.
-  final bool confirmed;
-}
-
-/// H3 · Sepet: 5 dk rezerv sayacı (sunucu saatine göre), indirim/kupon, toplamlar, ödeme.
+/// H3 · Satın al (tek kayıt): 5 dk rezerv sayacı (sunucu saatine göre), indirim/kupon, toplamlar, ödeme.
 class CartViewModel extends LoadableViewModel<CartData> {
   CartViewModel(
     this._repo, {
@@ -64,6 +40,11 @@ class CartViewModel extends LoadableViewModel<CartData> {
   bool _couponTouched = false;
   bool _expired = false;
   bool _paying = false;
+
+  /// Ödemeye bir kez geçildi: `onayla` hata dönse bile sunucuda geçmiş olabilir (sonraki adım düştüyse); ayrılan yer
+  /// kayda dönmüş olabileceği için çıkışta bırakılmaz, bırakılmayan yer sunucuda süresi dolunca boşalır.
+  bool _checkoutStarted = false;
+  bool _released = false;
   String? _idempotencyKey;
 
   /// Önizlemesi geçerli kupon kodu ve indirimi (onaylamada `kuponKodu` olarak gider).
@@ -122,7 +103,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
     if (_expired) return HoldPhase.expired;
     if (deadline == null) return HoldPhase.none;
     final left = remaining;
-    if (left == Duration.zero) return HoldPhase.expired;
+    if (left == Duration.zero) return _paying ? HoldPhase.low : HoldPhase.expired; // onay sürerken sunucu karar verir
     return left <= lowThreshold ? HoldPhase.low : HoldPhase.active;
   }
 
@@ -132,10 +113,11 @@ class CartViewModel extends LoadableViewModel<CartData> {
     return total == 0 ? 0 : (remaining.inMilliseconds / total).clamp(0.0, 1.0);
   }
 
-  /// Sayaç tıklarında ve uygulama öne geldiğinde çağrılır; süre bittiyse sepeti boşaltır.
+  /// Sayaç tıklarında ve uygulama öne geldiğinde çağrılır; süre bittiyse yalnız ekran "süre doldu"ya geçer. Yeri sunucu
+  /// dakikalık temizlikte bırakır (onay sürerken gelen silme kaydı bozar, yeri başkasına verirdi); ödemede dokunulmaz.
   void checkExpiry() {
     final d = deadline;
-    if (_expired || d == null || _now().isBefore(d)) return;
+    if (_paying || _expired || d == null || _now().isBefore(d)) return;
     _expired = true;
     final data = state.dataOrNull;
     if (data != null) {
@@ -143,7 +125,6 @@ class CartViewModel extends LoadableViewModel<CartData> {
     } else {
       notify();
     }
-    _repo.clear();
   }
 
   /// Arka plandan dönüşte sunucu süresiyle yeniden eşitle.
@@ -177,12 +158,20 @@ class CartViewModel extends LoadableViewModel<CartData> {
 
   /// Kupon kodunu önizler (`kupon/dogrula`; kupon harcanmaz). Geçerliyse kod onaylamada gönderilir ve indirim
   /// toplamda görünür. Geçersizse sunucunun sebebi döner (yoksa boş metin → ekranda genel uyarı).
+  /// Sunucunun kodu uyguladığı kalemle sorulur (eşlikte velininki): kategori/kurum kuponu programsız geçmez.
   Future<String?> applyCouponCode(String code) async {
     final trimmed = code.trim();
     if (trimmed.isEmpty || _checkingCoupon) return null;
     _checkingCoupon = true;
     notify();
-    final r = await _repo.verifyCoupon(trimmed, amount: subtotal);
+    final item = cart?.couponItem;
+    final program = item?.itemId ?? '';
+    final r = await _repo.verifyCoupon(
+      trimmed,
+      amount: item?.price ?? subtotal,
+      programId: program.isEmpty ? null : program,
+      childId: item?.childId,
+    );
     _checkingCoupon = false;
     if (isDisposed) return null;
     String? problem;
@@ -255,10 +244,20 @@ class CartViewModel extends LoadableViewModel<CartData> {
 
   bool get canPay => !_expired && !_paying && (cart?.items.isNotEmpty ?? false) && !needsWaitlistConsent;
 
+  /// Ödemeye geçmeden ekrandan çıkılırsa ayrılan yer bırakılır: satın alma tek tek yapılır, yer boşta beklemez.
+  /// Ödemeye geçildiyse (sürüyor ya da bitti) dokunulmaz; süre dolduysa da (süresi dolan yeri sunucu boşaltır).
+  void releaseOnLeave() {
+    if (_released || _paying || _checkoutStarted || _expired) return;
+    if (cart?.items.isEmpty ?? true) return;
+    _released = true;
+    _repo.clear();
+  }
+
   // ---- Ödeme ----
   Future<CheckoutOutcome> checkout() async {
     if (!canPay) return const CheckoutOutcome(PaymentOutcome.failed);
     _paying = true;
+    _checkoutStarted = true;
     notify();
     final key = _idempotencyKey ??= 'chk-${_now().microsecondsSinceEpoch}';
     final r = await _repo.checkout(discountId: _discountId, useCoupon: _useCoupon, idempotencyKey: key, couponCode: _couponCode);
@@ -267,7 +266,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
       Failure(:final error) => CheckoutOutcome(PaymentOutcome.failed, error: error),
       Success(:final data) when data.status == CheckoutStatus.paid => const CheckoutOutcome(PaymentOutcome.success, confirmed: true),
       Success(:final data) when data.status == CheckoutStatus.pending3ds => await _pay(data),
-      Success(:final data) => CheckoutOutcome(PaymentOutcome.failed, message: data.message, confirmed: true),
+      Success(:final data) => CheckoutOutcome.paymentNotStarted(data),
     };
     if (isDisposed) return outcome;
     if (outcome.kind != PaymentOutcome.failed || outcome.confirmed) _idempotencyKey = null;
@@ -276,12 +275,26 @@ class CartViewModel extends LoadableViewModel<CartData> {
     return outcome;
   }
 
-  /// Onay geçti, kart gerekli: ödeme ekranı (tutar sunucudan; mock'ta sepet toplamı).
+  /// Onay geçti, kart gerekli: ödeme ekranı (tutar sunucudan; mock'ta sepet toplamı). Birden çok kayıt kart bekliyorsa
+  /// (veli eşliği: velinin kendi kaydı da ücretli) her biri sırayla ödenir; biri ödenmezse kalanı Başvurularım'dadır.
   Future<CheckoutOutcome> _pay(CheckoutResult data) async {
-    final items = cart?.items ?? const [];
-    final r = await _payment.pay(
-      PaymentRequest(registrationId: data.orderId, amount: data.amount ?? total, title: items.length == 1 ? items.single.title : null),
-    );
-    return CheckoutOutcome(r.outcome, message: r.message, confirmed: true);
+    final titles = {for (final i in cart?.items ?? const <CartItem>[]) i.title};
+    final ids = [data.orderId, ...data.moreOrderIds];
+    for (var i = 0; i < ids.length; i++) {
+      final r = await _payment.pay(
+        PaymentRequest(
+          registrationId: ids[i],
+          // Sepet toplamı yalnız tek ödemede tutardır; öteki kayıtların tutarını ödeme ekranı sunucudan okur.
+          amount: i > 0 ? null : data.amount ?? (ids.length == 1 ? total : null),
+          title: titles.length == 1 ? titles.single : null,
+          step: i + 1,
+          steps: ids.length,
+        ),
+      );
+      if (r.outcome != PaymentOutcome.success) {
+        return CheckoutOutcome(r.outcome, message: r.message, confirmed: true, unpaidLeft: ids.length > 1 && !r.closed);
+      }
+    }
+    return const CheckoutOutcome(PaymentOutcome.success, confirmed: true);
   }
 }

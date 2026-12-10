@@ -4,11 +4,13 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
+import '../../../../data/models/profile/account_ops.dart';
 import '../../../../data/models/profile/account_settings.dart';
 import '../../../../data/models/profile/delete_request.dart';
 import '../../../../data/models/profile/user_profile.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import 'biometric_login.dart';
+import 'live_contact_flow.dart';
 
 class SettingsData {
   const SettingsData({required this.user, required this.prefs});
@@ -24,10 +26,34 @@ enum BiometricToggleResult { ok, unavailable, failed }
 /// I2 · Hesap ayarları: iletişim özetleri, bildirim tercihleri (iyimser güncelleme),
 /// biyometrik giriş, dil ve KVKK silme talebi. Tema doğrudan ThemeController'dadır.
 class SettingsViewModel extends LoadableViewModel<SettingsData> {
-  SettingsViewModel(this._repo, this._biometrics);
+  SettingsViewModel(this._repo, this._biometrics, {ReconnectFn? reconnect}) : _reconnect = reconnect;
 
   final ProfileRepository _repo;
   final BiometricLogin _biometrics;
+  final ReconnectFn? _reconnect;
+
+  /// Canlı: telefon/e-posta değişiminin durumu (`auth/bursa-hesap/islemler`); okunana kadar null.
+  AccountOps? _ops;
+  AccountOps? get ops => _ops;
+
+  /// Yalnız canlıda çağrılır (mock tasarım akışı her zaman açık). Okunamazsa repository "yakında" döner.
+  Future<void> loadOps() async {
+    final result = await _repo.accountOperations();
+    if (isDisposed) return;
+    _ops = result.dataOrNull ?? AccountOps.allSoon;
+    notify();
+  }
+
+  /// "Yeniden bağlan" durumunda uygulama içi Bursa Hesabı girişi; başarıda durum ve özetler tazelenir.
+  /// null → yenilendi; [CancelledException] → kişi pencereyi kapattı.
+  Future<AppException?> reconnect() async {
+    final run = _reconnect;
+    if (run == null) return null;
+    final error = await run();
+    if (error != null || isDisposed) return error;
+    await Future.wait([loadOps(), refreshUser()]);
+    return null;
+  }
 
   BiometricKind? _biometricKind;
   BiometricKind? get biometricKind => _biometricKind;

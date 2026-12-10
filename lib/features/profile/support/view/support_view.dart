@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
-import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -107,9 +106,9 @@ class _Content extends StatelessWidget {
               const SizedBox(height: 10),
               const LegalLinksCard(),
               const SizedBox(height: 16),
-              // Canlı: silme talebi destek kaydı olarak açılır; merkezi Bursa Hesabı için ayrıca bağlantı.
+              // Canlı: silme talebi destek kaydı olarak açılır. Uygulama hesap.bursa.bel.tr'ye yalnız
+              // giriş/üyelik için gider; merkezi hesap silme bağlantısı burada yok.
               DeleteAccountSection(onRequest: vm.requestDeletion),
-              if (ApiConfig.isLive) const CentralDeleteSection(),
             ],
           ),
         ),

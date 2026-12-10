@@ -9,15 +9,19 @@ import '../../../data/models/games/game.dart';
 import '../../../l10n/l10n.dart';
 import '../../buan/tasks/widgets/task_dates.dart';
 import '../../buan/tasks/widgets/task_icons.dart';
+import '../../buan/widgets/buan_soon_chip.dart';
 import 'game_icons.dart';
 import 'game_reward_note.dart';
 
 /// Haftalık turnuva kartı (chip zemin, mor blob + kupa).
 class TournamentCard extends StatelessWidget {
-  const TournamentCard({super.key, required this.tournament, required this.onTap});
+  const TournamentCard({super.key, required Tournament this.tournament, required VoidCallback this.onTap});
 
-  final Tournament tournament;
-  final VoidCallback onTap;
+  /// Canlıda turnuva ucu yok: kart tasarımdaki yerinde, "Katıl" yerine "Yakında" çipiyle; ödül/sıra uydurulmaz.
+  const TournamentCard.soon({super.key}) : tournament = null, onTap = null;
+
+  final Tournament? tournament;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -25,9 +29,9 @@ class TournamentCard extends StatelessWidget {
     final l = context.l10n;
     final t = tournament;
     final fg = p.onChip;
-    final sub = '${l.gameTournamentPrize(t.winnerCount, Fmt.number(t.totalPrize))} · ${l.daysLeft(daysUntil(t.endsAt))}';
+    final sub = t == null ? null : '${l.gameTournamentPrize(t.winnerCount, Fmt.number(t.totalPrize))} · ${l.daysLeft(daysUntil(t.endsAt))}';
     return Semantics(
-      button: true,
+      button: t != null,
       container: true,
       child: Material(
         color: p.chip,
@@ -56,40 +60,50 @@ class TournamentCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 220),
-                      child: Text(t.title, style: AppTypography.display(26, height: 1.05, color: fg)),
+                      child: Text(t?.title ?? l.gameTournamentSoonTitle, style: AppTypography.display(26, height: 1.05, color: fg)),
                     ),
-                    const SizedBox(height: 6),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 220),
-                      child: Text(
-                        sub,
-                        style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Container(
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: p.glow, borderRadius: BorderRadius.circular(22)),
-                          child: Text(
-                            l.gameTournamentJoin,
-                            style: AppTypography.body(15, weight: FontWeight.w900, color: p.onTile),
-                          ),
+                    if (sub != null) ...[
+                      const SizedBox(height: 6),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 220),
+                        child: Text(
+                          sub,
+                          style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
                         ),
-                        if (t.rank case final rank?) ...[
-                          const SizedBox(width: 10),
-                          Flexible(
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    if (t == null)
+                      BuanSoonChip(
+                        semanticLabel: '${l.gameTournamentJoin}, ${l.commonComingSoon}',
+                        height: 44,
+                        fontSize: 15,
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                      )
+                    else
+                      Row(
+                        children: [
+                          Container(
+                            height: 44,
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: p.glow, borderRadius: BorderRadius.circular(22)),
                             child: Text(
-                              l.gameTournamentRank(Fmt.number(rank), Fmt.number(t.participants)),
-                              style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
+                              l.gameTournamentJoin,
+                              style: AppTypography.body(15, weight: FontWeight.w900, color: p.onTile),
                             ),
                           ),
+                          if (t.rank case final rank?) ...[
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                l.gameTournamentRank(Fmt.number(rank), Fmt.number(t.participants)),
+                                style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
+                      ),
                   ],
                 ),
               ),
@@ -153,10 +167,7 @@ class GameCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    if (game.reward > 0) ...[
-                      BuanPointsBadge(points: game.reward, minWidth: 56, height: 24),
-                      const SizedBox(width: 6),
-                    ],
+                    if (game.reward > 0) ...[BuanPointsBadge(points: game.reward, minWidth: 56, height: 24), const SizedBox(width: 6)],
                     Flexible(
                       child: UnbrokenText(
                         plays,

@@ -8,6 +8,7 @@ import 'package:bbb_genclik_kulubu_app/core/theme/locale_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/theme_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/app/app_config.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/account_ops.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
@@ -90,6 +91,8 @@ void main() {
     when(profile.children).thenAnswer(
       (_) async => const Success([ChildProfile(id: 'c1', displayName: 'Deniz S. E.', initial: 'D', age: 9, note: '2 aktif başvuru')]),
     );
+    when(profile.childAddAvailable).thenAnswer((_) async => const Success(true));
+    when(profile.accountOperations).thenAnswer((_) async => const Success(AccountOps.allOpen));
     when(profile.discountTypes).thenAnswer(
       (_) async => const Success([
         DiscountType(id: 'personel', name: 'Personel', requiredDocument: 'Personel kimlik kartı'),
@@ -264,7 +267,7 @@ void main() {
 
   testWidgets('destek: yasal metin sheet içinde açılır', (tester) async {
     await pump(tester, const SupportView());
-    await tapText(tester, 'KVKK Metni');
+    await tapText(tester, 'KVKK Aydınlatma Metni');
     expect(find.text('Metin'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -290,6 +293,19 @@ void main() {
     await tester.enterText(fields.at(1), '02052007');
     await tapText(tester, 'MERNİS ile doğrula ve ekle');
     expect(find.text('Bu kişi 18 yaşını doldurmuş; kendi hesabını açabilir.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('çocuk: veli beyanı işaretlenmeden gönderilmez', (tester) async {
+    await pump(tester, const ChildrenView());
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '10000000146');
+    await tester.enterText(fields.at(1), '10032019');
+    await tapText(tester, 'MERNİS ile doğrula ve ekle');
+    expect(find.text('Veli beyanını onaylamalısın.'), findsOneWidget);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    expect(find.text('Veli beyanını onaylamalısın.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

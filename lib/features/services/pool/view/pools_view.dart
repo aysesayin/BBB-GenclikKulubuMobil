@@ -81,7 +81,7 @@ class _RulesNote extends StatelessWidget {
       if (swim) l.svcPoolSwimNote,
     ].join(' ');
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 2, 20, 0),
+      margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(color: p.tealS, borderRadius: BorderRadius.circular(18)),
       child: Row(

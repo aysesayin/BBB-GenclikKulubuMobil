@@ -121,7 +121,7 @@ class DaysLeftLabel extends StatelessWidget {
   }
 }
 
-/// Geri sayım (mm:ss) — sepet 5 dk rezervi, QR yenileme. Sunucu saatine göre
+/// Geri sayım (mm:ss) — satın alma rezervi, QR yenileme. Sunucu saatine göre
 /// [deadline] verilir; uygulama arka plandan dönse de doğru kalan süreyi gösterir.
 class CountdownText extends StatefulWidget {
   const CountdownText({super.key, required this.deadline, required this.style, this.onFinished, this.now, this.showHours = false});

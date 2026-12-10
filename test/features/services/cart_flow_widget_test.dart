@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/benefits.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/cart/view/cart_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/cart/view_model/cart_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/cart/widgets/cart_totals.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/cart/widgets/coupon_code.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -35,15 +41,15 @@ void main() {
     when(() => repo.clear()).thenAnswer((_) async => const Success<void>(null));
   });
 
-  Future<void> pumpCart(WidgetTester tester) async {
+  Future<GoRouter> pumpCart(WidgetTester tester, {bool fromPools = false}) async {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final router = GoRouter(
-      initialLocation: Routes.cart,
+      initialLocation: fromPools ? Routes.pools : Routes.purchase,
       routes: [
         GoRoute(
-          path: Routes.cart,
+          path: Routes.purchase,
           builder: (_, _) => CartView(
             createViewModel: () => CartViewModel(repo, payment: payment, now: clock.call),
           ),
@@ -73,8 +79,13 @@ void main() {
         routerConfig: router,
       ),
     );
+    if (fromPools) {
+      await tester.pump();
+      unawaited(router.push(Routes.purchase));
+    }
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    return router;
   }
 
   /// Sahte saati ve zamanlayıcıları birlikte ilerletir.
@@ -83,7 +94,27 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  testWidgets('sepet: sayaç, indirim/kupon toplamları ve süre dolunca boşaltma', (tester) async {
+  void stubCheckout(Future<ApiResult<CheckoutResult>> Function() answer) => when(
+    () => repo.checkout(
+      discountId: any(named: 'discountId'),
+      useCoupon: any(named: 'useCoupon'),
+      idempotencyKey: any(named: 'idempotencyKey'),
+    ),
+  ).thenAnswer((_) => answer());
+
+  /// Onay geçti, ödeme başlatılamadı: ekran Başvurularım'a geçer, kart açılmaz, yer bırakılmaz.
+  Future<void> payNotStarted(WidgetTester tester, CheckoutResult r) async {
+    stubCheckout(() async => Success(r));
+    await pumpCart(tester);
+    await tester.tap(find.text('Ödemeye geç · 20,00 ₺'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('basvurular-ekrani'), findsOneWidget);
+    verifyNever(() => payment.pay(any()));
+    verifyNever(() => repo.clear());
+  }
+
+  testWidgets('satın al: sayaç, indirim/kupon toplamları ve süre dolunca "süre doldu" (yeri sunucu bırakır)', (tester) async {
     await pumpCart(tester);
 
     expect(find.text('Kontenjanın ayrıldı'), findsOneWidget);
@@ -119,12 +150,12 @@ void main() {
     expect(find.text('Süre doldu'), findsOneWidget);
     expect(find.text('Seansı yeniden seç'), findsOneWidget);
     expect(find.text('Bayan Günlük Giriş'), findsNothing);
-    verify(() => repo.clear()).called(1);
 
     await tester.tap(find.text('Seansı yeniden seç'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('havuzlar-ekrani'), findsOneWidget);
+    verifyNever(() => repo.clear());
   });
 
   testWidgets('ödeme başarılı → Başvurularım\'a gider', (tester) async {
@@ -150,11 +181,113 @@ void main() {
         idempotencyKey: any(named: 'idempotencyKey'),
       ),
     ).called(1);
+    verifyNever(() => repo.clear());
   });
 
-  testWidgets('boş sepet → boş durum', (tester) async {
+  testWidgets('onay geçti, ödeme başlatılamadı → Başvurularım\'a gider, ödemenin orada olduğu söylenir', (tester) async {
+    await payNotStarted(tester, const CheckoutResult(orderId: 'o1', status: CheckoutStatus.failed));
+    expect(find.text("Kaydın oluşturuldu ama ödeme başlatılamadı. Süre dolmadan Başvurularım'dan ödeyebilirsin."), findsOneWidget);
+    expect(find.text('Ödeme başlatılamadı. Tekrar dener misin?'), findsNothing);
+  });
+
+  // API hatasının ProblemDetails başlığı (500).
+  const serverError = 'Beklenmeyen bir hata oluştu.';
+
+  testWidgets('ödeme başlatılamadı, sunucu gerekçe verdi → önce kaydın oluştuğu söylenir', (tester) async {
+    final l = lookupAppLocalizations(const Locale('tr'));
+    await payNotStarted(
+      tester,
+      const CheckoutResult(orderId: 'o1', status: CheckoutStatus.failed, message: serverError),
+    );
+    expect(find.text('${l.svcPayNotStarted} $serverError'), findsOneWidget);
+  });
+
+  testWidgets('ödeme başlatılamadı, veli eşliğinde öteki kayıt da bekliyor → kalan ödeme de söylenir', (tester) async {
+    final l = lookupAppLocalizations(const Locale('tr'));
+    await payNotStarted(
+      tester,
+      const CheckoutResult(orderId: 'o1', status: CheckoutStatus.failed, message: serverError, moreOrderIds: ['veli']),
+    );
+    expect(find.text('${l.svcPayNotStarted} $serverError ${l.svcPayMoreDue}'), findsOneWidget);
+  });
+
+  testWidgets('onay sürerken geri çalışmaz (başlık, sistem, kaydırma); sonuç gelince çıkılır', (tester) async {
+    final confirm = Completer<ApiResult<CheckoutResult>>();
+    stubCheckout(() => confirm.future);
+    await pumpCart(tester, fromPools: true);
+    await tester.pump(const Duration(milliseconds: 400)); // kaydırma, açılış geçişi bitince açılır
+    final route = ModalRoute.of(tester.element(find.byType(CartView)))!;
+    expect(route.popGestureEnabled, isTrue);
+    await tester.tap(find.text('Ödemeye geç · 20,00 ₺'));
+    await tester.pump();
+    expect(route.popGestureEnabled, isFalse, reason: 'iOS kaydırması ve öngörülü geri kapalı');
+
+    // Geri işleseydi alttaki ekran görünür, kapanış geçişi (450 ms) bitince satın alma ekranı kalmazdı.
+    Future<void> stillHere(String how) async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('havuzlar-ekrani'), findsNothing, reason: how);
+      expect(find.text('Bayan Günlük Giriş'), findsOneWidget, reason: how);
+    }
+
+    await tester.tap(find.bySemanticsLabel('Geri'));
+    await stillHere('başlıktaki geri');
+    await tester.binding.handlePopRoute();
+    await stillHere('sistem geri');
+    verifyNever(() => repo.clear());
+
+    confirm.complete(const Failure(ServerException()));
+    await tester.pump();
+    expect(route.popGestureEnabled, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('havuzlar-ekrani'), findsOneWidget);
+    expect(find.text('Bayan Günlük Giriş'), findsNothing);
+    verifyNever(() => repo.clear());
+  });
+
+  testWidgets('onay sürerken gelen sonuç Başvurularım\'a götürür (geri kilidi engellemez)', (tester) async {
+    final confirm = Completer<ApiResult<CheckoutResult>>();
+    stubCheckout(() => confirm.future);
+    await pumpCart(tester, fromPools: true);
+    await tester.tap(find.text('Ödemeye geç · 20,00 ₺'));
+    await tester.pump();
+    confirm.complete(const Success(CheckoutResult(orderId: 'o1', status: CheckoutStatus.paid)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('basvurular-ekrani'), findsOneWidget);
+    verifyNever(() => repo.clear());
+  });
+
+  // Sunucu kupon kodunu veli eşliğinde yalnız velinin kalemine uygular; veli ücretsizse kod düşer.
+  for (final (fee, couponRow) in [(0, findsNothing), (50, findsOneWidget)]) {
+    testWidgets('veli eşliği: velinin kalemi $fee ₺ → kupon kodu satırı ${fee > 0 ? 'var' : 'yok'}', (tester) async {
+      const kid = CartItem(id: 'k-cocuk', title: 'Kurs', childId: 'chd-1', price: 300, escort: Escort.child);
+      final parent = CartItem(id: 'k-veli', title: 'Veli', forSelf: true, price: fee, escort: Escort.parent);
+      final snapshot = cartSnapshot(kNow.add(const Duration(minutes: 5)), items: [kid, parent]);
+      when(() => repo.cart()).thenAnswer((_) async => Success(snapshot));
+      when(() => repo.discounts()).thenAnswer((_) async => const Success(<EligibleDiscount>[]));
+      when(() => repo.coupons()).thenAnswer((_) async => const Success(CouponWallet()));
+      await pumpCart(tester);
+      expect(find.byType(CartTotals), findsOneWidget);
+      expect(find.byType(CouponCodeRow), couponRow);
+    });
+  }
+
+  testWidgets('ödemeye geçmeden geri → ayrılan yer bırakılır', (tester) async {
+    await pumpCart(tester, fromPools: true);
+    expect(find.text('Bayan Günlük Giriş'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('havuzlar-ekrani'), findsOneWidget);
+    verify(() => repo.clear()).called(1);
+  });
+
+  testWidgets('ayrılmış yer yok → boş durum', (tester) async {
     when(() => repo.cart()).thenAnswer((_) async => Success(cartSnapshot(kNow, items: const [])));
     await pumpCart(tester);
-    expect(find.text('Sepetin boş'), findsOneWidget);
+    expect(find.text('Ayrılmış bir yerin yok'), findsOneWidget);
   });
 }

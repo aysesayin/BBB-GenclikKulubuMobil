@@ -58,8 +58,11 @@ class ApiConfig {
   /// okunamazsa açılış varsayılanla sürer (bkz. LiveAppService.config).
   static const mobileVersionUrl = '$liveSiteUrl/mobil/surum.json';
 
-  /// Bursa Hesabi (merkezi kimlik): canli modda cocuk / kimlik / iletisim bilgileri burada yonetilir.
-  static const bursaHesapUrl = 'https://hesap.bursa.bel.tr';
+  /// Bursa Hesabı (merkezi kimlik) alanı. Uygulama buraya yalnız giriş ve üyelik için, uygulama içi pencerede gider;
+  /// diğer her iş Gençlik Kulübü API'siyle yapılır. İçerikten gelen bağlantı bu alana aitse dışarıda açılmaz.
+  static const bursaHesapHost = 'hesap.bursa.bel.tr';
+
+  static bool isBursaHesap(Uri uri) => uri.host == bursaHesapHost || uri.host.endsWith('.$bursaHesapHost');
 
   /// Geliştirme override'ı: `--dart-define=API_BASE=http://localhost:5180/api/v1`
   /// (yerel .NET backend, bkz. docs/BACKEND.md). Android emülatöründe `10.0.2.2`.

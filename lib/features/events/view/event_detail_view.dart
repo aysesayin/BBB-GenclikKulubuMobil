@@ -204,8 +204,11 @@ class _Content extends StatelessWidget {
                     semanticLabel: l.eventOpenPlace(e.placeName),
                     onTap: placeId == null ? null : () => context.push(Routes.place(placeId)),
                   ),
-                  const SizedBox(height: 12),
-                  EventInfoRow(icon: EventIcons.ticket, title: e.price == 0 ? l.eventFree : Fmt.currency(e.price), subtitle: e.priceNote),
+                  // Tasarımda (G2) ücret satırı yok: yalnız ücretli ya da ücret notu olan etkinlikte çizilir.
+                  if (e.price > 0 || (e.priceNote ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    EventInfoRow(icon: EventIcons.ticket, title: e.price == 0 ? l.eventFree : Fmt.currency(e.price), subtitle: e.priceNote),
+                  ],
                   const SizedBox(height: 12),
                   EventInfoRow(icon: EventIcons.age, title: _age(context), subtitle: e.ageNote),
                   if (e.capacity > 0) ...[const SizedBox(height: 16), EventCapacityBox(event: e)],

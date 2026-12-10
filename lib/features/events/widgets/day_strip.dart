@@ -8,8 +8,8 @@ import '../../../l10n/l10n.dart';
 import 'event_format.dart';
 import 'events_icons.dart';
 
-/// G1 takvim şeridi: üstte ay etiketi ("Ekim 2026") + haftalık ileri/geri okları (44 px),
-/// altta 54×72 gün kutuları (Kolay Mod: 72×80). Kaydırma korunur; oklar bir hafta atlar.
+/// G1 takvim şeridi: üstte ay etiketi ("Ekim 2026"), altta kaydırılan 54×72 gün kutuları.
+/// Kolay Mod: 72×80 kutular + haftalık ileri/geri okları (44 px; bir hafta atlar) — tasarımdaki şeritte ok yok.
 class DayStrip extends StatefulWidget {
   const DayStrip({super.key, required this.days, required this.isSelected, required this.hasEvents, required this.onPick});
 
@@ -78,7 +78,7 @@ class _DayStripState extends State<DayStrip> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(_hPad, 6, 12, 0),
+          padding: easy ? const EdgeInsets.fromLTRB(_hPad, 6, 12, 0) : const EdgeInsets.fromLTRB(_hPad, 10, _hPad, 0),
           child: Row(
             children: [
               Expanded(
@@ -90,9 +90,11 @@ class _DayStripState extends State<DayStrip> {
                   ),
                 ),
               ),
-              AppIconButton(icon: EventIcons.chevronLeft, semanticLabel: l.eventStripPrevWeek, background: p.sf, iconSize: 18, onPressed: () => _jump(-1)),
-              const SizedBox(width: 4),
-              AppIconButton(icon: AppIcons.chevronRight, semanticLabel: l.eventStripNextWeek, background: p.sf, iconSize: 18, onPressed: () => _jump(1)),
+              if (easy) ...[
+                AppIconButton(icon: EventIcons.chevronLeft, semanticLabel: l.eventStripPrevWeek, background: p.sf, iconSize: 18, onPressed: () => _jump(-1)),
+                const SizedBox(width: 4),
+                AppIconButton(icon: AppIcons.chevronRight, semanticLabel: l.eventStripNextWeek, background: p.sf, iconSize: 18, onPressed: () => _jump(1)),
+              ],
             ],
           ),
         ),

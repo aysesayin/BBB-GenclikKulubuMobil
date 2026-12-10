@@ -20,3 +20,12 @@ abstract class ChildProfile with _$ChildProfile {
 
   factory ChildProfile.fromJson(Map<String, dynamic> json) => _$ChildProfileFromJson(json);
 }
+
+/// Çocuk ekleme sonucu. [added] null: sunucu çocuğu listede henüz eşleyemedi. [children] null: sunucu güncel
+/// listeyi döndürmedi (mock), eklenen çocuk mevcut listeye katılır.
+class ChildAddResult {
+  const ChildAddResult({this.added, this.children});
+
+  final ChildProfile? added;
+  final List<ChildProfile>? children;
+}

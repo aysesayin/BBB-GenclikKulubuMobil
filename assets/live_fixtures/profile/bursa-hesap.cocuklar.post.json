@@ -1,0 +1,34 @@
+{
+  "profilId": "0193a0b1-2222-7000-8000-000000000003",
+  "yeniHesap": true,
+  "cocuklar": [
+    {
+      "id": "0193a0b1-2222-7000-8000-000000000002",
+      "ebeveynId": "0193a0b1-1111-7000-8000-000000000001",
+      "ad": "Ela",
+      "soyad": "Örnek",
+      "tcNoMaskeli": null,
+      "dogumTarihi": "2016-03-09",
+      "cinsiyet": "KADIN",
+      "yas": 10,
+      "profilKilitli": false,
+      "devirYapildiMi": false,
+      "devirTarihi": null,
+      "olusturmaTarihi": "2026-09-01T08:05:00Z"
+    },
+    {
+      "id": "0193a0b1-2222-7000-8000-000000000003",
+      "ebeveynId": "0193a0b1-1111-7000-8000-000000000001",
+      "ad": "Can",
+      "soyad": "Örnek",
+      "tcNoMaskeli": null,
+      "dogumTarihi": "2019-03-10",
+      "cinsiyet": "ERKEK",
+      "yas": 7,
+      "profilKilitli": false,
+      "devirYapildiMi": false,
+      "devirTarihi": null,
+      "olusturmaTarihi": "2026-12-07T09:00:00Z"
+    }
+  ]
+}

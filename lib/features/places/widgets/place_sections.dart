@@ -98,7 +98,7 @@ class PlaceHoursTable extends StatelessWidget {
                 const SizedBox(width: 12),
                 Text(
                   hours[i].closed || hours[i].hours == null ? l.placeClosed : hours[i].hours!,
-                  style: AppTypography.number(14, color: hours[i].closed ? p.pinkT : p.ink),
+                  style: AppTypography.number(14, color: p.ink),
                 ),
               ],
             ),

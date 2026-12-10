@@ -6,12 +6,24 @@ import 'app_icon.dart';
 
 /// Filtre çipi (40 px): seçili → ink dolgu, değil → yüzey + 1.5 px çizgi.
 class FilterPill extends StatelessWidget {
-  const FilterPill({super.key, required this.label, required this.selected, required this.onTap, this.icon});
+  const FilterPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.height = 40,
+    this.horizontalPadding = 14,
+    this.fontSize = 14,
+  });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final String? icon;
+
+  /// Tasarımdaki küçük çipler için (ör. yaş grubu 36 px / 12 px / 13 px); varsayılan filtre çipi 40 / 14 / 14.
+  final double height, horizontalPadding, fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -27,11 +39,11 @@ class FilterPill extends StatelessWidget {
         },
         child: AnimatedContainer(
           duration: AppDurations.chip,
-          height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          height: height,
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
           decoration: BoxDecoration(
             color: selected ? p.ink : p.sf,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(height / 2),
             border: selected ? null : Border.all(color: p.line, width: 1.5),
           ),
           child: Row(
@@ -40,7 +52,7 @@ class FilterPill extends StatelessWidget {
               if (icon != null) ...[AppIcon(icon!, size: 16, color: fg, strokeWidth: 2.4), const SizedBox(width: 6)],
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 220),
-                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(14, weight: FontWeight.w900, color: fg)),
+                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(fontSize, weight: FontWeight.w900, color: fg)),
               ),
             ],
           ),

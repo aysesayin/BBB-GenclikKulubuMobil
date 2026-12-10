@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 /// Ödeme ekranının girdisi: ödeme bekleyen kayıt.
 @immutable
 class PaymentRequest {
-  const PaymentRequest({required this.registrationId, this.amount, this.title});
+  const PaymentRequest({required this.registrationId, this.amount, this.title, this.step = 1, this.steps = 1});
 
   final String registrationId;
 
@@ -12,6 +12,10 @@ class PaymentRequest {
 
   /// Program / etkinlik adı (ekranda alt başlık).
   final String? title;
+
+  /// Aynı başvuruda birden çok kayıt ayrı ayrı ödenir (veli eşliği: velinin kendi kaydı da ücretli): bu ödeme
+  /// [steps] ödemenin [step]'incisi. Ekran sırayı ve öteki ödemeyi bildirir.
+  final int step, steps;
 }
 
 /// Kart formu girdisi. Yalnız ödeme isteği kurulurken bellekte durur: saklanmaz, loglanmaz ([toString] gizli).

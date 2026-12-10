@@ -70,7 +70,7 @@ void main() {
 
     test('canlı bölümler etkilenmez', () {
       for (final p in [Routes.home, Routes.events, Routes.pools, Routes.sportsSchools, Routes.applications, Routes.profile,
-        Routes.notifications, Routes.search, Routes.event('e1'), Routes.place('p1'), Routes.cart, Routes.card, Routes.turnstile,
+        Routes.notifications, Routes.search, Routes.event('e1'), Routes.place('p1'), Routes.purchase, Routes.card, Routes.turnstile,
         Routes.map, Routes.surveys, Routes.survey('s1'), Routes.qrScan, Routes.games, '/oyun/gunun-kelimesi']) {
         expect(Routes.isLiveUnavailable(p), isFalse, reason: p);
       }
@@ -95,11 +95,15 @@ void main() {
 
     test('yasal metin onay-metinleri içinden türe göre (en yeni sürüm); sayısal tip de çözülür', () async {
       final svc = await service([
-        {'tip': 'KVKK', 'surum': 1, 'baslik': 'KVKK', 'icerik': 'eski'},
-        {'tip': 'KVKK', 'surum': 2, 'baslik': 'KVKK', 'icerik': 'yeni'},
+        {'tip': 'KVKK', 'surum': 1, 'baslik': 'KVKK Açık Rıza', 'icerik': 'eski'},
+        {'tip': 'KVKK', 'surum': 2, 'baslik': 'KVKK Açık Rıza', 'icerik': 'yeni'},
+        {'tip': 'AYDINLATMA', 'surum': 1, 'baslik': 'Aydınlatma', 'icerik': 'aydınlatma'},
         {'tip': 4, 'surum': 1, 'baslik': 'Şartlar', 'icerik': 'şartlar'},
       ]);
-      expect((await svc.legalText('kvkk')).dataOrNull, 'yeni');
+      // Panelde KVKK türü açık rıza metnidir; "KVKK Aydınlatma Metni" AYDINLATMA türünden okunur.
+      expect((await svc.legalText('consent')).dataOrNull, 'yeni');
+      expect((await svc.legalText('explicit-consent')).dataOrNull, 'yeni');
+      expect((await svc.legalText('kvkk')).dataOrNull, 'aydınlatma');
       expect((await svc.legalText('terms')).dataOrNull, 'şartlar');
       expect((await svc.legalText('privacy')).errorOrNull, isA<UnavailableException>());
       expect((await svc.legalText('bilinmeyen')).errorOrNull, isA<UnavailableException>());

@@ -61,6 +61,7 @@
   "oppWalletUseWithinHours": "Use within {hours} h",
   "oppWalletValidDays": "Valid for {days} days",
   "oppWalletUsed": "Used {date}",
+  "oppWalletUsedEarned": "Used {date} · {amount} BUAN",
   "oppWalletExpiredOn": "Expired {date}",
   "oppWalletEmpty": "No codes here yet. Deals you grab will show up here.",
   "oppDateLoc": "on {month, select, m1{Jan} m2{Feb} m3{Mar} m4{Apr} m5{May} m6{Jun} m7{Jul} m8{Aug} m9{Sep} m10{Oct} m11{Nov} m12{Dec} other{}} {day}",
@@ -73,5 +74,8 @@
   "oppCodeValidHours": "Use the code within {hours} hours of getting it.",
   "oppPerPersonLimit": "{count, plural, =1{One per person.} other{Up to {count} per person.}}",
   "oppCategoryName": "{id, select, ulasim{Transport} eglence{Entertainment} yemek{Food} kitap{Books} egitim{Education} spor{Sports} teknoloji{Technology} guzellik{Beauty} saglik{Health} alisveris{Shopping} turizm{Travel} other{}}",
-  "oppCodeQrSemantics": "QR code of your code"
+  "oppCodeQrSemantics": "QR code of your code",
+  "oppClaimRewardNote": "Added to your account when used at the till",
+  "oppClaimRewardSemantics": "{amount} BUAN is added to your account when used at the till",
+  "oppRewardSoonSemantics": "BU'AN reward coming soon"
 }

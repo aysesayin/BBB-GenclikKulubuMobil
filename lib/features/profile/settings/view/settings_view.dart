@@ -17,7 +17,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_settings.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../l10n/l10n.dart';
-import '../../widgets/bursa_hesap_link.dart';
+import '../../hesap_reconnect.dart';
 import '../../widgets/delete_account_section.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
@@ -25,6 +25,7 @@ import '../view_model/biometric_login.dart';
 import '../view_model/settings_view_model.dart';
 import '../widgets/appearance_card.dart';
 import '../widgets/contact_change_sheet.dart';
+import '../widgets/live_contact_rows.dart';
 import '../widgets/password_change_sheet.dart';
 import '../widgets/settings_rows.dart';
 
@@ -35,7 +36,11 @@ class SettingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => SettingsViewModel(sl<ProfileRepository>(), LocalBiometricLogin(sl<CacheStore>()))..load(),
+    create: (_) {
+      final vm = SettingsViewModel(sl<ProfileRepository>(), LocalBiometricLogin(sl<CacheStore>()), reconnect: reconnectBursaHesap)..load();
+      if (ApiConfig.isLive) unawaited(vm.loadOps());
+      return vm;
+    },
     child: const _Body(),
   );
 }
@@ -159,30 +164,11 @@ class _Content extends StatelessWidget {
       children: [
         if (offline) const OfflineBanner(),
         section(easy ? l.profileSectionContactEasy : l.profileSectionContact, first: true),
-        // Canlı: iletişim ve parola merkezi hesapta (Bursa Hesabı) yönetilir → oraya yönlendirilir;
-        // giriş OIDC ile yapıldığından biyometrik giriş satırı yoktur.
+        // Canlı: telefon/e-posta GK API'si üzerinden (live_contact_rows.dart); giriş OIDC ile yapıldığından biyometrik
+        // giriş satırı yoktur.
         DividedCard(
           children: live
-              ? [
-                  SettingsActionRow(
-                    title: l.profilePhone,
-                    value: data.user.phoneMasked,
-                    action: l.profileCentralAction,
-                    onTap: () => openBursaHesap(context),
-                  ),
-                  SettingsActionRow(
-                    title: l.profileEmail,
-                    value: data.user.emailMasked,
-                    action: l.profileCentralAction,
-                    onTap: () => openBursaHesap(context),
-                  ),
-                  SettingsActionRow(
-                    title: l.profilePassword,
-                    value: l.profileCentralManaged,
-                    action: l.profileCentralAction,
-                    onTap: () => openBursaHesap(context),
-                  ),
-                ]
+              ? liveContactRows(context, data.user)
               : [
                   SettingsActionRow(
                     title: l.profilePhone,
@@ -270,14 +256,8 @@ class _Content extends StatelessWidget {
         section(l.profileSectionAccount),
         Padding(
           padding: AppSpacing.screenPadding,
-          // Canlı: silme talebi destek kaydı olarak açılır (site de böyle); merkezi Bursa Hesabı için ayrıca bağlantı.
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DeleteAccountSection(onRequest: vm.requestDeletion),
-              if (live) const CentralDeleteSection(),
-            ],
-          ),
+          // Canlı: silme talebi destek kaydı olarak açılır (site de böyle).
+          child: DeleteAccountSection(onRequest: vm.requestDeletion),
         ),
       ],
     );

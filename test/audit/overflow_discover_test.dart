@@ -17,7 +17,7 @@ final _routes = <AuditRoute>[
     AuditRoute(Routes.sessions(id)),
     AuditRoute(Routes.apply(id)),
   ],
-  const AuditRoute(Routes.cart),
+  const AuditRoute(Routes.purchase),
 ];
 
 void main() {

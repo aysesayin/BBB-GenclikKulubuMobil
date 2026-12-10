@@ -46,15 +46,21 @@ abstract class ConditionItem with _$ConditionItem {
   /// Personel onaylı yeterlilik: beyanla karşılanmaz, eğitmen panelden verir.
   static const competenceType = 'YETERLILIK';
 
+  /// Veli izni: izin beyanı (ya da belge) veya velinin eşlik beyanı ([escortCode]) yeter; eşlik yalnız çocuk adına
+  /// başvuruda sayılır (sunucu `VeliIzniDegerlendirici`). "Veli izni ya da veli eşliği"nde iki kutu birbirinin yerine geçer.
+  static const parentConsentType = 'VELI_IZNI';
+  static const escortCode = 'REFAKATCI';
+
   bool get isCompetence => type == competenceType;
 
-  /// Sunucu sağlandı dediyse ya da beyan kutuları işaretliyse (belgeye denk beyanda biri, düz beyanda hepsi).
-  bool satisfied(Set<String> checked) {
+  /// Sunucu sağlandı dediyse ya da beyan kutuları işaretliyse: belgeye denk beyanda ve veli izninde biri, düz beyanda
+  /// hepsi. [child]: başvuru çocuk adına mı (veli izninde eşlik beyanı yalnız o zaman sayılır).
+  bool satisfied(Set<String> checked, {bool child = true}) {
     if (status == ConditionStatus.met) return true;
     if (declarations.isEmpty) return false;
-    return declarationReplacesDocument
-        ? declarations.any((d) => checked.contains(d.code))
-        : declarations.every((d) => checked.contains(d.code));
+    final parentConsent = type == parentConsentType;
+    bool counts(ConditionDeclaration d) => checked.contains(d.code) && (child || !parentConsent || d.code != escortCode);
+    return declarationReplacesDocument || parentConsent ? declarations.any(counts) : declarations.every(counts);
   }
 
   /// Eksikse Belgelerim'de yüklenecek tür: eylemdeki, yoksa şartın belge türü.

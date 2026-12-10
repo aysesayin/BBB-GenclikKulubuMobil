@@ -129,6 +129,20 @@ void main() {
       expect(cart.expiresAt, isNull);
     });
 
+    test('rezervasyon kalemi: cocukId → CartItem.childId (null/boş → kendi kaydı)', () {
+      final j = fxMap('rezervasyon');
+      final kalem = Map<String, dynamic>.from((j['kalemler'] as List).single as Map);
+      String? childOf(Object? cocukId) => CartMappers.cart({
+        ...j,
+        'kalemler': [
+          {...kalem, 'cocukId': cocukId},
+        ],
+      }).items.single.childId;
+      expect(childOf(child), child);
+      expect(childOf(null), isNull);
+      expect(childOf(''), isNull);
+    });
+
     test('program detayı + profil + çocuklar → ProgramApplication (grup, alan, soru tipleri, onay)', () {
       final a = ProgramApplicationMappers.application(fxMap('program_detay_basvuru'), profile: fxMap('profil'), children: fxList('cocuklar'));
       expect(a.programId, program);
@@ -262,7 +276,17 @@ void main() {
     test('onayla → ödeme bekleyen kalem; başarısız onay → ConflictException verisi', () {
       final ok = fxMap('rezervasyon_onayla');
       expect(CartMappers.failure(ok), isNull);
-      expect(CartMappers.paymentPendingItem(ok)?['kayitId'], '01932000-0000-7000-8000-000000000601');
+      expect(CartMappers.paymentPendingIds(ok), ['01932000-0000-7000-8000-000000000601']);
+      final kalem = LiveJson.maps(ok['kalemler']).single;
+      final pair = {
+        ...ok,
+        'kalemler': [
+          kalem,
+          {...kalem, 'kalemId': 'veli-kalem', 'kayitId': 'veli-kayit', 'veliKalemi': true},
+          {...kalem, 'kalemId': 'ucretsiz', 'kayitId': 'ucretsiz-kayit', 'odemeBekliyor': false},
+        ],
+      };
+      expect(CartMappers.paymentPendingIds(pair), ['01932000-0000-7000-8000-000000000601', 'veli-kayit']);
 
       final bad = CartMappers.failure(fxMap('rezervasyon_onayla_basarisiz'));
       expect(bad?.code, 'KONTENJAN_DOLDU');
@@ -482,6 +506,31 @@ void main() {
       expect((await s.discounts()).dataOrNull?.length, 2);
     });
 
+    test('onayla: veli eşliğinde iki kayıt ödeme bekliyor → ikisi de kart adımına (ilki orderId, öteki moreOrderIds)', () async {
+      final ok = fxMap('rezervasyon_onayla');
+      final kalem = LiveJson.maps(ok['kalemler']).single;
+      final s = LiveCartService(
+        await client(
+          overrides: {
+            ('POST', '/rezervasyon/onayla'): {
+              ...ok,
+              'kalemler': [
+                kalem,
+                {...kalem, 'kalemId': 'veli-kalem', 'kayitId': 'veli-kayit', 'veliKalemi': true, 'eslikGrubuId': 'e1'},
+              ],
+            },
+          },
+        ),
+      );
+      final r = (await s.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k')).dataOrNull!;
+      expect((r.status, r.orderId), (CheckoutStatus.pending3ds, '01932000-0000-7000-8000-000000000601'));
+      expect(r.moreOrderIds, ['veli-kayit']);
+      expect([for (final c in calls) if (c.path == '/odeme/taksit-secenekleri') c.queryParameters['kayitId']], [
+        '01932000-0000-7000-8000-000000000601',
+        'veli-kayit',
+      ]);
+    });
+
     test('bekleme teklifleri: GET liste (BeklemeTeklifiDto); kabul / red POST (204)', () async {
       final s = LiveApplicationService(
         await client(
@@ -512,7 +561,7 @@ void main() {
       expect([for (final c in calls) if (c.method == 'POST') c.path], ['/bekleme-teklifleri/t1/kabul', '/bekleme-teklifleri/t1/red']);
     });
 
-    test('kupon kodu: kupon/dogrula {kod, tutar} önizleme; onaylamada kuponKodu', () async {
+    test('kupon kodu: kupon/dogrula {kod, tutar, programId, cocukId} önizleme; onaylamada kuponKodu', () async {
       final s = LiveCartService(
         await client(
           overrides: {
@@ -520,9 +569,12 @@ void main() {
           },
         ),
       );
-      final check = (await s.verifyCoupon(' GENC75 ', amount: 300)).dataOrNull!;
+      final check = (await s.verifyCoupon(' GENC75 ', amount: 300, programId: program, childId: child)).dataOrNull!;
       expect((check.valid, check.discount, check.message), (true, 75.0, null));
-      expect(call('POST', '/kupon/dogrula').data, {'kod': 'GENC75', 'tutar': 300});
+      // Kategori/kurum kuponunun kapsamı programdan çözülür; programsız sunucu "bu içerikte geçerli değil" der.
+      expect(call('POST', '/kupon/dogrula').data, {'kod': 'GENC75', 'tutar': 300, 'programId': program, 'cocukId': child});
+      await s.verifyCoupon('GENC75', amount: 300, programId: program);
+      expect(calls.where((c) => c.path == '/kupon/dogrula').last.data, {'kod': 'GENC75', 'tutar': 300, 'programId': program});
 
       await s.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k1', couponCode: 'GENC75');
       expect(call('POST', '/rezervasyon/onayla').data, {'beklemeyeDus': false, 'bakiyeKullan': false, 'kuponKodu': 'GENC75'});

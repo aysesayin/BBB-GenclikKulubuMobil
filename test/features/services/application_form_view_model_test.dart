@@ -374,6 +374,46 @@ void main() {
         ),
       ).called(3);
     });
+
+    test('"veli izni ya da veli eşliği": kutulardan biri yeter; kendisi için eşlik beyanı sayılmaz', () async {
+      const consentOrEscort = ConditionItem(
+        id: 'k-veli-izin',
+        type: 'VELI_IZNI',
+        required: true,
+        title: 'Veli izni ya da veli eşliği',
+        status: ConditionStatus.missing,
+        declarations: [ConditionDeclaration(code: 'VELI_IZNI'), ConditionDeclaration(code: 'REFAKATCI')],
+      );
+      stubConditions((_) => const Success(ProgramConditions(items: [consentOrEscort])));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz'));
+      await vm.load();
+      expect(vm.missing.declarations, ['Veli izni ya da veli eşliği']);
+      vm.setDeclaration('VELI_IZNI', value: true);
+      expect(vm.missing.declarations, isEmpty, reason: 'izin veren veli eşlik etmek zorunda değil');
+      expect(vm.submission.declarations, {'VELI_IZNI'});
+      vm
+        ..setDeclaration('VELI_IZNI', value: false)
+        ..setDeclaration('REFAKATCI', value: true);
+      expect(vm.missing.declarations, isEmpty, reason: 'eşlik beyanı iznin yerine geçer');
+      // Sunucu eşlik beyanını yalnız çocuk adına başvuruda sayar.
+      expect(consentOrEscort.satisfied({'REFAKATCI'}, child: false), isFalse);
+      expect(consentOrEscort.satisfied({'VELI_IZNI'}, child: false), isTrue);
+    });
+
+    test('belge yüklenip şart sağlanınca gizlenen işaretli beyan gönderilmez', () async {
+      stubConditions((_) => const Success(_childConditions));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz'));
+      await vm.load();
+      vm
+        ..setDeclaration('REFAKATCI', value: true)
+        ..setDeclaration('SAGLIK_BEYANI', value: true);
+      expect(vm.submission.declarations, {'REFAKATCI', 'SAGLIK_BEYANI'});
+      // Belgelerim'den veli izin belgesi yüklendi: şart sağlandı, eşlik kutusu gizlendi.
+      stubConditions((_) => Success(_childConditions.copyWith(items: [_parent.copyWith(status: ConditionStatus.met), _health])));
+      await vm.recheck();
+      expect(vm.declared('REFAKATCI'), isTrue);
+      expect(vm.submission.declarations, {'SAGLIK_BEYANI'});
+    });
   });
 
   group('gönderim', () {
@@ -405,7 +445,7 @@ void main() {
       verify(() => cart.precheck(programId: 'prg-1', participantId: 'usr-demo', groupId: 'g-aksam')).called(1);
     });
 
-    test('etkinlik: yer tut + onayla tek çağrıda; yeniden denemede aynı Idempotency-Key', () async {
+    test('etkinlik: yer tut + onayla tek çağrıda; her denemede yeni Idempotency-Key', () async {
       when(() => events.apply(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => const Failure(NetworkException()));
       stubProgram(_program.copyWith(groups: const [], requiresSwimConfirmation: false, fields: const [], consents: const []));
       final vm = build(const ApplicationFormArgs(programId: 'prg-1', source: ApplySource.event));
@@ -419,7 +459,8 @@ void main() {
       expect(o.event?.status, 'waitlisted');
       final keys = verify(() => events.apply(any(), idempotencyKey: captureAny(named: 'idempotencyKey'))).captured;
       expect(keys, hasLength(2));
-      expect(keys.first, keys.last);
+      expect(keys.toSet(), hasLength(2), reason: 'sabit anahtar yarıda kalan onayın "işleniyor" kaydına takılırdı');
+      expect(keys, everyElement(startsWith('apply-prg-1-')));
       verifyNever(() => cart.hold(any()));
       verifyNever(() => applications.pay(any()));
     });
@@ -470,6 +511,26 @@ void main() {
         expect(failed?.status, 'paymentPending');
         expect(failed?.message, 'POS yanıt vermedi');
         expect(failed?.registrationId, 'kyt-1');
+      });
+
+      test('veli eşliği: velinin kaydı da ödeme bekliyor → sırayla ödenir; ikincisi ödenmezse paymentPending kalır', () async {
+        final vm = await ready();
+        when(() => events.apply(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer(
+          (_) async => const Success(
+            EventApplyResult(status: 'paymentPending', registrationId: 'kyt-1', moreRegistrationIds: ['veli-1'], message: 'Yer 15 dk ayrıldı'),
+          ),
+        );
+        when(() => applications.pay('veli-1')).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'veli-1', amount: 30)));
+        when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.success));
+        expect((await vm.submit()).event?.status, 'applied');
+        final requests = verify(() => payment.pay(captureAny())).captured.cast<PaymentRequest>();
+        expect([for (final r in requests) (r.registrationId, r.amount, r.step, r.steps)], [('kyt-1', 50, 1, 2), ('veli-1', 30, 2, 2)]);
+
+        // İlk ödeme sonucu beklenirken ikinci kayıt ödenmedi: "işleniyor" değil, ödeme bekliyor.
+        final results = [const PaymentResult(PaymentOutcome.pending)];
+        when(() => payment.pay(any())).thenAnswer((_) async => results.removeAt(0));
+        final left = (await vm.submit()).event;
+        expect((left?.status, left?.message), ('paymentPending', 'Yer 15 dk ayrıldı'));
       });
     });
   });

@@ -1,0 +1,132 @@
+{
+  "@@locale": "tr",
+  "contactChgPhoneTitle": "Telefonu değiştir",
+  "contactChgPhoneIntro": "Yeni numarana ve şu anki numarana birer doğrulama kodu göndereceğiz. Değişiklikten sonra diğer cihazlardaki Bursa Hesabı oturumların kapanır.",
+  "contactChgPhoneCodesIntro": "Şu anki numarana ({current}) ve yeni numarana ({fresh}) gelen kodları gir.",
+  "@contactChgPhoneCodesIntro": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "fresh": {
+        "type": "String"
+      }
+    }
+  },
+  "contactChgOldCode": "Şu anki numaraya gelen kod",
+  "contactChgNewCode": "Yeni numaraya gelen kod",
+  "contactChgPhoneConfirm": "Telefonu değiştir",
+  "contactChgEditNumber": "Numarayı düzelt",
+  "contactChgTotp": "Doğrulama uygulaması kodu",
+  "contactChgTotpHint": "Bursa Hesabı'nda iki adımlı doğrulama açık: uygulamadaki 6 haneli kodu gir.",
+  "contactChgResendIn": "{count, plural, other{{count} saniye sonra yeniden gönder}}",
+  "@contactChgResendIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contactChgRemainingTries": "{count, plural, other{{count} deneme hakkın kaldı.}}",
+  "@contactChgRemainingTries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contactChgRetryIn": "{count, plural, other{{count} saniye sonra tekrar dene.}}",
+  "@contactChgRetryIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "contactChgEmailTitle": "E-postayı değiştir",
+  "contactChgEmailIntro": "Önce kayıtlı telefonuna bir doğrulama kodu göndereceğiz; ardından yeni adresine gelen kodla değişikliği onaylayacaksın.",
+  "contactChgEmailCodeSms": "Kayıtlı telefonuna ({target}) gelen kodu ve yeni e-posta adresini gir.",
+  "@contactChgEmailCodeSms": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contactChgEmailCodeEmail": "Kayıtlı e-posta adresine ({target}) gelen kodu ve yeni e-posta adresini gir.",
+  "@contactChgEmailCodeEmail": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "contactChgCode": "Doğrulama kodu",
+  "contactChgContinue": "Devam et",
+  "contactChgAddressSent": "{address} adresine 6 haneli bir kod gönderdik.",
+  "@contactChgAddressSent": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "contactChgAddressValidUntil": "Kod {date} {time} tarihine kadar geçerli.",
+  "@contactChgAddressValidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "contactChgAddressCode": "E-postana gelen kod",
+  "contactChgEmailConfirm": "E-postayı değiştir",
+  "contactChgCancelPending": "Değişikliği iptal et",
+  "contactChgCancelled": "E-posta değişikliği iptal edildi",
+  "contactChgReconnectTitle": "Yeniden giriş gerekiyor",
+  "contactChgReconnectBody": "Telefonunu ve e-postanı değiştirebilmek için Bursa Hesabı ile yeniden giriş yapmalısın.",
+  "contactChgReconnectCta": "Yeniden giriş yap",
+  "contactChgSoonTitle": "Telefon ve e-posta değişimi yakında burada",
+  "contactChgSoonBody": "Telefonunu ve e-postanı çok yakında buradan değiştirebileceksin.",
+  "contactChgPasswordValue": "••••••••",
+  "contactErrCodeRequired": "Doğrulama kodunu gir.",
+  "contactErrPhoneInvalid": "Telefon numarası geçersiz.",
+  "contactErrPhoneSame": "Yeni numara mevcut numaranla aynı.",
+  "contactErrPhoneTaken": "Bu numara başka bir Bursa Hesabı'nda kayıtlı.",
+  "contactErrPhoneMissing": "Bursa Hesabı'nda doğrulanmış telefon bulunamadı.",
+  "contactErrWaiting": "İletişim bilgin az önce değişti; yeni bir değişiklik için bekleme süresi dolmalı.",
+  "contactErrTotpRequired": "Doğrulama uygulamandaki kodu da gir.",
+  "contactErrTotpInvalid": "Doğrulama uygulamasındaki kod hatalı.",
+  "contactErrScope": "Telefonunu ve e-postanı değiştirebilmek için Bursa Hesabı ile yeniden giriş yap.",
+  "contactErrFailed": "Değişiklik yapılamadı; biraz sonra tekrar dene.",
+  "contactErrTooOften": "Çok sık denendi.",
+  "contactErrClosed": "Telefon ve e-posta değişimi uygulamada henüz açık değil.",
+  "contactErrCentralDown": "Bursa Hesabı'na şu anda ulaşılamıyor; biraz sonra tekrar dene.",
+  "contactErrConfig": "Telefon ve e-posta değişimi şu anda kullanılamıyor; biraz sonra tekrar dene.",
+  "contactErrCodeInvalid": "Doğrulama kodu hatalı.",
+  "contactErrCodeExpired": "Kodun süresi doldu; yeni kod iste.",
+  "contactErrNoTries": "Deneme hakkın bitti; yeni kod iste.",
+  "contactErrRequestExpired": "Doğrulama isteğinin süresi doldu; değişikliği yeniden başlat.",
+  "contactErrEmailInvalid": "E-posta adresi geçersiz.",
+  "contactErrEmailSame": "Yeni adres mevcut adresinle aynı.",
+  "contactErrEmailTaken": "Bu e-posta adresi başka bir Bursa Hesabı'nda kayıtlı.",
+  "contactErrEmailNotSent": "Doğrulama e-postası gönderilemedi; biraz sonra tekrar dene.",
+  "contactErrNoPending": "Bekleyen bir e-posta değişikliği yok; değişikliği yeniden başlat.",
+  "contactErrNotLinked": "Hesabın Bursa Hesabı'na bağlı değil.",
+  "contactErrBadRequest": "İstek geçersiz; ekranı kapatıp tekrar dene.",
+  "contactErrSessionExpired": "Oturumunun süresi doldu; çıkış yapıp yeniden giriş yap.",
+  "contactChgWaitUntil": "Yeni bir değişikliği {date} {time} sonrasında yapabilirsin.",
+  "@contactChgWaitUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  }
+}

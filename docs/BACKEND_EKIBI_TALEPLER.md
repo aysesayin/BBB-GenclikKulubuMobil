@@ -112,7 +112,7 @@ Mobil ekipten gidecekler: Android paket adı + imza SHA-256, iOS Team ID + bundl
 
 Havuz = branşı "yüz" içeren tesis; tenis = `sporDali=tenis`; yüzme beyanı `YUZME_BILEN`; yaş kuralları sabit;
 rezervasyon 5 dk, takvim ±3 gün; onayla yanıtı `TAMAMLANDI`/`KONTENJAN_DOLDU` yorumu; `odeme/baslat` → `yonlendirme` (FORM/HTML: site ara sayfası, YONLENDIR: `redirectUrl`);
-etkinlik = `ETKINLIK` kategorili program, başvuru = rezervasyon + onay (beyan/onay toplanmıyor → 422 gösterilir);
+etkinlik = `ETKINLIK` kategorili program, başvuru = rezervasyon + onay (beyan, form yanıtı ve onay metni kabulleri yer tutmada gider; bakiye ve kupon kullanılmaz);
 tesis kimliği slug; bildirim kategorisi `olayKodu`'ndan; tercihler kanal ↔ kategori; belge `varlikTipi/varlikId`;
 destek türü kategori adından; çocuklar girişte eşitlenir; `kayitSayisi` = katılım; token 15 dk, 45 sn önce yenileme.
 

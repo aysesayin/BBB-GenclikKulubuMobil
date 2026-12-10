@@ -2,20 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
-import '../../widgets/bursa_hesap_link.dart';
 
-/// Puanlarım özeti: bu sistemde kazanılan puan, onay bekleyen ve bakiyenin Bursa Hesabı cüzdanında olduğu notu.
+/// Puanlarım özeti (uygulama içi cüzdan): bu sistemde kazanılan puan, onay bekleyen ve Bursa Hesabı cüzdan bakiyesi.
+/// Bakiye okunamadıysa ([balance] null) bakiyenin Bursa Hesabı cüzdanında olduğu notu; siteye bağlantı yok.
 class PointsSummary extends StatelessWidget {
-  const PointsSummary({super.key, required this.earned, required this.pending});
+  const PointsSummary({super.key, required this.earned, required this.pending, this.balance});
 
   final int earned, pending;
+  final int? balance;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    final amount = balance;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: p.grnS, borderRadius: BorderRadius.circular(AppRadii.tile)),
@@ -41,9 +42,29 @@ class PointsSummary extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Text(l.pointsBalanceNote, style: AppTypography.body(12, color: p.ink, height: 1.35)),
-          const SizedBox(height: 4),
-          AppButton.text(label: l.buanWalletOpen, expand: false, onPressed: () => openBursaHesap(context)),
+          if (amount == null)
+            Text(l.pointsBalanceNote, style: AppTypography.body(12, color: p.ink, height: 1.35))
+          else
+            // Etiket kısa ("Bakiyen"); tutar kalan genişlikte sağa yaslanır, sığmazsa küçülür.
+            MergeSemantics(
+              child: Row(
+                children: [
+                  Text(l.buanRewardBalance, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        l.buanAmount(Fmt.number(amount)),
+                        maxLines: 1,
+                        style: AppTypography.number(16, color: p.ink),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

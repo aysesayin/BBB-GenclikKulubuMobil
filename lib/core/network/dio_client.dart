@@ -36,6 +36,7 @@ class DioClient {
   /// [cacheKey] verilirse başarılı yanıt saklanır; ağ hatasında saklı veri
   /// `Success(fromCache: true)` olarak döner. Anahtar [cacheQuery] ile (verilmezse [query] ile) kurulur: konum gibi
   /// her istekte değişen parametreler anahtarın dışında kalabilsin.
+  /// [onHeaders]: başarılı ağ yanıtının başlıkları, [parse]'tan önce (önbellekten dönüşte çağrılmaz).
   Future<ApiResult<T>> get<T>(
     String path, {
     required JsonParser<T> parse,
@@ -44,10 +45,12 @@ class DioClient {
     Map<String, dynamic>? cacheQuery,
     CancelToken? cancelToken,
     Map<String, String>? headers,
+    void Function(Headers headers)? onHeaders,
   }) => _send(
     () => _dio.get<Object?>(path, queryParameters: query, cancelToken: cancelToken, options: Options(headers: headers)),
     parse: parse,
     cacheKey: cacheKey == null ? null : _key(cacheKey, cacheQuery ?? query),
+    onHeaders: onHeaders,
   );
 
   Future<ApiResult<T>> post<T>(
@@ -56,6 +59,7 @@ class DioClient {
     Object? body,
     Map<String, dynamic>? query,
     Map<String, String>? headers,
+    void Function(Headers headers)? onHeaders,
   }) => _send(
     () => _dio.post<Object?>(
       path,
@@ -64,21 +68,28 @@ class DioClient {
       options: Options(headers: headers),
     ),
     parse: parse,
+    onHeaders: onHeaders,
   );
 
   Future<ApiResult<T>> put<T>(String path, {required JsonParser<T> parse, Object? body}) =>
       _send(() => _dio.put<Object?>(path, data: body), parse: parse);
 
-  Future<ApiResult<T>> delete<T>(String path, {required JsonParser<T> parse, Object? body}) =>
-      _send(() => _dio.delete<Object?>(path, data: body), parse: parse);
+  Future<ApiResult<T>> delete<T>(String path, {required JsonParser<T> parse, Object? body, Map<String, String>? headers}) =>
+      _send(() => _dio.delete<Object?>(path, data: body, options: Options(headers: headers)), parse: parse);
 
   /// Çoklu parça (belge / fotoğraf yükleme).
   Future<ApiResult<T>> upload<T>(String path, {required JsonParser<T> parse, required FormData form}) =>
       _send(() => _dio.post<Object?>(path, data: form), parse: parse);
 
-  Future<ApiResult<T>> _send<T>(Future<Response<Object?>> Function() call, {required JsonParser<T> parse, String? cacheKey}) async {
+  Future<ApiResult<T>> _send<T>(
+    Future<Response<Object?>> Function() call, {
+    required JsonParser<T> parse,
+    String? cacheKey,
+    void Function(Headers headers)? onHeaders,
+  }) async {
     try {
       final res = await call();
+      onHeaders?.call(res.headers);
       final body = res.data;
       if (!envelope) {
         final data = body is String && body.isEmpty ? null : body;

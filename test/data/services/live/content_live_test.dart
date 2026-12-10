@@ -147,7 +147,7 @@ void main() {
       });
       expect(mixed.gallery.map((g) => g.url), ['${ApiConfig.liveSiteUrl}/api/v1/medya/m1/icerik']);
       expect((p.lat, p.lng), (40.2129, 28.9861));
-      expect(p.checkInEnabled, isFalse);
+      expect(p.checkInEnabled, isTrue);
       expect(p.hours, isEmpty);
     });
 
@@ -341,7 +341,35 @@ void main() {
       expect(data.registrationId, '01943000-0000-7000-8000-000000000001');
     });
 
-    test('apply: onay başarısızsa tutulan kalem bırakılır', () async {
+    test('apply: veli eşliğinde kişinin kendi kalemi seçilir; velinin kaydı da ödeme bekliyorsa sırada', () async {
+      final base = Map<String, dynamic>.from(fixtureMap('rezervasyon_onayla'));
+      final own = Map<String, dynamic>.from((base['kalemler'] as List).single as Map)
+        ..['kalemId'] = fixtureMap('rezervasyon_yer_tut')['kalemId']
+        ..['odemeBekliyor'] = true
+        ..['eslikGrubuId'] = 'e1';
+      Future<EventApplyResult> apply({required bool parentPays}) async {
+        final parent = {...own, 'kalemId': 'veli-kalem', 'kayitId': 'veli-kayit', 'veliKalemi': true, 'odemeBekliyor': parentPays};
+        final server = _FakeServer({
+          'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
+          // Sunucu grubu sepet sırasıyla döner: velinin kalemi çocuğunkinden sonra.
+          'POST /rezervasyon/onayla': (_) => {...base, 'kalemler': [own, parent]},
+        });
+        final r = await LiveEventService(await server.client()).apply(
+          const ApplicationSubmission(programId: '0193a000-0000-7000-8000-000000000001', participantId: 'cocuk-1'),
+          idempotencyKey: 'k',
+        );
+        return (r as Success<EventApplyResult>).data;
+      }
+
+      final free = await apply(parentPays: false);
+      expect((free.status, free.registrationId), ('paymentPending', own['kayitId']));
+      expect(free.moreRegistrationIds, isEmpty);
+      final both = await apply(parentPays: true);
+      expect((both.status, both.registrationId), ('paymentPending', own['kayitId']));
+      expect(both.moreRegistrationIds, ['veli-kayit']);
+    });
+
+    test('apply: onay kesin reddedilirse (404) tutulan kalem bırakılır', () async {
       final server = _FakeServer({
         'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
         'DELETE /rezervasyon/kalem/${fixtureMap('rezervasyon_yer_tut')['kalemId']}': (_) => null,
@@ -352,6 +380,66 @@ void main() {
       );
       expect(r, isA<Failure<EventApplyResult>>());
       expect(server.calls.where((c) => c.method == 'DELETE'), hasLength(1));
+    });
+  });
+
+  group('LiveEventService.apply: onay hatasında tutulan kalem', () {
+    const sent = ['GET /rezervasyon', 'GET /profil', 'POST /rezervasyon', 'POST /rezervasyon/onayla'];
+    String releaseHeld() => 'DELETE /rezervasyon/kalem/${fixtureMap('rezervasyon_yer_tut')['kalemId']}';
+
+    // Onay [type] ile düşer: [status] verilirse sunucu o durum ve `kod`la yanıtladı, yoksa yanıt hiç gelmedi.
+    // Sunucunun aldığı istekleri (`YÖNTEM yol`) ve apply'ın hatasını döner.
+    Future<(List<String>, AppException)> confirmFails(DioExceptionType type, {int? status, String kod = 'yok'}) async {
+      final server = _FakeServer({
+        'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
+        'POST /rezervasyon/onayla': (o) => throw DioException(
+          requestOptions: o,
+          type: type,
+          response: status == null ? null : Response(requestOptions: o, statusCode: status, data: {'kod': kod}),
+        ),
+        releaseHeld(): (_) => null,
+      });
+      final r = await LiveEventService(await server.client()).apply(
+        const ApplicationSubmission(programId: 'p', participantId: 'ben'),
+        idempotencyKey: 'k',
+      );
+      return ([for (final c in server.calls) '${c.method} ${c.path}'], (r as Failure<EventApplyResult>).error);
+    }
+
+    test('bağlantı hatası ya da zaman aşımı → kalem silinmez', () async {
+      for (final type in [
+        DioExceptionType.connectionError,
+        DioExceptionType.connectionTimeout,
+        DioExceptionType.sendTimeout,
+        DioExceptionType.receiveTimeout,
+      ]) {
+        final (calls, error) = await confirmFails(type);
+        expect(error, isA<NetworkException>(), reason: type.name);
+        expect(calls, sent, reason: type.name);
+      }
+    });
+
+    test('5xx (500, kenar 502/504) ve 503 → kalem silinmez', () async {
+      for (final status in [500, 502, 503, 504]) {
+        final (calls, error) = await confirmFails(DioExceptionType.badResponse, status: status);
+        expect(error, status == 503 ? isA<MaintenanceException>() : isA<ServerException>(), reason: '$status');
+        expect(calls, sent, reason: '$status');
+      }
+    });
+
+    // `idempotency.isleniyor` önceki denemenin anahtarıdır: o onay yeni tutulan kalemi işlemez, kalem kalırsa yer
+    // süre dolana dek boşa bloke olur.
+    test('kesin ret (409 — idempotency.isleniyor dahil, 422, 429) → tutulan kalem bir kez silinir', () async {
+      for (final (status, kod) in const [
+        (409, 'kayit.mevcut'),
+        (409, 'idempotency.isleniyor'),
+        (422, 'sepet.bos'),
+        (429, 'rate_limit.asildi'),
+      ]) {
+        final (calls, error) = await confirmFails(DioExceptionType.badResponse, status: status, kod: kod);
+        expect(error.code, kod, reason: '$status $kod');
+        expect(calls, [...sent, releaseHeld()], reason: '$status $kod');
+      }
     });
   });
 
@@ -540,7 +628,7 @@ void main() {
     });
   });
 
-  test('LiveHomeService: "Yakında" blokları varsayılan gelmez, YAKINDA=true iken gelir', () async {
+  test('LiveHomeService: "Yakında" blokları varsayılan gelir (9 Ara 2026), YAKINDA=false (mağaza) iken gelmez', () async {
     final show = ApiConfig.showComingSoon, backend = ApiConfig.backend;
     addTearDown(() {
       ApiConfig.showComingSoon = show;

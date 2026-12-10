@@ -23,7 +23,7 @@ import '../widgets/cart_totals.dart';
 import '../widgets/coupon_code.dart';
 import '../widgets/hold_timer_card.dart';
 
-/// H3 · Sepet (tam ekran): 5 dk rezerv sayacı, indirim/kupon, toplamlar, 3D Secure ödeme.
+/// H3 · Satın al (tam ekran, tek kayıt): 5 dk rezerv sayacı, indirim/kupon, toplamlar, 3D Secure ödeme.
 class CartView extends StatelessWidget {
   const CartView({super.key, @visibleForTesting this.createViewModel});
 
@@ -91,20 +91,29 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final o = await vm.checkout();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    // Veli eşliği: öteki kaydın ödemesi kaldıysa kullanıcı bilmeli (süre dolunca ikisi birlikte iptal edilir).
+    final more = o.unpaidLeft ? l.svcPayMoreDue : null;
     switch (o.kind) {
       case PaymentOutcome.success:
         Haptics.medium();
-        messenger.showSnackBar(SnackBar(content: Text(waitlistOnly ? l.svcCartWaitlistDone : l.svcPaySuccess)));
+        messenger.showSnackBar(SnackBar(content: Text(waitlistOnly ? l.svcPurchaseWaitlistDone : l.svcPaySuccess)));
         context.go(Routes.applications);
       case PaymentOutcome.pending:
-        messenger.showSnackBar(SnackBar(content: Text(l.svcPayPending)));
+        messenger.showSnackBar(SnackBar(content: Text([l.svcPayPending, ?more].join(' '))));
         context.go(Routes.applications);
       case PaymentOutcome.cancelled:
-        messenger.showSnackBar(SnackBar(content: Text(l.svcPayCancelled)));
+        messenger.showSnackBar(SnackBar(content: Text([l.svcPayCancelled, ?more].join(' '))));
         context.go(Routes.applications);
       case PaymentOutcome.failed:
-        final e = o.error;
-        messenger.showSnackBar(SnackBar(content: Text(o.message ?? (e == null ? l.svcPayFailed : errorMessageOf(context, e)))));
+        // Onay geçtiyse ekran Başvurularım'a gider: "tekrar dener misin" değil, ödemenin orada olduğu söylenir.
+        // Ödeme başlatılamadıysa kaydın oluştuğu sunucunun gerekçesinden önce gelir (gerekçe çoğu zaman genel hata).
+        final text = o.notStarted
+            ? [l.svcPayNotStarted, ?o.message].join(' ')
+            : o.message ?? switch (o.error) {
+                final e? => errorMessageOf(context, e),
+                null => o.confirmed ? l.svcPayNotStarted : l.svcPayFailed,
+              };
+        messenger.showSnackBar(SnackBar(content: Text([text, ?more].join(' '))));
         // Onay geçtiyse sepet boşalmıştır; kayıt (ya da iptali) Başvurularım'dadır.
         if (o.confirmed) context.go(Routes.applications);
     }
@@ -116,67 +125,76 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final p = context.palette;
     final l = context.l10n;
     final hasContent = vm.state.dataOrNull != null && (vm.expired || (vm.cart?.items.isNotEmpty ?? false));
-    return Scaffold(
-      backgroundColor: p.bg,
-      bottomNavigationBar: hasContent ? _PayBar(vm: vm, onPay: () => _pay(vm), onReselect: _reselect) : null,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppBackHeader(title: l.svcCartTitle, titleSize: 28),
-          Expanded(
-            child: ViewStateBuilder<CartData>(
-              state: vm.state,
-              onRetry: vm.load,
-              skeleton: (_) => const _CartSkeleton(),
-              empty: (_) => EmptyState(
-                title: l.svcCartEmptyTitle,
-                message: l.svcCartEmptyMessage,
-                ctaLabel: l.svcBrowsePools,
-                onCta: () => context.go(Routes.pools),
-              ),
-              builder: (context, data, {required offline}) => ListView(
-                children: [
-                  if (offline) const OfflineBanner(),
-                  if (vm.phase != HoldPhase.none) HoldTimerCard(vm: vm),
-                  if (vm.hasWaitlist && !vm.expired)
-                    ApplyNotice(
-                      text: '${l.svcCartWaitlistTitle}. ${l.svcCartWaitlistSub}',
-                      tone: NoticeTone.warning,
-                      child: ApplyCheckRow(
-                        label: l.svcApplyWaitlistConsent,
-                        value: vm.waitlistConsent,
-                        onChanged: (v) => vm.setWaitlistConsent(value: v),
+    // Onay ve ödeme hazırlığı sürerken çıkılmaz: onayın sonucu kaybolur, sonraki seçim de süren onayın kalemini siler.
+    // Geri ile çıkış (başlık ya da sistem): ödemeye geçilmediyse ayrılan yer bırakılır.
+    return PopScope(
+      canPop: !vm.paying,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) vm.releaseOnLeave();
+      },
+      child: Scaffold(
+        backgroundColor: p.bg,
+        bottomNavigationBar: hasContent ? _PayBar(vm: vm, onPay: () => _pay(vm), onReselect: _reselect) : null,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppBackHeader(title: l.svcPurchaseTitle, titleSize: 28),
+            Expanded(
+              child: ViewStateBuilder<CartData>(
+                state: vm.state,
+                onRetry: vm.load,
+                skeleton: (_) => const _CartSkeleton(),
+                empty: (_) => EmptyState(
+                  title: l.svcPurchaseEmptyTitle,
+                  message: l.svcPurchaseEmptyMessage,
+                  ctaLabel: l.svcBrowsePools,
+                  onCta: () => context.go(Routes.pools),
+                ),
+                builder: (context, data, {required offline}) => ListView(
+                  children: [
+                    if (offline) const OfflineBanner(),
+                    if (vm.phase != HoldPhase.none) HoldTimerCard(vm: vm),
+                    if (vm.hasWaitlist && !vm.expired)
+                      ApplyNotice(
+                        text: '${l.svcPurchaseWaitlistTitle}. ${l.svcPurchaseWaitlistSub}',
+                        tone: NoticeTone.warning,
+                        child: ApplyCheckRow(
+                          label: l.svcApplyWaitlistConsent,
+                          value: vm.waitlistConsent,
+                          onChanged: (v) => vm.setWaitlistConsent(value: v),
+                        ),
                       ),
-                    ),
-                  for (final item in data.cart.items) CartItemCard(item: item),
-                  if (!vm.expired) ...[
-                    if (vm.autoDiscountNames case final names?)
-                      ApplyNotice(text: l.svcDiscountAuto(names))
-                    else if (!vm.autoDiscounts && data.discounts.isNotEmpty)
-                      _DiscountSection(vm: vm),
-                    // Kupon kodu yalnız ücretli sepette (site ile aynı); önizleme `kupon/dogrula`, kod onaylamada gider.
-                    if (vm.subtotal > 0)
-                      CouponCodeRow(
-                        code: vm.couponCode,
-                        amount: vm.couponCodeAmount,
-                        onAdd: () => CouponCodeSheet.show(context, onApply: vm.applyCouponCode),
-                        onRemove: vm.removeCouponCode,
+                    for (final item in data.cart.items) CartItemCard(item: item),
+                    if (!vm.expired) ...[
+                      if (vm.autoDiscountNames case final names?)
+                        ApplyNotice(text: l.svcDiscountAuto(names))
+                      else if (!vm.autoDiscounts && data.discounts.isNotEmpty)
+                        _DiscountSection(vm: vm),
+                      // Kupon kodu yalnız ücretli sepette (site ile aynı); önizleme `kupon/dogrula`, kod onaylamada gider.
+                      // Veli eşliğinde kod yalnız velinin kalemine uygulanır: veli ücretsizse indirim vaat edilmez.
+                      if (vm.subtotal > 0 && (vm.cart?.couponItem?.price ?? 0) > 0)
+                        CouponCodeRow(
+                          code: vm.couponCode,
+                          amount: vm.couponCodeAmount,
+                          onAdd: () => CouponCodeSheet.show(context, onApply: vm.applyCouponCode),
+                          onRemove: vm.removeCouponCode,
+                        ),
+                      if (data.wallet.balance > 0)
+                        CouponToggleRow(wallet: data.wallet, value: vm.useCoupon, onChanged: (v) => vm.setUseCoupon(value: v)),
+                      CartTotals(
+                        subtotal: vm.subtotal,
+                        discount: vm.discountAmount,
+                        couponCode: vm.couponCodeAmount,
+                        coupon: vm.couponAmount,
+                        total: vm.total,
                       ),
-                    if (data.wallet.balance > 0)
-                      CouponToggleRow(wallet: data.wallet, value: vm.useCoupon, onChanged: (v) => vm.setUseCoupon(value: v)),
-                    CartTotals(
-                      subtotal: vm.subtotal,
-                      discount: vm.discountAmount,
-                      couponCode: vm.couponCodeAmount,
-                      coupon: vm.couponAmount,
-                      total: vm.total,
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

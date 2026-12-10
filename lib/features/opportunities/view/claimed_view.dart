@@ -15,6 +15,7 @@ import '../../../data/repositories/opportunity_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../card_qr/utils/keep_awake.dart';
 import '../view_model/claimed_view_model.dart';
+import '../widgets/claim_reward_card.dart';
 import '../widgets/claim_ticket.dart';
 import '../widgets/claimed_parts.dart';
 
@@ -33,7 +34,7 @@ class ClaimedExtra {
 }
 
 /// C3 · Fırsat yakalandı (`/firsat/:id/yakalandi`, sonuç `extra` ile).
-/// Kod gösterilirken ekran uyanık tutulur ([KeepAwake]); kod kullanılınca puanlama açılır.
+/// Kod gösterilirken ekran uyanık tutulur ([KeepAwake]).
 class ClaimedView extends StatelessWidget {
   const ClaimedView({super.key, required this.id, this.extra});
 
@@ -120,7 +121,9 @@ class _BodyState extends State<_Body> {
                     builder: (context, c, {required offline}) => _Content(claim: c, copied: vm.copied, onCopy: () => _copy(c)),
                   ),
                 ),
-                if (vm.state.dataOrNull != null) const KeepAwakeHint(),
+                // Tasarımda ipucu yok; yalnız ekran uyanık tutulamadığında (parlaklık çipi yokken) gösterilir.
+                if (vm.state.dataOrNull != null && !_bright) const KeepAwakeHint(),
+                if (vm.state.dataOrNull case final c?) ClaimRewardCard(reward: c.buanReward),
                 const ClaimedActions(),
               ],
             ),

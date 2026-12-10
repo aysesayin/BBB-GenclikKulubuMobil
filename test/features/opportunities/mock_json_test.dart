@@ -25,6 +25,10 @@ void main() {
       expect(d.summary.id, id);
       final c = ClaimResult.fromJson(Json.map(data('opportunities.$id.claim.post.json')));
       expect(c.opportunityId, id);
+      // Tasarım (C2/C3): mock'ta her fırsat +100 BUAN; 3. adım tutarı söyler.
+      expect(d.buanReward, 100);
+      expect(c.buanReward, 100);
+      expect(d.steps.last, contains('+100 BUAN'));
       expect(c.type == ClaimType.code ? c.code : c.pin, isNotNull);
     }
     expect(OpportunityDetail.fromJson(Json.map(data('opportunities.opp-dilokulu.json'))).eligible, isFalse);
@@ -33,6 +37,7 @@ void main() {
   test('cüzdan', () {
     final mine = Json.list(data('opportunities.mine.json'), WalletItem.fromJson);
     expect(mine.where((w) => w.status == WalletStatus.active).every((w) => w.claim != null), isTrue);
+    expect(mine.where((w) => w.status == WalletStatus.used).every((w) => w.buanEarned == 100), isTrue);
   });
 
   test('kart, token, check-in', () {

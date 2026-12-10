@@ -66,7 +66,7 @@ abstract final class Routes {
   static const pools = '/kesfet/havuzlar'; // sekme içinde
   static const sportsSchools = '/kesfet/spor-okullari'; // sekme içinde
   static String sessions(String itemId) => '/seans/$itemId';
-  static const cart = '/sepet';
+  static const purchase = '/satin-al'; // tek kayıt: rezerv sayacı + ödeme özeti
   static const payment = '/odeme'; // kart bilgileri + 3D Secure (extra: PaymentRequest)
   static String apply(String programId) => '/basvuru/$programId'; // extra: ApplicationFormArgs
   static const applications = '/profil/basvurularim'; // sekme içinde
@@ -125,7 +125,7 @@ abstract final class Routes {
     turnstile,
     firstDay,
     deleteRequested,
-    cart,
+    purchase,
     payment,
     applications,
     settings,
@@ -145,6 +145,9 @@ abstract final class Routes {
     quiz,
     invite,
     photoReport,
+    // Hediye pazarı bakiye/takas uçları oturum ister (`hediye-pazari/*`).
+    market,
+    myGifts,
     '/buan/gorev/',
   ];
 

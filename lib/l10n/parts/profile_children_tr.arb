@@ -1,0 +1,16 @@
+{
+  "@@locale": "tr",
+  "childrenAddReconnectBody": "Çocuk ekleyebilmek için Bursa Hesabı ile bir kez yeniden giriş yapman gerekiyor. Oturumun açık kalır.",
+  "childrenAddFailed": "Çocuk eklenemedi; biraz sonra tekrar dene.",
+  "childrenSyncReconnect": "Listeyi güncellemek için Bursa Hesabı ile yeniden giriş yapman gerekiyor.",
+  "childrenRemoveAction": "Çocuğu kaldır",
+  "childrenRemoveBody": "Çocukların arasından kaldırılır; geçmiş kayıtları silinmez.",
+  "childrenRemoveReconnectBody": "Çocuğu kaldırabilmek için Bursa Hesabı ile bir kez yeniden giriş yapman gerekiyor.",
+  "childrenRemoved": "{name} kaldırıldı",
+  "@childrenRemoved": {"placeholders": {"name": {"type": "String"}}},
+  "childrenRemoveOpenRegs": "Çocuğun süren bir kaydı ya da başvurusu var; önce o kaydı iptal etmelisin.",
+  "childrenRemoveRateLimited": "Çok sık denendi; biraz sonra tekrar dene.",
+  "childrenRemoveUnavailable": "Çocuk kaldırma şu anda kullanılamıyor.",
+  "childrenRemoveFailed": "Çocuk kaldırılamadı; biraz sonra tekrar dene.",
+  "childrenRemoveHint": "Çocuğu kaldırma seçeneğini açar"
+}

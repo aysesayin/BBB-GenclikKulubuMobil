@@ -34,7 +34,7 @@ class SessionView extends StatelessWidget {
 class _Body extends StatelessWidget {
   const _Body();
 
-  /// "Sepete ekle" doğrudan yer tutmaz: başvuru bilgileri ekranı (grup, form, onay, beyan) yer tutar ve sepete geçer.
+  /// "Satın al" doğrudan yer tutmaz: başvuru bilgileri ekranı (grup, form, onay, beyan) yer tutar ve satın alma ekranına geçer.
   Future<void> _add(BuildContext context, SessionViewModel vm) => AuthGate.guard(context, () async {
         final args = vm.applicationArgs();
         if (args == null) return;

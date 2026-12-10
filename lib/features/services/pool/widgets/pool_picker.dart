@@ -21,7 +21,7 @@ class PoolPicker extends StatelessWidget {
         container: true,
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -70,7 +70,7 @@ class _PoolCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  height: 72,
+                  height: 78,
                   color: SvcFmt.tile(p, pool.tile),
                   alignment: Alignment.bottomCenter,
                   child: SvgArt(
@@ -78,7 +78,7 @@ class _PoolCard extends StatelessWidget {
                     '<path d="M0 50c15 0 15-8 30-8s15 8 30 8 15-8 30-8 15 8 30 8 15-8 30-8v36H0z" fill="${p.primary.hex}" fill-opacity=".55"/>'
                     '<path d="M0 60c15 0 15-6 30-6s15 6 30 6 15-6 30-6 15 6 30 6 15-6 30-6v24H0z" fill="${p.teal.hex}" fill-opacity=".45"/></svg>',
                     width: 144,
-                    height: 72,
+                    height: 78,
                     fit: BoxFit.fill,
                   ),
                 ),

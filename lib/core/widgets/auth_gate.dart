@@ -94,7 +94,8 @@ class _AuthGateBody extends StatelessWidget {
               ],
             ),
           ),
-        const SizedBox(height: 8),
+        // Son satırın 8 px alt boşluğuyla birlikte tasarımdaki 14 px aralık.
+        const SizedBox(height: 6),
         AppButton(label: guestRegisterLabel(l, bonus), onPressed: () => go(Routes.interests)),
         const SizedBox(height: 8),
         Row(

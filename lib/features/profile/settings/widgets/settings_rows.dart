@@ -129,3 +129,45 @@ class SettingsSwitchRow extends StatelessWidget {
     );
   }
 }
+
+/// [SettingsActionRow]'un dokunulmaz biçimi: eylem yerine sağda [trailing] (ör. "Yakında" hapı) ya da hiçbir şey.
+class SettingsInfoRow extends StatelessWidget {
+  const SettingsInfoRow({super.key, required this.title, required this.value, this.trailing, this.trailingLabel});
+
+  final String title, value;
+  final Widget? trailing;
+
+  /// [trailing]'in ekran okuyucu karşılığı.
+  final String? trailingLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      label: [title, value, ?trailingLabel].join(', '),
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: settingsRowHeight(context)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, style: AppTypography.body(settingsTitleSize(context), weight: FontWeight.w900, color: p.ink)),
+                    const SizedBox(height: 2),
+                    Text(value, style: AppTypography.body(13, color: p.mut)),
+                  ],
+                ),
+              ),
+              if (trailing case final t?) ...[const SizedBox(width: 12), t],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

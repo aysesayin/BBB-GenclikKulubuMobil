@@ -57,7 +57,7 @@ class _Body extends StatelessWidget {
     switch (o.kind) {
       case ApplyOutcomeKind.held:
         Haptics.medium();
-        context.pushReplacement(Routes.cart);
+        context.pushReplacement(Routes.purchase);
       case ApplyOutcomeKind.eventDone:
         Haptics.medium();
         context.pop(o.event);
@@ -112,7 +112,7 @@ class _Body extends StatelessWidget {
                   if (offline) const OfflineBanner(),
                   _ProgramHeader(program: data.program),
                   if (vm.replacedCartItems.isNotEmpty)
-                    ApplyNotice(text: l.svcApplyCartReplace(vm.replacedCartItems.map((i) => i.title).toSet().join('", "'))),
+                    ApplyNotice(text: l.svcApplyReplaceHeld(vm.replacedCartItems.map((i) => i.title).toSet().join('", "'))),
                   if (vm.participants.length > 1) ...[ApplySectionTitle(l.svcApplyWho), _WhoPicker(vm: vm)],
                   if (vm.groups.isNotEmpty) ...[
                     ApplySectionTitle(l.svcApplyGroup),
@@ -360,7 +360,7 @@ class _SubmitBar extends StatelessWidget {
         ? l.svcApplySubmitWaitlist
         : vm.args.source == ApplySource.event
         ? l.eventApply
-        : l.svcApplySubmitCart;
+        : l.svcBuy;
     return StickyBottomBar(
       child: Column(
         mainAxisSize: MainAxisSize.min,

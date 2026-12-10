@@ -190,6 +190,17 @@
       }
     }
   },
+  "oppWalletUsedEarned": "{date} kullanıldı · {amount} BUAN",
+  "@oppWalletUsedEarned": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "oppWalletExpiredOn": "Süresi {date} doldu",
   "@oppWalletExpiredOn": {
     "placeholders": {
@@ -264,5 +275,15 @@
       }
     }
   },
-  "oppCodeQrSemantics": "Kodunun kare kodu"
+  "oppCodeQrSemantics": "Kodunun kare kodu",
+  "oppClaimRewardNote": "Kasada kullanınca hesabına geçer",
+  "oppClaimRewardSemantics": "Kasada kullanınca hesabına {amount} BUAN geçer",
+  "@oppClaimRewardSemantics": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "oppRewardSoonSemantics": "BU'AN ödülü yakında"
 }

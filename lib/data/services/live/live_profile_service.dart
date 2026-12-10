@@ -2,6 +2,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../models/profile/account_ops.dart';
 import '../../models/profile/account_settings.dart';
 import '../../models/profile/active_session.dart';
 import '../../models/profile/child_profile.dart';
@@ -22,7 +23,8 @@ import 'mappers/profile_mappers.dart';
 import 'mappers/services_mappers.dart';
 
 /// Canlı profil: `profil`, `profil/cocuklar`, `bildirim-tercihlerim`, `indirimlerim`, `indirim/basvur`, `dosya/*`.
-/// Merkezi hesapta (hesap.bursa.bel.tr) kimlik/iletişim/çocuk/parola/avatar orada yönetilir → `live.yok`.
+/// Çocuk ekleme/kaldırma `auth/bursa-hesap/cocuklar*` ile, telefon/e-posta değişimi `LiveContactChangeService` ile
+/// yapılır (uygulama Bursa Hesabı'na yalnız giriş/üyelik için gider). Kimlik, parola ve avatarın canlı ucu yok → `live.yok`.
 /// Hesap silme: KVKK talebi destek kaydı olarak ([requestDeletion]).
 class LiveProfileService extends ProfileService {
   LiveProfileService(
@@ -127,9 +129,47 @@ class LiveProfileService extends ProfileService {
     return _auth.syncChildren();
   }
 
-  /// `POST profil/cocuk` yalnız yerel kimlikte (404); çocuklar Bursa Hesabı'nda yönetilir.
+  /// Ekleme formu sunucuda açık mı (`etkin`); okunamazsa kapalı sayılır, ekran Bursa Hesabı bağlantısını gösterir.
   @override
-  Future<ApiResult<ChildProfile>> addChild({required String tckn, required DateTime birthDate}) async => const Failure(notInLive);
+  Future<ApiResult<bool>> childAddAvailable() => _live.get(LiveEndpoints.childAddStatus, parse: (d) => Json.map(d)['etkin'] == true);
+
+  /// `GET auth/bursa-hesap/islemler` → işlem başına `acik | yenidenBaglan | yakinda`. Okunamazsa hepsi "yakında":
+  /// ne form ne dış bağlantı gösterilir (site ile aynı).
+  @override
+  Future<ApiResult<AccountOps>> accountOperations() async {
+    final r = await _live.get(LiveEndpoints.accountOps, parse: (d) => AccountOps.fromJson(Json.map(d)));
+    return Success(r.dataOrNull ?? AccountOps.allSoon);
+  }
+
+  /// Çocuk Bursa Hesabı'nda açılır, sunucu listeyi eşitleyip döndürür. Önce `profil/cocuklar` okunur: `auth/*`
+  /// erişim jetonunu yenilemez, yenileme jetonu da o yenilemeden sonra okunmalı. KVKK: TCKN yalnız bu gövdede.
+  @override
+  Future<ApiResult<ChildAddResult>> addChild({required String tckn, required DateTime birthDate, required String idempotencyKey}) async {
+    await children();
+    final refresh = await _refreshToken();
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.post(
+      LiveEndpoints.childAdd,
+      body: {'refreshToken': refresh, 'tcKimlikNo': tckn, 'dogumTarihi': LiveJson.ymd(birthDate), 'sorumlulukBeyani': true},
+      headers: {'Idempotency-Key': idempotencyKey},
+      parse: (d) => ProfileMappers.childAdd(Json.map(d)),
+    );
+  }
+
+  /// `DELETE auth/bursa-hesap/cocuklar/{id}` {refreshToken}: veli bağı Bursa Hesabı'nda sonlanır, sunucu güncel
+  /// listeyi döner. Jeton sırası [addChild] ile aynı (önce yenileyen bir GET, sonra yenileme jetonu).
+  @override
+  Future<ApiResult<List<ChildProfile>>> removeChild({required String id, required String idempotencyKey}) async {
+    await children();
+    final refresh = await _refreshToken();
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.delete(
+      LiveEndpoints.childRemove(id),
+      body: {'refreshToken': refresh},
+      headers: {'Idempotency-Key': idempotencyKey},
+      parse: (d) => Json.list(d, ProfileMappers.child),
+    );
+  }
 
   /// Vatandaşa açık tanım listesi yok → mevcut haklardan türetilir (yeniden başvuru).
   @override

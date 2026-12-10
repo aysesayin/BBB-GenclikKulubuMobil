@@ -21,11 +21,15 @@ Panelin yönetim uçları (`/yonetim/**` ve personel yetkili uçlar, 347 adet) v
 `degerlendirme/{id}/begen`), belge indirme (`dosya/{id}`) ve `diller`. Kısmi kalan tek uç `programlar`: liste kartları
 tasarım gereği ikonlu, kapak görseli yalnız detayda. Mobilin çağırıp backend'de olmayan 6 uç §4'te.
 
+**10 Ara 2026 eki:** v0.44.0'dan sonra site, Bursa Hesabı işlemlerini (telefon, e-posta, çocuk, nitelik) Gençlik Kulübü
+API'siyle yapmaya başladı. Bu 12 uç yukarıdaki sayımlara dahil değildir; 8'i mobilde bağlı, ayrıntı "Kimlik ve profil"
+tablosunun altındaki ekte. Mobil, Bursa Hesabı'na (hesap.bursa.bel.tr) yalnız giriş ve üyelik için gider.
+
 ## 1. Web sitesinin kullandığı uçlar (94): hedef bunların tamamı
 
 Her bölümde önce eksikler, sonra bağlı olanlar sıralı.
 
-### Kimlik ve profil — 12/14
+### Kimlik ve profil — 14/16
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
@@ -34,6 +38,8 @@ Her bölümde önce eksikler, sonra bağlı olanlar sıralı.
 | POST | `/auth/bursa-hesap/baslat` | ✅ bağlı | live_auth_service (`mobil: true`; `mobil_kapali` → site kanalı) |
 | POST | `/auth/bursa-hesap/callback` | ✅ bağlı | live_auth_service |
 | POST | `/auth/bursa-hesap/cikis` | ✅ bağlı | live_auth_service |
+| POST | `/auth/bursa-hesap/cocuklar` | ✅ bağlı | live_profile_service: Çocuk İşlemleri formu (veli beyanı, `Idempotency-Key`; TCKN logda maskeli, saklanmaz) |
+| GET | `/auth/bursa-hesap/cocuklar/ekleme` | ❌ yok | 10 Ara: site de mobil de artık çağırmıyor; formun durumu `auth/bursa-hesap/islemler`'den okunur (aşağıdaki ek) |
 | POST | `/auth/bursa-hesap/cocuklar/yenile` | ✅ bağlı | live_auth_service (çocuklar Bursa Hesabı'ndan yenilenir) |
 | POST | `/auth/token-yenile` | ✅ bağlı | live_token_interceptor |
 | GET | `/onay-metinleri` | ✅ bağlı | live_app_service |
@@ -43,6 +49,27 @@ Her bölümde önce eksikler, sonra bağlı olanlar sıralı.
 | GET | `/profil/oturumlar` | ✅ bağlı | live_profile_service: Profil › Aktif oturumlar |
 | POST | `/profil/oturumlar/digerlerini-kapat` | ✅ bağlı | live_profile_service: Aktif oturumlar › "Diğerlerini kapat" |
 | DELETE | `/profil/oturumlar/{}` | ✅ bağlı | live_profile_service: Aktif oturumlar › tek oturumu kapat |
+
+#### Ek (10 Ara 2026): Bursa Hesabı işlemleri — 8/12
+
+Backend `main` (9 Ara 2026, v0.44.0 sonrası) ve sitenin `servisler/hesap.ts`, `profilDegisim.ts`, `nitelik.ts`,
+`kimlik.ts`, `composables/useHesapIslemleri.ts` çağrılarıyla karşılaştırıldı. Gövdeler oturumun `refreshToken`'ını taşır;
+`auth/*` yolları erişim jetonunu yenilemediği için mobil önce yetkili bir GET yapar, sonra yenileme jetonunu okur.
+
+| Yöntem | Yol | Mobil | Mobil kaynak / not |
+|---|---|---|---|
+| GET | `/auth/bursa-hesap/nitelik-basvurulari` | ❌ yok | sitede Hesabım › Niteliklerim; mobil tasarımda ekranı yok |
+| POST | `/auth/bursa-hesap/nitelik-basvurulari` | ❌ yok | aynı (belgeli başvuru, multipart) |
+| DELETE | `/auth/bursa-hesap/nitelik-basvurulari/{}` | ❌ yok | aynı (başvuruyu geri çekme) |
+| POST | `/auth/bursa-hesap/scope-reddi` | ❌ yok | girişte merkez `invalid_scope` dönerse yeni adres; mobilde giriş hata verir, kişi yeniden dener |
+| GET | `/auth/bursa-hesap/islemler` | ✅ bağlı | live_profile_service `accountOperations()`: işlem başına `acik` / `yenidenBaglan` / `yakinda` → form, uygulama içi yeniden giriş ya da "Yakında" (Çocuk İşlemleri, Ayarlar) |
+| DELETE | `/auth/bursa-hesap/cocuklar/{}` | ✅ bağlı | live_profile_service `removeChild()` (`Idempotency-Key`); 409 `cocuk_kaldirma.acik_kayit_var` → açık kaydı olan çocuk kaldırılamaz |
+| POST | `/auth/bursa-hesap/profil/telefon/degisim` | ✅ bağlı | live_contact_change_service: Ayarlar › Telefon; eski ve yeni numaraya kod |
+| POST | `/auth/bursa-hesap/profil/telefon/degisim/tamamla` | ✅ bağlı | live_contact_change_service (iki kod, gerekiyorsa `totpKodu`) |
+| POST | `/auth/bursa-hesap/profil/eposta/degisim` | ✅ bağlı | live_contact_change_service: Ayarlar › E-posta; kimlik doğrulama kodu (SMS ya da e-posta) |
+| DELETE | `/auth/bursa-hesap/profil/eposta/degisim` | ✅ bağlı | live_contact_change_service: bekleyen değişikliği iptal |
+| POST | `/auth/bursa-hesap/profil/eposta/degisim/tamamla` | ✅ bağlı | live_contact_change_service (kod + yeni adres) |
+| POST | `/auth/bursa-hesap/profil/eposta/degisim/dogrula` | ✅ bağlı | live_contact_change_service (yeni adrese gelen kod) |
 
 ### Katalog (tesis, program, takvim) — 9/10
 
@@ -89,7 +116,7 @@ Her bölümde önce eksikler, sonra bağlı olanlar sıralı.
 | GET | `/bakiyem` | ✅ bağlı | live_cart_service, live_coupon_service |
 | GET | `/indirim/tanimlar` | ✅ bağlı | live_profile_service: başvurulabilir indirim türleri |
 | GET | `/indirimlerim` | ✅ bağlı | live_cart_service, live_profile_service |
-| POST | `/kupon/dogrula` | ✅ bağlı | live_cart_service: sepette kupon kodu |
+| POST | `/kupon/dogrula` | ✅ bağlı | live_cart_service: Satın al ekranında kupon kodu |
 | POST | `/kupon/ekle` | ✅ bağlı | live_coupon_service |
 | GET | `/kuponlarim` | ✅ bağlı | live_cart_service, live_coupon_service |
 | POST | `/odeme/baslat` | ✅ bağlı | live_payment_service (kartlı; ücretsize düşen kayıt kartsız) |

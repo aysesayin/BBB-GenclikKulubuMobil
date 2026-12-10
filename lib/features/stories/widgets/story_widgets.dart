@@ -9,7 +9,7 @@ import '../../home/widgets/home_icons.dart';
 /// Segment teması → (zemin, blob1, dağ2, dağ3, etiket zemini).
 (Color, Color, Color, Color, Color) storyTheme(AppPalette p, String theme) => switch (theme) {
   'buan' => (p.buanFill, p.hotFill, p.night, p.coinMark, p.tile1),
-  'fresh' => (p.tealB, p.sky, p.teal, p.secondary, p.tile6),
+  'fresh' => (p.tealB, p.sky, p.primary, p.secondary, p.tile6),
   _ => (p.teal, p.primary, p.grnT, p.secondary, p.tile2),
 };
 

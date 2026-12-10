@@ -7,15 +7,15 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
-import '../../profile/widgets/bursa_hesap_link.dart';
 import '../market/widgets/gift_market_entry.dart';
 import '../view_model/buan_view_model.dart';
 import '../widgets/buan_icons.dart';
 import '../widgets/task_card.dart';
 
 /// Kolay Mod BUAN sekmesi: büyük bakiye + TEK dikey görev listesi (sekme yok);
-/// Pazar / Lig / Rozetler listenin altında üç büyük tam genişlik buton (cüzdan varsa; canlıda bakiye yerine
-/// Bursa Hesabı cüzdan notu).
+/// Pazar / Lig / Rozetler listenin altında üç büyük tam genişlik buton (canlıda bakiye yerine Bursa Hesabı cüzdan
+/// notu; bu bölümlerin sayfaları "Yakında" hâlini çizer). Canlıda tasarımdaki İzle / Cevapla / Fikir / Çek görevleri
+/// sunucu görevlerinin ardından "Yakında" kartıyla.
 class BuanEasyBody extends StatelessWidget {
   const BuanEasyBody({super.key, required this.data, required this.balance, required this.offline});
 
@@ -136,11 +136,12 @@ class _EasyBalance extends StatelessWidget {
             ),
             if (amount == null) ...[
               const SizedBox(height: 10),
+              // Uygulama içi cüzdan (Puanlarım); siteye gitmez.
               AppButton(
                 label: l.buanWalletOpen,
                 variant: AppButtonVariant.outline,
                 size: AppButtonSize.medium,
-                onPressed: () => openBursaHesap(context),
+                onPressed: () => context.push(Routes.points),
               ),
             ],
           ],

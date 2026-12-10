@@ -150,14 +150,6 @@
       }
     }
   },
-  "svcAddToCart": "Sepete ekle · {minutes} dk ayrılır",
-  "@svcAddToCart": {
-    "placeholders": {
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
   "svcGenderMale": "Bay",
   "svcGenderFemale": "Bayan",
   "svcRuleGender": "Bu seans yalnız {gender} katılımcılar için.",
@@ -209,7 +201,7 @@
   "svcSwimConfirm": "Yüzme bildiğimi onaylıyorum",
   "svcNoSessionsTitle": "Bu hafta seans yok",
   "svcNoSessionsMessage": "Sonraki haftaya göz atabilirsin.",
-  "svcCartTitle": "Sepet",
+  "svcPurchaseTitle": "Satın al",
   "svcHoldActiveTitle": "Kontenjanın ayrıldı",
   "svcHoldActiveSub": "Ödeme yapılmazsa yer serbest kalır.",
   "svcHoldLowTitle": "Acele et!",
@@ -227,8 +219,8 @@
       }
     }
   },
-  "svcCartItemMeta": "{facility} · {date} · {who}",
-  "@svcCartItemMeta": {
+  "svcPurchaseItemMeta": "{facility} · {date} · {who}",
+  "@svcPurchaseItemMeta": {
     "placeholders": {
       "facility": {
         "type": "String"
@@ -348,8 +340,8 @@
     }
   },
   "svcReselect": "Seansı yeniden seç",
-  "svcCartEmptyTitle": "Sepetin boş",
-  "svcCartEmptyMessage": "Havuz ya da spor okulundan bir seans seçince kontenjanın birkaç dakika senin için ayrılır.",
+  "svcPurchaseEmptyTitle": "Ayrılmış bir yerin yok",
+  "svcPurchaseEmptyMessage": "Havuz ya da spor okulundan bir seans seçince kontenjanın birkaç dakika senin için ayrılır.",
   "svcBrowsePools": "Havuzlara göz at",
   "svcPaySuccess": "Ödemen alındı, başvurun onaylandı.",
   "svcPayPending": "Ödemen kontrol ediliyor. Sonuç birkaç dakika içinde Başvurularım'da görünür; tekrar ödeme yapma.",
@@ -503,8 +495,8 @@
   "svcApplyNo": "Hayır",
   "svcApplyRequired": "{label} *",
   "@svcApplyRequired": {"placeholders": {"label": {"type": "String"}}},
-  "svcApplyCartReplace": "Sepetindeki \"{items}\" bırakılacak. Sepet aynı anda tek kayıt taşır.",
-  "@svcApplyCartReplace": {"placeholders": {"items": {"type": "String"}}},
+  "svcApplyReplaceHeld": "Ayırdığın \"{items}\" bırakılacak. Satın alma tek tek yapılır.",
+  "@svcApplyReplaceHeld": {"placeholders": {"items": {"type": "String"}}},
   "svcApplyFull": "Kontenjan dolu.",
   "svcApplyFullWaitlist": "Kontenjan dolu. Yer açılırsa sırana göre haber verilir.",
   "svcApplyWaitlistConsent": "Bekleme listesine yazılmak istiyorum",
@@ -513,12 +505,12 @@
   "svcApplyMissingGroup": "grup seçimi",
   "svcApplyMissingSwim": "yüzme beyanı",
   "svcApplyMissingWaitlist": "bekleme listesi onayı",
-  "svcApplySubmitCart": "Sepete ekle",
+  "svcBuy": "Satın al",
   "svcApplySubmitWaitlist": "Bekleme listesine yazıl",
-  "svcCartWaitlistTag": "Bekleme listesine yazılacak",
-  "svcCartWaitlistTitle": "Bu kayıt için yer tutulamadı",
-  "svcCartWaitlistSub": "Kontenjan dolu. Onaylarsan bekleme listesine yazılırsın, onaylamazsan kayıt düşer.",
-  "svcCartWaitlistDone": "Bekleme listesine yazıldın.",
+  "svcPurchaseWaitlistTag": "Bekleme listesine yazılacak",
+  "svcPurchaseWaitlistTitle": "Bu kayıt için yer tutulamadı",
+  "svcPurchaseWaitlistSub": "Kontenjan dolu. Onaylarsan bekleme listesine yazılırsın, onaylamazsan kayıt düşer.",
+  "svcPurchaseWaitlistDone": "Bekleme listesine yazıldın.",
   "svcPayCancelled": "Ödemeyi tamamlamadın. Kaydın, ayrılan süre dolana kadar Başvurularım'da ödeme bekliyor.",
   "svcPayDeclined": "Ödeme tamamlanamadı. Kartından tahsilat yapılmadı ve ayrılan yerin bırakıldı; tekrar denemek için yeniden başvur.",
   "svcPayRefunded": "Ödemen rezervasyon süresi dolduktan sonra ulaştı ve yer kalmadığı için kayıt oluşturulamadı. Tutar kartına iade edildi; bankana göre yansıması birkaç gün sürebilir.",
@@ -637,5 +629,11 @@
   "svcReqFailed": "Ödeme başarısız",
   "svcReqSending": "Gönderiliyor",
   "svcReqCancelled": "İptal edildi",
-  "svcReqUnknown": "Bilinmiyor"
+  "svcReqUnknown": "Bilinmiyor",
+  "svcCardStep": "Ödeme {step}/{steps}",
+  "@svcCardStep": {"placeholders": {"step": {"type": "int"}, "steps": {"type": "int"}}},
+  "svcCardStepNote": "Eşlik eden velinin kaydı ayrıca ödenir; ödemeleri sırayla tamamla. Biri ödenmezse süre dolunca kayıtların hepsi iptal edilir.",
+  "svcPayMoreDue": "Bu başvuruda ödenmesi gereken başka kayıt da var (eşlik eden veli). Süre dolmadan Başvurularım'dan öde; biri ödenmezse kayıtların hepsi iptal edilir.",
+  "svcPaySecureCover": "Ekran kaydedilirken ya da paylaşılırken kart bilgileri gizlenir. Kaydı durdurunca görünür; çıkmak için geri dönebilirsin.",
+  "svcPayNotStarted": "Kaydın oluşturuldu ama ödeme başlatılamadı. Süre dolmadan Başvurularım'dan ödeyebilirsin."
 }

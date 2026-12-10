@@ -24,10 +24,11 @@
     "website": "https://www.example.com",
     "minAge": 16,
     "maxAge": 30,
+    "buanReward": 100,
     "steps": [
       "“Fırsatı Yakala”ya dokun",
       "Kasada QR’ı okut ya da 6 haneli kodu söyle",
-      "İndirimini al"
+      "İndirimini al, +100 BUAN kazan"
     ],
     "conditions": [
       "Bir kullanıcı bu fırsattan 1 kez yararlanabilir.",

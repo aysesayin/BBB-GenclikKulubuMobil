@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -27,6 +29,28 @@ void main() {
       idempotencyKey: any(named: 'idempotencyKey'),
     ),
   ).thenAnswer((_) async => r);
+
+  /// Onay yanıtı elle verilir: onay sürerken olanlar için.
+  Completer<ApiResult<CheckoutResult>> holdCheckout() {
+    final confirm = Completer<ApiResult<CheckoutResult>>();
+    when(
+      () => repo.checkout(
+        discountId: any(named: 'discountId'),
+        useCoupon: any(named: 'useCoupon'),
+        idempotencyKey: any(named: 'idempotencyKey'),
+      ),
+    ).thenAnswer((_) => confirm.future);
+    return confirm;
+  }
+
+  void stubCoupon(CouponCheck c) => when(
+    () => repo.verifyCoupon(
+      any(),
+      amount: any(named: 'amount'),
+      programId: any(named: 'programId'),
+      childId: any(named: 'childId'),
+    ),
+  ).thenAnswer((_) async => Success(c));
 
   setUp(() {
     repo = MockCartRepository();
@@ -62,12 +86,12 @@ void main() {
     });
 
     test('kupon kodu: geçerliyse indirim önce koddan, bakiye kalandan; kod onaylamaya gider, kaldırılabilir', () async {
-      when(() => repo.verifyCoupon(any(), amount: any(named: 'amount')))
-          .thenAnswer((_) async => const Success(CouponCheck(valid: true, discount: 40)));
+      stubCoupon(const CouponCheck(valid: true, discount: 40));
       final vm = build();
       await vm.load();
       expect(await vm.applyCouponCode(' genc40 '), isNull);
-      verify(() => repo.verifyCoupon('genc40', amount: 100)).called(1);
+      // Kendi kaydı: kapsam için program gider, çocuk yok.
+      verify(() => repo.verifyCoupon('genc40', amount: 100, programId: 'itm-fethiye-gunluk')).called(1);
       expect(vm.couponCode, 'genc40');
       expect(vm.couponCodeAmount, 40, reason: '100 − 50 indirim = 50; kod 40');
       expect(vm.couponAmount, 10, reason: 'bakiye 30, kalan 10');
@@ -98,13 +122,26 @@ void main() {
     });
 
     test('kupon kodu geçersizse sunucunun sebebi döner, kod uygulanmaz', () async {
-      when(() => repo.verifyCoupon(any(), amount: any(named: 'amount')))
-          .thenAnswer((_) async => const Success(CouponCheck(valid: false, message: 'Kuponun geçerlilik süresi dolmuş.')));
+      stubCoupon(const CouponCheck(valid: false, message: 'Kuponun geçerlilik süresi dolmuş.'));
       final vm = build();
       await vm.load();
       expect(await vm.applyCouponCode('ESKI'), 'Kuponun geçerlilik süresi dolmuş.');
       expect(vm.couponCode, isNull);
       expect(vm.total, 20);
+    });
+
+    test('kupon önizlemesi kodun uygulandığı kalemle: veli eşliğinde velinin fiyatı ve programı, çocuksuz', () async {
+      const parent = CartItem(id: 'k-veli', title: 'Veli', itemId: 'prg-1', forSelf: true, price: 50, escort: Escort.parent);
+      const kid = CartItem(id: 'k-cocuk', title: 'Kurs', itemId: 'prg-1', childId: 'chd-1', price: 300, escort: Escort.child);
+      when(() => repo.cart()).thenAnswer(
+        (_) async => Success(cartSnapshot(kNow.add(const Duration(minutes: 5)), items: const [kid, parent])),
+      );
+      stubCoupon(const CouponCheck(valid: true, discount: 30));
+      final vm = build();
+      await vm.load();
+      expect(vm.subtotal, 350);
+      expect(await vm.applyCouponCode('KURUM30'), isNull);
+      verify(() => repo.verifyCoupon('KURUM30', amount: 50, programId: 'prg-1', childId: null)).called(1);
     });
 
     test('kupon tutarı ödenecekten büyük olamaz', () async {
@@ -151,7 +188,7 @@ void main() {
   });
 
   group('5 dk rezerv', () {
-    test('faz: active → low (≤60 sn) → expired; süre dolunca sepet boşaltılır', () async {
+    test('faz: active → low (≤60 sn) → expired; süre dolunca yalnız ekran değişir, yeri sunucu bırakır', () async {
       final vm = build();
       await vm.load();
       expect(vm.phase, HoldPhase.active);
@@ -159,24 +196,61 @@ void main() {
       clock.advance(const Duration(minutes: 4, seconds: 1));
       expect(vm.phase, HoldPhase.low);
       vm.checkExpiry();
-      verifyNever(() => repo.clear());
+      expect(vm.expired, isFalse);
       clock.advance(const Duration(seconds: 59));
       vm.checkExpiry();
       expect(vm.phase, HoldPhase.expired);
       expect(vm.expired, isTrue);
       expect(vm.cart?.items, isEmpty);
       expect(vm.canPay, isFalse);
-      verify(() => repo.clear()).called(1);
       vm.checkExpiry();
       verifyNever(() => repo.clear());
     });
 
-    test('arka plandan dönüşte süre geçmişse açılışta hemen boşaltılır', () async {
+    test('arka plandan dönüşte süre geçmişse açılışta hemen "süre doldu"; sunucuya silme gitmez', () async {
       clock.advance(const Duration(minutes: 6));
       final vm = build();
       await vm.load();
       expect(vm.expired, isTrue);
-      verify(() => repo.clear()).called(1);
+      expect(vm.cart?.items, isEmpty);
+      verifyNever(() => repo.clear());
+    });
+
+    test('onay sürerken süre dolsa da sayaç dokunmaz: yer bırakılmaz, onay geçince ödeme açılır', () async {
+      final confirm = holdCheckout();
+      when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.success));
+      final vm = build();
+      await vm.load();
+      clock.advance(const Duration(minutes: 4, seconds: 59));
+      final pending = vm.checkout();
+      clock.advance(const Duration(seconds: 2));
+      vm.checkExpiry();
+      expect(vm.expired, isFalse);
+      expect(vm.phase, isNot(HoldPhase.expired), reason: 'onay sürerken "kontenjan serbest bırakıldı" denmez');
+      expect(vm.cart?.items, hasLength(1));
+      verifyNever(() => repo.clear());
+
+      confirm.complete(const Success(CheckoutResult(orderId: 'o1')));
+      expect((await pending).kind, PaymentOutcome.success);
+      verify(() => payment.pay(any())).called(1);
+      verifyNever(() => repo.clear());
+    });
+
+    test('onay onaysız hatayla dönerse süre dolmuşsa ekran "süre doldu"ya geçer', () async {
+      final confirm = holdCheckout();
+      final vm = build();
+      await vm.load();
+      clock.advance(const Duration(minutes: 4, seconds: 59));
+      final pending = vm.checkout();
+      clock.advance(const Duration(seconds: 2));
+      expect(vm.phase, HoldPhase.low);
+
+      confirm.complete(const Failure(NetworkException()));
+      expect((await pending).confirmed, isFalse);
+      expect(vm.phase, HoldPhase.expired, reason: 'onay bitti: sayaç yine yerel süreye bakar');
+      vm.checkExpiry();
+      expect((vm.phase, vm.expired), (HoldPhase.expired, true));
+      verifyNever(() => repo.clear());
     });
 
     test('resync sunucudaki yeni bitişi kullanır', () async {
@@ -227,7 +301,11 @@ void main() {
 
       when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.failed, message: 'Reddedildi', closed: true));
       final declined = await vm.checkout();
-      expect((declined.kind, declined.message, declined.confirmed), (PaymentOutcome.failed, 'Reddedildi', true));
+      // Banka reddi ödeme ekranından gelir: "ödeme başlatılamadı" değildir, gerekçe önde kalır.
+      expect(
+        (declined.kind, declined.message, declined.confirmed, declined.notStarted),
+        (PaymentOutcome.failed, 'Reddedildi', true, false),
+      );
       final keys = verify(
         () => repo.checkout(
           discountId: any(named: 'discountId'),
@@ -264,6 +342,63 @@ void main() {
       expect((await vm.checkout()).kind, PaymentOutcome.success);
       verifyNever(() => payment.pay(any()));
     });
+
+    test('onay geçti, ödeme başlatılamadı (status=failed) → onaylı hata: kart açılmaz, çıkışta yer bırakılmaz', () async {
+      stubCheckout(const Success(CheckoutResult(orderId: 'o1', status: CheckoutStatus.failed)));
+      final vm = build();
+      await vm.load();
+      final o = await vm.checkout();
+      expect(
+        (o.kind, o.confirmed, o.notStarted, o.unpaidLeft, o.message, o.error),
+        (PaymentOutcome.failed, true, true, false, null, null),
+      );
+      verifyNever(() => payment.pay(any()));
+      vm.releaseOnLeave();
+      verifyNever(() => repo.clear());
+    });
+
+    test('ödeme başlatılamadı, eşlikte öteki kayıt da bekliyor → kalan ödeme bildirilir, gerekçe korunur', () async {
+      stubCheckout(
+        const Success(
+          CheckoutResult(orderId: 'o1', status: CheckoutStatus.failed, message: 'Tutar sıfır.', moreOrderIds: ['veli']),
+        ),
+      );
+      final vm = build();
+      await vm.load();
+      final o = await vm.checkout();
+      expect(
+        (o.kind, o.confirmed, o.notStarted, o.unpaidLeft, o.message),
+        (PaymentOutcome.failed, true, true, true, 'Tutar sıfır.'),
+      );
+      verifyNever(() => payment.pay(any()));
+    });
+
+    test('veli eşliği: iki kayıt kart bekliyor → sırayla ödenir; ikincinin tutarı ekranda sunucudan', () async {
+      stubCheckout(const Success(CheckoutResult(orderId: 'cocuk', amount: 60, moreOrderIds: ['veli'])));
+      when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.success));
+      final vm = build();
+      await vm.load();
+      final o = await vm.checkout();
+      expect((o.kind, o.unpaidLeft), (PaymentOutcome.success, false));
+      final requests = verify(() => payment.pay(captureAny())).captured.cast<PaymentRequest>();
+      expect([for (final r in requests) (r.registrationId, r.amount, r.step, r.steps)], [('cocuk', 60, 1, 2), ('veli', null, 2, 2)]);
+    });
+
+    test('veli eşliği: ikinci ödemeden vazgeçilirse kalan ödeme bildirilir; red (kayıt kapandı) bildirilmez', () async {
+      stubCheckout(const Success(CheckoutResult(orderId: 'cocuk', moreOrderIds: ['veli'])));
+      final results = [const PaymentResult(PaymentOutcome.success), const PaymentResult(PaymentOutcome.cancelled)];
+      when(() => payment.pay(any())).thenAnswer((_) async => results.removeAt(0));
+      final vm = build();
+      await vm.load();
+      final o = await vm.checkout();
+      expect((o.kind, o.confirmed, o.unpaidLeft), (PaymentOutcome.cancelled, true, true));
+      expect((verify(() => payment.pay(captureAny())).captured.first as PaymentRequest).amount, isNull, reason: 'sepet toplamı iki kaydın toplamı');
+
+      clock.advance(const Duration(seconds: 1));
+      when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.failed, message: 'Reddedildi', closed: true));
+      final declined = await vm.checkout();
+      expect((declined.kind, declined.unpaidLeft), (PaymentOutcome.failed, false));
+    });
   });
 
   group('bekleme listesi kalemi (yer tutulamadı)', () {
@@ -288,6 +423,58 @@ void main() {
       verify(() => repo.setWaitlistConsent('crt-1', value: true)).called(1);
       expect(vm.waitlistConsent, isTrue);
       expect(vm.canPay, isTrue);
+    });
+  });
+
+  group('ekrandan çıkış (tek tek satın alma)', () {
+    test('ödemeye geçmeden çıkılırsa ayrılan yer bir kez bırakılır', () async {
+      final vm = build();
+      await vm.load();
+      vm.releaseOnLeave();
+      vm.releaseOnLeave();
+      verify(() => repo.clear()).called(1);
+    });
+
+    test('ödeme sürerken ve onay geçtikten sonra bırakılmaz', () async {
+      final paid = Completer<PaymentResult>();
+      stubCheckout(const Success(CheckoutResult(orderId: 'o1')));
+      when(() => payment.pay(any())).thenAnswer((_) => paid.future);
+      final vm = build();
+      await vm.load();
+      final pending = vm.checkout();
+      await Future<void>.delayed(Duration.zero);
+      vm.releaseOnLeave();
+      verifyNever(() => repo.clear());
+
+      paid.complete(const PaymentResult(PaymentOutcome.cancelled));
+      expect((await pending).confirmed, isTrue);
+      vm.releaseOnLeave();
+      verifyNever(() => repo.clear());
+    });
+
+    test('ödeme hata verse de bırakılmaz (onayla geçmiş olabilir); süre dolduysa çıkışta da bırakılmaz', () async {
+      stubCheckout(const Failure(ConflictException(code: 'kontenjan')));
+      final vm = build();
+      await vm.load();
+      expect((await vm.checkout()).confirmed, isFalse);
+      vm.releaseOnLeave();
+      verifyNever(() => repo.clear());
+
+      final expired = build();
+      await expired.load();
+      clock.advance(const Duration(minutes: 6));
+      expired.checkExpiry();
+      expect(expired.expired, isTrue);
+      expired.releaseOnLeave();
+      verifyNever(() => repo.clear());
+    });
+
+    test('boş ekrandan çıkışta sunucuya gidilmez', () async {
+      when(() => repo.cart()).thenAnswer((_) async => Success(cartSnapshot(kNow, items: const [])));
+      final vm = build();
+      await vm.load();
+      vm.releaseOnLeave();
+      verifyNever(() => repo.clear());
     });
   });
 }

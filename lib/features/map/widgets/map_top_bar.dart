@@ -7,6 +7,7 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/map/map_pin.dart';
 import '../../../l10n/l10n.dart';
+import '../../buan/widgets/buan_soon_chip.dart';
 import '../../events/widgets/discover_palette.dart';
 
 /// G3 üst katman: geri + "Yakınımdaki yerler" + katman segmenti + kategori çipleri.
@@ -164,11 +165,28 @@ class _LayerSegment extends StatelessWidget {
                         color: entry.key == layer ? p.onTile : Colors.transparent,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Text(
-                        entry.value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.body(14, weight: FontWeight.w900, color: entry.key == layer ? p.paper : p.ink),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              entry.value,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.body(14, weight: FontWeight.w900, color: entry.key == layer ? p.paper : p.ink),
+                            ),
+                          ),
+                          // Canlıda fırsat konumu yok: sekme yerinde durur, "Yakında" ile işaretlenir.
+                          if (ApiConfig.isLive && entry.key == MapLayer.opportunities) ...[
+                            const SizedBox(width: 4),
+                            BuanSoonChip(
+                              semanticLabel: l.commonComingSoon,
+                              height: 20,
+                              fontSize: 10,
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),

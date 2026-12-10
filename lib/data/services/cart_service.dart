@@ -55,8 +55,9 @@ class CartService {
   Future<ApiResult<CouponWallet>> coupons() =>
       _client.get(ApiEndpoints.coupons, parse: (d) => CouponWallet.fromJson(Json.map(d)));
 
-  /// Kupon kodu önizlemesi. Mock sözleşmesinde uç yok: yalnız [CartDemo.couponCode] geçerlidir.
-  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount}) async {
+  /// Kupon kodu önizlemesi. Mock sözleşmesinde uç yok: yalnız [CartDemo.couponCode] geçerlidir; kapsam
+  /// ([programId], [childId]) yalnız canlıda kullanılır.
+  Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount, String? programId, String? childId}) async {
     if (code.trim().toUpperCase() != CartDemo.couponCode) return const Success(CouponCheck(valid: false));
     return Success(CouponCheck(valid: true, discount: math.min(CartDemo.couponAmount, amount)));
   }

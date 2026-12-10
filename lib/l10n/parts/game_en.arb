@@ -4,6 +4,7 @@
   "gameTournamentTag": "Weekly tournament",
   "gameTournamentPrize": "{amount} BUAN for the top {count}",
   "gameTournamentJoin": "Join",
+  "gameTournamentSoonTitle": "Bursa Trivia Tournament",
   "gameTournamentRank": "Your rank: {rank} / {total}",
   "gamePlaysLeft": "{left}/{total} plays today",
   "gameUnlimited": "Unlimited practice",

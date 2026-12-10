@@ -268,13 +268,16 @@ void main() {
     });
   });
 
-  testWidgets('Puanlarım: kazanılan ve bekleyen toplam, program ve çocuk satırı', (tester) async {
+  testWidgets('Puanlarım: kazanılan ve bekleyen toplam, program ve çocuk satırı; siteye giden "Cüzdanı aç" yok', (tester) async {
+    clearInteractions(repo);
     await forEachVariant(tester, (dark) async {
       await pump(tester, const PointsView(), dark: dark);
       expect(find.text("Gençlik Kulübü'nde kazandığın puan"), findsOneWidget);
       expect(find.text('1.250'), findsOneWidget);
       expect(find.text('50 puan onay bekliyor'), findsOneWidget);
-      expect(find.text('Cüzdanı aç'), findsOneWidget);
+      // Hediye pazarı kapalı → bakiye okunmaz, not yazar.
+      expect(find.text('Toplam bakiyen Bursa Hesabı cüzdanında.'), findsOneWidget);
+      expect(find.text('Cüzdanı aç'), findsNothing);
       expect(find.textContaining('Program tamamlama · Çocuğunun hesabına'), findsOneWidget);
       expect(find.textContaining('Onay bekliyor'), findsOneWidget);
     });

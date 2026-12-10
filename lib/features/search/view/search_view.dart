@@ -91,7 +91,7 @@ class _SearchBar extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
               decoration: BoxDecoration(
                 color: p.sf,
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(context.easyMode ? 28 : 25),
                 border: Border.all(color: p.teal, width: 2),
               ),
               child: Row(

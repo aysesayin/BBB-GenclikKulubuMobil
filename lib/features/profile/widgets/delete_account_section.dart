@@ -8,7 +8,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/profile/delete_request.dart';
 import '../../../l10n/l10n.dart';
-import 'bursa_hesap_link.dart';
 import 'confirm_sheet.dart';
 import 'profile_ui.dart';
 
@@ -94,29 +93,3 @@ class _DeleteAccountSectionState extends State<DeleteAccountSection> {
   }
 }
 
-/// Canlı: Bursa Hesabı (belediye hizmetlerinde ortak merkezi kimlik) ayrı bir hesaptır; onu silmek isteyen için
-/// [DeleteAccountSection]'ın altında sade bir bağlantı (Gençlik Kulübü verisinin silinmesi talep ile yapılır).
-class CentralDeleteSection extends StatelessWidget {
-  const CentralDeleteSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final l = context.l10n;
-    return Semantics(
-      link: true,
-      child: InkWell(
-        onTap: () => openBursaHesap(context),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          child: Text(
-            l.profileDeleteCentralNote,
-            textAlign: TextAlign.center,
-            style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut).copyWith(decoration: TextDecoration.underline),
-          ),
-        ),
-      ),
-    );
-  }
-}

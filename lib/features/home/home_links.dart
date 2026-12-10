@@ -44,6 +44,9 @@ String? routeForLink(AppLink link) {
     'card' => Routes.card,
     'applications' => Routes.applications,
     'profile' => Routes.profile,
+    // Slayttaki üyelik butonu ("Hemen Üye Ol"; yalnız misafirde gelir): misafir profilindeki gibi ilgi alanlarıyla başlar.
+    'register' => Routes.interests,
+    'login' => Routes.login,
     'notifications' => Routes.notifications,
     'support' => Routes.support,
     'search' => Routes.search,
@@ -76,7 +79,13 @@ void openLink(BuildContext context, AppLink? link) {
   if (link == null) return;
   if (link.type == 'web') {
     final uri = Uri.tryParse(link.id ?? '');
-    if (uri != null && uri.scheme == 'https') unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+    if (uri == null || uri.scheme != 'https') return;
+    // Bursa Hesabı'na yalnız giriş/üyelik için gidilir: oraya giden içerik bağlantısı Hesap Ayarları'nı açar.
+    if (ApiConfig.isBursaHesap(uri)) {
+      openRoute(context, Routes.settings);
+    } else {
+      unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+    }
     return;
   }
   final route = routeForLink(link);

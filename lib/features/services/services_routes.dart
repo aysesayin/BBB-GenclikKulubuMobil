@@ -41,7 +41,7 @@ final List<RouteBase> servicesRootRoutes = [
     path: '/seans/:itemId',
     builder: (_, s) => SessionView(itemId: s.pathParameters['itemId'] ?? ''),
   ),
-  GoRoute(path: Routes.cart, builder: (_, _) => const CartView()),
+  GoRoute(path: Routes.purchase, builder: (_, _) => const CartView()),
   // Yalnız uygulama içinden açılır ([ScreenPaymentLauncher]); dışarıdan gelen bağlantı Başvurularım'a döner.
   GoRoute(
     path: Routes.payment,
