@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
+import '../../buan/widgets/buan_soon_chip.dart';
 
 /// Holografik dijital kart: mor gradyan, blob'lar, BU'AN üçgeni ve cihaz
 /// eğimine göre kayan parlama (sensors_plus). Sensör yoksa ya da "hareketi azalt"
@@ -20,6 +22,9 @@ class HoloCard extends StatefulWidget {
     this.levelLabel,
     required this.semanticLabel,
     this.live = true,
+    this.soonDetails = false,
+    this.userId = '',
+    this.onCopyId,
   });
 
   final String name, memberNo, semanticLabel;
@@ -29,6 +34,13 @@ class HoloCard extends StatefulWidget {
 
   /// false → sensör dinlenmez (sekme gizli, misafir önizlemesi).
   final bool live;
+
+  /// Canlıda seviye ve üye no yok: tasarımdaki yerlerinde değer yerine "Yakında" çipi (gizli kipte satırlar gizlenir).
+  final bool soonDetails;
+
+  /// Kullanıcı kimliği: adın altında, dokununca [onCopyId] (kopyala). Boşsa satır yok.
+  final String userId;
+  final VoidCallback? onCopyId;
 
   @override
   State<HoloCard> createState() => _HoloCardState();
@@ -108,10 +120,12 @@ class _HoloCardState extends State<HoloCard> {
     final sheen = (110 + _ex * 4) * deg;
     final dir = Alignment(math.sin(sheen), -math.cos(sheen));
     final white = p.paper;
+    final copy = widget.onCopyId;
     return Semantics(
       label: widget.semanticLabel,
       image: true,
       excludeSemantics: true,
+      customSemanticsActions: copy == null || widget.userId.isEmpty ? null : {CustomSemanticsAction(label: l.commonCopy): copy},
       child: Transform(
         alignment: Alignment.center,
         transform: Matrix4.identity()
@@ -173,10 +187,7 @@ class _HoloCardState extends State<HoloCard> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(l.brandCity, style: AppTypography.script(20, color: p.secondary)),
-                                  Text(
-                                    l.brandClub,
-                                    style: AppTypography.display(18, height: .95, color: p.onBuan).copyWith(letterSpacing: .6),
-                                  ),
+                                  Text(l.brandClub, style: AppTypography.display(18, height: .95, color: p.onBuan).copyWith(letterSpacing: .6)),
                                 ],
                               ),
                             ),
@@ -190,7 +201,20 @@ class _HoloCardState extends State<HoloCard> {
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(color: p.onTile, width: 2),
                                   ),
-                                  child: Text(level, style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta)),
+                                  child: Text(
+                                    level,
+                                    style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta),
+                                  ),
+                                ),
+                              )
+                            else if (widget.soonDetails)
+                              Transform.rotate(
+                                angle: 4 * deg,
+                                child: BuanSoonChip(
+                                  semanticLabel: l.commonComingSoon,
+                                  height: 28,
+                                  fontSize: 12,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10),
                                 ),
                               ),
                           ],
@@ -202,6 +226,15 @@ class _HoloCardState extends State<HoloCard> {
                               fit: BoxFit.scaleDown,
                               child: Text(widget.name, maxLines: 1, style: AppTypography.display(26, height: 1, color: p.onBuan)),
                             ),
+                            // Kimliğin tamamı görünsün: dar ekranda kesilmek yerine küçülür.
+                            if (widget.userId.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: _IdChip(id: widget.userId, onTap: copy),
+                              ),
+                            ],
                             // Canlıda üye numarası yok: satır gizlenir.
                             if (widget.memberNo.isNotEmpty) ...[
                               const SizedBox(height: 2),
@@ -213,6 +246,28 @@ class _HoloCardState extends State<HoloCard> {
                                   color: p.onBuan.withValues(alpha: .9),
                                 ).copyWith(letterSpacing: 1.5),
                               ),
+                            ] else if (widget.soonDetails) ...[
+                              const SizedBox(height: 2),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    l.cardMemberNoLabel,
+                                    style: AppTypography.number(
+                                      13,
+                                      weight: FontWeight.w800,
+                                      color: p.onBuan.withValues(alpha: .9),
+                                    ).copyWith(letterSpacing: 1.5),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  BuanSoonChip(
+                                    semanticLabel: l.commonComingSoon,
+                                    height: 22,
+                                    fontSize: 11,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  ),
+                                ],
+                              ),
                             ],
                           ],
                         ),
@@ -223,6 +278,46 @@ class _HoloCardState extends State<HoloCard> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kart üstündeki kullanıcı kimliği: yarı saydam hap, dokununca kopyalanır (kopyala simgesiyle).
+class _IdChip extends StatelessWidget {
+  const _IdChip({required this.id, this.onTap});
+
+  final String id;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final style = AppTypography.number(12, weight: FontWeight.w800, color: p.onBuan).copyWith(letterSpacing: .6);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap == null
+          ? null
+          : () {
+              Haptics.selection();
+              onTap!();
+            },
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 5, 8, 5),
+        decoration: BoxDecoration(
+          color: p.paper.withValues(alpha: .16),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.paper.withValues(alpha: .28)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(context.l10n.cardUserIdLabel, style: style.copyWith(color: p.onBuan.withValues(alpha: .75))),
+            const SizedBox(width: 6),
+            Text(id, maxLines: 1, style: style),
+            if (onTap != null) ...[const SizedBox(width: 6), AppIcon(AppIcons.copy, size: 14, color: p.onBuan, strokeWidth: 2.4)],
+          ],
         ),
       ),
     );

@@ -20,18 +20,29 @@ class _MockSecureStorage extends Mock implements SecureStorage {}
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const kod = {
-    'kod': 'eyJ5dWsi.c2lnbmF0dXJl',
-    'kisaKod': '004213',
-    'gecerlilik': '2026-12-01T10:01:00Z',
-    'sunucuZamani': '2026-12-01T10:00:00Z',
-  };
+  const kod = {'kod': 'eyJ5dWsi.c2lnbmF0dXJl', 'kisaKod': '004213', 'gecerlilik': '2026-12-01T10:01:00Z', 'sunucuZamani': '2026-12-01T10:00:00Z'};
 
   group('MemberCardMappers', () {
     test('profil → kart yüzü: ad soyad; üye no ve seviye canlıda yok (ekranda gizlenir)', () {
       final c = MemberCardMappers.card({'id': 'v1', 'ad': 'Ayşe', 'soyad': 'Su'});
       expect(c.fullName, 'Ayşe Su');
       expect((c.memberNo, c.level, c.maskedTckn), ('', 0, null));
+      expect(c.userId, 'v1');
+    });
+
+    test('profil → kart bilgileri: kullanıcı kimliği, maskeli TC, doğum tarihi, katılış', () {
+      final c = MemberCardMappers.card({
+        'id': '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17',
+        'ad': 'Ayşe',
+        'soyad': 'Su',
+        'tcNoMaskeli': '123*****901',
+        'dogumTarihi': '2007-04-23',
+        'olusturmaTarihi': '2025-09-14T10:32:00Z',
+      });
+      expect(c.userId, '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17');
+      expect(c.maskedTckn, '123*****901');
+      expect(c.birthDate, DateTime(2007, 4, 23));
+      expect(c.memberSince, DateTime.utc(2025, 9, 14, 10, 32));
     });
 
     test('kartim/kod → QR değeri + 6 haneli kod; ömrün yarısında yenilenir (sunucu saatiyle)', () {
@@ -84,7 +95,6 @@ void main() {
       expect((await s.token()).dataOrNull?.pin, '004213');
       await s.token();
       expect(calls.where((c) => c.method == 'POST' && c.path == '/kartim/kod'), hasLength(2));
-
     });
 
     test('merkeze geliş: QR adresindeki t/k + konum ve doğruluk tesis-girisi gövdesinde; sonuç tesis adı ve puan', () async {

@@ -6,8 +6,19 @@ abstract final class MemberCardMappers {
   /// Sunucu kod ömrünü bildirmezse (eski sürüm) kullanılan varsayılan.
   static const defaultLifetimeSeconds = 60;
 
-  static DigitalCard card(Map<String, dynamic> profil) =>
-      DigitalCard(firstName: LiveJson.str(profil, 'ad'), lastName: LiveJson.str(profil, 'soyad'), memberNo: '', level: 0);
+  static DigitalCard card(Map<String, dynamic> profil) => DigitalCard(
+    firstName: LiveJson.str(profil, 'ad'),
+    lastName: LiveJson.str(profil, 'soyad'),
+    memberNo: '',
+    level: 0,
+    userId: LiveJson.str(profil, 'id'),
+    maskedTckn: switch (LiveJson.str(profil, 'tcNoMaskeli')) {
+      '' => null,
+      final t => t,
+    },
+    birthDate: LiveJson.date(profil['dogumTarihi']),
+    memberSince: LiveJson.date(profil['olusturmaTarihi']),
+  );
 
   /// Kod ömrünün yarısında yenilenir: okutulan kodun en az yarı ömrü kalır (cihaz saati kullanılmaz; ömür sunucu
   /// saatinden hesaplanır).

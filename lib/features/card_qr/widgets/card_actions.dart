@@ -9,43 +9,31 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import 'card_icons.dart';
 
-/// Kartım eylemleri: "Gişede göster" (öne çıkan CTA), "QR Okut" ve pasif "Cüzdana ekle · Yakında" çipi.
-/// Kolay Mod: hepsi tam genişlik, alt alta. Canlıda yalnız "Gişede göster": QR Okut BUAN check-in'idir, cüzdan yok.
+/// Kartım eylemleri: QR'ın hemen altında yan yana "QR Oku" (tesis girişi / check-in, `tesis-girisi` → BU'AN puanı) ve
+/// "QR Göster" (gişe görünümü: tam ekran, parlak QR). Kolay Mod: tam genişlik, alt alta.
+/// "Cüzdana ekle · Yakında" çipi kart bilgilerinin altında ([WalletSoonChip]); mağaza derlemesinde (YAKINDA=false) çizilmez.
 class CardActions extends StatelessWidget {
-  const CardActions({super.key, this.live});
-
-  /// Test için; verilmezse [ApiConfig.isLive].
-  final bool? live;
+  const CardActions({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final easy = context.easyMode;
-    final gate = AppButton(label: l.cardShowAtGate, icon: CardIcons.qrSmall, onPressed: () => context.push(Routes.turnstile));
-    if (live ?? ApiConfig.isLive) return gate;
     final scan = AppButton.buan(label: l.cardScanCta, icon: CardIcons.scan, fontSize: 16, onPressed: () => context.push(Routes.qrScan));
-    const wallet = WalletSoonChip();
-    if (easy) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [gate, const SizedBox(height: 10), scan, const SizedBox(height: 10), wallet],
-      );
+    final show = AppButton(label: l.cardShowQr, icon: CardIcons.qrSmall, fontSize: 16, onPressed: () => context.push(Routes.turnstile));
+    if (context.easyMode) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [scan, const SizedBox(height: 10), show]);
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
       children: [
-        gate,
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(flex: 12, child: scan),
-            const SizedBox(width: 10),
-            const Expanded(flex: 10, child: wallet),
-          ],
-        ),
+        Expanded(child: scan),
+        const SizedBox(width: 10),
+        Expanded(child: show),
       ],
     );
   }
+
+  /// Cüzdan çipi gösterilsin mi (canlı mağaza derlemesinde YAKINDA=false → hayır). [live] test için.
+  static bool showWallet({bool? live}) => !((live ?? ApiConfig.isLive) && !ApiConfig.showComingSoon);
 }
 
 /// "Cüzdana ekle" henüz yok: pasif görünümlü çip + "Yakında" rozeti (ölü buton yerine).
@@ -116,7 +104,10 @@ class BrightChip extends StatelessWidget {
         children: [
           AppIcon(CardIcons.sun, size: 16, color: p.mut, strokeWidth: 2.4),
           const SizedBox(width: 6),
-          Text(label, style: AppTypography.body(12, weight: FontWeight.w900, color: p.mut)),
+          Text(
+            label,
+            style: AppTypography.body(12, weight: FontWeight.w900, color: p.mut),
+          ),
         ],
       ),
     );

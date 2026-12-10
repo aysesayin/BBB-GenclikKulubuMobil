@@ -12,6 +12,7 @@
       }
     }
   },
+  "cardMemberNoLabel": "ÜYE NO ·",
   "cardMemberNo": "ÜYE NO · {no}",
   "@cardMemberNo": {
     "placeholders": {
@@ -56,7 +57,7 @@
   "cardOfflineStatus": "Çevrimdışı · son geçerli kodun",
   "cardOfflineQr": "QR için bağlantı gerekli; bağlanınca yenilenir.",
   "cardTokenError": "Kod şu an alınamadı",
-  "cardScanCta": "QR Okut",
+  "cardScanCta": "QR Oku",
   "cardAddToWallet": "Cüzdana ekle",
   "cardGuestTitle": "Dijital kartın seni bekliyor",
   "cardGuestMessage": "Kayıt olunca kartın burada; merkezlerde QR’ını okut, etkinliklerde check-in yap, BUAN kazan.",
@@ -90,19 +91,6 @@
   "cardCameraUnsupported": "Bu cihazda kamera kullanılamıyor. Galeriden bir QR görseli seçebilirsin.",
   "cardCameraError": "Kamera açılamadı.",
   "cardOpenSettings": "Ayarları aç",
-  "cardShowAtGate": "Gişede göster",
-  "cardFlipSemantics": "Kartı çevir: {side}",
-  "@cardFlipSemantics": {
-    "placeholders": {
-      "side": {
-        "type": "String"
-      }
-    }
-  },
-  "cardFlipFront": "ön yüz",
-  "cardFlipBack": "arka yüz, QR ve kod",
-  "cardFlipHint": "Çevirmek için dokun",
-  "cardBackTitle": "Check-in QR",
   "cardTurnstileTitle": "Turnike modu",
   "cardTurnstileHint": "QR’ı okuyucuya tut ya da kodu söyle",
   "cardTurnstileAutoClose": "{minutes} dk sonra kendiliğinden kapanır",
@@ -118,6 +106,113 @@
     "placeholders": {
       "seconds": {
         "type": "int"
+      }
+    }
+  },
+  "cardShowQr": "QR Göster",
+  "cardUserIdLabel": "KİMLİK",
+  "cardIdSemantics": "Kullanıcı kimliği {id}",
+  "cardUserIdCopied": "Kullanıcı kimliği kopyalandı",
+  "cardDetailsTitle": "Kart bilgileri",
+  "cardDetailUserId": "Kullanıcı kimliği",
+  "cardDetailName": "Ad Soyad",
+  "cardDetailMemberNo": "Üye no",
+  "cardDetailLevel": "Seviye",
+  "cardDetailTckn": "T.C. Kimlik No",
+  "cardDetailBirth": "Doğum tarihi",
+  "cardDetailSince": "Üyelik başlangıcı",
+  "@cardIdSemantics": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "cardFlipSemantics": "Kartı çevir: {side}",
+  "cardFlipFront": "ön yüz",
+  "cardFlipBack": "arka yüz, QR ve kod",
+  "cardFlipHint": "QR için kartı çevir",
+  "cardBackTitle": "Check-in QR",
+  "@cardFlipSemantics": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "cardUsageTitle": "Kartımla neler var",
+  "cardUsageBuanBalance": "BUAN bakiyem",
+  "cardUsageUnusedDeals": "Kullanılmamış fırsat",
+  "cardUsageCouponBalance": "Kupon bakiyem",
+  "cardUsageDeals": "Fırsatlarım",
+  "cardUsageDiscounts": "İndirimlerim",
+  "cardUsageAll": "Tümü · {count}",
+  "cardUsageSeeAll": "Tümünü gör ({count})",
+  "cardStateUnused": "Kullanılmadı",
+  "cardStatePending": "Bekliyor",
+  "cardStateUsed": "Kullanıldı",
+  "cardStateExpired": "Süresi doldu",
+  "cardStateClosed": "İptal / red",
+  "cardUsageValidUntil": "Son gün {date}",
+  "cardUsageUsedOn": "{date} kullanıldı",
+  "cardUsageExpiredOn": "{date} doldu",
+  "cardUsageSubmitted": "{date} başvuruldu",
+  "cardUsagePendingBuan": "+{amount} onay bekliyor",
+  "cardUsageGiftPoints": "{points} BUAN",
+  "cardUsageError": "Şu an yüklenemedi",
+  "@cardUsageAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardUsageSeeAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardUsageValidUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardUsageUsedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardUsageExpiredOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardUsageSubmitted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardUsagePendingBuan": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardUsageGiftPoints": {
+    "placeholders": {
+      "points": {
+        "type": "String"
       }
     }
   }

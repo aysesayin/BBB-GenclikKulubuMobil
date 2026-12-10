@@ -1,27 +1,38 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/ui_prefs_controller.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/card/digital_card.dart';
+import '../../../data/repositories/buan_repository.dart';
 import '../../../data/repositories/card_repository.dart';
+import '../../../data/repositories/coupon_repository.dart';
+import '../../../data/repositories/opportunity_repository.dart';
+import '../../../data/repositories/profile_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../utils/keep_awake.dart';
+import '../view_model/card_usage_view_model.dart';
 import '../view_model/card_view_model.dart';
 import '../widgets/card_actions.dart';
+import '../widgets/card_details.dart';
 import '../widgets/card_flip.dart';
 import '../widgets/card_guest_wall.dart';
-import '../widgets/card_qr_panel.dart';
+import '../widgets/card_usage.dart';
 import '../widgets/holo_card.dart';
 
-/// D1 · Kartım sekmesi. Misafirde yumuşak duvar; üyede çevrilebilir kart + dinamik QR.
-/// Kolay Mod: 56 px kod, tam genişlik alt alta butonlar.
+/// D1 · Kartım sekmesi. Misafirde yumuşak duvar; üyede sırasıyla: çevrilebilir kart (ön yüz kopyalanabilir kullanıcı
+/// kimliği, arka yüz dinamik QR + kod; QR sayfada açık durmaz), "QR Oku" / "QR Göster" butonları, "Kartımla neler var"
+/// (fırsat, BUAN, hediye, kupon, indirim — kullanılmadı / kullanıldı …) ve "Kart bilgileri". Sekme her açıldığında kart
+/// eğik ve aşağıdan yerine oturur, altındakiler sırayla belirir ("hareketi azalt"ta animasyonsuz).
+/// Kolay Mod: tam genişlik alt alta butonlar.
 class CardView extends StatelessWidget {
   const CardView({super.key});
 
@@ -29,7 +40,20 @@ class CardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final member = context.select<SessionController, bool>((s) => s.isAuthenticated);
     if (!member) return const CardGuestWall();
-    return ChangeNotifierProvider(create: (_) => CardViewModel(sl<CardRepository>())..load(), child: const _Gate());
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => CardViewModel(sl<CardRepository>())..load()),
+        ChangeNotifierProvider(
+          create: (_) => CardUsageViewModel(
+            opportunities: sl<OpportunityRepository>(),
+            buan: sl<BuanRepository>(),
+            coupons: sl<CouponRepository>(),
+            profile: sl<ProfileRepository>(),
+          )..load(),
+        ),
+      ],
+      child: const _Gate(),
+    );
   }
 }
 
@@ -39,8 +63,7 @@ class _Gate extends StatelessWidget {
   const _Gate();
 
   @override
-  Widget build(BuildContext context) =>
-      context.select<CardViewModel, bool>((vm) => vm.comingSoon) ? const ComingSoonPage() : const _Body();
+  Widget build(BuildContext context) => context.select<CardViewModel, bool>((vm) => vm.comingSoon) ? const ComingSoonPage() : const _Body();
 }
 
 class _Body extends StatefulWidget {
@@ -50,17 +73,23 @@ class _Body extends StatefulWidget {
   State<_Body> createState() => _BodyState();
 }
 
-class _BodyState extends State<_Body> with WidgetsBindingObserver {
-  /// Kod görünürken parlaklık %100 ve ekran uykuya geçmez (sekme gizlenince ya da uygulama arka plana geçince bırakılır).
+class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  /// Kart çevrilip QR görünürken parlaklık %100 ve ekran uykuya geçmez (ön yüze dönünce, sekme gizlenince ya da
+  /// uygulama arka plana geçince bırakılır).
   final _awake = KeepAwake();
   bool _visible = false;
   bool _bright = false;
   bool _resumed = true;
   bool _flipped = false;
 
+  /// Açılış animasyonu: 0 → kart ve altındakiler gizli/yerinden kaymış, 1 → yerinde. Sekme her görünür olduğunda baştan.
+  late final AnimationController _intro;
+  bool _played = false;
+
   @override
   void initState() {
     super.initState();
+    _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -68,7 +97,14 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Sekme kabuğu gizli dalları TickerMode(false) ile sarar → görünürlük.
+    final was = _visible;
     _visible = TickerMode.of(context);
+    if (!_visible) {
+      _played = false;
+      _flipped = false;
+    } else if (!was) {
+      _playIntro();
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _sync();
     });
@@ -83,7 +119,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   Future<void> _sync() async {
     final on = _visible && _resumed;
     context.read<CardViewModel>().setActive(on);
-    if (on) {
+    if (on && _flipped) {
       final ok = await _awake.enable();
       if (mounted && ok != _bright) setState(() => _bright = ok);
     } else {
@@ -92,8 +128,33 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     }
   }
 
+  /// Kart verisi gelince ve sekme görünürken bir kez oynar (sekme gizlenip açılınca yeniden).
+  void _playIntro() {
+    if (_played || !_visible || context.read<CardViewModel>().card.dataOrNull == null) return;
+    _played = true;
+    if (context.reduceMotion) {
+      _intro.value = 1;
+    } else {
+      _intro.forward(from: 0);
+    }
+  }
+
+  Future<void> _copyId(String id) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: id));
+    } on Object {
+      return; // pano erişilemezse (web izin vermezse) sessizce geç: kimlik "Kart bilgileri"nde seçilebilir metin
+    }
+    Haptics.selection();
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.cardUserIdCopied)));
+  }
+
   @override
   void dispose() {
+    _intro.dispose();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_awake.disable());
     super.dispose();
@@ -104,15 +165,19 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     final vm = context.watch<CardViewModel>();
     final p = context.palette;
     final l = context.l10n;
-    final easy = context.easyMode;
     final bottom = AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom;
     final card = vm.card.dataOrNull;
     final cardOffline = vm.card is ViewError || (vm.card is ViewSuccess<DigitalCard> && (vm.card as ViewSuccess<DigitalCard>).fromCache);
+    if (card != null && !_played) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _playIntro() : null);
+    // Veri yokken (iskelet / hata) animasyon beklemez: altındakiler görünür.
+    final intro = card == null || !_played ? kAlwaysCompleteAnimation : _intro;
+    VoidCallback? copy;
+    if (card != null && card.userId.isNotEmpty) copy = () => _copyId(card.userId);
     return Scaffold(
       backgroundColor: p.bg,
       body: RefreshIndicator(
         color: p.teal,
-        onRefresh: vm.refresh,
+        onRefresh: () => Future.wait([vm.refresh(), context.read<CardUsageViewModel>().refresh()]),
         child: ListView(
           padding: EdgeInsets.only(bottom: bottom + 24),
           children: [
@@ -131,48 +196,127 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                 _ when card == null => const Shimmer(
                   child: AspectRatio(aspectRatio: 1 / .595, child: SkeletonBox(radius: 26)),
                 ),
-                _ => FlipCard(
-                  flipped: _flipped,
-                  onTap: () => setState(() => _flipped = !_flipped),
-                  front: HoloCard(
-                    live: vm.active && !_flipped,
-                    name: card.fullName,
-                    memberNo: card.memberNo,
-                    levelLabel: card.level > 0 ? l.cardLevelBadge(card.level, card.levelName) : null,
-                    semanticLabel: card.memberNo.isEmpty ? card.fullName : l.cardSemantics(card.fullName, card.memberNo, card.levelName),
+                _ => _CardIntro(
+                  animation: intro,
+                  child: FlipCard(
+                    flipped: _flipped,
+                    onTap: () {
+                      setState(() => _flipped = !_flipped);
+                      _sync();
+                    },
+                    front: HoloCard(
+                      live: vm.active && !_flipped,
+                      soonDetails: ApiConfig.isLive && !ApiConfig.hideComingSoon,
+                      name: card.fullName,
+                      memberNo: card.memberNo,
+                      userId: card.userId,
+                      onCopyId: copy,
+                      levelLabel: card.level > 0 ? l.cardLevelBadge(card.level, card.levelName) : null,
+                      semanticLabel: [
+                        card.memberNo.isEmpty ? card.fullName : l.cardSemantics(card.fullName, card.memberNo, card.levelName),
+                        if (card.userId.isNotEmpty) l.cardIdSemantics(card.userId),
+                      ].join(', '),
+                    ),
+                    back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.secondsLeft, ring: vm.ringValue),
                   ),
-                  back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.secondsLeft, ring: vm.ringValue),
                 ),
               },
             ),
             if (card != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  l.cardFlipHint,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+              _Reveal(
+                animation: intro,
+                begin: .30,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    l.cardFlipHint,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                  ),
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-              child: CardQrPanel(
-                token: vm.token?.token,
-                pin: vm.pin,
-                secondsLeft: vm.secondsLeft,
-                ring: vm.ringValue,
-                offline: vm.offline,
-                loading: vm.tokenLoading,
-                large: easy,
-                onRetry: vm.refreshToken,
+            _Reveal(
+              animation: intro,
+              begin: .40,
+              child: const Padding(padding: EdgeInsets.fromLTRB(20, 16, 20, 0), child: CardActions()),
+            ),
+            _Reveal(
+              animation: intro,
+              begin: .52,
+              child: const Padding(padding: EdgeInsets.fromLTRB(20, 26, 20, 0), child: CardUsage()),
+            ),
+            if (card != null)
+              _Reveal(
+                animation: intro,
+                begin: .62,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                  child: CardDetails(card: card, onCopyId: copy),
+                ),
               ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: CardActions(),
-            ),
+            if (CardActions.showWallet())
+              _Reveal(
+                animation: intro,
+                begin: .72,
+                child: const Padding(padding: EdgeInsets.fromLTRB(20, 14, 20, 0), child: WalletSoonChip()),
+              ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Kart açılışı: aşağıdan, geriye yatık ve küçük gelir; yerine hafif yaylanarak oturur.
+class _CardIntro extends StatelessWidget {
+  const _CardIntro({required this.animation, required this.child});
+
+  final Animation<double> animation;
+  final Widget child;
+
+  static final _move = CurveTween(curve: const Interval(0, .55, curve: Curves.easeOutBack));
+  static final _fade = CurveTween(curve: const Interval(0, .30, curve: Curves.easeOut));
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: animation,
+    child: child,
+    builder: (context, child) {
+      final t = _move.evaluate(animation);
+      final o = _fade.evaluate(animation);
+      return Opacity(
+        opacity: o,
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 1 / 900)
+            ..translateByDouble(0, (1 - t) * 60, 0, 1)
+            ..rotateX((1 - t) * .9)
+            ..scaleByDouble(.86 + .14 * t, .86 + .14 * t, 1, 1),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// Kartın altındakiler: [begin]'den itibaren sırayla aşağıdan kayarak belirir.
+class _Reveal extends StatelessWidget {
+  const _Reveal({required this.animation, required this.begin, required this.child});
+
+  final Animation<double> animation;
+  final double begin;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // drive(): dinleyici yalnız çizilirken bağlı kalır (her saniyelik yeniden kurulumda sızıntı olmaz).
+    final a = animation.drive(CurveTween(curve: Interval(begin, (begin + .35).clamp(0, 1), curve: Curves.easeOutCubic)));
+    return FadeTransition(
+      opacity: a,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, .18), end: Offset.zero).animate(a),
+        child: child,
       ),
     );
   }

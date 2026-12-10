@@ -1,13 +1,26 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/coming_soon_page.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/card/digital_card.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/opportunities/claim.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/buan_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/card_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/opportunity_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/view/card_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/card_actions.dart';
+import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/holo_card.dart';
+import 'package:bbb_genclik_kulubu_app/features/opportunities/widgets/ticket_parts.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -17,86 +30,211 @@ import 'card_mocks.dart';
 
 void main() {
   late MockCardRepository repo;
+  late MockUsageOpportunityRepository opps;
+  late MockUsageBuanRepository buan;
+  late MockUsageCouponRepository coupons;
+  late MockUsageProfileRepository profile;
   final routes = [GoRoute(path: Routes.card, builder: (_, _) => const CardView())];
 
   setUp(() {
     repo = MockCardRepository();
     when(() => repo.card()).thenAnswer(
-      (_) async => const Success(DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '0016 4821', level: 3, levelName: 'Kâşif')),
+      (_) async => Success(
+        DigitalCard(
+          firstName: 'Ayşe',
+          lastName: 'Su',
+          memberNo: '0016 4821',
+          level: 3,
+          levelName: 'Kâşif',
+          userId: 'u-8f3c2a1e',
+          maskedTckn: '1234*****90',
+          birthDate: DateTime(2007, 4, 23),
+        ),
+      ),
     );
     when(() => repo.token()).thenAnswer((_) async => const Success(CardToken(token: 'tok-1', pin: '8315')));
     sl.registerSingleton<CardRepository>(repo);
+    opps = MockUsageOpportunityRepository();
+    buan = MockUsageBuanRepository();
+    coupons = MockUsageCouponRepository();
+    profile = MockUsageProfileRepository();
+    when(() => opps.mine()).thenAnswer((_) async => const Success(<WalletItem>[]));
+    when(() => buan.wallet()).thenAnswer((_) async => const Success(BuanWallet(balance: 1250)));
+    when(() => buan.myGifts()).thenAnswer((_) async => const Success(MyGiftsPage()));
+    when(() => coupons.wallet()).thenAnswer((_) async => const Success(CouponWallet()));
+    when(() => profile.discounts()).thenAnswer((_) async => const Success(<UserDiscount>[]));
+    sl
+      ..registerSingleton<OpportunityRepository>(opps)
+      ..registerSingleton<BuanRepository>(buan)
+      ..registerSingleton<CouponRepository>(coupons)
+      ..registerSingleton<ProfileRepository>(profile);
   });
 
   tearDown(() => sl.reset());
 
-  testWidgets('üye: kart, geri sayım ve 4 haneli kod', (tester) async {
-    await pumpTestApp(tester, session: await testSession(member: true), routes: routes, initial: Routes.card);
-    expect(find.text('Ayşe Su'), findsOneWidget);
-    expect(find.text('Sv 3 · Kâşif'), findsOneWidget);
-    expect(find.text('Kod 30 sn sonra yenilenir'), findsOneWidget);
-    expect(find.bySemanticsLabel('Kart kodu 8 3 1 5'), findsOneWidget);
+  /// Kartım açılış animasyonu (1,1 sn) bitene kadar ilerletir.
+  Future<void> open(WidgetTester tester, {bool easyMode = false}) async {
+    await pumpTestApp(tester, session: await testSession(member: true), routes: routes, initial: Routes.card, easyMode: easyMode);
+    await tester.pump(const Duration(milliseconds: 1200));
+  }
+
+  Finder onCard(String text) => find.descendant(of: find.byType(HoloCard), matching: find.text(text));
+  Finder pin(String code) => find.byWidgetPredicate((w) => w is PinBoxes && w.parts.join() == code);
+
+  Future<void> flip(WidgetTester tester, String target) async {
+    await tester.tap(find.byType(HoloCard).evaluate().isNotEmpty && target != 'Check-in QR' ? onCard(target) : find.text(target));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+  }
+
+  testWidgets('üye: QR sayfada açık değil; kart çevrilince arka yüzde QR + kod, tekrar dokununca ön yüz', (tester) async {
+    await open(tester);
+    expect(onCard('Ayşe Su'), findsOneWidget);
+    expect(onCard('Sv 3 · Kâşif'), findsOneWidget);
+    expect(find.text('QR için kartı çevir'), findsOneWidget);
+    expect(find.text('Check-in QR'), findsNothing);
+    expect(pin('8315'), findsNothing);
+    await flip(tester, 'Ayşe Su');
+    expect(find.text('Check-in QR'), findsOneWidget);
+    expect(pin('8315'), findsOneWidget);
+    expect(onCard('Ayşe Su'), findsNothing);
+    await flip(tester, 'Check-in QR');
+    expect(onCard('Ayşe Su'), findsOneWidget);
     await disposeApp(tester);
   });
 
-  testWidgets('çevrimdışı: son kod gösterilir', (tester) async {
+  testWidgets('çevrimdışı: arka yüzde son kod', (tester) async {
     when(() => repo.token()).thenAnswer((_) async => const Failure(NetworkException()));
     when(() => repo.lastPin()).thenAnswer((_) async => '7719');
-    await pumpTestApp(tester, session: await testSession(member: true), routes: routes, initial: Routes.card);
-    expect(find.bySemanticsLabel('Kart kodu 7 7 1 9'), findsOneWidget);
-    expect(find.text('Çevrimdışı · son geçerli kodun'), findsOneWidget);
+    await open(tester);
+    await flip(tester, 'Ayşe Su');
+    expect(pin('7719'), findsOneWidget);
     await disposeApp(tester);
   });
 
-  testWidgets('kart çevirme: dokununca arka yüz (QR + kod) görünür, tekrar dokununca ön yüz', (tester) async {
-    await pumpTestApp(tester, session: await testSession(member: true), routes: routes, initial: Routes.card);
-    expect(find.text('Çevirmek için dokun'), findsOneWidget);
+  testWidgets('kimlik kartta ve bilgilerde; dokununca kopyalanır (kart çevrilmez)', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await open(tester);
+    expect(onCard('KİMLİK'), findsOneWidget);
+    expect(onCard('u-8f3c2a1e'), findsOneWidget);
+    expect(find.text('u-8f3c2a1e'), findsNWidgets(2)); // kart + Kart bilgileri
+    expect(find.text('Kart bilgileri'), findsOneWidget);
+    expect(find.text('1234*****90'), findsOneWidget);
+    expect(find.text('23 Nisan 2007'), findsOneWidget);
+    await tester.tap(find.text('KİMLİK'));
+    await tester.pump();
+    expect(copied, 'u-8f3c2a1e');
+    expect(find.text('Kullanıcı kimliği kopyalandı'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Check-in QR'), findsNothing);
-    await tester.tap(find.text('Ayşe Su'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Check-in QR'), findsOneWidget);
-    expect(find.text('Ayşe Su'), findsNothing);
-    await tester.tap(find.text('Check-in QR'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Ayşe Su'), findsOneWidget);
     await disposeApp(tester);
   });
 
-  testWidgets('eylemler: Gişede göster + pasif "Yakında" çipi; Kolay Mod alt alta', (tester) async {
-    await pumpTestApp(tester, session: await testSession(member: true), routes: routes, initial: Routes.card, easyMode: true);
-    expect(find.text('Gişede göster'), findsOneWidget);
-    expect(find.text('Yakında'), findsOneWidget);
+  testWidgets('eylemler: QR Oku + QR Göster; cüzdan "Yakında" çipi bilgilerin altında; Kolay Mod', (tester) async {
+    await open(tester, easyMode: true);
+    expect(find.text('QR Oku'), findsOneWidget);
+    expect(find.text('QR Göster'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await tester.pump();
+    expect(find.text('Kart bilgileri'), findsOneWidget);
     expect(find.bySemanticsLabel('Cüzdana ekle, Yakında'), findsOneWidget);
     await disposeApp(tester);
   });
 
   testWidgets('canlı kart yüzü: üye no ve seviye yoksa gizlenir', (tester) async {
-    when(() => repo.card()).thenAnswer(
-      (_) async => const Success(DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '', level: 0)),
-    );
+    when(() => repo.card()).thenAnswer((_) async => const Success(DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '', level: 0)));
     when(() => repo.token()).thenAnswer((_) async => const Success(CardToken(token: 'tok-1', pin: '004213')));
-    await pumpTestApp(tester, session: await testSession(member: true), routes: routes, initial: Routes.card);
-    expect(find.text('Ayşe Su'), findsOneWidget);
+    await open(tester);
+    expect(onCard('Ayşe Su'), findsOneWidget);
     expect(find.textContaining('ÜYE NO'), findsNothing);
     expect(find.textContaining('Sv '), findsNothing);
-    expect(find.bySemanticsLabel('Kart kodu 0 0 4 2 1 3'), findsOneWidget);
+    await flip(tester, 'Ayşe Su');
+    expect(pin('004213'), findsOneWidget);
     await disposeApp(tester);
   });
 
-  testWidgets('canlı eylemler: yalnız "Gişede göster" (QR Okut BUAN check-in, cüzdan yok)', (tester) async {
-    final only = [GoRoute(path: '/t', builder: (_, _) => const Scaffold(body: CardActions(live: true)))];
-    await pumpTestApp(tester, session: await testSession(member: true), routes: only, initial: '/t');
-    expect(find.text('Gişede göster'), findsOneWidget);
-    expect(find.text('QR Okut'), findsNothing);
-    expect(find.text('Cüzdana ekle'), findsNothing);
+  testWidgets('kartımla neler var: fırsat, hediye, kupon, indirim; kullanılmadı / kullanıldı süzgeci', (tester) async {
+    when(() => opps.mine()).thenAnswer(
+      (_) async => Success([
+        WalletItem(id: 'w1', opportunityId: 'o1', brand: 'Kafe', title: 'Kahve', expiresAt: DateTime(2027, 1, 5)),
+        const WalletItem(id: 'w2', opportunityId: 'o2', brand: 'Teleferik', title: 'Bilet'),
+        WalletItem(id: 'w3', opportunityId: 'o3', brand: 'Kitap Durağı', title: 'Kitap', status: WalletStatus.used, usedAt: DateTime(2026, 11, 2)),
+        const WalletItem(id: 'w4', opportunityId: 'o4', brand: 'Dil Okulu', title: 'Kurs', status: WalletStatus.expired),
+      ]),
+    );
+    when(() => buan.myGifts()).thenAnswer(
+      (_) async => Success(
+        MyGiftsPage(
+          items: [MyGift(id: 'g1', title: 'Matara', points: 800, createdAt: DateTime(2026, 11, 20), status: GiftStatus.shipped)],
+        ),
+      ),
+    );
+    when(() => coupons.wallet()).thenAnswer(
+      (_) async => const Success(
+        CouponWallet(
+          balance: 150,
+          items: [Coupon(id: 'c1', title: 'Havuz iadesi', value: 150, used: true)],
+        ),
+      ),
+    );
+    when(() => profile.discounts()).thenAnswer((_) async => const Failure(UnavailableException()));
+    final show = ApiConfig.showComingSoon;
+    ApiConfig.showComingSoon = true;
+    addTearDown(() => ApiConfig.showComingSoon = show);
+    await open(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pump();
+    expect(find.text('Kartımla neler var'), findsOneWidget);
+    expect(find.text('1.250'), findsOneWidget); // BUAN bakiyesi
+    expect(find.text('Fırsatlarım'), findsOneWidget);
+    expect(find.text('Kafe · Kahve'), findsOneWidget);
+    expect(find.text('Dil Okulu · Kurs'), findsOneWidget);
+    expect(find.text('Kullanılmadı · 2'), findsOneWidget);
+    await tester.ensureVisible(find.text('Kullanıldı · 1'));
+    await tester.pump();
+    await tester.tap(find.text('Kullanıldı · 1'));
+    await tester.pump();
+    expect(find.text('Kitap Durağı · Kitap'), findsOneWidget);
+    expect(find.text('Kafe · Kahve'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pump();
+    expect(find.text('Matara'), findsOneWidget);
+    expect(find.text('Kargoya verildi'), findsOneWidget);
+    expect(find.text('Havuz iadesi'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pump();
+    expect(find.text('İndirimlerim'), findsOneWidget); // uç yok → "Yakında"
     await disposeApp(tester);
+  });
+
+  testWidgets('kartımla neler var: kaydı olmayan bölüm çizilmez', (tester) async {
+    await open(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -800));
+    await tester.pump();
+    expect(find.text('Kartımla neler var'), findsOneWidget);
+    expect(find.text('Fırsatlarım'), findsNothing);
+    expect(find.text('Hediyelerim'), findsNothing);
+    await disposeApp(tester);
+  });
+
+  test('cüzdan çipi: canlıda YAKINDA açıkken var, mağaza derlemesinde (YAKINDA=false) yok', () {
+    final show = ApiConfig.showComingSoon;
+    addTearDown(() => ApiConfig.showComingSoon = show);
+    ApiConfig.showComingSoon = true;
+    expect(CardActions.showWallet(live: true), isTrue);
+    ApiConfig.showComingSoon = false;
+    expect(CardActions.showWallet(live: true), isFalse);
+    expect(CardActions.showWallet(live: false), isTrue);
   });
 
   testWidgets('kart kodu ucu canlıda yoksa "Çok yakında"; kart gösterilmez', (tester) async {
     when(() => repo.token()).thenAnswer((_) async => const Failure(UnavailableException()));
-    await pumpTestApp(tester, session: await testSession(member: true), routes: routes, initial: Routes.card);
+    await open(tester);
     expect(find.byType(ComingSoonPage), findsOneWidget);
     expect(find.text('Çok yakında'), findsOneWidget);
     expect(find.text('Ayşe Su'), findsNothing);

@@ -19,6 +19,13 @@ abstract class DigitalCard with _$DigitalCard {
 
     /// KVKK: yalnız maskeli TCKN gelir ("1234*****90").
     String? maskedTckn,
+
+    /// Kullanıcı kimliği (canlıda `profil.id`, Guid): kartta ve "Kart bilgileri"nde kopyalanabilir. Boşsa gizlenir.
+    @Default('') String userId,
+    DateTime? birthDate,
+
+    /// Kulübe katılış (canlıda `profil.olusturmaTarihi`).
+    DateTime? memberSince,
   }) = _DigitalCard;
 
   factory DigitalCard.fromJson(Map<String, dynamic> json) => _$DigitalCardFromJson(json);
