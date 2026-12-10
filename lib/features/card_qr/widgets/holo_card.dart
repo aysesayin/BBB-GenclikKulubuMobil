@@ -9,7 +9,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
-import '../../buan/widgets/buan_soon_chip.dart';
 
 /// Holografik dijital kart: mor gradyan, blob'lar, BU'AN üçgeni ve cihaz
 /// eğimine göre kayan parlama (sensors_plus). Sensör yoksa ya da "hareketi azalt"
@@ -22,7 +21,6 @@ class HoloCard extends StatefulWidget {
     this.levelLabel,
     required this.semanticLabel,
     this.live = true,
-    this.soonDetails = false,
     this.userId = '',
     this.onCopyId,
   });
@@ -34,9 +32,6 @@ class HoloCard extends StatefulWidget {
 
   /// false → sensör dinlenmez (sekme gizli, misafir önizlemesi).
   final bool live;
-
-  /// Canlıda seviye ve üye no yok: tasarımdaki yerlerinde değer yerine "Yakında" çipi (gizli kipte satırlar gizlenir).
-  final bool soonDetails;
 
   /// Kullanıcı kimliği: adın altında, dokununca [onCopyId] (kopyala). Boşsa satır yok.
   final String userId;
@@ -206,16 +201,6 @@ class _HoloCardState extends State<HoloCard> {
                                     style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta),
                                   ),
                                 ),
-                              )
-                            else if (widget.soonDetails)
-                              Transform.rotate(
-                                angle: 4 * deg,
-                                child: BuanSoonChip(
-                                  semanticLabel: l.commonComingSoon,
-                                  height: 28,
-                                  fontSize: 12,
-                                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                                ),
                               ),
                           ],
                         ),
@@ -226,7 +211,7 @@ class _HoloCardState extends State<HoloCard> {
                               fit: BoxFit.scaleDown,
                               child: Text(widget.name, maxLines: 1, style: AppTypography.display(26, height: 1, color: p.onBuan)),
                             ),
-                            // Kimliğin tamamı görünsün: dar ekranda kesilmek yerine küçülür.
+                            // Kartta kısa, okunur kimlik (8F3C 2A1E … 3C17); kopyalanan ve "Kart bilgileri"nde görünen tamamı.
                             if (widget.userId.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               FittedBox(
@@ -245,28 +230,6 @@ class _HoloCardState extends State<HoloCard> {
                                   weight: FontWeight.w800,
                                   color: p.onBuan.withValues(alpha: .9),
                                 ).copyWith(letterSpacing: 1.5),
-                              ),
-                            ] else if (widget.soonDetails) ...[
-                              const SizedBox(height: 2),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    l.cardMemberNoLabel,
-                                    style: AppTypography.number(
-                                      13,
-                                      weight: FontWeight.w800,
-                                      color: p.onBuan.withValues(alpha: .9),
-                                    ).copyWith(letterSpacing: 1.5),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  BuanSoonChip(
-                                    semanticLabel: l.commonComingSoon,
-                                    height: 22,
-                                    fontSize: 11,
-                                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  ),
-                                ],
                               ),
                             ],
                           ],
@@ -315,11 +278,20 @@ class _IdChip extends StatelessWidget {
           children: [
             Text(context.l10n.cardUserIdLabel, style: style.copyWith(color: p.onBuan.withValues(alpha: .75))),
             const SizedBox(width: 6),
-            Text(id, maxLines: 1, style: style),
+            Text(shortUserId(id), maxLines: 1, style: style),
             if (onTap != null) ...[const SizedBox(width: 6), AppIcon(AppIcons.copy, size: 14, color: p.onBuan, strokeWidth: 2.4)],
           ],
         ),
       ),
     );
   }
+}
+
+/// Uzun kimliği (Guid) kartta okunur kısaltır: büyük harf, 4'lü gruplar; 12 karakterden uzunsa ilk 8 ve son 4.
+/// "8f3c2a1e-5b7d-…-4d6f0b8a3c17" → "8F3C 2A1E … 3C17".
+String shortUserId(String id) {
+  final raw = id.replaceAll(RegExp('[^A-Za-z0-9]'), '').toUpperCase();
+  String group(String t) => [for (var i = 0; i < t.length; i += 4) t.substring(i, (i + 4).clamp(0, t.length))].join(' ');
+  if (raw.length <= 12) return group(raw);
+  return '${group(raw.substring(0, 8))} … ${raw.substring(raw.length - 4)}';
 }

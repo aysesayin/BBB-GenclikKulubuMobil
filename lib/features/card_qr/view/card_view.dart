@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -152,6 +151,11 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
       ..showSnackBar(SnackBar(content: Text(context.l10n.cardUserIdCopied)));
   }
 
+  void _showDetails(DigitalCard card, VoidCallback? copy) => AppSheet.show<void>(
+    context,
+    builder: (_) => CardDetails(card: card, onCopyId: copy),
+  );
+
   @override
   void dispose() {
     _intro.dispose();
@@ -206,7 +210,6 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                     },
                     front: HoloCard(
                       live: vm.active && !_flipped,
-                      soonDetails: ApiConfig.isLive && !ApiConfig.hideComingSoon,
                       name: card.fullName,
                       memberNo: card.memberNo,
                       userId: card.userId,
@@ -226,12 +229,27 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
               _Reveal(
                 animation: intro,
                 begin: .30,
+                // Çevirme ipucu solda, "Kart bilgileri" (alt sayfa) sağda: ayrıntılar sayfada yer kaplamaz.
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Text(
-                    l.cardFlipHint,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                  padding: const EdgeInsets.fromLTRB(24, 4, 12, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.cardFlipHint,
+                          style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _showDetails(card, copy),
+                        style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: p.teal),
+                        icon: AppIcon(AppIcons.info, size: 16, color: p.teal, strokeWidth: 2.4),
+                        label: Text(
+                          l.cardDetailsTitle,
+                          style: AppTypography.body(13, weight: FontWeight.w800, color: p.teal),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -245,21 +263,6 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
               begin: .52,
               child: const Padding(padding: EdgeInsets.fromLTRB(20, 26, 20, 0), child: CardUsage()),
             ),
-            if (card != null)
-              _Reveal(
-                animation: intro,
-                begin: .62,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                  child: CardDetails(card: card, onCopyId: copy),
-                ),
-              ),
-            if (CardActions.showWallet())
-              _Reveal(
-                animation: intro,
-                begin: .72,
-                child: const Padding(padding: EdgeInsets.fromLTRB(20, 14, 20, 0), child: WalletSoonChip()),
-              ),
           ],
         ),
       ),

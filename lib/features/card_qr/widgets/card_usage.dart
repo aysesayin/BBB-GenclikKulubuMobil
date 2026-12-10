@@ -52,34 +52,33 @@ class CardUsage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(title: l.cardUsageTitle, padding: const EdgeInsets.only(left: 4, bottom: 10)),
-        Row(
-          children: [
-            Expanded(
-              child: _StatTile(
-                label: l.cardUsageBuanBalance,
-                value: wallet == null ? '—' : Fmt.number(wallet.balance),
-                note: wallet != null && wallet.pending > 0 ? l.cardUsagePendingBuan(Fmt.number(wallet.pending)) : null,
-                color: context.palette.tile4,
-                onTap: () => context.push(Routes.history),
-              ),
+        _StatRow(
+          tiles: [
+            _StatTile(
+              label: l.cardUsageBuanBalance,
+              state: vm.buanWallet,
+              value: wallet == null ? null : Fmt.number(wallet.balance),
+              leading: const BuanCoin(size: 20),
+              note: wallet != null && wallet.pending > 0 ? l.cardUsagePendingBuan(Fmt.number(wallet.pending)) : null,
+              color: context.palette.tile4,
+              onTap: () => context.push(Routes.history),
+              onRetry: vm.refresh,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatTile(
-                label: l.cardUsageUnusedDeals,
-                value: unusedDeals == null ? '—' : Fmt.number(unusedDeals),
-                color: context.palette.tile2,
-                onTap: () => context.push(Routes.myOpportunities),
-              ),
+            _StatTile(
+              label: l.cardUsageUnusedDeals,
+              state: vm.deals,
+              value: unusedDeals == null ? null : Fmt.number(unusedDeals),
+              color: context.palette.tile2,
+              onTap: () => context.push(Routes.myOpportunities),
+              onRetry: vm.refresh,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _StatTile(
-                label: l.cardUsageCouponBalance,
-                value: coupons == null ? '—' : Fmt.currency(coupons.balance),
-                color: context.palette.tile3,
-                onTap: () => context.push(Routes.coupons),
-              ),
+            _StatTile(
+              label: l.cardUsageCouponBalance,
+              state: vm.couponWallet,
+              value: coupons == null ? null : Fmt.currency(coupons.balance),
+              color: context.palette.tile3,
+              onTap: () => context.push(Routes.coupons),
+              onRetry: vm.refresh,
             ),
           ],
         ),
@@ -189,31 +188,101 @@ class CardUsage extends StatelessWidget {
   }
 }
 
-class _StatTile extends StatelessWidget {
-  const _StatTile({required this.label, required this.value, required this.color, this.note, this.onTap});
+/// Özet kutucukları yan yana; ucu canlıda olmayan kutucuk ([UnavailableException]) hiç çizilmez.
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.tiles});
 
-  final String label, value;
-  final String? note;
+  final List<_StatTile> tiles;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (final t in tiles)
+        if (!t.unavailable) t,
+    ];
+    if (shown.isEmpty) return const SizedBox.shrink();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < shown.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: shown[i])],
+      ],
+    );
+  }
+}
+
+/// Tek özet: değer (+ jeton), etiket, not. Değer yokken çizgi yerine: yüklenirken iskelet, hata olursa "Tekrar dene".
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.label,
+    required this.state,
+    required this.value,
+    required this.color,
+    required this.onRetry,
+    this.leading,
+    this.note,
+    this.onTap,
+  });
+
+  final String label;
+  final ViewState<Object?> state;
+  final String? value, note;
+  final Widget? leading;
   final Color color;
   final VoidCallback? onTap;
+  final Future<void> Function() onRetry;
+
+  bool get unavailable => value == null && state is ViewError && (state as ViewError).error is UnavailableException;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
+    final failed = value == null && state is ViewError;
+    final Widget top;
+    if (value case final v?) {
+      top = Row(
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(width: 6)],
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(v, maxLines: 1, style: AppTypography.number(22, color: p.onTile)),
+            ),
+          ),
+        ],
+      );
+    } else if (failed) {
+      top = SizedBox(
+        height: 28,
+        child: Row(
+          children: [
+            AppIcon(AppIcons.refresh, size: 16, color: p.onTile, strokeWidth: 2.4),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                l.commonRetry,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.body(13, weight: FontWeight.w900, color: p.onTile),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      top = const Shimmer(child: SkeletonBox(width: 64, height: 24, radius: 8));
+    }
     return AppCard(
-      onTap: onTap,
+      onTap: failed ? onRetry : onTap,
       color: color,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      semanticLabel: '$label: $value',
+      padding: const EdgeInsets.all(12),
+      semanticLabel: failed ? '$label: ${l.commonRetry}' : '$label: ${value ?? ''}',
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(value, maxLines: 1, style: AppTypography.number(22, color: p.onTile)),
-            ),
+            top,
             const SizedBox(height: 2),
             Text(
               label,

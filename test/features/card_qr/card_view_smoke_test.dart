@@ -16,7 +16,6 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart'
 import 'package:bbb_genclik_kulubu_app/data/repositories/opportunity_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/view/card_view.dart';
-import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/card_actions.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/holo_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/opportunities/widgets/ticket_parts.dart';
 import 'package:flutter/material.dart';
@@ -46,7 +45,7 @@ void main() {
           memberNo: '0016 4821',
           level: 3,
           levelName: 'Kâşif',
-          userId: 'u-8f3c2a1e',
+          userId: '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17',
           maskedTckn: '1234*****90',
           birthDate: DateTime(2007, 4, 23),
         ),
@@ -112,7 +111,7 @@ void main() {
     await disposeApp(tester);
   });
 
-  testWidgets('kimlik kartta ve bilgilerde; dokununca kopyalanır (kart çevrilmez)', (tester) async {
+  testWidgets('kimlik kartta kısa; dokununca tamamı kopyalanır (kart çevrilmez); tamamı "Kart bilgileri" sayfasında', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
@@ -121,28 +120,31 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await open(tester);
     expect(onCard('KİMLİK'), findsOneWidget);
-    expect(onCard('u-8f3c2a1e'), findsOneWidget);
-    expect(find.text('u-8f3c2a1e'), findsNWidgets(2)); // kart + Kart bilgileri
-    expect(find.text('Kart bilgileri'), findsOneWidget);
-    expect(find.text('1234*****90'), findsOneWidget);
-    expect(find.text('23 Nisan 2007'), findsOneWidget);
+    expect(onCard('8F3C 2A1E … 3C17'), findsOneWidget);
+    // Kart bilgileri sayfada değil, alt sayfada.
+    expect(find.text('1234*****90'), findsNothing);
     await tester.tap(find.text('KİMLİK'));
     await tester.pump();
-    expect(copied, 'u-8f3c2a1e');
+    expect(copied, '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17');
     expect(find.text('Kullanıcı kimliği kopyalandı'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Check-in QR'), findsNothing);
+    await tester.tap(find.text('Kart bilgileri'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
+    expect(find.text('8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17'), findsOneWidget);
+    expect(find.text('1234*****90'), findsOneWidget);
+    expect(find.text('23 Nisan 2007'), findsOneWidget);
     await disposeApp(tester);
   });
 
-  testWidgets('eylemler: QR Oku + QR Göster; cüzdan "Yakında" çipi bilgilerin altında; Kolay Mod', (tester) async {
+  testWidgets('eylemler: QR Oku + QR Göster; kartta ve sayfada "Yakında" yok; Kolay Mod', (tester) async {
     await open(tester, easyMode: true);
     expect(find.text('QR Oku'), findsOneWidget);
     expect(find.text('QR Göster'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -3000));
     await tester.pump();
-    expect(find.text('Kart bilgileri'), findsOneWidget);
-    expect(find.bySemanticsLabel('Cüzdana ekle, Yakında'), findsOneWidget);
+    expect(find.textContaining('Cüzdana'), findsNothing);
+    expect(find.text('Yakında'), findsNothing);
     await disposeApp(tester);
   });
 
@@ -153,6 +155,7 @@ void main() {
     expect(onCard('Ayşe Su'), findsOneWidget);
     expect(find.textContaining('ÜYE NO'), findsNothing);
     expect(find.textContaining('Sv '), findsNothing);
+    expect(find.text('Yakında'), findsNothing);
     await flip(tester, 'Ayşe Su');
     expect(pin('004213'), findsOneWidget);
     await disposeApp(tester);
@@ -222,14 +225,31 @@ void main() {
     await disposeApp(tester);
   });
 
-  test('cüzdan çipi: canlıda YAKINDA açıkken var, mağaza derlemesinde (YAKINDA=false) yok', () {
-    final show = ApiConfig.showComingSoon;
-    addTearDown(() => ApiConfig.showComingSoon = show);
-    ApiConfig.showComingSoon = true;
-    expect(CardActions.showWallet(live: true), isTrue);
-    ApiConfig.showComingSoon = false;
-    expect(CardActions.showWallet(live: true), isFalse);
-    expect(CardActions.showWallet(live: false), isTrue);
+  testWidgets('BUAN kutusu: çizgi yok — hata olunca "Tekrar dene", ucu yoksa kutu çizilmez', (tester) async {
+    when(() => buan.wallet()).thenAnswer((_) async => const Failure(NetworkException()));
+    await open(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pump();
+    expect(find.text('—'), findsNothing);
+    expect(find.text('Tekrar dene'), findsOneWidget);
+    expect(find.text('BUAN bakiyem'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('BUAN kutusu: canlıda ucu yoksa gizli', (tester) async {
+    when(() => buan.wallet()).thenAnswer((_) async => const Failure(UnavailableException()));
+    await open(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pump();
+    expect(find.text('BUAN bakiyem'), findsNothing);
+    expect(find.text('Kupon bakiyem'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  test('kısa kimlik: Guid → 4\'lü gruplar, ilk 8 + son 4; kısa kimlik olduğu gibi', () {
+    expect(shortUserId('8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17'), '8F3C 2A1E … 3C17');
+    expect(shortUserId('v1'), 'V1');
+    expect(shortUserId('ab12cd34'), 'AB12 CD34');
   });
 
   testWidgets('kart kodu ucu canlıda yoksa "Çok yakında"; kart gösterilmez', (tester) async {

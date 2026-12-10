@@ -12,7 +12,6 @@
       }
     }
   },
-  "cardMemberNoLabel": "ÜYE NO ·",
   "cardMemberNo": "ÜYE NO · {no}",
   "@cardMemberNo": {
     "placeholders": {
@@ -58,7 +57,6 @@
   "cardOfflineQr": "QR için bağlantı gerekli; bağlanınca yenilenir.",
   "cardTokenError": "Kod şu an alınamadı",
   "cardScanCta": "QR Oku",
-  "cardAddToWallet": "Cüzdana ekle",
   "cardGuestTitle": "Dijital kartın seni bekliyor",
   "cardGuestMessage": "Kayıt olunca kartın burada; merkezlerde QR’ını okut, etkinliklerde check-in yap, BUAN kazan.",
   "cardGuestCta": "Kartımı oluştur",
