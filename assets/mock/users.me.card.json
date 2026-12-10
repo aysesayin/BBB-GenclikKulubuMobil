@@ -9,7 +9,10 @@
     "maskedTckn": "1234*****90",
     "userId": "8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17",
     "birthDate": "2007-04-23",
-    "memberSince": "2025-09-14T10:32:00Z"
+    "memberSince": "2025-09-14T10:32:00Z",
+    "status": "active",
+    "phoneMasked": "0532 *** ** 47",
+    "emailMasked": "ay****@example.com"
   },
   "message": "ok",
   "errors": []

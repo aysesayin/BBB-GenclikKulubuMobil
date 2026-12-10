@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -21,8 +20,9 @@ class HoloCard extends StatefulWidget {
     this.levelLabel,
     required this.semanticLabel,
     this.live = true,
-    this.userId = '',
-    this.onCopyId,
+    this.statusLabel,
+    this.statusColor,
+    this.sinceLabel,
   });
 
   final String name, memberNo, semanticLabel;
@@ -33,9 +33,11 @@ class HoloCard extends StatefulWidget {
   /// false → sensör dinlenmez (sekme gizli, misafir önizlemesi).
   final bool live;
 
-  /// Kullanıcı kimliği: adın altında, dokununca [onCopyId] (kopyala). Boşsa satır yok.
-  final String userId;
-  final VoidCallback? onCopyId;
+  /// Adın altındaki üyelik satırı: "● Aktif üye · Katılım: Eylül 2025". İkisi de yoksa satır yok.
+  final String? statusLabel, sinceLabel;
+
+  /// Durum noktasının rengi (aktif yeşil, askıda sarı, kapalı kırmızı).
+  final Color? statusColor;
 
   @override
   State<HoloCard> createState() => _HoloCardState();
@@ -115,12 +117,10 @@ class _HoloCardState extends State<HoloCard> {
     final sheen = (110 + _ex * 4) * deg;
     final dir = Alignment(math.sin(sheen), -math.cos(sheen));
     final white = p.paper;
-    final copy = widget.onCopyId;
     return Semantics(
       label: widget.semanticLabel,
       image: true,
       excludeSemantics: true,
-      customSemanticsActions: copy == null || widget.userId.isEmpty ? null : {CustomSemanticsAction(label: l.commonCopy): copy},
       child: Transform(
         alignment: Alignment.center,
         transform: Matrix4.identity()
@@ -211,13 +211,12 @@ class _HoloCardState extends State<HoloCard> {
                               fit: BoxFit.scaleDown,
                               child: Text(widget.name, maxLines: 1, style: AppTypography.display(26, height: 1, color: p.onBuan)),
                             ),
-                            // Kartta kısa, okunur kimlik (8F3C 2A1E … 3C17); kopyalanan ve "Kart bilgileri"nde görünen tamamı.
-                            if (widget.userId.isNotEmpty) ...[
+                            if (widget.statusLabel != null || widget.sinceLabel != null) ...[
                               const SizedBox(height: 6),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: AlignmentDirectional.centerStart,
-                                child: _IdChip(id: widget.userId, onTap: copy),
+                                child: _MemberLine(status: widget.statusLabel, dot: widget.statusColor, since: widget.sinceLabel),
                               ),
                             ],
                             // Canlıda üye numarası yok: satır gizlenir.
@@ -247,51 +246,36 @@ class _HoloCardState extends State<HoloCard> {
   }
 }
 
-/// Kart üstündeki kullanıcı kimliği: yarı saydam hap, dokununca kopyalanır (kopyala simgesiyle).
-class _IdChip extends StatelessWidget {
-  const _IdChip({required this.id, this.onTap});
+/// Kart üstündeki üyelik satırı: renkli nokta + durum · katılım tarihi.
+class _MemberLine extends StatelessWidget {
+  const _MemberLine({this.status, this.dot, this.since});
 
-  final String id;
-  final VoidCallback? onTap;
+  final String? status, since;
+  final Color? dot;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final style = AppTypography.number(12, weight: FontWeight.w800, color: p.onBuan).copyWith(letterSpacing: .6);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap == null
-          ? null
-          : () {
-              Haptics.selection();
-              onTap!();
-            },
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 5, 8, 5),
-        decoration: BoxDecoration(
-          color: p.paper.withValues(alpha: .16),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: p.paper.withValues(alpha: .28)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(context.l10n.cardUserIdLabel, style: style.copyWith(color: p.onBuan.withValues(alpha: .75))),
-            const SizedBox(width: 6),
-            Text(shortUserId(id), maxLines: 1, style: style),
-            if (onTap != null) ...[const SizedBox(width: 6), AppIcon(AppIcons.copy, size: 14, color: p.onBuan, strokeWidth: 2.4)],
-          ],
-        ),
-      ),
+    final style = AppTypography.body(13, weight: FontWeight.w800, color: p.onBuan.withValues(alpha: .92));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (status != null) ...[
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: dot ?? p.onBuan,
+              shape: BoxShape.circle,
+              border: Border.all(color: p.paper.withValues(alpha: .8), width: 1.5),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(status!, maxLines: 1, style: style.copyWith(color: p.onBuan)),
+        ],
+        if (status != null && since != null) Text('  ·  ', style: style),
+        if (since != null) Text(since!, maxLines: 1, style: style),
+      ],
     );
   }
-}
-
-/// Uzun kimliği (Guid) kartta okunur kısaltır: büyük harf, 4'lü gruplar; 12 karakterden uzunsa ilk 8 ve son 4.
-/// "8f3c2a1e-5b7d-…-4d6f0b8a3c17" → "8F3C 2A1E … 3C17".
-String shortUserId(String id) {
-  final raw = id.replaceAll(RegExp('[^A-Za-z0-9]'), '').toUpperCase();
-  String group(String t) => [for (var i = 0; i < t.length; i += 4) t.substring(i, (i + 4).clamp(0, t.length))].join(' ');
-  if (raw.length <= 12) return group(raw);
-  return '${group(raw.substring(0, 8))} … ${raw.substring(raw.length - 4)}';
 }

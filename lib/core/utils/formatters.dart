@@ -37,13 +37,13 @@ abstract final class Fmt {
   }
 
   /// "18 EKİ" kısaltması için ay (Türkçe büyük harf kuralıyla).
-  static String monthShort(DateTime d, [String locale = 'tr']) =>
-      trUpper(DateFormat.MMM(locale).format(d)).replaceAll('.', '');
+  static String monthShort(DateTime d, [String locale = 'tr']) => trUpper(DateFormat.MMM(locale).format(d)).replaceAll('.', '');
 
   static String dayMonth(DateTime d, [String locale = 'tr']) => DateFormat.MMMMd(locale).format(d);
   static String time(DateTime d, [String locale = 'tr']) => DateFormat.Hm(locale).format(d);
   static String weekdayShort(DateTime d, [String locale = 'tr']) => DateFormat.E(locale).format(d);
   static String fullDate(DateTime d, [String locale = 'tr']) => DateFormat.yMMMMd(locale).format(d);
+  static String monthYear(DateTime d, [String locale = 'tr']) => DateFormat.yMMMM(locale).format(d);
 
   /// 5 dk sayaç: 274 sn → "04:34".
   static String mmss(Duration d) {

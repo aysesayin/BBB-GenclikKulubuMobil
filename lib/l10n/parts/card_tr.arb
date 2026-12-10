@@ -108,8 +108,6 @@
     }
   },
   "cardShowQr": "QR Göster",
-  "cardUserIdLabel": "KİMLİK",
-  "cardIdSemantics": "Kullanıcı kimliği {id}",
   "cardUserIdCopied": "Kullanıcı kimliği kopyalandı",
   "cardDetailsTitle": "Kart bilgileri",
   "cardDetailUserId": "Kullanıcı kimliği",
@@ -119,13 +117,6 @@
   "cardDetailTckn": "T.C. Kimlik No",
   "cardDetailBirth": "Doğum tarihi",
   "cardDetailSince": "Üyelik başlangıcı",
-  "@cardIdSemantics": {
-    "placeholders": {
-      "id": {
-        "type": "String"
-      }
-    }
-  },
   "cardFlipSemantics": "Kartı çevir: {side}",
   "cardFlipFront": "ön yüz",
   "cardFlipBack": "arka yüz, QR ve kod",
@@ -213,5 +204,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cardStatusActive": "Aktif üye",
+  "cardStatusSuspended": "Üyelik askıda",
+  "cardStatusBanned": "Üyelik kapalı",
+  "cardJoined": "Katılım: {date}",
+  "@cardJoined": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cardDetailStatus": "Üyelik durumu",
+  "cardDetailPhone": "Telefon",
+  "cardDetailEmail": "E-posta"
 }

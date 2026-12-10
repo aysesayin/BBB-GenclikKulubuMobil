@@ -18,6 +18,14 @@ abstract final class MemberCardMappers {
     },
     birthDate: LiveJson.date(profil['dogumTarihi']),
     memberSince: LiveJson.date(profil['olusturmaTarihi']),
+    status: switch (profil['durum']) {
+      'AKTIF' => MemberStatus.active,
+      'ASKIDA' => MemberStatus.suspended,
+      'YASAKLI' => MemberStatus.banned,
+      _ => MemberStatus.unknown,
+    },
+    phoneMasked: LiveJson.str(profil, 'telefonMaskeli'),
+    emailMasked: LiveJson.str(profil, 'epostaMaskeli'),
   );
 
   /// Kod ömrünün yarısında yenilenir: okutulan kodun en az yarı ömrü kalır (cihaz saati kullanılmaz; ömür sunucu

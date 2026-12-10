@@ -43,8 +43,6 @@
   "cardTurnstileAutoClose": "Closes by itself in {minutes} min",
   "cardTurnstileSeconds": "{seconds} s",
   "cardShowQr": "Show QR",
-  "cardUserIdLabel": "ID",
-  "cardIdSemantics": "User ID {id}",
   "cardUserIdCopied": "User ID copied",
   "cardDetailsTitle": "Card details",
   "cardDetailUserId": "User ID",
@@ -54,13 +52,6 @@
   "cardDetailTckn": "Turkish ID no",
   "cardDetailBirth": "Date of birth",
   "cardDetailSince": "Member since",
-  "@cardIdSemantics": {
-    "placeholders": {
-      "id": {
-        "type": "String"
-      }
-    }
-  },
   "cardFlipSemantics": "Flip the card: {side}",
   "cardFlipFront": "front",
   "cardFlipBack": "back, QR and code",
@@ -148,5 +139,12 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cardStatusActive": "Active member",
+  "cardStatusSuspended": "Membership suspended",
+  "cardStatusBanned": "Membership closed",
+  "cardJoined": "Joined {date}",
+  "cardDetailStatus": "Membership status",
+  "cardDetailPhone": "Phone",
+  "cardDetailEmail": "Email"
 }

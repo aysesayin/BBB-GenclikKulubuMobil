@@ -38,11 +38,19 @@ void main() {
         'tcNoMaskeli': '123*****901',
         'dogumTarihi': '2007-04-23',
         'olusturmaTarihi': '2025-09-14T10:32:00Z',
+        'durum': 'AKTIF',
+        'telefonMaskeli': '0555***2233',
+        'epostaMaskeli': 'ib****@example.com',
       });
       expect(c.userId, '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17');
       expect(c.maskedTckn, '123*****901');
       expect(c.birthDate, DateTime(2007, 4, 23));
       expect(c.memberSince, DateTime.utc(2025, 9, 14, 10, 32));
+      expect(c.status, MemberStatus.active);
+      expect((c.phoneMasked, c.emailMasked), ('0555***2233', 'ib****@example.com'));
+      expect(MemberCardMappers.card({'ad': 'A', 'durum': 'ASKIDA'}).status, MemberStatus.suspended);
+      expect(MemberCardMappers.card({'ad': 'A', 'durum': 'YASAKLI'}).status, MemberStatus.banned);
+      expect(MemberCardMappers.card({'ad': 'A'}).status, MemberStatus.unknown);
     });
 
     test('kartim/kod → QR değeri + 6 haneli kod; ömrün yarısında yenilenir (sunucu saatiyle)', () {

@@ -3,6 +3,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'digital_card.freezed.dart';
 part 'digital_card.g.dart';
 
+/// Üyelik durumu: aktif · askıda (giriş var, kayıt yok) · yasaklı.
+enum MemberStatus { active, suspended, banned, unknown }
+
 /// `GET /users/me/card` — dijital gençlik kartı.
 @freezed
 abstract class DigitalCard with _$DigitalCard {
@@ -24,8 +27,15 @@ abstract class DigitalCard with _$DigitalCard {
     @Default('') String userId,
     DateTime? birthDate,
 
-    /// Kulübe katılış (canlıda `profil.olusturmaTarihi`).
+    /// Kulübe katılış (canlıda `profil.olusturmaTarihi`); kart ön yüzünde "Katılım: Eylül 2025".
     DateTime? memberSince,
+
+    /// Üyelik durumu (canlıda `profil.durum`: AKTIF / ASKIDA / YASAKLI); yoksa rozet çizilmez.
+    @JsonKey(unknownEnumValue: MemberStatus.unknown) @Default(MemberStatus.unknown) MemberStatus status,
+
+    /// Hesaba bağlı iletişim, maskeli (`telefonMaskeli`, `epostaMaskeli`): yalnız "Kart bilgileri"nde.
+    @Default('') String phoneMasked,
+    @Default('') String emailMasked,
   }) = _DigitalCard;
 
   factory DigitalCard.fromJson(Map<String, dynamic> json) => _$DigitalCardFromJson(json);

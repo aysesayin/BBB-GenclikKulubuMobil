@@ -48,6 +48,10 @@ void main() {
           userId: '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17',
           maskedTckn: '1234*****90',
           birthDate: DateTime(2007, 4, 23),
+          memberSince: DateTime(2025, 9, 14),
+          status: MemberStatus.active,
+          phoneMasked: '0532 *** ** 47',
+          emailMasked: 'ay****@example.com',
         ),
       ),
     );
@@ -111,7 +115,7 @@ void main() {
     await disposeApp(tester);
   });
 
-  testWidgets('kimlik kartta kısa; dokununca tamamı kopyalanır (kart çevrilmez); tamamı "Kart bilgileri" sayfasında', (tester) async {
+  testWidgets('kart yüzünde kimlik yok, üyelik satırı var; kimlik, telefon, e-posta "Kart bilgileri"nde, kimlik kopyalanır', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
@@ -119,21 +123,32 @@ void main() {
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await open(tester);
-    expect(onCard('KİMLİK'), findsOneWidget);
-    expect(onCard('8F3C 2A1E … 3C17'), findsOneWidget);
-    // Kart bilgileri sayfada değil, alt sayfada.
-    expect(find.text('1234*****90'), findsNothing);
-    await tester.tap(find.text('KİMLİK'));
-    await tester.pump();
-    expect(copied, '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17');
-    expect(find.text('Kullanıcı kimliği kopyalandı'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Check-in QR'), findsNothing);
+    expect(onCard('Aktif üye'), findsOneWidget);
+    expect(onCard('Katılım: Eylül 2025'), findsOneWidget);
+    expect(find.textContaining('8f3c2a1e'), findsNothing);
+    expect(find.text('0532 *** ** 47'), findsNothing);
     await tester.tap(find.text('Kart bilgileri'));
     await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
     expect(find.text('8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17'), findsOneWidget);
     expect(find.text('1234*****90'), findsOneWidget);
     expect(find.text('23 Nisan 2007'), findsOneWidget);
+    await tester.dragUntilVisible(find.text('ay****@example.com'), find.byType(SingleChildScrollView).last, const Offset(0, -200));
+    expect(find.text('0532 *** ** 47'), findsOneWidget);
+    expect(find.text('Üyelik durumu'), findsOneWidget);
+    await tester.dragUntilVisible(find.byTooltip('Kopyala'), find.byType(SingleChildScrollView).last, const Offset(0, 200));
+    await tester.tap(find.byTooltip('Kopyala'));
+    await tester.pump();
+    expect(copied, '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17');
+    await disposeApp(tester);
+  });
+
+  testWidgets('askıdaki üyelik kartta görünür', (tester) async {
+    when(() => repo.card()).thenAnswer(
+      (_) async =>
+          Success(DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '', status: MemberStatus.suspended, memberSince: DateTime(2025, 9, 14))),
+    );
+    await open(tester);
+    expect(onCard('Üyelik askıda'), findsOneWidget);
     await disposeApp(tester);
   });
 
@@ -244,12 +259,6 @@ void main() {
     expect(find.text('BUAN bakiyem'), findsNothing);
     expect(find.text('Kupon bakiyem'), findsOneWidget);
     await disposeApp(tester);
-  });
-
-  test('kısa kimlik: Guid → 4\'lü gruplar, ilk 8 + son 4; kısa kimlik olduğu gibi', () {
-    expect(shortUserId('8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17'), '8F3C 2A1E … 3C17');
-    expect(shortUserId('v1'), 'V1');
-    expect(shortUserId('ab12cd34'), 'AB12 CD34');
   });
 
   testWidgets('kart kodu ucu canlıda yoksa "Çok yakında"; kart gösterilmez', (tester) async {

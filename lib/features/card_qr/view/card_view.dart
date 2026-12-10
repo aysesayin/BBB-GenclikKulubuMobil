@@ -8,6 +8,7 @@ import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/card/digital_card.dart';
@@ -177,6 +178,9 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
     final intro = card == null || !_played ? kAlwaysCompleteAnimation : _intro;
     VoidCallback? copy;
     if (card != null && card.userId.isNotEmpty) copy = () => _copyId(card.userId);
+    final locale = Localizations.localeOf(context).languageCode;
+    final status = card == null ? null : memberStatusLabel(l, card.status);
+    final since = card?.memberSince == null ? null : l.cardJoined(Fmt.monthYear(card!.memberSince!.toLocal(), locale));
     return Scaffold(
       backgroundColor: p.bg,
       body: RefreshIndicator(
@@ -212,12 +216,19 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                       live: vm.active && !_flipped,
                       name: card.fullName,
                       memberNo: card.memberNo,
-                      userId: card.userId,
-                      onCopyId: copy,
+                      statusLabel: status,
+                      statusColor: switch (card.status) {
+                        MemberStatus.active => p.success,
+                        MemberStatus.suspended => p.warning,
+                        MemberStatus.banned => p.error,
+                        MemberStatus.unknown => null,
+                      },
+                      sinceLabel: since,
                       levelLabel: card.level > 0 ? l.cardLevelBadge(card.level, card.levelName) : null,
                       semanticLabel: [
                         card.memberNo.isEmpty ? card.fullName : l.cardSemantics(card.fullName, card.memberNo, card.levelName),
-                        if (card.userId.isNotEmpty) l.cardIdSemantics(card.userId),
+                        ?status,
+                        ?since,
                       ].join(', '),
                     ),
                     back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.secondsLeft, ring: vm.ringValue),
