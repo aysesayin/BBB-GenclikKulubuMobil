@@ -4,11 +4,16 @@ import '../../../core/network/dio_client.dart';
 import '../../models/map/map_pin.dart';
 import '../map_service.dart';
 import 'mappers/content_mappers.dart';
+import 'mappers/opportunity_mappers.dart';
 import 'mappers/place_mappers.dart';
 
-/// Harita (canlı): "Yerler" katmanı `tesisler`'in koordinatlı kayıtlarından (koordinat panelde "Konumu al" ile girilir).
+/// Harita (canlı): "Yerler" katmanı `tesisler`'in koordinatlı kayıtlarından (koordinat panelde "Konumu al" ile girilir);
+/// ikon, renk ve çipler tesis kategorilerinden (`kategoriler[]`: Gençlik, Spor, Tiyatro…).
 /// "Etkinlikler": etkinliğin kendi konumu yok → bitmemiş etkinlik, tesisinin (`tesisSlug`) koordinatına iğnelenir;
-/// kategori süzgeci etkinlik kategorilerinden. Fırsat modülü canlıda yok → boş katman ("burada yer yok" metni).
+/// kategori süzgeci etkinlik kategorilerinden.
+/// "Fırsatlar": liste (`firsatlar`) konum taşımaz → her fırsatın detayındaki şubeler (`subeler[].enlem/boylam`) iğne
+/// olur; koordinatlı şubesi olmayan (çevrimiçi) fırsat haritada yoktur. Detaylar kamera her durduğunda yeniden
+/// istenmesin diye katman sonucu [opportunityTtl] boyunca bellekte tutulur.
 class LiveMapService extends MapService {
   LiveMapService(super.live, {DateTime Function()? now}) : _live = live, _now = now ?? DateTime.now;
 
@@ -17,17 +22,50 @@ class LiveMapService extends MapService {
 
   static const pageSize = 100;
 
+  /// Haritada en çok bu kadar fırsatın şubesine bakılır (her biri ayrı detay isteği).
+  static const opportunityLimit = 50;
+  static const opportunityTtl = Duration(minutes: 5);
+
+  (DateTime, MapPinsData)? _opportunityMemo;
+
   @override
   Future<ApiResult<MapPinsData>> pins({required MapLayer layer, String? categoryId, MapBounds? bounds}) async => switch (layer) {
     MapLayer.places => _live.get(
       LiveEndpoints.facilities,
       query: const {'sayfa': 1, 'boyut': pageSize},
-      parse: (d) => MapPinsData(pins: [for (final j in Json.list(d, (j) => j)) ?PlaceMappers.mapPin(j)]),
+      parse: (d) => PlaceMappers.facilityPins(Json.list(d, (j) => j)),
       cacheKey: 'map.places',
     ),
     MapLayer.events => _events(),
-    MapLayer.opportunities => const Success(MapPinsData()),
+    MapLayer.opportunities => _opportunities(),
   };
+
+  Future<ApiResult<MapPinsData>> _opportunities() async {
+    if (_opportunityMemo case (final at, final data) when _now().difference(at) < opportunityTtl) return Success(data);
+    final list = await _live.get(
+      LiveEndpoints.opportunities,
+      query: const {'siralama': 'ONERILEN', 'sayfa': 1, 'boyut': opportunityLimit},
+      parse: (d) => Json.list(d, (j) => j),
+      cacheKey: 'map.opportunities',
+    );
+    if (list case Failure(:final error)) return Failure(error);
+    final rows = list.dataOrNull!;
+    // Detayı açılamayan fırsat atlanır (katmanın geri kalanı yine çizilir).
+    final details = await Future.wait([
+      for (final j in rows)
+        if (ContentMappers.str(j['id']).isNotEmpty)
+          _live.get(
+            LiveEndpoints.opportunity(ContentMappers.str(j['id'])),
+            parse: Json.map,
+            cacheKey: 'map.opportunity.${ContentMappers.str(j['id'])}',
+            cacheQuery: const {},
+          ),
+    ]);
+    final data = OpportunityMappers.mapPins([for (final d in details) ?d.dataOrNull]);
+    final fromCache = (list as Success).fromCache;
+    if (!fromCache) _opportunityMemo = (_now(), data);
+    return Success(data, fromCache: fromCache);
+  }
 
   Future<ApiResult<MapPinsData>> _events() async {
     final (programs, facilities) = await (

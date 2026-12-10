@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/map/map_pin.dart';
 import '../../../l10n/l10n.dart';
-import '../../buan/widgets/buan_soon_chip.dart';
 import '../../events/widgets/discover_palette.dart';
 
 /// G3 üst katman: geri + "Yakınımdaki yerler" + katman segmenti + kategori çipleri.
@@ -132,11 +130,10 @@ class _LayerSegment extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    // Fırsat katmanı canlıda boş; yer tutucular gizliyse (mağaza derlemesi) sekmesi de çizilmez.
     final labels = {
       MapLayer.places: l.mapLayerPlaces,
       MapLayer.events: l.mapLayerEvents,
-      if (!ApiConfig.hideComingSoon) MapLayer.opportunities: l.mapLayerOpportunities,
+      MapLayer.opportunities: l.mapLayerOpportunities,
     };
     return Semantics(
       label: l.mapLayersLabel,
@@ -176,16 +173,6 @@ class _LayerSegment extends StatelessWidget {
                               style: AppTypography.body(14, weight: FontWeight.w900, color: entry.key == layer ? p.paper : p.ink),
                             ),
                           ),
-                          // Canlıda fırsat konumu yok: sekme yerinde durur, "Yakında" ile işaretlenir.
-                          if (ApiConfig.isLive && entry.key == MapLayer.opportunities) ...[
-                            const SizedBox(width: 4),
-                            BuanSoonChip(
-                              semanticLabel: l.commonComingSoon,
-                              height: 20,
-                              fontSize: 10,
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                            ),
-                          ],
                         ],
                       ),
                     ),

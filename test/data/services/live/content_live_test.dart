@@ -642,7 +642,7 @@ void main() {
   });
 
   group('LiveMapService', () {
-    test('Yerler katmanı: koordinatlı tesis → iğne, koordinatsız elenir; fırsat katmanı boş', () async {
+    test('Yerler katmanı: koordinatlı tesis → iğne, koordinatsız elenir', () async {
       final live = _FakeServer({'GET /tesisler': (_) => fixture('tesisler')});
       final svc = LiveMapService(await live.client());
       final places = ((await svc.pins(layer: MapLayer.places)) as Success<MapPinsData>).data.pins;
@@ -650,7 +650,67 @@ void main() {
       expect((places.first.lat, places.first.lng), (40.2129, 28.9861));
       expect(places.every((p) => p.layer == MapLayer.places), isTrue);
       expect(live.call('/tesisler').queryParameters['boyut'], LiveMapService.pageSize);
-      expect(((await svc.pins(layer: MapLayer.opportunities)) as Success<MapPinsData>).data.pins, isEmpty);
+    });
+
+    test('Yerler katmanı: tesis kategorisi → ikon, renk, çipler (tasarım sırası, çoklu kategori)', () async {
+      Map<String, Object?> tesis(String slug, List<(String, String)> cats, {double? lat = 40.2}) => {
+        'id': slug,
+        'ad': 'Tesis $slug',
+        'slug': slug,
+        'enlem': lat,
+        'boylam': 29.0,
+        'branslar': <String>[],
+        'kategoriler': [for (final (s, a) in cats) {'slug': s, 'ad': a}],
+      };
+      final live = _FakeServer({
+        'GET /tesisler': (_) => {
+          'kayitlar': [
+            tesis('gm', [('genclik', 'Gençlik'), ('spor', 'Spor')]),
+            tesis('sahne', [('tiyatro', 'Tiyatro')]),
+            tesis('kafe', [('kafeterya', 'Kafeterya')]),
+            tesis('yok', [('sosyal', 'Sosyal')], lat: null),
+          ],
+        },
+      });
+      final data = ((await LiveMapService(await live.client()).pins(layer: MapLayer.places)) as Success<MapPinsData>).data;
+      expect(data.categories.map((c) => (c.id, c.label)), [('tiyatro', 'Tiyatro'), ('spor', 'Spor'), ('genclik', 'Gençlik'), ('kafeterya', 'Kafeterya')]);
+      final gm = data.pins.firstWhere((p) => p.id == 'gm');
+      expect((gm.icon, gm.color, gm.tone, gm.categoryId, gm.categoryIds.join(',')), ('youth', 'teal', 'tile3', 'genclik', 'genclik,spor'));
+      expect(gm.subtitle, 'Gençlik · Spor');
+      expect(data.pins.firstWhere((p) => p.id == 'sahne').icon, 'theatre');
+      final kafe = data.pins.firstWhere((p) => p.id == 'kafe');
+      expect((kafe.icon, kafe.color), ('pin', null)); // renk çipten
+    });
+
+    test('Fırsatlar katmanı: koordinatlı şube → iğne; çevrimiçi fırsat ve açılamayan detay atlanır', () async {
+      final live = _FakeServer({
+        'GET /firsatlar': (_) => {
+          'kayitlar': [
+            {'id': 'f1', 'kategori': 'YEMEK'},
+            {'id': 'f2', 'kategori': 'KITAP'},
+            {'id': 'f3', 'kategori': 'EGITIM'},
+          ],
+        },
+        'GET /firsatlar/f1': (_) => {
+          'id': 'f1',
+          'baslik': 'Menüde indirim',
+          'kategori': 'YEMEK',
+          'indirimEtiketi': '%10',
+          'isOrtagi': {'ad': 'Kafe'},
+          'subeler': [
+            {'ad': 'Nilüfer', 'enlem': 40.21, 'boylam': 28.98},
+            {'ad': 'Konumsuz', 'enlem': null, 'boylam': null},
+            {'ad': 'Osmangazi', 'enlem': 40.19, 'boylam': 29.06},
+          ],
+        },
+        'GET /firsatlar/f2': (_) => {'id': 'f2', 'kategori': 'KITAP', 'subeler': <Object?>[]},
+        // f3: rota yok → 404
+      });
+      final data = ((await LiveMapService(await live.client()).pins(layer: MapLayer.opportunities)) as Success<MapPinsData>).data;
+      expect(data.pins.map((p) => (p.id, p.targetId, p.lat)), [('opp-f1-0', 'f1', 40.21), ('opp-f1-1', 'f1', 40.19)]);
+      final first = data.pins.first;
+      expect((first.name, first.subtitle, first.icon, first.color), ('Kafe %10', 'Menüde indirim · Nilüfer', 'tag', 'hotFill'));
+      expect(data.categories.map((c) => (c.id, c.label)), [('YEMEK', 'Yemek')]);
     });
 
     test('Etkinlikler katmanı: tesis koordinatına iğne; bitmiş / koordinatsız / tesissiz elenir; kategoriler', () async {
@@ -700,3 +760,4 @@ void main() {
     });
   });
 }
+      expect(places.first.targetId, 'fethiye-spor-kompleksi');

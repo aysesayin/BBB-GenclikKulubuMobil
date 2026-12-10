@@ -39,6 +39,9 @@ abstract class MapPin with _$MapPin {
     required double lat,
     required double lng,
     @Default('') String categoryId,
+
+    /// Birden çok kategorideki yer (ör. Gençlik + Spor) her birinin çipiyle süzülür; [categoryId] ilkidir.
+    @Default(<String>[]) List<String> categoryIds,
     @Default('') String subtitle,
     @Default('') String status,
 

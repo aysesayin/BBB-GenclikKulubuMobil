@@ -27,11 +27,53 @@ abstract final class PlaceMappers {
     name: ContentMappers.str(j['ad']),
     lat: ContentMappers.dbl(j['enlem']) ?? 0,
     lng: ContentMappers.dbl(j['boylam']) ?? 0,
-    categoryLabel: _branches(j).join(' · '),
-    tone: 'tile5',
-    icon: 'sport',
+    categoryLabel: _label(j),
+    tone: _look(j)?.$3 ?? 'tile5',
+    icon: _look(j)?.$1 ?? 'pin',
     distanceMeters: distanceMeters,
   );
+
+  /// Tesis kategorisi (`TesisOzetDto.kategoriler[].slug`, panelde tanımlı: Gençlik, Spor, Tiyatro…) → harita görünümü
+  /// (ikon anahtarı, pin rengi, önizleme karosu). Sıra tasarımdaki çip sırasıdır; `genclik-merkezi` gibi uzun slug ön
+  /// ekinden tanınır. Bilinmeyen kategori sunucudaki adıyla çip olur, rengi sırayla verilir, ikonu düz iğne.
+  static const facilityKinds = <String, (String icon, String color, String tone)>{
+    'tiyatro': ('theatre', 'hotFill', 'tile1'),
+    'sosyal': ('social', 'cta', 'tile6'),
+    'spor': ('sport', 'secondary', 'tile5'),
+    'kultur': ('museum', 'buanFill', 'tile2'),
+    'muze': ('museum', 'buanFill', 'tile2'),
+    'galeri': ('gallery', 'primary', 'tile4'),
+    'sanat': ('gallery', 'primary', 'tile4'),
+    'genclik': ('youth', 'teal', 'tile3'),
+  };
+
+  static String? _kindKey(String slug) {
+    for (final k in facilityKinds.keys) {
+      if (slug == k || slug.startsWith('$k-')) return k;
+    }
+    return null;
+  }
+
+  /// `kategoriler: [{slug, ad}]` → (slug, ad) listesi, panel sırasıyla.
+  static List<(String, String)> facilityCategories(Map<String, dynamic> j) => [
+    for (final c in (j['kategoriler'] as List?) ?? const [])
+      if (c is Map && ContentMappers.str(c['slug']).trim().isNotEmpty)
+        (ContentMappers.str(c['slug']).trim(), ContentMappers.str(c['ad'], ContentMappers.str(c['slug'])).trim()),
+  ];
+
+  /// İlk tanınan kategorinin görünümü (Gençlik + Spor merkezi → gençlik ikonu).
+  static (String, String, String)? _look(Map<String, dynamic> j) {
+    for (final (slug, _) in facilityCategories(j)) {
+      if (_kindKey(slug) case final k?) return facilityKinds[k];
+    }
+    return null;
+  }
+
+  /// Liste alt satırı: branşlar; branşı olmayan tesiste (gençlik merkezi) kategori adları.
+  static String _label(Map<String, dynamic> j) {
+    final branches = _branches(j);
+    return branches.isNotEmpty ? branches.join(' · ') : facilityCategories(j).map((c) => c.$2).join(' · ');
+  }
 
   /// `tesisler/yakinimda` kaydı (`TesisOzetDto` + `uzaklikMetre`) → [PlaceSummary].
   static PlaceSummary nearbyItem(Map<String, dynamic> j) =>
@@ -145,16 +187,65 @@ abstract final class PlaceMappers {
   }
 
   /// `TesisOzetDto` → harita iğnesi ("Yerler" katmanı); koordinatsız tesis haritada gösterilmez → null.
+  /// İkon, renk ve karo tesisin kategorisinden ([facilityKinds]); tanınmayan kategoride renk çipten gelir.
   static MapPin? mapPin(Map<String, dynamic> j) {
     if (!hasCoordinates(j)) return null;
-    final branches = _branches(j);
+    final label = _label(j);
+    final cats = [for (final (slug, _) in facilityCategories(j)) slug];
+    final look = _look(j);
     return MapPin(
       id: id(j),
       layer: MapLayer.places,
       name: ContentMappers.str(j['ad']),
       lat: (j['enlem'] as num).toDouble(),
       lng: (j['boylam'] as num).toDouble(),
-      subtitle: branches.isNotEmpty ? branches.join(' · ') : ContentMappers.str(j['adres']),
+      categoryId: cats.firstOrNull ?? '',
+      categoryIds: cats,
+      subtitle: label.isNotEmpty ? label : ContentMappers.str(j['adres']),
+      color: look?.$2,
+      tone: look?.$3 ?? 'tile4',
+      icon: look?.$1 ?? 'pin',
+      targetId: id(j),
+    );
+  }
+
+  /// "Yerler" katmanı: koordinatlı tesislerin iğneleri + kategori çipleri. Çipler yalnız haritada iğnesi olan
+  /// kategorilerden; tanınanlar tasarım sırasıyla (Tiyatro, Sosyal, Spor…), diğerleri ilk görülüş sırasıyla sonda.
+  static MapPinsData facilityPins(List<Map<String, dynamic>> facilities) {
+    final pins = <MapPin>[];
+    final labels = <String, String>{};
+    for (final j in facilities) {
+      final pin = mapPin(j);
+      if (pin == null) continue;
+      pins.add(pin);
+      for (final (slug, ad) in facilityCategories(j)) {
+        labels.putIfAbsent(slug, () => ad);
+      }
+    }
+    final order = facilityKinds.keys.toList();
+    int rank(String slug) => switch (_kindKey(slug)) {
+      final k? => order.indexOf(k),
+      null => order.length,
+    };
+    final slugs = labels.keys.toList();
+    final sorted = [...slugs]..sort((a, b) {
+      final c = rank(a).compareTo(rank(b));
+      return c != 0 ? c : slugs.indexOf(a).compareTo(slugs.indexOf(b));
+    });
+    var other = 0;
+    return MapPinsData(
+      pins: pins,
+      categories: [
+        for (final slug in sorted)
+          MapCategory(
+            id: slug,
+            label: labels[slug]!,
+            color: switch (_kindKey(slug)) {
+              final k? => facilityKinds[k]!.$2,
+              null => _eventColors[other++ % _eventColors.length],
+            },
+          ),
+      ],
     );
   }
 

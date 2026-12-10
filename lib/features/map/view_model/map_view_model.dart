@@ -2,7 +2,6 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/map/map_pin.dart';
 import '../../../data/repositories/map_repository.dart';
@@ -15,7 +14,7 @@ import '../utils/pin_clustering.dart';
 /// kategori filtresi istemcide de uygulanır.
 class MapViewModel extends BaseViewModel {
   MapViewModel(this._repo, this._location, {MapLayer? initialLayer, String? initialCategory})
-      : _layer = (ApiConfig.hideComingSoon && initialLayer == MapLayer.opportunities ? null : initialLayer) ?? MapLayer.places,
+      : _layer = initialLayer ?? MapLayer.places,
         _categoryId = initialCategory;
 
   final MapRepository _repo;
@@ -80,7 +79,7 @@ class MapViewModel extends BaseViewModel {
   List<MapPin> get visiblePins {
     final cat = _categoryId;
     return (_data?.pins ?? const <MapPin>[])
-        .where((p) => p.layer == _layer && (cat == null || p.categoryId == cat))
+        .where((p) => p.layer == _layer && (cat == null || p.categoryId == cat || p.categoryIds.contains(cat)))
         .toList();
   }
 
