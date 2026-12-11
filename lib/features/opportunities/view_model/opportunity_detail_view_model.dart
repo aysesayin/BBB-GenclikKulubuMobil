@@ -1,20 +1,26 @@
 import '../../../core/base/base_view_model.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../data/models/opportunities/claim.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 
-/// Yapışkan CTA'nın durumu.
-enum ClaimCta { available, claimed, ineligible, soldOut, expired }
+/// Yapışkan CTA'nın durumu. [atCounter]: kasada QR'lı fırsat (karar 0010) — kod alınmaz, yetkilinin QR'ı okutulur.
+enum ClaimCta { available, atCounter, claimed, ineligible, soldOut, expired }
 
 /// C2 · Fırsat detayı: favori (iyimser), akordeon, yakalama.
 class OpportunityDetailViewModel extends LoadableViewModel<OpportunityDetail> {
-  OpportunityDetailViewModel(this._repo, this.id, {DateTime Function()? clock}) : _now = clock ?? DateTime.now;
+  /// [counterScan]: kasada QR'lı fırsatta kod yerine "Kasada QR'ı okut" (canlı sözleşme, karar 0010; canlıda `talep`
+  /// 422 `firsat.qr_ile_kullanilir` döner). Mock verisi eski "QR bileti" akışını gösterir; verilmezse yalnız canlıda.
+  OpportunityDetailViewModel(this._repo, this.id, {DateTime Function()? clock, bool? counterScan})
+    : _now = clock ?? DateTime.now,
+      _counterScan = counterScan ?? ApiConfig.isLive;
 
   final OpportunityRepository _repo;
   final String id;
   final DateTime Function() _now;
+  final bool _counterScan;
 
   bool? _favorite;
   bool _claiming = false;
@@ -43,6 +49,7 @@ class OpportunityDetailViewModel extends LoadableViewModel<OpportunityDetail> {
     if (!d.eligible) return ClaimCta.ineligible;
     if (d.soldOut) return ClaimCta.soldOut;
     if (d.summary.isExpired(_now())) return ClaimCta.expired;
+    if (_counterScan && d.summary.claimType == ClaimType.qr) return ClaimCta.atCounter;
     return ClaimCta.available;
   }
 

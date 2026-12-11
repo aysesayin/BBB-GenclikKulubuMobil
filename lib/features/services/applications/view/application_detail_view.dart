@@ -323,6 +323,7 @@ class _RefundSection extends StatelessWidget {
             subtitle: [
               _date(context, r.createdAt),
               if (r.couponCode != null) l.svcDetRefundCouponCode(r.couponCode!),
+              if (r.balanceInstitution != null) l.svcDetRefundToBalance(r.balanceInstitution!),
             ].where((s) => s.isNotEmpty).join(' · '),
             trailing: _requestStatus(context, r.status),
           ),

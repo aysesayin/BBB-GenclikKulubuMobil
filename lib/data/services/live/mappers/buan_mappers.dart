@@ -1,3 +1,4 @@
+import '../../../models/buan/buan_celebration.dart';
 import '../../../models/buan/buan_task.dart';
 import '../../../models/buan/buan_transaction.dart';
 import '../../../models/buan_tasks/daily_spin.dart';
@@ -11,6 +12,41 @@ import 'opportunity_mappers.dart';
 /// `BEYAN` (vatandaş "yaptım" der, gerekirse metinle) ve `SANS` (günlük şans çarkı; tutar sunucuda seçilir); diğerleri
 /// olayla tamamlanır (`otomatik`).
 abstract final class BuanMappers {
+  /// `GET buan/kutlamalar` → {ogeler[], toplamPuan, sonAn, seri: {gun, hedef}?}.
+  static BuanCelebration celebration(Map<String, dynamic> j) {
+    int? n(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}');
+    String? s(Object? v) => v == null || '$v'.trim().isEmpty ? null : '$v'.trim();
+    final seri = j['seri'];
+    return BuanCelebration(
+      items: [
+        for (final o in (j['ogeler'] as List?) ?? const <Object?>[])
+          if (o is Map)
+            BuanCelebrationItem(
+              type: switch (o['tur']) {
+                'PUAN' => BuanCelebrationType.points,
+                'SERI' => BuanCelebrationType.streak,
+                'SEVIYE' => BuanCelebrationType.level,
+                'ROZET' => BuanCelebrationType.badge,
+                'LIG' => BuanCelebrationType.league,
+                _ => BuanCelebrationType.unknown,
+              },
+              title: s(o['baslik']) ?? '',
+              amount: n(o['tutar']) ?? 0,
+              at: DateTime.tryParse(s(o['an']) ?? ''),
+              taskType: s(o['gorevTuru']),
+              icon: s(o['ikon']),
+              levelRank: n(o['seviyeSira']),
+              leagueMove: s(o['ligHareketi']),
+              leagueRank: n(o['ligSirasi']),
+              streakDays: n(o['seriGun']),
+            ),
+      ],
+      total: n(j['toplamPuan']) ?? 0,
+      lastAt: s(j['sonAn']),
+      streak: seri is Map && n(seri['gun']) != null ? BuanCelebrationStreak(days: n(seri['gun'])!, target: n(seri['hedef'])) : null,
+    );
+  }
+
   static String _str(Object? v) => ContentMappers.str(v).trim();
   static String? _opt(Object? v) {
     final s = _str(v);

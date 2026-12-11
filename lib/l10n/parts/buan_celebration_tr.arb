@@ -1,0 +1,18 @@
+{
+  "buanCelebrateTitle": "Tebrikler!",
+  "buanCelebratePoints": "{title}",
+  "@buanCelebratePoints": {"placeholders": {"title": {"type": "String"}}},
+  "buanCelebrateStreakItem": "{days} günlük giriş serisi",
+  "@buanCelebrateStreakItem": {"placeholders": {"days": {"type": "int"}}},
+  "buanCelebrateLevelItem": "Yeni seviye: {name}",
+  "@buanCelebrateLevelItem": {"placeholders": {"name": {"type": "String"}}},
+  "buanCelebrateBadgeItem": "Rozet kazandın: {name}",
+  "@buanCelebrateBadgeItem": {"placeholders": {"name": {"type": "String"}}},
+  "buanCelebrateLeagueItem": "Lig: {name}",
+  "@buanCelebrateLeagueItem": {"placeholders": {"name": {"type": "String"}}},
+  "buanCelebrateStreakOf": "Seri: {days}/{target} gün",
+  "@buanCelebrateStreakOf": {"placeholders": {"days": {"type": "int"}, "target": {"type": "int"}}},
+  "buanCelebrateStreakDay": "Seri: {days}. gün",
+  "@buanCelebrateStreakDay": {"placeholders": {"days": {"type": "int"}}},
+  "buanCelebrateDone": "Harika!"
+}

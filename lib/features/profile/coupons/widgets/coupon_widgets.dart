@@ -21,10 +21,15 @@ String couponValueText(BuildContext context, CouponKind kind, num value, {bool s
 }
 
 /// Turkuaz bakiye kartı + sağ üstte yarı saydam blob.
+/// Kurum bazlı hesaplar ([accounts]) varsa toplamın altında kurum başına satır (kurum adı ya da "Genel bakiye").
 class CouponBalanceCard extends StatelessWidget {
-  const CouponBalanceCard({super.key, required this.balance});
+  const CouponBalanceCard({super.key, required this.balance, this.accounts = const []});
 
   final num balance;
+  final List<BalanceAccount> accounts;
+
+  /// Yalnız genel bakiye varsa satır gösterilmez (toplamla aynı).
+  bool get _split => accounts.any((a) => a.institutionId != null);
 
   @override
   Widget build(BuildContext context) {
@@ -61,8 +66,28 @@ class CouponBalanceCard extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(ProfileFmt.money(balance, _locale(context)), style: AppTypography.number(44, color: fg, height: 1.1)),
                   ),
+                  if (_split) ...[
+                    const SizedBox(height: 8),
+                    for (final a in accounts)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                a.institutionName ?? l.profileCouponGeneralBalance,
+                                style: AppTypography.body(14, weight: FontWeight.w800, color: fg),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(ProfileFmt.money(a.balance, _locale(context)), style: AppTypography.number(16, color: fg)),
+                          ],
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                  ],
                   Text(
-                    l.profileCouponBalanceNote,
+                    _split ? l.profileCouponAccountsNote : l.profileCouponBalanceNote,
                     style: AppTypography.body(12, weight: FontWeight.w800, color: fg),
                   ),
                 ],

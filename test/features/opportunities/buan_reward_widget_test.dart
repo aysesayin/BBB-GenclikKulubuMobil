@@ -3,6 +3,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/opportunities/claim.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/opportunities/opportunity.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/opportunity_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/opportunities/opportunities_routes.dart';
 import 'package:bbb_genclik_kulubu_app/features/opportunities/widgets/coupon_card.dart';
@@ -14,8 +15,8 @@ import 'package:mocktail/mocktail.dart';
 import 'opp_fixtures.dart';
 import 'test_app.dart';
 
-/// C2 "+100 BUAN" çipi ve C3 "Kasada kullanınca hesabına geçer +100" kartı:
-/// mock'ta tutarla, canlıda ödül yokken "Yakında" ile, mağaza derlemesinde hiç çizilmez.
+/// C2 "+100 BUAN" çipi ve C3 "Kasada kullanınca hesabına geçer +100" kartı: yalnız ödüllü fırsatta (canlı
+/// `buanKazanim`). Ödülsüz fırsatta çip ve kart hiç çizilmez ("Yakında" yok: alan canlıda var).
 void main() {
   const id = 'opp-extrempark';
   late MockOpportunityRepository repo;
@@ -32,7 +33,10 @@ void main() {
   });
 
   void stub({required int reward}) {
-    when(() => repo.detail(id)).thenAnswer((_) async => Success(detailOf(opp(id, daysLeft: 5), buanReward: reward)));
+    // Canlıda kasada QR'lı fırsat kod üretmez (kasada okutulur): yakalama akışı kodlu fırsatla sınanır.
+    when(() => repo.detail(id)).thenAnswer(
+      (_) async => Success(detailOf(opp(id, daysLeft: 5, type: ApiConfig.isLive ? ClaimType.code : ClaimType.qr), buanReward: reward)),
+    );
     when(() => repo.claim(id)).thenAnswer((_) async => Success(claimOf(id, buanReward: reward)));
   }
 
@@ -99,23 +103,8 @@ void main() {
     );
   });
 
-  testWidgets('canlı, ödül yok: aynı yerde "Yakında"', (tester) async {
+  testWidgets('canlı, ödül yok: çip ve kart çizilmez, "Yakında" yok', (tester) async {
     ApiConfig.backend = ApiBackend.live;
-    stub(reward: 0);
-    await run(
-      tester,
-      check: (claimed) {
-        expect(find.text('Yakında'), findsOneWidget);
-        expect(find.bySemanticsLabel("BU'AN ödülü yakında"), findsOneWidget);
-        expect(find.textContaining('+100'), findsNothing);
-        if (claimed) expect(find.text('Kasada kullanınca hesabına geçer'), findsOneWidget);
-      },
-    );
-  });
-
-  testWidgets('canlı, Yakında gizli (mağaza derlemesi): çip ve kart yok', (tester) async {
-    ApiConfig.backend = ApiBackend.live;
-    ApiConfig.showComingSoon = false;
     stub(reward: 0);
     await run(
       tester,
@@ -127,18 +116,21 @@ void main() {
     );
   });
 
-  for (final live in [false, true]) {
-    testWidgets('Kolay Mod + 360 px (${live ? 'canlı Yakında' : 'mock +100'}): taşma yok', (tester) async {
-      if (live) ApiConfig.backend = ApiBackend.live;
-      stub(reward: live ? 0 : 100);
-      await run(
-        tester,
-        easyMode: true,
-        narrow: true,
-        check: (claimed) => expect(find.text(live ? 'Yakında' : (claimed ? '+100' : '+100 BUAN')), findsOneWidget),
-      );
-    });
-  }
+  testWidgets('canlı, ödüllü: "+40 BUAN" çipi ve kartı', (tester) async {
+    ApiConfig.backend = ApiBackend.live;
+    stub(reward: 40);
+    await run(tester, check: (claimed) => expect(find.text(claimed ? '+40' : '+40 BUAN'), findsOneWidget));
+  });
+
+  testWidgets('Kolay Mod + 360 px (+100): taşma yok', (tester) async {
+    stub(reward: 100);
+    await run(
+      tester,
+      easyMode: true,
+      narrow: true,
+      check: (claimed) => expect(find.text(claimed ? '+100' : '+100 BUAN'), findsOneWidget),
+    );
+  });
 
   for (final earned in [100, 0]) {
     testWidgets('C4 kullanılan fırsat: ${earned > 0 ? 'mock "· +100 BUAN"' : 'değer yok (canlı) → yalnız tarih'}', (tester) async {

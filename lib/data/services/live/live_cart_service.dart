@@ -193,10 +193,17 @@ class LiveCartService extends CartService {
   Future<ApiResult<List<EligibleDiscount>>> discounts() =>
       _live.get(LiveEndpoints.myDiscounts, parse: (d) => Json.list(d, CartMappers.discount));
 
+  /// Bakiye kurum bazlıdır (karar 0007): sepette tek program varsa `bakiyem?programId=` ile o programın kurumu + genel
+  /// bakiye (`kullanilabilir`) "Bakiyemi kullan" tutarı olur; yoksa bütün hesapların toplamı.
   @override
   Future<ApiResult<CouponWallet>> coupons() async {
+    final cart = await _live.get(LiveEndpoints.cart, parse: Json.map);
+    final programs = {
+      for (final k in LiveJson.maps(cart.dataOrNull?['kalemler']))
+        if (LiveJson.str(k, 'programId') case final id when id.isNotEmpty) id,
+    };
     final results = await Future.wait([
-      _live.get(LiveEndpoints.balance, parse: Json.map),
+      _live.get(LiveEndpoints.balance, query: {if (programs.length == 1) 'programId': programs.single}, parse: Json.map),
       _live.get(LiveEndpoints.coupons, parse: (d) => LiveJson.maps(d is Map ? d['kayitlar'] : d)),
     ]);
     if (results[0] case Failure(:final error)) return Failure(error);

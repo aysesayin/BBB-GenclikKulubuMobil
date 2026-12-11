@@ -32,7 +32,7 @@
     }
   },
   "oppTypeCode": "İndirim kodu",
-  "oppTypeQr": "QR + 6 hane",
+  "oppTypeQr": "Kasada okut",
   "oppTypePnr": "PNR → QR",
   "oppStockLast": "Son {count} kod",
   "@oppStockLast": {
@@ -285,5 +285,15 @@
       }
     }
   },
-  "oppRewardSoonSemantics": "BU'AN ödülü yakında"
+  "oppScanAtCounterCta": "Kasada QR’ı okut",
+  "oppScanAtCounterNote": "Kasada yetkilinin gösterdiği QR’ı okut; indirim o an uygulanır.",
+  "oppShortCodeCta": "Kamera açılmıyor mu? Kısa kodu gir",
+  "oppShortCodeTitle": "Kısa kodu gir",
+  "oppShortCodeHint": "Yetkilinin ekranındaki 6 haneli kod",
+  "oppShortCodeInvalid": "6 haneli kodu gir.",
+  "oppShortCodeSend": "Kullan",
+  "oppCounterUsedTitle": "{title} kullanıldı!",
+  "@oppCounterUsedTitle": {"placeholders": {"title": {"type": "String"}}},
+  "oppCounterRepeat": "Bu QR zaten okutuldu; kullanımın kayıtlı.",
+  "oppCounterRewardNote": "BU’AN birkaç saniye içinde hesabına geçer."
 }

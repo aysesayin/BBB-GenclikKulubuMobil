@@ -66,7 +66,7 @@ class _Content extends StatelessWidget {
         padding: profileTabPadding(context),
         children: [
           if (offline) const OfflineBanner(),
-          CouponBalanceCard(balance: data.wallet.balance),
+          CouponBalanceCard(balance: data.wallet.balance, accounts: data.wallet.accounts),
           const CouponCodeForm(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),

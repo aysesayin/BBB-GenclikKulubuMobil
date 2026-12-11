@@ -52,7 +52,7 @@ class LiveEndpoints {
   static String notificationRead(String id) => '/bildirimlerim/$id/okundu'; // POST 204 [yayında değil]
   static const notificationsRead = '/bildirimlerim/okundu'; // POST {bildirimIdler: []} (boş = tüm okunmamışlar) 204 [yayında değil]
   static const notificationPrefs = '/bildirim-tercihlerim';
-  static const deviceToken = '/cihazlar/token'; // POST {platform, token, uygulamaSurumu} / DELETE {token} [yayında değil]
+  static const deviceToken = '/cihazlar/token'; // POST {platform, token, uygulamaSurumu} + X-Mevcut-Refresh-Token / DELETE {token} → 204
   static const tickets = '/ticketlarim';
   static const ticketCreate = '/ticket';
   static String ticket(String id) => '/ticket/$id';
@@ -122,8 +122,8 @@ class LiveEndpoints {
 
   /// Bankadan dönüşün son adımı: site `/odeme/donus/{no}` sonucu API'ye iletip buraya (`/odeme?deneme={no}`) yönlendirir.
   static const paymentResultPath = '/odeme';
-  static const balance = '/bakiyem';
-  static const balanceMovements = '/bakiye/hareketler';
+  static const balance = '/bakiyem'; // ?programId= → {bakiye, sonHareket, hesaplar[] {kurumId?, kurumAdi?, bakiye}, kullanilabilir?}
+  static const balanceMovements = '/bakiye/hareketler'; // ?sayfa&boyut&kurumId&genel → satırda kurumId, kurumAdi (null = genel)
   static const coupons = '/kuponlarim';
   static const couponAdd = '/kupon/ekle';
   static const couponVerify = '/kupon/dogrula';
@@ -147,6 +147,9 @@ class LiveEndpoints {
   static const opportunityCategories = '/firsatlar/kategoriler'; // → [{kategori, firsatSayisi}]
   static String opportunity(String id) => '/firsatlar/$id'; // ?enlem=&boylam= → FirsatDetayi (uygunluk oturumla)
   static String opportunityClaim(String id) => '/firsatlar/$id/talep'; // POST, Idempotency-Key → FirsatTalebiSonucu
+  // Kasada okutma (KASADA_QR, karar 0010): POST {f, y, k} ya da kısa kodla {k} → FirsatKullanimSonucu.
+  // KASADA_QR fırsatta `talep` 422 firsat.qr_ile_kullanilir döner.
+  static const opportunityRedeem = '/firsatlar/okut';
   static const myOpportunities = '/firsatlarim'; // ?durum=AKTIF|KULLANILDI|SURESI_DOLDU&sayfa=&boyut= → sayfalı FirsatimOzeti
 
   // BU'AN görevleri (puan Bursa Hesabı cüzdanına yazılır; bakiye, pazar, lig ve rozet bu API'de yok)
@@ -158,6 +161,9 @@ class LiveEndpoints {
   static const buanMobileStatus = '/buan/mobil-durumu'; // oturumsuz → {etkin}
   static const buanSteps = '/buan/adim'; // POST {tarih, adimSayisi, cihazKimligi, kaynak} (mobil kanal) → kazanım
   static const buanAppLogin = '/buan/uygulama-girisi'; // POST {cihazKimligi} (mobil kanal), günde bir
+  // Kazanım kutlaması (web ile ortak "görüldü" damgası): GET → {ogeler[], toplamPuan, sonAn, seri}; POST {an} → 204
+  static const buanCelebrations = '/buan/kutlamalar';
+  static const buanCelebrationsSeen = '/buan/kutlamalar/goruldu';
   // Hediye pazarı (katalog ve talep Bursa Hesabı'nda; GK aracı). Kapalıyken 503 hediye.kapali.
   static const giftMarket = '/hediye-pazari'; // oturumsuz → {etkin}
   static const gifts = '/hediyeler'; // → [HediyeKarti] (uygunluk kişiye göre)

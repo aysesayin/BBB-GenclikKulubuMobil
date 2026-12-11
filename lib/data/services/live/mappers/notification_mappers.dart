@@ -17,8 +17,24 @@ abstract final class NotificationMappers {
     'ANKET': 'surveys',
   };
 
-  /// `hedefTipi/hedefId` → [AppLink]; bilinmeyen / boş hedef → null. Kimlik yalnız detay hedefinde (PROGRAM) taşınır.
+  /// `hedefBaglanti` (site içi göreli yol) → [AppLink] türü; bilinmeyen yol yok sayılır.
+  static const targetLinks = {
+    '/hesabim/basvurular': 'applications',
+    '/hesabim/destek': 'support',
+    '/hesabim/puan': 'buan',
+    '/buan': 'buan',
+    '/hesabim/hediyelerim': 'myGifts',
+    '/hesabim/kuponlar': 'coupons',
+    '/hesabim/bakiye': 'coupons',
+    '/hesabim/indirim': 'discounts',
+  };
+
+  /// Önce `hedefBaglanti`, yoksa eski `hedefTipi/hedefId` → [AppLink]; bilinmeyen / boş hedef → null. Kimlik yalnız
+  /// detay hedefinde (PROGRAM) taşınır.
   static AppLink? link(Map<String, dynamic> j) {
+    final path = _s(j['hedefBaglanti']).split('?').first.split('#').first;
+    final clean = path.length > 1 && path.endsWith('/') ? path.substring(0, path.length - 1) : path;
+    if (targetLinks[clean] case final t?) return AppLink(type: t);
     final type = linkTypes[_s(j['hedefTipi']).toUpperCase()];
     if (type == null) return null;
     final id = _s(j['hedefId']);
@@ -62,6 +78,7 @@ abstract final class NotificationMappers {
       return NotificationCategory.event;
     }
     if (c.contains('kupon') || c.contains('indirim') || c.contains('kampanya')) return NotificationCategory.opportunity;
+    if (c.startsWith('buan') || c.contains('hediye')) return NotificationCategory.earn;
     return NotificationCategory.announcement;
   }
 

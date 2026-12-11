@@ -2,6 +2,7 @@ import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
 import '../models/opportunities/claim.dart';
+import '../models/opportunities/counter_use.dart';
 import '../models/opportunities/opportunity.dart';
 
 /// Uzak veri kaynağı: fırsatlar (C1–C4).
@@ -36,6 +37,11 @@ class OpportunityService {
     ApiEndpoints.claimOpportunity(id),
     headers: {'Idempotency-Key': idempotencyKey},
     parse: (d) => ClaimResult.fromJson(Json.map(d)),
+  );
+
+  /// Kasada okutma. Mock API'de uç yok: demo sonucu döner.
+  Future<ApiResult<CounterUse>> redeemAtCounter(CounterCode code) async => Success(
+    CounterUse(useId: 'demo', opportunityId: code.f ?? '', title: 'Fırsat', partnerName: '', usedAt: DateTime.now(), buanReward: 40),
   );
 
   /// Cüzdan: tüm durumlar tek çağrıda (sayaçlar için); çevrimdışı da açılsın diye önbellekli.

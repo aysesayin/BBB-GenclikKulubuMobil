@@ -3,8 +3,20 @@ import '../../../models/profile/coupon.dart';
 /// Canlı Bakiye DTO'ları → kupon/cüzdan modelleri. Kaynak: `BakiyemDto`, `KuponDto`, `BakiyeHareketDto`.
 abstract final class CouponMappers {
   /// `GET bakiyem` + `GET kuponlarim` → [CouponWallet]. Bakiye TL cüzdandır, kuponlar ayrı listedir.
-  static CouponWallet wallet(Map<String, dynamic> bakiye, List<Map<String, dynamic>> kuponlar) =>
-      CouponWallet(balance: _n(bakiye['bakiye']), items: kuponlar.map(coupon).toList());
+  /// `hesaplar[] {kurumId, kurumAdi, bakiye}`: kurum bazlı hesaplar (`kurumId: null` = genel; boş genel listelenmez).
+  static CouponWallet wallet(Map<String, dynamic> bakiye, List<Map<String, dynamic>> kuponlar) => CouponWallet(
+    balance: _n(bakiye['bakiye']),
+    items: kuponlar.map(coupon).toList(),
+    accounts: [
+      for (final h in (bakiye['hesaplar'] as List?) ?? const <Object?>[])
+        if (h is Map)
+          BalanceAccount(
+            institutionId: _opt(h['kurumId']),
+            institutionName: _opt(h['kurumAdi']),
+            balance: _n(h['bakiye']),
+          ),
+    ],
+  );
 
   /// `KuponDto`: {id, kod, tip (TUTAR|YUZDE), deger, kapsam, hedef, gecerlilikBaslangic, gecerlilikBitis,
   /// aciklama, kullanilabilirMi, kullanilamamaSebebi}.
@@ -17,7 +29,8 @@ abstract final class CouponMappers {
       id: _s(j['id']),
       title: desc.isNotEmpty ? desc : _s(j['kod']),
       kind: kind(j['tip'] as String?),
-      value: _n(j['deger']),
+      // Kısmen kullanılmış tutar kuponunda kalan değer (`kalanTutar`, karar 0007).
+      value: j['kalanTutar'] != null && j['tip'] != 'YUZDE' ? _n(j['kalanTutar']) : _n(j['deger']),
       source: [if (desc.isNotEmpty) desc, if (!usable && reason != null && reason.isNotEmpty) reason].join(' · '),
       code: j['kod'] as String?,
       expiresAt: _date(j['gecerlilikBitis']),
@@ -33,9 +46,12 @@ abstract final class CouponMappers {
     final tutar = _n(j['tutar']);
     final signed = delta != 0 ? delta : (_negativeTypes.contains(j['tip']) ? -tutar : tutar);
     final desc = (j['aciklama'] as String?)?.trim() ?? '';
+    final title = desc.isNotEmpty ? desc : _s(j['tip']);
+    final institution = _opt(j['kurumAdi']);
     return CouponMovement(
       id: _s(j['id']),
-      title: desc.isNotEmpty ? desc : _s(j['tip']),
+      // Kurum bazlı bakiye: hareket hangi kurumun bakiyesinde (null = genel bakiye).
+      title: institution == null ? title : '$title · $institution',
       date: _date(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       value: signed,
     );
@@ -46,6 +62,7 @@ abstract final class CouponMappers {
   static const _negativeTypes = {'HARCAMA', 'EL_KOYMA'};
 
   static String _s(Object? v) => v == null ? '' : v.toString();
+  static String? _opt(Object? v) => v == null || '$v'.trim().isEmpty ? null : '$v'.trim();
   static num _n(Object? v) => v is num ? v : (v is String ? num.tryParse(v) ?? 0 : 0);
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 }

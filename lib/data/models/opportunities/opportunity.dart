@@ -44,6 +44,9 @@ abstract class Opportunity with _$Opportunity {
     @Default(false) bool isFavorite,
     @Default(false) bool isNew,
 
+    /// Yalnız kasada QR'lı fırsatta: kasada okutunca kazanılan BU'AN (0 = ödülsüz). Kartta "+N BU'AN".
+    @Default(0) int buanReward,
+
     /// Görsel alanının pastel tonu: 1–6 → `palette.tile1..tile6`.
     @Default(1) int tone,
   }) = _Opportunity;
@@ -137,7 +140,7 @@ abstract class OpportunityDetail with _$OpportunityDetail {
     int? minAge,
     int? maxAge,
 
-    /// Fırsat kullanılınca kazanılacak BU'AN (0 = ödül yok; canlıda henüz alan yok).
+    /// Kasada okutunca kazanılacak BU'AN (0 = ödül yok; canlı `buanKazanim`, yalnız `KASADA_QR`).
     @Default(0) int buanReward,
     @Default(<String>[]) List<String> steps,
     @Default(<String>[]) List<String> conditions,

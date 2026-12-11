@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/opportunity.dart';
@@ -168,6 +169,18 @@ class DealImage extends StatelessWidget {
               foreground: p.onTile,
             ),
           ),
+          // Kasada QR'lı fırsatta okutunca kazanılan BU'AN.
+          if (deal.buanReward > 0)
+            Positioned(
+              left: 14,
+              bottom: 14,
+              child: TagBadge(
+                label: context.l10n.buanAmount(Fmt.signed(deal.buanReward)),
+                fontSize: 12,
+                background: p.purS,
+                foreground: p.purT,
+              ),
+            ),
         ],
       ),
     );

@@ -10,12 +10,25 @@ enum CouponKind {
   percent,
 }
 
-/// `GET /coupons` — kupon bakiyesi + kupon listesi.
+/// `GET /coupons` — kupon bakiyesi + kupon listesi. [accounts]: kurum bazlı bakiye hesapları (canlı `hesaplar`,
+/// karar 0007); bakiye yalnız oluştuğu kurumun programlarında harcanır, "Genel bakiye" her kurumda.
 @freezed
 abstract class CouponWallet with _$CouponWallet {
-  const factory CouponWallet({@Default(0) num balance, @Default(<Coupon>[]) List<Coupon> items}) = _CouponWallet;
+  const factory CouponWallet({
+    @Default(0) num balance,
+    @Default(<Coupon>[]) List<Coupon> items,
+    @Default(<BalanceAccount>[]) List<BalanceAccount> accounts,
+  }) = _CouponWallet;
 
   factory CouponWallet.fromJson(Map<String, dynamic> json) => _$CouponWalletFromJson(json);
+}
+
+/// Kurum bakiyesi; [institutionId] null → genel bakiye (her kurumda harcanır).
+@freezed
+abstract class BalanceAccount with _$BalanceAccount {
+  const factory BalanceAccount({String? institutionId, String? institutionName, @Default(0) num balance}) = _BalanceAccount;
+
+  factory BalanceAccount.fromJson(Map<String, dynamic> json) => _$BalanceAccountFromJson(json);
 }
 
 @freezed

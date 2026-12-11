@@ -1,0 +1,11 @@
+{
+  "buanCelebrateTitle": "Well done!",
+  "buanCelebratePoints": "{title}",
+  "buanCelebrateStreakItem": "{days}-day login streak",
+  "buanCelebrateLevelItem": "New level: {name}",
+  "buanCelebrateBadgeItem": "Badge earned: {name}",
+  "buanCelebrateLeagueItem": "League: {name}",
+  "buanCelebrateStreakOf": "Streak: {days}/{target} days",
+  "buanCelebrateStreakDay": "Streak: day {days}",
+  "buanCelebrateDone": "Great!"
+}

@@ -22,8 +22,10 @@ class LiveNotificationService extends NotificationService {
   @override
   Future<ApiResult<List<AppNotification>>> list({NotificationCategory? category}) async {
     final read = _cache.readList(readIdsKey).toSet();
+    // Bildirim alanı `UYGULAMA_ICI` kanalıdır; push kopyaları (`kanal: PUSH`) listelenmez. İstemci süzgeci de kalır.
     final r = await _live.get(
       LiveEndpoints.notifications,
+      query: const {'kanal': 'UYGULAMA_ICI', 'sayfa': 1, 'boyut': 50},
       parse: (d) =>
           NotificationMappers.preferInApp(Json.list(d, (j) => j)).map((j) => NotificationMappers.notification(j, readIds: read)).toList(),
       cacheKey: 'notifications',

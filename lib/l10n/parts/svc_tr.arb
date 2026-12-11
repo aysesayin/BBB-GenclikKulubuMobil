@@ -635,5 +635,7 @@
   "svcCardStepNote": "Eşlik eden velinin kaydı ayrıca ödenir; ödemeleri sırayla tamamla. Biri ödenmezse süre dolunca kayıtların hepsi iptal edilir.",
   "svcPayMoreDue": "Bu başvuruda ödenmesi gereken başka kayıt da var (eşlik eden veli). Süre dolmadan Başvurularım'dan öde; biri ödenmezse kayıtların hepsi iptal edilir.",
   "svcPaySecureCover": "Ekran kaydedilirken ya da paylaşılırken kart bilgileri gizlenir. Kaydı durdurunca görünür; çıkmak için geri dönebilirsin.",
-  "svcPayNotStarted": "Kaydın oluşturuldu ama ödeme başlatılamadı. Süre dolmadan Başvurularım'dan ödeyebilirsin."
+  "svcPayNotStarted": "Kaydın oluşturuldu ama ödeme başlatılamadı. Süre dolmadan Başvurularım'dan ödeyebilirsin.",
+  "svcDetRefundToBalance": "İaden {institution} bakiyene eklendi",
+  "@svcDetRefundToBalance": {"placeholders": {"institution": {"type": "String"}}}
 }

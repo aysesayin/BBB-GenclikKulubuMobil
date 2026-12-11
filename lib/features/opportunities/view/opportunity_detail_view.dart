@@ -16,6 +16,7 @@ import '../../../data/models/opportunities/opportunity.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../view_model/opportunity_detail_view_model.dart';
+import '../widgets/counter_use_sheet.dart';
 import '../widgets/detail_accordion.dart';
 import '../widgets/detail_banner.dart';
 import '../widgets/detail_branch.dart';
@@ -206,12 +207,14 @@ class _CtaBar extends StatelessWidget {
     };
     final label = switch (cta) {
       ClaimCta.available || ClaimCta.ineligible => l.oppClaimCta,
+      ClaimCta.atCounter => l.oppScanAtCounterCta,
       ClaimCta.claimed => l.oppShowMyCode,
       ClaimCta.soldOut => l.oppSoldOut,
       ClaimCta.expired => l.oppExpired,
     };
     final VoidCallback? onPressed = switch (cta) {
       ClaimCta.available => () => AuthGate.guard(context, () => _claim(context)),
+      ClaimCta.atCounter => () => AuthGate.guard(context, () => context.push(Routes.qrScan)),
       ClaimCta.claimed => () => context.push(Routes.opportunityClaimed(vm.id), extra: vm.claim == null ? null : ClaimedExtra(vm.claim!)),
       _ => null,
     };
@@ -244,6 +247,11 @@ class _CtaBar extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           AppButton(label: label, busy: vm.claiming, onPressed: onPressed, semanticLabel: reason == null ? null : '$label, $reason'),
+          if (cta == ClaimCta.atCounter)
+            TextButton(
+              onPressed: () => AuthGate.guard(context, () => ShortCodeSheet.show(context)),
+              child: Text(l.oppShortCodeCta, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
+            ),
         ],
       ),
     );

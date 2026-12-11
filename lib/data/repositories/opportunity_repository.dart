@@ -3,6 +3,7 @@ import 'dart:math';
 
 import '../../core/network/api_result.dart';
 import '../models/opportunities/claim.dart';
+import '../models/opportunities/counter_use.dart';
 import '../models/opportunities/opportunity.dart';
 import '../services/opportunity_service.dart';
 
@@ -22,6 +23,12 @@ final class OpportunityClaimed extends OpportunityEvent {
   final ClaimResult result;
 }
 
+/// Kasada okutuldu (yeni kullanım; `tekrarMi` gelmez) → cüzdan sayacı yenilenir.
+final class OpportunityRedeemed extends OpportunityEvent {
+  OpportunityRedeemed(this.use) : super(use.opportunityId);
+  final CounterUse use;
+}
+
 abstract interface class OpportunityRepository {
   Stream<OpportunityEvent> get events;
 
@@ -31,6 +38,9 @@ abstract interface class OpportunityRepository {
   Future<ApiResult<void>> setFavorite(String id, {required bool value});
   Future<ApiResult<ClaimResult>> claim(String id);
   Future<ApiResult<List<WalletItem>>> mine();
+
+  /// Kasada QR'lı fırsatı kullanır (yetkilinin QR'ı ya da 6 haneli kısa kodu).
+  Future<ApiResult<CounterUse>> redeemAtCounter(CounterCode code);
 }
 
 class OpportunityRepositoryImpl implements OpportunityRepository {
@@ -76,4 +86,11 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
 
   @override
   Future<ApiResult<List<WalletItem>>> mine() => _service.mine();
+
+  @override
+  Future<ApiResult<CounterUse>> redeemAtCounter(CounterCode code) async {
+    final r = await _service.redeemAtCounter(code);
+    if (r case Success(:final data) when !data.repeat) _events.add(OpportunityRedeemed(data));
+    return r;
+  }
 }

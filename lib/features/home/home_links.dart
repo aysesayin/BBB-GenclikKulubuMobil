@@ -50,6 +50,9 @@ String? routeForLink(AppLink link) {
     'notifications' => Routes.notifications,
     'support' => Routes.support,
     'search' => Routes.search,
+    'coupons' => Routes.coupons,
+    'discounts' => Routes.discounts,
+    'myGifts' => Routes.myGifts,
     _ => null,
   };
 }

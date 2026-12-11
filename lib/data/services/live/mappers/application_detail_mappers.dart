@@ -53,6 +53,10 @@ abstract final class ApplicationDetailMappers {
     createdAt: LiveJson.date(j['talepTarihi']),
     note: j['aciklama'] as String?,
     couponCode: j['kuponKodu'] as String?,
+    balanceInstitution: switch (j['bakiyeKurumAdi']) {
+      final String name when name.trim().isNotEmpty => name.trim(),
+      _ => null,
+    },
   );
 
   /// `basarili: false` → null (gerekçe [failure] ile okunur).

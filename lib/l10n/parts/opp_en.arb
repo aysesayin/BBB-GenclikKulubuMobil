@@ -11,7 +11,7 @@
   "oppFilterFavorites": "Favourites",
   "oppCount": "{count, plural, =0{No opportunities} =1{1 opportunity} other{{count} opportunities}}",
   "oppTypeCode": "Discount code",
-  "oppTypeQr": "QR + 6 digits",
+  "oppTypeQr": "Scan at till",
   "oppTypePnr": "PNR → QR",
   "oppStockLast": "Last {count} codes",
   "oppStockPlenty": "Plenty",
@@ -77,5 +77,14 @@
   "oppCodeQrSemantics": "QR code of your code",
   "oppClaimRewardNote": "Added to your account when used at the till",
   "oppClaimRewardSemantics": "{amount} BUAN is added to your account when used at the till",
-  "oppRewardSoonSemantics": "BU'AN reward coming soon"
+  "oppScanAtCounterCta": "Scan the QR at the till",
+  "oppScanAtCounterNote": "Scan the QR the staff shows at the till; the discount applies right away.",
+  "oppShortCodeCta": "Camera not working? Enter the short code",
+  "oppShortCodeTitle": "Enter the short code",
+  "oppShortCodeHint": "6-digit code on the staff’s screen",
+  "oppShortCodeInvalid": "Enter the 6-digit code.",
+  "oppShortCodeSend": "Use",
+  "oppCounterUsedTitle": "{title} used!",
+  "oppCounterRepeat": "This QR was already scanned; your use is recorded.",
+  "oppCounterRewardNote": "BU’AN will reach your account in a few seconds."
 }

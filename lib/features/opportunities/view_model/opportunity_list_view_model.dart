@@ -176,7 +176,7 @@ class OpportunityListViewModel extends BaseViewModel {
     switch (e) {
       case FavoriteChanged(:final id, :final isFavorite):
         _setFavorite(id, isFavorite);
-      case OpportunityClaimed():
+      case OpportunityClaimed() || OpportunityRedeemed():
         refreshWallet();
     }
   }

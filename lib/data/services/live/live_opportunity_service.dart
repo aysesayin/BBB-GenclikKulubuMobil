@@ -3,6 +3,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/storage/cache_store.dart';
 import '../../models/opportunities/claim.dart';
+import '../../models/opportunities/counter_use.dart';
 import '../../models/opportunities/opportunity.dart';
 import '../opportunity_service.dart';
 import 'mappers/opportunity_mappers.dart';
@@ -15,7 +16,9 @@ typedef LocationLookup = Future<(double, double)?> Function();
 /// - `firsatlar/kategoriler`, `firsatlar/{id}` (uygunluk ve aktif kod oturum açıkken gelir),
 /// - `firsatlar/{id}/talep` (`Idempotency-Key`), `firsatlarim`.
 ///
-/// Sunucuda fırsat favorisi yok: favoriler cihazda tutulur. Puanlama ve fırsat kullanımına BU'AN ödülü yok.
+/// - `firsatlar/okut` (kasada QR, karar 0010; `buanKazanim` kazanımı `buan/kutlamalar`'da kutlanır).
+///
+/// Sunucuda fırsat favorisi yok: favoriler cihazda tutulur.
 class LiveOpportunityService extends OpportunityService {
   LiveOpportunityService(super.live, {required CacheStore cache, LocationLookup? location, LocationLookup? askLocation})
     : _live = live,
@@ -114,6 +117,12 @@ class LiveOpportunityService extends OpportunityService {
       parse: (d) => OpportunityMappers.claim(Json.map(d), about: about),
     );
   }
+
+  /// Kasada okutma: 422 `firsat.qr_gecersiz` / `qr_suresi_doldu` / `qr_belirsiz` / stok-limit-yaş kuralları,
+  /// 429 çok deneme, 503 `firsat.qr_kapali` → [AppException] (sunucu mesajıyla). `tekrarMi` çift okutmada güvenli.
+  @override
+  Future<ApiResult<CounterUse>> redeemAtCounter(CounterCode code) =>
+      _live.post(LiveEndpoints.opportunityRedeem, body: code.toJson(), parse: (d) => OpportunityMappers.counterUse(Json.map(d)));
 
   /// Fırsatlarım: bütün durumlar tek çağrıda (sekme sayaçları için); çevrimdışı da açılsın diye önbellekli.
   @override

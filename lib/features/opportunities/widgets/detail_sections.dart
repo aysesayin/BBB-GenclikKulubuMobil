@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../l10n/l10n.dart';
-import '../../buan/widgets/buan_soon_chip.dart';
 import 'opp_style.dart';
 
 /// Logo + "Marka · Kategori" + eğik indirim sticker'ı.
@@ -59,14 +57,11 @@ class DetailBrandRow extends StatelessWidget {
 }
 
 /// Kalan gün (süresizde "Süresiz") · yaş aralığı · +BUAN çipleri.
-/// Canlıda ödül alanı yok: BUAN çipinin yerinde aynı ölçüde "Yakında" (mağaza derlemesinde hiç çizilmez).
+/// BUAN çipi yalnız kasada QR'lı, ödüllü fırsatta (canlı `buanKazanim`); boşsa fırsat ödülsüzdür, çip çizilmez.
 class DetailInfoChips extends StatelessWidget {
-  const DetailInfoChips({super.key, required this.detail, required this.daysLeft, required this.urgent, this.live});
+  const DetailInfoChips({super.key, required this.detail, required this.daysLeft, required this.urgent});
 
   final OpportunityDetail detail;
-
-  /// Test için; verilmezse [ApiConfig.isLive].
-  final bool? live;
 
   /// Süresiz fırsatta null.
   final int? daysLeft;
@@ -83,7 +78,6 @@ class DetailInfoChips extends StatelessWidget {
       child: child,
     );
     final days = urgent ? p.pinkT : p.ink;
-    final isLive = live ?? ApiConfig.isLive;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -134,16 +128,6 @@ class DetailInfoChips extends StatelessWidget {
                 p.purS,
                 left: 4,
               ),
-            ),
-          )
-        else if (isLive && ApiConfig.showComingSoon)
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 112),
-            child: BuanSoonChip(
-              height: 32,
-              padding: const EdgeInsets.fromLTRB(4, 0, 12, 0),
-              leading: const BuanCoin(),
-              semanticLabel: l.oppRewardSoonSemantics,
             ),
           ),
       ],

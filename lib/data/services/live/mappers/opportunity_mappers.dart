@@ -4,6 +4,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../models/home/home_items.dart';
 import '../../../models/map/map_pin.dart';
 import '../../../models/opportunities/claim.dart';
+import '../../../models/opportunities/counter_use.dart';
 import '../../../models/opportunities/opportunity.dart';
 import '../../../models/search/search_result.dart';
 import 'content_mappers.dart';
@@ -113,6 +114,8 @@ abstract final class OpportunityMappers {
       stockTotal: total ?? 0,
       isFavorite: favorites.contains(id),
       isNew: j['yeniMi'] == true,
+      // Yalnız KASADA_QR: kasada okutunca kazanılan BU'AN (boş = ücretsiz, ödülsüz).
+      buanReward: _int(j['buanKazanim']) ?? 0,
       tone: _tone(category),
     );
   }
@@ -160,6 +163,21 @@ abstract final class OpportunityMappers {
       ],
     );
   }
+
+  /// `POST firsatlar/okut` yanıtı (kasada okutma).
+  static CounterUse counterUse(Map<String, dynamic> j) => CounterUse(
+    useId: _str(j['talepId']),
+    opportunityId: _str(j['firsatId']),
+    title: _str(j['firsatBasligi']),
+    partnerName: _str(j['isOrtagiAdi']),
+    discountLabel: _str(j['indirimEtiketi']),
+    usedAt: _time(j['kullanimAni']) ?? DateTime.now(),
+    buanReward: switch (_int(j['buanKazanim'])) {
+      final n? when n > 0 => n,
+      _ => null,
+    },
+    repeat: j['tekrarMi'] == true,
+  );
 
   /// Arama sonucu: başlık + "İş ortağı · indirim".
   static SearchResult searchResult(Map<String, dynamic> j) {
@@ -213,6 +231,7 @@ abstract final class OpportunityMappers {
       perPersonLimit: _int(j['kisiBasiLimit']) ?? 0,
       minAge: _int(j['enDusukYas']),
       maxAge: _int(j['enYuksekYas']),
+      buanReward: s.buanReward,
       steps: _lines(j['nasilKullanilir']),
       conditions: _lines(j['kosullar']),
       branch: first == null

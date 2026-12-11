@@ -13,7 +13,9 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/card_repository.dart';
+import '../../../data/repositories/opportunity_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../opportunities/widgets/counter_use_sheet.dart';
 import '../utils/geo.dart';
 import '../view_model/qr_scan_view_model.dart';
 import '../widgets/card_icons.dart';
@@ -27,7 +29,12 @@ class QrScanView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => QrScanViewModel(sl<CardRepository>(), locate: ApiConfig.isLive ? currentGeoRequesting : currentGeoIfPermitted),
+    create: (_) => QrScanViewModel(
+      sl<CardRepository>(),
+      locate: ApiConfig.isLive ? currentGeoRequesting : currentGeoIfPermitted,
+      opportunities: sl<OpportunityRepository>(),
+      siteUrl: ApiConfig.liveSiteUrl,
+    ),
     child: const _Body(),
   );
 }
@@ -215,6 +222,13 @@ class _BodyState extends State<_Body> {
                 child: Center(
                   child: CircularProgressIndicator(color: p.glow, semanticsLabel: l.cardScanSending),
                 ),
+              ),
+            ),
+          if (vm.phase == ScanPhase.success && vm.counterUse != null)
+            Positioned.fill(
+              child: ScanSheetFrame(
+                coins: vm.counterUse!.buanReward != null,
+                child: CounterUseContent(use: vm.counterUse!, onDone: _close),
               ),
             ),
           if (vm.phase == ScanPhase.success && vm.result != null)

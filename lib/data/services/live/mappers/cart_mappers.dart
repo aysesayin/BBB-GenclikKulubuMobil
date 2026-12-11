@@ -108,14 +108,21 @@ abstract final class CartMappers {
       id: LiveJson.str(j, 'id'),
       title: desc.isNotEmpty ? desc : LiveJson.str(j, 'kod'),
       kind: LiveJson.str(j, 'tip') == 'YUZDE' ? 'percent' : 'amount',
-      value: LiveJson.number(j, 'deger'),
+      // Kısmen kullanılmış tutar kuponunda kalan değer (karar 0007).
+      value: j['kalanTutar'] != null && LiveJson.str(j, 'tip') != 'YUZDE' ? LiveJson.number(j, 'kalanTutar') : LiveJson.number(j, 'deger'),
       used: !LiveJson.flag(j, 'kullanilabilirMi', true),
     );
   }
 
   /// `bakiyem` + `kuponlarim` → [CouponWallet] (bakiye = cüzdan; kuponlar liste).
-  static CouponWallet wallet({Map<String, dynamic>? bakiye, List<Map<String, dynamic>> kuponlar = const []}) =>
-      CouponWallet(balance: LiveJson.number(bakiye ?? const {}, 'bakiye'), items: kuponlar.map(coupon).toList());
+  /// `kullanilabilir` (`bakiyem?programId=`: o programın kurumu + genel bakiye) varsa o, yoksa toplam `bakiye`.
+  static CouponWallet wallet({Map<String, dynamic>? bakiye, List<Map<String, dynamic>> kuponlar = const []}) {
+    final b = bakiye ?? const <String, dynamic>{};
+    return CouponWallet(
+      balance: b['kullanilabilir'] != null ? LiveJson.number(b, 'kullanilabilir') : LiveJson.number(b, 'bakiye'),
+      items: kuponlar.map(coupon).toList(),
+    );
+  }
 }
 
 /// `GET programlar/{id}` (`ProgramDetayDto`: `gruplar`, `basvuruFormu`, `onayMaddeleri`) + profil + çocuklar →

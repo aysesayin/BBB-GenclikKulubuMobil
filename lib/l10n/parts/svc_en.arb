@@ -309,5 +309,6 @@
   "svcCardStepNote": "The escorting parent's registration is paid separately; complete the payments one after the other. If any stays unpaid, all the registrations are cancelled when the time runs out.",
   "svcPayMoreDue": "This application has another registration to pay (the escorting parent's). Pay it from My applications before the time runs out; if any stays unpaid, all the registrations are cancelled.",
   "svcPaySecureCover": "Card details are hidden while your screen is recorded or shared. They reappear when you stop; you can still go back.",
-  "svcPayNotStarted": "Your registration was created, but the payment couldn't be started. You can pay it from My applications before the time runs out."
+  "svcPayNotStarted": "Your registration was created, but the payment couldn't be started. You can pay it from My applications before the time runs out.",
+  "svcDetRefundToBalance": "Refund added to your {institution} balance"
 }

@@ -4,6 +4,7 @@
   "profileEditAvatar": "Edit avatar",
   "profileAvatarUpdated": "Your profile photo was updated",
   "profileLevelChip": "Lv {level} · {name}",
+  "profileLevelSoon": "Level · Soon",
   "profileMemberNo": "Member no {no}",
   "profileTckn": "ID {tckn}",
   "profileStatBuan": "Total BUAN earned",
@@ -312,5 +313,7 @@
   "profileRateAnonymous": "Hide my name",
   "profileRateSend": "Send",
   "profileRateUpdate": "Update",
-  "profileRateNotAllowed": "You can't rate this right now."
+  "profileRateNotAllowed": "You can't rate this right now.",
+  "profileCouponGeneralBalance": "General balance",
+  "profileCouponAccountsNote": "An institution balance can only be spent on that institution’s programmes and cannot be cashed out. General balance works everywhere."
 }

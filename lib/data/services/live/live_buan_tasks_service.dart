@@ -2,6 +2,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../models/buan/buan_celebration.dart';
 import '../../models/buan/buan_task.dart';
 import '../../models/buan_tasks/daily_spin.dart';
 import '../../models/buan_tasks/photo_report.dart';
@@ -110,6 +111,14 @@ class LiveBuanTasksService extends BuanTasksService {
     final base = (await this.steps()).dataOrNull ?? StepsSummary(date: DateTime.tryParse(date) ?? DateTime.now(), goal: 0, reward: 0);
     return Success(base.copyWith(steps: (j['adimSayisi'] as num?)?.toInt() ?? steps, awarded: (j['kazanilanPuan'] as num?)?.toInt() ?? 0));
   }
+
+  /// `GET buan/kutlamalar` → görüldü damgasından sonraki kazanımlar (web ile ortak damga).
+  Future<ApiResult<BuanCelebration>> celebrations() =>
+      _live.get(LiveEndpoints.buanCelebrations, parse: (d) => BuanMappers.celebration(Json.map(d)));
+
+  /// `POST buan/kutlamalar/goruldu {an}` → 204; damga geri gitmez.
+  Future<ApiResult<void>> markCelebrationsSeen(String at) =>
+      _live.post(LiveEndpoints.buanCelebrationsSeen, body: {'an': at}, parse: Json.ignore);
 
   /// `POST buan/uygulama-girisi {cihazKimligi}` → kazanılan puan (günde bir; aynı gün ikinci çağrı 0).
   Future<ApiResult<int>> appLogin() => _live.post(

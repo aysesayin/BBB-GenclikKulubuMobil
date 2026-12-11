@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'core/di/locator.dart';
 import 'core/network/api_endpoints.dart';
+import 'core/network/api_result.dart';
 import 'core/network/live_features.dart';
 import 'core/router/app_router.dart';
 import 'core/services/connectivity_service.dart';
@@ -17,6 +18,7 @@ import 'core/theme/ui_prefs_controller.dart';
 import 'data/repositories/app_repository.dart';
 import 'data/services/buan_tasks_service.dart';
 import 'data/services/live/live_buan_tasks_service.dart';
+import 'features/buan/celebration/buan_celebration_presenter.dart';
 import 'features/buan/tasks/steps/app_login_reporter.dart';
 import 'l10n/l10n.dart';
 
@@ -33,12 +35,36 @@ class _GenclikAppState extends State<GenclikApp> {
   /// Canlı BU'AN: günde bir "uygulamaya giriş" bildirimi.
   BuanAppLoginReporter? _appLogin;
 
+  /// Canlı BU'AN: kazanım kutlaması (web ile ortak "görüldü" damgası).
+  BuanCelebrationPresenter? _celebrations;
+
+  String get _path => _router.routerDelegate.currentConfiguration.uri.path;
+
+  void _onRoute() => _celebrations?.onRoute(_path);
+
   @override
   void initState() {
     super.initState();
     if (ApiConfig.isLive) {
       if (sl<BuanTasksService>() case final LiveBuanTasksService buan when LiveFeatures.on(LiveDomain.buan)) {
-        _appLogin = BuanAppLoginReporter(session: sl(), cache: sl<CacheStore>(), send: buan.appLogin)..start();
+        final celebrations = _celebrations = BuanCelebrationPresenter(
+          session: sl(),
+          fetch: buan.celebrations,
+          markSeen: buan.markCelebrationsSeen,
+          context: () => _router.routerDelegate.navigatorKey.currentContext,
+          location: () => _path,
+        );
+        // Olay uçlarının yanıtından sonra kutlama sorulur (yeni kazanım olabilir).
+        Future<ApiResult<T>> thenCelebrate<T>(Future<ApiResult<T>> call) async {
+          final r = await call;
+          if (r is Success) celebrations.check(force: true);
+          return r;
+        }
+
+        _appLogin = BuanAppLoginReporter(session: sl(), cache: sl<CacheStore>(), send: () => thenCelebrate(buan.appLogin()))..start();
+        _router.routerDelegate.addListener(_onRoute);
+        // İlk kare çizilip yönlendirme oturunca (açılış ekranı geçince) sorulur.
+        WidgetsBinding.instance.addPostFrameCallback((_) => celebrations.start());
       }
     }
   }
@@ -46,6 +72,8 @@ class _GenclikAppState extends State<GenclikApp> {
   @override
   void dispose() {
     _appLogin?.dispose();
+    _celebrations?.dispose();
+    _router.routerDelegate.removeListener(_onRoute);
     _router.dispose();
     super.dispose();
   }

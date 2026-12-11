@@ -58,6 +58,7 @@ class RefundRequest {
     this.createdAt,
     this.note,
     this.couponCode,
+    this.balanceInstitution,
   });
 
   final String id, registrationId;
@@ -66,6 +67,9 @@ class RefundRequest {
   final num? approved;
   final DateTime? createdAt;
   final String? note, couponCode;
+
+  /// Bakiyeye tamamlanan iadede kurum adı (`bakiyeKurumAdi`, karar 0007): "İaden {kurum} bakiyene eklendi".
+  final String? balanceInstitution;
 
   bool get open => status == RequestStatus.requested || status == RequestStatus.pending || status == RequestStatus.sending;
 }
