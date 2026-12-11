@@ -15,6 +15,7 @@ import '../view_model/buan_view_model.dart';
 import '../widgets/buan_hero.dart';
 import '../widgets/buan_skeleton.dart';
 import '../widgets/buan_tabs_header.dart';
+import '../widgets/streak_strip.dart';
 import '../widgets/task_card.dart';
 import 'buan_easy_body.dart';
 
@@ -40,7 +41,7 @@ class _Body extends StatelessWidget {
       body: ViewStateBuilder<BuanHomeData>(
         state: vm.state,
         onRetry: vm.load,
-        skeleton: (_) => const BuanSkeleton(heroHeight: 150, rows: 6),
+        skeleton: (_) => const BuanSkeleton(heroHeight: 250, rows: 6),
         empty: (_) => EmptyState(title: l.buanEarnEmptyTitle, message: l.buanEarnEmptyMessage),
         builder: (context, data, {required offline}) => easy
             ? BuanEasyBody(data: data, balance: vm.balance, offline: offline)
@@ -62,47 +63,62 @@ class _Content extends StatelessWidget {
     final vm = context.read<BuanViewModel>();
     final mq = MediaQuery.of(context);
     final bottom = AppSpacing.tabBarHeight + mq.padding.bottom;
+    final l = context.l10n;
+    final st = data.streak;
     return RefreshIndicator(
       onRefresh: vm.refresh,
       edgeOffset: mq.padding.top,
       child: CustomScrollView(
         slivers: [
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: BuanHeroDelegate(
-              balance: balance,
-              level: data.level,
-              streak: data.streak,
-              topPadding: mq.padding.top,
-              screenHeight: mq.size.height,
-              onHistory: () => context.push(Routes.history),
-            ),
+          // Tasarım E · BUAN: hero (puan + seviye) → seri kartı → Kazan / Pazar / Lig / Rozet → görev bölümleri.
+          SliverToBoxAdapter(
+            child: BuanHero(balance: balance, level: data.level, soon: data.soon, onHistory: () => context.push(Routes.history)),
           ),
-          // Pazar / Lig / Rozetler cüzdanla gelir; canlıda bu uçlar yok → yalnız Kazan listesi.
-          if (data.wallet != null)
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: BuanTabsHeaderDelegate(
-                onChanged: (i) {
-                  const routes = [null, Routes.market, Routes.league, Routes.badges];
-                  final r = routes[i];
-                  if (r != null) context.push(r);
-                },
-              ),
+          if (offline) const SliverToBoxAdapter(child: OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0))),
+          if (st != null || data.soon)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              sliver: SliverToBoxAdapter(child: st != null ? StreakStrip(streak: st) : const StreakStrip.comingSoon()),
             ),
-          if (data.wallet == null)
+          // Pazar / Lig / Rozet: canlıda uçları yok, sekmeler tasarımdaki gibi durur, sayfalar kendi "Yakında" hâlini
+          // (pazar açıksa canlı pazarı) çizer. Yer tutucular gizliyse (YAKINDA=false) sekme yok; pazar açıksa Hediye
+          // Pazarı / Hediyelerim girişi.
+          if (data.showSections)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: Semantics(
+                  container: true,
+                  label: l.buanHomeSectionsLabel,
+                  child: SegmentedTabs(
+                    labels: [l.buanTabEarn, l.buanTabMarket, l.buanTabLeague, l.buanTabBadges],
+                    index: 0,
+                    onChanged: (i) {
+                      const routes = [null, Routes.market, Routes.league, Routes.badges];
+                      final r = routes[i];
+                      if (r != null) context.push(r);
+                    },
+                  ),
+                ),
+              ),
+            )
+          else
             const SliverToBoxAdapter(child: GiftMarketEntry(padding: EdgeInsets.fromLTRB(20, 12, 20, 0))),
-          if (offline) const SliverToBoxAdapter(child: OfflineBanner(margin: EdgeInsets.fromLTRB(20, 4, 20, 0))),
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 28 + bottom),
+            padding: EdgeInsets.fromLTRB(20, 6, 20, 28 + bottom),
             sliver: SliverList.list(
               children: [
-                for (final g in data.groups) ...[
-                  BuanGroupHeader(title: g.title, note: g.note),
-                  for (final t in g.tasks)
+                for (final s in data.earnSections) ...[
+                  BuanGroupHeader(title: s.group?.title ?? buanSectionTitle(l, s.id), note: s.group?.note ?? ''),
+                  for (final t in s.tasks)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: TaskCard(task: t, onTap: () => context.push(BuanViewModel.routeFor(t))),
+                    ),
+                  for (final k in s.soon)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: SoonTaskCard(kind: k),
                     ),
                 ],
               ],

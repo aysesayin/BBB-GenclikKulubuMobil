@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
@@ -7,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/buan/buan_task.dart';
 import '../../../l10n/l10n.dart';
+import '../view_model/buan_soon_task.dart';
 import 'buan_icons.dart';
 import 'buan_ui.dart';
 
@@ -58,7 +60,7 @@ class TaskTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final radius = size >= 64 ? 20.0 : 18.0;
-    final tile = IconTile(icon: BuanIcons.task(task.type), color: buanTile(p, task.tile), size: size, radius: radius, iconSize: size / 2);
+    final tile = IconTile(icon: BuanIcons.of(task), color: buanTile(p, task.tile), size: size, radius: radius, iconSize: size / 2);
     final url = task.imageUrl;
     if (url == null) return tile;
     return ClipRRect(
@@ -77,11 +79,15 @@ class TaskTile extends StatelessWidget {
 
 /// Görev kartı: 52 px karo · başlık · alt metin; altında durum rozeti + puan rozeti satırı;
 /// ilerleme çubuğu kendi satırında. 360 px'te hiçbir şey kırılmaz / kesilmez.
+///
+/// [soon]: canlıda karşılığı olmayan tasarım görevi ([SoonTaskCard]) — aynı kart; durum rozetinde mor "Yakında",
+/// puan rozeti ve ilerleme yok.
 class TaskCard extends StatelessWidget {
-  const TaskCard({super.key, required this.task, required this.onTap});
+  const TaskCard({super.key, required this.task, required this.onTap, this.soon = false});
 
   final BuanTask task;
   final VoidCallback onTap;
+  final bool soon;
 
   @override
   Widget build(BuildContext context) {
@@ -89,14 +95,15 @@ class TaskCard extends StatelessWidget {
     final l = context.l10n;
     final easy = context.easyMode;
     final (String label, String icon, Color bg, Color fg) = switch (task.status) {
+      _ when soon => (l.commonComingSoon, AppIcons.clock, p.purS, p.purT),
       BuanTaskStatus.available when task.automatic => (l.buanTaskAutoLabel, AppIcons.sparkle, p.tealS, p.teal),
       BuanTaskStatus.available => (l.buanEarnStatusAvailable, BuanIcons.arrowRight, p.tealS, p.teal),
       BuanTaskStatus.pending => (l.buanEarnStatusPending, AppIcons.clock, p.yelS, p.warningText),
       BuanTaskStatus.done => (l.buanEarnStatusDone, AppIcons.check, p.grnS, p.grnT),
       BuanTaskStatus.locked => (buanTaskLockLabel(l, task), AppIcons.lock, p.sf2, p.mut),
     };
-    final dim = task.isDone || task.isLocked;
-    final showProgress = task.progress != null && !dim;
+    final dim = !soon && (task.isDone || task.isLocked);
+    final showProgress = !soon && task.progress != null && !dim;
     final how = buanTaskAutoHow(l, task);
     final subtitle = task.subtitle.isNotEmpty || !task.automatic ? task.subtitle : '${trUpper(how.substring(0, 1))}${how.substring(1)}';
     return Opacity(
@@ -138,8 +145,7 @@ class TaskCard extends StatelessWidget {
                           Row(
                             children: [
                               Flexible(child: _StatusPill(label: label, icon: icon, bg: bg, fg: fg)),
-                              const SizedBox(width: 8),
-                              TaskPointsBadge(task: task),
+                              if (!soon) ...[const SizedBox(width: 8), TaskPointsBadge(task: task)],
                             ],
                           ),
                         ],
@@ -158,6 +164,39 @@ class TaskCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tasarımdaki görev ([BuanSoonTask]: İzle Kazan, Cevapla Kazan, Fikrin ile Kazan, Çek Kazan) canlıda karşılığı
+/// yokken: kendi kartı ve karosuyla, alt satırda görevin kısa tanımı (tutar, sıklık, bonus yok), durumda "Yakında".
+/// Dokununca kendi sayfası açılır.
+class SoonTaskCard extends StatelessWidget {
+  const SoonTaskCard({super.key, required this.kind});
+
+  final BuanSoonTask kind;
+
+  /// Kartın çizdiği görev: puansız, ilerlemesiz; başlık tasarımdaki görev adı.
+  static BuanTask taskOf(AppLocalizations l, BuanSoonTask kind) => BuanTask(
+    id: 'soon.${kind.name}',
+    type: kind.type,
+    title: switch (kind) {
+      BuanSoonTask.watch => l.taskWatchTitle,
+      BuanSoonTask.quiz => l.taskQuizTitle,
+      BuanSoonTask.idea => l.taskIdeaTitle,
+      BuanSoonTask.photo => l.taskPhotoTitle,
+    },
+    subtitle: switch (kind) {
+      BuanSoonTask.watch => l.buanSoonTaskWatch,
+      BuanSoonTask.quiz => l.buanSoonTaskQuiz,
+      BuanSoonTask.idea => l.buanSoonTaskIdea,
+      BuanSoonTask.photo => l.buanSoonTaskPhoto,
+    },
+    points: 0,
+    tile: kind.tile,
+  );
+
+  @override
+  Widget build(BuildContext context) =>
+      TaskCard(task: taskOf(context.l10n, kind), soon: true, onTap: () => context.push(kind.route));
 }
 
 /// Durum rozeti: dar ekranda uzun kilit metni sığmazsa küçülür, asla satır kırmaz.

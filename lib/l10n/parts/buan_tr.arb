@@ -21,6 +21,29 @@
     }
   },
   "buanStreakLabel": "Günlük seri",
+  "buanLevelToNext": "{name} seviyesine {amount}",
+  "@buanLevelToNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "buanLevelProgress": "Seviye ilerlemesi",
+  "buanStreakBonus": "{day}. günde +{amount} bonus",
+  "@buanStreakBonus": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "buanStreakTitle": "Serin {count} gün oldu",
   "@buanStreakTitle": {
     "placeholders": {
@@ -464,22 +487,6 @@
   "buanHistoryEmptyTitle": "Henüz işlem yok",
   "buanHistoryEmptyMessage": "Görev yaptıkça kazançların, takas yaptıkça harcamaların burada görünür.",
   "buanHistoryEmptyCta": "Görevlere git",
-  "buanStreakCompact": "Seri {count} gün",
-  "@buanStreakCompact": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "buanHeroCollapsedSemantics": "BUAN bakiyesi {amount}",
-  "@buanHeroCollapsedSemantics": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "buanMarketMissing": "{amount} BUAN daha",
   "@buanMarketMissing": {
     "placeholders": {
@@ -527,8 +534,6 @@
       }
     }
   },
-  "buanWalletNote": "BU'AN puanların Bursa Hesabı cüzdanında birikir.",
-  "buanWalletOpen": "Cüzdanı aç",
   "buanTxPending": "Onay bekliyor",
   "buanTxQueued": "Yükleniyor",
   "buanTxRejected": "Reddedildi",
@@ -631,5 +636,127 @@
         "type": "int"
       }
     }
-  }
+  },
+  "buanLevelSoon": "Seviye · Yakında",
+  "buanLevelSoonSemantics": "Seviye, yakında",
+  "buanStreakSoon": "Seri · Yakında",
+  "buanStreakSoonSemantics": "Günlük seri, yakında",
+  "buanGroupDaily": "Günlük",
+  "buanGroupWeekly": "Haftalık",
+  "buanGroupOnce": "Tek Seferlik",
+  "buanGroupCampaign": "Özel Kampanyalar",
+  "buanSoonTaskWatch": "Kısa videolar izle",
+  "buanSoonTaskQuiz": "Mini anket ve quiz",
+  "buanSoonTaskIdea": "Şehir için fikrini paylaş",
+  "buanSoonTaskPhoto": "Şehrin güzelliklerini ya da sorunlarını çek",
+  "buanLeagueSoonMessage": "Haftalık sıralama burada görünecek.",
+  "buanLeagueSoonSemantics": "Haftalık Lig, yakında",
+  "buanBadgesSoonMessage": "Kazandığın rozetler burada görünecek.",
+  "buanBadgesSoonSemantics": "Rozetler, yakında",
+  "buanMarketSoonBadge": "YAKINDA",
+  "buanMarketSoonMessage": "Hediyeler burada listelenecek.",
+  "buanMarketSoonBalanceSemantics": "BUAN bakiyen, yakında",
+  "buanBadgeCondCenters": "{current} / {target} farklı merkez",
+  "@buanBadgeCondCenters": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "buanBadgeCondStreak": "{current} / {target} gün üst üste giriş",
+  "@buanBadgeCondStreak": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "buanBadgeCondInvites": "{current} / {target} arkadaş daveti",
+  "@buanBadgeCondInvites": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "buanBadgeCondTaskType": "{type}: {current} / {target} kazanım",
+  "@buanBadgeCondTaskType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "buanBadgeCondFirst": "İlk kazanım: {type}",
+  "@buanBadgeCondFirst": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "buanBadgeCondTotal": "{current} / {target} puan",
+  "@buanBadgeCondTotal": {
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "buanBadgeAnyTask": "Herhangi bir görev",
+  "buanTaskTypeName": "{type, select, BEYAN{Beyan} SANS{Şans çarkı} ANKET{Ankete katılım} TESIS_GELIS{Merkeze geliş} ETKINLIK_KATILIM{Etkinliğe katılım} DAVET{Arkadaş daveti} ADIM{Günlük adım} UYGULAMA_GIRIS{Uygulama girişi} VIDEO_IZLE{İzle kazan} WEB_GIRIS{Siteye giriş} SOSYAL_TAKIP{Sosyal medya takibi} other{Görev}}",
+  "@buanTaskTypeName": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "buanLeagueOffTitle": "Lig şu anda kapalı",
+  "buanLeagueOffMessage": "Haftalık lig açıldığında burada sıralamaya katılabilirsin.",
+  "buanLeagueParentTitle": "Lige katılımını velin açar",
+  "buanLeagueParentMessage": "18 yaşından küçük olduğun için velin Hesabım › Çocuk ekranından seni lige alabilir.",
+  "buanLeagueIneligibleTitle": "Lige katılamıyorsun",
+  "buanLeagueIneligibleMessage": "18 yaşından küçük hesaplar lige yalnız veli bağıyla katılır.",
+  "buanLeagueJoinTitle": "Lige katıl",
+  "buanLeagueJoinMessage": "Katılım isteğe bağlıdır. Sıralamada adın \"Ad S.\" biçiminde görünür; istediğin an ayrılabilirsin.",
+  "buanLeagueJoinConsent": "Sıralamada adımın \"Ad S.\" biçiminde görünmesini kabul ediyorum.",
+  "buanLeagueJoinCta": "Lige katıl",
+  "buanLeagueJoinDistrictRequired": "İlçe seç.",
+  "buanLeagueJoinConsentRequired": "Katılmak için onay kutusunu işaretle.",
+  "buanLeagueDistrictLabel": "İlçe",
+  "buanLeagueDistrictHint": "İlçe sıralamasında görünmek için. Ayda bir değiştirilebilir.",
+  "buanLeagueDistrictNext": "İlçeni {date} tarihinden sonra değiştirebilirsin.",
+  "@buanLeagueDistrictNext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "buanLeagueDistrictSave": "İlçeyi kaydet",
+  "buanLeagueOutsideBursa": "Bursa dışı",
+  "buanLeaguePreview": "Başlangıç ligi sıralaması. Katılınca sen de burada görünürsün.",
+  "buanLeagueSettingsTitle": "Lig katılımın",
+  "buanLeagueSettingsMessage": "İlçeni ayda bir değiştirebilirsin. Ligden ayrılırsan sıralamalardan hemen çıkarsın.",
+  "buanLeagueLeave": "Ligden ayrıl"
 }

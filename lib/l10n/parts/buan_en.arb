@@ -11,6 +11,9 @@
   "buanTabBadges": "Badges",
   "buanLevelChip": "Lv {level} · {name}",
   "buanStreakLabel": "Daily streak",
+  "buanLevelToNext": "{amount} to {name}",
+  "buanLevelProgress": "Level progress",
+  "buanStreakBonus": "+{amount} bonus on day {day}",
   "buanStreakTitle": "{count}-day streak",
   "buanStreakDayDone": "{day} completed",
   "buanStreakDayPending": "{day} pending",
@@ -105,22 +108,6 @@
   "buanHistoryEmptyTitle": "No transactions yet",
   "buanHistoryEmptyMessage": "Your earnings and redemptions will show up here.",
   "buanHistoryEmptyCta": "Go to tasks",
-  "buanStreakCompact": "{count}-day streak",
-  "@buanStreakCompact": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "buanHeroCollapsedSemantics": "BUAN balance {amount}",
-  "@buanHeroCollapsedSemantics": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "buanMarketMissing": "{amount} more BUAN",
   "@buanMarketMissing": {
     "placeholders": {
@@ -154,8 +141,6 @@
   "buanTaskOpenLink": "Open link",
   "buanTaskLinkFail": "Couldn't open the link. Try again later.",
   "buanTaskEarnedToast": "You earned +{points} BU'AN",
-  "buanWalletNote": "Your BU'AN points are kept in your Bursa Account wallet.",
-  "buanWalletOpen": "Open wallet",
   "buanTxPending": "Awaiting approval",
   "buanTxQueued": "Being added",
   "buanTxRejected": "Rejected",
@@ -258,5 +243,53 @@
         "type": "int"
       }
     }
-  }
+  },
+  "buanLevelSoon": "Level · Soon",
+  "buanLevelSoonSemantics": "Level, coming soon",
+  "buanStreakSoon": "Streak · Soon",
+  "buanStreakSoonSemantics": "Daily streak, coming soon",
+  "buanGroupDaily": "Daily",
+  "buanGroupWeekly": "Weekly",
+  "buanGroupOnce": "One-time",
+  "buanGroupCampaign": "Special Campaigns",
+  "buanSoonTaskWatch": "Watch short videos",
+  "buanSoonTaskQuiz": "Mini polls and quizzes",
+  "buanSoonTaskIdea": "Share your ideas for the city",
+  "buanSoonTaskPhoto": "Snap the city's highlights or its problems",
+  "buanLeagueSoonMessage": "The weekly ranking will appear here.",
+  "buanLeagueSoonSemantics": "Weekly League, coming soon",
+  "buanBadgesSoonMessage": "The badges you earn will appear here.",
+  "buanBadgesSoonSemantics": "Badges, coming soon",
+  "buanMarketSoonBadge": "COMING SOON",
+  "buanMarketSoonMessage": "Gifts will be listed here.",
+  "buanMarketSoonBalanceSemantics": "Your BUAN balance, coming soon",
+  "buanBadgeCondCenters": "{current} / {target} different centres",
+  "buanBadgeCondStreak": "{current} / {target} days signed in in a row",
+  "buanBadgeCondInvites": "{current} / {target} friend invitations",
+  "buanBadgeCondTaskType": "{type}: {current} / {target} earnings",
+  "buanBadgeCondFirst": "First earning: {type}",
+  "buanBadgeCondTotal": "{current} / {target} points",
+  "buanBadgeAnyTask": "Any task",
+  "buanTaskTypeName": "{type, select, BEYAN{Declaration} SANS{Wheel of luck} ANKET{Survey} TESIS_GELIS{Centre visit} ETKINLIK_KATILIM{Event attendance} DAVET{Friend invitation} ADIM{Daily steps} UYGULAMA_GIRIS{App sign-in} VIDEO_IZLE{Watch and earn} WEB_GIRIS{Website sign-in} SOSYAL_TAKIP{Social media follow} other{Task}}",
+  "buanLeagueOffTitle": "The league is currently off",
+  "buanLeagueOffMessage": "You can join the leaderboard here once the weekly league opens.",
+  "buanLeagueParentTitle": "A parent turns on your league entry",
+  "buanLeagueParentMessage": "As you are under 18, your parent can add you to the league from My account › Children.",
+  "buanLeagueIneligibleTitle": "You cannot join the league",
+  "buanLeagueIneligibleMessage": "Accounts under 18 join the league only through a parent link.",
+  "buanLeagueJoinTitle": "Join the league",
+  "buanLeagueJoinMessage": "Joining is optional. Your name appears on the leaderboard as \"First name L.\"; you can leave at any time.",
+  "buanLeagueJoinConsent": "I agree that my name appears on the leaderboard as \"First name L.\".",
+  "buanLeagueJoinCta": "Join the league",
+  "buanLeagueJoinDistrictRequired": "Choose a district.",
+  "buanLeagueJoinConsentRequired": "Tick the consent box to join.",
+  "buanLeagueDistrictLabel": "District",
+  "buanLeagueDistrictHint": "Used for the district leaderboard. Can be changed once a month.",
+  "buanLeagueDistrictNext": "You can change your district after {date}.",
+  "buanLeagueDistrictSave": "Save district",
+  "buanLeagueOutsideBursa": "Outside Bursa",
+  "buanLeaguePreview": "Starting league leaderboard. Once you join, you appear here too.",
+  "buanLeagueSettingsTitle": "Your league entry",
+  "buanLeagueSettingsMessage": "You can change your district once a month. If you leave the league, you disappear from the leaderboards immediately.",
+  "buanLeagueLeave": "Leave the league"
 }

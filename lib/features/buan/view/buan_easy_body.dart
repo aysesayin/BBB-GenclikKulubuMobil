@@ -13,8 +13,8 @@ import '../widgets/buan_icons.dart';
 import '../widgets/task_card.dart';
 
 /// Kolay Mod BUAN sekmesi: büyük bakiye + TEK dikey görev listesi (sekme yok);
-/// Pazar / Lig / Rozetler listenin altında üç büyük tam genişlik buton (canlıda bakiye yerine Bursa Hesabı cüzdan
-/// notu; bu bölümlerin sayfaları "Yakında" hâlini çizer). Canlıda tasarımdaki İzle / Cevapla / Fikir / Çek görevleri
+/// Pazar / Lig / Rozetler listenin altında üç büyük tam genişlik buton (canlıda bu bölümlerin sayfaları "Yakında"
+/// hâlini çizer). Canlıda tasarımdaki İzle / Cevapla / Fikir / Çek görevleri
 /// sunucu görevlerinin ardından "Yakında" kartıyla.
 class BuanEasyBody extends StatelessWidget {
   const BuanEasyBody({super.key, required this.data, required this.balance, required this.offline});
@@ -28,7 +28,6 @@ class BuanEasyBody extends StatelessWidget {
     final vm = context.read<BuanViewModel>();
     final l = context.l10n;
     final mq = MediaQuery.paddingOf(context);
-    final tasks = vm.allTasks;
     return RefreshIndicator(
       onRefresh: vm.refresh,
       edgeOffset: mq.top,
@@ -43,14 +42,20 @@ class BuanEasyBody extends StatelessWidget {
             child: Text(l.buanTabEarn, style: AppTypography.display(24, color: context.palette.ink)),
           ),
           const SizedBox(height: 10),
-          for (final t in tasks)
+          // Bölüm başlığı yok: önce sunucu görevlerinin tamamı (değişmeden), ardından "Yakında" kartları.
+          for (final t in vm.allTasks)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: TaskCard(task: t, onTap: () => context.push(BuanViewModel.routeFor(t))),
             ),
-          if (data.wallet == null) const GiftMarketEntry(padding: EdgeInsets.only(top: 8)),
-          // Pazar / Lig / Rozetler cüzdanla gelir; canlıda bu uçlar yok.
-          if (data.wallet != null) ...[
+          for (final k in data.soonTasks)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: SoonTaskCard(kind: k),
+            ),
+          // Yer tutucular gizliyse (YAKINDA=false) Pazar / Lig / Rozetler yok; pazar açıksa Hediye Pazarı girişi.
+          if (!data.showSections) const GiftMarketEntry(padding: EdgeInsets.only(top: 8)),
+          if (data.showSections) ...[
             const SizedBox(height: 8),
             Semantics(
               container: true,
@@ -97,7 +102,7 @@ class _EasyBalance extends StatelessWidget {
     final amount = balance;
     return Semantics(
       container: true,
-      label: amount == null ? l.buanWalletNote : l.buanBalanceSemantics(Fmt.number(amount)),
+      label: amount == null ? l.buanHomeTitle : l.buanBalanceSemantics(Fmt.number(amount)),
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(gradient: p.buanGradient, borderRadius: BorderRadius.circular(AppRadii.card)),
@@ -115,8 +120,15 @@ class _EasyBalance extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: amount == null
-                        // Canlı: bakiye Bursa Hesabı cüzdanında.
-                        ? Text(l.buanWalletNote, style: AppTypography.body(17, weight: FontWeight.w800, color: p.onBuan))
+                        // Puan okunamadı: sayının yerinde iskelet (sahte sayı yok).
+                        ? Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              width: 140,
+                              height: 40,
+                              decoration: BoxDecoration(color: p.paper.withValues(alpha: .18), borderRadius: BorderRadius.circular(12)),
+                            ),
+                          )
                         : FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
@@ -134,16 +146,6 @@ class _EasyBalance extends StatelessWidget {
               size: AppButtonSize.medium,
               onPressed: onHistory,
             ),
-            if (amount == null) ...[
-              const SizedBox(height: 10),
-              // Uygulama içi cüzdan (Puanlarım); siteye gitmez.
-              AppButton(
-                label: l.buanWalletOpen,
-                variant: AppButtonVariant.outline,
-                size: AppButtonSize.medium,
-                onPressed: () => context.push(Routes.points),
-              ),
-            ],
           ],
         ),
       ),

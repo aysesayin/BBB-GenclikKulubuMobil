@@ -33,8 +33,11 @@ class AppProgressBar extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(child: ColoredBox(color: track ?? p.sf2)),
+              // Stack gevşek kısıt verir: yükseklik tam, dolgu baştan başlar (yoksa 0 px yükseklikte, görünmez).
               FractionallySizedBox(
+                alignment: AlignmentDirectional.centerStart,
                 widthFactor: v,
+                heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: gradient == null ? (color ?? p.primary) : null,

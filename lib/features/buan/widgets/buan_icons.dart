@@ -1,5 +1,6 @@
 import '../../../core/widgets/app_icons.dart';
 import '../../../data/models/buan/buan_task.dart';
+import '../../../data/services/live/mappers/buan_mappers.dart';
 
 /// BUAN ekranlarına özgü ikon yolları (tasarım dosyalarındaki `d` dizeleri birebir).
 abstract final class BuanIcons {
@@ -44,6 +45,28 @@ abstract final class BuanIcons {
   static const waves =
       'M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 13c2 0 2-1.5 4-1.5S8 13 10 13s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5';
   static const star = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z';
+
+  /// Görev karosu ikonu. Türü genel (beyan) görevde ikon başlıktan çıkarılır; Keşfet kartıyla aynı seçim
+  /// ([BuanMappers.homeLook]: "Adım At Kazan" adım, "Ankete katıl…" anket). Tanınmazsa tür ikonu (✓).
+  static String of(BuanTask t) {
+    if (t.type != BuanTaskType.declare && t.type != BuanTaskType.unknown) return task(t.type);
+    return switch (BuanMappers.homeLook(t).$1) {
+      'steps' => step,
+      'play' => play,
+      'question' => quiz,
+      'poll' => AppIcons.poll,
+      'phone' => AppIcons.phone,
+      'invite' => invite,
+      'gift' => wheel,
+      'heart' => heart,
+      'qr' => qr,
+      'camera' => cam,
+      'book' => AppIcons.book,
+      'calendar' => AppIcons.calendar,
+      'game' => game,
+      _ => task(t.type),
+    };
+  }
 
   /// Görev türü → ikon.
   static String task(BuanTaskType type) => switch (type) {

@@ -3,44 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
+import '../view_model/buan_soon_task.dart';
 
-/// Hero'nun altında sabit kalan Kazan / Pazar / Lig / Rozet sekmeleri.
-class BuanTabsHeaderDelegate extends SliverPersistentHeaderDelegate {
-  const BuanTabsHeaderDelegate({required this.onChanged});
-
-  static const height = 64.0;
-
-  final ValueChanged<int> onChanged;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    final l = context.l10n;
-    return ColoredBox(
-      color: context.palette.bg,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-        child: Semantics(
-          container: true,
-          label: l.buanHomeSectionsLabel,
-          child: SegmentedTabs(
-            labels: [l.buanTabEarn, l.buanTabMarket, l.buanTabLeague, l.buanTabBadges],
-            index: 0,
-            onChanged: onChanged,
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(BuanTabsHeaderDelegate old) => old.onChanged != onChanged;
-}
+/// Sunucuda karşılığı olmayan (yalnız "Yakında" görevi olan) bölümün tasarımdaki adı.
+String buanSectionTitle(AppLocalizations l, String id) => switch (id) {
+  BuanTaskSection.daily => l.buanGroupDaily,
+  BuanTaskSection.weekly => l.buanGroupWeekly,
+  BuanTaskSection.once => l.buanGroupOnce,
+  _ => l.buanGroupCampaign,
+};
 
 /// Bölüm başlığı: "Günlük" + sağda not ("Gece 00:00'da yenilenir").
 class BuanGroupHeader extends StatelessWidget {

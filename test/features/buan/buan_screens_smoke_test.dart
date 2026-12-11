@@ -18,6 +18,8 @@ import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/reward_card.
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/detail/view/task_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/view/buan_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_hero.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_hero_parts.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/widgets/streak_strip.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/task_card.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -112,24 +114,26 @@ void main() {
       expect(find.byType(TaskCard), findsWidgets);
       expect(find.text('Bir Adım At'), findsOneWidget);
       expect(find.text('Sv 3 · Kâşif'), findsOneWidget);
-      expect(find.text('Seri 7 gün'), findsOneWidget);
+      expect(find.text('Serin 7 gün oldu'), findsOneWidget);
       expect(find.text('Kazan'), findsOneWidget);
     });
   });
 
-  testWidgets('E1 hero kaydırınca 72 px bakiye çubuğuna iner, sekmeler sabit', (tester) async {
+  testWidgets('E1 tasarım: hero (puan + seviye kartı) kaydırmayla daralmaz; altında seri kartı, sonra sekmeler', (tester) async {
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pump(tester, const BuanView());
-    final heroAtRest = tester.getSize(find.byType(BuanHeroSurface));
-    expect(heroAtRest.height, closeTo(852 * .25, 1));
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    expect(tester.widget<HeroBalance>(find.byType(HeroBalance)).balance, 12450);
+    expect(find.byType(HeroLevelCard), findsOneWidget);
+    expect(find.text('Efsane seviyesine 7.550'), findsOneWidget);
+    double y(Finder f) => tester.getTopLeft(f).dy;
+    expect(y(find.byType(BuanHero)), lessThan(y(find.byType(StreakStrip))));
+    expect(y(find.byType(StreakStrip)), lessThan(y(find.text('Kazan'))));
+    final heroHeight = tester.getSize(find.byType(BuanHero)).height;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
     await tester.pump(const Duration(seconds: 1));
-    expect(tester.getSize(find.byType(BuanHeroSurface)).height, BuanHeroDelegate.barHeight);
-    expect(find.text('12.450'), findsOneWidget);
-    expect(find.text('Kazan'), findsOneWidget);
-    expect(find.text('Sv 3 · Kâşif'), findsNothing);
+    expect(tester.getSize(find.byType(BuanHero)).height, heroHeight);
   });
 
   testWidgets('E1 Kolay Mod: sekme yok, tek liste, üç büyük buton, 72 px kart', (tester) async {
@@ -141,7 +145,7 @@ void main() {
       expect(find.text('BUAN Pazar'), findsOneWidget);
       expect(find.text('Haftalık Lig'), findsOneWidget);
       expect(find.text('Rozetler'), findsOneWidget);
-      expect(find.byType(BuanHeroSurface), findsNothing);
+      expect(find.byType(BuanHero), findsNothing);
       for (final e in find.byType(TaskCard).evaluate()) {
         expect(tester.getSize(find.byWidget(e.widget)).height, greaterThanOrEqualTo(72));
       }
