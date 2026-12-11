@@ -39,6 +39,9 @@ abstract interface class OpportunityRepository {
   Future<ApiResult<ClaimResult>> claim(String id);
   Future<ApiResult<List<WalletItem>>> mine();
 
+  /// [mine]'ın cihazda saklı son yanıtı (ağa çıkmaz): ekran yanıtı beklerken bunu çizer. Yoksa null.
+  List<WalletItem>? cachedMine();
+
   /// Kasada QR'lı fırsatı kullanır (yetkilinin QR'ı ya da 6 haneli kısa kodu).
   Future<ApiResult<CounterUse>> redeemAtCounter(CounterCode code);
 }
@@ -86,6 +89,9 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
 
   @override
   Future<ApiResult<List<WalletItem>>> mine() => _service.mine();
+
+  @override
+  List<WalletItem>? cachedMine() => _service.cachedMine();
 
   @override
   Future<ApiResult<CounterUse>> redeemAtCounter(CounterCode code) async {

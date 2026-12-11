@@ -11,6 +11,9 @@ class CouponService {
 
   Future<ApiResult<CouponWallet>> wallet() => _client.get(ApiEndpoints.coupons, parse: parseWallet, cacheKey: 'coupons.wallet');
 
+  /// [wallet]'ın son saklanan yanıtı (ağa çıkmaz); yoksa null.
+  CouponWallet? cachedWallet() => _client.cached('coupons.wallet', parse: parseWallet);
+
   Future<ApiResult<List<CouponMovement>>> movements() =>
       _client.get(ApiEndpoints.couponMovements, parse: (d) => Json.list(d, CouponMovement.fromJson), cacheKey: 'coupons.movements');
 

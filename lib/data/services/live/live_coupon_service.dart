@@ -15,16 +15,26 @@ class LiveCouponService extends CouponService {
   /// Hareket listesi tek sayfa (en çok 100). TODO(varsayım): mobilde sayfalama yok; ilk 50 hareket yeter.
   static const movementsPageSize = 50;
 
+  /// İki uç birbirini beklemez: aynı anda istenir, ikisi de gelince birleşir.
   @override
   Future<ApiResult<CouponWallet>> wallet() async {
-    final balance = await _live.get(LiveEndpoints.balance, parse: Json.map, cacheKey: 'coupons.balance');
+    final (balance, coupons) = await (
+      _live.get(LiveEndpoints.balance, parse: Json.map, cacheKey: 'coupons.balance'),
+      _live.get(LiveEndpoints.coupons, parse: _rows, cacheKey: 'coupons.items'),
+    ).wait;
     if (balance case Failure(:final error)) return Failure(error);
-    final coupons = await _live.get(LiveEndpoints.coupons, parse: _rows, cacheKey: 'coupons.items');
     if (coupons case Failure(:final error)) return Failure(error);
     return Success(
       CouponMappers.wallet(balance.dataOrNull!, coupons.dataOrNull!),
       fromCache: (balance as Success).fromCache || (coupons as Success).fromCache,
     );
+  }
+
+  @override
+  CouponWallet? cachedWallet() {
+    final balance = _live.cached('coupons.balance', parse: Json.map);
+    final coupons = _live.cached('coupons.items', parse: _rows);
+    return balance == null || coupons == null ? null : CouponMappers.wallet(balance, coupons);
   }
 
   @override

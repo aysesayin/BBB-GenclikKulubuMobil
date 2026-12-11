@@ -188,6 +188,9 @@ class LiveProfileService extends ProfileService {
   Future<ApiResult<List<UserDiscount>>> discounts() =>
       _live.get(LiveEndpoints.myDiscounts, parse: (d) => Json.list(d, ProfileMappers.discount), cacheKey: 'profile.discounts');
 
+  @override
+  List<UserDiscount>? cachedDiscounts() => _live.cached('profile.discounts', parse: (d) => Json.list(d, ProfileMappers.discount));
+
   /// `POST indirim/basvur {indirimId}` → `IndirimBasvuruSonucu {basarili, hakId, durum, hataKodu, mesaj}`.
   @override
   Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? idempotencyKey}) async {

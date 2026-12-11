@@ -42,6 +42,9 @@ abstract interface class ProfileRepository {
 
   Future<ApiResult<List<DiscountType>>> discountTypes();
   Future<ApiResult<List<UserDiscount>>> discounts();
+
+  /// [discounts]'ın cihazda saklı son yanıtı (ağa çıkmaz): ekran yanıtı beklerken bunu çizer. Yoksa null.
+  List<UserDiscount>? cachedDiscounts();
   Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? idempotencyKey});
   Future<ApiResult<void>> uploadDiscountDocument(String discountId, {required String path, required String fileName});
 
@@ -127,6 +130,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<ApiResult<List<UserDiscount>>> discounts() => _service.discounts();
+
+  @override
+  List<UserDiscount>? cachedDiscounts() => _service.cachedDiscounts();
 
   @override
   Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? idempotencyKey}) =>

@@ -80,6 +80,9 @@ class ProfileService {
   Future<ApiResult<List<UserDiscount>>> discounts() =>
       _client.get(ApiEndpoints.discounts, parse: (d) => Json.list(d, UserDiscount.fromJson), cacheKey: 'profile.discounts');
 
+  /// [discounts]'ın son saklanan yanıtı (ağa çıkmaz); yoksa null.
+  List<UserDiscount>? cachedDiscounts() => _client.cached('profile.discounts', parse: (d) => Json.list(d, UserDiscount.fromJson));
+
   Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? idempotencyKey}) => _client.post(
     ApiEndpoints.discounts,
     body: {'typeId': typeId},

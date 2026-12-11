@@ -126,10 +126,13 @@ class LiveOpportunityService extends OpportunityService {
 
   /// Fırsatlarım: bütün durumlar tek çağrıda (sekme sayaçları için); çevrimdışı da açılsın diye önbellekli.
   @override
-  Future<ApiResult<List<WalletItem>>> mine() => _live.get(
-    LiveEndpoints.myOpportunities,
-    query: const {'sayfa': 1, 'boyut': favoritesPageSize},
-    parse: (d) => Json.list(d, OpportunityMappers.walletItem),
-    cacheKey: 'opportunities.mine',
-  );
+  Future<ApiResult<List<WalletItem>>> mine() =>
+      _live.get(LiveEndpoints.myOpportunities, query: _mineQuery, parse: _walletItems, cacheKey: 'opportunities.mine');
+
+  @override
+  List<WalletItem>? cachedMine() => _live.cached('opportunities.mine', query: _mineQuery, parse: _walletItems);
+
+  static const _mineQuery = {'sayfa': 1, 'boyut': favoritesPageSize};
+
+  static List<WalletItem> _walletItems(Object? d) => Json.list(d, OpportunityMappers.walletItem);
 }

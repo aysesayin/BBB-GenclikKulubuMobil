@@ -119,6 +119,10 @@ class DioClient {
     }
   }
 
+  /// [get]'in aynı [cacheKey] ve [query] ile sakladığı son başarılı yanıt; yoksa ya da çözülemezse null. Ağa çıkmaz:
+  /// ekran yanıtı beklerken iskelet yerine bunu çizer, yanıt gelince tazeler.
+  T? cached<T>(String cacheKey, {required JsonParser<T> parse, Map<String, dynamic>? query}) => _readCache(_key(cacheKey, query), parse);
+
   T? _readCache<T>(String key, JsonParser<T> parse) {
     final raw = _cache.readString(key);
     if (raw == null) return null;

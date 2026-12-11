@@ -43,10 +43,11 @@ class CardUsage extends StatelessWidget {
     final now = DateTime.now();
     String day(DateTime d) => Fmt.fullDate(d.toLocal(), locale);
 
-    final deals = vm.deals.dataOrNull;
+    // Yükleme sürerken eldeki (ya da cihazda saklı) değer görünür; iskelet yalnız hiç değer yokken.
+    final deals = vm.deals.dataOrPrevious;
     final unusedDeals = deals?.where((d) => d.status == WalletStatus.active).length;
-    final wallet = vm.buanWallet.dataOrNull;
-    final coupons = vm.couponWallet.dataOrNull;
+    final wallet = vm.buanWallet.dataOrPrevious;
+    final coupons = vm.couponWallet.dataOrPrevious;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

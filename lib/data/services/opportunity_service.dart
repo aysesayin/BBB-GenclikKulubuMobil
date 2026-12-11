@@ -47,4 +47,7 @@ class OpportunityService {
   /// Cüzdan: tüm durumlar tek çağrıda (sayaçlar için); çevrimdışı da açılsın diye önbellekli.
   Future<ApiResult<List<WalletItem>>> mine() =>
       _client.get(ApiEndpoints.myOpportunities, parse: (d) => Json.list(d, WalletItem.fromJson), cacheKey: 'opportunities.mine');
+
+  /// [mine]'ın son saklanan yanıtı (ağa çıkmaz); yoksa null.
+  List<WalletItem>? cachedMine() => _client.cached('opportunities.mine', parse: (d) => Json.list(d, WalletItem.fromJson));
 }

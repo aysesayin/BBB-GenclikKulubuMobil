@@ -1,6 +1,7 @@
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
+import '../../../core/network/app_exception.dart';
 import '../../../data/models/buan/buan_reward.dart';
 import '../../../data/models/buan/buan_wallet.dart';
 import '../../../data/models/opportunities/claim.dart';
@@ -13,7 +14,7 @@ import '../../../data/repositories/profile_repository.dart';
 
 /// Kartım › "Kartımla neler var": kartla kullanılan her şey tek yerde — fırsat cüzdanı (kullanılmadı / kullanıldı /
 /// süresi doldu), BUAN bakiyesi ve hediyeler, kuponlar, indirimler. Her kaynak ayrı yüklenir; biri gelmezse diğerleri
-/// yine görünür.
+/// yine görünür. Cihazda saklı son yanıtı olan kaynak ağı beklemeden çizilir, yanıt gelince tazelenir.
 class CardUsageViewModel extends BaseViewModel {
   CardUsageViewModel({required this.opportunities, required this.buan, required this.coupons, required this.profile});
 
@@ -29,11 +30,12 @@ class CardUsageViewModel extends BaseViewModel {
   ViewState<List<UserDiscount>> discounts = const ViewIdle();
 
   Future<void> load() async {
-    deals = ViewLoading(previous: deals.dataOrNull);
-    buanWallet = ViewLoading(previous: buanWallet.dataOrNull);
-    gifts = ViewLoading(previous: gifts.dataOrNull);
-    couponWallet = ViewLoading(previous: couponWallet.dataOrNull);
-    discounts = ViewLoading(previous: discounts.dataOrNull);
+    // Eldeki içerik, yoksa cihazda saklı son yanıt: yükleme sürerken iskelet yerine bu görünür.
+    deals = ViewLoading(previous: deals.dataOrPrevious ?? _saved(opportunities.cachedMine));
+    buanWallet = ViewLoading(previous: buanWallet.dataOrPrevious);
+    gifts = ViewLoading(previous: gifts.dataOrPrevious);
+    couponWallet = ViewLoading(previous: couponWallet.dataOrPrevious ?? _saved(coupons.cachedWallet));
+    discounts = ViewLoading(previous: discounts.dataOrPrevious ?? _saved(profile.cachedDiscounts));
     notify();
     await Future.wait([
       _fetch(opportunities.mine(), (s) => deals = s),
@@ -46,12 +48,22 @@ class CardUsageViewModel extends BaseViewModel {
 
   Future<void> refresh() => load();
 
+  /// Saklı yanıt okunamazsa (bozuk kayıt) ağ yanıtı beklenir.
+  static T? _saved<T>(T? Function() read) {
+    try {
+      return read();
+    } on Object {
+      return null;
+    }
+  }
+
   Future<void> _fetch<T>(Future<ApiResult<T>> call, void Function(ViewState<T>) set) async {
     ApiResult<T> r;
     try {
       r = await call;
-    } on Object {
-      return;
+    } on Object catch (e) {
+      // Beklenmeyen hata iskeleti sonsuza dek döndürmesin: bölüm "Tekrar dene" der.
+      r = Failure(ParseException(e));
     }
     if (isDisposed) return;
     set(switch (r) {
