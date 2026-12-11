@@ -32,6 +32,46 @@ abstract final class GiftMappers {
   /// Kategori adı serbest metin: kimlik de ad da odur; boşsa "Diğer".
   static const otherCategory = 'Diğer';
 
+  /// İkon anahtarı (bkz. `BuanIcons.byKey`) → sözcük kökleri. Sıra önemli: ilk eşleşen kazanır ("maç bileti" kupaya,
+  /// "yüzme kursu" dalgaya, "kitap çeki" kitaba gider).
+  static const _iconStems = <(String, List<String>)>[
+    ('cable', ['teleferik']),
+    ('trophy', ['turnuva', 'yarışma', 'kupa', 'maç', 'futbol', 'basketbol', 'voleybol', 'spor', 'forma']),
+    ('waves', ['yüzme', 'havuz', 'dalış']),
+    ('campfire', ['kamp']),
+    ('museum', ['müze', 'sergi']),
+    ('music', ['konser', 'müzik', 'festival']),
+    ('game', ['oyun', 'dijital', 'steam', 'playstation', 'xbox']),
+    ('book', ['kitap', 'kırtasiye', 'dergi', 'roman']),
+    ('lunch', ['yemek', 'kahve', 'kahvaltı', 'restoran', 'kafe', 'pizza', 'burger', 'tatlı', 'menü', 'öğle']),
+    ('lang', ['ingilizce', 'almanca', 'fransızca', 'ispanyolca', 'arapça', 'japonca', 'dil']),
+    ('cap', ['kurs', 'eğitim', 'yks', 'lgs', 'sınav', 'atölye', 'sertifika', 'ders']),
+    ('camera', ['fotoğraf', 'kamera']),
+    ('shirt', ['tişört', 'giyim', 'kıyafet', 'sweatshirt', 'hoodie', 'şapka']),
+    ('bag', ['market', 'alışveriş', 'çeki', 'kupon', 'indirim', 'çanta', 'mağaza']),
+    ('star', ['sinema', 'tiyatro', 'gösteri', 'bilet']),
+    ('mountain', ['tur', 'gezi', 'seyahat', 'doğa', 'kapadokya', 'uludağ']),
+    ('heart', ['bağış']),
+  ];
+
+  /// Canlı hediyede ikon yok: önce addan, sonra kategoriden tasarımdaki ödül ikonlarından biri seçilir; bulunamazsa
+  /// hediye kutusu. Sözcük başı eşleşir ("turnuva" tura değil kupaya gider).
+  static String icon(String title, String category) {
+    for (final text in [title, category]) {
+      final words = text
+          .replaceAll('İ', 'i')
+          .replaceAll('I', 'ı')
+          .toLowerCase()
+          .split(RegExp('[^a-zçğıöşü0-9]+'))
+          .where((w) => w.isNotEmpty)
+          .toList();
+      for (final (key, stems) in _iconStems) {
+        if (words.any((w) => stems.any(w.startsWith))) return key;
+      }
+    }
+    return 'gift';
+  }
+
   /// `HediyeKarti` → ödül. Kişi başı sınır önce toplam, sonra gün / hafta / ay.
   static BuanReward reward(Map<String, dynamic> j) {
     final category = _opt(j['kategori']) ?? otherCategory;
@@ -45,9 +85,10 @@ abstract final class GiftMappers {
     };
     final fit = (j['uygunluk'] as Map?)?.cast<String, dynamic>();
     final id = _str(j['id']);
+    final title = _str(j['ad']);
     return BuanReward(
       id: id,
-      title: _str(j['ad']),
+      title: title,
       description: _str(j['aciklama']),
       categoryId: category,
       categoryLabel: category,
@@ -56,6 +97,7 @@ abstract final class GiftMappers {
       perPersonLimit: limit,
       perPersonPeriod: period,
       tile: ContentMappers.toneIndex(id),
+      icon: icon(title, category),
       imageUrl: OpportunityMappers.mediaUrl(j['gorselUrl']),
       delivery: delivery(j['teslimTuru']),
       blockReason: fit == null || fit['uygun'] == true ? null : _opt(fit['neden']),

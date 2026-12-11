@@ -16,6 +16,7 @@ import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_league.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_task.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_transaction.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/buan_repository.dart';
@@ -39,6 +40,7 @@ import 'package:bbb_genclik_kulubu_app/features/profile/points/view/points_view.
 import 'package:bbb_genclik_kulubu_app/features/profile/points/widgets/points_summary.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -472,7 +474,43 @@ void main() {
         expect(find.byType(BuanBalanceChip), findsOneWidget);
         expect(tester.widget<MarketHero>(find.byType(MarketHero)).reward?.id, 'rwd-kapadokya');
         expect(find.byType(RewardCard), findsNWidgets(3));
+        // Hediyelerim tasarımın üst yerleşimini bozmadan listenin sonunda (son ödül kartının altında).
         expect(find.text('Hediyelerim'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('Hediyelerim')).dy,
+          greaterThan(tester.getBottomLeft(find.byType(RewardCard).last).dy),
+        );
+        expectNoError();
+      });
+    });
+
+    testWidgets('E2 Pazar (açık, canlı katalogda işaretli hediye yok): büyük ödül en yüksek puanlı, tükenmemiş hediye', (
+      tester,
+    ) async {
+      final live = BuanMarket(
+        categories: const [BuanRewardCategory(id: 'Deneyim', label: 'Deneyim')],
+        items: [
+          reward(id: 'h1', price: 800, cat: 'Deneyim'),
+          reward(id: 'h2', price: 9000, cat: 'Deneyim', stock: 0),
+          reward(id: 'h3', price: 5000, cat: 'Deneyim'),
+        ],
+      );
+      when(() => repo.giftMarketEnabled()).thenAnswer((_) async => true);
+      when(() => repo.market()).thenAnswer((_) async => Success(live));
+      repo.balanceNotifier.value = 1250;
+      addTearDown(() {
+        when(() => repo.giftMarketEnabled()).thenAnswer((_) async => false);
+        repo.balanceNotifier.value = null;
+      });
+      await forEachVariant(tester, (dark) async {
+        tester.view.physicalSize = Size(tester.view.physicalSize.width, 2000);
+        await pump(tester, const MarketView(), dark: dark);
+        expect(tester.widget<MarketHero>(find.byType(MarketHero)).reward?.id, 'h3');
+        expect(find.text('BÜYÜK ÖDÜL'), findsOneWidget);
+        expect(find.byType(RewardCard), findsNWidgets(3));
+        // Başlık 360 px'te de kesilmez (geri + başlık + bakiye; tasarımdaki gibi).
+        expect(find.text('BUAN Pazar'), findsOneWidget);
+        expect(tester.renderObject<RenderParagraph>(find.text('BUAN Pazar')).didExceedMaxLines, isFalse);
         expectNoError();
       });
     });

@@ -29,13 +29,20 @@ class MarketViewModel extends LoadableViewModel<BuanMarket> {
 
   List<BuanRewardCategory> get categories => state.dataOrNull?.categories ?? const [];
 
-  /// Büyük ödül (hero). Yoksa null.
+  /// Büyük ödül (hero). Panelde işaretli olan; canlı katalogda işaret yok, tasarımdaki kart boş kalmasın diye en
+  /// yüksek puanlı, tükenmemiş hediye (en az iki hediye varken; tek hediye hem kartta hem ızgarada tekrarlanmasın).
   BuanReward? get featured {
     final items = state.dataOrNull?.items ?? const <BuanReward>[];
     for (final r in items) {
       if (r.featured) return r;
     }
-    return null;
+    if (items.length < 2) return null;
+    BuanReward? top;
+    for (final r in items) {
+      if (r.soldOut) continue;
+      if (top == null || r.price > top.price) top = r;
+    }
+    return top;
   }
 
   List<BuanReward> get visibleItems => (state.dataOrNull?.items ?? const <BuanReward>[])

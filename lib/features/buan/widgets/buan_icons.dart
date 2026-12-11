@@ -112,6 +112,7 @@ abstract final class BuanIcons {
     'trophy' => trophy,
     'camera' => cam,
     'star' => star,
+    'music' => AppIcons.music,
     _ => giftOpen,
   };
 }

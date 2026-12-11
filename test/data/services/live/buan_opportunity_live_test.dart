@@ -15,6 +15,7 @@ import 'package:bbb_genclik_kulubu_app/data/services/live/live_buan_service.dart
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_buan_tasks_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_opportunity_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/gift_mappers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -438,6 +439,22 @@ void main() {
       expect(first.limitReached, isFalse);
       expect(market.items[1].delivery, GiftDelivery.code);
       expect(market.items[1].limitReached, isTrue);
+      // İkon yoksa addan / kategoriden; "Termos · Ev" eşleşmez → hediye kutusu.
+      expect(first.icon, 'gift');
+    });
+
+    test('ikon: addan, sonra kategoriden tasarımdaki ödül ikonu (ilk eşleşen kazanır)', () {
+      expect(GiftMappers.icon('Teleferik bileti', 'Deneyim'), 'cable');
+      expect(GiftMappers.icon('Bursaspor maç bileti', 'Deneyim'), 'trophy');
+      expect(GiftMappers.icon('Sinema bileti', 'Deneyim'), 'star');
+      expect(GiftMappers.icon('Kitap çeki 200 ₺', 'Alışveriş'), 'book');
+      expect(GiftMappers.icon('Market hediye çeki', 'ALIŞVERİŞ'), 'bag');
+      expect(GiftMappers.icon('Yüzme kursu', 'Eğitim'), 'waves');
+      expect(GiftMappers.icon('İngilizce kursu', 'Eğitim'), 'lang');
+      expect(GiftMappers.icon('Satranç turnuvası', 'Etkinlik'), 'trophy');
+      expect(GiftMappers.icon('Kapadokya kültür turu', 'Seyahat'), 'mountain');
+      expect(GiftMappers.icon('Steam kodu', 'Dijital Kod'), 'game');
+      expect(GiftMappers.icon('Termos', 'Diğer'), 'gift');
     });
 
     test('al: Idempotency-Key başlıkta, adres gövdede; kodsuz talepte kod boş', () async {

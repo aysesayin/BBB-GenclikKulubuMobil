@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
@@ -12,6 +13,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_skeleton.dart';
 import '../view_model/market_view_model.dart';
 import '../widgets/market_hero.dart';
@@ -154,6 +156,17 @@ class _Content extends StatelessWidget {
                       ),
                     ),
                 ],
+              ),
+            ),
+          // Canlı: alınan hediyeler (talepler) Bursa Hesabı'nda. Giriş tasarımın üst yerleşimini (başlık, büyük ödül,
+          // filtreler, ızgara) bozmasın diye listenin sonunda; başlıkta 360 px'te yer yok.
+          if (ApiConfig.isLive)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: AppButton.outline(
+                label: l.buanMyGifts,
+                icon: BuanIcons.bag,
+                onPressed: () => context.push(Routes.myGifts),
               ),
             ),
         ],
