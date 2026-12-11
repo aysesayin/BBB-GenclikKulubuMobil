@@ -93,7 +93,7 @@ class DioClient {
       final body = res.data;
       if (!envelope) {
         final data = body is String && body.isEmpty ? null : body;
-        if (cacheKey != null) await _cache.writeString(cacheKey, jsonEncode(data));
+        if (cacheKey != null) await _cache.writeApi(cacheKey, jsonEncode(data));
         return Success(parse(data), meta: data is Map<String, dynamic> ? PageMeta.fromLive(data) : null);
       }
       final env = body is Map<String, dynamic> ? body : <String, dynamic>{'success': true, 'data': body};
@@ -102,7 +102,7 @@ class DioClient {
       }
       final data = env['data'];
       final meta = env['meta'];
-      if (cacheKey != null) await _cache.writeString(cacheKey, jsonEncode(data));
+      if (cacheKey != null) await _cache.writeApi(cacheKey, jsonEncode(data));
       return Success(parse(data), meta: meta is Map<String, dynamic> ? PageMeta.fromJson(meta) : null);
     } on DioException catch (e) {
       final error = AppException.fromDio(e);
@@ -124,7 +124,7 @@ class DioClient {
   T? cached<T>(String cacheKey, {required JsonParser<T> parse, Map<String, dynamic>? query}) => _readCache(_key(cacheKey, query), parse);
 
   T? _readCache<T>(String key, JsonParser<T> parse) {
-    final raw = _cache.readString(key);
+    final raw = _cache.readApi(key);
     if (raw == null) return null;
     try {
       return parse(jsonDecode(raw));

@@ -114,9 +114,13 @@ girişi uygulama içi pencerede (WebView) açıldığından web'de tamamlanamaz.
 Sürüm derlemesi **canlı** sisteme bağlanır (varsayılan `BACKEND=live`):
 
 ```bash
-flutter build appbundle --release --dart-define=ENV=prod
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/<sürüm> --dart-define=ENV=prod
 ```
 
+- **Karartma (obfuscate):** Dart sınıf ve işlev adları pakette okunmaz; tersine mühendislik zorlaşır, paket küçülür.
+  `build/symbols/<sürüm>` klasörü git dışıdır ama **silinmemeli**: o sürümün çökme yığınları yalnız onunla çözülür
+  (`flutter symbolize -i yigin.txt -d build/symbols/<sürüm>/app.android-arm64.symbols`). CI sembolleri paketle
+  birlikte `symbols-*` olarak saklar.
 - **Android imzası:** `android/key.properties.example` → `android/key.properties` (git dışı) + yükleme anahtarı
   `android/app/upload-keystore.jks`. Dosya yoksa derleme uyarı verip debug anahtarıyla imzalar (mağazaya yüklenemez).
   CI'da `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` sırları.

@@ -60,21 +60,33 @@ jobs:
       # dev = demo (mock veri) APK; staging/prod = canlı sistem (genclik.bursa.bel.tr).
       # Sürüm kodu (versionCode) = çalıştırma numarası: Play aynı kodu ikinci kez kabul etmez. pubspec'teki +1 yalnız
       # yerel derlemenin varsayılanı.
+      # --obfuscate: Dart sınıf / işlev adları pakette okunmaz (tersine mühendislik zorlaşır, paket küçülür). Çökme
+      # yığınlarını çözmek için gereken semboller --split-debug-info klasörüne yazılır ve paketle birlikte saklanır:
+      # `flutter symbolize -i <yığın.txt> -d <symbols>/app.android-arm64.symbols`.
       - name: APK (${{ matrix.env }})
-        run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }}
+        run: flutter build apk --release --obfuscate --split-debug-info=build/symbols/apk-${{ matrix.env }} --build-number=${{ github.run_number }} --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }}
       - uses: actions/upload-artifact@v4
         with:
           name: apk-${{ matrix.env }}
           path: build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: symbols-apk-${{ matrix.env }}
+          path: build/symbols/apk-${{ matrix.env }}
       # Google Play yalnız App Bundle (.aab) kabul eder → mağaza (prod) derlemesi ayrıca paketlenir.
       - name: App Bundle (Google Play)
         if: matrix.env == 'prod'
-        run: flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=ENV=prod --dart-define=BACKEND=live
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/aab-prod --build-number=${{ github.run_number }} --dart-define=ENV=prod --dart-define=BACKEND=live
       - uses: actions/upload-artifact@v4
         if: matrix.env == 'prod'
         with:
           name: aab-prod
           path: build/app/outputs/bundle/release/app-release.aab
+      - uses: actions/upload-artifact@v4
+        if: matrix.env == 'prod'
+        with:
+          name: symbols-aab-prod
+          path: build/symbols/aab-prod
 
   build-ios:
     needs: analyze-test
@@ -89,4 +101,4 @@ jobs:
       - run: flutter pub get
       - run: dart run tool/codegen.dart --build
       - name: iOS (imzasız)
-        run: flutter build ios --release --no-codesign --dart-define=ENV=staging --dart-define=BACKEND=live
+        run: flutter build ios --release --no-codesign --obfuscate --split-debug-info=build/symbols/ios --dart-define=ENV=staging --dart-define=BACKEND=live

@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app.dart';
@@ -26,17 +28,24 @@ Future<void> main() async {
     _ => ApiBackend.live,
   };
   ApiConfig.useMock = ApiConfig.backend == ApiBackend.mock;
+  // Sürüm derlemesinde debugPrint cihaz günlüğüne (logcat / Console) yazmaz: hata metinleri adres, kimlik ya da sunucu
+  // yanıtı taşıyabilir ve günlüğü cihaza bağlanan başka araçlar da okur. Geliştirme ve profil derlemesi etkilenmez.
+  if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
+  // İkonlar renk ve çizgi kalınlığı gömülü SVG metinleri (AppIcon / SvgArt): her renk çeşidi ayrı önbellek kaydı.
+  // Varsayılan 100 kayıt dolunca ikon her çizimde yeniden ayrıştırılır (sürümde ayrı bir isolate açılır, ikon bir
+  // kare geç belirir). Kayıtlar küçük ikili veridir; 500 kayıt birkaç MB'ı geçmez.
+  svg.cache.maximumSize = 500;
 
+  // Birbirini beklemeyen açılış işleri aynı anda (açılış ekranında geçen süre kısalır).
   await Future.wait([
     initializeDateFormatting('tr'),
     initializeDateFormatting('en'),
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
+    setupLocator(),
   ]);
-  await setupLocator();
   installCrashHandlers(sl<CrashReporter>());
-  await sl<ConnectivityService>().start();
   // Deep link ile splash atlansa da oturum hazır olsun (splash ayrıca yapılandırmayı yükler).
-  await sl<SessionController>().restore();
+  await Future.wait([sl<ConnectivityService>().start(), sl<SessionController>().restore()]);
 
   runApp(const GenclikApp());
 }

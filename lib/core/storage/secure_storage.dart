@@ -27,9 +27,23 @@ class SecureStorage {
   static const _accessExpiry = 'auth.accessExpiry'; // canlı API: accessTokenBitis (ISO 8601)
   static const _sessionId = 'auth.sessionId'; // canlı API: oturumId
 
+  // Her API isteğinde okunanlar (erişim jetonu, bitiş zamanı, cihaz kimliği) bellekte tutulur: anahtar zinciri /
+  // Keystore okuması platform kanalından geçer ve şifre çözer; açılışta aynı anda giden onlarca istek bunu tekrarlardı.
+  // Depoya yalnız bu sınıf yazar; her yazma ve silme önbelleği de günceller. [_generation] her silmede artar: silmeden
+  // önce başlayıp sonra biten okuma (çıkış anında süren istek) eski jetonu önbelleğe geri yazmaz.
   String? _accessCache;
+  (DateTime?,)? _expiryCache;
+  (String?,)? _deviceIdCache;
+  int _generation = 0;
 
-  Future<String?> get accessToken async => _accessCache ??= await _read(_access);
+  Future<String?> get accessToken async {
+    if (_accessCache case final cached?) return cached;
+    final generation = _generation;
+    final token = await _read(_access);
+    if (generation == _generation) _accessCache ??= token;
+    return _accessCache;
+  }
+
   Future<String?> get refreshToken => _read(_refresh);
 
   /// Yazma hatasında (ör. çözülemeyen anahtar) depo temizlenip bir kez daha denenir; ikinci hata çağırana gider.
@@ -38,7 +52,11 @@ class SecureStorage {
       _accessCache = access;
       await _s.write(key: _access, value: access);
       await _s.write(key: _refresh, value: refresh);
-      if (accessExpiry != null) await _s.write(key: _accessExpiry, value: accessExpiry.toUtc().toIso8601String());
+      if (accessExpiry != null) {
+        final utc = accessExpiry.toUtc();
+        _expiryCache = (utc,);
+        await _s.write(key: _accessExpiry, value: utc.toIso8601String());
+      }
       if (sessionId != null) await _s.write(key: _sessionId, value: sessionId);
     }
 
@@ -50,22 +68,27 @@ class SecureStorage {
       try {
         await write();
       } on Object {
-        _accessCache = null;
+        _forgetCached();
         rethrow;
       }
     }
   }
 
   Future<DateTime?> get accessExpiry async {
+    if (_expiryCache case (final cached,)) return cached;
+    final generation = _generation;
     final v = await _read(_accessExpiry);
-    return v == null ? null : DateTime.tryParse(v);
+    if (generation != _generation) return _expiryCache?.$1;
+    return (_expiryCache ??= (v == null ? null : DateTime.tryParse(v),)).$1;
   }
 
   Future<String?> get sessionId => _read(_sessionId);
 
   /// Çıkış: oturum kayıtları silinir. Silinemezse depo tümüyle temizlenir (eski jeton isteklere eklenmesin).
   Future<void> clearTokens() async {
+    _generation++;
     _accessCache = null;
+    _expiryCache = null;
     try {
       for (final key in const [_access, _refresh, _cardPin, _accessExpiry, _sessionId]) {
         await _s.delete(key: key);
@@ -78,7 +101,7 @@ class SecureStorage {
 
   /// Tüm kayıtları siler (yeniden kurulumda önceki kurulumdan kalanlar, bozuk depo). Hata fırlatmaz.
   Future<void> wipe() async {
-    _accessCache = null;
+    _forgetCached();
     try {
       await _s.deleteAll();
     } on Object catch (e, s) {
@@ -86,11 +109,28 @@ class SecureStorage {
     }
   }
 
+  void _forgetCached() {
+    _generation++;
+    _accessCache = null;
+    _expiryCache = null;
+    _deviceIdCache = null;
+  }
+
   Future<String?> get lastCardPin => _read(_cardPin);
   Future<void> saveCardPin(String pin) => _write(_cardPin, pin);
 
-  Future<String?> get deviceId => _read(_deviceId);
-  Future<void> saveDeviceId(String id) => _write(_deviceId, id);
+  Future<String?> get deviceId async {
+    if (_deviceIdCache case (final cached,)) return cached;
+    final generation = _generation;
+    final id = await _read(_deviceId);
+    if (generation != _generation) return _deviceIdCache?.$1;
+    return (_deviceIdCache ??= (id,)).$1;
+  }
+
+  Future<void> saveDeviceId(String id) async {
+    _deviceIdCache = (id,);
+    await _write(_deviceId, id);
+  }
 
   Future<String?> _read(String key) async {
     try {

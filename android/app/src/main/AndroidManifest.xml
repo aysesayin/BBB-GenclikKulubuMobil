@@ -12,12 +12,15 @@
 
     <!-- Yedekleme kapalı: oturum anahtarları (flutter_secure_storage) cihazın Android Keystore'una bağlı; yedekten ya da
          cihaz aktarımından gelen kopya çözülemez ("Failed to unwrap key"). allowBackup=false bulut yedeğini, Android 12+
-         cihazdan cihaza aktarımı res/xml/data_extraction_rules.xml kapatır. Yeni cihazda kullanıcı yeniden giriş yapar. -->
+         cihazdan cihaza aktarımı res/xml/data_extraction_rules.xml kapatır. Yeni cihazda kullanıcı yeniden giriş yapar.
+         Şifresiz HTTP kapalı (targetSdk 28+ varsayılanı): açıkça yazılı, çünkü bir eklentinin manifesti bu değeri true
+         getirirse birleşik manifestte o geçerli olurdu. Uygulama içi web görünümleri (giriş, 3D Secure) de buna uyar. -->
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
