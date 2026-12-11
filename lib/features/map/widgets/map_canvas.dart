@@ -81,7 +81,7 @@ class MapCanvas extends StatelessWidget {
   }
 }
 
-class _ClusteredPins extends StatelessWidget {
+class _ClusteredPins extends StatefulWidget {
   const _ClusteredPins({required this.pins, required this.selectedId, required this.colorOf, required this.onPin, required this.controller});
 
   final List<MapPin> pins;
@@ -90,24 +90,45 @@ class _ClusteredPins extends StatelessWidget {
   final ValueChanged<MapPin> onPin;
   final MapController controller;
 
+  @override
+  State<_ClusteredPins> createState() => _ClusteredPinsState();
+}
+
+class _ClusteredPinsState extends State<_ClusteredPins> {
+  // MapCamera.of her kaydırma/yakınlaştırma karesinde build'i tetikler; kümeler ise yalnız tam sayı zoom'a
+  // ve pin girdilerine bağlı (görünür alana değil). Aynı katman örneği dönünce Flutter pin alt ağaçlarını
+  // atlar, MarkerLayer da izdüşüm önbelleğini korur.
+  MarkerLayer? _layer;
+  double? _layerZoom;
+
   LatLng _pos(MapPin p) => LatLng(p.lat, p.lng);
 
-  void _zoomInto(BuildContext context, PinCluster<MapPin> c) {
+  @override
+  void didUpdateWidget(_ClusteredPins oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Üst yeniden çizim = yeni pin listesi/seçim/renk/geri çağrı → yeniden kümele.
+    _layer = null;
+  }
+
+  void _zoomInto(PinCluster<MapPin> c) {
     final camera = MapCamera.of(context);
     final points = c.positions(_pos);
     final sameSpot = points.every((pt) => pt == points.first);
     if (sameSpot || camera.zoom >= 16) {
-      onPin(c.first); // aynı noktadaki pinler açılamaz → ilkini önizle
+      widget.onPin(c.first); // aynı noktadaki pinler açılamaz → ilkini önizle
       return;
     }
-    controller.fitCamera(CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.all(96), maxZoom: 17));
+    widget.controller.fitCamera(CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.all(96), maxZoom: 17));
   }
 
   @override
   Widget build(BuildContext context) {
     final zoom = MapCamera.of(context).zoom.floorToDouble();
-    final selected = pins.where((p) => p.id == selectedId).toList();
-    final others = pins.where((p) => p.id != selectedId);
+    final cached = _layer;
+    if (cached != null && zoom == _layerZoom) return cached;
+    final selectedId = widget.selectedId;
+    final selected = widget.pins.where((p) => p.id == selectedId).toList();
+    final others = widget.pins.where((p) => p.id != selectedId);
     final clusters = clusterByGrid(others, position: _pos, zoom: zoom);
     final markers = <Marker>[
       for (final c in clusters)
@@ -116,14 +137,15 @@ class _ClusteredPins extends StatelessWidget {
             point: c.center,
             width: 56,
             height: 56,
-            child: Center(child: ClusterBubble(count: c.count, onTap: () => _zoomInto(context, c))),
+            child: Center(child: ClusterBubble(count: c.count, onTap: () => _zoomInto(c))),
           )
         else
           _pinMarker(c.first, selected: false),
       // Seçili pin hiç kümelenmez ve en üstte çizilir.
       for (final s in selected) _pinMarker(s, selected: true),
     ];
-    return MarkerLayer(markers: markers);
+    _layerZoom = zoom;
+    return _layer = MarkerLayer(markers: markers);
   }
 
   Marker _pinMarker(MapPin pin, {required bool selected}) => Marker(
@@ -133,11 +155,11 @@ class _ClusteredPins extends StatelessWidget {
         height: kPinBox,
         alignment: Alignment.topCenter,
         child: TeardropPin(
-          color: colorOf(pin),
+          color: widget.colorOf(pin),
           icon: MapIcons.forKey(pin.icon),
           label: pin.name,
           selected: selected,
-          onTap: () => onPin(pin),
+          onTap: () => widget.onPin(pin),
         ),
       );
 }

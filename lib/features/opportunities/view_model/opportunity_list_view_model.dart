@@ -54,6 +54,31 @@ class OpportunityListViewModel extends BaseViewModel {
   /// Filtre uygulanmış, görünen liste.
   List<Opportunity> get visible {
     final now = _now();
+    // Görünüm build başına 3 kez okuyor; girdiler (liste kimliği, kategori, filtre) ve dakika aynıysa süzmeyi/sıralamayı tekrarlama.
+    final cached = _visibleMemo;
+    if (cached != null &&
+        identical(_memoItems, _items) &&
+        _memoCategory == _category &&
+        _memoFilter == _filter &&
+        now.difference(_memoAt).inSeconds.abs() < 60) {
+      return cached;
+    }
+    final out = _computeVisible(now);
+    _visibleMemo = out;
+    _memoItems = _items;
+    _memoCategory = _category;
+    _memoFilter = _filter;
+    _memoAt = now;
+    return out;
+  }
+
+  List<Opportunity>? _visibleMemo;
+  List<Opportunity>? _memoItems;
+  String? _memoCategory;
+  OpportunityFilter? _memoFilter;
+  DateTime _memoAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  List<Opportunity> _computeVisible(DateTime now) {
     var list = _items.where((o) => _category == null || o.categoryId == _category);
     list = switch (_filter) {
       null => list,

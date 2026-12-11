@@ -46,7 +46,8 @@ class HoloCard extends StatefulWidget {
 class _HoloCardState extends State<HoloCard> {
   static const _static = 4.0;
   StreamSubscription<AccelerometerEvent>? _sub;
-  double _ex = _static, _ey = 0;
+  // Eğim (dx: yatay, dy: dikey) setState yerine burada: sensör örneği yalnız dönüşümü ve parlamayı yeniler.
+  final _tilt = ValueNotifier<Offset>(const Offset(_static, 0));
   double? _baseY;
 
   @override
@@ -79,31 +80,24 @@ class _HoloCardState extends State<HoloCard> {
   void _stop() {
     _sub?.cancel();
     _sub = null;
-    if (mounted && (_ex != _static || _ey != 0)) {
-      setState(() {
-        _ex = _static;
-        _ey = 0;
-      });
-    }
+    // Değer aynıysa ValueNotifier dinleyicileri uyarmaz (eski "değiştiyse" koşulu).
+    if (mounted) _tilt.value = const Offset(_static, 0);
   }
 
   void _onEvent(AccelerometerEvent e) {
     _baseY ??= e.y;
+    final ex = _tilt.value.dx, ey = _tilt.value.dy;
     final tx = (-e.x * 2).clamp(-12.0, 12.0);
     final ty = ((e.y - _baseY!) * 2).clamp(-12.0, 12.0);
-    final nx = _ex + (tx - _ex) * .2, ny = _ey + (ty - _ey) * .2;
-    if ((nx - _ex).abs() < .05 && (ny - _ey).abs() < .05) return;
-    if (mounted) {
-      setState(() {
-        _ex = nx;
-        _ey = ny;
-      });
-    }
+    final nx = ex + (tx - ex) * .2, ny = ey + (ty - ey) * .2;
+    if ((nx - ex).abs() < .05 && (ny - ey).abs() < .05) return;
+    if (mounted) _tilt.value = Offset(nx, ny);
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _tilt.dispose();
     super.dispose();
   }
 
@@ -112,21 +106,23 @@ class _HoloCardState extends State<HoloCard> {
     final p = context.palette;
     final l = context.l10n;
     const deg = math.pi / 180;
-    final rotX = (_ex * .4 + _ey * .4) * deg;
-    final rotY = -_ex * deg;
-    final sheen = (110 + _ex * 4) * deg;
-    final dir = Alignment(math.sin(sheen), -math.cos(sheen));
     final white = p.paper;
     return Semantics(
       label: widget.semanticLabel,
       image: true,
       excludeSemantics: true,
-      child: Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 1 / 900)
-          ..rotateX(rotX)
-          ..rotateY(rotY),
+      // Eğim değişince yalnız Transform yeniden kurulur; kart `child` olarak bir kez kurulur. RepaintBoundary: dönüşüm
+      // değişince kart yeniden boyanmaz, katmanı yeniden kullanılır.
+      child: ValueListenableBuilder<Offset>(
+        valueListenable: _tilt,
+        builder: (context, t, card) => Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 1 / 900)
+            ..rotateX((t.dx * .4 + t.dy * .4) * deg)
+            ..rotateY(-t.dx * deg),
+          child: RepaintBoundary(child: card),
+        ),
         child: AspectRatio(
           aspectRatio: 1 / .595,
           child: Container(
@@ -147,20 +143,30 @@ class _HoloCardState extends State<HoloCard> {
                   'stroke-linejoin="round" fill-opacity=".9" stroke-opacity=".9"/></svg>',
                   fit: BoxFit.cover,
                 ),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: -dir,
-                      end: dir,
-                      colors: [
-                        white.withValues(alpha: 0),
-                        white.withValues(alpha: .28),
-                        white.withValues(alpha: .12),
-                        white.withValues(alpha: .2),
-                        white.withValues(alpha: 0),
-                      ],
-                      stops: const [.3, .45, .52, .58, .72],
-                    ),
+                // Parlama eğimle kayar: yalnız bu kutu yeniden kurulur; kendi katmanında boyanır, SVG/yazılar yeniden boyanmaz.
+                RepaintBoundary(
+                  child: ValueListenableBuilder<Offset>(
+                    valueListenable: _tilt,
+                    builder: (context, t, _) {
+                      final sheen = (110 + t.dx * 4) * deg;
+                      final dir = Alignment(math.sin(sheen), -math.cos(sheen));
+                      return DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: -dir,
+                            end: dir,
+                            colors: [
+                              white.withValues(alpha: 0),
+                              white.withValues(alpha: .28),
+                              white.withValues(alpha: .12),
+                              white.withValues(alpha: .2),
+                              white.withValues(alpha: 0),
+                            ],
+                            stops: const [.3, .45, .52, .58, .72],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
                 // Kart oranı sabit: büyük yazıda (1.35 / Kolay Mod) yazılar karta sığmazsa kart yüzü orantılı küçülür.

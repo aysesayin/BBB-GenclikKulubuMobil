@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -83,11 +84,15 @@ class _FlipCardState extends State<FlipCard> with SingleTickerProviderStateMixin
 
 /// Kartın arka yüzü: büyük QR + 4 haneli kod (aynı en-boy oranı).
 class CardBackFace extends StatelessWidget {
-  const CardBackFace({super.key, required this.token, required this.pin, required this.secondsLeft, required this.ring});
+  const CardBackFace({super.key, required this.token, required this.pin, required this.secondsLeft, required this.ttl});
 
   final String? token, pin;
-  final int secondsLeft;
-  final double ring;
+
+  /// Saniyede bir değişir: yalnız sayaç satırı (halka + saniye) yeniden kurulur, QR ve kod yerinde kalır.
+  final ValueListenable<int> secondsLeft;
+
+  /// Token ömrü (sn): halka = kalan / ömür.
+  final int ttl;
 
   @override
   Widget build(BuildContext context) {
@@ -113,14 +118,7 @@ class CardBackFace extends StatelessWidget {
                   child: SizedBox.square(
                     dimension: qr,
                     child: token != null
-                        ? QrImageView(
-                            data: token!,
-                            size: qr,
-                            padding: EdgeInsets.zero,
-                            backgroundColor: p.paper,
-                            eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile),
-                            dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile),
-                          )
+                        ? _CardQr(data: token!, size: qr)
                         : Center(child: AppIcon(AppIcons.qr, size: 48, color: p.line, strokeWidth: 1.8)),
                   ),
                 ),
@@ -139,12 +137,18 @@ class CardBackFace extends StatelessWidget {
                           child: PinBoxes(parts: code.split(''), minWidth: 36, height: 48, fontSize: 28, radius: 12),
                         ),
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          ProgressRing(value: ring, color: p.cta, size: 22, stroke: 3, track: p.paper.withValues(alpha: .25)),
-                          const SizedBox(width: 6),
-                          Text(l.cardTurnstileSeconds(secondsLeft), style: AppTypography.number(12, color: p.paper)),
-                        ],
+                      // Saniyelik çizim kendi katmanında: gölge, QR ve kod her saniye yeniden boyanmaz.
+                      RepaintBoundary(
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: secondsLeft,
+                          builder: (context, s, _) => Row(
+                            children: [
+                              ProgressRing(value: s / ttl, color: p.cta, size: 22, stroke: 3, track: p.paper.withValues(alpha: .25)),
+                              const SizedBox(width: 6),
+                              Text(l.cardTurnstileSeconds(s), style: AppTypography.number(12, color: p.paper)),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -154,6 +158,59 @@ class CardBackFace extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Arka yüzdeki QR: token değişmedikçe yeniden kodlanmaz (`QrImageView(data:)` her kurulumda baştan kodlar) ve kendi
+/// katmanında çizilir (sayaç ya da çevirme onu yeniden boyamaz).
+class _CardQr extends StatefulWidget {
+  const _CardQr({required this.data, required this.size});
+
+  final String data;
+  final double size;
+
+  @override
+  State<_CardQr> createState() => _CardQrState();
+}
+
+class _CardQrState extends State<_CardQr> {
+  /// `QrImageView(data:)` ile aynı ayarlar (sürüm otomatik, hata düzeltme L); kodlanamazsa (çok uzun) null.
+  late QrCode? _code = _encode(widget.data);
+
+  static QrCode? _encode(String data) => QrValidator.validate(data: data).qrCode;
+
+  @override
+  void didUpdateWidget(_CardQr old) {
+    super.didUpdateWidget(old);
+    if (old.data != widget.data) _code = _encode(widget.data);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final eye = QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile);
+    final module = QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile);
+    final code = _code;
+    // Kodlanamazsa eskisi gibi QrImageView'in kendi (boş) hata kutusu.
+    return RepaintBoundary(
+      child: code != null
+          ? QrImageView.withQr(
+              qr: code,
+              size: widget.size,
+              padding: EdgeInsets.zero,
+              backgroundColor: p.paper,
+              eyeStyle: eye,
+              dataModuleStyle: module,
+            )
+          : QrImageView(
+              data: widget.data,
+              size: widget.size,
+              padding: EdgeInsets.zero,
+              backgroundColor: p.paper,
+              eyeStyle: eye,
+              dataModuleStyle: module,
+            ),
     );
   }
 }

@@ -37,13 +37,22 @@ abstract final class Fmt {
   }
 
   /// "18 EKİ" kısaltması için ay (Türkçe büyük harf kuralıyla).
-  static String monthShort(DateTime d, [String locale = 'tr']) => trUpper(DateFormat.MMM(locale).format(d)).replaceAll('.', '');
+  static String monthShort(DateTime d, [String locale = 'tr']) =>
+      trUpper(_date('MMM', locale, DateFormat.MMM).format(d)).replaceAll('.', '');
 
-  static String dayMonth(DateTime d, [String locale = 'tr']) => DateFormat.MMMMd(locale).format(d);
-  static String time(DateTime d, [String locale = 'tr']) => DateFormat.Hm(locale).format(d);
-  static String weekdayShort(DateTime d, [String locale = 'tr']) => DateFormat.E(locale).format(d);
-  static String fullDate(DateTime d, [String locale = 'tr']) => DateFormat.yMMMMd(locale).format(d);
-  static String monthYear(DateTime d, [String locale = 'tr']) => DateFormat.yMMMM(locale).format(d);
+  static String dayMonth(DateTime d, [String locale = 'tr']) => _date('MMMMd', locale, DateFormat.MMMMd).format(d);
+  static String time(DateTime d, [String locale = 'tr']) => _date('Hm', locale, DateFormat.Hm).format(d);
+  static String weekdayShort(DateTime d, [String locale = 'tr']) => _date('E', locale, DateFormat.E).format(d);
+  static String fullDate(DateTime d, [String locale = 'tr']) => _date('yMMMMd', locale, DateFormat.yMMMMd).format(d);
+  static String monthYear(DateTime d, [String locale = 'tr']) => _date('yMMMM', locale, DateFormat.yMMMM).format(d);
+
+  // Liste satırı başına her build'de yeniden kurulmasın; dil çalışırken
+  // değişebildiği için anahtar (kalıp, locale) çiftidir.
+  static final Map<String, DateFormat> _dateCache = {};
+  static final Map<String, NumberFormat> _currencyCache = {};
+
+  static DateFormat _date(String pattern, String locale, DateFormat Function([String? locale]) make) =>
+      _dateCache.putIfAbsent('$pattern|$locale', () => make(locale));
 
   /// 5 dk sayaç: 274 sn → "04:34".
   static String mmss(Duration d) {
@@ -60,7 +69,12 @@ abstract final class Fmt {
   }
 
   /// Para: 120.5 → "120,50 ₺".
-  static String currency(num v) => NumberFormat.currency(locale: 'tr', symbol: '₺', decimalDigits: v % 1 == 0 ? 0 : 2).format(v);
+  static String currency(num v) {
+    final digits = v % 1 == 0 ? 0 : 2; // yalnız 0/2 hane: iki biçim önbellekte
+    return _currencyCache
+        .putIfAbsent('tr|₺|$digits', () => NumberFormat.currency(locale: 'tr', symbol: '₺', decimalDigits: digits))
+        .format(v);
+  }
 }
 
 /// Türkçe büyük harf dönüşümü: i → İ, ı → I (String.toUpperCase bunu yapmaz).

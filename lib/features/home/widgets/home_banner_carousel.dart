@@ -29,16 +29,35 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
   final _controller = PageController();
   Timer? _timer;
   int _index = 0;
+  // Gizli sekme/örtülü sayfa ve arka plandaki uygulamada 5 sn'lik zamanlayıcı boşuna uyanıp pil harcamasın.
+  bool _tickerOn = true;
+  bool _resumed = true;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (s) {
+        final resumed = s == AppLifecycleState.resumed;
+        if (resumed == _resumed) return;
+        _resumed = resumed;
+        _restartTimer();
+      },
+    );
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _tickerOn = TickerMode.of(context);
     _restartTimer();
   }
 
   void _restartTimer() {
     _timer?.cancel();
-    if (context.reduceMotion || widget.banners.length < 2) return;
+    _timer = null;
+    if (!_tickerOn || !_resumed || context.reduceMotion || widget.banners.length < 2) return;
     _timer = Timer.periodic(HomeBannerCarousel.interval, (_) {
       if (!mounted || !_controller.hasClients) return;
       final next = (_index + 1) % widget.banners.length;
@@ -48,6 +67,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _timer?.cancel();
     _controller.dispose();
     super.dispose();

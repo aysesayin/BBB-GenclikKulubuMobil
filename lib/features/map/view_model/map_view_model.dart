@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
+import '../../../core/network/live_features.dart';
 import '../../../data/models/map/map_pin.dart';
 import '../../../data/repositories/map_repository.dart';
 import '../location/location_provider.dart';
@@ -114,14 +115,46 @@ class MapViewModel extends BaseViewModel {
   void toggleCategory(String id) {
     _categoryId = _categoryId == id ? null : id;
     if (selectedPin == null) _selectedId = null;
-    load();
+    if (_filtersNeedReload) {
+      load();
+    } else {
+      notify();
+    }
   }
+
+  /// Kategori / görünür alan değişince sunucudan yeniden istemek gerekir mi. Canlı servis ikisini de yok sayar
+  /// (LiveMapService.pins yalnız katmana bakar): her kaydırmada aynı katmanı yeniden indirmek pil ve veri harcar,
+  /// süzme zaten cihazda ([visiblePins]). Taze veri varsa ya da istek sürüyorsa istenmez; ilk yükleme, hata ve
+  /// önbellekten gelen yanıtta eskisi gibi yeniden denenir. Katman değişimi her zaman yükler.
+  bool get _filtersNeedReload =>
+      !LiveFeatures.on(LiveDomain.content) ||
+      switch (_state) {
+        ViewLoading() => false,
+        ViewSuccess(:final fromCache) => fromCache,
+        _ => true,
+      };
+
+  // nearestPlaces her build'de çağrılır: sıralama yalnız veri ya da konum değişince yeniden yapılır. Anahtar
+  // MapPinsData'nın kendisi (freezed `pins` her okunuşta yeni sarmalayıcı döndürür, kimliği sabit değil).
+  MapPinsData? _nearestData;
+  LatLng? _nearestOrigin;
+  List<MapPin> _nearestSorted = const [];
 
   /// Kullanıcının (yoksa Bursa merkezinin) en yakınındaki [count] yer pini — alt şerit.
   List<MapPin> nearestPlaces({int count = 3}) {
-    final list = (_data?.pins ?? const <MapPin>[]).where((p) => p.layer == MapLayer.places).toList()
-      ..sort((a, b) => distanceTo(a).compareTo(distanceTo(b)));
-    return list.length <= count ? list : list.sublist(0, count);
+    final data = _data;
+    final origin = _userLocation ?? bursaCenter;
+    if (!identical(data, _nearestData) || origin != _nearestOrigin) {
+      // Uzaklık pin başına bir kez hesaplanır (karşılaştırıcıda her seferinde Vincenty pahalıydı); sıra aynı kalır.
+      final scored = [
+        for (final p in data?.pins ?? const <MapPin>[])
+          if (p.layer == MapLayer.places) (p, distanceTo(p)),
+      ]..sort((a, b) => a.$2.compareTo(b.$2));
+      _nearestSorted = [for (final (p, _) in scored) p];
+      _nearestData = data;
+      _nearestOrigin = origin;
+    }
+    return _nearestSorted.take(count).toList();
   }
 
   /// Konuma (yoksa Bursa merkezine) uzaklık, metre.
@@ -148,7 +181,8 @@ class MapViewModel extends BaseViewModel {
   void updateBounds(MapBounds bounds) {
     if (bounds == _bounds) return;
     _bounds = bounds;
-    load();
+    // Canlıda alan sunucuya gitmez (bkz. [_filtersNeedReload]); arayüz [bounds] okumadığından bildirim de gerekmez.
+    if (_filtersNeedReload) load();
   }
 
   Future<LocationResult> locate() async {

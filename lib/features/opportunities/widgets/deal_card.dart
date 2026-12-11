@@ -157,7 +157,16 @@ class DealImage extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           ColoredBox(color: p.tone(deal.tone)),
-          if (deal.imageUrl case final url?) CachedNetworkImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => art) else art,
+          // Afiş tam genişlik; kaynak çözünürlüğünde değil ekran genişliğinde çözülsün (bellek/jank).
+          if (deal.imageUrl case final url?)
+            CachedNetworkImage(
+              imageUrl: url,
+              fit: BoxFit.cover,
+              memCacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round(),
+              errorWidget: (_, _, _) => art,
+            )
+          else
+            art,
           Positioned(left: 14, top: 14, child: TagBadge(label: deal.discountLabel, fontSize: 15, radius: 12)),
           Positioned(
             right: 14,

@@ -93,6 +93,8 @@ class OppLogoTile extends StatelessWidget {
               child: CachedNetworkImage(
                 imageUrl: url,
                 fit: BoxFit.contain,
+                // Logo küçük kutuda gösterilir; kaynak çözünürlükte çözmek bellek/CPU harcar.
+                memCacheWidth: (size * .72 * MediaQuery.devicePixelRatioOf(context)).round(),
                 placeholder: (_, _) => monogram,
                 errorWidget: (_, _, _) => monogram,
               ),

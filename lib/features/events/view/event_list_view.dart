@@ -84,40 +84,50 @@ class _Content extends StatelessWidget {
     final vm = context.watch<EventListViewModel>();
     final events = vm.events;
     final bottom = AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom;
-    return ListView(
-      padding: EdgeInsets.only(bottom: bottom),
+    // Kartlar tembel kurulur: yüzlerce etkinlik tek seferde çizilmesin (sliver liste).
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 6, 20, 0)),
-        Padding(
-          padding: const EdgeInsets.only(top: 10, bottom: 4),
-          child: PillRow(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FilterPill(label: l.commonAll, selected: vm.categoryId == null, onTap: () => vm.selectCategory(null)),
-              for (final c in vm.categories)
-                FilterPill(label: c.label, selected: vm.categoryId == c.id, onTap: () => vm.selectCategory(c.id)),
+              if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 6, 20, 0)),
+              Padding(
+                padding: const EdgeInsets.only(top: 10, bottom: 4),
+                child: PillRow(
+                  children: [
+                    FilterPill(label: l.commonAll, selected: vm.categoryId == null, onTap: () => vm.selectCategory(null)),
+                    for (final c in vm.categories)
+                      FilterPill(label: c.label, selected: vm.categoryId == c.id, onTap: () => vm.selectCategory(c.id)),
+                  ],
+                ),
+              ),
+              if (events.isEmpty)
+                EmptyState(
+                  title: l.eventEmptyTitle,
+                  message: l.eventEmptyMessage,
+                  ctaLabel: vm.hasFilters ? l.eventEmptyCta : null,
+                  onCta: vm.hasFilters ? vm.clearFilters : null,
+                ),
             ],
           ),
         ),
-        if (events.isEmpty)
-          EmptyState(
-            title: l.eventEmptyTitle,
-            message: l.eventEmptyMessage,
-            ctaLabel: vm.hasFilters ? l.eventEmptyCta : null,
-            onCta: vm.hasFilters ? vm.clearFilters : null,
-          )
-        else
-          Padding(
+        if (events.isNotEmpty)
+          SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            child: Column(
-              children: [
-                for (var i = 0; i < events.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 14),
-                  EventCard(event: events[i], onTap: () => context.push(Routes.event(events[i].id))),
-                ],
-              ],
+            sliver: SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  if (index.isOdd) return const SizedBox(height: 14);
+                  final event = events[index ~/ 2];
+                  return EventCard(event: event, onTap: () => context.push(Routes.event(event.id)));
+                },
+                childCount: events.length * 2 - 1,
+              ),
             ),
           ),
+        SliverToBoxAdapter(child: SizedBox(height: bottom)),
       ],
     );
   }

@@ -111,7 +111,14 @@ class ProfileAvatar extends StatelessWidget {
             child: Center(
               child: url != null && url.isNotEmpty
                   ? ClipOval(
-                      child: CachedNetworkImage(imageUrl: url, width: 92, height: 92, fit: BoxFit.cover),
+                      // 92 px kutu için tam çözünürlük çözmek yerine genişliğe göre küçült (bellek/CPU).
+                      child: CachedNetworkImage(
+                        imageUrl: url,
+                        width: 92,
+                        height: 92,
+                        fit: BoxFit.cover,
+                        memCacheWidth: (2 * 92 * MediaQuery.devicePixelRatioOf(context)).round(),
+                      ),
                     )
                   : icon != null
                   ? AppIcon(icon!, size: 44, color: p.onTile, strokeWidth: 2.2)

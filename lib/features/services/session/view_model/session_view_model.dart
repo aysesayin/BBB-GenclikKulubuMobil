@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
+
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
@@ -42,6 +44,9 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
   bool _joiningWaitlist = false;
   AppException? _actionError;
   Timer? _poll;
+  AppLifecycleListener? _lifecycle;
+  bool _foreground = true;
+  DateTime? _polledAt;
 
   /// Bu oturumda girilen bekleme listeleri (seans id → sıra).
   /// TODO(varsayım): Sunucu seans yanıtında `waitlistPosition` döndürene kadar yalnız yerel tutulur.
@@ -250,10 +255,42 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
   }
 
   // ---- Canlı kontenjan ----
+  // Uygulama ön planda (resumed) değilken 30 sn'lik ağ yenilemesi boşuna pil ve veri harcar: sayaç durur; öne
+  // gelince süresi dolduysa hemen bir kez yenilenir ve sayaç yeniden kurulur.
   void _startPolling() {
     final every = _pollInterval;
-    if (every == null || _poll != null) return;
-    _poll = Timer.periodic(every, (_) => _silentRefresh());
+    if (every == null) return;
+    _polledAt = _now();
+    if (_lifecycle != null) return;
+    final s = WidgetsBinding.instance.lifecycleState;
+    _foreground = s == null || s == AppLifecycleState.resumed;
+    _lifecycle = AppLifecycleListener(onStateChange: _onLifecycle);
+    if (_foreground) _schedulePoll(every);
+  }
+
+  void _schedulePoll(Duration every) {
+    _poll?.cancel();
+    _poll = Timer.periodic(every, (_) {
+      _polledAt = _now();
+      unawaited(_silentRefresh());
+    });
+  }
+
+  void _onLifecycle(AppLifecycleState s) {
+    final every = _pollInterval;
+    final foreground = s == AppLifecycleState.resumed;
+    if (every == null || isDisposed || foreground == _foreground) return;
+    _foreground = foreground;
+    if (!foreground) {
+      _poll?.cancel();
+      _poll = null;
+      return;
+    }
+    if (_polledAt case final t? when _now().difference(t) >= every) {
+      _polledAt = _now();
+      unawaited(_silentRefresh());
+    }
+    _schedulePoll(every);
   }
 
   Future<void> _silentRefresh() async {
@@ -268,6 +305,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
     _poll?.cancel();
     super.dispose();
   }

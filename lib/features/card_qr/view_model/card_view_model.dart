@@ -64,6 +64,22 @@ class CardViewModel extends BaseViewModel {
 
   double get ringValue => _token == null ? 0 : secondsLeft / ttl;
 
+  /// [secondsLeft]'in dinlenebilir hâli: Kartım'da yalnız sayaç satırı dinler, sayfa her saniye baştan kurulmaz.
+  /// [tick] yine [notify] eder (turnike ekranı modelin tamamını dinliyor).
+  final _countdown = ValueNotifier<int>(0);
+  ValueListenable<int> get countdown => _countdown;
+
+  /// Her bildirimde geri sayımı da eşitler (değer aynıysa sayaç satırı yeniden kurulmaz).
+  @override
+  void notify() {
+    _syncCountdown();
+    super.notify();
+  }
+
+  void _syncCountdown() {
+    if (!isDisposed) _countdown.value = secondsLeft;
+  }
+
   Future<void> load() async {
     _card = ViewLoading(previous: _card.dataOrNull);
     notify();
@@ -118,6 +134,7 @@ class CardViewModel extends BaseViewModel {
     _timer?.cancel();
     _timer = null;
     if (!value || comingSoon) return;
+    _syncCountdown(); // gizliyken duran sayaç ilk tick'i beklemeden güncel süreyi göstersin
     if (autoTick) _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
     if (_card is! ViewIdle && _token != null && secondsLeft <= 0) refreshToken();
   }
@@ -140,6 +157,7 @@ class CardViewModel extends BaseViewModel {
   @override
   void dispose() {
     _timer?.cancel();
+    _countdown.dispose();
     super.dispose();
   }
 }

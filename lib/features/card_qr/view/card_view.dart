@@ -167,7 +167,10 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<CardViewModel>();
+    // Model her saniye bildirir (turnike ekranı için); sayfa yalnız bu alanlar değişince yeniden kurulur, geri sayım arka
+    // yüzde kendi satırında yenilenir. Burada modelden yeni bir alan okunursa bu listeye de eklenmeli.
+    context.select<CardViewModel, Object>((vm) => (vm.card, vm.offline, vm.active, vm.token?.token, vm.pin, vm.ttl));
+    final vm = context.read<CardViewModel>();
     final p = context.palette;
     final l = context.l10n;
     final bottom = AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom;
@@ -231,7 +234,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                         ?since,
                       ].join(', '),
                     ),
-                    back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.secondsLeft, ring: vm.ringValue),
+                    back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.countdown, ttl: vm.ttl),
                   ),
                 ),
               },
@@ -324,7 +327,7 @@ class _Reveal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // drive(): dinleyici yalnız çizilirken bağlı kalır (her saniyelik yeniden kurulumda sızıntı olmaz).
+    // drive(): dinleyici yalnız çizilirken bağlı kalır (her yeniden kurulumda sızıntı olmaz).
     final a = animation.drive(CurveTween(curve: Interval(begin, (begin + .35).clamp(0, 1), curve: Curves.easeOutCubic)));
     return FadeTransition(
       opacity: a,
