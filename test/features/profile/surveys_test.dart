@@ -295,6 +295,63 @@ void main() {
       expect(find.text('Başvurularım sayfası'), findsOneWidget);
     });
 
+    // Uygulamadaki gibi: Anketler kök navigator'da tam ekran, Başvurularım Profil sekmesinin içinde. Tam ekran sayfadan
+    // sekme içi sayfayı `push` etmek kök yığına sekme kabuğunun ikinci kopyasını (aynı sayfa anahtarıyla) koyuyordu:
+    // navigator.dart `!keyReservation.contains(key)` assert'i.
+    testWidgets('boş liste: Başvurularım sekme içinde açılır, kabuk ikinci kez kurulmaz', (tester) async {
+      when(() => repo.pending()).thenAnswer((_) async => const Success(<SurveySummary>[]));
+      final root = GlobalKey<NavigatorState>();
+      final router = GoRouter(
+        navigatorKey: root,
+        initialLocation: Routes.surveys,
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (_, _, shell) => shell,
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/profil',
+                    builder: (_, _) => const Scaffold(body: Text('Profil')),
+                    routes: [
+                      GoRoute(path: 'basvurularim', builder: (_, _) => const Scaffold(body: Text('Başvurularım sayfası'))),
+                      GoRoute(parentNavigatorKey: root, path: 'anketler', builder: (_, _) => const SurveysView()),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      tester.view.physicalSize = const Size(393, 852) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: AppTheme.light,
+          locale: const Locale('tr'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          routerConfig: router,
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Yanıtlanacak anket yok'), findsOneWidget);
+      await tester.tap(find.text('Başvurularım'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Başvurularım sayfası'), findsOneWidget);
+      expect(find.byType(SurveysView), findsNothing);
+      expect(router.routerDelegate.currentConfiguration.uri.path, Routes.applications);
+    });
+
     testWidgets('yanıtlanamayan anket: not gösterilir, gönder düğmesi yok', (tester) async {
       // Bağlantıyla doğrudan forma gelince altında liste de kurulur (geri → Anketler).
       when(() => repo.pending()).thenAnswer((_) async => const Success(<SurveySummary>[]));

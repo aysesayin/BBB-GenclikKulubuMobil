@@ -67,12 +67,14 @@ class _Body extends StatelessWidget {
       _ => outcome.message ?? l.eventApplied,
     };
     final toApplications = outcome.kind == EventApplyKind.paymentPending || outcome.kind == EventApplyKind.paymentProcessing;
+    // Başvurularım Profil sekmesinin içinde: tam ekran detaydan `push` sekme kabuğunu kök yığına ikinci kez koyar
+    // (aynı sayfa anahtarı, Navigator assert'i); `go` sekmeye geçer.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(text),
-          action: toApplications ? SnackBarAction(label: l.svcAppsTitle, onPressed: () => context.push(Routes.applications)) : null,
+          action: toApplications ? SnackBarAction(label: l.svcAppsTitle, onPressed: () => context.go(Routes.applications)) : null,
         ),
       );
   }

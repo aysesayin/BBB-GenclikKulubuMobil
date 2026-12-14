@@ -47,11 +47,13 @@ class _Body extends StatelessWidget {
               state: vm.state,
               onRetry: vm.load,
               skeleton: (_) => const ProfileListSkeleton(blocks: [76, 92, 92]),
+              // Başvurularım Profil sekmesinin içinde: bu tam ekran sayfadan `push` kök yığına sekme kabuğunu ikinci
+              // kez (aynı sayfa anahtarıyla) koyar, Navigator assert'e düşer. `go` sekmeye geçer.
               empty: (context) => EmptyState(
                 title: l.surveysEmptyTitle,
                 message: l.surveysEmptyMessage,
                 ctaLabel: l.profileMenuApplications,
-                onCta: () => context.push(Routes.applications),
+                onCta: () => context.go(Routes.applications),
               ),
               builder: (context, data, {required offline}) => RefreshIndicator(
                 onRefresh: vm.refresh,
