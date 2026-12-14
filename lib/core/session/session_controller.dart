@@ -56,8 +56,14 @@ class SessionController extends ChangeNotifier {
   bool get isGuest => _status != SessionStatus.authenticated;
   bool get onboardingSeen => _cache.readBool(_kOnboarding) ?? false;
 
-  /// Uygulama açılışında çağrılır (splash). Hata fırlatmaz: oturum okunamazsa kişi misafir açılır.
-  Future<void> restore() async {
+  Future<void>? _restoring;
+
+  /// Uygulama açılışında çağrılır (main başlatır, splash bekler). Hata fırlatmaz: oturum okunamazsa kişi misafir açılır.
+  /// Süren geri yükleme varken gelen çağrı aynı işi bekler (güvenli depo iki kez okunmaz); bittikten sonraki çağrı
+  /// kayıtları yeniden okur.
+  Future<void> restore() => _restoring ??= _restore().whenComplete(() => _restoring = null);
+
+  Future<void> _restore() async {
     try {
       await _forgetPreviousInstall();
       final token = await _secure.accessToken;

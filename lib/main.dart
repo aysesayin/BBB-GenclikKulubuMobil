@@ -47,8 +47,12 @@ Future<void> main() async {
     setupLocator(),
   ]);
   installCrashHandlers(sl<CrashReporter>());
-  // Deep link ile splash atlansa da oturum hazır olsun (splash ayrıca yapılandırmayı yükler).
-  await Future.wait([sl<ConnectivityService>().start(), sl<SessionController>().restore()]);
+  // Oturum ve bağlantı durumu ilk kareyi beklemez. Güvenli depo okuması (Android Keystore, ilk açılışta RSA anahtarı
+  // üretimi) eski cihazlarda saniyeyi bulur ve bu sürede sistemin açılış logosu ekranda kalırdı. İkisi burada başlar;
+  // splash süren geri yüklemeyi bekler, yönü oturum çözülünce seçer (çözülene kadar koruma splash'te bırakır, bkz.
+  // app_router `_guard`; deep link kapalı, açılış hep splash'ten). Oturumu dinleyenler (push, BU'AN) değişimi alır.
+  unawaited(sl<SessionController>().restore());
+  unawaited(sl<ConnectivityService>().start());
   // Push (FCM): beklenmez; splash, kapalıyken dokunulan bildirimi takeLaunchRoute ile alır.
   unawaited(sl<PushService>().start());
 

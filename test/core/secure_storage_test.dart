@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
@@ -122,6 +124,25 @@ void main() {
       await secure.saveDeviceId('d1');
       expect(errors, hasLength(3));
     });
+  });
+
+  test('açılışta main ve splash aynı anda geri yüklerse depo bir kez okunur, dinleyene bir kez haber gider', () async {
+    final storage = _MockStorage();
+    final token = Completer<String?>();
+    when(() => storage.read(key: any(named: 'key'))).thenAnswer((_) => token.future);
+    SharedPreferences.setMockInitialValues({'user.session': _user, 'pref.installed': true});
+    final session = SessionController(secure: SecureStorage(storage), cache: await CacheStore.create());
+    var notified = 0;
+    session.addListener(() => notified++);
+
+    final fromMain = session.restore();
+    final fromSplash = session.restore();
+    token.complete('a');
+    await Future.wait([fromMain, fromSplash]);
+
+    expect(session.status, SessionStatus.authenticated);
+    verify(() => storage.read(key: 'auth.accessToken')).called(1);
+    expect(notified, 1);
   });
 
   test('iOS erişim düzeyi: ilk kilit açılışından sonra, yalnız bu cihaz', () {
