@@ -7,6 +7,7 @@ import '../../data/repositories/app_repository.dart';
 import '../../l10n/l10n.dart';
 import '../network/api_endpoints.dart';
 import '../router/routes.dart';
+import '../router/top_location.dart';
 import '../session/session_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
@@ -61,12 +62,10 @@ class _AuthGateBody extends StatelessWidget {
     }
 
     // Girişten sonra misafirin bulunduğu sayfaya (etkinlik, fırsat…) dönülür; `from` yoksa giriş Keşfet'e atar.
-    // Detaylar push ile açılır; push `uri`'yi değiştirmez → ekrandaki sayfa en üstteki imperatif eşleşmededir.
-    // Kayıt akışı (ilgi alanları) `from` taşımadığından yalnız girişte geçilir.
+    // Detaylar push ile açılır; ekrandaki sayfa [topLocation] ile okunur. Kayıt akışı (ilgi alanları) `from`
+    // taşımadığından yalnız girişte geçilir.
     void login() {
-      final config = GoRouter.of(context).routerDelegate.currentConfiguration;
-      final top = config.lastOrNull;
-      final from = (top is ImperativeRouteMatch ? top.matches.uri : config.uri).toString();
+      final from = topLocation(GoRouter.of(context).routerDelegate.currentConfiguration).toString();
       go(from.isEmpty || from == Routes.home ? Routes.login : Uri(path: Routes.login, queryParameters: {'from': from}).toString());
     }
 

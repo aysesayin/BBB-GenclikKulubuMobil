@@ -8,6 +8,7 @@ import 'core/network/api_endpoints.dart';
 import 'core/network/api_result.dart';
 import 'core/network/live_features.dart';
 import 'core/router/app_router.dart';
+import 'core/router/top_location.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/session/session_controller.dart';
 import 'core/storage/cache_store.dart';
@@ -43,7 +44,8 @@ class _GenclikAppState extends State<GenclikApp> {
   /// Canlı BU'AN: kazanım kutlaması (web ile ortak "görüldü" damgası).
   BuanCelebrationPresenter? _celebrations;
 
-  String get _path => _router.routerDelegate.currentConfiguration.uri.path;
+  /// Ekrandaki (en üstteki) sayfanın yolu: ödeme, satın al ve görev ekranları `push` ile açılır, onlar da sayılır.
+  String get _path => topLocation(_router.routerDelegate.currentConfiguration).path;
 
   void _onRoute() => _celebrations?.onRoute(_path);
 

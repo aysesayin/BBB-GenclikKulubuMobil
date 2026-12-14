@@ -10,7 +10,8 @@ import 'buan_celebration_card.dart';
 
 /// Kazanım kutlaması (`buan/kutlamalar`, web ile ortak "görüldü" damgası). Uygulama açılınca, öne gelince,
 /// `uygulama-girisi` / `adim` yanıtından sonra ve görev ekranından çıkınca sorulur; öğe varsa konfetili kart açılır,
-/// kart kapanınca yanıttaki `sonAn` ile `goruldu` çağrılır. Ödeme ve giriş akışında gösterilmez.
+/// kart kapanınca yanıttaki `sonAn` ile `goruldu` çağrılır. Ödeme ve giriş akışında (açılış ekranı dahil) gösterilmez;
+/// orada gelen tetik bekler, o akıştan çıkılınca sorulur.
 class BuanCelebrationPresenter {
   BuanCelebrationPresenter({
     required SessionController session,
@@ -36,7 +37,7 @@ class BuanCelebrationPresenter {
   /// Sunucu sınırı izleme uçlarıyla ortak (dakikada 20): ardışık sorgular arasında en az bu kadar.
   static const minGap = Duration(seconds: 20);
 
-  /// Bu yollarda kart açılmaz (ödeme, giriş, açılış akışı); sonraki tetikte yeniden sorulur.
+  /// Bu yollarda kart açılmaz (ödeme, giriş, açılış akışı); gelen tetik bekler, bu yollardan çıkılınca sorulur.
   static const _quietPrefixes = [
     Routes.payment,
     Routes.purchase,
@@ -54,6 +55,9 @@ class BuanCelebrationPresenter {
   DateTime? _last;
   String? _lastPath;
 
+  /// Sessiz yolda gelen tetik (ör. açılıştaki soru açılış ekranındayken): sessiz olmayan yola geçilince sorulur.
+  bool _deferred = false;
+
   void start() {
     _session.addListener(_onSession);
     _lifecycle = AppLifecycleListener(onResume: check);
@@ -67,20 +71,22 @@ class BuanCelebrationPresenter {
 
   void _onSession() => check();
 
-  /// Yol değişince: görev ekranından (`/buan/...`) çıkıldıysa sorulur.
+  /// Yol değişince: görev ekranından (`/buan/...`) çıkıldıysa ya da sessiz yolda bekleyen tetik varken sessiz olmayan
+  /// yola geçildiyse sorulur. [path] ekrandaki (en üstteki, `push` ile açılan dahil) sayfanın yoludur.
   void onRoute(String path) {
     final prev = _lastPath;
     _lastPath = path;
-    if (prev != null && prev != path && prev.startsWith('${Routes.buan}/') && !path.startsWith(prev)) check(force: true);
+    final leftTask = prev != null && prev != path && prev.startsWith('${Routes.buan}/') && !path.startsWith(prev);
+    if (leftTask || (_deferred && !isQuiet(path))) check(force: true);
   }
 
   /// [force]: olay ucu yanıtı ya da görev ekranı kapanışı; yine de [minGap]'e uyar ama aradaki tetik kaybolmaz.
   void check({bool force = false}) => unawaited(_run(force: force));
 
-  bool get _quiet {
-    final path = _location();
-    return _quietPrefixes.any(path.startsWith);
-  }
+  bool get _quiet => isQuiet(_location());
+
+  /// Kart bu yolda açılmaz. Boş yol: yönlendirme henüz oturmadı (açılış ekranından önceki ilk kare).
+  static bool isQuiet(String path) => path.isEmpty || _quietPrefixes.any(path.startsWith);
 
   Future<void> _run({bool force = false}) async {
     if (_busy || _showing || _session.isGuest) return;
@@ -89,13 +95,22 @@ class BuanCelebrationPresenter {
       if (force) Timer(minGap - now.difference(last), check);
       return;
     }
-    if (_quiet) return;
+    if (_quiet) {
+      _deferred = true; // sessiz yoldan çıkılınca sorulur (onRoute)
+      return;
+    }
     _busy = true;
+    _deferred = false;
     _last = now;
     try {
       final r = await _fetch();
       final data = r.dataOrNull;
-      if (data == null || data.isEmpty || _quiet || _session.isGuest) return;
+      if (data == null || data.isEmpty || _session.isGuest) return;
+      if (_quiet) {
+        // Yanıt beklenirken ödeme / giriş akışına geçildi: kart o akıştan çıkılınca açılır.
+        _deferred = true;
+        return;
+      }
       final context = _context();
       if (context == null || !context.mounted) return;
       _showing = true;
