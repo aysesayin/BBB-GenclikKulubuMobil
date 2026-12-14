@@ -1,4 +1,5 @@
 import '../../../core/base/base_view_model.dart';
+import '../../../core/base/view_state.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
@@ -6,23 +7,15 @@ import '../../../core/router/routes.dart';
 import '../../../data/models/buan/buan_task.dart';
 import '../../../data/models/buan/buan_wallet.dart';
 import '../../../data/repositories/buan_repository.dart';
-import 'buan_soon_task.dart';
+import '../tasks/buan_task_events.dart';
+import 'buan_task_section.dart';
 
-export 'buan_soon_task.dart';
+export 'buan_task_section.dart';
 
 /// E1 ana ekranın tek seferde yüklenen verisi. Canlıda cüzdan ucu yok → [wallet] null; üstteki BU'AN puanı
-/// [earned]'dan (ya da paylaşılan harcanabilir bakiyeden) gelir. Seviye / seri ucu yoksa tasarımdaki yerinde
-/// "Yakında" çizilir ([soon]).
+/// [earned]'dan (ya da paylaşılan harcanabilir bakiyeden) gelir. Seviye / seri okunamazsa o parça çizilmez.
 class BuanHomeData {
-  const BuanHomeData({
-    this.wallet,
-    this.earned,
-    this.level,
-    this.streak,
-    required this.groups,
-    this.soon = false,
-    this.soonTasks = const [],
-  });
+  const BuanHomeData({this.wallet, this.earned, this.level, this.streak, required this.groups, this.marketOpen = false});
 
   final BuanWallet? wallet;
 
@@ -35,45 +28,94 @@ class BuanHomeData {
   /// Sunucunun görev bölümleri (boş bölüm yok).
   final List<BuanTaskGroup> groups;
 
-  /// Cüzdan, seviye ya da seri ucu yok ([UnavailableException]): seviye pill'i, seri satırı ve Pazar / Lig / Rozet
-  /// sekmeleri tasarımdaki yerinde "Yakında" çizilir. Mağaza derlemesinde (`YAKINDA=false`) false → çizilmez.
-  final bool soon;
+  /// Canlıda hediye pazarı açık (`hediye-pazari`); mock'ta cüzdanla birlikte hep açık.
+  final bool marketOpen;
 
-  /// Canlıda karşılığı olmayan tasarım görevleri (sunucuda o türden görev yoksa); [earnSections]'ta bölümlerine düşer.
-  final List<BuanSoonTask> soonTasks;
+  /// Pazar sekmesi / düğmesi: yalnız pazar açıkken. Kapalıyken hiç çizilmez ("Yakında" yok).
+  bool get showMarket => wallet != null || marketOpen;
 
-  /// Pazar / Lig / Rozet bölümleri (sekmeler; Kolay Modda üç büyük buton): mock'ta cüzdanla, canlıda "Yakında" ile.
-  bool get showSections => wallet != null || soon;
+  /// Lig / Rozet sekmeleri (Kolay Modda büyük düğmeler): mock'ta cüzdanla, canlıda `buan/lig` ve `buan/rozetler`.
+  bool get showSections => wallet != null || ApiConfig.isLive;
 
-  /// Kazan listesi: sunucu görevleri önce ve değişmeden; "Yakında" görevleri tasarımdaki bölümlerinde, ardından.
-  List<BuanTaskSection> get earnSections => BuanTaskSection.merge(groups, soonTasks);
+  /// Kazan listesi: sunucu görevleri, bölümleriyle ve değişmeden. Sunucuda olmayan görev türü çizilmez.
+  List<BuanTaskSection> get earnSections => BuanTaskSection.of(groups);
+
+  /// Tüm bölümlerdeki sunucu görevleri tek listede (Kolay Mod).
+  List<BuanTask> get allTasks => [for (final g in groups) ...g.tasks];
 }
 
 /// E1 · BUAN ana + Kazan. Cüzdan, seviye, seri ve görevleri paralel yükler;
-/// paylaşılan bakiyeyi dinler (takas sonrası hero eski → yeni sayar).
+/// paylaşılan bakiyeyi dinler (takas sonrası hero eski → yeni sayar). Ekran sekme kabuğunda canlı kalır, görev
+/// ekranları üstte açılır: bir görev sunucuda ilerleyince ([BuanTaskEvents]) liste ve puan iskelet göstermeden tazelenir.
 class BuanViewModel extends LoadableViewModel<BuanHomeData> {
   BuanViewModel(this._repo) {
     _repo.balance.addListener(notify);
+    BuanTaskEvents.changes.addListener(_onTaskChanged);
   }
 
   final BuanRepository _repo;
 
+  /// Sessiz yenileme sürüyor; o sırada gelen yeni olay [_syncAgain] ile bir tur daha ister.
+  bool _syncing = false;
+  bool _syncAgain = false;
+
   /// Üstteki BU'AN puanı: paylaşılan bakiye (canlıda hediye pazarı açıkken Bursa Hesabı harcanabilir puanı), yoksa
   /// yüklenen cüzdan, o da yoksa (canlı) kazanılan toplam. Hiçbiri okunamazsa null (sayının yerinde iskelet).
-  int? get balance => _repo.balance.value ?? state.dataOrNull?.wallet?.balance ?? state.dataOrNull?.earned;
+  /// Aşağı çekip yenilerken eski veriden okunur; yoksa her yenilemede sayı iskelete dönerdi.
+  int? get balance => _repo.balance.value ?? _data?.wallet?.balance ?? _data?.earned;
 
-  /// Görev listesinin hatası ekranı hataya düşürür. Cüzdan, seviye ve seri uçları canlıda yok
-  /// ([UnavailableException]) → o parçalar "Yakında" çizilir (yer tutucular gizliyse hiç çizilmez); bunlardan gelen
-  /// başka hata yine ekranı hataya düşürür. Canlıda tasarımdaki İzle / Cevapla / Fikir / Çek görevleri sunucuda yoksa
-  /// "Yakında" kartı olarak eklenir.
+  /// Gösterilen veri: yenileme sürerken (ViewLoading) önceki içerik.
+  BuanHomeData? get _data => state.dataOrPrevious;
+
+  void _onTaskChanged() => sync();
+
+  /// Sessiz yenileme: ekrandaki veri yanıt gelene kadar kalır (iskelet, geçiş ya da kaydırma sıfırlanması yok); yalnız
+  /// taze yanıt yazılır (hata ya da önbellek → eski veri kalır). Fetch cüzdanı / Bursa Hesabı bakiyesini / kazanılan
+  /// toplamı da yeniden okur, hero güncellenir. Veri yoksa (hata ekranı) normal yükleme; ilk yükleme ya da aşağı çekip
+  /// yenileme sürüyorsa o yükleme yeterli.
+  Future<void> sync() async {
+    if (isDisposed) return;
+    if (_syncing) {
+      _syncAgain = true;
+      return;
+    }
+    if (state.isLoading) return;
+    if (state.dataOrNull == null) return load();
+    _syncing = true;
+    try {
+      do {
+        _syncAgain = false;
+        final r = await fetch();
+        if (isDisposed) return;
+        if (state.isLoading) return;
+        if (r case Success(:final data, :final fromCache) when !fromCache) state = ViewSuccess(data);
+      } while (_syncAgain);
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  /// Görev kartına dokunuş: [push] görev ekranını açar, dönünce liste tazelenir. Ekran ilerlemeyi bildirdiyse
+  /// ([BuanTaskEvents]) yenileme zaten yapıldı; bildirmediyse (ör. olay göndermeyen akış) burada sessizce yenilenir.
+  Future<void> openTask(Future<Object?> Function() push) async {
+    final since = BuanTaskEvents.changes.value;
+    await push();
+    if (isDisposed || BuanTaskEvents.changes.value != since) return;
+    await sync();
+  }
+
+  /// Görev listesinin hatası ekranı hataya düşürür. Cüzdan, seviye ya da seri ucu okunamazsa
+  /// ([UnavailableException]) o parça çizilmez; bunlardan gelen başka hata yine ekranı hataya düşürür.
   @override
   Future<ApiResult<BuanHomeData>> fetch() async {
     final (wallet, level, streak, tasks) = await (_repo.wallet(), _repo.level(), _repo.streak(), _repo.tasks()).wait;
     if (tasks case Failure(:final error)) return Failure(error);
     // Canlıda cüzdan ucu yok: puan Bursa Hesabı'ndan (pazar açıksa harcanabilir), değilse `puanlarim` toplamı.
     int? earned;
+    var marketOpen = false;
     if (wallet case Failure(error: UnavailableException())) {
-      if (await _repo.giftMarketEnabled()) await _repo.loadGiftBalance();
+      marketOpen = await _repo.giftMarketEnabled();
+      if (marketOpen) await _repo.loadGiftBalance();
       if (_repo.balance.value == null) earned = (await _repo.points()).dataOrNull?.earned;
     }
     final extras = <ApiResult<Object>>[wallet, level, streak];
@@ -81,7 +123,6 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
       if (r case Failure(:final error) when error is! UnavailableException) return Failure(error);
     }
     final groups = [...?tasks.dataOrNull].where((g) => g.tasks.isNotEmpty).toList();
-    final placeholders = !ApiConfig.hideComingSoon;
     return Success(
       BuanHomeData(
         wallet: wallet.dataOrNull,
@@ -89,15 +130,14 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
         level: level.dataOrNull,
         streak: streak.dataOrNull,
         groups: groups,
-        soon: placeholders && extras.any((r) => r is Failure<Object>),
-        soonTasks: placeholders && ApiConfig.isLive ? BuanSoonTask.missingIn([for (final g in groups) ...g.tasks]) : const [],
+        marketOpen: marketOpen,
       ),
       fromCache: [...extras, tasks].any((r) => r is Success<Object> && r.fromCache),
     );
   }
 
-  /// Tüm bölümlerdeki sunucu görevleri tek listede.
-  List<BuanTask> get allTasks => [for (final g in state.dataOrNull?.groups ?? const <BuanTaskGroup>[]) ...g.tasks];
+  /// Tüm bölümlerdeki sunucu görevleri tek listede (yenileme sürerken önceki veriden).
+  List<BuanTask> get allTasks => _data?.allTasks ?? const [];
 
   /// Görev kartının gideceği ekran. Kilitli / tamamlanmış görevler ve kendi akışı
   /// olmayan türler (Takip Et, Gönül Dostu, BİKO, Fikrin ile Kazan, bilinmeyen)
@@ -105,14 +145,15 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
   static String routeFor(BuanTask task) {
     // Canlıda olayla tamamlanan görev (anket, merkeze geliş, davet, adım …): detayda nasıl kazanıldığı yazar.
     if (task.isLocked || task.isDone) return Routes.task(task.id);
-    // Adım görevi kendi ekranında (Apple Sağlık / Health Connect); diğer olay görevleri detayda nasıl kazanıldığını yazar.
-    if (task.automatic && task.type != BuanTaskType.steps) return Routes.task(task.id);
+    // Adım görevi kendi ekranında (Apple Sağlık / Health Connect), izle kazan oynatıcıda; diğer olay görevleri detayda
+    // nasıl kazanıldığını yazar.
+    if (task.automatic && task.type != BuanTaskType.steps && task.type != BuanTaskType.watch) return Routes.task(task.id);
     return switch (task.type) {
-      BuanTaskType.watch => Routes.watchEarn,
+      BuanTaskType.watch => Routes.watchEarnFor(task.id),
       BuanTaskType.steps => Routes.steps,
-      BuanTaskType.quiz => Routes.quiz,
+      BuanTaskType.quiz => Routes.quizFor(task.id),
       BuanTaskType.invite => Routes.invite,
-      BuanTaskType.photo => Routes.photoReport,
+      BuanTaskType.photo => Routes.photoReportFor(task.id),
       BuanTaskType.spin => Routes.dailySpin,
       BuanTaskType.qr => Routes.qrScan,
       BuanTaskType.follow ||
@@ -129,6 +170,7 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
 
   @override
   void dispose() {
+    BuanTaskEvents.changes.removeListener(_onTaskChanged);
     _repo.balance.removeListener(notify);
     super.dispose();
   }

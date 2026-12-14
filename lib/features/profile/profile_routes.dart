@@ -3,12 +3,16 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/navigator_keys.dart';
 import '../../data/models/profile/delete_request.dart';
 import 'children/view/children_view.dart';
+import 'consents/view/consents_view.dart';
 import 'coupons/view/coupons_view.dart';
 import 'delete_requested/view/delete_requested_view.dart';
 import 'discounts/view/discounts_view.dart';
 import 'documents/view/documents_view.dart';
+import 'point_movements/view/point_movements_view.dart';
 import 'points/view/points_view.dart';
+import 'qualifications/view/qualifications_view.dart';
 import 'ratings/view/ratings_view.dart';
+import 'report_card/view/report_card_view.dart';
 import 'sessions/view/sessions_view.dart';
 import 'settings/view/settings_view.dart';
 import 'support/view/support_view.dart';
@@ -29,8 +33,19 @@ final List<RouteBase> profileBranchRoutes = [
     builder: (_, state) => DocumentsView(ownerId: state.uri.queryParameters['kisi'], type: state.uri.queryParameters['tur']),
   ),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'puanlarim', builder: (_, _) => const PointsView()),
+  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'puan-hareketleri', builder: (_, _) => const PointMovementsView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'oturumlar', builder: (_, _) => const SessionsView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'degerlendirmelerim', builder: (_, _) => const RatingsView()),
+  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'karnem', builder: (_, _) => const ReportCardView()),
+  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'niteliklerim', builder: (_, _) => const QualificationsView()),
+  GoRoute(
+    parentNavigatorKey: rootNavigatorKey,
+    path: 'onaylarim',
+    builder: (_, state) => ConsentsView(
+      popWhenDone: state.uri.queryParameters['donus'] == '1',
+      programId: state.uri.queryParameters['program'],
+    ),
+  ),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'destek', builder: (_, _) => const SupportView()),
   GoRoute(
     parentNavigatorKey: rootNavigatorKey,

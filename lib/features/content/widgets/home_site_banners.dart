@@ -1,0 +1,151 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/widgets.dart';
+import '../../../data/models/content/site_content.dart';
+import '../../../l10n/l10n.dart';
+import '../../home/home_links.dart';
+import '../optional_content.dart';
+import '../view_model/home_site_content_view_model.dart';
+
+/// Panelden yönetilen ana sayfa bannerları (site `AppBanner` ile aynı uç): `UST_SERIT` ince duyuru şeridi, `GORSEL`
+/// geniş görsel kart. Boşken ya da uç düşünce hiçbir şey çizilmez; stok görsel yok (ortak karar 0048).
+class HomeSiteBanners extends StatelessWidget {
+  const HomeSiteBanners({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = optionalContentRepository();
+    if (repo == null) return const SizedBox.shrink();
+    return ChangeNotifierProvider(create: (_) => HomeBannersViewModel(repo)..load(), child: const _Body());
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body();
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<HomeBannersViewModel>();
+    final strips = vm.strips, images = vm.images;
+    if (strips.isEmpty && images.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final b in strips) ...[_Strip(banner: b, onDismiss: () => vm.dismiss(b)), const SizedBox(height: AppSpacing.xs)],
+          for (final b in images) ...[_ImageCard(banner: b, onDismiss: () => vm.dismiss(b)), const SizedBox(height: AppSpacing.sm)],
+        ],
+      ),
+    );
+  }
+}
+
+class _Strip extends StatelessWidget {
+  const _Strip({required this.banner, required this.onDismiss});
+
+  final SiteBanner banner;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final style = AppTypography.body(14, weight: FontWeight.w800, color: p.onCta);
+    return Semantics(
+      container: true,
+      label: l.icrBannerRegion,
+      child: Material(
+        color: p.cta,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 4, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(banner.text ?? '', style: style),
+                ),
+              ),
+              if (banner.link != null)
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: p.onCta, minimumSize: const Size(44, 44)),
+                  onPressed: () {
+                    Haptics.selection();
+                    openLink(context, banner.link);
+                  },
+                  child: Text(
+                    banner.linkLabel ?? l.icrBannerMore,
+                    style: style.copyWith(decoration: TextDecoration.underline, decorationColor: p.onCta),
+                  ),
+                ),
+              if (banner.dismissible)
+                IconButton(
+                  tooltip: l.icrBannerDismiss,
+                  onPressed: onDismiss,
+                  icon: AppIcon(AppIcons.close, size: 16, color: p.onCta, strokeWidth: 2.6),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ImageCard extends StatelessWidget {
+  const _ImageCard({required this.banner, required this.onDismiss});
+
+  final SiteBanner banner;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final label = banner.imageAlt ?? banner.text ?? banner.linkLabel;
+    return Stack(
+      children: [
+        Semantics(
+          button: banner.link != null,
+          image: true,
+          label: label,
+          excludeSemantics: true,
+          child: Material(
+            color: p.sf2,
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: banner.link == null
+                  ? null
+                  : () {
+                      Haptics.selection();
+                      openLink(context, banner.link);
+                    },
+              child: AspectRatio(
+                aspectRatio: 16 / 7,
+                child: CachedNetworkImage(imageUrl: banner.imageUrl!, fit: BoxFit.cover, errorWidget: (_, _, _) => const SizedBox.shrink()),
+              ),
+            ),
+          ),
+        ),
+        if (banner.dismissible)
+          PositionedDirectional(
+            top: 4,
+            end: 4,
+            child: IconButton(
+              tooltip: l.icrBannerDismiss,
+              style: IconButton.styleFrom(backgroundColor: p.paper.withValues(alpha: .88)),
+              onPressed: onDismiss,
+              icon: AppIcon(AppIcons.close, size: 16, color: p.ink, strokeWidth: 2.6),
+            ),
+          ),
+      ],
+    );
+  }
+}

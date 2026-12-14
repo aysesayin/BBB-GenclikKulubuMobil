@@ -29,6 +29,13 @@ abstract final class Routes {
   static const notifications = '/bildirimler';
   static String story(String id) => '/hikaye/$id';
 
+  // İçerik (CMS): haber/duyuru listesi, içerik sayfası (haber, duyuru, kurumsal sayfa), sıkça sorulan sorular
+  static const news = '/haberler';
+  static const announcements = '/haberler?tur=duyuru';
+  static String content(String slug) => '/icerik/${Uri.encodeComponent(slug)}';
+  static const faq = '/sss';
+  static String faqQuestion(String id) => '$faq?soru=${Uri.encodeQueryComponent(id)}';
+
   // C · Fırsatlar
   static const myOpportunities = '/firsatlar/cuzdan'; // sekme içinde
   static String opportunity(String id) => '/firsat/$id';
@@ -47,10 +54,13 @@ abstract final class Routes {
   static const history = '/buan/gecmis';
   static const dailySpin = '/buan/sans';
   static const watchEarn = '/buan/izle';
+  static String watchEarnFor(String taskId) => '$watchEarn?gorev=${Uri.encodeQueryComponent(taskId)}';
   static const steps = '/buan/adim';
   static const quiz = '/buan/quiz';
+  static String quizFor(String taskId) => '$quiz?gorev=${Uri.encodeQueryComponent(taskId)}';
   static const invite = '/buan/davet';
   static const photoReport = '/buan/cek';
+  static String photoReportFor(String taskId) => '$photoReport?gorev=${Uri.encodeQueryComponent(taskId)}';
   static String task(String id) => '/buan/gorev/$id'; // genel görev detayı (takip et, gönül dostu, BİKO…)
 
   // F · Oyunlar (Keşfet sekmesi içinde)
@@ -61,6 +71,7 @@ abstract final class Routes {
   static const map = '/kesfet/harita'; // sekme içinde
   static String event(String id) => '/etkinlik/$id';
   static String place(String id) => '/yer/$id';
+  static const calendar = '/takvim'; // genel takvim (`GET takvim`), tam ekran
 
   // H · Hizmetler
   static const pools = '/kesfet/havuzlar'; // sekme içinde
@@ -81,38 +92,48 @@ abstract final class Routes {
   static String supportTicket(String id) => '$support/$id'; // talep detayı ve yazışma
   static const activeSessions = '/profil/oturumlar'; // Ayarlar › Açık oturumlar
   static const ratings = '/profil/degerlendirmelerim';
+  static const consents = '/profil/onaylarim'; // Ayarlar › Onaylarım; ?donus=1: başvurudan, bitince true ile kapanır
   static const points = '/profil/puanlarim'; // BU'AN + program tamamlama puanları (tam ekran)
+  static const pointMovements = '/profil/puan-hareketleri'; // Bursa Hesabı puan hareketleri (tam ekran)
+
+  // Firma paneli (iş ortağı yetkilisi; tam ekran). Davet bağlantısı sitedekiyle aynı: `/firma/davet#k=<kod>`.
+  static const firmPanel = '/firma';
+  static String firmPanelOf(String firmId) => '$firmPanel?id=${Uri.encodeQueryComponent(firmId)}';
+  static const firmInvite = '/firma/davet';
+  static String firmInviteWithCode(String code) => '$firmInvite?k=${Uri.encodeQueryComponent(code)}';
+  static String firmQr(String firmId, String offerId) =>
+      '/firma/${Uri.encodeComponent(firmId)}/qr/${Uri.encodeComponent(offerId)}';
+
   static const surveys = '/profil/anketler'; // program memnuniyet anketleri (tam ekran)
   static String survey(String id) => '$surveys/$id'; // anket formu; id = gönderim kimliği
   static const deleteRequested = '/profil/hesap-silme-talebi'; // KVKK talep sonucu
+  static const reportCard = '/profil/karnem'; // öncelik puanı karnesi (yalnız canlı)
+  static const qualifications = '/profil/niteliklerim'; // Bursa Hesabı nitelik başvuruları (yalnız canlı)
 
   // Deep link
   static const inviteDeepLink = '/davet/:code';
 
-  /// Canlıda karşılığı olmayan bölümlerin ortak "Çok yakında" sayfası.
-  static const comingSoon = '/yakinda';
-
-  /// Canlı sistemde karşılığı olmayan sekme kökleri. Canlı modda bu yolların altı [comingSoon] sayfasına (sekme
-  /// kökleri kendi yerinde "Çok yakında") yönlenir; mock veri gösterilmez. Canlı uçlara bağlı Fırsatlar ve BU'AN
-  /// ([LiveFeatures]) listede yer almaz.
+  /// Canlı sistemde karşılığı olmayan sekme kökleri: alt navigasyonda çizilmez, yolları Keşfet'e döner (mock veri ve
+  /// "Yakında" sayfası yok). Canlı uçlara bağlı Fırsatlar ve BU'AN ([LiveFeatures]) listede yer almaz.
   static List<String> get liveUnavailableTabs => [
     if (!LiveFeatures.on(LiveDomain.opportunities)) opportunities,
     if (!LiveFeatures.on(LiveDomain.buan)) buan,
   ];
 
-  /// BU'AN'ın canlıda karşılığı olmayan alt ekranları: Pazar, Lig, Rozetler (cüzdan uçları yok) ve ucu olmayan görev
-  /// akışları. Kazan listesi, Günlük Şans, geçmiş ve genel görev detayı `buan/gorevler*` uçlarıyla çalışır.
-  static const buanLiveUnavailable = <String>[market, league, badges, watchEarn, quiz, photoReport];
+  /// BU'AN'ın canlıda karşılığı olmayan alt ekranları: yalnız Pazar (hediye pazarı kapalıyken). Kazan listesi, Günlük
+  /// Şans, İzle Kazan (`…/izleme`), Cevapla Kazan (`…/yarisma`), Çek / Fikrin ile Kazan (`…/tamamla` + `BUAN_FOTOGRAF`),
+  /// geçmiş ve genel görev detayı `buan/gorevler*`, Lig `buan/lig`, Rozetler `buan/rozetler` uçlarıyla çalışır
+  /// (11 Ara 2026). Görev ekranı uç kapalıysa ya da görev yoksa Kazan'a döner (`LeaveWhenUnavailable`).
+  static const buanLiveUnavailable = <String>[market];
 
-  /// `/firsat` hem `/firsatlar/**` hem `/firsat/{id}/**` yollarını kapsar. Harita canlıda tesis koordinatlarından
-  /// çizilir (`LiveMapService`), listede değil.
+  /// Canlıda karşılığı olmayan yollar: Keşfet'e döner. `/firsat` hem `/firsatlar/**` hem `/firsat/{id}/**` yollarını
+  /// kapsar. Harita canlıda tesis koordinatlarından çizilir (`LiveMapService`), oyunlar cihazda oynanır
+  /// (`LiveGamesService`), hikâyeler canlı içerikten üretilir (`LiveStoryService`): listede değiller.
   static List<String> get liveUnavailablePrefixes => [
     if (!LiveFeatures.on(LiveDomain.opportunities)) '/firsat',
-    if (LiveFeatures.on(LiveDomain.buan)) ...buanLiveUnavailable.where((p) => p != market) else buan,
-    // Hediye pazarı canlıda `hediye-pazari` açıksa çalışır (GiftMarketFlag).
-    if (LiveFeatures.on(LiveDomain.buan) && !GiftMarketFlag.enabled.value) ...[market, myGifts],
-    // Oyunlar canlıda cihazda oynanır (`LiveGamesService`), listede değil.
-    '/hikaye',
+    if (!LiveFeatures.on(LiveDomain.buan)) buan,
+    // Hediye pazarı canlıda `hediye-pazari` açıksa çalışır (GiftMarketFlag); kapalıyken Pazar ve Hediyelerim.
+    if (LiveFeatures.on(LiveDomain.buan) && !GiftMarketFlag.enabled.value) ...[...buanLiveUnavailable, myGifts],
   ];
 
   /// Canlı modda [location] karşılığı olmayan bir bölüm mü?
@@ -136,8 +157,13 @@ abstract final class Routes {
     support,
     surveys,
     points,
+    pointMovements,
+    firmPanel, // `/firma/**`: panel, QR ve davet
     activeSessions,
     ratings,
+    consents,
+    reportCard,
+    qualifications,
     history,
     dailySpin,
     watchEarn,

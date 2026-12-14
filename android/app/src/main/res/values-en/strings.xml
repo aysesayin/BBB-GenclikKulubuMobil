@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_islem_name">Applications and payments</string>
+    <string name="channel_islem_desc">Application results, payments, refunds and expiring codes</string>
+    <string name="channel_hatirlatma_name">Reminders</string>
+    <string name="channel_hatirlatma_desc">Upcoming event and class reminders</string>
+    <string name="channel_buan_name">BU\'AN and points</string>
+    <string name="channel_buan_desc">Points credited, task and claim results</string>
+    <string name="channel_duyuru_name">Announcements and offers</string>
+    <string name="channel_duyuru_desc">Youth Club announcements, new offers and campaigns</string>
+</resources>

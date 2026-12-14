@@ -10,5 +10,13 @@
   "storyAgoHours": "{count} sa",
   "@storyAgoHours": {"placeholders": {"count": {"type": "int"}}},
   "storyAgoDays": "{count} gün",
-  "@storyAgoDays": {"placeholders": {"count": {"type": "int"}}}
+  "@storyAgoDays": {"placeholders": {"count": {"type": "int"}}},
+  "storyAuthorClub": "Gençlik Kulübü",
+  "storyTagOpportunity": "Fırsat",
+  "storyTagEvent": "Etkinlik",
+  "storyTagNews": "Haber",
+  "storyTagAnnouncement": "Duyuru",
+  "storyCtaOpportunity": "Fırsata git",
+  "storyCtaEvent": "Etkinliğe git",
+  "storyCtaRead": "Devamını oku"
 }

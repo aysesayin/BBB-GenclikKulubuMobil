@@ -6,29 +6,40 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
+import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../apply/view_model/application_form_view_model.dart';
+import '../../registration_refresher.dart';
 import 'session_rules.dart';
 
 export 'session_rules.dart';
 
-enum CellKind { open, selected, full, ineligible, cancelled, maintenance, holiday, past, empty }
+/// [notOnSale]: program kayda kapalı (takvim `programKayitKodu`; açılmadı, satış bitti…).
+enum CellKind { open, selected, full, ineligible, cancelled, maintenance, holiday, past, empty, notOnSale }
 
 /// H2 · Haftalık seans ızgarası: hafta gezinme, kimin için, seçim + kural uyarıları, dolu seans için bekleme
 /// listesi, uygun olmayan (yaş/cinsiyet) hücreler, Kolay Mod gün gezinme. Yer tutma başvuru bilgileri ekranındadır.
-class SessionViewModel extends LoadableViewModel<SessionWeek> {
+class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationWatch<SessionWeek> {
   SessionViewModel(
     this._repo, {
     required this.itemId,
     Clock? now,
     // TODO(varsayım): Canlı kontenjan için WebSocket paketi yok; 30 sn'de bir sessiz yenileme yapılır.
     Duration? pollInterval = const Duration(seconds: 30),
+    Future<void> Function(Duration)? delay,
   })  : _now = now ?? DateTime.now,
         _pollInterval = pollInterval {
     _weekStart = mondayOf(_now());
     _focusDay = _day(_now());
+    registrationRefresher = RegistrationRefresher<SessionWeek>(
+      fetch: fetch,
+      statusOf: (w) => w.registration,
+      withStatus: (w, s) => w.copyWith(registration: s),
+      now: _now,
+      delay: delay,
+    );
   }
 
   final FacilityRepository _repo;
@@ -47,6 +58,8 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
   AppLifecycleListener? _lifecycle;
   bool _foreground = true;
   DateTime? _polledAt;
+  @override
+  late final RegistrationRefresher<SessionWeek> registrationRefresher;
 
   /// Bu oturumda girilen bekleme listeleri (seans id → sıra).
   /// TODO(varsayım): Sunucu seans yanıtında `waitlistPosition` döndürene kadar yalnız yerel tutulur.
@@ -124,6 +137,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
       SlotStatus.cancelled => CellKind.cancelled,
       _ when day.status == DayStatus.maintenance || day.status == DayStatus.closed => CellKind.maintenance,
       _ when !slot.start.isAfter(_now()) => CellKind.past,
+      _ when slot.notOnSale => CellKind.notOnSale,
       _ when ineligibilityOf(slot) != null => CellKind.ineligible,
       _ when slot.isFull => CellKind.full,
       _ when slot.id == _selectedId => CellKind.selected,
@@ -179,7 +193,18 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> {
   }
 
   /// Yüzme beyanı ve diğer zorunlu bilgiler başvuru bilgileri ekranında toplanır.
-  bool get canAdd => selectedSlot != null && participant != null && !issues.any((i) => i.blocking);
+  bool get canAdd => selectedSlot != null && participant != null && !registrationBlocks && !issues.any((i) => i.blocking);
+
+  // ---- Kayıt durumu ----
+  RegistrationStatus? get registration => state.dataOrNull?.registration;
+
+  /// Program kayda kapalı (açılmadı, bitti, davetli…); kod bilinmiyorsa eski davranış.
+  bool get registrationBlocks => switch (registration?.code) {
+    null || RegistrationCode.unknown || RegistrationCode.open => false,
+    _ => true,
+  };
+
+
 
   // ---- Hafta / gün gezinme ----
   Future<void> nextWeek() async {

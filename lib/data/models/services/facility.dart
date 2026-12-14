@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'registration_status.dart';
+
 part 'facility.freezed.dart';
 part 'facility.g.dart';
 
@@ -64,6 +66,9 @@ abstract class ServiceItem with _$ServiceItem {
 
     /// İkon anahtarı: wave, users, cap, tennis …
     @Default('wave') String icon,
+
+    /// Kayıt durumu (canlı `kayitDurumu` + `doluluk`); null → bilinmiyor.
+    RegistrationStatus? registration,
   }) = _ServiceItem;
 
   factory ServiceItem.fromJson(Map<String, dynamic> json) => _$ServiceItemFromJson(json);

@@ -7,14 +7,17 @@ import '../../../../../core/network/api_result.dart';
 import '../../../../../core/network/app_exception.dart';
 import '../../../../../data/models/buan_tasks/steps.dart';
 import '../../../../../data/repositories/buan_tasks_repository.dart';
+import '../../../view_model/soon_when_unavailable.dart';
+import '../../buan_task_events.dart';
 import '../../widgets/task_dates.dart';
 import 'step_source.dart';
 
 enum StepSensorState { starting, active, denied, unavailable }
 
 /// E9 · Bir Adım At. Cihaz adımını sunucuya `{date, steps}` olarak bildirir;
-/// günlük üst limiti ve ödülü sunucu uygular.
-class StepsViewModel extends LoadableViewModel<StepsSummary> {
+/// günlük üst limiti ve ödülü sunucu uygular. Canlıda mobil BU'AN kapalıyken (`buan/mobil-durumu` `etkin:false` →
+/// [UnavailableException]) [soon]: sayfa açık durmaz (Kazan'a döner), sensör (Sağlık izni) hiç açılmaz.
+class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavailable<StepsSummary> {
   StepsViewModel(
     this._repo, {
     required StepSensor sensor,
@@ -41,6 +44,9 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
 
   /// Sunucuya son bildirilen bugünkü toplam (günlük toplam veren kaynakta değişmediyse yeniden gönderilmez).
   int _reported = 0;
+
+  /// Özet, `_reported` ve `_device` hangi güne ait (gece yarısı geçince sıfırlanır).
+  String? _day;
   bool get _dailyTotal => _sensor is DailyTotalSensor;
   AppException? _error;
 
@@ -48,12 +54,15 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
   bool get syncing => _syncing;
   DateTime? get syncedAt => _syncedAt;
   AppException? get error => _error;
-  StepsSummary? get summary => state.dataOrNull;
+
+  /// Yeniden yüklenirken (gece yarısı, Tekrar dene) eski özet: halka boşalmaz, düğme "0 adım kaldı" demez.
+  StepsSummary? get summary => state.dataOrPrevious;
 
   int get todaySteps => math.max(summary?.steps ?? 0, _device);
   int get goal => summary?.goal ?? 0;
   bool get reached => goal > 0 && todaySteps >= goal;
   bool get claimed => summary?.claimed ?? false;
+  bool get pendingApproval => claimed && (summary?.pendingApproval ?? false);
   int get remaining => math.max(0, goal - todaySteps);
   double get progress => goal <= 0 ? 0 : math.min(1, todaySteps / goal);
 
@@ -67,12 +76,40 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
   @override
   Future<ApiResult<StepsSummary>> fetch() => _repo.summary();
 
-  /// Ekran açılınca: sunucu özeti + sensör dinleme.
+  /// Ekran açılınca: sunucu özeti + sensör dinleme. Özet kapalı dönerse ([soon]) sensör açılmaz: kazanılamayacak
+  /// görev için Sağlık / hareket izni istenmez.
   Future<void> start() async {
-    _device = _tracker.today(_clock());
-    _listen();
+    final now = _clock();
+    _day = isoDay(now);
+    _device = _tracker.today(now);
     await load();
+    if (isDisposed || soon) return;
+    _listen();
     if (_device > (summary?.steps ?? 0)) await sync();
+    await _sendYesterday();
+  }
+
+  /// Gün değiştiyse dünün değerlerini bırakır (özet [_rollDay]/[_newDay] ile yeniden yüklenir).
+  bool _resetIfNewDay(DateTime now) {
+    final day = isoDay(now);
+    if (_day == null || _day == day) return false;
+    _day = day;
+    _reported = 0;
+    _device = _dailyTotal ? 0 : _tracker.today(now);
+    return true;
+  }
+
+  /// Bildirim/ödül öncesi: gün değiştiyse bugünün özetini yükler.
+  Future<void> _rollDay() async {
+    if (_resetIfNewDay(_clock())) await load();
+  }
+
+  /// Ekran açıkken gece yarısı geçti: bugünün özeti, gerekirse eşitleme ve dünün son toplamı.
+  Future<void> _newDay() async {
+    await load();
+    if (isDisposed) return;
+    if (_device > (summary?.steps ?? 0)) await sync();
+    if (isDisposed) return;
     await _sendYesterday();
   }
 
@@ -88,6 +125,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
     if (r case Success(:final data)) {
       _pendingAward += data.awarded;
       await _tracker.markYesterdaySent(now);
+      if (data.awarded > 0) BuanTaskEvents.changed();
       notify();
     }
   }
@@ -103,9 +141,15 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
     });
     _sub = _sensor.stepsSinceBoot().listen(
       (raw) {
-        _device = _dailyTotal ? raw : _tracker.record(raw, _clock());
+        final now = _clock();
+        final newDay = _resetIfNewDay(now);
+        _device = _dailyTotal ? raw : _tracker.record(raw, now);
         _sensorState = StepSensorState.active;
         notify();
+        if (newDay) {
+          unawaited(_newDay());
+          return;
+        }
         // Günlük toplam veren kaynakta yükselen değer kendiliğinden bildirilir (görev eşiği sunucuda).
         if (_dailyTotal && state is ViewSuccess && _device > math.max(_reported, summary?.steps ?? 0)) sync();
       },
@@ -128,6 +172,8 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
     if (_syncing) return;
     _syncing = true;
     notify();
+    await _rollDay();
+    if (isDisposed) return;
     final now = _clock();
     final r = await _repo.report(date: isoDay(now), steps: todaySteps);
     if (isDisposed) return;
@@ -137,7 +183,20 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
         _syncedAt = now;
         _reported = math.max(_reported, data.steps);
         _pendingAward += data.awarded;
-        state = ViewSuccess(data);
+        final prev = summary;
+        // Hedef 0: bildirim işlendi ama özet okunamadı (canlıda bildirim sonrası görev listesi hatası). Hedef, ödül ve
+        // alındı durumu eski özetten kalır; yalnız sunucunun kabul ettiği adım ve verilen ödül alınır.
+        final known = data.goal > 0;
+        if (data.awarded > 0 || (known && (data.claimed != prev?.claimed || data.pendingApproval != prev?.pendingApproval))) {
+          BuanTaskEvents.changed();
+        }
+        if (known) {
+          state = ViewSuccess(data);
+        } else if (prev != null) {
+          state = ViewSuccess(prev.copyWith(steps: data.steps, awarded: data.awarded));
+        } else {
+          notify();
+        }
       case Failure(:final error):
         _error = error;
         notify();
@@ -146,7 +205,8 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> {
 
   /// "750 BUAN'ı al".
   Future<void> claim() async {
-    if (!reached || claimed) return;
+    await _rollDay();
+    if (isDisposed || !reached || claimed) return;
     await sync();
   }
 

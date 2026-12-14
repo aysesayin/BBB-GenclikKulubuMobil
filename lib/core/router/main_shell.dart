@@ -23,7 +23,7 @@ class MainShell extends StatelessWidget {
     shell.goBranch(i, initialLocation: i == shell.currentIndex);
   }
 
-  // Canlı modda mock veri gösterilmez: karşılığı olmayan sekmeler "Çok yakında" sayfasıdır (demo şeridi yok).
+  // Canlı modda mock veri gösterilmez: karşılığı olmayan sekme çizilmez (demo şeridi yok).
   @override
   Widget build(BuildContext context) => Scaffold(
     extendBody: true,
@@ -35,11 +35,11 @@ class MainShell extends StatelessWidget {
 class AppTabBar extends StatelessWidget {
   const AppTabBar({super.key, required this.index, required this.onTap});
 
-  /// Canlıda karşılığı olmayan sekmelerin dal sırası (Fırsatlar 1, BUAN 3; bkz. [Routes.liveUnavailableTabs]).
-  /// Canlı uca bağlı sekme gizlenmez.
-  static Set<int> get hiddenWhenSoonHidden => {
-    if (!LiveFeatures.on(LiveDomain.opportunities)) 1,
-    if (!LiveFeatures.on(LiveDomain.buan)) 3,
+  /// Canlıda karşılığı olmayan, çizilmeyen sekmelerin dal sırası (Fırsatlar 1, BUAN 3; bkz.
+  /// `Routes.liveUnavailableTabs`). Canlı uca bağlı sekme gizlenmez; mock modda hepsi görünür.
+  static Set<int> get hiddenTabs => {
+    if (ApiConfig.isLive && !LiveFeatures.on(LiveDomain.opportunities)) 1,
+    if (ApiConfig.isLive && !LiveFeatures.on(LiveDomain.buan)) 3,
   };
 
   final int index;
@@ -57,10 +57,10 @@ class AppTabBar extends StatelessWidget {
       (AppIcons.buanTab, l.tabBuan, l.tabBuan),
       (AppIcons.user, l.tabProfile, l.tabProfile),
     ];
-    // Yer tutucular gizliyse Fırsatlar ve BUAN sekmeleri çizilmez; dal sırası (i) değişmez, Kartım ortada kalır.
+    // Karşılığı olmayan sekme çizilmez; dal sırası (i) değişmez, Kartım ortada kalır.
     final visible = [
       for (var i = 0; i < items.length; i++)
-        if (!(ApiConfig.hideComingSoon && hiddenWhenSoonHidden.contains(i))) i,
+        if (!hiddenTabs.contains(i)) i,
     ];
     return Semantics(
       container: true,

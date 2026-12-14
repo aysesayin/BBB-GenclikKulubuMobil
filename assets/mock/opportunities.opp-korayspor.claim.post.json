@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-korayspor",
+    "type": "code",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Korayspor",
+    "logoText": "KS",
+    "title": "Sezon ürünlerinde indirim · %15",
+    "code": "GNC-KORAY-2382",
+    "qr": null,
+    "pin": null
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

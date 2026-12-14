@@ -36,12 +36,13 @@ class LiveCardService extends CardService {
   }
 
   /// Merkeze geliş (BU'AN `TESIS_GELIS`): tesiste asılı QR `{site}/merkez-giris#t=<tesis>&k=<kod>` taşır; konum ve
-  /// doğruluğu zorunlu. Tesis başına günde bir giriş (409 `tesis_girisi.bugun_geldin`); puan birkaç dakikada gelir.
+  /// doğruluğu zorunlu (konum alınamadıysa [GeoPoint.requiredCode], istek gitmez). Tesis başına günde bir giriş
+  /// (409 `tesis_girisi.bugun_geldin`); puan birkaç dakikada gelir.
   @override
   Future<ApiResult<QrCheckInResult>> checkIn({required String rotatingToken, GeoPoint? geo, String? idempotencyKey}) async {
     final qr = parseFacilityQr(rotatingToken);
     if (qr == null) return const Failure(ValidationException(code: 'tesis_girisi.kod_gecersiz'));
-    if (geo == null) return const Failure(ValidationException(code: 'tesis_girisi.konum_tanimsiz'));
+    if (geo == null) return const Failure(ValidationException(code: GeoPoint.requiredCode));
     return _live.post(
       LiveEndpoints.facilityCheckIn,
       body: {'tesisId': qr.facilityId, 'kod': qr.code, 'enlem': geo.lat, 'boylam': geo.lng, 'dogruluk': geo.accuracy ?? 100.0},

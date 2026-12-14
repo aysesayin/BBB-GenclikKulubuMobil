@@ -1,19 +1,27 @@
 import 'package:get_it/get_it.dart';
 
+import '../../../data/models/home/home_items.dart';
+import '../../../data/repositories/content_repository.dart';
 import '../../../data/repositories/home_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../data/repositories/search_repository.dart';
 import '../../../data/repositories/story_repository.dart';
+import '../../../data/services/content_service.dart';
 import '../../../data/services/home_service.dart';
+import '../../../data/services/live/live_content_service.dart';
 import '../../../data/services/live/live_home_service.dart';
 import '../../../data/services/live/live_notification_service.dart';
 import '../../../data/services/live/live_search_service.dart';
+import '../../../data/services/live/live_story_service.dart';
 import '../../../data/services/notification_service.dart';
 import '../../../data/services/search_service.dart';
 import '../../../data/services/story_service.dart';
 import '../../../features/map/location/location_provider.dart';
+import '../../../features/notifications/unread_notifications.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
+import '../../session/session_controller.dart';
+import '../../theme/locale_controller.dart';
 import '../locator.dart';
 
 /// Keşfet (B) özelliğinin service + repository kayıtları: home, arama, bildirim, hikâye.
@@ -26,6 +34,10 @@ void registerHomeModule(GetIt sl) {
               session: sl(),
               notifications: sl(),
               location: GeolocatorLocationProvider.grantedLastKnown,
+              stories: () => switch (sl<StoryService>()) {
+                final LiveStoryService s => s.ring(),
+                _ => Future.value(const <HomeStory>[]),
+              },
             )
           : HomeService(sl()),
     )
@@ -33,13 +45,26 @@ void registerHomeModule(GetIt sl) {
     ..registerLazySingleton<SearchService>(
       () => LiveFeatures.on(LiveDomain.content) ? LiveSearchService(sl<DioClient>(instanceName: liveInstance)) : SearchService(sl()),
     )
-    ..registerLazySingleton<SearchRepository>(() => SearchRepositoryImpl(sl(), sl()))
+    ..registerLazySingleton<SearchRepository>(
+      () => SearchRepositoryImpl(sl(), sl(), currentUserId: () => sl<SessionController>().user?.id),
+    )
+    ..registerLazySingleton<ContentService>(
+      () => LiveFeatures.on(LiveDomain.content)
+          ? LiveContentService(sl<DioClient>(instanceName: liveInstance), language: () => sl<LocaleController>().code)
+          : const ContentService(),
+    )
+    ..registerLazySingleton<ContentRepository>(() => ContentRepositoryImpl(sl(), sl()))
     ..registerLazySingleton<NotificationService>(
       () => LiveFeatures.on(LiveDomain.notifications)
           ? LiveNotificationService(sl<DioClient>(instanceName: liveInstance), cache: sl())
           : NotificationService(sl()),
     )
     ..registerLazySingleton<NotificationRepository>(() => NotificationRepositoryImpl(sl()))
-    ..registerLazySingleton<StoryService>(() => StoryService(sl()))
+    ..registerLazySingleton<UnreadNotifications>(() => UnreadNotifications(sl(), session: sl()), dispose: (u) => u.dispose())
+    ..registerLazySingleton<StoryService>(
+      () => LiveFeatures.on(LiveDomain.content)
+          ? LiveStoryService(sl<DioClient>(instanceName: liveInstance), cache: sl(), language: () => sl<LocaleController>().code)
+          : StoryService(sl()),
+    )
     ..registerLazySingleton<StoryRepository>(() => StoryRepositoryImpl(sl()));
 }

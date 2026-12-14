@@ -6,9 +6,9 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../core/utils/uuid.dart';
 import '../../../../core/utils/validators.dart';
 
-/// Formun yerine geçen durum: [reconnect] → oturumun Bursa Hesabı izni yetmiyor (yeniden giriş), [soon] → değişim
-/// merkezde kapalı ("Yakında").
-enum ContactBlock { reconnect, soon }
+/// Formun yerine geçen durum: [reconnect] → oturumun Bursa Hesabı izni yetmiyor (yeniden giriş), [closed] → değişim
+/// merkezde kapalı.
+enum ContactBlock { reconnect, closed }
 
 /// Hatanın gösterileceği alan (null → formun genel uyarısı).
 enum ContactField { phone, email, code, oldCode, newCode, totp }
@@ -32,7 +32,7 @@ abstract final class ContactChangeCodes {
   static ContactBlock? blockOf(AppException e) {
     final reason = ContactChangeCodes.reason(e);
     if (e.code == relogin || reason == 'scope_yetersiz') return ContactBlock.reconnect;
-    if (reason == 'kapali') return ContactBlock.soon;
+    if (reason == 'kapali') return ContactBlock.closed;
     return null;
   }
 

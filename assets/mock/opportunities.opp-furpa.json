@@ -1,0 +1,47 @@
+{
+  "success": true,
+  "data": {
+    "id": "opp-furpa",
+    "title": "Kasada tüm alışverişlerde indirim",
+    "brand": "FURPA",
+    "logoText": "FRP",
+    "logoUrl": null,
+    "imageUrl": null,
+    "categoryId": "cat-alisveris",
+    "discountLabel": "%5",
+    "claimType": "qr",
+    "locationLabel": "Bursa",
+    "distanceMeters": null,
+    "endsAt": "2027-06-30T23:59:00+03:00",
+    "stockRemaining": 0,
+    "stockTotal": 0,
+    "isFavorite": false,
+    "isNew": true,
+    "tone": 6,
+    "categoryName": "Alışveriş",
+    "bannerUrl": null,
+    "description": "Uygulamadan fırsatı yakalayan gençlere kasada %5 indirim.",
+    "minAge": 16,
+    "maxAge": 30,
+    "buanReward": 100,
+    "steps": [
+      "“Fırsatı Yakala”ya dokun",
+      "Kasada QR’ı okut ya da 6 haneli kodu söyle",
+      "İndirimini al, +100 BUAN kazan"
+    ],
+    "conditions": [
+      "Bir kullanıcı bu fırsattan 1 kez yararlanabilir.",
+      "Diğer kampanyalarla birleştirilemez."
+    ],
+    "validity": [
+      "30 Haziran 2027, 23:59’a kadar.",
+      "Kod alındıktan sonra 48 saat içinde kullanılmalı."
+    ],
+    "branch": null,
+    "eligible": true,
+    "ineligibleReason": null,
+    "isClaimed": false
+  },
+  "message": "ok",
+  "errors": []
+}

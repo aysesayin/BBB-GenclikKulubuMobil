@@ -3,6 +3,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/utils/validators.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/auth/auth_requests.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/auth/auth_session.dart';
 import 'package:bbb_genclik_kulubu_app/features/auth/view_model/login_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -123,5 +124,24 @@ void main() {
     await vm.submit();
     expect(vm.error, LoginError.other);
     expect(vm.failure, isA<NetworkException>());
+  });
+
+  test('girişten sonra kayıttan önce seçilen ilgi alanları hesaba yazılır (bekletmeden)', () async {
+    final interests = MockInterestsRepository();
+    when(interests.saveHeld).thenAnswer((_) async => const Success(null));
+    when(() => auth.signInWithBursaHesap(register: any(named: 'register')))
+        .thenAnswer((_) async => const Success<AuthSession>(demoSession));
+    final vm = LoginViewModel(auth, session, bio, interests: interests);
+    expect(await vm.bursaHesapLogin(register: true), isTrue);
+    verify(interests.saveHeld).called(1);
+  });
+
+  test('giriş başarısızsa ilgi alanı yazılmaz', () async {
+    final interests = MockInterestsRepository();
+    when(() => auth.signInWithBursaHesap(register: any(named: 'register')))
+        .thenAnswer((_) async => const Failure<AuthSession>(NetworkException()));
+    final vm = LoginViewModel(auth, session, bio, interests: interests);
+    expect(await vm.bursaHesapLogin(), isFalse);
+    verifyNever(interests.saveHeld);
   });
 }

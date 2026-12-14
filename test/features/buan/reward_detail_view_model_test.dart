@@ -38,6 +38,22 @@ void main() {
     expect(vm.canRedeem, isTrue);
   });
 
+  test('bakiye her açılışta ve yenilemede okunur: sonradan kazanılan puan görünür', () async {
+    var balance = 5000;
+    when(() => repo.loadGiftBalance()).thenAnswer((_) async {
+      repo.balanceNotifier.value = balance;
+      return Success(balance);
+    });
+    final vm = build();
+    await vm.load();
+    expect(vm.canAfford, isFalse);
+    balance = 9000;
+    await vm.refresh();
+    expect(vm.balance, 9000);
+    expect(vm.canAfford, isTrue);
+    verify(() => repo.loadGiftBalance()).called(2);
+  });
+
   test('bakiye yetmiyorsa takas kapalı ve eksik tutar hesaplanır', () async {
     repo.balanceNotifier.value = 5000;
     final vm = build();
@@ -93,6 +109,45 @@ void main() {
     await vm.redeem();
     verify(() => repo.redeem(any(), idempotencyKey: 'key-1')).called(1);
     verify(() => repo.redeem(any(), idempotencyKey: 'key-2')).called(1);
+  });
+
+  test('zaman aşımı sonrası sheet kapatılıp yeniden açılınca AYNI anahtar gider; bakiye yeniden okunur', () async {
+    stubRedeem([const Failure(NetworkException()), const Success(BuanRedeemResult(code: 'X'))]);
+    final vm = build();
+    await vm.load();
+    clearInteractions(repo);
+    vm.beginRedeem();
+    expect(await vm.redeem(), isFalse);
+    verify(() => repo.loadGiftBalance()).called(1);
+    vm.cancelRedeem();
+    expect(vm.idempotencyKey, 'key-1');
+    vm.beginRedeem();
+    expect(vm.idempotencyKey, 'key-1');
+    expect(await vm.redeem(), isTrue);
+    verify(() => repo.redeem(any(), idempotencyKey: 'key-1')).called(2);
+    verifyNever(() => repo.redeem(any(), idempotencyKey: 'key-2'));
+  });
+
+  test('5xx belirsizdir: anahtar korunur', () async {
+    stubRedeem([const Failure(ServerException(statusCode: 504))]);
+    final vm = build();
+    await vm.load();
+    vm.beginRedeem();
+    await vm.redeem();
+    vm.cancelRedeem();
+    vm.beginRedeem();
+    expect(vm.idempotencyKey, 'key-1');
+  });
+
+  test('başarıdan sonra anahtar bırakılır; sonraki takas yeni anahtar alır', () async {
+    stubRedeem([const Success(BuanRedeemResult(code: 'X'))]);
+    final vm = build();
+    await vm.load();
+    vm.beginRedeem();
+    expect(await vm.redeem(), isTrue);
+    expect(vm.idempotencyKey, isNull);
+    vm.beginRedeem();
+    expect(vm.idempotencyKey, 'key-2');
   });
 
   test('varsayılan anahtar UUID v4 biçiminde', () async {

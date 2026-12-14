@@ -24,19 +24,33 @@ class TickingCountdown extends StatefulWidget {
 
 class _TickingCountdownState extends State<TickingCountdown> {
   Timer? _t;
-  bool _fired = false;
+
+  /// [TickingCountdown.onFinished] yalnız sayaç gelecekteki bir anla kurulduysa, o an geçince bir kez çağrılır. Zaten
+  /// geçmiş bir anla kurulan sayaç (cihaz saati sunucudan ileri) çağırmaz: yeniden yükleme aynı geçmiş anı döndürüp
+  /// sayacı yeniden kurdukça saniyede bir istek atılırdı.
+  bool _armed = false;
+
+  void _arm() => _armed = widget.deadline.isAfter(DateTime.now());
 
   @override
   void initState() {
     super.initState();
+    _arm();
     _t = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      if (!_fired && !widget.deadline.isAfter(DateTime.now())) {
-        _fired = true;
+      if (_armed && !widget.deadline.isAfter(DateTime.now())) {
+        _armed = false;
         widget.onFinished?.call();
       }
       setState(() {});
     });
+  }
+
+  @override
+  void didUpdateWidget(TickingCountdown old) {
+    super.didUpdateWidget(old);
+    // Yeni bitiş anı gelince (yeniden yükleme) sayaç ona göre yeniden kurulur.
+    if (old.deadline != widget.deadline) _arm();
   }
 
   @override

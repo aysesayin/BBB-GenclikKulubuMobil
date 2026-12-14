@@ -4,7 +4,8 @@ import '../../../data/models/auth/interest_option.dart';
 import '../../../data/repositories/interests_repository.dart';
 
 /// A4 · Baloncuk seçici: en az [minSelection] ilgi alanı seçilince Devam açılır.
-/// Seçim kayıt bitene kadar repository'de bekletilir.
+/// Seçim kayıt bitene kadar repository'de bellekte bekletilir; girişten sonra hesaba yazılır (canlı:
+/// `profil/ilgi-alanlari`, fırsatların "Önerilen" sırası seçilen alanları öne alır).
 class InterestsViewModel extends LoadableViewModel<List<InterestOption>> {
   InterestsViewModel(this._repo) : _selected = {..._repo.held};
 

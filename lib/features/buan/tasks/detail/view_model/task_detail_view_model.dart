@@ -6,6 +6,7 @@ import '../../../../../core/network/app_exception.dart';
 import '../../../../../core/router/routes.dart';
 import '../../../../../data/models/buan/buan_task.dart';
 import '../../../../../data/repositories/buan_repository.dart';
+import '../../buan_task_events.dart';
 
 /// Genel görev detayındaki ana eylem türü.
 enum TaskPrimaryAction {
@@ -22,10 +23,11 @@ enum TaskPrimaryAction {
   /// Dış BİKO sitesi (url_launcher).
   openBiko,
 
-  /// Çek Kazan ekranının "Fikir" sekmesi.
+  /// Çek Kazan ekranının "Fikir" sekmesi (canlıda o fikir görevinin sekmesi; bkz. [TaskDetailViewModel.primaryRoute]).
   openIdea,
 
-  /// Otomatik anket görevi: "Anketlere git" (puan anket yanıtlanınca kendiliğinden gelir).
+  /// Otomatik anket görevi: "Anketlere git" (puan anket yanıtlanınca kendiliğinden gelir). Görev bir anket şablonuna
+  /// bağlıysa doğrudan o anket açılır ([TaskDetailViewModel.primaryRoute]).
   openSurveys,
 
   /// Otomatik merkeze geliş: QR okutma ekranı.
@@ -43,10 +45,19 @@ enum TaskPrimaryAction {
 class TaskDetailViewModel extends LoadableViewModel<BuanTask> {
   TaskDetailViewModel(this._repo, {required this.taskId});
 
-  /// Çek Kazan ekranını "Fikir" sekmesinde açan sorgu (`/buan/cek?tur=idea`).
-  // TODO(varsayım): Fikir türünün API id'si `idea` (photo-reports.types.json ile aynı).
+  /// Çek Kazan ekranını "Fikir" sekmesinde açan sorgu (`/buan/cek?tur=idea`; mock tür kimliği, canlıda ilk fikir
+  /// sekmesi).
   static const ideaTypeId = 'idea';
   static const ideaRoute = '${Routes.photoReport}?tur=$ideaTypeId';
+
+  /// O fikir görevinin sekmesi (`?gorev=<kod>`; kod tür kimliğiyle eşleşmezse `tur=idea` ilk fikir sekmesini açar).
+  static String ideaRouteFor(String taskId) => '$ideaRoute&gorev=${Uri.encodeQueryComponent(taskId)}';
+
+  /// Anket şablonuna bağlı görevin anketi (genel anket kimliği `genel-<şablon>`); bağlı değilse anket listesi.
+  static String surveyRouteFor(BuanTask t) => switch (t.surveyTemplateId) {
+    final id? when id.isNotEmpty => Routes.survey('genel-$id'),
+    _ => Routes.surveys,
+  };
 
   /// Beyan metni sınırları (sunucu: `GorevTamamlama.BeyanMetniEnAz` / `BeyanMetniAzami`).
   static const minTextLength = 10;
@@ -86,6 +97,22 @@ class TaskDetailViewModel extends LoadableViewModel<BuanTask> {
   /// Dış bağlantı: yalnız api_endpoints'ten.
   Uri get bikoUri => Uri.parse(ApiEndpoints.bikoUrl);
 
+  /// Ana eylemin açtığı ekran (yalnız yönlendiren eylemlerde; BİKO dış bağlantı, öteki eylemler istek gönderir).
+  String? get primaryRoute {
+    final t = task;
+    if (t == null) return null;
+    return switch (primaryAction) {
+      TaskPrimaryAction.openIdea => ideaRouteFor(t.id),
+      TaskPrimaryAction.openSurveys => surveyRouteFor(t),
+      TaskPrimaryAction.openQrScan => Routes.qrScan,
+      TaskPrimaryAction.openInvite => Routes.invite,
+      _ => null,
+    };
+  }
+
+  /// Açılan ekrandan dönüldü (anket yanıtlandı, fikir gönderildi): görev iskelet göstermeden yeniden okunur.
+  Future<void> reloadAfterReturn() => _reloadSilently();
+
   TaskPrimaryAction get primaryAction {
     final t = task;
     if (t == null || t.isLocked || t.isDone || t.status == BuanTaskStatus.pending) return TaskPrimaryAction.none;
@@ -123,8 +150,10 @@ class TaskDetailViewModel extends LoadableViewModel<BuanTask> {
     };
   }
 
-  /// Beyan (Takip Et, canlı beyan görevi) ya da başvuru (Gönül Dostu). Başarılıysa görev durumu
-  /// sunucunun döndürdüğü duruma (genelde `pending`) geçer; puan panel onayıyla yüklenir.
+  /// Beyan (Takip Et, canlı beyan görevi) ya da başvuru (Gönül Dostu). Başarılıysa görev sunucudan yeniden okunur:
+  /// "Haftada 3" gibi tekrarlı görev bir tamamlamadan sonra da yapılabilir kalır (1/3), yerelde "bitti" sayılmaz.
+  /// İş kuralı reddinde (422/409: dönem hakkı doldu, onay bekleyen beyan var) de yeniden okunur; buton aynı reddedilen
+  /// isteği tekrar göndermesin. Yeniden okuma sürerken buton meşgul kalır.
   Future<bool> complete() async {
     final t = task;
     if (t == null || _submitting || !canSubmit) return false;
@@ -138,16 +167,44 @@ class TaskDetailViewModel extends LoadableViewModel<BuanTask> {
       text: t.type == BuanTaskType.declare && text.isNotEmpty ? text : null,
     );
     if (isDisposed) return false;
-    _submitting = false;
     switch (r) {
       case Success(:final data):
         _awarded = data.awarded;
-        state = ViewSuccess(t.copyWith(status: data.status));
+        _text = '';
+        // Liste ve bakiye ekranları sessizce yenilenir.
+        BuanTaskEvents.changed();
+        // Yeniden okunamazsa tamamlama yanıtındaki durum gösterilir (önceki davranış).
+        await _reloadSilently(fallback: t.copyWith(status: data.status));
+        if (isDisposed) return false;
+        _submitting = false;
+        notify();
         return true;
       case Failure(:final error):
+        // Hata hemen bildirilir (snackbar); durum değiştiren redde görev arka planda yeniden okunur.
         _error = error;
         notify();
+        if (error is ValidationException || error is ConflictException) {
+          await _reloadSilently();
+          if (isDisposed) return false;
+        }
+        _submitting = false;
+        notify();
         return false;
+    }
+  }
+
+  /// Görevi iskelet göstermeden sunucudan yeniden okur. Okunamazsa (ağ hatası, önbellekten dönüş, görev listeden
+  /// düştü) [fallback] verilmişse o, verilmemişse mevcut içerik kalır.
+  Future<void> _reloadSilently({BuanTask? fallback}) async {
+    final r = await fetch();
+    if (isDisposed) return;
+    switch (r) {
+      case Success(:final data, fromCache: false):
+        state = ViewSuccess(data);
+      case _ when fallback != null:
+        state = ViewSuccess(fallback);
+      case _:
+        break;
     }
   }
 

@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-ceylanfirin",
+    "type": "code",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Ceylan Fırın",
+    "logoText": "CF",
+    "title": "Online siparişlerde indirim · %10",
+    "code": "GNC-CEYLA-2552",
+    "qr": null,
+    "pin": null
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

@@ -46,6 +46,12 @@ class _Body extends StatelessWidget {
             // Harita etkinlik katmanında açılır (canlıda etkinlik, tesisinin konumunda gösterilir).
             trailing: [
               AppIconButton(
+                icon: AppIcons.calendar,
+                semanticLabel: l.ktlCalendarOpen,
+                background: p.sf,
+                onPressed: () => context.push(Routes.calendar),
+              ),
+              AppIconButton(
                 icon: AppIcons.map,
                 semanticLabel: l.eventShowOnMap,
                 background: p.sf,

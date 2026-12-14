@@ -4,6 +4,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
+import '../../content/widgets/home_news_section.dart';
+import '../../content/widgets/home_site_banners.dart';
 import '../view_model/home_view_model.dart';
 import 'home_banner_carousel.dart';
 import 'home_deals.dart';
@@ -13,13 +15,11 @@ import 'home_events.dart';
 import 'home_header.dart';
 import 'home_nearby_league.dart';
 import 'home_shortcuts.dart';
-import 'home_soon.dart';
 import 'home_stories.dart';
 import 'home_tasks.dart';
 
-/// B1 içerik: başlık + arama + paneldeki sırayla bloklar. Blob zemini sabit kalır. Sunucuda henüz olmayan bloklar
-/// ilk tasarımdaki yerinde ve kendi bileşeniyle, "Yakında" durumunda çizilir ([_soon]; aynı ölçü ve yazı, sahte veri
-/// yok). Kolay Modda [HomeEasyContent] çizilir.
+/// B1 içerik: başlık + arama + paneldeki sırayla bloklar. Blob zemini sabit kalır. Verisi olmayan blok çizilmez.
+/// Kolay Modda [HomeEasyContent] çizilir.
 class HomeContent extends StatelessWidget {
   const HomeContent({super.key, required this.feed, required this.greeting, required this.offline, required this.onRefresh});
 
@@ -28,17 +28,7 @@ class HomeContent extends StatelessWidget {
   final bool offline;
   final Future<void> Function() onRefresh;
 
-  /// Sunucunun "yakında" dediği, verisi olmayan blok: tasarımdaki bileşenin "Yakında" hâli. Bileşeni olmayan bir
-  /// blok gelirse genel "Yakında" kartı ([HomeSoonSection]).
-  static Widget _soon(HomeBlock b) => switch (b) {
-    HomeBlock.stories => const HomeStories.comingSoon(),
-    HomeBlock.tasks => const HomeTasks.comingSoon(),
-    HomeBlock.deals => const HomeDeals.comingSoon(),
-    HomeBlock.league => const HomeLeagueCard.comingSoon(),
-    _ => HomeSoonSection(block: b),
-  };
-
-  Widget _block(HomeBlock b) => HomeViewModel.isSoon(feed, b) ? _soon(b) : switch (b) {
+  Widget _block(HomeBlock b) => switch (b) {
     HomeBlock.stories => HomeStories(stories: feed.stories),
     HomeBlock.tasks => HomeTasks(tasks: feed.tasks),
     HomeBlock.banners => HomeBannerCarousel(banners: feed.banners),
@@ -64,7 +54,10 @@ class HomeContent extends StatelessWidget {
             if (offline) OfflineBanner(margin: EdgeInsets.fromLTRB(16, pad.top + 8, 16, 0)),
             HomeHeader(feed: feed, greeting: greeting, topInset: offline ? 12 : null),
             const HomeSearchField(),
+            // Panelden yönetilen site bannerları ve son haberler (kendi uçlarından; boşsa çizilmez).
+            const HomeSiteBanners(),
             for (final b in HomeViewModel.blocksOf(feed)) _block(b),
+            const HomeNewsSection(),
             if (HomeViewModel.hasNoContent(feed)) const HomeEmptyCard(),
           ],
         ),

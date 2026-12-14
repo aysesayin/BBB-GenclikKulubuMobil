@@ -1,22 +1,45 @@
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/app/app_config.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/auth/first_day_task.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/auth/interest_option.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/opportunities/claim.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/interests_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_app_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_interests_service.dart';
+import 'package:bbb_genclik_kulubu_app/features/onboarding/interest_catalog.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/permission_gateway.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/first_day_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/interests_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/live_first_day.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/permissions_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/pre_permission_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/story_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/summit_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/welcome_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'fakes.dart';
+
+/// Testte canlı modu açar; test bitince önceki arka uç geri gelir.
+void useLive() {
+  final backend = ApiConfig.backend;
+  addTearDown(() => ApiConfig.backend = backend);
+  ApiConfig.backend = ApiBackend.live;
+}
+
+/// Cihaz deposu bozuk: okuma da yazma da hata verir.
+class _InterestsService extends Mock implements InterestsService {}
+
+class _Dio extends Mock implements DioClient {}
 
 void main() {
   setUpAll(registerAuthFallbacks);
@@ -60,6 +83,19 @@ void main() {
       vm.goTo(1);
       expect(vm.paused, isFalse);
     });
+
+    test('canlı (bonus 0): coin dokunuşu yalnız devamı açar, bekletilecek bonus yok', () async {
+      useLive();
+      when(() => auth.onboardingBonusHeld).thenReturn(true);
+      final vm = StoryViewModel(auth, stubApp(LiveAppService.liveConfig));
+      expect(vm.live, isTrue);
+      expect(vm.hasBonus, isFalse);
+      expect(vm.coinPopped, isFalse, reason: 'eski bekletme, bonus yokken coin\'i açık saydırmaz');
+      expect(vm.canFinish, isFalse);
+      await vm.popCoin();
+      expect(vm.canFinish, isTrue);
+      verifyNever(auth.holdOnboardingBonus);
+    });
   });
 
   group('WelcomeViewModel', () {
@@ -76,6 +112,15 @@ void main() {
       expect(WelcomeViewModel(stubSession(), stubApp()).loginRoute, Routes.login);
       final vm = WelcomeViewModel(stubSession(), stubApp(), from: '/kartim');
       expect(Uri.parse(vm.loginRoute).queryParameters['from'], '/kartim');
+    });
+
+    test('rozet: bonus varsa tutarıyla; mock\'ta bonus 0 → yok; canlıda tutarsız (YAKINDA=false da)', () {
+      expect(WelcomeViewModel(stubSession(), stubApp()).showsPill, isTrue);
+      expect(WelcomeViewModel(stubSession(), stubApp(LiveAppService.liveConfig)).showsPill, isFalse);
+      useLive();
+      final vm = WelcomeViewModel(stubSession(), stubApp(LiveAppService.liveConfig));
+      expect(vm.bonus, 0);
+      expect(vm.showsPill, isTrue);
     });
   });
 
@@ -120,6 +165,53 @@ void main() {
       expect(vm.count, 2);
       await vm.load();
       expect(vm.state, isA<ViewError<List<InterestOption>>>());
+    });
+
+  });
+
+  group('canlı ilgi alanları: hesapta saklanır, cihazda değil', () {
+    const picked = {'int-spor', 'int-muzik', 'int-gezi'};
+    late _InterestsService service;
+
+    setUp(() {
+      service = _InterestsService();
+      when(() => service.save(any())).thenAnswer((_) async => const Success(null));
+    });
+
+    test('katalog uygulamada: 10 seçenek, her birinin sunucu kodu var; ad dilden, sunucunun adı korunur', () async {
+      final options = (await LiveInterestsService(_Dio()).options()).dataOrNull!;
+      expect(options, hasLength(10));
+      expect(options.map((o) => o.id).toSet(), LiveInterestsService.codes.keys.toSet());
+      final tr = lookupAppLocalizations(const Locale('tr'));
+      final named = InterestCatalog.localized(tr, [...options, const InterestOption(id: 'x', label: 'Sunucu')]);
+      expect(named.first.label, tr.onbInterestSport);
+      expect(named.every((o) => o.label.isNotEmpty && o.label != o.id), isTrue);
+      expect(named.last.label, 'Sunucu');
+      expect(InterestCatalog.localized(lookupAppLocalizations(const Locale('en')), options).first.label, 'Sports');
+    });
+
+    test('sunucu kodu ↔ katalog kimliği; bilinmeyen atlanır', () {
+      expect(LiveInterestsService.codesOf(['int-gonullu', 'int-spor', 'x']), ['GONULLULUK', 'SPOR']);
+      expect(LiveInterestsService.idsOf(['SPOR', 'yemek', 'YUZME', 3]), ['int-spor', 'int-yemek']);
+      expect(LiveInterestsService.idsOf(null), isEmpty);
+    });
+
+    test('kayıttan önceki seçim bellekte bekler; girişte bir kez hesaba yazılır ve bırakılır', () async {
+      final repo = InterestsRepositoryImpl(service)..hold(picked);
+      expect(repo.held, picked);
+      expect(await repo.saveHeld(), isA<Success<void>>());
+      final sent = verify(() => service.save(captureAny())).captured.single as List<String>;
+      expect(sent.toSet(), picked);
+      expect(repo.held, isEmpty);
+      expect(await repo.saveHeld(), isA<Success<void>>());
+      verifyNever(() => service.save(any()));
+    });
+
+    test('hesaba yazılamazsa seçim bellekte kalır, sonraki girişte yeniden denenir', () async {
+      when(() => service.save(any())).thenAnswer((_) async => const Failure(NetworkException()));
+      final repo = InterestsRepositoryImpl(service)..hold(picked);
+      expect(await repo.saveHeld(), isA<Failure<void>>());
+      expect(repo.held, picked);
     });
   });
 
@@ -195,6 +287,15 @@ void main() {
       expect(r.path, Routes.permissions);
       expect(r.queryParameters['next'], '/kartim');
     });
+
+    test('?next= hedefi: yalnız uygulama içi yol; yoksa İlk günün (canlıda da)', () {
+      useLive();
+      expect(PermissionsViewModel.targetOf(null), Routes.firstDay);
+      expect(PermissionsViewModel.targetOf(''), Routes.firstDay);
+      expect(PermissionsViewModel.targetOf('/kartim'), '/kartim');
+      expect(PermissionsViewModel.targetOf('//kotu.example'), Routes.firstDay);
+      expect(PermissionsViewModel.targetOf('https://kotu.example'), Routes.firstDay);
+    });
   });
 
   group('FirstDayViewModel', () {
@@ -261,6 +362,100 @@ void main() {
       vm = FirstDayViewModel(auth, session);
       await vm.load();
       expect(vm.state, isA<ViewError<List<FirstDayTask>>>());
+    });
+  });
+
+  group('İlk günün (canlı: LiveFirstDay)', () {
+    late MockAuthRepository auth;
+    late MockSession session;
+    late MockBuanRepository buan;
+    late MockOpportunityRepository opportunities;
+    var qrDone = false;
+    var claims = <WalletItem>[];
+
+    setUp(() {
+      qrDone = false;
+      claims = [];
+      auth = MockAuthRepository();
+      session = stubSession();
+      buan = MockBuanRepository();
+      opportunities = MockOpportunityRepository();
+      when(buan.tasks).thenAnswer((_) async => Success(liveBuanGroups(qrDone: qrDone)));
+      when(opportunities.mine).thenAnswer((_) async => Success(claims));
+    });
+
+    FirstDayViewModel vmOf() => FirstDayViewModel(auth, session, live: LiveFirstDay(buan, opportunities));
+
+    test('aynı 3 görev canlı ekranlara gider; tutar yalnız BU\'AN görevinden, fırsat tutarsız', () async {
+      final vm = vmOf();
+      await vm.load();
+      expect(vm.live, isTrue);
+      expect(vm.tasks.map((t) => t.id), [LiveFirstDay.dealId, LiveFirstDay.qrId, LiveFirstDay.inviteId]);
+      expect(vm.tasks.map((t) => t.route), [Routes.opportunities, Routes.qrScan, Routes.invite]);
+      // Yaşa takılan +500'lük tesis görevi bu kişiye puan vermez.
+      expect(vm.tasks.map((t) => t.reward), [0, 50, 200]);
+      expect(vm.totalReward, 250);
+      expect(vm.isDone(LiveFirstDay.inviteId), isTrue);
+      expect(vm.isDone(LiveFirstDay.qrId), isFalse);
+      expect(vm.isDone(LiveFirstDay.dealId), isFalse);
+      expect(vm.doneCount, 1);
+      verifyNever(auth.firstDayTasks);
+    });
+
+    test('dokunmak tamamlamaz; ekrandan dönünce durum sunucudan yeniden okunur', () async {
+      final vm = vmOf();
+      await vm.load();
+      expect(await vm.open(vm.tasks[1]), Routes.qrScan);
+      verifyNever(() => auth.markFirstDayDone(any()));
+      expect(vm.isDone(LiveFirstDay.qrId), isFalse);
+      qrDone = true;
+      claims = [const WalletItem(id: 'w1', opportunityId: 'o1')];
+      await vm.returned();
+      expect(vm.isDone(LiveFirstDay.qrId), isTrue);
+      expect(vm.isDone(LiveFirstDay.dealId), isTrue);
+      expect(vm.allDone, isTrue);
+      expect(vm.totalReward, 250);
+      verify(buan.tasks).called(2);
+    });
+
+    test('görevler okunamazsa liste yine açılır, tutar gizlenir; ağ yoksa çevrimdışı şeridi', () async {
+      when(buan.tasks).thenAnswer((_) async => const Failure(NetworkException()));
+      when(opportunities.mine).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = vmOf();
+      await vm.load();
+      expect(vm.state, isA<ViewSuccess<List<FirstDayTask>>>());
+      expect((vm.state as ViewSuccess<List<FirstDayTask>>).fromCache, isTrue);
+      expect(vm.tasks, hasLength(3));
+      expect(vm.totalReward, 0);
+      expect(vm.doneCount, 0);
+
+      when(buan.tasks).thenAnswer((_) async => const Failure(ServerException(statusCode: 500)));
+      final server = vmOf();
+      await server.load();
+      expect((server.state as ViewSuccess<List<FirstDayTask>>).fromCache, isFalse);
+      expect(server.totalReward, 0);
+    });
+
+    test('önbellekteki görevlerle tutar ve tamamlanma korunur', () async {
+      when(buan.tasks).thenAnswer((_) async => Failure(const NetworkException(), cached: liveBuanGroups(qrDone: true)));
+      final vm = vmOf();
+      await vm.load();
+      expect(vm.totalReward, 250);
+      expect(vm.isDone(LiveFirstDay.qrId), isTrue);
+    });
+
+    test('mock: dokunmak cihazda tamamlar (eski davranış), canlı kaynak yok', () async {
+      when(auth.firstDayTasks).thenAnswer((_) async => const Success(firstDayTasks));
+      when(() => auth.isFirstDayDone(any())).thenReturn(false);
+      when(() => auth.markFirstDayDone(any())).thenAnswer((_) async {});
+      final vm = FirstDayViewModel(auth, session);
+      await vm.load();
+      expect(vm.live, isFalse);
+      await vm.open(firstDayTasks.first);
+      verify(() => auth.markFirstDayDone('fd-first-deal')).called(1);
+      await vm.returned();
+      verify(auth.firstDayTasks).called(1);
+      verifyNever(buan.tasks);
     });
   });
 }

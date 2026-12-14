@@ -48,9 +48,9 @@ class ContactBlockBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ContactSheetTitle(reconnect ? l.contactChgReconnectTitle : l.contactChgSoonTitle),
+        ContactSheetTitle(reconnect ? l.contactChgReconnectTitle : l.contactChgClosedTitle),
         const SizedBox(height: 10),
-        ContactSheetNote(reconnect ? l.contactChgReconnectBody : l.contactChgSoonBody),
+        ContactSheetNote(reconnect ? l.contactChgReconnectBody : l.contactChgClosedBody),
         if (error case final e?) ...[const SizedBox(height: 12), InlineAlert(e)],
         const SizedBox(height: 18),
         if (reconnect)

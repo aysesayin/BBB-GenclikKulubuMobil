@@ -1,0 +1,65 @@
+{
+  "@@locale": "tr",
+  "taskQuizEmptyNext": "Yeni hakkın {date} açılıyor.",
+  "@taskQuizEmptyNext": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "taskQuizDoneTitle": "Bu yarışmayı tamamladın",
+  "taskQuizDoneBody": "Diğer görevlerle BUAN kazanmaya devam edebilirsin.",
+  "taskQuizAgeTitle": "Bu yarışma senin yaş grubuna açık değil",
+  "taskQuizAgeBody": "Sana uygun diğer görevlerle BUAN kazanmaya devam edebilirsin.",
+  "taskQuizFeedbackRight": "Doğru!",
+  "taskQuizPassHint": "Geçmek için {threshold} doğru",
+  "@taskQuizPassHint": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "taskQuizSummaryPassed": "Geçtin! Geçmek için {threshold} doğru gerekiyordu.",
+  "@taskQuizSummaryPassed": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "taskQuizSummaryPending": "Kazandın! Puanın kısa süre içinde hesabına yazılır.",
+  "taskQuizSummaryFailed": "Geçmek için en az {threshold} doğru gerekiyor. Hakkın kullanılmadı, yeniden deneyebilirsin.",
+  "@taskQuizSummaryFailed": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "taskQuizSummaryRemaining": "{count, plural, =0{Bu dönemki hakların bitti.} =1{Bu dönem 1 hakkın daha var.} other{Bu dönem {count} hakkın daha var.}}",
+  "@taskQuizSummaryRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskQuizRetry": "Yeniden dene",
+  "taskQuizRestart": "Yeniden başlat",
+  "taskQuizErrorTitle": "Yarışma açılamadı",
+  "taskQuizSessionLostTitle": "Yarışma yarıda kaldı",
+  "taskQuizErrExpired": "Yarışmanın süresi doldu. Puan yazılmadı, hakkın da gitmedi; yeniden başlatabilirsin.",
+  "taskQuizErrInvalid": "Bu yarışma oturumu kapandı; başka bir cihazda yeni yarışma başlamış olabilir. Yeniden başlatabilirsin.",
+  "taskQuizErrDailyLimit": "Bugünlük yarışma başlatma sınırına ulaştın. Yarın yeniden dene.",
+  "taskQuizErrClosed": "Cevapla Kazan şu an açılamıyor. Biraz sonra yeniden dene.",
+  "taskQuizErrAnswered": "Bu soruyu zaten cevaplamışsın.",
+  "taskQuizErrNotLinked": "BUAN kazanmak için Bursa Hesabın bağlı olmalı.",
+  "taskQuizErrPointsOff": "BUAN puanları şu an yazılamıyor. Biraz sonra yeniden dene.",
+  "taskQuizResend": "Cevabı yeniden gönder",
+  "taskQuizSendFailed": "Cevabın gönderilemedi. Seçimin korunuyor; yeniden gönderebilirsin.",
+  "taskQuizClosedMidway": "Bu soru şu an değerlendirilemiyor. Yeniden gönderebilir ya da yarışmayı bitirebilirsin; cevaplanmayan sorular yanlış sayılır.",
+  "taskQuizFinishNow": "Yarışmayı bitir",
+  "taskQuizAnsweredUnknown": "Bu soru zaten cevaplanmış. Sonucunu yarışmanın sonunda görürsün."
+}

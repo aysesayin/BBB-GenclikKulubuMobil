@@ -4,6 +4,7 @@ import '../../core/network/dio_client.dart';
 import '../models/services/facility.dart';
 import '../models/services/program_application.dart';
 import '../models/services/program_conditions.dart';
+import '../models/services/program_extras.dart';
 import '../models/services/session.dart';
 import '../models/services/sports.dart';
 
@@ -59,6 +60,16 @@ class FacilityService {
         parse: (d) => Json.list(d, TennisProduct.fromJson),
         cacheKey: 'svc.tennis',
       );
+
+  // Program yan uçları (canlıda `LiveFacilityService`); mock sözleşmesinde yok → boş.
+  /// Gruplar katılımcıya uygun mu (`gruplar/uygunluk`); boş → kısıt bilinmiyor.
+  Future<ApiResult<List<GroupAvailability>>> groupAvailability(String programId, {String? childId}) async => const Success([]);
+
+  /// Kursun diğer dönemleri (`programlar/{id}/seri`).
+  Future<ApiResult<List<ProgramPeriod>>> programSeries(String programId) async => const Success([]);
+
+  /// Başvuru formu ön doldurma önerileri (`rezervasyon/basvuru-onerileri`): alan anahtarı → değer.
+  Future<ApiResult<Map<String, String>>> applicationSuggestions({String? childId}) async => const Success({});
 
   static String _date(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

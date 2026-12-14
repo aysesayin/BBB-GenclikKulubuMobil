@@ -74,12 +74,43 @@ abstract class BuanTask with _$BuanTask {
 
     /// ADIM görevinde günlük adım eşiği (canlı `adimEsigi`).
     int? stepGoal,
+
+    /// Bu dönemin hakkı (canlı `donemHakki`, ör. "Haftada 2" → 2) ve dönemde tamamlanan (canlı `donemdeTamamlanan`;
+    /// oturumsuz istekte yok). Kalan hak [remainingInPeriod].
+    int? periodQuota,
+    int? periodUsed,
+
+    /// Bilgi yarışması (`BILGI_YARISMASI`, canlı `turVerisi`): soru sayısı, geçme eşiği, soru başına süre ve isteğe
+    /// bağlı kategori (`BURSA`, `SPOR` …; boşsa bütün kategoriler).
+    int? quizQuestionCount,
+    int? quizPassThreshold,
+    int? quizQuestionSeconds,
+    String? quizCategory,
+
+    /// Fikir / fotoğraf görevinin konuları (canlı `turVerisi.konular`: `ULASIM`, `PARK_BAHCE` …). Tek elemanlıysa görev
+    /// o konuya özeldir (vatandaş seçmez).
+    @Default(<String>[]) List<String> topics,
+
+    /// Fotoğraf görevinin teması (canlı `turVerisi.tema`: `GUZELLIK` | `SORUN`).
+    String? photoTheme,
+
+    /// Anket görevinin bağlı olduğu genel anket şablonu (canlı `turVerisi.anketSablonuId`); boşsa herhangi bir anket.
+    String? surveyTemplateId,
   }) = _BuanTask;
 
   factory BuanTask.fromJson(Map<String, dynamic> json) => _$BuanTaskFromJson(json);
 
   bool get isLocked => status == BuanTaskStatus.locked;
   bool get isDone => status == BuanTaskStatus.done;
+
+  /// Bu dönemde kalan hak: `donemHakki − donemdeTamamlanan`. Yapılabilir görevde en az 1 (sunucunun kişi durumu
+  /// esastır); kilitli, onay bekleyen ya da biten görevde 0.
+  int get remainingInPeriod {
+    if (status != BuanTaskStatus.available) return 0;
+    final quota = periodQuota ?? 1;
+    final left = quota - (periodUsed ?? 0);
+    return left < 1 ? 1 : left;
+  }
 }
 
 /// Görev bölümü (Günlük / Haftalık / Tek Seferlik / Özel Kampanyalar) — başlık ve not panelden.

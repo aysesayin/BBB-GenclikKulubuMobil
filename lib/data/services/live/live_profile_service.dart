@@ -2,9 +2,15 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/interceptors/live_token_interceptor.dart';
+import '../../../core/network/live_features.dart';
+import '../../models/buan/buan_badge.dart';
+import '../../models/buan/buan_league.dart';
+import '../../models/buan/buan_wallet.dart';
 import '../../models/profile/account_ops.dart';
 import '../../models/profile/account_settings.dart';
 import '../../models/profile/active_session.dart';
+import '../../models/profile/child_approval.dart';
 import '../../models/profile/child_profile.dart';
 import '../../models/profile/delete_request.dart';
 import '../../models/profile/discount.dart';
@@ -18,12 +24,14 @@ import '../auth_service.dart';
 import '../profile_service.dart';
 import 'live_document_uploader.dart';
 import 'live_support_service.dart';
+import 'live_survey_service.dart';
+import 'mappers/buan_mappers.dart';
 import 'mappers/cart_mappers.dart';
 import 'mappers/profile_mappers.dart';
 import 'mappers/services_mappers.dart';
 
 /// Canlı profil: `profil`, `profil/cocuklar`, `bildirim-tercihlerim`, `indirimlerim`, `indirim/basvur`, `dosya/*`.
-/// Çocuk ekleme/kaldırma `auth/bursa-hesap/cocuklar*` ile, telefon/e-posta değişimi `LiveContactChangeService` ile
+/// Çocuk ekleme/kaldırma ve veli onayı `auth/bursa-hesap/cocuklar*` ile, telefon/e-posta değişimi `LiveContactChangeService` ile
 /// yapılır (uygulama Bursa Hesabı'na yalnız giriş/üyelik için gider). Kimlik, parola ve avatarın canlı ucu yok → `live.yok`.
 /// Hesap silme: KVKK talebi destek kaydı olarak ([requestDeletion]).
 class LiveProfileService extends ProfileService {
@@ -60,15 +68,29 @@ class LiveProfileService extends ProfileService {
   static const notInLive = NotFoundException(code: 'live.yok');
 
   @override
-  Future<ApiResult<UserProfile>> me() =>
-      _live.get(LiveEndpoints.profile, parse: (d) => ProfileMappers.userProfile(Json.map(d)), cacheKey: 'profile.me');
+  /// `GET profil` + seviye (`buan/seviye`, BU'AN canlıyken): başlıktaki "Sv 2 · Kâşif" çipi. Seviye okunamazsa profil
+  /// yine gelir (çip çizilmez).
+  Future<ApiResult<UserProfile>> me() async {
+    final (profile, level) = await (
+      _live.get(LiveEndpoints.profile, parse: (d) => ProfileMappers.userProfile(Json.map(d)), cacheKey: 'profile.me'),
+      _buan ? _live.get(LiveEndpoints.buanLevel, parse: (d) => BuanMappers.level(Json.map(d)), cacheKey: 'buan.level') : _skip<BuanLevel>(),
+    ).wait;
+    final lv = level.dataOrNull;
+    return lv == null || lv.name.isEmpty ? profile : profile.map((u) => u.copyWith(level: lv.level, levelName: lv.name));
+  }
 
-  /// Ayrı istatistik ucu yok: sayaçlar `profil` yanıtından (aynı önbellek anahtarı), menü rozetleri listelerden
-  /// türetilir: "ödeme bekliyor" ← `kayitlarim` durumları, "N açık" ← `anket/bekleyenler` (anket servisiyle aynı
-  /// önbellek anahtarı). Liste alınamazsa o rozet çıkmaz, sayaçlar yine gelir.
+  static bool get _buan => LiveFeatures.on(LiveDomain.buan);
+  static Future<ApiResult<T>> _skip<T>() async => Failure<T>(const UnavailableException());
+
+  /// Ayrı istatistik ucu yok: sayaçlar `profil` yanıtından (aynı önbellek anahtarı) ve listelerden türetilir:
+  /// toplam kazanılan ← `puanlarim` özetindeki `kazanilanToplam`, kullanılan fırsat ← `firsatlarim?durum=KULLANILDI`
+  /// sayfa toplamı, "ödeme bekliyor" ← `kayitlarim` durumları, "N açık" ← `anket/bekleyenler` + yanıtlanmamış
+  /// `anketler/genel` ([LiveSurveyService.openCount]), ilçe sırası ← `buan/lig?kapsam=ILCE` (lige katılan), rozet vitrini ← `buan/rozetler`
+  /// (kazanılanlar). Liste alınamazsa o sayaç 0 / rozet yok kalır; profil yine gelir; lig ya da rozet ucu yoksa o
+  /// bölüm çizilmez ([ProfileStats.rankLive], [ProfileStats.badgesLive]).
   @override
   Future<ApiResult<ProfileStats>> stats() async {
-    final (profile, pendingPayments, openSurveys) = await (
+    final (profile, pendingPayments, openSurveys, earned, usedOpportunities, league, badges) = await (
       _live.get(LiveEndpoints.profile, parse: (d) => ProfileMappers.statsFromProfile(Json.map(d)), cacheKey: 'profile.me'),
       _live.get(
         LiveEndpoints.registrations,
@@ -77,11 +99,49 @@ class LiveProfileService extends ProfileService {
             .length,
         cacheKey: 'live.kayitlarim',
       ),
-      _live.get(LiveEndpoints.pendingSurveys, parse: (d) => LiveJson.maps(d is Map ? d['kayitlar'] : d).length, cacheKey: 'surveys.pending'),
+      LiveSurveyService.openCount(_live),
+      _live.get(
+        LiveEndpoints.myPoints,
+        query: const {'sayfa': 1, 'boyut': 1},
+        parse: (d) => BuanMappers.points(Json.map(d)).earned,
+        cacheKey: 'profile.points.earned',
+      ),
+      _live.get(
+        LiveEndpoints.myOpportunities,
+        query: const {'durum': 'KULLANILDI', 'sayfa': 1, 'boyut': 1},
+        parse: pageTotal,
+        cacheKey: 'profile.opportunities.used',
+      ),
+      _buan
+          ? _live.get(LiveEndpoints.buanLeague, query: const {'kapsam': 'ILCE'}, parse: (d) => BuanMappers.league(Json.map(d)))
+          : _skip<BuanLeague>(),
+      _buan ? _live.get(LiveEndpoints.buanBadges, parse: BuanMappers.badges, cacheKey: 'buan.badges') : _skip<List<BuanBadge>>(),
     ).wait;
+    final ilce = league.dataOrNull;
+    final earnedBadges = [...?badges.dataOrNull?.where((b) => b.earned)];
     return profile.map(
-      (s) => s.copyWith(pendingPayments: pendingPayments.dataOrNull ?? 0, openSurveys: openSurveys.dataOrNull ?? 0),
+      (s) => s.copyWith(
+        pendingPayments: pendingPayments.dataOrNull ?? 0,
+        openSurveys: openSurveys.dataOrNull ?? 0,
+        totalBuanEarned: earned.dataOrNull ?? 0,
+        opportunitiesUsed: usedOpportunities.dataOrNull ?? 0,
+        rankLive: ilce != null,
+        districtRank: ilce != null && ilce.enabled && ilce.join == BuanLeagueJoin.joined ? ilce.me?.rank ?? 0 : 0,
+        badgesLive: badges.dataOrNull != null,
+        badgeCount: earnedBadges.length,
+        featuredBadges: [for (final b in earnedBadges.take(4)) BuanMappers.featuredBadge(b)],
+      ),
     );
+  }
+
+  /// Sayfalı canlı yanıtın toplam kayıt sayısı (`toplamKayit`); yoksa gelen satır sayısı.
+  static int pageTotal(Object? d) {
+    if (d is Map) {
+      final total = d['toplamKayit'];
+      if (total is num) return total.toInt();
+      return LiveJson.maps(d['kayitlar'] ?? d['items']).length;
+    }
+    return LiveJson.maps(d).length;
   }
 
   @override
@@ -168,6 +228,95 @@ class LiveProfileService extends ProfileService {
       body: {'refreshToken': refresh},
       headers: {'Idempotency-Key': idempotencyKey},
       parse: (d) => Json.list(d, ProfileMappers.child),
+    );
+  }
+
+  /// Veli onayı uçlarının yenileme jetonu (gövdede `refreshToken`). Sıra [addChild] ile aynı: `auth/*` erişim
+  /// jetonunu yenilemez; önce yenileyebilen `profil/cocuklar` okunur, jeton o yenilemeden sonra alınır.
+  Future<String?> _approvalRefreshToken() async {
+    await children();
+    return _refreshToken();
+  }
+
+  /// `POST auth/bursa-hesap/cocuklar/onay-istegi {refreshToken, secimKimligi}` + `Idempotency-Key` → 201
+  /// `CocukOnayIstegiDto`. Aynı veliye açık istek varsa merkez onu döner.
+  @override
+  Future<ApiResult<ChildApprovalRequest>> requestChildApproval({required String selectionId, required String idempotencyKey}) async {
+    final refresh = await _approvalRefreshToken();
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.post(
+      LiveEndpoints.childApprovalRequest,
+      body: {'refreshToken': refresh, 'secimKimligi': selectionId},
+      headers: {'Idempotency-Key': idempotencyKey},
+      parse: (d) => ProfileMappers.approvalRequest(Json.map(d)),
+    );
+  }
+
+  /// `POST …/onay-istegi/{id}/durum {refreshToken}`: onaylandıysa liste sunucuda eşitlenmiş gelir.
+  @override
+  Future<ApiResult<ChildApprovalRequest>> childApprovalStatus(String id) async {
+    final refresh = await _approvalRefreshToken();
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.post(
+      LiveEndpoints.childApprovalStatus(id),
+      body: {'refreshToken': refresh},
+      parse: (d) => ProfileMappers.approvalRequest(Json.map(d)),
+    );
+  }
+
+  /// `POST …/onay-istegi/{id}/kod-gonder {refreshToken}` → `{kodKanali, yenidenGonderSaniye}` (429 `cok_sik`).
+  @override
+  Future<ApiResult<ChildApprovalResend>> resendChildApprovalCode(String id) async {
+    final refresh = await _approvalRefreshToken();
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.post(
+      LiveEndpoints.childApprovalResend(id),
+      body: {'refreshToken': refresh},
+      parse: (d) => ProfileMappers.approvalResend(Json.map(d)),
+    );
+  }
+
+  /// `POST …/onay-istegi/{id}/kod {refreshToken, kod}`: doğruysa çocuk bağlanır, liste eşitlenir. Kod yalnız bu gövdede.
+  @override
+  Future<ApiResult<ChildApprovalRequest>> submitChildApprovalCode(String id, String code) async {
+    final refresh = await _approvalRefreshToken();
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.post(
+      LiveEndpoints.childApprovalCode(id),
+      body: {'refreshToken': refresh, 'kod': code},
+      parse: (d) => ProfileMappers.approvalRequest(Json.map(d)),
+    );
+  }
+
+  /// `DELETE …/onay-istegi/{id} {refreshToken}` → 204.
+  @override
+  Future<ApiResult<void>> cancelChildApproval(String id) async {
+    final refresh = await _approvalRefreshToken();
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.delete(LiveEndpoints.childApprovalCancel(id), body: {'refreshToken': refresh}, parse: Json.ignore);
+  }
+
+  /// `POST …/onay-istekleri {refreshToken}` → `MerkeziGelenOnayIstegi[]` (veli tarafı).
+  @override
+  Future<ApiResult<List<IncomingChildApproval>>> incomingChildApprovals() async {
+    final refresh = await _approvalRefreshToken();
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.post(
+      LiveEndpoints.childApprovalIncoming,
+      body: {'refreshToken': refresh},
+      parse: (d) => Json.list(d, ProfileMappers.incomingApproval),
+    );
+  }
+
+  /// `POST …/onay-istekleri/{id}/onayla` ya da `…/reddet` `{refreshToken}` → 204.
+  @override
+  Future<ApiResult<void>> decideChildApproval(String id, {required bool approve}) async {
+    final refresh = await _approvalRefreshToken();
+    if (refresh == null) return const Failure(UnauthorizedException());
+    return _live.post(
+      approve ? LiveEndpoints.childApprovalApprove(id) : LiveEndpoints.childApprovalReject(id),
+      body: {'refreshToken': refresh},
+      parse: Json.ignore,
     );
   }
 
@@ -268,12 +417,14 @@ class LiveProfileService extends ProfileService {
     return const Success(null);
   }
 
+  /// Yenileme jetonu başlığa/gövdeye yalnız işaret olarak konur: jeton bu arada dönerse (istek öncesi yenileme, 401
+  /// tekrarı) [LiveTokenInterceptor] gönderim anında güncelini yazar; yoksa bu cihaz tanınmaz ya da kapatılırdı.
   @override
   Future<ApiResult<List<ActiveSession>>> sessions() async {
     final token = await _refreshToken();
     return _live.get(
       LiveEndpoints.sessions,
-      headers: token == null ? null : {'X-Mevcut-Refresh-Token': token},
+      headers: token == null ? null : {LiveTokenInterceptor.currentRefreshHeader: token},
       parse: (d) => Json.list(d, ProfileMappers.session),
     );
   }
@@ -288,7 +439,7 @@ class LiveProfileService extends ProfileService {
     if (token == null || token.isEmpty) return const Failure(UnauthorizedException());
     return _live.post(
       LiveEndpoints.closeOtherSessions,
-      body: {'mevcutRefreshToken': token},
+      body: {LiveTokenInterceptor.currentRefreshField: token},
       parse: (d) => d is num ? d.toInt() : 0,
     );
   }

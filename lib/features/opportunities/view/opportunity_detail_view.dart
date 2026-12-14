@@ -158,7 +158,8 @@ class _Content extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   DetailInfoChips(detail: detail, daysLeft: vm.daysLeft(), urgent: vm.endingSoon),
-                  if (s.stockTotal > 0) ...[const SizedBox(height: 16), DetailStockBox(deal: s)],
+                  const SizedBox(height: 16),
+                  DetailStockBox(deal: s, remainingClaims: detail.remainingClaims),
                   if (detail.steps.isNotEmpty) ...[const SizedBox(height: 16), DetailSteps(steps: detail.steps)],
                   if (sections.isNotEmpty) ...[
                     const SizedBox(height: 16),

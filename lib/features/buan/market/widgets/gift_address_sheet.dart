@@ -71,10 +71,7 @@ class _BodyState extends State<_Body> {
         field(l.buanGiftAddressDistrict, _district),
         field(l.buanGiftAddressPostal, _postal, type: TextInputType.number),
         const SizedBox(height: 6),
-        AppButton.buan(
-          label: l.buanGiftAddressContinue,
-          onPressed: _value.isComplete ? () => Navigator.of(context).pop(_value) : null,
-        ),
+        AppButton.buan(label: l.buanGiftAddressContinue, onPressed: _value.isComplete ? () => Navigator.of(context).pop(_value) : null),
       ],
     );
   }

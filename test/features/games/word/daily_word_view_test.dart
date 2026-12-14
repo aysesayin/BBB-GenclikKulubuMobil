@@ -39,7 +39,13 @@ void main() {
 
   tearDown(() => sl.reset());
 
-  Future<void> pumpView(WidgetTester t, {double scale = 1, bool easy = false, Size size = const Size(360, 640)}) async {
+  Future<void> pumpView(
+    WidgetTester t, {
+    double scale = 1,
+    bool easy = false,
+    Size size = const Size(360, 640),
+    Game game = const Game(id: GameIds.dailyWord, title: 'Günün Kelimesi', reward: 20),
+  }) async {
     await prefs.setEasyMode(easy);
     t.view
       ..physicalSize = size * 3
@@ -62,7 +68,7 @@ void main() {
             data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale), disableAnimations: easy),
             child: child!,
           ),
-          home: const DailyWordView(game: Game(id: GameIds.dailyWord, title: 'Günün Kelimesi', reward: 20)),
+          home: DailyWordView(game: game),
         ),
       ),
     );
@@ -87,6 +93,14 @@ void main() {
       expect(find.text('Günün Kelimesi'), findsOneWidget);
       expect(find.bySemanticsLabel('Gir'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^\d\. tahmin\n1\. harf boş')), findsNWidgets(easy ? 8 : 6));
+    });
+  }
+
+  // Hak bittiyse (başka cihazda oynandı, dönem dolu) oyun pratik: "Kazanırsan +X" yazmaz.
+  for (final (name, perDay, left, shown) in [('hak var', 1, 1, true), ('hak bitti', 1, 0, false), ('sınırsız', null, 0, true)]) {
+    testWidgets('"Kazanırsan +X" ipucu: $name', (t) async {
+      await pumpView(t, game: Game(id: GameIds.dailyWord, title: 'Günün Kelimesi', reward: 20, playsPerDay: perDay, playsLeft: left));
+      expect(find.text('Kazanırsan +20 BUAN'), shown ? findsOneWidget : findsNothing);
     });
   }
 

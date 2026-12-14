@@ -28,7 +28,8 @@ class BursaQuizRound {
   }
 }
 
-/// "Bursa Bilgi Yarışması" — cihaz içinde oynanır. Bankadan rastgele [questionCount] soru, karışık şıklar,
+/// "Bursa Bilgi Yarışması" — cihaz içinde oynanır. Sorular sunucu havuzundan rastgele gelir ([remote]); havuz
+/// alınamazsa ya da [questionCount]'tan az soru dönerse uygulamadaki [bank] kullanılır. [questionCount] soru, karışık şıklar,
 /// soru başına [secondsPerQuestion] sn (Kolay Mod'da [timed] false → sayaç yok). Süre biterse yanlış sayılır.
 /// Bitince sonuç bir kez bildirilir; puan sunucuda (BU'AN görevinde) belirlenir.
 class BursaQuizViewModel extends BaseViewModel {
@@ -40,13 +41,19 @@ class BursaQuizViewModel extends BaseViewModel {
     this.passMark = 6,
     this.secondsPerQuestion = 15,
     this.timed = true,
+    this.remote = true,
+    this.language = 'tr',
     math.Random? random,
     DateTime Function()? clock,
     PeriodicTimerFactory? periodic,
   }) : _random = random ?? math.Random(),
        _clock = clock ?? DateTime.now,
        _periodic = periodic ?? Timer.periodic {
-    _deal();
+    if (remote) {
+      unawaited(_load());
+    } else {
+      _deal(bank);
+    }
   }
 
   final GamesRepository _repo;
@@ -58,11 +65,18 @@ class BursaQuizViewModel extends BaseViewModel {
   final int passMark;
   final int secondsPerQuestion;
   final bool timed;
+
+  /// Sorular önce sunucudan istensin mi (testte false: doğrudan [bank]).
+  final bool remote;
+
+  /// Sunucudan istenen soru dili (`tr`/`en`).
+  final String language;
   final math.Random _random;
   final DateTime Function() _clock;
   final PeriodicTimerFactory _periodic;
 
-  late List<BursaQuizRound> _rounds;
+  List<BursaQuizRound> _rounds = const [];
+  bool _loading = false;
   int _index = 0;
   int? _picked;
   bool _answered = false;
@@ -78,6 +92,8 @@ class BursaQuizViewModel extends BaseViewModel {
   bool _submitFailed = false;
   String _sessionId = '';
 
+  /// Sorular sunucudan yükleniyor (ekran bekleme gösterir).
+  bool get loading => _loading;
   List<BursaQuizRound> get rounds => _rounds;
   int get total => _rounds.length;
   int get index => _index;
@@ -106,8 +122,20 @@ class BursaQuizViewModel extends BaseViewModel {
     return slot == _picked ? OptionMark.wrong : OptionMark.idle;
   }
 
-  void _deal() {
-    final picks = [...bank]..shuffle(_random);
+  /// Sunucu havuzundan soru ister; yetmezse yedek bankayla oynatır (oyun hiç beklemede kalmaz).
+  Future<void> _load() async {
+    _loading = true;
+    notify();
+    final r = await _repo.quizQuestions(count: questionCount, language: language);
+    if (isDisposed) return;
+    final fetched = r.dataOrNull ?? const <BursaQuestion>[];
+    _loading = false;
+    _deal(fetched.length >= questionCount ? fetched : bank);
+    notify();
+  }
+
+  void _deal(List<BursaQuestion> source) {
+    final picks = [...source]..shuffle(_random);
     _rounds = [
       for (final q in picks.take(questionCount)) BursaQuizRound(q, [for (var i = 0; i < q.optionsTr.length; i++) i]..shuffle(_random)),
     ];
@@ -206,8 +234,12 @@ class BursaQuizViewModel extends BaseViewModel {
 
   /// Yeni oyun: yeni sorular, yeni oturum.
   void restart() {
-    if (_submitting) return;
-    _deal();
+    if (_submitting || _loading) return;
+    if (remote) {
+      unawaited(_load());
+      return;
+    }
+    _deal(bank);
     notify();
   }
 

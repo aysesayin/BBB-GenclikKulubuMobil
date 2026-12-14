@@ -10,8 +10,12 @@ import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/content/site_content.dart';
+import '../../../data/repositories/firm_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../faq/widgets/faq_section.dart';
+import '../../firm/view_model/firm_entry_view_model.dart';
 import '../view_model/profile_view_model.dart';
 import '../widgets/confirm_sheet.dart';
 import '../widgets/document_picker.dart';
@@ -34,7 +38,13 @@ class ProfileView extends StatelessWidget {
   Widget build(BuildContext context) {
     final guest = context.select<SessionController, bool>((s) => s.isGuest);
     if (guest) return const GuestProfileBody();
-    return ChangeNotifierProvider(create: (_) => ProfileViewModel(sl<ProfileRepository>())..load(), child: const _MemberBody());
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ProfileViewModel(sl<ProfileRepository>())..load()),
+        ChangeNotifierProvider(create: (_) => FirmEntryViewModel(sl<FirmRepository>())..load()),
+      ],
+      child: const _MemberBody(),
+    );
   }
 }
 
@@ -44,6 +54,7 @@ class _MemberBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ProfileViewModel>();
+    context.watch<FirmEntryViewModel>(); // "Firma paneli" satırı yetkililik okununca belirir
     final easy = context.easyMode;
     return Scaffold(
       body: ProfileBackdrop(
@@ -66,13 +77,14 @@ class _MemberBody extends StatelessWidget {
                     secondary: _moreItems(context, data),
                   )
                 else ...[
-                  // Lig sırası, BUAN ve rozetler canlı sistemde yok → canlıda gösterilmez (sıfırlı demo kartı çizilmez).
-                  if (!ApiConfig.isLive) ...[
-                    ProfileStatsRow(stats: data.stats, onRank: () => context.push(Routes.league)),
+                  // Canlı: sayaçlar `puanlarim`, `profil` ve `firsatlarim`dan; ilçe sırası `buan/lig`, rozetler
+                  // `buan/rozetler`'den. Uçları okunamazsa o parça çizilmez.
+                  ProfileStatsRow(stats: data.stats, onRank: () => context.push(Routes.league)),
+                  if (!ApiConfig.isLive || data.stats.badgesLive)
                     BadgeShowcase(stats: data.stats, onOpen: () => context.push(Routes.badges)),
-                  ],
                   ProfileMenu(label: context.l10n.profileMenuLabel, items: _items(context, data)),
                 ],
+                const FaqSection(category: FaqCategory.membership),
               ],
             ),
           ),
@@ -94,6 +106,8 @@ class _MemberBody extends StatelessWidget {
       if (ApiConfig.isLive)
         ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, onTap: _go(context, Routes.documents)),
       _points(context),
+      ..._accountExtras(context),
+      ?_firm(context),
       _ratings(context),
       _surveys(context, data),
       _support(context),
@@ -127,6 +141,8 @@ class _MemberBody extends StatelessWidget {
       if (ApiConfig.isLive)
         ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, onTap: _go(context, Routes.documents)),
       _points(context),
+      ..._accountExtras(context),
+      ?_firm(context),
       _ratings(context),
       _surveys(context, data),
       _legal(context),
@@ -157,12 +173,33 @@ class _MemberBody extends StatelessWidget {
     onTap: _go(context, Routes.ratings),
   );
 
+  /// Canlı: öncelik puanı karnesi ve Bursa Hesabı nitelikleri (mock tasarımda karşılığı yok).
+  List<ProfileMenuItem> _accountExtras(BuildContext context) {
+    if (!ApiConfig.isLive) return const [];
+    final p = context.palette;
+    final l = context.l10n;
+    return [
+      ProfileMenuItem(label: l.hsqMenuReportCard, icon: AppIcons.book, tile: p.tile2, onTap: _go(context, Routes.reportCard)),
+      ProfileMenuItem(label: l.hsqMenuQualifications, icon: AppIcons.cap, tile: p.tile3, onTap: _go(context, Routes.qualifications)),
+    ];
+  }
+
   ProfileMenuItem _points(BuildContext context) => ProfileMenuItem(
     label: context.l10n.profileMenuPoints,
     icon: AppIcons.trophy,
     tile: context.palette.tile5,
     onTap: _go(context, Routes.points),
   );
+
+  /// İş ortağı yetkilisi: kasada QR ve günün kullanımları. Yetkili değilse satır yok.
+  ProfileMenuItem? _firm(BuildContext context) => context.read<FirmEntryViewModel>().visible
+      ? ProfileMenuItem(
+          label: context.l10n.frmPanelTitle,
+          icon: AppIcons.building,
+          tile: context.palette.tile2,
+          onTap: _go(context, Routes.firmPanel),
+        )
+      : null;
 
   ProfileMenuItem _applications(BuildContext context, ProfileOverview data) {
     final l = context.l10n;

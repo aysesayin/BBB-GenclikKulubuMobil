@@ -108,7 +108,15 @@ class MapViewModel extends BaseViewModel {
     if (layer == _layer) return;
     _layer = layer;
     _selectedId = null;
+    _resetCategories();
     load();
+  }
+
+  /// Katman değişince eski katmanın kategori filtresi ve çipleri taşınmaz (canlı Yerler
+  /// pinlerinde kategori yok; eski filtre tüm pinleri gizlerdi). Çipler yeni yanıttan dolar.
+  void _resetCategories() {
+    _categoryId = null;
+    _categories = const [];
   }
 
   /// Aynı çipe tekrar dokunmak filtreyi kaldırır.
@@ -165,6 +173,7 @@ class MapViewModel extends BaseViewModel {
     if (pin.layer != _layer) {
       _layer = pin.layer;
       _selectedId = pin.id;
+      _resetCategories();
       load();
       return;
     }

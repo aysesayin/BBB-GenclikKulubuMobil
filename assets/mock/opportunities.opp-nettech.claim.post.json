@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-nettech",
+    "type": "code",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Nettech",
+    "logoText": "NT",
+    "title": "%20'ye varan teknoloji indirimi · %20",
+    "code": "GNC-NETTE-2127",
+    "qr": null,
+    "pin": null
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

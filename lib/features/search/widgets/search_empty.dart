@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
@@ -54,7 +55,7 @@ class SearchEmptyResults extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(header: true, child: Text(l.searchPopularTitle, style: AppTypography.display(19, color: p.ink))),
+                Semantics(header: true, child: Text(ApiConfig.isLive ? l.icrSearchPopularTitle : l.searchPopularTitle, style: AppTypography.display(19, color: p.ink))),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,

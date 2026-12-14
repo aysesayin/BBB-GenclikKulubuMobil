@@ -35,24 +35,32 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<MarketViewModel>();
     final l = context.l10n;
-    return Scaffold(
-      backgroundColor: context.palette.bg,
-      body: Column(
-        children: [
-          AppBackHeader(
-            title: l.buanMarketTitle,
-            titleSize: 28,
-            trailing: [BuanBalanceChip(balance: vm.balance)],
-          ),
-          Expanded(
-            child: ViewStateBuilder<BuanMarket>(
-              state: vm.state,
-              onRetry: vm.load,
-              skeleton: (_) => const _MarketSkeleton(),
-              builder: (context, _, {required offline}) => _Content(offline: offline),
+    // Hediye pazarı kapalıysa sayfa açık durmaz ("Yakında" yok).
+    return LeaveWhenUnavailable(
+      unavailable: vm.soon,
+      fallback: Routes.buan,
+      child: Scaffold(
+        backgroundColor: context.palette.bg,
+        body: Column(
+          children: [
+            AppBackHeader(
+              title: l.buanMarketTitle,
+              titleSize: 28,
+              trailing: [
+                // Canlıda hediye bakiyesi okunmadan "0" gösterilmez.
+                if (!ApiConfig.isLive || vm.hasBalance) BuanBalanceChip(balance: vm.balance),
+              ],
             ),
-          ),
-        ],
+            Expanded(
+              child: ViewStateBuilder<BuanMarket>(
+                state: vm.state,
+                onRetry: vm.load,
+                skeleton: (_) => const _MarketSkeleton(),
+                builder: (context, _, {required offline}) => _Content(offline: offline),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -163,11 +171,7 @@ class _Content extends StatelessWidget {
           if (ApiConfig.isLive)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-              child: AppButton.outline(
-                label: l.buanMyGifts,
-                icon: BuanIcons.bag,
-                onPressed: () => context.push(Routes.myGifts),
-              ),
+              child: AppButton.outline(label: l.buanMyGifts, icon: BuanIcons.bag, onPressed: () => context.push(Routes.myGifts)),
             ),
         ],
       ),
@@ -182,15 +186,20 @@ class _AffordableSwitch extends StatelessWidget {
   const _AffordableSwitch({required this.value, required this.onChanged});
 
   final bool value;
-  final ValueChanged<bool> onChanged;
+
+  /// null → kapalı: anahtar çizilir ama değiştirilemez.
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    void toggle() {
-      Haptics.selection();
-      onChanged(!value);
-    }
+    final change = onChanged;
+    final toggle = change == null
+        ? null
+        : () {
+            Haptics.selection();
+            change(!value);
+          };
 
     return MergeSemantics(
       child: Material(
@@ -215,7 +224,7 @@ class _AffordableSwitch extends StatelessWidget {
                   ),
                   Switch(
                     value: value,
-                    onChanged: (_) => toggle(),
+                    onChanged: toggle == null ? null : (_) => toggle(),
                     activeTrackColor: p.teal,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),

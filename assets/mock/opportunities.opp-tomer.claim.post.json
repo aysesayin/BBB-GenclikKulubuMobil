@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-tomer",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "TÖMER",
+    "logoText": "TMR",
+    "title": "Dil kurslarında indirim · %40",
+    "code": null,
+    "qr": "GK-CLM-1931-15",
+    "pin": "193115"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

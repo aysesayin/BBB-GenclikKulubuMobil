@@ -10,5 +10,13 @@
   "storyAgoHours": "{count} h",
   "@storyAgoHours": {"placeholders": {"count": {"type": "int"}}},
   "storyAgoDays": "{count, plural, =1{1 day} other{{count} days}}",
-  "@storyAgoDays": {"placeholders": {"count": {"type": "int"}}}
+  "@storyAgoDays": {"placeholders": {"count": {"type": "int"}}},
+  "storyAuthorClub": "Youth Club",
+  "storyTagOpportunity": "Deal",
+  "storyTagEvent": "Event",
+  "storyTagNews": "News",
+  "storyTagAnnouncement": "Announcement",
+  "storyCtaOpportunity": "See the deal",
+  "storyCtaEvent": "See the event",
+  "storyCtaRead": "Read more"
 }

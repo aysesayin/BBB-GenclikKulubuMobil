@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/registration_notice.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/session_view_model.dart';
@@ -21,11 +23,22 @@ class SessionBottomBar extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final slot = vm.selectedSlot;
+    final registration = vm.registration;
     return StickyBottomBar(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (registration != null && registrationReason(context, registration) != null) ...[
+            RegistrationNotice(
+              status: registration,
+              margin: EdgeInsets.zero,
+              exhausted: vm.registrationExhausted,
+              onOpened: () => _opened(context),
+              onRefresh: vm.refreshRegistration,
+            ),
+            const SizedBox(height: 8),
+          ],
           for (final issue in vm.issues) ...[_IssueRow(issue: issue), const SizedBox(height: 8)],
           Semantics(
             liveRegion: true,
@@ -36,12 +49,19 @@ class SessionBottomBar extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           AppButton(
-            label: l.svcBuy,
+            label: vm.registrationBlocks ? registrationCta(context, registration!.code) : l.svcBuy,
             onPressed: vm.canAdd ? onAdd : null,
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _opened(BuildContext context) async {
+    final text = context.l10n.kytOpened;
+    final view = View.of(context);
+    final dir = Directionality.of(context);
+    if (await vm.registrationTick()) SemanticsService.sendAnnouncement(view, text, dir);
   }
 
   String _summary(BuildContext context, SessionSlot s) {

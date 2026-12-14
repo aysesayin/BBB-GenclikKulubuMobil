@@ -100,6 +100,8 @@ class OpportunityListViewModel extends BaseViewModel {
   Future<void> load() async {
     final gen = ++_gen;
     _state = ViewLoading(previous: _state.dataOrNull);
+    // Yarıda kalan sayfa isteği eski nesle ait; bayrağı burada bırakmazsak sonraki loadMore hiç çalışmaz.
+    _loadingMore = false;
     _loadMoreFailed = false;
     notify();
     if (_categories.isEmpty) unawaited(_loadCategories());
@@ -145,7 +147,7 @@ class OpportunityListViewModel extends BaseViewModel {
     notify();
   }
 
-  /// Seçili karoya tekrar dokunmak kategoriyi kaldırır ("Tümü" karosu yok).
+  /// Seçili karoya tekrar dokunmak kategoriyi kaldırır; "Tümü" karosu `null` gönderir.
   void selectCategory(String? id) {
     _category = id == _category ? null : id;
     load();

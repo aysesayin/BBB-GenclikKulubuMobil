@@ -75,5 +75,9 @@ class GeoPoint {
   /// Doğruluk yarıçapı, metre (canlı merkeze geliş ister).
   final double? accuracy;
 
+  /// Canlı merkeze geliş konumsuz gönderilmez: istemcinin kendi hata kodu. Sunucunun `tesis_girisi.konum_tanimsiz`i
+  /// "tesisin konumu tanımlı değil" demektir; kişiye başka şey söylenir (izin, konum servisi, tekrar dene).
+  static const requiredCode = 'konum.gerekli';
+
   Map<String, dynamic> toJson() => {'lat': lat, 'lng': lng};
 }

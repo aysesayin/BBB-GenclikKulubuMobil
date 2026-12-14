@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
@@ -5,6 +7,8 @@ import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_task.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_transaction.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/tasks/buan_task_events.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/view_model/buan_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -101,32 +105,24 @@ void main() {
     vm.dispose();
   });
 
-  test('mock: tüm uçlar varken "Yakında" yok; bölümler sunucudaki gibi', () async {
+  test('mock: bölümler sunucudaki gibi', () async {
     final vm = BuanViewModel(repo);
     await vm.load();
     final data = (vm.state as ViewSuccess<BuanHomeData>).data;
-    expect(data.soon, isFalse);
-    expect(data.soonTasks, isEmpty);
     expect(data.showSections, isTrue);
-    expect(data.earnSections.map((s) => (s.id, s.group?.id, s.soon.length)), [('daily', 'daily', 0)]);
+    expect(data.earnSections.map((s) => (s.id, s.group?.id)), [('daily', 'daily')]);
     vm.dispose();
   });
 
-  group('canlı: tasarımdaki parçalar "Yakında"', () {
+  group('canlı: karşılığı olmayan parça çizilmez, "Yakında" yok (11 Ara 2026)', () {
     late ApiBackend backend;
-    late bool showSoon;
 
     setUp(() {
       backend = ApiConfig.backend;
-      showSoon = ApiConfig.showComingSoon;
       ApiConfig.backend = ApiBackend.live;
-      ApiConfig.showComingSoon = true;
     });
 
-    tearDown(() {
-      ApiConfig.backend = backend;
-      ApiConfig.showComingSoon = showSoon;
-    });
+    tearDown(() => ApiConfig.backend = backend);
 
     MockBuanRepository liveRepo(List<BuanTaskGroup> groups) {
       final live = MockBuanRepository();
@@ -149,89 +145,37 @@ void main() {
       return data;
     }
 
-    test('cüzdan, seviye, seri yokken sekmeler ve hero yer tutucuları "Yakında"', () async {
+    test('cüzdan, seviye, seri yokken: görev sekmeleri çizilir, hero parçaları ve kapalı pazar çizilmez', () async {
       final data = await loadData(liveRepo([BuanTaskGroup(id: 'daily', title: 'Günlük', tasks: [task(BuanTaskType.steps)])]));
       expect(data.wallet, isNull);
-      expect(data.soon, isTrue);
+      expect(data.level, isNull);
+      expect(data.streak, isNull);
       expect(data.showSections, isTrue);
+      expect(data.showMarket, isFalse);
     });
 
-    test('İzle / Cevapla / Fikir / Çek tasarımdaki bölümlerinde, sunucu görevlerinden sonra; boş bölüm yalnız "Yakında"', () async {
+    test('pazar açıkken cüzdan okunamasa da Pazar sekmesi çizilir', () async {
+      final live = liveRepo([BuanTaskGroup(id: 'daily', title: 'Günlük', tasks: [task(BuanTaskType.steps)])]);
+      when(() => live.giftMarketEnabled()).thenAnswer((_) async => true);
+      expect((await loadData(live)).showMarket, isTrue);
+    });
+
+    test('Kazan listesi yalnız sunucu görevleri: bölüm, not ve sıra sunucudaki gibi', () async {
       final steps = task(BuanTaskType.steps, id: 'adim');
       final read = declare('kitap', 'Kütüphanede kitap oku');
+      final summer = declare('yaz', 'Yaz okuluna katıl');
       final data = await loadData(
         liveRepo([
           BuanTaskGroup(id: 'daily', title: 'Günlük', note: 'Gece 00:00’da yenilenir', tasks: [steps]),
           BuanTaskGroup(id: 'weekly', title: 'Haftalık', note: 'Pazartesi yenilenir', tasks: [read]),
+          BuanTaskGroup(id: 'ozel', title: 'Yaz Okulu', tasks: [summer]),
         ]),
       );
-      expect(data.soonTasks, BuanSoonTask.values);
       final sections = data.earnSections;
-      expect(sections.map((s) => s.id), ['daily', 'weekly', 'campaign']);
-      expect(sections[0].tasks, [steps]);
-      expect(sections[0].soon, [BuanSoonTask.watch]);
-      expect(sections[0].group?.note, 'Gece 00:00’da yenilenir');
-      expect(sections[1].tasks, [read]);
-      expect(sections[1].soon, [BuanSoonTask.quiz, BuanSoonTask.idea]);
-      // Sunucuda kampanya bölümü yok: yalnız Çek Kazan, notsuz.
-      expect(sections[2].group, isNull);
-      expect(sections[2].tasks, isEmpty);
-      expect(sections[2].soon, [BuanSoonTask.photo]);
-      // Sunucu görevleri değişmeden kalır.
-      expect(data.groups.expand((g) => g.tasks), [steps, read]);
+      expect(sections.map((s) => s.id), ['daily', 'weekly', 'ozel']);
+      expect(sections.first.group?.note, 'Gece 00:00’da yenilenir');
+      expect(sections.expand((s) => s.tasks), [steps, read, summer]);
     });
-
-    test('sunucuda aynı türden ya da aynı adlı (beyan) görev varsa "Yakında" kartı yok', () async {
-      final data = await loadData(
-        liveRepo([
-          BuanTaskGroup(
-            id: 'daily',
-            title: 'Günlük',
-            tasks: [task(BuanTaskType.watch, id: 'izle'), declare('cevap', 'Cevapla Kazan')],
-          ),
-          BuanTaskGroup(id: 'weekly', title: 'Haftalık', tasks: [declare('fikir', 'Fikrini paylaş')]),
-          BuanTaskGroup(id: 'campaign', title: 'Özel Kampanyalar', tasks: [declare('foto', 'Fotoğraf çek, kazan')]),
-        ]),
-      );
-      expect(data.soonTasks, isEmpty);
-      expect(data.earnSections.map((s) => s.id), ['daily', 'weekly', 'campaign']);
-      expect(data.earnSections.every((s) => s.soon.isEmpty), isTrue);
-    });
-
-    test('oyun puanı görevi (oyun-*) Cevapla Kazan yerine sayılmaz', () async {
-      final data = await loadData(
-        liveRepo([
-          BuanTaskGroup(id: 'daily', title: 'Günlük', tasks: [declare('oyun-bursa-bilgi', 'Bursa Bilgi Yarışması')]),
-        ]),
-      );
-      expect(data.soonTasks, contains(BuanSoonTask.quiz));
-    });
-
-    test('tasarımda olmayan sunucu bölümü sonda kalır', () async {
-      final data = await loadData(
-        liveRepo([
-          BuanTaskGroup(id: 'weekly', title: 'Haftalık', tasks: [task(BuanTaskType.declare, id: 'h')]),
-          BuanTaskGroup(id: 'ozel', title: 'Yaz Okulu', tasks: [task(BuanTaskType.declare, id: 'y')]),
-        ]),
-      );
-      expect(data.earnSections.map((s) => s.id), ['daily', 'weekly', 'campaign', 'ozel']);
-    });
-
-    test('YAKINDA=false: yer tutucu yok (sekme, hero, görev kartı); yalnız sunucu görevleri', () async {
-      ApiConfig.showComingSoon = false;
-      final data = await loadData(liveRepo([BuanTaskGroup(id: 'daily', title: 'Günlük', tasks: [task(BuanTaskType.steps)])]));
-      expect(data.soon, isFalse);
-      expect(data.showSections, isFalse);
-      expect(data.soonTasks, isEmpty);
-      expect(data.earnSections.map((s) => s.id), ['daily']);
-    });
-  });
-
-  test('mock: tasarım görevi eksik olsa da "Yakında" kartı eklenmez', () async {
-    final vm = BuanViewModel(repo);
-    await vm.load();
-    expect((vm.state as ViewSuccess<BuanHomeData>).data.soonTasks, isEmpty);
-    vm.dispose();
   });
 
   test('paylaşılan bakiye değişince dinleyicileri uyarır', () async {
@@ -245,13 +189,173 @@ void main() {
     vm.dispose();
   });
 
+  group('görev ilerleyince sessiz yenileme (BuanTaskEvents)', () {
+    final available = BuanTaskGroup(id: 'daily', title: 'Günlük', tasks: [task(BuanTaskType.declare, id: 'g')]);
+    final done = BuanTaskGroup(id: 'daily', title: 'Günlük', tasks: [task(BuanTaskType.declare, id: 'g', status: BuanTaskStatus.done)]);
+
+    /// Gerçek repository gibi: cüzdan yanıtı paylaşılan bakiyeyi yazar.
+    void walletReturns(int balance) => when(() => repo.wallet()).thenAnswer((_) async {
+          repo.balanceNotifier.value = balance;
+          return Success(BuanWallet(balance: balance));
+        });
+
+    test('liste ve hero iskelet göstermeden tazelenir', () async {
+      when(() => repo.tasks()).thenAnswer((_) async => Success([available]));
+      walletReturns(12450);
+      final vm = BuanViewModel(repo);
+      await vm.load();
+      final states = <ViewState<BuanHomeData>>[];
+      vm.addListener(() => states.add(vm.state));
+
+      when(() => repo.tasks()).thenAnswer((_) async => Success([done]));
+      walletReturns(12550);
+      BuanTaskEvents.changed();
+      await pumpEventQueue();
+
+      expect(vm.allTasks.single.isDone, isTrue);
+      expect(vm.balance, 12550);
+      expect(states, isNot(contains(isA<ViewLoading<BuanHomeData>>())));
+      expect(vm.state, isA<ViewSuccess<BuanHomeData>>());
+      vm.dispose();
+    });
+
+    test('canlı, pazar kapalı: üstteki kazanılan toplam da yeniden okunur', () async {
+      final live = MockBuanRepository();
+      when(() => live.giftMarketEnabled()).thenAnswer((_) async => false);
+      when(() => live.wallet()).thenAnswer((_) async => const Failure(UnavailableException()));
+      when(() => live.level()).thenAnswer((_) async => const Failure(UnavailableException()));
+      when(() => live.streak()).thenAnswer((_) async => const Failure(UnavailableException()));
+      when(() => live.tasks()).thenAnswer((_) async => Success([available]));
+      when(() => live.points(page: any(named: 'page'))).thenAnswer((_) async => const Success(PointsPage(earned: 1250)));
+      final vm = BuanViewModel(live);
+      await vm.load();
+      expect(vm.balance, 1250);
+
+      when(() => live.tasks()).thenAnswer((_) async => Success([done]));
+      when(() => live.points(page: any(named: 'page'))).thenAnswer((_) async => const Success(PointsPage(earned: 1350)));
+      BuanTaskEvents.changed();
+      await pumpEventQueue();
+
+      expect(vm.balance, 1350);
+      expect(vm.allTasks.single.isDone, isTrue);
+      vm.dispose();
+    });
+
+    test('yenileme hata verirse ya da önbellekten gelirse eski veri kalır', () async {
+      final vm = BuanViewModel(repo);
+      await vm.load();
+      final before = vm.state;
+
+      when(() => repo.tasks()).thenAnswer((_) async => const Failure(NetworkException()));
+      BuanTaskEvents.changed();
+      await pumpEventQueue();
+      expect(vm.state, same(before));
+
+      when(() => repo.tasks()).thenAnswer((_) async => Success([done], fromCache: true));
+      BuanTaskEvents.changed();
+      await pumpEventQueue();
+      expect(vm.state, same(before));
+      vm.dispose();
+    });
+
+    test('yenileme sürerken gelen olaylar tek bir tur daha yükler', () async {
+      final vm = BuanViewModel(repo);
+      await vm.load();
+      clearInteractions(repo);
+      BuanTaskEvents.changed();
+      BuanTaskEvents.changed();
+      BuanTaskEvents.changed();
+      await pumpEventQueue();
+      verify(() => repo.tasks()).called(2);
+      vm.dispose();
+    });
+
+    test('kapanan ekran olayı dinlemez', () async {
+      final vm = BuanViewModel(repo);
+      await vm.load();
+      vm.dispose();
+      clearInteractions(repo);
+      BuanTaskEvents.changed();
+      await pumpEventQueue();
+      verifyNever(() => repo.tasks());
+    });
+
+    test('openTask: görev ekranı olay bildirmediyse dönünce sessizce yeniler', () async {
+      when(() => repo.tasks()).thenAnswer((_) async => Success([available]));
+      final vm = BuanViewModel(repo);
+      await vm.load();
+      final states = <ViewState<BuanHomeData>>[];
+      vm.addListener(() => states.add(vm.state));
+      when(() => repo.tasks()).thenAnswer((_) async => Success([done]));
+      clearInteractions(repo);
+
+      await vm.openTask(() async => null);
+
+      verify(() => repo.tasks()).called(1);
+      expect(vm.allTasks.single.isDone, isTrue);
+      expect(states, isNot(contains(isA<ViewLoading<BuanHomeData>>())));
+      vm.dispose();
+    });
+
+    test('openTask: görev ekranı olay bildirdiyse dönüşte ikinci kez yüklemez', () async {
+      final vm = BuanViewModel(repo);
+      await vm.load();
+      clearInteractions(repo);
+
+      await vm.openTask(() async {
+        BuanTaskEvents.changed();
+        await pumpEventQueue();
+        return null;
+      });
+      await pumpEventQueue();
+
+      verify(() => repo.tasks()).called(1);
+      vm.dispose();
+    });
+  });
+
+  group('aşağı çekip yenilerken önceki içerik', () {
+    test('görevler ve hero puanı (canlı, pazar kapalı) kaybolmaz', () async {
+      final live = MockBuanRepository();
+      when(() => live.giftMarketEnabled()).thenAnswer((_) async => false);
+      when(() => live.wallet()).thenAnswer((_) async => const Failure(UnavailableException()));
+      when(() => live.level()).thenAnswer((_) async => const Failure(UnavailableException()));
+      when(() => live.streak()).thenAnswer((_) async => const Failure(UnavailableException()));
+      when(() => live.points(page: any(named: 'page'))).thenAnswer((_) async => const Success(PointsPage(earned: 1250)));
+      when(() => live.tasks()).thenAnswer(
+        (_) async => Success([BuanTaskGroup(id: 'weekly', title: 'Haftalık', tasks: [task(BuanTaskType.declare)])]),
+      );
+      final vm = BuanViewModel(live);
+      await vm.load();
+
+      final pending = Completer<ApiResult<List<BuanTaskGroup>>>();
+      when(() => live.tasks()).thenAnswer((_) => pending.future);
+      final refreshing = vm.refresh();
+      expect(vm.state, isA<ViewLoading<BuanHomeData>>());
+      expect(vm.allTasks.map((t) => t.type), [BuanTaskType.declare]);
+      expect(vm.balance, 1250);
+
+      pending.complete(const Success(<BuanTaskGroup>[]));
+      await refreshing;
+      expect(vm.allTasks, isEmpty);
+      vm.dispose();
+    });
+  });
+
   group('routeFor', () {
     test('türüne göre ekran', () {
-      expect(BuanViewModel.routeFor(task(BuanTaskType.watch)), Routes.watchEarn);
+      expect(BuanViewModel.routeFor(task(BuanTaskType.watch)), '${Routes.watchEarn}?gorev=t');
+      // Canlıda izleme görevi otomatik (tamamlama biçimi IZLEME) sayılır ama oynatıcıda açılır.
+      expect(
+        BuanViewModel.routeFor(task(BuanTaskType.watch, id: 'izle 1').copyWith(automatic: true)),
+        '${Routes.watchEarn}?gorev=izle+1',
+      );
       expect(BuanViewModel.routeFor(task(BuanTaskType.steps)), Routes.steps);
-      expect(BuanViewModel.routeFor(task(BuanTaskType.quiz)), Routes.quiz);
+      // Cevapla ve Çek Kazan dokunulan görevi açar (birden çok yarışma / fotoğraf görevi olabilir).
+      expect(BuanViewModel.routeFor(task(BuanTaskType.quiz)), '${Routes.quiz}?gorev=t');
+      expect(BuanViewModel.routeFor(task(BuanTaskType.quiz, id: 'bilgi 2')), '${Routes.quiz}?gorev=bilgi+2');
       expect(BuanViewModel.routeFor(task(BuanTaskType.invite)), Routes.invite);
-      expect(BuanViewModel.routeFor(task(BuanTaskType.photo)), Routes.photoReport);
+      expect(BuanViewModel.routeFor(task(BuanTaskType.photo)), '${Routes.photoReport}?gorev=t');
       expect(BuanViewModel.routeFor(task(BuanTaskType.spin)), Routes.dailySpin);
       expect(BuanViewModel.routeFor(task(BuanTaskType.qr)), Routes.qrScan);
     });

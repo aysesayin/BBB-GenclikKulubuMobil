@@ -94,7 +94,10 @@ class StepsSensorNotice extends StatelessWidget {
                   style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink),
                 ),
                 const SizedBox(height: 4),
-                Text(denied ? l.taskStepsDeniedBody : l.taskStepsUnsupportedBody, style: AppTypography.body(13, color: p.ink, height: 1.35)),
+                Text(
+                  denied ? l.taskStepsDeniedBody : l.taskStepsUnsupportedBody,
+                  style: AppTypography.body(13, color: p.ink, height: 1.35),
+                ),
                 if (onSettings != null || onRetry != null) ...[
                   const SizedBox(height: 10),
                   Wrap(
@@ -108,7 +111,8 @@ class StepsSensorNotice extends StatelessWidget {
                           size: AppButtonSize.small,
                           expand: false,
                         ),
-                      if (onRetry != null) AppButton.text(label: l.commonRetry, onPressed: onRetry, size: AppButtonSize.small, expand: false),
+                      if (onRetry != null)
+                        AppButton.text(label: l.commonRetry, onPressed: onRetry, size: AppButtonSize.small, expand: false),
                     ],
                   ),
                 ],

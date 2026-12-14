@@ -60,14 +60,16 @@ class _QuizTimerBarState extends State<QuizTimerBar> with SingleTickerProviderSt
   }
 }
 
-/// Cevap seçeneği (64 px, r20, 3 px çerçeve). Doğru → yeşil + ✓, yanlış → kırmızı + ✕.
+/// Cevap seçeneği (64 px, r20, 3 px çerçeve). Doğru → yeşil + ✓, yanlış → kırmızı + ✕. [height]: Kolay Mod'da daha
+/// yüksek (büyük yazı iki satıra sığsın).
 class QuizOptionButton extends StatelessWidget {
-  const QuizOptionButton({super.key, required this.label, required this.mark, required this.selected, required this.onTap});
+  const QuizOptionButton({super.key, required this.label, required this.mark, required this.selected, required this.onTap, this.height = 64});
 
   final String label;
   final OptionMark mark;
   final bool selected;
   final VoidCallback? onTap;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +83,7 @@ class QuizOptionButton extends StatelessWidget {
     final size = label.length <= 6 ? 24.0 : (label.length <= 14 ? 18.0 : 15.0);
     final body = AnimatedContainer(
       duration: AppDurations.fast,
-      height: 64,
+      height: height,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: bg,
@@ -116,6 +118,7 @@ class QuizOptionButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      enabled: onTap != null,
       child: GestureDetector(
         onTap: onTap == null
             ? null
@@ -163,24 +166,29 @@ class QuizIllustration extends StatelessWidget {
   }
 }
 
-/// Cevap sonrası geri bildirim kutusu.
+/// Cevap sonrası geri bildirim kutusu. [correct] null → nötr not (gönderilemedi, sonucu bilinmeyen cevap).
 class QuizFeedback extends StatelessWidget {
   const QuizFeedback({super.key, required this.text, required this.correct});
 
   final String text;
-  final bool correct;
+  final bool? correct;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final (Color bg, Color fg) = switch (correct) {
+      true => (p.grnS, p.grnT),
+      false => (p.errorSoft, p.errorText),
+      null => (p.sf2, p.ink),
+    };
     return Semantics(
       liveRegion: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(color: correct ? p.grnS : p.errorSoft, borderRadius: BorderRadius.circular(20)),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
         child: Text(
           text,
-          style: AppTypography.body(14, weight: FontWeight.w800, height: 1.45, color: correct ? p.grnT : p.errorText),
+          style: AppTypography.body(14, weight: FontWeight.w800, height: 1.45, color: fg),
         ),
       ),
     );

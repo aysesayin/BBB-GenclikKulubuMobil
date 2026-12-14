@@ -58,7 +58,31 @@ class EventApplyBar extends StatelessWidget {
       EventCta.full => AppButton(label: l.eventFullCta, onPressed: null),
       EventCta.closed => AppButton(label: l.eventClosedCta, onPressed: null),
       EventCta.quotaBlocked => AppButton(label: l.eventQuotaBlockedCta, onPressed: null),
+      EventCta.notYetOpen => AppButton(label: l.kytCtaNotYetOpen, onPressed: null),
+      EventCta.salesEnded => AppButton(label: l.kytCtaSalesEnded, onPressed: null),
+      EventCta.started => AppButton(label: l.kytCtaProgramStarted, onPressed: null),
+      // Davetli programda kayıt düğmesi yok; bilgi notu detayda.
+      EventCta.invited => _InfoLabel(label: l.kytBadgeInvited),
     };
+  }
+}
+
+/// Düğme yerine pasif bilgi etiketi (davetli program).
+class _InfoLabel extends StatelessWidget {
+  const _InfoLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      height: 56,
+      decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(28)),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.buttonL.copyWith(color: p.ink)),
+    );
   }
 }
 

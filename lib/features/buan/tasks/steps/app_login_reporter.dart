@@ -5,11 +5,14 @@ import 'package:flutter/widgets.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/storage/cache_store.dart';
+import '../buan_task_events.dart';
 import '../widgets/task_dates.dart';
 
 /// BU'AN "uygulamaya giriş" görevi: oturum açıkken uygulama açılınca ya da öne gelince günde bir
 /// `POST buan/uygulama-girisi`. Sessizdir; puan Bursa Hesabı cüzdanına sunucuda yazılır. Mobil BU'AN kapalıysa
-/// (503) ya da oturum mobil girişten değilse (403 `buan.mobil_kanal_gerekli`) o gün yeniden denenmez.
+/// (503) o gün yeniden denenmez. Oturum mobil girişten değilse (403 `buan.mobil_kanal_gerekli`) gün kapanmaz:
+/// aynı gün mobil girişle yeniden oturum açılınca denenir. Kayıt hesaba bağlıdır ve çıkışta silinir. Başarıda
+/// [BuanTaskEvents.changed] (görev listesi ve bakiye yenilenir).
 class BuanAppLoginReporter {
   BuanAppLoginReporter({
     required SessionController session,
@@ -25,7 +28,8 @@ class BuanAppLoginReporter {
   final CacheStore _cache;
   final Future<ApiResult<int>> Function() _send;
   final DateTime Function() _clock;
-  static const _key = 'buan.app_login.day';
+  // `user.` öneki: çıkışta (clearApiCache) silinir; değerde hesap kimliği de tutulur.
+  static const _key = 'user.buan.app_login.day';
 
   AppLifecycleListener? _lifecycle;
   bool _busy = false;
@@ -45,17 +49,19 @@ class BuanAppLoginReporter {
 
   /// Bugün gönderilmediyse ve oturum açıksa bir kez gönderir.
   Future<void> report() async {
-    final today = isoDay(_clock());
+    final today = '${isoDay(_clock())}|${_session.user?.id ?? ''}'; // gün + hesap
     if (_busy || _session.isGuest || _cache.readString(_key) == today) return;
     _busy = true;
     try {
       final r = await _send();
-      // Ağ hatasında (ya da 5xx dışı geçici durumda) bir sonraki açılışta yeniden denenir.
+      // Ağ hatasında, 5xx'te ve 429'da (`rate_limit.asildi`: istek işlenmedi, günün puanı yanmasın) bir sonraki
+      // açılışta yeniden denenir.
       final settled = switch (r) {
         Success() => true,
-        Failure(:final error) => error.code == 'buan.mobil_kanal_gerekli' || error.code == 'buan.mobil_kapali' || error.code == 'rate_limit.asildi',
+        Failure(:final error) => error.code == 'buan.mobil_kapali',
       };
       if (settled) await _cache.writeString(_key, today);
+      if (r is Success) BuanTaskEvents.changed();
     } finally {
       _busy = false;
     }

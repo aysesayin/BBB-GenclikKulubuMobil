@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
-import '../view_model/buan_soon_task.dart';
+import '../view_model/buan_task_section.dart';
 
 /// Sunucuda karşılığı olmayan (yalnız "Yakında" görevi olan) bölümün tasarımdaki adı.
 String buanSectionTitle(AppLocalizations l, String id) => switch (id) {

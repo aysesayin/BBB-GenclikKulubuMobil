@@ -85,6 +85,35 @@ void main() {
     expect(vm.sending, isFalse);
   });
 
+  test('ek yüklenemezse talep yine listeye eklenir, form temizlenir; ikinci talep açılmaz', () async {
+    stubSubmit(Failure(const NetworkException(), cached: fresh));
+    await vm.load();
+    vm.setAttachment(const PickedDocument(path: '/e.jpg', name: 'e.jpg', sizeBytes: 10));
+    final t = await vm.submit('Bu yeterince uzun bir mesaj.');
+    expect(t, fresh);
+    expect(data().tickets.map((e) => e.id), ['t2', 't1']);
+    expect(vm.attachment, isNull);
+    expect(vm.attachmentFailed, isTrue);
+    expect(vm.error, isA<NetworkException>());
+    expect(vm.sending, isFalse);
+    // Uyarı form temizlenince ya da sonraki gönderimde düşer.
+    vm.clearIssue();
+    expect(vm.attachmentFailed, isFalse);
+    expect(vm.error, isNull);
+  });
+
+  test('ek uyarısı sonraki gönderimde sıfırlanır', () async {
+    stubSubmit(Failure(const NetworkException(), cached: fresh));
+    await vm.load();
+    await vm.submit('Bu yeterince uzun bir mesaj.');
+    expect(vm.attachmentFailed, isTrue);
+    stubSubmit(Success(fresh));
+    await vm.submit('Bu da yeterince uzun bir mesaj.');
+    expect(vm.attachmentFailed, isFalse);
+    expect(vm.error, isNull);
+    expect(data().tickets.map((e) => e.id), ['t2', 't1']);
+  });
+
   test('SSS akordeonu tek satır açar', () {
     expect(vm.openFaq, 0);
     vm.toggleFaq(1);

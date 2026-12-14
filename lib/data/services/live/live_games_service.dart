@@ -5,6 +5,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/buan/buan_task.dart';
+import '../../models/games/bursa_question.dart';
 import '../../models/games/game.dart';
 import '../games_service.dart';
 import 'mappers/buan_mappers.dart';
@@ -56,6 +57,10 @@ class LiveGamesService extends GamesService {
   static Game _withTask(Game g, Map<String, dynamic>? j) {
     if (j == null) return g;
     final t = BuanMappers.task(j);
+    // Kişi göreve uygun değilse (yaş: `UYGUN_DEGIL`) ya da görev olayla tamamlanıyorsa `tamamla` puan vermez
+    // (`buan.yas_uygun_degil` / `buan.otomatik_gorev`): oyun puansız pratik görünür, "+100 · 0/1 hak" yazmaz.
+    // Bursa Hesabı bağı ve puan kapısı listede görünmez; onlar yalnız bitişte anlaşılır (puansız sonuç).
+    if (t.lock == BuanTaskLock.age || t.automatic) return g;
     final quota = (j['donemHakki'] as num?)?.toInt() ?? 1;
     final used = (j['donemdeTamamlanan'] as num?)?.toInt() ?? 0;
     final left = t.status == BuanTaskStatus.available ? math.max(0, quota - used) : 0;
@@ -92,16 +97,23 @@ class LiveGamesService extends GamesService {
     };
   }
 
-  /// `GorevTamamlamaSonucu`: YAZILDI/YAZILACAK → kazanıldı; ONAY_BEKLIYOR → onayda.
+  /// `GorevTamamlamaSonucu`, BU'AN görevleriyle aynı okunur ([BuanMappers.completeResult]): YAZILDI/YAZILACAK ve
+  /// bilinmeyen (sonradan eklenen) durum → kazanıldı (tutar); ONAY_BEKLIYOR ve merkezin reddettiği YAZILAMADI (panelden
+  /// yeniden denenir) → onayda. Hiçbir durum sessizce boş sonuca düşmez: Günün Kelimesi sonucu güne kaydeder, yanlış boş
+  /// sonuç bir daha denenmez.
   static GameScoreResult _result(Map<String, dynamic> j) {
-    final s = '${j['durum']}'.toUpperCase();
-    final amount = (j['tutar'] as num?)?.toInt() ?? 0;
-    return switch (s) {
-      'YAZILDI' || 'YAZILACAK' => GameScoreResult(awarded: amount),
-      'ONAY_BEKLIYOR' => const GameScoreResult(pending: true),
-      _ => const GameScoreResult(),
-    };
+    final r = BuanMappers.completeResult(j);
+    return r.status == BuanTaskStatus.done ? GameScoreResult(awarded: r.awarded ?? 0) : const GameScoreResult(pending: true);
   }
+
+  /// Bilgi yarışması: `GET icerik/bilgi-yarismasi/sorular?adet=&dil=` yayındaki havuzdan rastgele soru döner (anonim,
+  /// doğru şık dahil; puan BU'AN beyan göreviyle). Bozuk soru atlanır; cache yok, her oyun yeni sorular.
+  @override
+  Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language}) => _live.get(
+    LiveEndpoints.quizQuestions,
+    query: {'adet': count, 'dil': language == 'en' ? 'en' : 'tr'},
+    parse: (d) => [for (final j in _rows(d)) ?BursaQuestion.fromLive(j)],
+  );
 
   /// Turlar: koordinatı olan tesisler (`GET tesisler`); görseli olan önce. Herkese aynı gün aynı turlar.
   @override

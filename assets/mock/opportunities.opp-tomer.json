@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "data": {
+    "id": "opp-tomer",
+    "title": "Dil kurslarında indirim",
+    "brand": "TÖMER",
+    "logoText": "TMR",
+    "logoUrl": null,
+    "imageUrl": null,
+    "categoryId": "cat-egitim",
+    "discountLabel": "%40",
+    "claimType": "qr",
+    "locationLabel": "Fomara",
+    "distanceMeters": null,
+    "endsAt": "2027-06-30T23:59:00+03:00",
+    "stockRemaining": 0,
+    "stockTotal": 0,
+    "isFavorite": false,
+    "isNew": true,
+    "tone": 2,
+    "categoryName": "Eğitim",
+    "bannerUrl": null,
+    "description": "TÖMER Fomara şubesinde %40 indirim.",
+    "minAge": 16,
+    "maxAge": 30,
+    "buanReward": 100,
+    "steps": [
+      "“Fırsatı Yakala”ya dokun",
+      "Kasada QR’ı okut ya da 6 haneli kodu söyle",
+      "İndirimini al, +100 BUAN kazan"
+    ],
+    "conditions": [
+      "Bir kullanıcı bu fırsattan 1 kez yararlanabilir.",
+      "Fomara şubesinde geçerlidir.",
+      "Diğer kampanyalarla birleştirilemez."
+    ],
+    "validity": [
+      "30 Haziran 2027, 23:59’a kadar.",
+      "Kod alındıktan sonra 48 saat içinde kullanılmalı."
+    ],
+    "branch": null,
+    "eligible": true,
+    "ineligibleReason": null,
+    "isClaimed": false
+  },
+  "message": "ok",
+  "errors": []
+}

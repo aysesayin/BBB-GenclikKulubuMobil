@@ -11,6 +11,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/auth/interest_option.dart';
 import '../../../data/repositories/interests_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../interest_catalog.dart';
 import '../view_model/interests_view_model.dart';
 import '../widgets/bubble_field.dart';
 import '../widgets/nav_x.dart';
@@ -18,6 +19,8 @@ import '../widgets/onb_icons.dart';
 import '../widgets/poster_title.dart';
 
 /// A4 · Baloncuk ilgi seçici. Ekran okuyucu açıkken baloncuklar yerine liste.
+/// Canlıda seçenekler uygulama kataloğundan; seçim bellekte bekler, Devam → Bursa Hesabı kaydı, girişten sonra hesaba
+/// yazılır (`profil/ilgi-alanlari`).
 class InterestsView extends StatelessWidget {
   const InterestsView({super.key});
 
@@ -60,7 +63,10 @@ class _Body extends StatelessWidget {
               children: [
                 PosterTitle(lines: [l.onbInterestsLine1, l.onbInterestsLine2], size: 48, lineHeight: .95, from: const Offset(50, 0), stagger: Duration.zero),
                 const SizedBox(height: 6),
-                Text(l.onbInterestsSubtitle(min), style: AppTypography.body(15, weight: FontWeight.w800, color: p.mut)),
+                Text(
+                  l.onbInterestsSubtitle(min),
+                  style: AppTypography.body(15, weight: FontWeight.w800, color: p.mut),
+                ),
               ],
             ),
           ),
@@ -69,28 +75,32 @@ class _Body extends StatelessWidget {
               state: vm.state,
               onRetry: vm.load,
               skeleton: (_) => const _Skeleton(),
-              builder: (context, options, {required offline}) => Column(
-                children: [
-                  if (offline) const OfflineBanner(),
-                  Expanded(
-                    child: Semantics(
-                      container: true,
-                      label: l.onbInterestsGroup,
-                      child: MediaQuery.of(context).accessibleNavigation
-                          ? _AccessibleList(options: options)
-                          : Padding(
-                              padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-                              child: BubbleField(
-                                options: options,
-                                selected: vm.selected,
-                                last: vm.lastSelected,
-                                onToggle: vm.toggle,
+              builder: (context, data, {required offline}) {
+                // Uygulama kataloğundaki (canlı) seçeneklerin adı dilden.
+                final options = InterestCatalog.localized(l, data);
+                return Column(
+                  children: [
+                    if (offline) const OfflineBanner(),
+                    Expanded(
+                      child: Semantics(
+                        container: true,
+                        label: l.onbInterestsGroup,
+                        child: MediaQuery.of(context).accessibleNavigation
+                            ? _AccessibleList(options: options)
+                            : Padding(
+                                padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+                                child: BubbleField(
+                                  options: options,
+                                  selected: vm.selected,
+                                  last: vm.lastSelected,
+                                  onToggle: vm.toggle,
+                                ),
                               ),
-                            ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                );
+              },
             ),
           ),
           Padding(

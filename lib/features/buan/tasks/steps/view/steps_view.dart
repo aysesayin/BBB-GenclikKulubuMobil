@@ -5,8 +5,10 @@ import 'package:provider/provider.dart';
 
 import '../../../../../core/base/base_view.dart';
 import '../../../../../core/di/locator.dart';
+import '../../../../../core/network/api_endpoints.dart';
 import '../../../../../core/network/app_exception.dart';
 import '../../../../../core/network/live_features.dart';
+import '../../../../../core/router/routes.dart';
 import '../../../../../core/session/session_controller.dart';
 import '../../../../../core/storage/cache_store.dart';
 import '../../../../../core/theme/app_theme.dart';
@@ -26,7 +28,11 @@ class StepsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => StepsViewModel(sl<StepsRepository>(), sensor: LiveFeatures.on(LiveDomain.buan) ? HealthStepSensor() : const PedometerStepSensor(), tracker: StepTracker.cache(sl<CacheStore>()))..start(),
+    create: (_) => StepsViewModel(
+      sl<StepsRepository>(),
+      sensor: LiveFeatures.on(LiveDomain.buan) ? HealthStepSensor() : const PedometerStepSensor(),
+      tracker: StepTracker.cache(sl<CacheStore>()),
+    )..start(),
     child: const _Body(),
   );
 }
@@ -79,22 +85,27 @@ class _BodyState extends State<_Body> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final vm = context.watch<StepsViewModel>();
-    return Scaffold(
-      body: Stack(
-        children: [
-          Positioned(
-            top: -100,
-            left: -100,
-            child: Blob(shape: BlobShape.f, color: p.grnS),
-          ),
-          ViewStateBuilder<StepsSummary>(
-            state: vm.state,
-            onRetry: vm.load,
-            skeleton: (_) => const Shimmer(child: Center(child: SkeletonBox(width: 250, height: 250, circle: true))),
-            builder: (context, s, {required offline}) => _Content(vm: vm, summary: s, offline: offline),
-          ),
-          Positioned.fill(child: CelebrationOverlay(play: _celebrate)),
-        ],
+    // Canlıda mobil BU'AN panelde kapalıysa (`buan/mobil-durumu`) sayfa açık durmaz ("Yakında" yok).
+    return LeaveWhenUnavailable(
+      unavailable: vm.soon,
+      fallback: Routes.buan,
+      child: Scaffold(
+        body: Stack(
+          children: [
+            Positioned(
+              top: -100,
+              left: -100,
+              child: Blob(shape: BlobShape.f, color: p.grnS),
+            ),
+            ViewStateBuilder<StepsSummary>(
+              state: vm.state,
+              onRetry: vm.load,
+              skeleton: (_) => const Shimmer(child: Center(child: SkeletonBox(width: 250, height: 250, circle: true))),
+              builder: (context, s, {required offline}) => _Content(vm: vm, summary: s, offline: offline),
+            ),
+            Positioned.fill(child: CelebrationOverlay(play: _celebrate)),
+          ],
+        ),
       ),
     );
   }
@@ -113,6 +124,8 @@ class _Content extends StatelessWidget {
     final l = context.l10n;
     final sensorOff = vm.sensorState == StepSensorState.denied || vm.sensorState == StepSensorState.unavailable;
     final km = Fmt.number(double.parse(vm.distanceKm.toStringAsFixed(1)));
+    // Canlı özet geçmiş günleri ve haftalık hedefi vermiyorsa (`week` boş) haftalık kart çizilmez; sayı uydurulmaz.
+    final noWeek = ApiConfig.isLive && summary.week.isEmpty;
     return Column(
       children: [
         Expanded(
@@ -146,15 +159,16 @@ class _Content extends StatelessWidget {
                     onRetry: vm.retrySensor,
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                child: StepsWeekChart(
-                  days: [for (final d in summary.week) (d.date, d.steps), (summary.date, vm.todaySteps)],
-                  goal: summary.goal,
-                  goalDays: vm.goalDays,
-                  targetDays: summary.weeklyTargetDays,
+              if (!noWeek)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: StepsWeekChart(
+                    days: [for (final d in summary.week) (d.date, d.steps), (summary.date, vm.todaySteps)],
+                    goal: summary.goal,
+                    goalDays: vm.goalDays,
+                    targetDays: summary.weeklyTargetDays,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -171,7 +185,9 @@ class _Content extends StatelessWidget {
                   ),
                 ),
               AppButton(
-                label: vm.claimed
+                label: vm.pendingApproval
+                    ? l.taskStepsPendingApproval
+                    : vm.claimed
                     ? l.taskStepsClaimed
                     : vm.reached
                     ? l.taskStepsClaim(Fmt.number(summary.reward))

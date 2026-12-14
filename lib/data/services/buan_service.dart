@@ -1,5 +1,6 @@
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
+import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
 import '../models/buan/buan_badge.dart';
 import '../models/buan/buan_league.dart';
@@ -7,6 +8,7 @@ import '../models/buan/buan_reward.dart';
 import '../models/buan/buan_task.dart';
 import '../models/buan/buan_transaction.dart';
 import '../models/buan/buan_wallet.dart';
+import '../models/buan/point_movement.dart';
 
 /// Uzak veri kaynağı: BUAN cüzdan, görev listesi, pazar, lig, rozet, geçmiş.
 class BuanService {
@@ -26,13 +28,19 @@ class BuanService {
   Future<ApiResult<List<BuanTaskGroup>>> tasks() =>
       _client.get(ApiEndpoints.buanTasks, parse: (d) => Json.list(Json.map(d)['groups'], BuanTaskGroup.fromJson), cacheKey: 'buan.tasks');
 
-  /// Genel görev beyanı / başvurusu (Takip Et, Gönül Dostu). Sonuç panel onayına bağlıdır.
-  Future<ApiResult<TaskCompleteResult>> completeTask(String id, {required bool declared, String? text}) => _client.post(
-    ApiEndpoints.completeTask(id),
-    body: {'declared': declared, 'text': ?text},
-    headers: {'Idempotency-Key': 'task-$id'},
-    parse: (d) => TaskCompleteResult.fromJson(Json.map(d)),
-  );
+  /// Genel görev beyanı / başvurusu (Takip Et, Gönül Dostu). Sonuç panel onayına bağlıdır. Anahtar görev + yerel gün:
+  /// aynı gün yeniden deneme çift kayıt açmaz, tekrarlanan görev ertesi gün yeniden tamamlanabilir (sabit anahtarda
+  /// sunucu ilk günün yanıtını tekrar ederdi).
+  Future<ApiResult<TaskCompleteResult>> completeTask(String id, {required bool declared, String? text}) {
+    final n = DateTime.now();
+    final day = '${n.year.toString().padLeft(4, '0')}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+    return _client.post(
+      ApiEndpoints.completeTask(id),
+      body: {'declared': declared, 'text': ?text},
+      headers: {'Idempotency-Key': 'task-$id-$day'},
+      parse: (d) => TaskCompleteResult.fromJson(Json.map(d)),
+    );
+  }
 
   Future<ApiResult<BuanTransactionPage>> transactions({required BuanTxFilter filter, String? cursor}) => _client.get(
     ApiEndpoints.buanTransactions,
@@ -84,4 +92,37 @@ class BuanService {
 
   Future<ApiResult<List<BuanBadge>>> badges() =>
       _client.get(ApiEndpoints.badges, parse: (d) => Json.list(d, BuanBadge.fromJson), cacheKey: 'buan.badges');
+
+  /// Lige katılım (açık rıza + ilçe) ya da ilçe değişikliği. Mock'ta katılım akışı yok (hep katılıyor).
+  Future<ApiResult<BuanLeague>> joinLeague({required String districtId}) async => const Failure(UnavailableException());
+
+  /// Ligden ayrılma (rıza geri alınır).
+  Future<ApiResult<BuanLeague>> leaveLeague() async => const Failure(UnavailableException());
+
+  /// Velinin çocukları ve lig durumları. Mock'ta çocuk ligi yok (bölüm gizli).
+  Future<ApiResult<List<BuanChildLeague>>> childLeagues() async => const Success(<BuanChildLeague>[]);
+
+  /// Çocuğu veli onayıyla lige al ya da ilçesini değiştir.
+  Future<ApiResult<BuanChildLeague>> joinChildLeague(String childId, {required String districtId}) async =>
+      const Failure(UnavailableException());
+
+  /// Çocuğu ligden çıkar.
+  Future<ApiResult<BuanChildLeague>> leaveChildLeague(String childId) async => const Failure(UnavailableException());
+
+  /// Bursa Hesabı puan hareketleri. Mock: cüzdan geçmişinden türetilir (yalnız ilk sayfa).
+  Future<ApiResult<PointMovementPage>> pointMovements({int page = 1}) async =>
+      (await transactions(filter: BuanTxFilter.all)).map(
+        (p) => PointMovementPage(
+          items: [
+            for (final t in p.items)
+              PointMovement(
+                id: t.id,
+                type: t.amount < 0 ? PointMovementType.spend : PointMovementType.earn,
+                amount: t.amount,
+                title: t.title,
+                at: t.createdAt,
+              ),
+          ],
+        ),
+      );
 }

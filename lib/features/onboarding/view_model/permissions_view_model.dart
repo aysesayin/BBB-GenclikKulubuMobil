@@ -4,7 +4,7 @@ import '../../../core/session/session_controller.dart';
 import '../permission_gateway.dart';
 
 /// A8 · İzin kartı destesi. Her kart "İzin Ver" (sağa fırlar → OS istemi) ya da
-/// "Şimdi değil" (sola fırlar). Bitince "Hazırsın!" → [next] (mock: İlk günün listesi).
+/// "Şimdi değil" (sola fırlar). Bitince "Hazırsın!" → [next] (varsayılan İlk günün listesi; canlıda da).
 class PermissionsViewModel extends BaseViewModel {
   PermissionsViewModel(this._gateway, this._session, {this.cards = OnbPermission.values, this.next = Routes.firstDay});
 
@@ -17,12 +17,22 @@ class PermissionsViewModel extends BaseViewModel {
   /// Bitince gidilecek rota.
   final String next;
 
-  /// Canlıda bildirim (push kurulu değil) ve hareket (BUAN adım sayar) izinlerinin karşılığı yok.
+  /// Canlıda hareket izninin karşılığı yok (BUAN adım ekranı kendi istemini açar); bildirim kartı yalnız push
+  /// kuruluysa eklenir ([liveCardsFor]).
   static const liveCards = [OnbPermission.location];
+
+  /// Canlı deste: konum, push kuruluysa bildirim.
+  static List<OnbPermission> liveCardsFor({required bool push}) =>
+      [...liveCards, if (push) OnbPermission.notifications];
 
   /// Canlı giriş / kayıt sonrası: izin kartları bu cihazda gösterilmediyse önce onlar, sonra [next].
   static String routeAfterSignIn({required bool shown, required String next}) =>
       shown ? next : Uri(path: Routes.permissions, queryParameters: {'next': next}).toString();
+
+  /// `?next=` hedefi: yalnız uygulama içi yol kabul edilir (bağlantıyla gelen `next` dış adrese yönlendiremez); yoksa
+  /// İlk günün. Canlıda da: liste tutar ve tamamlanmayı sunucudan okur (bkz. LiveFirstDay).
+  static String targetOf(String? next) =>
+      next != null && next.startsWith('/') && !next.startsWith('//') ? next : Routes.firstDay;
 
   /// Kart kararı: true → izin verildi, false → şimdi değil / reddedildi.
   final Map<OnbPermission, bool> _results = {};

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +11,7 @@ import 'core/di/locator.dart';
 import 'core/network/api_endpoints.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/services/crash_reporter.dart';
+import 'core/services/push/push_service.dart';
 import 'core/session/session_controller.dart';
 
 /// Flavor'lar: `--dart-define=ENV=dev|staging|prod` ve `--dart-define=BACKEND=live|mock|local`.
@@ -46,6 +49,8 @@ Future<void> main() async {
   installCrashHandlers(sl<CrashReporter>());
   // Deep link ile splash atlansa da oturum hazır olsun (splash ayrıca yapılandırmayı yükler).
   await Future.wait([sl<ConnectivityService>().start(), sl<SessionController>().restore()]);
+  // Push (FCM): beklenmez; splash, kapalıyken dokunulan bildirimi takeLaunchRoute ile alır.
+  unawaited(sl<PushService>().start());
 
   runApp(const GenclikApp());
 }

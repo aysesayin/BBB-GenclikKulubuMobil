@@ -1,4 +1,5 @@
 import '../../core/network/api_result.dart';
+import '../models/games/bursa_question.dart';
 import '../models/games/game.dart';
 import '../services/games_service.dart';
 
@@ -13,6 +14,9 @@ abstract interface class GamesRepository {
 
   /// "Nerede Bu?" turları (canlıda koordinatlı, görselli tesisler).
   Future<ApiResult<List<WhereRound>>> whereRounds();
+
+  /// Bilgi yarışması için rastgele [count] soru ([language] `tr`/`en`); boş ya da hata → uygulamadaki banka.
+  Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language});
 }
 
 class GamesRepositoryImpl implements GamesRepository {
@@ -33,4 +37,7 @@ class GamesRepositoryImpl implements GamesRepository {
 
   @override
   Future<ApiResult<List<WhereRound>>> whereRounds() => _s.whereRounds();
+
+  @override
+  Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language}) => _s.quizQuestions(count: count, language: language);
 }

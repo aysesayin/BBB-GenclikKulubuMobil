@@ -23,6 +23,8 @@ abstract class NotificationPrefs with _$NotificationPrefs {
 /// Canlı `bildirim-tercihlerim` (`TercihGorunumu`). Sunucuda kanal anahtarları yalnız ticari iletiyi etkiler:
 /// [commercial] kapalıyken kampanya hiç gönderilmez, açıkken seçili kanallardan gider. İşlem mesajları (başvuru,
 /// ödeme) tercihten bağımsız her zaman gider. [reminderHours] (1–168) ekranda yok, olduğu gibi geri yazılır.
+/// [programAnnouncements] (`duyuruAcik`): program duyuruları bildirim alanına düşsün mü; sunucu döndürmediyse null
+/// (anahtar gizlenir, PUT'ta gönderilmez → sunucuda değişmez).
 @freezed
 abstract class NotificationChannels with _$NotificationChannels {
   const factory NotificationChannels({
@@ -32,6 +34,7 @@ abstract class NotificationChannels with _$NotificationChannels {
     @Default(false) bool whatsapp,
     @Default(false) bool commercial,
     @Default(24) int reminderHours,
+    bool? programAnnouncements,
   }) = _NotificationChannels;
 }
 

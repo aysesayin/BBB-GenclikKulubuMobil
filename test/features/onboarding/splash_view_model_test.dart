@@ -70,7 +70,7 @@ void main() {
     });
 
     group('zorunlu güncelleme', () {
-      const store = 'https://play.google.com/store/apps/details?id=com.bbb_genclik_kulubu_app';
+      const store = 'https://play.google.com/store/apps/details?id=com.bbb.genclikkulubu';
 
       test('kurulu sürüm en düşük sürümün altında → güncelleme ekranı, ileri gidilmez', () async {
         final vm = await run(seen: true, auth: true, config: const AppConfig(minVersion: '1.0.10', storeUrl: store), installed: '1.0.9');

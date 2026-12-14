@@ -13,9 +13,8 @@ import '../widgets/buan_icons.dart';
 import '../widgets/task_card.dart';
 
 /// Kolay Mod BUAN sekmesi: büyük bakiye + TEK dikey görev listesi (sekme yok);
-/// Pazar / Lig / Rozetler listenin altında üç büyük tam genişlik buton (canlıda bu bölümlerin sayfaları "Yakında"
-/// hâlini çizer). Canlıda tasarımdaki İzle / Cevapla / Fikir / Çek görevleri
-/// sunucu görevlerinin ardından "Yakında" kartıyla.
+/// Pazar / Lig / Rozetler listenin altında büyük tam genişlik butonlar (hediye pazarı kapalıyken Pazar düğmesi yok).
+/// Liste yalnız sunucu görevleri; karşılığı olmayan tasarım görevi çizilmez.
 class BuanEasyBody extends StatelessWidget {
   const BuanEasyBody({super.key, required this.data, required this.balance, required this.offline});
 
@@ -42,18 +41,15 @@ class BuanEasyBody extends StatelessWidget {
             child: Text(l.buanTabEarn, style: AppTypography.display(24, color: context.palette.ink)),
           ),
           const SizedBox(height: 10),
-          // Bölüm başlığı yok: önce sunucu görevlerinin tamamı (değişmeden), ardından "Yakında" kartları.
-          for (final t in vm.allTasks)
+          // Bölüm başlığı yok: sunucu görevlerinin tamamı (değişmeden). Liste verilen [data]'dan: aşağı çekip yenilerken
+          // de (önceki içerik) kartlar kaybolmaz.
+          for (final t in data.allTasks)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: TaskCard(task: t, onTap: () => context.push(BuanViewModel.routeFor(t))),
+              // Görevden dönünce liste ve puan tazelenir.
+              child: TaskCard(task: t, onTap: () => vm.openTask(() => context.push(BuanViewModel.routeFor(t)))),
             ),
-          for (final k in data.soonTasks)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: SoonTaskCard(kind: k),
-            ),
-          // Yer tutucular gizliyse (YAKINDA=false) Pazar / Lig / Rozetler yok; pazar açıksa Hediye Pazarı girişi.
+          // Mock'ta cüzdan yoksa Lig / Rozetler yok; pazar açıksa Hediye Pazarı girişi.
           if (!data.showSections) const GiftMarketEntry(padding: EdgeInsets.only(top: 8)),
           if (data.showSections) ...[
             const SizedBox(height: 8),
@@ -63,8 +59,10 @@ class BuanEasyBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AppButton.buan(label: l.buanMarketTitle, icon: BuanIcons.bag, onPressed: () => context.push(Routes.market)),
-                  const SizedBox(height: 12),
+                  if (data.showMarket) ...[
+                    AppButton.buan(label: l.buanMarketTitle, icon: BuanIcons.bag, onPressed: () => context.push(Routes.market)),
+                    const SizedBox(height: 12),
+                  ],
                   AppButton(
                     label: l.buanLeagueTitle,
                     icon: BuanIcons.trophy,
@@ -132,7 +130,11 @@ class _EasyBalance extends StatelessWidget {
                         : FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: CountUpText(value: amount, animate: false, style: AppTypography.number(44, height: 1.05, color: p.onBuan)),
+                            child: CountUpText(
+                              value: amount,
+                              animate: false,
+                              style: AppTypography.number(44, height: 1.05, color: p.onBuan),
+                            ),
                           ),
                   ),
                 ],

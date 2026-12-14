@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
@@ -44,7 +45,7 @@ class SearchSuggestions extends StatelessWidget {
           const SizedBox(height: 22),
         ],
         if (vm.popular.isNotEmpty) ...[
-          Semantics(header: true, child: Text(l.searchPopularTitle, style: title)),
+          Semantics(header: true, child: Text(ApiConfig.isLive ? l.icrSearchPopularTitle : l.searchPopularTitle, style: title)),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,

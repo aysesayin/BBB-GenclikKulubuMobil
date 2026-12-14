@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-pegem",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Pegem Akademi KPSS Kursu",
+    "logoText": "PGM",
+    "title": "Tüm eğitimlerde indirim · %10",
+    "code": null,
+    "qr": "GK-CLM-1906-07",
+    "pin": "190607"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

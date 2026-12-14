@@ -9,6 +9,35 @@ import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_ui.dart';
 import '../view_model/league_view_model.dart';
 
+/// Kural kartı: kupa karosu + lig kuralı ("Gümüş Lig · ilk 10 Altın Lig'e yükselir…"); lig ucu yokken tek satır açıklama.
+class LeagueRulesCard extends StatelessWidget {
+  const LeagueRulesCard({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.md)),
+      child: Row(
+        children: [
+          IconTile(icon: BuanIcons.trophy, color: p.tile3, size: 34, radius: 12, iconSize: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// İlk üç: 2 · 1 · 3 sıralı podyum.
 class LeaguePodium extends StatelessWidget {
   const LeaguePodium({super.key, required this.top});
@@ -21,33 +50,31 @@ class LeaguePodium extends StatelessWidget {
     final ring = [p.cta, p.tile3, p.tile6];
     final avatar = [p.tile6, p.tile2, p.tile1];
     final order = [1, 0, 2].where((i) => i < top.length).toList();
-    return Semantics(
-      container: true,
-      label: context.l10n.buanLeaguePodium,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var k = 0; k < order.length; k++) ...[
-            if (k > 0) const SizedBox(width: 10),
-            Expanded(
-              child: _Step(
-                entry: top[order[k]],
-                first: order[k] == 0,
-                height: const [96.0, 70.0, 52.0][order[k]],
-                ring: ring[order[k]],
-                avatar: avatar[order[k]],
-              ),
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (var k = 0; k < order.length; k++) ...[
+          if (k > 0) const SizedBox(width: 10),
+          Expanded(
+            child: _Step(
+              entry: top[order[k]],
+              first: order[k] == 0,
+              height: const [96.0, 70.0, 52.0][order[k]],
+              ring: ring[order[k]],
+              avatar: avatar[order[k]],
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
+    return Semantics(container: true, label: context.l10n.buanLeaguePodium, child: row);
   }
 }
 
 class _Step extends StatelessWidget {
   const _Step({required this.entry, required this.first, required this.height, required this.ring, required this.avatar});
 
+  /// null → boş koltuk.
   final BuanLeagueEntry entry;
   final bool first;
   final double height;
@@ -97,7 +124,10 @@ class _Step extends StatelessWidget {
               borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             ),
             // Kolay Modda (1.5) basamak yüksekliğine sığmayan sıra numarası küçülür, kırpılmaz.
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text('${entry.rank}', style: AppTypography.display(28, color: p.onTile))),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('${entry.rank}', style: AppTypography.display(28, color: p.onTile)),
+            ),
           ),
         ],
       ),
@@ -166,7 +196,10 @@ class LeagueRow extends StatelessWidget {
         decoration: BoxDecoration(color: entry.isMe ? p.purS : Colors.transparent, borderRadius: BorderRadius.circular(AppRadii.md)),
         child: Row(
           children: [
-            SizedBox(width: 26, child: _Rank(rank: entry.rank, color: p.mut)),
+            SizedBox(
+              width: 26,
+              child: _Rank(rank: entry.rank, color: p.mut),
+            ),
             const SizedBox(width: 12),
             _Avatar(initials: entry.initials, color: av),
             const SizedBox(width: 12),
@@ -252,7 +285,10 @@ class LeagueMeBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(width: 26, child: _Rank(rank: me.rank, color: p.onBuan)),
+            SizedBox(
+              width: 26,
+              child: _Rank(rank: me.rank, color: p.onBuan),
+            ),
             const SizedBox(width: 12),
             _Avatar(initials: me.initials, color: p.yelS),
             const SizedBox(width: 12),

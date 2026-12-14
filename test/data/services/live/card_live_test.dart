@@ -122,7 +122,8 @@ void main() {
       final bad = await s.checkIn(rotatingToken: 'rastgele', geo: const GeoPoint(1, 1));
       expect(bad.errorOrNull?.code, 'tesis_girisi.kod_gecersiz');
       final noGeo = await s.checkIn(rotatingToken: '{"tesisId":"t-1","kod":"K"}');
-      expect(noGeo.errorOrNull?.code, 'tesis_girisi.konum_tanimsiz');
+      // İstemcinin kendi kodu: sunucunun `tesis_girisi.konum_tanimsiz`i (tesisin konumu tanımsız) başka bir durum.
+      expect(noGeo.errorOrNull?.code, GeoPoint.requiredCode);
       expect(calls.where((c) => c.path == '/tesis-girisi'), isEmpty);
       expect(LiveCardService.parseFacilityQr('https://x.test/merkez-giris?t=a&k=b'), (facilityId: 'a', code: 'b'));
     });

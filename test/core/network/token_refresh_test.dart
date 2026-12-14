@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/interceptors/live_token_interceptor.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/live_dio.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/token_refresher.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
@@ -23,6 +24,9 @@ class _Server implements HttpClientAdapter {
   /// Gelen istekler: `yol jeton` (jetonsuzsa `-`).
   final log = <String>[];
 
+  /// Oturum uçlarının "bu cihaz" için taşıdığı yenileme jetonu (başlık ya da gövde): `yol jeton`.
+  final current = <String>[];
+
   /// Yenileme ucunun yanıtı: null → normal; durum kodu → o hata; [offline] → bağlantı hatası.
   int? refreshStatus;
   static const offline = -1;
@@ -37,6 +41,8 @@ class _Server implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final auth = o.headers['Authorization'] as String?;
     log.add('${o.path} ${auth ?? '-'}');
+    if (o.headers[LiveTokenInterceptor.currentRefreshHeader] case final String t) current.add('${o.path} $t');
+    if (o.data case {LiveTokenInterceptor.currentRefreshField: final String t}) current.add('${o.path} $t');
     await Future<void>.delayed(delays[o.path] ?? Duration.zero);
     if (o.path == LiveEndpoints.refreshToken) return _refresh(o);
     if (validAccess == null || auth != 'Bearer $validAccess') return _json(401, {'status': 401, 'kod': 'yetkisiz'});
@@ -137,6 +143,15 @@ void main() {
       expect(await secure.refreshToken, isNull);
     });
 
+    test('oturum uçları gönderim anındaki yenileme jetonunu taşır (çağıranın okuduğu jeton eskimiş)', () async {
+      await signedIn(expiry: expired);
+      final header = Options(headers: {LiveTokenInterceptor.currentRefreshHeader: 'r0'});
+      await dio.get<Object?>(LiveEndpoints.sessions, options: header).timeout(timeout);
+      await dio.post<Object?>(LiveEndpoints.closeOtherSessions, data: {LiveTokenInterceptor.currentRefreshField: 'r0'}).timeout(timeout);
+      expect(server.refreshCalls, 1);
+      expect(server.current, ['${LiveEndpoints.sessions} r1', '${LiveEndpoints.closeOtherSessions} r1']);
+    });
+
     test('auth uçları (çıkış) yenileme tetiklemez: gövdedeki yenileme jetonu geçerli kalır', () async {
       await signedIn(expiry: expired);
       final res = await dio.post<Object?>('/auth/bursa-hesap/cikis', data: {'refreshToken': 'r0'}).timeout(timeout);
@@ -200,6 +215,16 @@ void main() {
       expect(e.response?.statusCode, 500);
       expect(server.refreshCalls, 1);
       expect(session.isAuthenticated, isTrue);
+    });
+
+    test('oturum ucunun tekrarı yenilemede dönen jetonla gider (bu cihaz kapanmaz)', () async {
+      await signedIn();
+      server.validAccess = null;
+      final res = await dio
+          .post<Object?>(LiveEndpoints.closeOtherSessions, data: {LiveTokenInterceptor.currentRefreshField: 'r0'})
+          .timeout(timeout);
+      expect(res.statusCode, 200);
+      expect(server.current, ['${LiveEndpoints.closeOtherSessions} r0', '${LiveEndpoints.closeOtherSessions} r1']);
     });
 
     test('çok parçalı gövde (belge yükleme) tekrar gönderilebilir', () async {

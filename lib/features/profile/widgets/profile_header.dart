@@ -9,8 +9,9 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/profile/user_profile.dart';
 import '../../../l10n/l10n.dart';
 import 'profile_icons.dart';
+import 'user_code_row.dart';
 
-/// Profil başlığı: blob avatar (baş harfler) + düzenle butonu, ad, seviye çipi, üye no, maskeli TCKN.
+/// Profil başlığı: blob avatar (baş harfler) + düzenle butonu, ad, seviye çipi, üye no, kullanıcı kodu, maskeli TCKN.
 class ProfileHeader extends StatelessWidget {
   const ProfileHeader({super.key, required this.user, required this.onEditAvatar, this.avatarBusy = false});
 
@@ -44,22 +45,8 @@ class ProfileHeader extends StatelessWidget {
           spacing: 8,
           runSpacing: 4,
           children: [
-            if (user.levelName.isNotEmpty)
-              Transform.rotate(
-                angle: -3 * math.pi / 180,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: p.cta,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: p.onTile, width: 2),
-                  ),
-                  child: Text(
-                    l.profileLevelChip(user.level, user.levelName),
-                    style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta),
-                  ),
-                ),
-              ),
+            // Seviye okunamazsa çip çizilmez.
+            if (user.levelName.isNotEmpty) _LevelChip(text: l.profileLevelChip(user.level, user.levelName)),
             if (user.memberNo.isNotEmpty)
               Text(
                 l.profileMemberNo(user.memberNo),
@@ -67,6 +54,8 @@ class ProfileHeader extends StatelessWidget {
               ),
           ],
         ),
+        // Bursa Hesabı kullanıcı kodu (ortak karar 0056), kopyalanabilir; kodu olmayan üyede satır yok.
+        if (user.displayUserCode case final code?) UserCodeRow(code: code),
         // Canlı modda TC saklanmaz (merkezi kimlik); alan zaten boş gelir, yine de gizlenir.
         if (user.tcknMasked.isNotEmpty && !ApiConfig.isLive) ...[
           const SizedBox(height: 4),
@@ -158,6 +147,30 @@ class ProfileAvatar extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Eğik seviye çipi ("Sv 3 · Kâşif" ya da canlıda "Seviye · Yakında").
+class _LevelChip extends StatelessWidget {
+  const _LevelChip({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Transform.rotate(
+      angle: -3 * math.pi / 180,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: p.cta,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: p.onTile, width: 2),
+        ),
+        child: Text(text, style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta)),
       ),
     );
   }

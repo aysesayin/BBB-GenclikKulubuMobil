@@ -1,12 +1,16 @@
 import '../../../core/base/base_view_model.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../data/repositories/app_repository.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 /// A2 · 2 × 6 sn hikâye (şehir → coin). Sağa dokun ileri, sola geri, basılı tut duraklat.
 /// Son hikâyede coin'e dokunmak onboarding bonusunu cihazda bekletir
 /// (kayıtta hesaba aktarılır). İlk hikâyedeki "Hemen Başla" doğrudan karşılamaya götürür.
+///
+/// Bonus yoksa (canlı: panel bonusu 0, BU'AN puanı Bursa Hesabı cüzdanına görevlerle yazılır) iki hikâye de aynı
+/// sahne ve etkileşimle oynar; tutar, sayım ve "hesabına aktarılır" vaadi çizilmez, bekletilecek bonus da yoktur.
 class StoryViewModel extends BaseViewModel {
-  StoryViewModel(this._auth, this._app) : _coinPopped = _auth.onboardingBonusHeld;
+  StoryViewModel(this._auth, this._app) : _coinPopped = _auth.onboardingBonusHeld && _app.current.onboardingBonus > 0;
 
   final AuthRepository _auth;
   final AppRepository _app;
@@ -24,8 +28,14 @@ class StoryViewModel extends BaseViewModel {
   bool _coinPopped;
   bool get coinPopped => _coinPopped;
 
-  /// Panelden gelen onboarding bonusu (BUAN).
+  /// Panelden gelen onboarding bonusu (BUAN); canlıda 0.
   int get bonus => _app.current.onboardingBonus;
+
+  /// Tutar çizilir mi (coin sayımı, "İlk 100 BUAN'ın hazır!", haritadaki BUAN pini).
+  bool get hasBonus => bonus > 0;
+
+  /// Canlı: şehir haritasındaki indirim pininde oran yazmaz (canlı sistemde karşılığı olmayan vaat).
+  bool get live => ApiConfig.isLive;
 
   /// Devam yalnız coin'e dokunduktan sonra (Atla / Hemen Başla her zaman açık).
   bool get canFinish => _coinPopped;
@@ -56,6 +66,7 @@ class StoryViewModel extends BaseViewModel {
     if (_coinPopped) return;
     _coinPopped = true;
     notify();
-    await _auth.holdOnboardingBonus();
+    // Bonus yoksa bekletilecek (kayıtta aktarılacak) bir şey yok; dokunuş yalnız bu ekranda devamı açar.
+    if (hasBonus) await _auth.holdOnboardingBonus();
   }
 }

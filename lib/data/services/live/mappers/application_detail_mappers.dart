@@ -1,7 +1,8 @@
 import '../../../models/services/application_details.dart';
 import 'services_mappers.dart';
 
-/// `kayitlarim/{id}/katilimlarim|onaylar`, `kayitlarim/kalan-hak`, `telafi/*`, `iade/*` → başvuru ayrıntısı modelleri.
+/// `kayitlarim/{id}/katilimlarim|onaylar|belgeler`, `kayitlarim/kalan-hak`, `rezervasyon/istenen-belgeler`, `telafi/*`,
+/// `iade/taleplerim` → başvuru ayrıntısı modelleri.
 abstract final class ApplicationDetailMappers {
   static AttendanceRecord attendance(Map<String, dynamic> j) {
     final time = LiveJson.str(j, 'baslangicSaati');
@@ -59,26 +60,37 @@ abstract final class ApplicationDetailMappers {
     },
   );
 
-  /// `basarili: false` → null (gerekçe [failure] ile okunur).
-  static RefundQuote? quote(Map<String, dynamic> j) => j['basarili'] == false
-      ? null
-      : RefundQuote(
-          amount: LiveJson.number(j, 'iadeTutari'),
-          paid: LiveJson.number(j, 'odenenTutar'),
-          used: LiveJson.number(j, 'kullanilanTutar'),
-          deduction: LiveJson.number(j, 'kesintiTutari'),
-          attended: (j['katilinanDers'] as num?)?.toInt(),
-          total: (j['toplamDers'] as num?)?.toInt(),
-          coupon: LiveJson.str(j, 'yontem').toUpperCase() == 'KUPON',
-        );
+  /// `KayitBelgemDto {id, ad, zorunlu, karar, not, kararAni, yuklemeAni, oncekiKarardan, dosyaAdi}`.
+  static RegistrationDocument document(Map<String, dynamic> j) => RegistrationDocument(
+    id: LiveJson.str(j, 'id'),
+    name: LiveJson.str(j, 'ad'),
+    required: LiveJson.flag(j, 'zorunlu', true),
+    decision: switch (LiveJson.str(j, 'karar')) {
+      'BEKLIYOR' => DocumentDecision.pending,
+      'UYGUN' => DocumentDecision.approved,
+      'UYGUN_DEGIL' => DocumentDecision.rejected,
+      _ => DocumentDecision.unknown,
+    },
+    note: _text(j['not']),
+    decidedAt: LiveJson.date(j['kararAni']),
+    uploadedAt: LiveJson.date(j['yuklemeAni']),
+    fromEarlier: LiveJson.flag(j, 'oncekiKarardan'),
+    fileName: _text(j['dosyaAdi']),
+  );
 
-  static RefundResult? refundResult(Map<String, dynamic> j) => j['basarili'] == false
-      ? null
-      : RefundResult(
-          amount: j['tutar'] as num?,
-          couponCode: j['kuponKodu'] as String?,
-          paidBack: LiveJson.flag(j, 'paraIadeEdildi'),
-        );
+  /// `IstenenBelgeDto {sartId, ad, aciklama, zorunlu, oncekiKararGecerli}`.
+  static RequiredDocument required(Map<String, dynamic> j) => RequiredDocument(
+    id: LiveJson.str(j, 'sartId'),
+    name: LiveJson.str(j, 'ad'),
+    description: _text(j['aciklama']),
+    required: LiveJson.flag(j, 'zorunlu', true),
+    alreadyApproved: LiveJson.flag(j, 'oncekiKararGecerli'),
+  );
+
+  static String? _text(Object? v) {
+    final s = v?.toString().trim() ?? '';
+    return s.isEmpty ? null : s;
+  }
 
   static ({String code, String message}) failure(Map<String, dynamic> j) =>
       (code: LiveJson.str(j, 'hataKodu'), message: LiveJson.str(j, 'mesaj'));

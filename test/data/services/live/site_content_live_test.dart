@@ -1,0 +1,184 @@
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/content/site_content.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_content_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_support_service.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  Future<LiveContentService> service(_FakeServer s, {String lang = 'tr'}) async => LiveContentService(await s.client(), language: () => lang);
+
+  group('LiveContentService', () {
+    test('sss: kategori sorguda; soru ya da cevabı boş satır düşer', () async {
+      final server = _FakeServer({
+        'GET /icerik/sss': (_) => [
+              {'id': 's1', 'soru': 'Havuza bone gerekir mi?', 'cevap': '<p>Evet, <strong>zorunlu</strong>.</p>', 'kategori': 'HAVUZ'},
+              {'id': 's2', 'soru': '', 'cevap': 'x', 'kategori': 'HAVUZ'},
+            ],
+      });
+      final r = (await (await service(server)).faq(category: FaqCategory.pool)).dataOrNull!;
+      expect(r.map((f) => (f.id, f.question)), [('s1', 'Havuza bone gerekir mi?')]);
+      expect(r.single.answer, contains('<strong>'));
+      expect(server.of('GET', '/icerik/sss').single.queryParameters, {'kategori': 'HAVUZ'});
+    });
+
+    test('popup: ekran key\'i + platform MOBIL; alanlar eşlenir, mobil görsel tercih edilir', () async {
+      final server = _FakeServer({
+        'GET /icerik/popuplar': (_) => [
+              {
+                'id': 'p1',
+                'baslik': 'Kış kayıtları',
+                'metin': '<p>Açıldı</p>',
+                'gorsel': '/api/v1/medya/m1/icerik?boy=1600',
+                'gorselMobil': '/api/v1/medya/m1/icerik?boy=800',
+                'alt': 'Afiş',
+                'dugmeMetni': 'İncele',
+                'baglanti': '/etkinlikler',
+                'ikinciDugmeMetni': 'Sonra',
+                'ikinciBaglanti': 'javascript:alert(1)',
+                'bicim': 'ALT_KART',
+                'kitle': 'UYE',
+                'tetikleyici': 'GECIKME',
+                'tetikDegeri': 5,
+                'siklik': 'KAPATINCA_N_GUN',
+                'siklikGun': 7,
+              },
+            ],
+      });
+      final p = (await (await service(server)).popups('anasayfa')).dataOrNull!.single;
+      expect(server.of('GET', '/icerik/popuplar').single.queryParameters, {'yol': 'ekran:anasayfa', 'platform': 'MOBIL'});
+      expect((p.format, p.audience, p.trigger, p.triggerValue, p.frequency, p.frequencyDays),
+          (PopupFormat.bottomCard, PopupAudience.member, PopupTrigger.delay, 5, PopupFrequency.hideDaysAfterClose, 7));
+      expect(p.imageUrl, endsWith('boy=800'));
+      expect(p.primaryLink, const AppLink(type: 'events'));
+      expect(p.secondaryLink, isNull, reason: 'güvensiz bağlantı düşer');
+    });
+
+    test('banner: yol=/; metinsiz şerit ve görselsiz görsel banner düşer', () async {
+      final server = _FakeServer({
+        'GET /icerik/bannerlar': (_) => [
+              {'bannerId': 'b1', 'tur': 'UST_SERIT', 'metin': 'Bakım duyurusu', 'baglanti': '/duyurular/bakim', 'kapatilabilirMi': true, 'siraNo': 1},
+              {'bannerId': 'b2', 'tur': 'UST_SERIT', 'metin': ' ', 'siraNo': 2},
+              {'bannerId': 'b3', 'tur': 'GORSEL', 'gorsel': '/api/v1/medya/g/icerik', 'alt': 'Kamp', 'kapatilabilirMi': false, 'siraNo': 3},
+              {'bannerId': 'b4', 'tur': 'GORSEL', 'siraNo': 4},
+            ],
+      });
+      final r = (await (await service(server)).banners()).dataOrNull!;
+      expect(r.map((b) => (b.id, b.kind)), [('b1', SiteBannerKind.strip), ('b3', SiteBannerKind.image)]);
+      expect(r.first.link, const AppLink(type: 'content', id: 'bakim'));
+      expect(r.first.dismissible, isTrue);
+      expect(server.of('GET', '/icerik/bannerlar').single.queryParameters, {'yol': '/'});
+    });
+
+    test('haberler / duyurular sayfalı, kategori süzgeci; kategoriler türe göre', () async {
+      final server = _FakeServer({
+        'GET /icerik/haberler': (_) => [
+              {'id': 'h1', 'baslik': 'Kamp açıldı', 'slug': 'kamp-acildi', 'ozet': 'Özet', 'yayinTarihi': '2026-12-01T09:00:00Z', 'oneCikan': true},
+              {'id': 'h2', 'baslik': 'Slugsız', 'slug': ''},
+            ],
+        'GET /icerik/duyurular': (_) => <Object>[],
+        'GET /icerik/kategoriler': (_) => [
+              {'kategoriId': 'k1', 'ad': 'Spor', 'slug': 'spor', 'tip': 'HABER'},
+              {'kategoriId': 'k2', 'ad': 'Genel', 'slug': 'genel', 'tip': null},
+              {'kategoriId': 'k3', 'ad': 'Bakım', 'slug': 'bakim', 'tip': 'DUYURU'},
+            ],
+      });
+      final s = await service(server);
+      final news = (await s.news(category: 'spor', offset: 20)).dataOrNull!;
+      expect(news.single.slug, 'kamp-acildi');
+      expect(news.single.featured, isTrue);
+      expect(server.of('GET', '/icerik/haberler').single.queryParameters, {'limit': 20, 'atla': 20, 'kategori': 'spor'});
+      expect((await s.news(kind: NewsKind.announcement)).dataOrNull, isEmpty);
+      final cats = (await s.newsCategories(NewsKind.news)).dataOrNull!;
+      expect(cats.map((c) => c.slug), ['spor', 'genel']);
+      expect(server.of('GET', '/icerik/kategoriler').single.queryParameters, {'tip': 'HABER'});
+    });
+
+    test('içerik sayfası: gövde, kapak, galeri medya adresleri', () async {
+      final server = _FakeServer({
+        'GET /icerik/sayfa/kamp-acildi': (_) => {
+              'baslik': 'Kamp açıldı',
+              'ozet': 'Özet',
+              'icerik': '<p>Gövde</p>',
+              'kapakGorsel': '/api/v1/medya/c/icerik',
+              'kapakAlt': 'Kapak',
+              'gorseller': [
+                {'medyaId': 'g1', 'alt': 'Bir'},
+                {'medyaId': '', 'alt': 'Boş'},
+              ],
+            },
+      });
+      final page = (await (await service(server)).page('kamp-acildi')).dataOrNull!;
+      expect((page.title, page.html, page.coverAlt), ('Kamp açıldı', '<p>Gövde</p>', 'Kapak'));
+      expect(page.gallery.single, endsWith('/medya/g1/icerik'));
+    });
+
+    test('diller: etkin kodlar küçük harf; uç düşerse boş küme (seçici varsayılanda kalır)', () async {
+      final server = _FakeServer({
+        'GET /diller': (_) => [
+              {'kod': 'TR', 'ad': 'Türkçe'},
+              {'kod': 'en', 'ad': 'English'},
+            ],
+      });
+      expect((await (await service(server)).activeLanguages()).dataOrNull, {'tr', 'en'});
+      expect(server.of('GET', '/diller').single.queryParameters, {'aktifMi': true});
+      final r = await (await service(_FakeServer({}))).activeLanguages();
+      expect(r, isA<Success<Set<String>>>());
+      expect(r.dataOrNull, isEmpty);
+    });
+  });
+
+  test('LiveSupportService.faq: icerik/sss?kategori=GENEL (boş da olsa eski CMS bloğuna düşmez)', () async {
+    final server = _FakeServer({
+      'GET /icerik/sss': (_) => [
+            {'id': 'g1', 'soru': 'Üyelik ücretli mi?', 'cevap': '<p>Hayır.</p>', 'kategori': 'GENEL'},
+          ],
+    });
+    final faq = (await LiveSupportService(await server.client()).faq()).dataOrNull!;
+    expect(faq.single.question, 'Üyelik ücretli mi?');
+    expect(server.of('GET', '/icerik/sss').single.queryParameters, {'kategori': 'GENEL'});
+    final empty = _FakeServer({'GET /icerik/sss': (_) => <Object>[]});
+    expect((await LiveSupportService(await empty.client()).faq()).dataOrNull, isEmpty);
+    expect(empty.calls.map((c) => c.path), ['/icerik/sss']);
+  });
+}
+
+/// Yol → yanıt eşlemeli sahte canlı sunucu (zarfsız). Eşleşme yoksa 404 ProblemDetails.
+class _FakeServer {
+  _FakeServer(this.routes);
+
+  final Map<String, Object? Function(RequestOptions o)> routes;
+  final calls = <RequestOptions>[];
+
+  Future<DioClient> client() async {
+    SharedPreferences.setMockInitialValues({});
+    final cache = await CacheStore.create();
+    final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (o, h) {
+          calls.add(o);
+          final handler = routes['${o.method} ${o.path}'];
+          if (handler == null) {
+            return h.reject(
+              DioException(
+                requestOptions: o,
+                response: Response(requestOptions: o, statusCode: 404, data: {'title': 'yok', 'status': 404, 'kod': 'yok'}),
+                type: DioExceptionType.badResponse,
+              ),
+              true,
+            );
+          }
+          h.resolve(Response(requestOptions: o, statusCode: 200, data: handler(o)));
+        },
+      ),
+    );
+    return DioClient(dio: dio, cache: cache, envelope: false);
+  }
+
+  List<RequestOptions> of(String method, String path) => calls.where((c) => c.method == method && c.path == path).toList();
+}

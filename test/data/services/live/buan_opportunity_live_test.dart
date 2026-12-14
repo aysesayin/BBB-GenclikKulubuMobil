@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/gift_market_flag.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/core/widgets/app_icons.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_task.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_transaction.dart';
@@ -15,7 +16,10 @@ import 'package:bbb_genclik_kulubu_app/data/services/live/live_buan_service.dart
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_buan_tasks_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_opportunity_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/buan_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/gift_mappers.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_icons.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_icons.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,7 +79,7 @@ void main() {
     {
       'kod': 'TEK_ANKET',
       'tur': 'BEYAN',
-      'ad': 'Tanışma anketi',
+      'ad': 'Profilini tamamla',
       'grup': 'TEK_SEFERLIK',
       'tutar': 30,
       'siklikTuru': 'BIR_KEZ',
@@ -350,6 +354,7 @@ void main() {
           auto('GIRIS', 'UYGULAMA_GIRIS'),
           auto('YENI', 'GELECEKTEKI_TUR'),
         ],
+        'GET /buan/mobil-durumu': (_) => {'etkin': true},
       });
       final tasks = (await LiveBuanService(await server.client()).tasks()).dataOrNull!.single.tasks;
       expect(tasks.map((t) => t.type), [
@@ -515,7 +520,7 @@ void main() {
       GiftMarketFlag.enabled.value = true;
       expect(Routes.isLiveUnavailable(Routes.reward('h1')), isFalse);
       expect(Routes.isLiveUnavailable(Routes.myGifts), isFalse);
-      expect(Routes.isLiveUnavailable(Routes.league), isTrue);
+      expect(Routes.isLiveUnavailable(Routes.league), isFalse, reason: 'lig buan/lig ile canlı');
     });
   });
 
@@ -562,6 +567,8 @@ void main() {
       expect(r.amount, 50);
       expect(r.nextSpinAt, DateTime.parse('2026-12-04T00:00:00+03:00'));
       expect(server.of('GET', '/buan/gorevler'), hasLength(1));
+      // Yeniden denemede aynı anahtar: sunucu çevirmeyi ikinci kez yazmaz.
+      expect(server.of('POST', '/buan/gorevler/GUNLUK_SANS/tamamla').single.headers['Idempotency-Key'], 'k-1');
     });
 
     test('şans görevi yoksa NotFound; izle / soru akışlarının ucu yok; mobil kapalıyken adım yok', () async {
@@ -574,12 +581,108 @@ void main() {
     });
   });
 
+  group('uygulamada tamamlanabilen görevler', () {
+    Map<String, dynamic> row(String kod, String tur, String ad, [Map<String, dynamic> extra = const {}]) => {
+      'kod': kod,
+      'tur': tur,
+      'ad': ad,
+      'grup': 'GUNLUK',
+      'tutar': 100,
+      'siklikTuru': 'N_GUNDE_BIR',
+      'siklikDegeri': 1,
+      ...extra,
+    };
+    List<Map<String, dynamic>> rows() => [
+      // Canlıdaki kurulum: izlenen işler genel beyan olarak açılmış.
+      row('01', 'BEYAN', 'Adım At Kazan'),
+      row('02', 'BEYAN', 'Uygulama Giriş Yap Buan Kazan'),
+      row('03', 'BEYAN', 'Ankete katılarak puan kazanma'),
+      row('ADIM_8K', 'ADIM', '8.000 adım', {'otomatik': true, 'adimEsigi': 8000}),
+      row('ADIM_ESIKSIZ', 'ADIM', 'Yürü', {'otomatik': true}),
+      row('GIRIS', 'UYGULAMA_GIRIS', 'Uygulamaya gir', {'otomatik': true}),
+      row('ANKET_1', 'ANKET', 'Anket', {'otomatik': true}),
+      row('oyun-adim-oyunu', 'BEYAN', 'Adım oyunu'),
+      row('KITAP', 'BEYAN', 'Kütüphanede kitap oku'),
+    ];
+    Future<List<String>> listed({required Object? mobile}) async {
+      final server = _FakeServer({'GET /buan/gorevler': (_) => rows(), if (mobile != null) 'GET /buan/mobil-durumu': (_) => mobile});
+      final groups = (await LiveBuanService(await server.client()).tasks()).dataOrNull!;
+      return [for (final g in groups) ...g.tasks.map((t) => t.id)];
+    }
+
+    test('izlenen işi "Yaptım, bildir" ile beyan ettiren görev listelenmez; mobil açıkken adım ve giriş görünür', () async {
+      expect(await listed(mobile: {'etkin': true}), ['ADIM_8K', 'GIRIS', 'ANKET_1', 'oyun-adim-oyunu', 'KITAP']);
+    });
+
+    test('beyan görevi yalnız başlığı izlenen işi açıkça anlatıyorsa gizlenir; tek sözcük ("adım", "giriş yap") yetmez', () {
+      bool listable(String title) =>
+          BuanMappers.listable(BuanTask(id: title, type: BuanTaskType.declare, title: title, points: 10), mobile: true);
+      for (final title in [
+        'Kariyerde ilk adım: CV atölyesi',
+        'Adım Adım Bursa gezisi',
+        'Kütüphaneye giriş yap',
+        'İlk adım atölyesi',
+        'Kariyer yolculuğunda 1. adım',
+        '3 adımda CV hazırla',
+        'Her adım sayılır: gönüllülük',
+        'Tanışma anketi',
+        'Uygulama geliştirme kampı',
+      ]) {
+        expect(listable(title), isTrue, reason: title);
+      }
+      for (final title in [
+        'Adım At Kazan',
+        'ADIM AT',
+        'Günde 5000 adım',
+        '5.000 adım yürü',
+        '10 bin adım',
+        'Adım sayar ile yürü',
+        'Günlük adım hedefini tamamla',
+        'Uygulama Giriş Yap Buan Kazan',
+        'Uygulamaya giriş yap',
+        'Uygulamaya gir, kazan',
+        'Uygulamayı aç',
+        'Ankete katılarak puan kazanma',
+        'Anketi doldur',
+        'Memnuniyet anket doldur',
+        'Adim at kazan',
+      ]) {
+        expect(listable(title), isFalse, reason: title);
+      }
+    });
+
+    test('mobil kapalıyken (ya da durum okunamazsa) adım ve uygulama girişi görevleri gizli', () async {
+      expect(await listed(mobile: {'etkin': false}), ['ANKET_1', 'oyun-adim-oyunu', 'KITAP']);
+      expect(await listed(mobile: null), ['ANKET_1', 'oyun-adim-oyunu', 'KITAP']);
+    });
+
+    test('Keşfet: adım görevi adım ekranına açılır; yalnız beyanla tamamlanan izlenen işler varsa görev bloğu boş', () async {
+      final backend = ApiConfig.backend;
+      addTearDown(() => ApiConfig.backend = backend);
+      ApiConfig.backend = ApiBackend.live;
+      Future<HomeFeed> feed(List<Map<String, dynamic>> data, bool mobile) async {
+        final server = _FakeServer({
+          'GET /tesisler': (_) => page(<Object>[]),
+          'GET /buan/gorevler': (_) => data,
+          'GET /buan/mobil-durumu': (_) => {'etkin': mobile},
+        });
+        return ((await LiveHomeService(await server.client()).home()) as Success<HomeFeed>).data;
+      }
+
+      final open = await feed(rows(), true);
+      expect(open.tasks.map((t) => (t.id, t.link.type)), [('ADIM_8K', 'steps'), ('GIRIS', 'task'), ('ANKET_1', 'task'), ('oyun-adim-oyunu', 'task')]);
+
+      final closed = await feed(rows().take(3).toList(), false);
+      expect(closed.tasks, isEmpty);
+    });
+  });
+
   group('canlı modda Fırsatlar ve BU\'AN', () {
     late ApiBackend backend;
     setUp(() => backend = ApiConfig.backend);
     tearDown(() => ApiConfig.backend = backend);
 
-    test('Keşfet: yapılabilir görevler (günlük önce) ve önerilen fırsatlar dolar; "yakında" listesinde yoklar', () async {
+    test('Keşfet: yapılabilir görevler (günlük önce) ve önerilen fırsatlar dolar', () async {
       ApiConfig.backend = ApiBackend.live;
       final soon = DateTime.now().add(const Duration(days: 3)).toUtc().toIso8601String();
       final server = _FakeServer({
@@ -592,13 +695,13 @@ void main() {
       expect(feed.tasks.first.link.type, 'dailySpin');
       expect(feed.tasks[1].link.type, 'task');
       expect(feed.tasks[1].link.id, 'HAFTALIK_KITAP');
+      expect(feed.tasks.map((t) => (t.icon, t.accent)), [('gift', 'purple'), ('book', 'purple')]);
       expect(feed.deals.map((d) => d.id), ['o1', 'o2']);
       expect(feed.deals.first.badge, '%20');
       expect(feed.deals.first.daysLeft, isNotNull);
       expect(feed.deals[1].daysLeft, isNull, reason: 'süresiz');
       expect(server.of('GET', '/firsatlar').single.queryParameters, {'siralama': 'ONERILEN', 'sayfa': 1, 'boyut': LiveHomeService.dealCount});
-      expect(LiveHomeService.soonBlocks, isNot(contains('tasks')));
-      expect(LiveHomeService.soonBlocks, isNot(contains('deals')));
+      expect(LiveHomeService.liveBlocks, containsAll(['tasks', 'deals']));
     });
 
     test('sekmeler açık; yalnız ucu olmayan BU\'AN alt ekranları "yakında"', () {
@@ -614,14 +717,80 @@ void main() {
         Routes.invite,
         Routes.qrScan,
         Routes.steps,
+        Routes.league,
+        Routes.badges,
+        Routes.watchEarn,
+        Routes.quiz,
+        Routes.quizFor('bilgi-yarismasi'),
+        Routes.photoReport,
+        Routes.photoReportFor('cek-kazan'),
+        '${Routes.photoReport}?tur=idea',
       ]) {
         expect(Routes.isLiveUnavailable(ok), isFalse, reason: ok);
       }
       // Pazar `hediye-pazari` kapalıyken (GiftMarketFlag, varsayılan) "yakında".
-      for (final soon in [Routes.market, Routes.reward('r1'), Routes.league, Routes.badges, Routes.watchEarn, Routes.quiz]) {
+      for (final soon in [Routes.market, Routes.reward('r1')]) {
         expect(Routes.isLiveUnavailable(soon), isTrue, reason: soon);
       }
       expect(Routes.isProtected(Routes.history), isTrue, reason: 'görev geçmişi oturum ister');
+      // Hediye pazarı uçları (hediyeler, hediye-bakiyem, hediyelerim) oturum ister: misafir karşılamaya yönlenir.
+      for (final gift in [Routes.market, Routes.reward('r1'), Routes.myGifts]) {
+        expect(Routes.isProtected(gift), isTrue, reason: gift);
+      }
+    });
+  });
+
+  group('Keşfet görev kartı ikonu ve rengi (BuanMappers.homeLook)', () {
+    BuanTask task(String title, [BuanTaskType type = BuanTaskType.declare]) =>
+        BuanTask(id: title, type: type, title: title, points: 10);
+
+    test('genel beyan görevinde başlıktan: canlıdaki üç görev tasarımdaki gibi ayrı ikon ve renkte', () {
+      expect(BuanMappers.homeLook(task('Adım At Kazan')), ('steps', 'green'));
+      expect(BuanMappers.homeLook(task('Ankete katılarak puan kazanma')), ('poll', 'pink'));
+      expect(BuanMappers.homeLook(task('Uygulama Giriş Yap Buan Kazan')), ('phone', 'teal'));
+      expect(BuanMappers.homeLook(task('İZLE KAZAN')), ('play', 'teal'), reason: 'Türkçe büyük İ');
+      expect(BuanMappers.homeLook(task('Cevapla Kazan')), ('question', 'pink'));
+      expect(BuanMappers.homeLook(task('Etkinliğe katıl')), ('calendar', 'yellow'));
+      expect(BuanMappers.homeLook(task('Gece koşusu')), ('sparkle', 'teal'), reason: 'tanınmayan görev');
+    });
+
+    test('türü belli görevde türden, başlıktan değil', () {
+      expect(BuanMappers.homeLook(task('Günlük hedef', BuanTaskType.steps)), ('steps', 'green'));
+      expect(BuanMappers.homeLook(task('Günlük Şans', BuanTaskType.spin)), ('gift', 'purple'));
+      expect(BuanMappers.homeLook(task('Kazan', BuanTaskType.survey)), ('poll', 'pink'));
+      expect(BuanMappers.homeLook(task('Kazan', BuanTaskType.invite)), ('invite', 'yellow'));
+      expect(BuanMappers.homeLook(task('Adım at', BuanTaskType.attend)), ('calendar', 'yellow'));
+    });
+
+    test('her ikon Keşfet ikonlarında çizilir, her renk kartın tanıdığı renklerden', () {
+      final titles = ['Adım', 'İzle', 'Anket', 'Cevapla', 'Giriş yap', 'Davet', 'Şans', 'Gönüllü', 'QR', 'Fotoğraf', 'Kitap',
+        'Etkinlik', 'Gece koşusu'];
+      final looks = {
+        for (final type in BuanTaskType.values) BuanMappers.homeLook(task('', type)),
+        for (final title in titles) BuanMappers.homeLook(task(title)),
+      };
+      for (final (icon, accent) in looks) {
+        expect(icon == 'sparkle' || HomeIcons.of(icon) != AppIcons.sparkle, isTrue, reason: icon);
+        expect(['green', 'teal', 'pink', 'purple', 'yellow'], contains(accent), reason: icon);
+      }
+      expect(looks.map((l) => l.$1).toSet(), hasLength(greaterThanOrEqualTo(12)), reason: 'görevler ayırt edilir');
+    });
+
+    test('BU\'AN Kazan karosu: beyan görevinde başlıktan, tanınmazsa ✓; türü belli görevde tür ikonu', () {
+      expect(BuanIcons.of(task('Adım At Kazan')), BuanIcons.step);
+      expect(BuanIcons.of(task('Ankete katılarak puan kazanma')), AppIcons.poll);
+      expect(BuanIcons.of(task('Uygulama Giriş Yap Buan Kazan')), AppIcons.phone);
+      expect(BuanIcons.of(task('Günlük Şans')), BuanIcons.wheel);
+      expect(BuanIcons.of(task('Gece koşusu')), AppIcons.check);
+      const quiz = BuanTask(id: 'oyun-bursa-bilgi', type: BuanTaskType.declare, title: 'Adım adım Bursa', points: 20);
+      expect(BuanMappers.homeLook(quiz), ('game', 'yellow'), reason: 'oyun puanı görevi, başlıktan önce');
+      expect(BuanIcons.of(quiz), BuanIcons.game);
+      expect(BuanIcons.of(task('Adım', BuanTaskType.invite)), BuanIcons.invite);
+      for (final type in BuanTaskType.values) {
+        if (type != BuanTaskType.declare && type != BuanTaskType.unknown) {
+          expect(BuanIcons.of(task('Adım At', type)), BuanIcons.task(type), reason: '$type');
+        }
+      }
     });
   });
 }

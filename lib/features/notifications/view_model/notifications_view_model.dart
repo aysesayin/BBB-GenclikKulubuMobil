@@ -3,6 +3,7 @@ import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/notifications/app_notification.dart';
 import '../../../data/repositories/notification_repository.dart';
+import '../unread_notifications.dart';
 
 /// Gün başlıkları: BUGÜN · DÜN · BU HAFTA · DAHA ÖNCE.
 enum NotificationGroup { today, yesterday, thisWeek, earlier }
@@ -15,9 +16,14 @@ class NotificationSection {
 
 /// B3 · Bildirim merkezi: kategori filtresi, gün grupları, tümünü okundu yap.
 class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
-  NotificationsViewModel(this._repo, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  NotificationsViewModel(this._repo, {DateTime Function()? clock, UnreadNotifications? badge})
+    : _clock = clock ?? DateTime.now,
+      _badge = badge;
 
   final NotificationRepository _repo;
+
+  /// Keşfet zilinin rozeti: okundu işaretleri ona da yansır.
+  final UnreadNotifications? _badge;
   final DateTime Function() _clock;
 
   NotificationCategory? _category;
@@ -73,16 +79,18 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
       state = before;
       return false;
     }
+    _badge?.clear();
     notify();
     return true;
   }
 
-  /// Satır açıldığında okundu: ekranda hemen, kalıcı olarak arkadan (canlıda uç yayında değilse cihazda saklanır).
+  /// Satır açıldığında okundu: ekranda ve zilde hemen, kalıcı olarak arkadan (canlıda uç yayında değilse cihazda saklanır).
   /// Kayıt hatası ekranı geri almaz; bildirim sonraki yenilemede yine okunmamış görünebilir.
   Future<void> markRead(String id) async {
     final data = state.dataOrNull;
     if (data == null || !data.any((n) => n.id == id && n.unread)) return;
     _replace(state, [for (final n in data) n.id == id ? n.copyWith(unread: false) : n]);
+    _badge?.decrement();
     await _repo.read(id);
   }
 

@@ -7,10 +7,12 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/utils/secure_screen.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/content/site_content.dart';
 import '../../../../data/models/services/payment.dart';
 import '../../../../data/repositories/payment_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../faq/widgets/faq_section.dart';
 import '../../apply/widgets/apply_parts.dart';
 import '../../widgets/card_brands.dart';
 import '../../widgets/svc_format.dart';
@@ -18,7 +20,14 @@ import '../card_rules.dart';
 import '../view_model/payment_view_model.dart';
 import '../widgets/bank_web_view.dart';
 
-typedef BankViewBuilder = Widget Function(BuildContext context, BankPage page, {required VoidCallback onReturned, required VoidCallback onFailed});
+typedef BankViewBuilder =
+    Widget Function(
+      BuildContext context,
+      BankPage page, {
+      required VoidCallback onReturned,
+      required VoidCallback onFailed,
+      required VoidCallback onReplied,
+    });
 
 /// Kart bilgileri + 3D Secure (tasarımda kart ekranı yok; Sepet ekranının dili: başlık, kart, sabit alt çubuk).
 /// Kapanınca [PaymentResult] döner; geri tuşuyla çıkılırsa sonuç null (çağıran "vazgeçti" sayar).
@@ -57,6 +66,10 @@ class _BodyState extends State<_Body> {
   final _holder = TextEditingController();
   bool _finished = false;
 
+  /// iOS örtüsüne en son gönderilen açıklama: yalnız dil değişince yeniden gönderilir (klavye vb. her bağımlılık
+  /// değişiminde değil).
+  String? _coverReason;
+
   List<TextEditingController> get _fields => [_number, _expiry, _cvv, _holder];
 
   CardDraft get _draft => CardDraft(number: _number.text, expiry: _expiry.text, cvv: _cvv.text, holder: _holder.text);
@@ -70,6 +83,15 @@ class _BodyState extends State<_Body> {
       final end = await context.read<PaymentViewModel>().init();
       if (end != null) _finish(end);
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reason = context.l10n.svcPaySecureCover;
+    if (reason == _coverReason) return;
+    _coverReason = reason;
+    SecureScreen.describe(reason);
   }
 
   @override
@@ -179,6 +201,7 @@ class _BodyState extends State<_Body> {
                   page,
                   onReturned: () => _bankDone(vm.bankReturned),
                   onFailed: () => _bankDone(vm.bankFailed),
+                  onReplied: vm.bankReplied,
                 ),
               ),
             ],
@@ -196,8 +219,13 @@ class _BodyState extends State<_Body> {
     );
   }
 
-  static Widget _bankView(BuildContext context, BankPage page, {required VoidCallback onReturned, required VoidCallback onFailed}) =>
-      BankWebView(page: page, onReturned: onReturned, onFailed: onFailed);
+  static Widget _bankView(
+    BuildContext context,
+    BankPage page, {
+    required VoidCallback onReturned,
+    required VoidCallback onFailed,
+    required VoidCallback onReplied,
+  }) => BankWebView(page: page, onReturned: onReturned, onFailed: onFailed, onReplied: onReplied);
 }
 
 class _CardForm extends StatelessWidget {
@@ -236,6 +264,7 @@ class _CardForm extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           _AmountCard(vm: vm),
+          if (vm.request.steps > 1) ApplyNotice(text: l.svcCardStepNote),
           if (notice != null) ApplyNotice(text: notice, tone: NoticeTone.warning),
           if (error != null) ApplyNotice(text: errorMessageOf(context, error), tone: NoticeTone.danger),
           Padding(
@@ -322,6 +351,7 @@ class _CardForm extends StatelessWidget {
               ],
             ),
           ),
+          const FaqSection(category: FaqCategory.payment),
         ],
       ),
     );
@@ -340,6 +370,7 @@ class _AmountCard extends StatelessWidget {
     final l = context.l10n;
     final amount = vm.amount;
     final title = vm.request.title?.trim() ?? '';
+    final request = vm.request;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: AppCard(
@@ -347,6 +378,10 @@ class _AmountCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (request.steps > 1) ...[
+              Text(l.svcCardStep(request.step, request.steps), style: AppTypography.body(13, weight: FontWeight.w800, color: p.teal)),
+              const SizedBox(height: 6),
+            ],
             if (title.isNotEmpty) ...[
               Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.cardTitle.copyWith(color: p.ink)),
               const SizedBox(height: 10),

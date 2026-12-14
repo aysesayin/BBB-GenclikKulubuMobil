@@ -1,11 +1,17 @@
 import '../../../../core/base/base_view_model.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../data/repositories/buan_repository.dart';
+import '../../view_model/soon_when_unavailable.dart';
 
 /// E2 · BUAN Pazar: kategori + "Bakiyen yetiyor" filtreleri istemci tarafında da
 /// uygulanır (mock sorgu parametrelerini yok sayar).
-class MarketViewModel extends LoadableViewModel<BuanMarket> {
+///
+/// Canlıda hediye pazarı kapalıyken ([soon]: `hediye-pazari` etkin değil ya da 503 `hediye.kapali`) sayfa açık durmaz,
+/// BU'AN'a döner.
+class MarketViewModel extends LoadableViewModel<BuanMarket> with SoonWhenUnavailable<BuanMarket> {
   MarketViewModel(this._repo) {
     _repo.balance.addListener(notify);
   }
@@ -20,11 +26,26 @@ class MarketViewModel extends LoadableViewModel<BuanMarket> {
   bool get affordableOnly => _affordableOnly;
   int get balance => _repo.balance.value ?? 0;
 
+  /// Hediye bakiyesi okundu mu? Canlıda okunmadan başlıktaki çip "0" göstermez.
+  bool get hasBalance => _repo.balance.value != null;
+
+  /// Bakiye her yüklemede (çekip yenilemede de) hediye bakiyesinden okunur: canlıda cüzdan ucu yok
+  /// (`hediye-bakiyem`); sonradan kazanılan puan da görünür.
+  ///
+  /// Canlıda pazarın açık olup olmadığı (`hediye-pazari`) katalog ve bakiyeyle birlikte sorulur. Kapalıysa
+  /// [UnavailableException] döner ve sayfa kapanır. Bağlantı yoksa çevrimdışı hatası kalır.
   @override
   Future<ApiResult<BuanMarket>> fetch() async {
-    final market = _repo.market();
-    if (_repo.balance.value == null) await _repo.wallet();
-    return market;
+    if (!ApiConfig.isLive) {
+      final market = _repo.market();
+      await _repo.loadGiftBalance();
+      return market;
+    }
+    final (open, market, _) = await (_repo.giftMarketEnabled(), _repo.market(), _repo.loadGiftBalance()).wait;
+    final error = market.errorOrNull;
+    final closed = (error is MaintenanceException && error.code == 'hediye.kapali') || (!open && error is! NetworkException);
+    if (!closed) return market;
+    return const Failure(UnavailableException());
   }
 
   List<BuanRewardCategory> get categories => state.dataOrNull?.categories ?? const [];

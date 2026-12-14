@@ -1,6 +1,7 @@
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
+import '../models/games/bursa_question.dart';
 import '../models/games/game.dart';
 
 /// F · Oyunlar uç noktaları (mock/referans backend). Canlıda [LiveGamesService] cihaz içi katalog + BU'AN görevi.
@@ -32,4 +33,7 @@ class GamesService {
   /// "Nerede Bu?" turları (`GET /games/{id}/rounds`).
   Future<ApiResult<List<WhereRound>>> whereRounds() =>
       _client.get('${ApiEndpoints.games}/${GameIds.whereIsIt}/rounds', parse: (d) => Json.list(d, WhereRound.fromJson));
+
+  /// Bilgi yarışması soruları. Mock backend'de havuz yok: boş liste → oyun uygulamadaki bankayla oynanır.
+  Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language}) async => const Success([]);
 }

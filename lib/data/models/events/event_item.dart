@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../services/registration_status.dart';
+
 part 'event_item.freezed.dart';
 part 'event_item.g.dart';
 
@@ -37,6 +39,9 @@ abstract class EventItem with _$EventItem {
 
     /// Check-in'de kazanılacak BUAN (kapak rozeti; null → rozet yok).
     int? checkInBuan,
+
+    /// Kayıt durumu (canlı `kayitDurumu` + `doluluk`); null → bilinmiyor.
+    RegistrationStatus? registration,
   }) = _EventItem;
 
   factory EventItem.fromJson(Map<String, dynamic> json) => _$EventItemFromJson(json);

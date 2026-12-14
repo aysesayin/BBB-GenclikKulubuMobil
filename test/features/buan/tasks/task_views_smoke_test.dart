@@ -115,6 +115,7 @@ void main() {
         elapsedMs: any(named: 'elapsedMs'),
       ),
     ).thenAnswer((_) async => const Success(QuizAnswerResult(correctOptionId: 'c', awarded: 100)));
+    when(() => quiz.complete(any())).thenAnswer((_) async => const Success(QuizResult()));
     when(ref.referral).thenAnswer(
       (_) async => const Success(
         Referral(

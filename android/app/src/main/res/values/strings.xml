@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Push bildirim kanalları (Ayarlar > Bildirimler'de görünür). Kimlikler backend'in android.notification.channel_id
+     değeriyle aynıdır: islem · hatirlatma · buan · duyuru (bkz. MainActivity.createNotificationChannels). -->
+<resources>
+    <string name="channel_islem_name">Başvuru ve ödemeler</string>
+    <string name="channel_islem_desc">Başvuru sonucu, ödeme, iade ve kodunun süresi gibi işlem bildirimleri</string>
+    <string name="channel_hatirlatma_name">Hatırlatmalar</string>
+    <string name="channel_hatirlatma_desc">Yaklaşan etkinlik ve ders hatırlatmaları</string>
+    <string name="channel_buan_name">BU\'AN ve puanlar</string>
+    <string name="channel_buan_desc">Puan yüklemeleri, görev ve beyan sonuçları</string>
+    <string name="channel_duyuru_name">Duyurular ve fırsatlar</string>
+    <string name="channel_duyuru_desc">Gençlik Kulübü duyuruları, yeni fırsatlar ve kampanyalar</string>
+</resources>

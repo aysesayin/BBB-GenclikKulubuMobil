@@ -2,10 +2,13 @@ import 'dart:math' as math;
 
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
+import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
+import '../models/services/application_details.dart';
 import '../models/services/benefits.dart';
 import '../models/services/cart.dart';
 import '../models/services/program_application.dart';
+import '../models/services/program_extras.dart';
 
 /// Mock modundaki demo kupon kodu (canlıda kodlar panelde tanımlanır).
 abstract final class CartDemo {
@@ -77,4 +80,16 @@ class CartService {
         headers: {'Idempotency-Key': idempotencyKey},
         parse: (d) => CheckoutResult.fromJson(Json.map(d)),
       );
+
+  /// Açık kalemde gönderilen başvuru yanıtları ve kabul edilen onaylar (canlıda; mock'ta yok → boş).
+  Future<ApiResult<SubmittedApplication?>> itemApplication(String itemId) async => const Success(null);
+  Future<ApiResult<List<AcceptedConsent>>> itemConsents(String itemId) async => const Success([]);
+
+  /// Programın istediği belgeler (proje kararı 0013; canlıda `rezervasyon/istenen-belgeler`). Mock'ta yok → boş.
+  /// [childId]: çocuk adına başvuruda çocuk (önceki uygun karar kişiye göre bakılır).
+  Future<ApiResult<List<RequiredDocument>>> requiredDocuments(String programId, {String? childId}) async => const Success([]);
+
+  /// İstenen belgeyi kayıt belgesi olarak yükler (`varlikTipi=KAYIT`); başarıda belge kimliği döner.
+  Future<ApiResult<String>> uploadRegistrationDocument({required String path, required String name, String? childId}) async =>
+      const Failure(UnavailableException());
 }

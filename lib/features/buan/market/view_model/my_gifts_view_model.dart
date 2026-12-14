@@ -22,6 +22,8 @@ class MyGiftsViewModel extends BaseViewModel {
   Future<void> load() async {
     final gen = ++_generation;
     _state = ViewLoading(previous: _state.dataOrNull);
+    // Yarıda kalan sayfa isteği eski nesle ait; bayrağı burada bırakmazsak sonraki loadMore hiç çalışmaz.
+    _loadingMore = false;
     notify();
     final res = await _repo.myGifts();
     if (isDisposed || gen != _generation) return;

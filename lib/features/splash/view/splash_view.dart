@@ -1,15 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/router/navigator_keys.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/app_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../home/home_links.dart';
 import '../view_model/splash_view_model.dart';
 import '../widgets/splash_scene.dart';
 
@@ -70,6 +75,15 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
     if (_navigated || !mounted || _vm.phase != SplashPhase.ready || dest == null || _c.value < 1) return;
     _navigated = true;
     context.go(dest);
+    // Uygulama kapalıyken dokunulan bildirim: Keşfet açıldıktan sonra ilgili ekran üstüne açılır.
+    if (dest == Routes.home) unawaited(_openLaunchPush());
+  }
+
+  Future<void> _openLaunchPush() async {
+    final route = await pushService().takeLaunchRoute();
+    final context = rootNavigatorKey.currentContext;
+    if (route == null || context == null || !context.mounted) return;
+    openRoute(context, route);
   }
 
   @override

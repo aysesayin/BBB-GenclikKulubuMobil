@@ -21,4 +21,7 @@ class NotificationService {
 
   /// Tek bildirim okundu (satır açılınca). Mock sözleşmesinde uç yok: bilgi ekrandaki listede kalır.
   Future<ApiResult<void>> read(String id) async => const Success(null);
+
+  /// Zil rozetindeki okunmamış sayısı. Mock sözleşmesinde ayrı uç yok: listeden sayılır.
+  Future<ApiResult<int>> unreadCount() async => (await list()).map((items) => items.where((n) => n.unread).length);
 }

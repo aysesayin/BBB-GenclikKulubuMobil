@@ -135,42 +135,44 @@ class DetailInfoChips extends StatelessWidget {
   }
 }
 
-/// "Kalan kod 18 / 200" kutusu.
+/// "Kalan kod 18 / 200" kutusu. Stok sınırsızsa (canlı `stok` boş) "Bol" ve dolu çubuk.
+/// Oturum açıksa altta kullanıcının kalan talep hakkı ("Kalan hakkın 1").
 class DetailStockBox extends StatelessWidget {
-  const DetailStockBox({super.key, required this.deal});
+  const DetailStockBox({super.key, required this.deal, this.remainingClaims});
 
   final Opportunity deal;
+  final int? remainingClaims;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    final limited = deal.stockTotal > 0;
     final low = deal.isLowStock;
-    final ratio = '${Fmt.number(deal.stockRemaining)} / ${Fmt.number(deal.stockTotal)}';
+    final ratio = limited ? '${Fmt.number(deal.stockRemaining)} / ${Fmt.number(deal.stockTotal)}' : l.oppStockPlenty;
+    Widget row(String label, String value, Color color) => Row(
+      children: [
+        Expanded(
+          child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
+        ),
+        Text(value, style: AppTypography.number(14, weight: FontWeight.w800, color: color)),
+      ],
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(AppRadii.tile)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.oppStockRemaining,
-                  style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink),
-                ),
-              ),
-              Text(
-                ratio,
-                style: AppTypography.number(14, weight: FontWeight.w800, color: low ? p.pinkT : p.teal),
-              ),
-            ],
-          ),
+          row(l.oppStockRemaining, ratio, low ? p.pinkT : p.teal),
           const SizedBox(height: 8),
           AppProgressBar(value: deal.stockRatio, height: 10, color: low ? p.hotFill : p.primary, semanticsValue: l.stockLabel(deal)),
           const SizedBox(height: 8),
-          Text(l.oppStockNote, style: AppTypography.body(12, color: p.mut)),
+          Text(limited ? l.oppStockNote : l.oppStockUnlimitedNote, style: AppTypography.body(12, color: p.mut)),
+          if (remainingClaims case final n?) ...[
+            const SizedBox(height: 12),
+            row(l.oppClaimsLeft, Fmt.number(n), n > 0 ? p.teal : p.pinkT),
+          ],
         ],
       ),
     );

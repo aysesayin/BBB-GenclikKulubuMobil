@@ -70,6 +70,8 @@ class _BodyState extends State<_Body> {
     final action = _vm.primaryAction;
     final ok = await _vm.complete();
     if (!ok || !mounted) return;
+    // Tekrarlı görevde (Haftada 3) sonraki beyan yeni metinle yazılır; görünüm modeldeki metin de sıfırlandı.
+    _text.clear();
     Haptics.medium();
     _snack(switch ((action, _vm.awarded)) {
       (TaskPrimaryAction.report, final points?) when points > 0 => l.buanTaskEarnedToast(points),
@@ -100,20 +102,23 @@ class _BodyState extends State<_Body> {
     }
   }
 
+  /// Eylemin ekranı (ör. görevin anketi); dönünce görev sessizce yeniden okunur (anket yanıtlandıysa "bitti" ya da
+  /// "onay bekliyor").
+  Future<void> _openRoute() async {
+    final route = _vm.primaryRoute;
+    if (route == null) return;
+    await context.push<Object?>(route);
+    if (mounted) unawaited(_vm.reloadAfterReturn());
+  }
+
   void _primary() {
     switch (_vm.primaryAction) {
       case TaskPrimaryAction.declare || TaskPrimaryAction.apply || TaskPrimaryAction.report:
         _complete();
       case TaskPrimaryAction.openBiko:
         _openBiko();
-      case TaskPrimaryAction.openIdea:
-        context.push(TaskDetailViewModel.ideaRoute);
-      case TaskPrimaryAction.openSurveys:
-        context.push(Routes.surveys);
-      case TaskPrimaryAction.openQrScan:
-        context.push(Routes.qrScan);
-      case TaskPrimaryAction.openInvite:
-        context.push(Routes.invite);
+      case TaskPrimaryAction.openIdea || TaskPrimaryAction.openSurveys || TaskPrimaryAction.openQrScan || TaskPrimaryAction.openInvite:
+        _openRoute();
       case TaskPrimaryAction.none:
         break;
     }
@@ -175,7 +180,7 @@ class _Content extends StatelessWidget {
       TaskPrimaryAction.report => l.buanTaskDeclareCta,
       TaskPrimaryAction.openBiko => l.buanTaskBikoCta,
       TaskPrimaryAction.openIdea => l.buanTaskIdeaCta,
-      TaskPrimaryAction.openSurveys => l.buanTaskSurveysCta,
+      TaskPrimaryAction.openSurveys => task.surveyTemplateId == null ? l.buanTaskSurveysCta : l.taskSurveyOpenCta,
       TaskPrimaryAction.openQrScan => l.buanTaskQrCta,
       TaskPrimaryAction.openInvite => l.buanTaskInviteCta,
       TaskPrimaryAction.none => null,
@@ -239,26 +244,23 @@ class _Content extends StatelessWidget {
                   onChanged: vm.setText,
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  l.buanTaskTextRequired(TaskDetailViewModel.minTextLength),
-                  style: AppTypography.body(12, color: context.palette.mut),
-                ),
+                Text(l.buanTaskTextRequired(TaskDetailViewModel.minTextLength), style: AppTypography.body(12, color: context.palette.mut)),
               ],
-              if (task.frequency case final f? when f.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                TaskFrequencyLine(frequency: f),
-              ],
-              if (caps != null) ...[
-                const SizedBox(height: 8),
-                TaskCapsLine(caps: caps),
-              ],
+              if (task.frequency case final f? when f.isNotEmpty) ...[const SizedBox(height: 12), TaskFrequencyLine(frequency: f)],
+              if (caps != null) ...[const SizedBox(height: 8), TaskCapsLine(caps: caps)],
               if (task.steps.isNotEmpty) ...[
                 const SizedBox(height: 20),
-                TaskSection(title: l.buanTaskDetailSteps, children: [for (var i = 0; i < task.steps.length; i++) TaskStepRow(index: i + 1, text: task.steps[i])]),
+                TaskSection(
+                  title: l.buanTaskDetailSteps,
+                  children: [for (var i = 0; i < task.steps.length; i++) TaskStepRow(index: i + 1, text: task.steps[i])],
+                ),
               ],
               if (task.rules.isNotEmpty) ...[
                 const SizedBox(height: 20),
-                TaskSection(title: l.buanEarnSheetRules, children: [for (final r in task.rules) TaskRuleRow(text: r)]),
+                TaskSection(
+                  title: l.buanEarnSheetRules,
+                  children: [for (final r in task.rules) TaskRuleRow(text: r)],
+                ),
               ],
             ],
           ),

@@ -9,7 +9,7 @@ import '../../../l10n/l10n.dart';
 import 'profile_icons.dart';
 
 /// Sayaç ızgarası: toplam BUAN (mor), etkinlik (turkuaz), fırsat (pembe) ve ilçe sırası (yeşil,
-/// dokununca lig tablosu). Sıra 0 ise karo gizlenir.
+/// dokununca lig tablosu). Sıra 0 ise (ilçe ligine katılmamış ya da lig okunamadı) karo gizlenir.
 class ProfileStatsRow extends StatelessWidget {
   const ProfileStatsRow({super.key, required this.stats, this.onRank});
 
@@ -50,7 +50,14 @@ class ProfileStatsRow extends StatelessWidget {
 }
 
 class _StatTile extends StatelessWidget {
-  const _StatTile({required this.value, required this.label, required this.color, this.valueText, this.semanticLabel, this.onTap});
+  const _StatTile({
+    required this.value,
+    required this.label,
+    required this.color,
+    this.valueText,
+    this.semanticLabel,
+    this.onTap,
+  });
 
   final int value;
   final String label;
@@ -58,6 +65,7 @@ class _StatTile extends StatelessWidget {
 
   /// Verilirse sayaç animasyonu yerine düz metin ("14.").
   final String? valueText;
+
   final String? semanticLabel;
   final VoidCallback? onTap;
 
@@ -73,7 +81,9 @@ class _StatTile extends StatelessWidget {
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: valueText != null ? Text(valueText!, style: style) : CountUpText(value: value, style: style),
+            child: valueText != null
+                ? Text(valueText!, style: style)
+                : CountUpText(value: value, style: style),
           ),
           const SizedBox(height: 2),
           Text(
@@ -126,17 +136,17 @@ class BadgeShowcase extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: onOpen,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(44, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  foregroundColor: p.teal,
+                  onPressed: onOpen,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    foregroundColor: p.teal,
+                  ),
+                  child: Text(
+                    l.profileBadgeCount(stats.badgeCount),
+                    style: AppTypography.body(14, weight: FontWeight.w900, color: p.teal),
+                  ),
                 ),
-                child: Text(
-                  l.profileBadgeCount(stats.badgeCount),
-                  style: AppTypography.body(14, weight: FontWeight.w900, color: p.teal),
-                ),
-              ),
             ],
           ),
           if (stats.featuredBadges.isNotEmpty) ...[

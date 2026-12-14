@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_ops.dart';
+import '../../../../data/models/profile/child_approval.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/profile_ui.dart';
 import '../view_model/children_view_model.dart';
@@ -47,8 +48,6 @@ class ChildAddCard extends StatelessWidget {
                   child: Text(l.profileChildAddTitle, style: AppTypography.display(20, color: p.ink)),
                 ),
               ),
-              if (state == AccountOpState.soon)
-                StatusPill(label: l.commonComingSoon, icon: AppIcons.clock, background: p.purS, foreground: p.purT, fontSize: 11),
             ],
           ),
           const SizedBox(height: 14),
@@ -76,6 +75,9 @@ class ChildAddCard extends StatelessWidget {
         null => null,
         RateLimitException(:final retryAfterSeconds?) => l.profileChildRateLimited(retryAfterSeconds),
         AppException(code: 'cocuk_ekleme.eklenemedi') => l.childrenAddFailed,
+        // Veli onayı gerekli ama seçilebilecek veli gelmedi; ya da çocuğun veli sayısı sınırda (en çok 4).
+        AppException(code: ChildApprovalCodes.needed) => l.childAprNeeded,
+        AppException(code: ChildApprovalCodes.parentLimit) => l.childAprParentLimit,
         final e => errorMessageOf(context, e),
       },
     };

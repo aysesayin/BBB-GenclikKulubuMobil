@@ -7,6 +7,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view_model/games_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view_model/memory_game_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_reward_note.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -51,6 +52,42 @@ void main() {
       await vm.load();
       expect(vm.state, isA<ViewEmpty<GamesHub>>());
     });
+
+    test('oyundan dönünce sessiz yenileme: iskelet yok, yeni hak gelir; hata eldeki listeyi bozmaz', () async {
+      const word = Game(id: GameIds.dailyWord, title: 'Kelime', kind: GameKind.dailyWord, reward: 100, playsPerDay: 1, playsLeft: 1);
+      when(() => repo.games()).thenAnswer((_) async => const Success([word]));
+      when(() => repo.tournament()).thenAnswer((_) async => const Success(null));
+      final vm = GamesViewModel(repo);
+      await vm.load();
+      final states = <ViewState<GamesHub>>[];
+      vm.addListener(() => states.add(vm.state));
+
+      when(() => repo.games()).thenAnswer((_) async => Success([word.copyWith(playsLeft: 0)]));
+      await vm.refreshQuietly();
+      expect(states.whereType<ViewLoading<GamesHub>>(), isEmpty, reason: 'iskelet yanıp sönmez');
+      expect(vm.gameById(GameIds.dailyWord)!.playsLeft, 0);
+
+      when(() => repo.games()).thenAnswer((_) async => const Failure(NetworkException()));
+      await vm.refreshQuietly();
+      expect(vm.state, isA<ViewSuccess<GamesHub>>());
+      expect(vm.gameById(GameIds.dailyWord)!.playsLeft, 0);
+    });
+
+    test('sessiz yenileme: liste hiç yüklenmediyse normal yükleme', () async {
+      when(() => repo.games()).thenAnswer((_) async => const Success(games));
+      when(() => repo.tournament()).thenAnswer((_) async => const Success(null));
+      final vm = GamesViewModel(repo);
+      await vm.refreshQuietly();
+      expect(vm.state.dataOrNull!.games, games);
+    });
+  });
+
+  test('kazanılabilir puan: hak bittiyse 0, sınırsızda tutar', () {
+    const g = Game(id: 'g', title: 'G', reward: 100, playsPerDay: 1, playsLeft: 1);
+    expect(g.earnableReward, 100);
+    expect(g.copyWith(playsLeft: 0).earnableReward, 0);
+    expect(g.copyWith(playsPerDay: null, playsLeft: 0).earnableReward, 100);
+    expect(g.copyWith(reward: 0).earnableReward, 0);
   });
 
   group('MemoryGameViewModel', () {

@@ -1,6 +1,7 @@
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
+import '../models/catalog/catalog.dart';
 import '../models/places/place.dart';
 
 /// Uzak veri kaynağı: yer / tesis detayı ve yakındaki yerler (G3–G4).
@@ -24,4 +25,7 @@ class PlaceService {
         query: {'lat': lat.toStringAsFixed(5), 'lng': lng.toStringAsFixed(5)},
         parse: (d) => Json.list(d, PlaceSummary.fromJson),
       );
+
+  /// Mock sözleşmesinde hizmet ucu yok: bölüm çizilmez (detaydaki `amenities` kalır).
+  Future<ApiResult<List<PlaceOffering>>> services(String id) async => const Success(<PlaceOffering>[]);
 }

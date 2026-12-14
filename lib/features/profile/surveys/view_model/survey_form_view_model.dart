@@ -1,8 +1,11 @@
 import '../../../../core/base/base_view_model.dart';
+import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/profile/survey.dart';
 import '../../../../data/repositories/survey_repository.dart';
+import '../../../../data/services/live/mappers/survey_mappers.dart';
+import '../../../buan/tasks/buan_task_events.dart';
 
 /// Anket formu: yanıtlar burada tutulur; zorunlu sorular dolmadan gönderilemez.
 class SurveyFormViewModel extends LoadableViewModel<SurveyForm> {
@@ -10,6 +13,12 @@ class SurveyFormViewModel extends LoadableViewModel<SurveyForm> {
 
   final SurveyRepository _repo;
   final String id;
+
+  /// Sunucu kodu: anket bu kişi tarafından daha önce yanıtlanmış.
+  static const alreadyAnswered = 'anket.zaten_yanitlandi';
+
+  /// Servis kodu: şablon kimliğiyle açılan genel anket (`genel-<şablon>`) genel anket listesinde yok.
+  static const notFound = 'anket.bulunamadi';
 
   /// Açık uçlu yanıt sınırı: sunucu metni 1000 karakterde keser (`AnketYaniti.MetinYaniti`).
   static const maxTextLength = 1000;
@@ -22,8 +31,20 @@ class SurveyFormViewModel extends LoadableViewModel<SurveyForm> {
   AppException? _error;
   AppException? get error => _error;
 
+  /// Son gönderimin BU'AN kazanımı (`buanKazanim`; anket bir BU'AN görevine bağlı değilse null).
+  SurveyBuanReward? _reward;
+  SurveyBuanReward? get reward => _reward;
+
   @override
   Future<ApiResult<SurveyForm>> fetch() => _repo.form(id);
+
+  /// Şablon kimliğiyle açılan anket (BU'AN ANKET görevi, Keşfet kartı) genel anketlerde yok: şablon bir program
+  /// anketinin, yayın süresi bitmiş ya da kişinin yaşına uymuyor. Yeniden denemek işe yaramaz; ekran anket listesine
+  /// geçer (sözleşme §6.4: "eşleşmezse anket listesi").
+  bool get showListInstead => switch (state) {
+    ViewError(error: NotFoundException(code: notFound), cached: null) => SurveyMappers.generalTemplateId(id) != null,
+    _ => false,
+  };
 
   SurveyAnswer? answerOf(String questionId) => _answers[questionId];
 
@@ -57,7 +78,8 @@ class SurveyFormViewModel extends LoadableViewModel<SurveyForm> {
 
   bool get canSubmit => (state.dataOrNull?.answerable ?? false) && missingRequired == 0 && !_sending;
 
-  /// Yalnız doldurulan sorular gönderilir, metinler kırpılır. Başarıda true; hata [error]'da kalır.
+  /// Yalnız doldurulan sorular gönderilir, metinler kırpılır. Başarıda true (kazanım [reward]'da); hata [error]'da
+  /// kalır. Kazanım varsa BU'AN listesi ve bakiye sessizce yenilenir.
   Future<bool> submit() async {
     final form = state.dataOrNull;
     if (form == null || !canSubmit) return false;
@@ -75,10 +97,17 @@ class SurveyFormViewModel extends LoadableViewModel<SurveyForm> {
     if (isDisposed) return false;
     _sending = false;
     if (result case Failure(:final error)) {
-      _error = error;
+      // Daha önce (başka cihazda) yanıtlanmış: form salt okunur olur, "yanıtlanamıyor" notu çıkar.
+      if (error case ValidationException(code: alreadyAnswered)) {
+        state = ViewSuccess(form.copyWith(answerable: false));
+      } else {
+        _error = error;
+      }
       notify();
       return false;
     }
+    _reward = result.dataOrNull;
+    if (_reward != null) BuanTaskEvents.changed();
     notify();
     return true;
   }

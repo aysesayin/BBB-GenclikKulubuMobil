@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
@@ -116,7 +117,7 @@ class _SearchBar extends StatelessWidget {
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
-                          hintText: l.searchFieldHint,
+                          hintText: ApiConfig.isLive ? l.icrSearchFieldHint : l.searchFieldHint,
                           hintStyle: AppTypography.body(16, color: p.mut),
                         ),
                       ),

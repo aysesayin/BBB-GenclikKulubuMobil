@@ -5,14 +5,12 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
-import 'package:bbb_genclik_kulubu_app/data/models/search/search_result.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_cart_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_device_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_event_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_notification_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_place_service.dart';
-import 'package:bbb_genclik_kulubu_app/data/services/live/live_search_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/cart_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/content_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/notification_mappers.dart';
@@ -22,7 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Backend sözleşmesi v2 (okundu ucu, sepet bitişi / DELETE, kategoriId/kategoriTipi, basvuruDurumu,
-/// tesisler/yakinimda, cihaz token): yeni davranışlar + uç yayında değilken (404/405) geri dönüşler.
+/// yakın tesisler, cihaz token): yeni davranışlar + uç yayında değilken (404/405) geri dönüşler.
 
 Object? fixture(String dir, String name) => jsonDecode(File('assets/live_fixtures/$dir/$name.json').readAsStringSync());
 Map<String, dynamic> fixtureMap(String dir, String name) => (fixture(dir, name) as Map).cast<String, dynamic>();
@@ -85,13 +83,17 @@ void main() {
       expect(n.last.link, isNull);
     });
 
-    test('readAll → POST bildirimlerim/okundu {bildirimIdler: []} (204); yerel işaretleme yapılmaz', () async {
-      final server = _FakeServer({'GET /bildirimlerim': (_) => fixture('profile', 'bildirimlerim'), 'POST /bildirimlerim/okundu': (_) => ''});
+    test('readAll → POST bildirimlerim/tumunu-oku (gövdesiz); yerel işaretleme yapılmaz', () async {
+      final server = _FakeServer({
+        'GET /bildirimlerim': (_) => fixture('profile', 'bildirimlerim'),
+        'POST /bildirimlerim/tumunu-oku': (_) => {'guncellenen': 1},
+      });
       final client = await server.client(); // SharedPreferences sahtesini kurar; önbellek ondan sonra açılır.
       final cache = await CacheStore.create();
       final svc = LiveNotificationService(client, cache: cache);
       expect(await svc.readAll(), isA<Success<void>>());
-      expect(server.of('POST', '/bildirimlerim/okundu').single.data, {'bildirimIdler': <String>[]});
+      expect(server.of('POST', '/bildirimlerim/tumunu-oku').single.data, isNull);
+      expect(server.of('POST', '/bildirimlerim/okundu'), isEmpty, reason: 'eski (sunucuda olmayan) uç çağrılmaz');
       expect(cache.readList(LiveNotificationService.readIdsKey), isEmpty);
     });
 
@@ -102,7 +104,7 @@ void main() {
       final svc = LiveNotificationService(client, cache: cache);
       expect((await svc.list()).dataOrNull!.where((n) => n.unread), hasLength(1));
       expect(await svc.readAll(), isA<Success<void>>());
-      expect(server.of('POST', '/bildirimlerim/okundu'), hasLength(1));
+      expect(server.of('POST', '/bildirimlerim/tumunu-oku'), hasLength(1));
       expect(cache.readList(LiveNotificationService.readIdsKey), contains('0193a0b1-8888-7000-8000-000000000013'));
       expect((await svc.list()).dataOrNull!.where((n) => n.unread), isEmpty);
 
@@ -131,31 +133,21 @@ void main() {
       expect(CartMappers.cart(bare).expiresAt, isNull);
     });
 
-    test('clear → DELETE rezervasyon (204), kalem silinmez', () async {
-      final server = _FakeServer({'DELETE /rezervasyon': (_) => ''});
+    test('clear: toplu uç yok → DELETE rezervasyon çağrılmaz, kalemler tek tek silinir', () async {
+      final server = _FakeServer({
+        'GET /rezervasyon': (_) => fixture('services', 'rezervasyon'),
+        'DELETE /rezervasyon/kalem/01931000-0000-7000-8000-000000000502': (_) => '',
+      });
       final s = LiveCartService(await server.client());
       expect(await s.clear(), isA<Success<void>>());
-      expect(server.calls.map((c) => '${c.method} ${c.path}'), ['DELETE /rezervasyon']);
+      expect(server.of('DELETE', '/rezervasyon'), isEmpty);
+      expect(server.of('DELETE', '/rezervasyon/kalem/01931000-0000-7000-8000-000000000502'), hasLength(1));
     });
 
-    for (final code in const [404, 405]) {
-      test('clear: DELETE rezervasyon $code → kalem kalem silme', () async {
-        final server = _FakeServer({
-          'DELETE /rezervasyon': (_) => Status(code),
-          'GET /rezervasyon': (_) => fixture('services', 'rezervasyon'),
-          'DELETE /rezervasyon/kalem/01931000-0000-7000-8000-000000000502': (_) => '',
-        });
-        final s = LiveCartService(await server.client());
-        expect(await s.clear(), isA<Success<void>>());
-        expect(server.of('DELETE', '/rezervasyon/kalem/01931000-0000-7000-8000-000000000502'), hasLength(1));
-      });
-    }
-
-    test('clear: başka hata (409) olduğu gibi döner', () async {
-      final server = _FakeServer({'DELETE /rezervasyon': (_) => const Status(409)});
+    test('clear: sepet okunamazsa (409) hata olduğu gibi döner', () async {
+      final server = _FakeServer({'GET /rezervasyon': (_) => const Status(409)});
       final r = await LiveCartService(await server.client()).clear();
       expect((r as Failure).error, isA<ConflictException>());
-      expect(server.of('GET', '/rezervasyon'), isEmpty);
     });
   });
 
@@ -184,7 +176,7 @@ void main() {
       expect(d.placeId, 'sarialan');
     });
 
-    test('feed/home/search: kategoriTipi ETKINLIK olmayan program elenir; eski sunucu (alan yok) etkilenmez', () async {
+    test('feed/home: kategoriTipi ETKINLIK olmayan program elenir; eski sunucu (alan yok) etkilenmez', () async {
       final list = fixtureMap('content', 'programlar');
       final mixed = {
         ...list,
@@ -205,10 +197,7 @@ void main() {
       expect(events.map((e) => e.id), isNot(contains('kurs-1')));
       expect(events, hasLength(3));
 
-      final search = await LiveSearchService(client).search('x', types: ['event']);
-      expect((search as Success).data.where((r) => r.type == SearchResultType.event).map((r) => r.id), isNot(contains('kurs-1')));
-
-      final home = await LiveHomeService(client).home();
+      final home = await LiveHomeService(client, now: () => DateTime(2026, 10, 1)).home();
       final homeEvents = (home as Success).data.events;
       expect(homeEvents.map((e) => e.id), isNot(contains('kurs-1')));
       expect(homeEvents, hasLength(3));
@@ -216,23 +205,10 @@ void main() {
   });
 
   group('Yerler', () {
-    test('nearby → GET tesisler/yakinimda?enlem&boylam&yaricapKm; uzaklikMetre sunucudan', () async {
-      final server = _FakeServer({'GET /tesisler/yakinimda': (_) => fixture('content', 'tesisler_yakinimda')});
-      final r = await LivePlaceService(await server.client()).nearby(lat: 40.2238, lng: 29.0052);
-      final q = server.of('GET', '/tesisler/yakinimda').single.queryParameters;
-      expect(q['enlem'], 40.2238);
-      expect(q['boylam'], 29.0052);
-      expect(q['yaricapKm'], LivePlaceService.radiusKm);
-      final list = (r as Success).data;
-      expect(list.map((p) => p.id), ['millet-gsm', 'fethiye-spor-kompleksi']);
-      expect(list.last.distanceMeters, 2010);
-      expect(server.of('GET', '/tesisler'), isEmpty);
-    });
-
-    test('nearby: yakinimda 404 → tesisler + istemci haversine', () async {
+    test('nearby: backend\'de yakınlık ucu yok → yalnız GET tesisler + telefonda haversine', () async {
       final server = _FakeServer({'GET /tesisler': (_) => fixture('content', 'tesisler')});
       final r = await LivePlaceService(await server.client()).nearby(lat: 40.2238, lng: 29.0052);
-      expect(server.of('GET', '/tesisler/yakinimda'), hasLength(1));
+      expect(server.calls.map((c) => '${c.method} ${c.path}'), ['GET /tesisler']);
       final list = (r as Success).data;
       expect(list.map((p) => p.id), ['millet-gsm', 'fethiye-spor-kompleksi']);
       expect(list.first.distanceMeters, 0);

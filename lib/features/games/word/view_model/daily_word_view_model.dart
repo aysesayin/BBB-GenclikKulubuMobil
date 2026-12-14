@@ -12,7 +12,7 @@ enum WordNotice { tooShort }
 enum WordStatus { playing, won, lost }
 
 /// "Günün Kelimesi": herkese aynı gün aynı 5 harfli kelime, 6 tahmin (Kolay Mod'da 8).
-/// İlerleme cihazda güne özgü anahtarla saklanır; biten gün yeniden oynanmaz. Puan sunucuda (BU'AN görevinde)
+/// İlerleme cihazda oturuma (`user.`) ve güne özgü anahtarla saklanır; biten gün yeniden oynanmaz. Puan sunucuda (BU'AN görevinde)
 /// belirlenir; istemci yalnız sonucu bildirir ve yanıtı da günün kaydına yazar ki tekrar gönderilmesin.
 class DailyWordViewModel extends BaseViewModel {
   DailyWordViewModel(
@@ -27,7 +27,8 @@ class DailyWordViewModel extends BaseViewModel {
     _loadDay();
   }
 
-  static const storagePrefix = 'game.dailyWord.';
+  /// `user.` önekli: çıkışta ve hesap değişiminde ([CacheStore.clearApiCache]) silinir, başka kullanıcıya geçmez.
+  static const storagePrefix = 'user.game.dailyWord.';
 
   final GamesRepository _repo;
   final CacheStore _store;
@@ -72,7 +73,8 @@ class DailyWordViewModel extends BaseViewModel {
   int get guessesLeft => _max - _guesses.length;
   String get sessionId => 'word-$_day';
   DateTime get now => _clock();
-  DateTime get nextWordTime => nextWordAt(_clock());
+  /// Kayıtlı günün ertesi gece yarısı: geri sayım sıfıra iner, sonra [checkDay] yeni güne geçer.
+  DateTime get nextWordTime => nextWordAt(DateTime.parse(_day));
 
   List<LetterState> evaluationOf(int row) => evaluateGuess(_guesses[row], _answer);
 
@@ -151,6 +153,8 @@ class DailyWordViewModel extends BaseViewModel {
       } on Object {
         _result = null;
       }
+      // "Giriş gerekli" kesin sonuç değil: girişten sonra yeniden gönderilsin.
+      if (_result?.signInRequired ?? false) _result = null;
     }
   }
 
@@ -160,7 +164,7 @@ class DailyWordViewModel extends BaseViewModel {
     'max': _max,
     if (_startedAt case final s?) 'startedAt': s.millisecondsSinceEpoch,
     'durationMs': ?_durationMs,
-    'result': ?_result?.toJson(),
+    if (_result case final r? when !r.signInRequired) 'result': r.toJson(),
   });
 
   /// Gün değiştiyse (ekran gece yarısı açık kaldı) yeni kelimeye geçer.
@@ -216,6 +220,8 @@ class DailyWordViewModel extends BaseViewModel {
     notify();
     final won = status == WordStatus.won;
     final n = _guesses.length;
+    // Yanıt gelmeden gece yarısı geçip [checkDay] yeni güne geçtiyse dünün sonucu bugünün durumuna ve kaydına yazılmaz.
+    final day = _day;
     final r = await _repo.finish(
       gameId,
       GameFinish(
@@ -227,7 +233,7 @@ class DailyWordViewModel extends BaseViewModel {
         summary: 'Günün Kelimesi · $scoreText',
       ),
     );
-    if (isDisposed) return;
+    if (isDisposed || day != _day) return;
     _submitting = false;
     switch (r) {
       case Success(:final data):
@@ -240,6 +246,7 @@ class DailyWordViewModel extends BaseViewModel {
   }
 
   Future<void> retrySubmit() async {
-    if (finished && _result == null && !_submitting) await _submit();
+    // "Giriş gerekli" yanıtı da kesin değil: girişten sonra yeniden denenebilir.
+    if (finished && (_result == null || _result!.signInRequired) && !_submitting) await _submit();
   }
 }

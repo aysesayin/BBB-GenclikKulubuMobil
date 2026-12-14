@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "data": {
+    "passThreshold": 3,
+    "awarded": 100,
+    "pending": false,
+    "nextAvailableAt": null
+  },
+  "message": null,
+  "errors": []
+}

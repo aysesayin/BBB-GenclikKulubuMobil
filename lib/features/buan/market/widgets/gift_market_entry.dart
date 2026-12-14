@@ -10,6 +10,8 @@ import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
 
 /// Canlıda BU'AN ekranındaki Hediye Pazarı / Hediyelerim girişi; pazar kapalıysa (`hediye-pazari` etkin değil) çizilmez.
+/// Yalnız BU'AN sekme şeridi çizilmediğinde kullanılır; şerit varken pazar Pazar sekmesinden, Hediyelerim pazar
+/// sayfasından açılır.
 class GiftMarketEntry extends StatefulWidget {
   const GiftMarketEntry({super.key, this.padding = const EdgeInsets.only(top: 16)});
 
@@ -39,10 +41,16 @@ class _GiftMarketEntryState extends State<GiftMarketEntry> {
               child: Row(
                 children: [
                   Expanded(
-                    child: AppButton.buan(label: l.buanGiftMarket, size: AppButtonSize.medium, onPressed: () => context.push(Routes.market)),
+                    child: AppButton.buan(
+                      label: l.buanGiftMarket,
+                      size: AppButtonSize.medium,
+                      onPressed: () => context.push(Routes.market),
+                    ),
                   ),
                   const SizedBox(width: 10),
-                  Expanded(child: AppButton.outline(label: l.buanMyGifts, onPressed: () => context.push(Routes.myGifts))),
+                  Expanded(
+                    child: AppButton.outline(label: l.buanMyGifts, onPressed: () => context.push(Routes.myGifts)),
+                  ),
                 ],
               ),
             ),

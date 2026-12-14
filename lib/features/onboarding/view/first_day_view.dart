@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
@@ -12,18 +13,26 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/auth/first_day_task.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/buan_repository.dart';
+import '../../../data/repositories/opportunity_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../view_model/first_day_view_model.dart';
+import '../view_model/live_first_day.dart';
 import '../widgets/first_day_task_card.dart';
 
 /// A9 · "İlk günün": 3 görevlik kontrol listesi; her satır dokunulabilir kart + BUAN rozeti.
-/// Alt buton "Keşfet'e geç" onboarding'i kapatır.
+/// Alt buton "Keşfet'e geç" onboarding'i kapatır. Canlıda aynı üç görev; tutar yalnız BU'AN görevinden (bilinmiyorsa
+/// rozet yok), tamamlanma sunucudan ([LiveFirstDay]).
 class FirstDayView extends StatelessWidget {
   const FirstDayView({super.key});
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => FirstDayViewModel(sl<AuthRepository>(), sl<SessionController>())..load(),
+        create: (_) => FirstDayViewModel(
+          sl<AuthRepository>(),
+          sl<SessionController>(),
+          live: ApiConfig.isLive ? LiveFirstDay(sl<BuanRepository>(), sl<OpportunityRepository>()) : null,
+        )..load(),
         child: const FirstDayBody(),
       );
 }
@@ -40,6 +49,7 @@ class FirstDayBody extends StatelessWidget {
       context.go(route);
     } else {
       await context.push(route);
+      await vm.returned();
     }
   }
 
@@ -109,7 +119,8 @@ class FirstDayBody extends StatelessWidget {
   }
 }
 
-/// "Bugün 3 şey yap, 2.200 BUAN kazan" + ilerleme çubuğu (mor BUAN kartı).
+/// "Bugün 3 şey yap, 2.200 BUAN kazan" + ilerleme çubuğu (mor BUAN kartı). Toplam bilinmiyorsa (canlı, 0) tutarsız
+/// "Bugün 3 şey yap"; canlıda alt not puanın Bursa Hesabı cüzdanına yazıldığını söyler (her görev BU'AN vermez).
 class _Header extends StatelessWidget {
   const _Header({required this.vm, required this.count});
 
@@ -132,11 +143,14 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l.onbFirstDayHeader(count, Fmt.number(vm.totalReward)),
+            vm.totalReward > 0 ? l.onbFirstDayHeader(count, Fmt.number(vm.totalReward)) : l.onbFirstDayHeaderPlain(count),
             style: AppTypography.display(22, height: 1.1, color: p.onBuan),
           ),
           const SizedBox(height: 6),
-          Text(l.onbFirstDaySub, style: AppTypography.body(13, height: 1.35, color: p.onBuan.withValues(alpha: .85))),
+          Text(
+            vm.live ? l.onbFirstDaySubLive : l.onbFirstDaySub,
+            style: AppTypography.body(13, height: 1.35, color: p.onBuan.withValues(alpha: .85)),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [

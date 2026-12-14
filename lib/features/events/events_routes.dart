@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 
+import '../../core/router/routes.dart';
 import '../../data/models/map/map_pin.dart';
+import '../catalog/view/calendar_view.dart';
 import '../map/view/map_view.dart';
 import '../places/view/place_detail_view.dart';
 import 'view/event_detail_view.dart';
@@ -23,4 +25,5 @@ final List<RouteBase> eventsKesfetRoutes = [
 final List<RouteBase> eventsRootRoutes = [
   GoRoute(path: '/etkinlik/:id', builder: (_, state) => EventDetailView(id: state.pathParameters['id'] ?? '')),
   GoRoute(path: '/yer/:id', builder: (_, state) => PlaceDetailView(id: state.pathParameters['id'] ?? '')),
+  GoRoute(path: Routes.calendar, builder: (_, _) => const CalendarView()),
 ];

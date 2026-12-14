@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-missturizm",
+    "type": "code",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Miss Turizm",
+    "logoText": "MT",
+    "title": "Tüm turlarda indirim · %10",
+    "code": "GNC-MISST-2507",
+    "qr": null,
+    "pin": null
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

@@ -14,7 +14,6 @@
     }
   },
   "gameTournamentJoin": "Katıl",
-  "gameTournamentSoonTitle": "Bursa Bilgi Turnuvası",
   "gameTournamentRank": "Sıran: {rank} / {total}",
   "@gameTournamentRank": {
     "placeholders": {
@@ -47,15 +46,6 @@
     }
   },
   "gameNoPlaysLeft": "Bugünkü hakların bitti, yarın yine gel!",
-  "gameComingSoonTitle": "Çok yakında!",
-  "gameComingSoonBody": "“{title}” üzerinde çalışıyoruz. Hazır olunca haber vereceğiz.",
-  "@gameComingSoonBody": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "gameEmptyTitle": "Şu an oyun yok",
   "gameEmptyBody": "Yeni Bursa oyunları hazırlanıyor. Birazdan tekrar bak!",
   "gameMemoryMoves": "{count} hamle",
@@ -99,6 +89,14 @@
     "placeholders": {
       "time": {
         "type": "String"
+      }
+    }
+  },
+  "gameNextInDays": "{count, plural, =1{Yeni hak: yarın} other{Yeni hak: {count} gün sonra}}",
+  "@gameNextInDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },

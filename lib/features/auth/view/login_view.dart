@@ -11,6 +11,7 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/interests_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../onboarding/view_model/permissions_view_model.dart';
 import '../../onboarding/widgets/motion.dart';
@@ -30,7 +31,13 @@ class LoginView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => LoginViewModel(sl<AuthRepository>(), sl<SessionController>(), sl<BiometricAuthenticator>(), from: from)..init(),
+    create: (_) => LoginViewModel(
+      sl<AuthRepository>(),
+      sl<SessionController>(),
+      sl<BiometricAuthenticator>(),
+      from: from,
+      interests: sl<InterestsRepository>(),
+    )..init(),
     child: const _Body(),
   );
 }

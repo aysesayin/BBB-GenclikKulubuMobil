@@ -5,7 +5,9 @@ import '../services/survey_service.dart';
 abstract interface class SurveyRepository {
   Future<ApiResult<List<SurveySummary>>> pending();
   Future<ApiResult<SurveyForm>> form(String id);
-  Future<ApiResult<void>> submit(String id, List<SurveyAnswer> answers);
+
+  /// Başarıda yanıtın BU'AN ödül önizlemesi ([SurveyBuanReward]; eşleşen görev yoksa null).
+  Future<ApiResult<SurveyBuanReward?>> submit(String id, List<SurveyAnswer> answers);
 }
 
 class SurveyRepositoryImpl implements SurveyRepository {
@@ -20,5 +22,5 @@ class SurveyRepositoryImpl implements SurveyRepository {
   Future<ApiResult<SurveyForm>> form(String id) => _service.form(id);
 
   @override
-  Future<ApiResult<void>> submit(String id, List<SurveyAnswer> answers) => _service.submit(id, answers);
+  Future<ApiResult<SurveyBuanReward?>> submit(String id, List<SurveyAnswer> answers) => _service.submit(id, answers);
 }

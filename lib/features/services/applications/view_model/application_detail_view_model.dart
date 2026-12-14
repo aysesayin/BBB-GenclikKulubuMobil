@@ -13,6 +13,7 @@ class ApplicationDetails {
     this.refunds = const [],
     this.quotas = const [],
     this.consents = const [],
+    this.documents = const [],
   });
 
   final List<AttendanceRecord> attendance;
@@ -21,10 +22,12 @@ class ApplicationDetails {
   final List<RemainingQuota> quotas;
   final List<AcceptedConsent> consents;
 
-  bool get hasOpenRefund => refunds.any((r) => r.open);
+  /// İstenen belgeler ve kararları (belge istemeyen başvuruda boş).
+  final List<RegistrationDocument> documents;
 }
 
-/// Başvuru ayrıntısı: katılımlar (zorunlu), telafi/iade talepleri, kalan hak, onaylar (düşerse boş bölüm).
+/// Başvuru ayrıntısı: katılımlar (zorunlu), telafi talepleri, iade sonuçları, istenen belgeler, kalan hak, onaylar
+/// (düşerse boş bölüm). Ayrı iade talebi yok (proje kararı 0014): iade iptal talebinin onayıyla gelir.
 class ApplicationDetailViewModel extends BaseViewModel {
   ApplicationDetailViewModel(this._repo, this.app);
 
@@ -46,6 +49,7 @@ class ApplicationDetailViewModel extends BaseViewModel {
       _repo.refundRequests(),
       if (app.sourceId.isNotEmpty) _repo.remainingQuota(app.sourceId, childId: app.childId) else Future.value(const Success(<RemainingQuota>[])),
       _repo.consents(app.id),
+      if (app.documentReview != null) _repo.documents(app.id) else Future.value(const Success(<RegistrationDocument>[])),
     ]);
     if (isDisposed) return;
     if (results.first case Failure(:final error)) {
@@ -59,6 +63,7 @@ class ApplicationDetailViewModel extends BaseViewModel {
           refunds: ok<RefundRequest>(2).where((r) => r.registrationId == app.id).toList(),
           quotas: ok<RemainingQuota>(3),
           consents: ok<AcceptedConsent>(4),
+          documents: ok<RegistrationDocument>(5),
         ),
       );
     }
@@ -84,14 +89,7 @@ class ApplicationDetailViewModel extends BaseViewModel {
 
   Future<AppException?> cancelMakeUp(String requestId) => _run(requestId, () => _repo.cancelMakeUp(requestId));
 
-  Future<ApiResult<RefundQuote>> refundQuote() => _repo.refundQuote(app.id);
-
-  RefundResult? _lastRefund;
-  RefundResult? get lastRefund => _lastRefund;
-
-  Future<AppException?> requestRefund(String? note) => _run('refund', () async {
-    final r = await _repo.requestRefund(app.id, note: note);
-    if (r case Success(:final data)) _lastRefund = data;
-    return r;
-  });
+  /// Geri çevrilen belgeyi yeni dosyayla değiştirir; başarıda belgeler yeniden okunur (karar "inceleniyor" olur).
+  Future<AppException?> reuploadDocument(RegistrationDocument doc, {required String path, required String name}) =>
+      _run(doc.id, () => _repo.reuploadDocument(app.id, doc.id, path: path, name: name, childId: app.childId));
 }

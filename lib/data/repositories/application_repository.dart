@@ -2,6 +2,7 @@ import '../../core/network/api_result.dart';
 import '../models/services/application.dart';
 import '../models/services/application_details.dart';
 import '../models/services/cart.dart';
+import '../models/services/program_extras.dart';
 import '../services/application_service.dart';
 
 /// Başvurularım (havuz, kurs, etkinlik başvuruları).
@@ -28,8 +29,21 @@ abstract interface class ApplicationRepository {
   Future<ApiResult<void>> requestMakeUp(String id, {required String lessonId, required MakeUpReason reason, String? note});
   Future<ApiResult<void>> cancelMakeUp(String requestId);
   Future<ApiResult<List<RefundRequest>>> refundRequests();
-  Future<ApiResult<RefundQuote>> refundQuote(String id);
-  Future<ApiResult<RefundResult>> requestRefund(String id, {String? note});
+
+  /// Ödemeli kaydın iptal talebi (isteğe bağlı açıklama ve belge) ve geri çekilmesi.
+  Future<ApiResult<CancelRequest>> requestCancel(String id, {String? note, ({String path, String name})? document, String? childId});
+  Future<ApiResult<CancelRequest>> withdrawCancelRequest(String id);
+
+  /// Başvurunun istenen belgeleri; geri çevrileni yeniden yükleme.
+  Future<ApiResult<List<RegistrationDocument>>> documents(String id);
+  Future<ApiResult<void>> reuploadDocument(String id, String documentId, {required String path, required String name, String? childId});
+
+  /// İptalin sonuçları (son onaydan önce); null → önizleme yok.
+  Future<ApiResult<CancelPreview?>> cancelPreview(String id);
+  Future<ApiResult<SubmittedApplication?>> submittedApplication(String id);
+
+  /// Başvuru yanıtlarının tamamı (tam değiştirme).
+  Future<ApiResult<void>> updateApplication(String id, Map<String, String> answers);
 }
 
 class ApplicationRepositoryImpl implements ApplicationRepository {
@@ -79,8 +93,25 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
   Future<ApiResult<List<RefundRequest>>> refundRequests() => _service.refundRequests();
 
   @override
-  Future<ApiResult<RefundQuote>> refundQuote(String id) => _service.refundQuote(id);
+  Future<ApiResult<CancelRequest>> requestCancel(String id, {String? note, ({String path, String name})? document, String? childId}) =>
+      _service.requestCancel(id, note: note, document: document, childId: childId);
 
   @override
-  Future<ApiResult<RefundResult>> requestRefund(String id, {String? note}) => _service.requestRefund(id, note: note);
+  Future<ApiResult<CancelRequest>> withdrawCancelRequest(String id) => _service.withdrawCancelRequest(id);
+
+  @override
+  Future<ApiResult<List<RegistrationDocument>>> documents(String id) => _service.documents(id);
+
+  @override
+  Future<ApiResult<void>> reuploadDocument(String id, String documentId, {required String path, required String name, String? childId}) =>
+      _service.reuploadDocument(id, documentId, path: path, name: name, childId: childId);
+
+  @override
+  Future<ApiResult<CancelPreview?>> cancelPreview(String id) => _service.cancelPreview(id);
+
+  @override
+  Future<ApiResult<SubmittedApplication?>> submittedApplication(String id) => _service.submittedApplication(id);
+
+  @override
+  Future<ApiResult<void>> updateApplication(String id, Map<String, String> answers) => _service.updateApplication(id, answers);
 }

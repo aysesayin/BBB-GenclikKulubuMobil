@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'facility.dart';
+import 'registration_status.dart';
 
 part 'session.freezed.dart';
 part 'session.g.dart';
@@ -58,11 +59,18 @@ abstract class SessionSlot with _$SessionSlot {
     @Default(0) int capacity,
     @Default(0) int booked,
     @JsonKey(unknownEnumValue: SlotStatus.unknown) @Default(SlotStatus.open) SlotStatus status,
+
+    /// Seans satılamıyor ve neden programdan (takvim `programKayitKodu`): kayıt henüz açılmadı, kapandı…
+    /// null → program kaynaklı engel yok.
+    @JsonKey(unknownEnumValue: RegistrationCode.unknown) RegistrationCode? closedBy,
   }) = _SessionSlot;
 
   factory SessionSlot.fromJson(Map<String, dynamic> json) => _$SessionSlotFromJson(json);
 
   bool get isFull => status == SlotStatus.full || (capacity > 0 && booked >= capacity);
+
+  /// Program kayda kapalı olduğu için satılamıyor.
+  bool get notOnSale => closedBy != null;
 }
 
 @freezed
@@ -99,6 +107,15 @@ abstract class SessionWeek with _$SessionWeek {
     @Default(<Participant>[]) List<Participant> participants,
     @Default(<SessionDay>[]) List<SessionDay> days,
     @Default(<SessionSlot>[]) List<SessionSlot> slots,
+
+    /// Programın kayıt durumu (geri sayım, kapalı nedeni); null → bilinmiyor.
+    RegistrationStatus? registration,
+
+    /// Eksen bazlı fiyat tanımı varsa (`fiyat/hesapla`) programın güncel fiyatı; null → seans ücretleri geçerli.
+    num? listPrice,
+
+    /// Program serisi (aynı kursun diğer dönemleri); null → seri yok.
+    String? seriesId,
   }) = _SessionWeek;
 
   factory SessionWeek.fromJson(Map<String, dynamic> json) => _$SessionWeekFromJson(json);

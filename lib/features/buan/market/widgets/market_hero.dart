@@ -18,6 +18,9 @@ class MarketHero extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final fg = p.onCta;
+    final reward = this.reward;
+    final badge = l.buanMarketBigPrize;
+    final title = reward.title;
     final counter = reward.firstN != null && reward.firstNLeft != null
         ? l.buanMarketFirstNHero(reward.firstN!, reward.firstNLeft!)
         : (reward.stock != null ? l.buanRewardStockLeft(reward.stock!) : null);
@@ -29,7 +32,7 @@ class MarketHero extends StatelessWidget {
         '<ellipse cx="300" cy="105" rx="10" ry="13" fill="${p.coinMark.hex}"/><path d="M296 117 L304 117 L302 125 L298 125 Z" fill="${p.buanFill.hex}"/></svg>';
     return Semantics(
       button: true,
-      label: [l.buanMarketBigPrize, reward.title, ?counter, l.buanAmount(Fmt.number(reward.price))].join(', '),
+      label: [badge, title, ?counter, l.buanAmount(Fmt.number(reward.price))].join(', '),
       excludeSemantics: true,
       child: Material(
         color: p.cta,
@@ -55,14 +58,14 @@ class MarketHero extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(color: p.chip, borderRadius: BorderRadius.circular(10)),
                           child: Text(
-                            l.buanMarketBigPrize,
+                            badge,
                             style: AppTypography.body(11, weight: FontWeight.w900, color: p.onChip).copyWith(letterSpacing: .4),
                           ),
                         ),
                         const SizedBox(height: 8),
                         // Büyük yazıda dar sütunda sözcük bölünmez ("Kapadok|ya" olmaz), başlık biraz küçülür.
                         UnbrokenText(
-                          reward.title,
+                          title,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.display(26, height: 1.02, color: fg),

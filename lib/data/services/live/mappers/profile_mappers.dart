@@ -1,5 +1,6 @@
 import '../../../models/profile/account_settings.dart';
 import '../../../models/profile/active_session.dart';
+import '../../../models/profile/child_approval.dart';
 import '../../../models/profile/child_profile.dart';
 import '../../../models/profile/discount.dart';
 import '../../../models/profile/my_rating.dart';
@@ -12,6 +13,8 @@ import '../../../models/profile/user_profile.dart';
 abstract final class ProfileMappers {
   /// `GET profil` (VatandasDto). BUAN alanları (level, buanBalance, streak) canlıda yok → model varsayılanı.
   /// `memberNo` canlıda yok (üye kartı modülü yok) → boş. Merkezi hesapta `tcNoMaskeli` null gelir.
+  /// `kullaniciKodu` (ortak karar 0056): Bursa Hesabı kullanıcı kodu, saklanan biçim (ayraçsız, 8 karakter); claim
+  /// gelmediyse null → ekranda yok.
   static UserProfile userProfile(Map<String, dynamic> j) => UserProfile(
     id: _s(j['id']),
     firstName: _s(j['ad']),
@@ -20,6 +23,7 @@ abstract final class ProfileMappers {
     phoneMasked: _s(j['telefonMaskeli']),
     emailMasked: _s(j['epostaMaskeli']),
     avatarUrl: j['avatarUrl'] as String?,
+    userCode: _opt(j['kullaniciKodu']),
   );
 
   /// Profil sayaçları: canlıda ayrı istatistik ucu yok; `VatandasDto.kayitSayisi` tek sayaçtır.
@@ -48,6 +52,59 @@ abstract final class ProfileMappers {
     return ChildAddResult(added: id == null ? null : kids?.where((c) => c.id == id).firstOrNull, children: kids);
   }
 
+  /// `CocukOnayIstegiDto {id, durum, veliMaskeliAd, telefonSonu, kodKanali, sonGecerlilik, kodGonderildi,
+  /// yenidenGonderSaniye, profilId, cocuklar}`. `cocuklar` yalnız onaylanınca (liste eşitlenmiş) dolu.
+  static ChildApprovalRequest approvalRequest(Map<String, dynamic> j) {
+    final raw = j['cocuklar'];
+    return ChildApprovalRequest(
+      id: _s(j['id']),
+      status: approvalStatus(j['durum']),
+      parentMaskedName: _opt(j['veliMaskeliAd']),
+      phoneEnding: _opt(j['telefonSonu']),
+      codeChannel: _opt(j['kodKanali']),
+      expiresAt: _date(j['sonGecerlilik']),
+      codeSent: j['kodGonderildi'] == true,
+      resendSeconds: _resendSeconds(j['yenidenGonderSaniye']),
+      profileId: _opt(j['profilId']),
+      children: raw is List ? raw.whereType<Map<dynamic, dynamic>>().map((e) => child(e.cast<String, dynamic>())).toList() : null,
+    );
+  }
+
+  /// Bilinmeyen durum "bekliyor" sayılır (akış açık kalır, sonraki sorgu netleştirir).
+  static ChildApprovalStatus approvalStatus(Object? durum) => switch (durum) {
+    'onaylandi' => ChildApprovalStatus.approved,
+    'reddedildi' => ChildApprovalStatus.rejected,
+    'suresi_doldu' => ChildApprovalStatus.expired,
+    'iptal' => ChildApprovalStatus.cancelled,
+    _ => ChildApprovalStatus.pending,
+  };
+
+  /// `MerkeziOnayKoduGonderimi {kodKanali, yenidenGonderSaniye}`.
+  static ChildApprovalResend approvalResend(Map<String, dynamic> j) =>
+      ChildApprovalResend(codeChannel: _opt(j['kodKanali']), resendSeconds: _resendSeconds(j['yenidenGonderSaniye']));
+
+  /// `MerkeziGelenOnayIstegi {id, isteyenMaskeliAd, cocukKullaniciId, cocukAd, cocukSoyad, olusmaZamani,
+  /// sonGecerlilik}`. Çocuğun adı listedeki gibi kısaltılır ("Deniz S.").
+  static IncomingChildApproval incomingApproval(Map<String, dynamic> j) {
+    final ad = _s(j['cocukAd']).trim(), soyad = _s(j['cocukSoyad']).trim();
+    final soyadKisa = soyad.isEmpty ? '' : ' ${String.fromCharCode(soyad.runes.first)}.';
+    return IncomingChildApproval(
+      id: _s(j['id']),
+      requesterMaskedName: _opt(j['isteyenMaskeliAd']),
+      childName: '$ad$soyadKisa'.trim(),
+      createdAt: _date(j['olusmaZamani']),
+      expiresAt: _date(j['sonGecerlilik']),
+    );
+  }
+
+  /// Sunucu 0 ya da boş dönerse site gibi 60 sn.
+  static int _resendSeconds(Object? v) {
+    final n = _i(v);
+    return n > 0 ? n : ChildApprovalRequest.defaultResendSeconds;
+  }
+
+  static String? _opt(Object? v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
+
   /// `GET bildirim-tercihlerim` (`TercihGorunumu`, kanal bazlı) → [NotificationPrefs.channels]. Varsayılanlar
   /// sunucudaki `BildirimTercihi.Varsayilan` ile aynı.
   static NotificationPrefs prefs(Map<String, dynamic> j, {String language = 'tr'}) => NotificationPrefs(
@@ -59,10 +116,11 @@ abstract final class ProfileMappers {
       whatsapp: _b(j['whatsappAcik']),
       commercial: _b(j['ticariIzin']),
       reminderHours: _i(j['hatirlatmaSaat'], fallback: 24),
+      programAnnouncements: j['duyuruAcik'] is bool ? j['duyuruAcik'] as bool : null,
     ),
   );
 
-  /// `PUT bildirim-tercihlerim` gövdesi (`TercihGorunumu`; tüm alanlar zorunlu).
+  /// `PUT bildirim-tercihlerim` gövdesi (`TercihGorunumu`; `duyuruAcik` dışındaki alanlar zorunlu, o yoksa değişmez).
   static Map<String, dynamic> prefsBody(NotificationChannels c) => {
     'smsAcik': c.sms,
     'epostaAcik': c.email,
@@ -70,6 +128,7 @@ abstract final class ProfileMappers {
     'pushAcik': c.push,
     'ticariIzin': c.commercial,
     'hatirlatmaSaat': c.reminderHours.clamp(1, 168),
+    'duyuruAcik': ?c.programAnnouncements,
   };
 
   /// `BelgeOzeti {belgeId, orijinalDosyaAdi, durum, taramaSonucu, gecerlilikBitis, olusturmaAni, belgeTipi}`.

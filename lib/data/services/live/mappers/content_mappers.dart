@@ -4,6 +4,7 @@ import '../../../models/events/event_detail.dart';
 import '../../../models/events/event_item.dart';
 import '../../../models/home/home_items.dart';
 import '../../../models/search/search_result.dart';
+import 'registration_mappers.dart';
 
 /// Canlı Kayıt modülü DTO'ları (`ProgramOzetDto`, `ProgramDetayDto`, `KategoriDto`)
 /// → mobil etkinlik modelleri. Canlıda "etkinlik" = kategorisi `tip == ETKINLIK` olan program.
@@ -101,12 +102,14 @@ abstract final class ContentMappers {
       // Özet DTO'da bayrak yok; dolu + bekleyen varsa bekleme listesi açık sayılır.
       waitlistOpen: j['beklemeListesiAcikMi'] == true || (int_(j['kalanKontenjan']) <= 0 && int_(j['beklemeSayisi']) > 0),
       checkInBuan: _reward(j),
+      registration: RegistrationMappers.status(j),
     );
   }
 
   static List<String> _tags(Map<String, dynamic> j) => [
     if (j['ucretliMi'] != true) 'Ücretsiz',
-    if (int_(j['kalanKontenjan']) <= 0 && int_(j['kontenjan']) > 0) 'DOLU',
+    // `doluluk` gelirse kart rozeti kayıt durumundan çizilir (`registrationBadge`).
+    if (j['doluluk'] == null && int_(j['kalanKontenjan']) <= 0 && int_(j['kontenjan']) > 0) 'DOLU',
   ];
 
   static int? _reward(Map<String, dynamic> j) {
@@ -141,7 +144,8 @@ abstract final class ContentMappers {
       title: str(j['ad']),
       categoryId: catId,
       categoryLabel: catLabel,
-      startsAt: dateTime(j['baslangicTarihi'], j['baslangicSaati']) ?? DateTime.now(),
+      // Tarih yoksa bugün (saatsiz: gün sonuna kadar sürer sayılır, hemen "bitti" görünmez).
+      startsAt: dateTime(j['baslangicTarihi'], j['baslangicSaati']) ?? _today(),
       endsAt: dateTime(j['bitisTarihi'], j['bitisSaati']),
       placeName: str(j['tesisAdi']),
       placeNote: _nullable(icerik['bulusmaNoktasi']),
@@ -157,9 +161,23 @@ abstract final class ContentMappers {
       icon: iconForProgram(j, catLabel),
       tone: toneKey(catId),
       waitlistOpen: j['beklemeListesiAcikMi'] == true,
-      applicationStatus: applicationStatus(j['basvuruDurumu']),
+      applicationStatus: _detailStatus(j),
       coverUrl: coverUrl(j),
+      registration: RegistrationMappers.status(j),
+      seriesId: _nullable(j['seriId']),
     );
+  }
+
+  /// DTO'da son başvuru tarihi yok; başvurulmamışken `kayitAlinabilirMi == false` → `closed` (CTA kapalı, uydurma
+  /// "son başvuru" tarihi gösterilmez). Bayrak yoksa (eski sunucu) açık sayılır.
+  static String _detailStatus(Map<String, dynamic> j) {
+    final s = applicationStatus(j['basvuruDurumu']);
+    return s == 'none' && j['kayitAlinabilirMi'] == false ? 'closed' : s;
+  }
+
+  static DateTime _today() {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
   }
 
   /// Kapak: `kapakMedyaId`, yoksa vitrindeki ilk kullanılabilir görsel (`medya[]`, YOUTUBE hariç). Web ile aynı adres.

@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-furpa",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "FURPA",
+    "logoText": "FRP",
+    "title": "Kasada tüm alışverişlerde indirim · %5",
+    "code": null,
+    "qr": "GK-CLM-1922-00",
+    "pin": "192200"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

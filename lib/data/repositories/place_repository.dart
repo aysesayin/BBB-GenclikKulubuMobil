@@ -1,4 +1,5 @@
 import '../../core/network/api_result.dart';
+import '../models/catalog/catalog.dart';
 import '../models/places/place.dart';
 import '../services/place_service.dart';
 
@@ -8,6 +9,9 @@ abstract interface class PlaceRepository {
   /// Favori durumunu çevirir → yeni durum (true = favoride).
   Future<ApiResult<bool>> toggleFavorite(String id, {required bool current});
   Future<ApiResult<List<PlaceSummary>>> nearby({required double lat, required double lng});
+
+  /// Tesisin hizmetleri (detay yüklendikten sonra; mock'ta boş).
+  Future<ApiResult<List<PlaceOffering>>> services(String id);
 }
 
 class PlaceRepositoryImpl implements PlaceRepository {
@@ -24,4 +28,7 @@ class PlaceRepositoryImpl implements PlaceRepository {
   @override
   Future<ApiResult<List<PlaceSummary>>> nearby({required double lat, required double lng}) =>
       _service.nearby(lat: lat, lng: lng);
+
+  @override
+  Future<ApiResult<List<PlaceOffering>>> services(String id) => _service.services(id);
 }

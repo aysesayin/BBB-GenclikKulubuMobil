@@ -7,9 +7,11 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../core/utils/uuid.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../data/models/profile/account_ops.dart';
+import '../../../../data/models/profile/child_approval.dart';
 import '../../../../data/models/profile/child_profile.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../hesap_reconnect.dart';
+import 'child_approval_view_model.dart';
 
 /// Form alanına bağlı uyarılar. İşlemin açık / yeniden bağlan / yakında durumu [ChildrenViewModel.addState]'te.
 enum ChildFormIssue { mernisFailed, alreadyAdded, overAge }
@@ -69,6 +71,17 @@ class ChildrenViewModel extends LoadableViewModel<List<ChildProfile>> {
 
   /// Ağ hatasından sonra aynı gönderimin tekrarı aynı anahtarı taşır; girdi değişince sıfırlanır.
   String? _idempotencyKey;
+
+  /// Çocuk başka veliye bağlı (`409 cocuk_ekleme.veli_onayi_gerekli`): onayı istenebilecek veliler. Ekran bir kez
+  /// alır ([takeApprovalParents]) ve veli onayı akışını açar.
+  List<ChildApprovalParent>? _approvalParents;
+
+  /// Veli onayı akışı açılacaksa velileri verir ve temizler; yoksa null.
+  List<ChildApprovalParent>? takeApprovalParents() {
+    final parents = _approvalParents;
+    _approvalParents = null;
+    return parents;
+  }
 
   @override
   Future<ApiResult<List<ChildProfile>>> fetch() async {
@@ -151,6 +164,16 @@ class ChildrenViewModel extends LoadableViewModel<List<ChildProfile>> {
         // Sunucu listeyi yine eşitledi: bağlı çocuk listede görünsün.
         _issue = ChildFormIssue.alreadyAdded;
         unawaited(_reloadQuietly());
+      case ChildApprovalCodes.needed:
+        // Bağlı velilerden birinin onayı gerekiyor: T.C. ve doğum tarihi artık gerekmez (seçim kimliği isteyene ve
+        // çocuğa bağlı). Veli listesi gelmediyse yalnız uyarı.
+        final parents = ChildApprovalParent.listFrom(e.extras[ChildApprovalCodes.parentsExtra]);
+        if (parents.isEmpty) {
+          _error = e;
+        } else {
+          _approvalParents = parents;
+          _declared = false;
+        }
       case 'cocuk_ekleme.kapali' || 'cocuk_ekleme.yapilandirma_hatasi':
         // Sunucuda kapalı: kart "Yakında" olur (dış bağlantı yok).
         _ops = _ops.copyWith(childAdd: AccountOpState.soon);
@@ -165,6 +188,27 @@ class ChildrenViewModel extends LoadableViewModel<List<ChildProfile>> {
         if (_issue == null) _error = e;
       default:
         _error = e;
+    }
+  }
+
+  /// Veli onayı akışı bitti: onaylandıysa liste sunucunun eşitlediği haliyle (gelmediyse yeniden okunur), çocuk zaten
+  /// bağlıysa liste yeniden okunur, izin yetmediyse ekleme kartı "yeniden giriş" biçimine geçer.
+  void finishApproval(ChildApprovalResult result) {
+    switch (result.outcome) {
+      case ChildApprovalOutcome.approved:
+        final kids = result.request?.children;
+        if (kids != null) {
+          state = ViewSuccess(kids);
+        } else {
+          unawaited(_reloadQuietly());
+        }
+      case ChildApprovalOutcome.alreadyLinked:
+        unawaited(_reloadQuietly());
+      case ChildApprovalOutcome.reconnect:
+        _ops = _ops.copyWith(childAdd: AccountOpState.reconnect);
+        notify();
+      case _:
+        break;
     }
   }
 

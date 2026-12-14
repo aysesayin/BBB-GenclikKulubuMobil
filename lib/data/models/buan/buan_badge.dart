@@ -19,6 +19,18 @@ abstract class BuanBadge with _$BuanBadge {
     DateTime? earnedAt,
     @Default('star') String icon,
     @Default(1) int tile,
+
+    /// Canlı koşul (`kosulTuru`: FARKLI_TESIS_GELIS, GIRIS_SERISI, DAVET_TAMAMLANDI, TUR_TAMAMLAMA, ILK_TAMAMLAMA,
+    /// TOPLAM_KAZANIM); doluysa kilitli rozetin koşul metni ekranda bundan ve [current] / [target]'tan kurulur.
+    String? conditionKind,
+
+    /// Koşulun kazanım türü (`GorevTuru`); null → herhangi bir görev.
+    String? conditionTaskType,
+    @Default(0) int current,
+    @Default(0) int target,
+
+    /// Kazanınca verilen puan; 0 = yok.
+    @Default(0) int bonus,
   }) = _BuanBadge;
 
   factory BuanBadge.fromJson(Map<String, dynamic> json) => _$BuanBadgeFromJson(json);

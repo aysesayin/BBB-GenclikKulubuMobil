@@ -8,21 +8,24 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/survey.dart';
+import '../../../../data/repositories/buan_repository.dart';
 import '../../../../data/repositories/survey_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/list_skeleton.dart';
-import '../../widgets/profile_ui.dart';
 import '../view_model/surveys_view_model.dart';
 import '../widgets/survey_widgets.dart';
 
-/// I · Anketler (tam ekran): katıldığın programlar için gönderilen memnuniyet anketleri. Tasarımdaki
-/// "Cevapla Kazan" BU'AN ödülü ve oy yüzdeleri canlıda yok (sitedeki Anketler sayfasıyla aynı).
+/// I · Anketler (tam ekran): katıldığın programlar için gönderilen memnuniyet anketleri ve genel anketler. BU'AN
+/// görevine bağlı genel ankette "+N BUAN" rozeti (bkz. [SurveysViewModel.rewardOf]); oy yüzdeleri canlıda yok.
 class SurveysView extends StatelessWidget {
   const SurveysView({super.key});
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => SurveysViewModel(sl<SurveyRepository>())..load(),
+    create: (_) => SurveysViewModel(
+      sl<SurveyRepository>(),
+      buan: sl.isRegistered<BuanRepository>() ? sl<BuanRepository>() : null,
+    )..load(),
     child: const _Body(),
   );
 }
@@ -61,7 +64,12 @@ class _Body extends StatelessWidget {
                     const SizedBox(height: 14),
                     for (var i = 0; i < data.length; i++) ...[
                       if (i > 0) const SizedBox(height: 10),
-                      SurveyTile(survey: data[i], answered: vm.isAnswered(data[i].id), onOpen: () => _open(context, data[i])),
+                      SurveyTile(
+                        survey: data[i],
+                        answered: data[i].answered || vm.isAnswered(data[i].id),
+                        reward: vm.rewardOf(data[i]),
+                        onOpen: () => _open(context, data[i]),
+                      ),
                     ],
                   ],
                 ),
@@ -73,12 +81,11 @@ class _Body extends StatelessWidget {
     );
   }
 
-  /// Form `true` ile kapanırsa anket "Yanıtlandı" olur ve teşekkür notu çıkar.
+  /// Form `true` ile kapanırsa anket "Yanıtlandı" olur (teşekkür / BU'AN notunu form gösterir).
   Future<void> _open(BuildContext context, SurveySummary s) async {
     final vm = context.read<SurveysViewModel>();
     final sent = await context.push<bool>(Routes.survey(s.id));
     if (sent != true || !context.mounted) return;
     vm.markAnswered(s.id);
-    showProfileSnack(context, context.l10n.surveySent);
   }
 }

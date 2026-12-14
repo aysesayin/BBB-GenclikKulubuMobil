@@ -37,6 +37,12 @@ class GameRewardNote extends StatelessWidget {
   }
 }
 
+/// Oyun içi "Kazanırsan +X BUAN" ipucunun tutarı: dönem hakkı bittiyse (başka cihazda oynandı, hak doldu) 0 → ipucu
+/// gösterilmez, oyun pratik olarak oynanır. Sınırsız oyunda ([Game.playsPerDay] null) tutar olduğu gibi.
+extension GameRewardX on Game {
+  int get earnableReward => playsPerDay == null || playsLeft > 0 ? reward : 0;
+}
+
 /// Bilinen oyunun yerelleştirilmiş adı/açıklaması (canlı katalog Türkçe gelir; bilinmeyende sunucu metni).
 extension GameTextX on Game {
   String localTitle(AppLocalizations l) => switch (id) {

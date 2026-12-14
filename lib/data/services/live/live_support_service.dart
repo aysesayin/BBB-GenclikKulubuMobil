@@ -2,9 +2,11 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../models/content/site_content.dart';
 import '../../models/profile/support.dart';
 import '../support_service.dart';
 import 'live_document_uploader.dart';
+import 'mappers/site_content_mappers.dart';
 import 'mappers/support_mappers.dart';
 
 /// Canlı destek: `ticketlarim`, `ticket` (+ `ticket-kategorileri`), ek dosya `dosya/*` (varlık TICKET), SSS CMS'ten.
@@ -38,10 +40,17 @@ class LiveSupportService extends SupportService {
   Future<ApiResult<void>> reply(String id, String text) =>
       _live.post(LiveEndpoints.ticketMessage(id), body: {'icerik': text.trim()}, parse: Json.ignore);
 
-  /// SSS ayrı bir uç değil, CMS `SSS` bloğudur (site da anasayfadaki bloktan gösterir). Önce `icerik/sayfa/sss`
-  /// (kurum ayrı bir SSS sayfası açarsa), yoksa anasayfa blokları okunur. İkisinde de yoksa boş liste → bölüm gizli.
+  /// SSS modülü: `GET icerik/sss?kategori=GENEL` (cevap temizlenmiş HTML; boş → bölüm gizli). Uç yoksa (eski sunucu)
+  /// CMS `SSS` bloğu: önce `icerik/sayfa/sss`, yoksa anasayfa blokları.
   @override
   Future<ApiResult<List<FaqItem>>> faq() async {
+    final sss = await _live.get(
+      LiveEndpoints.faq,
+      query: {'kategori': FaqCategory.general.code},
+      parse: (d) => [for (final j in Json.list(d, (j) => j)) ?SiteContentMappers.faq(j)],
+      cacheKey: 'support.sss',
+    );
+    if (sss is Success<List<FaqItem>>) return sss;
     final page = await _live.get(
       LiveEndpoints.page('sss'),
       parse: (d) => SupportMappers.faqFromBlocks(Json.map(d)),

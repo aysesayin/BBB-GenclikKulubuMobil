@@ -26,7 +26,8 @@ Future<void> _pump(WidgetTester tester, GamesRepository repo, {double textScale 
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
-  final prefs = UiPrefsController(await CacheStore.create());
+  final store = await CacheStore.create();
+  final prefs = UiPrefsController(store);
   if (easy) await prefs.setEasyMode(true);
   await tester.pumpWidget(
     ChangeNotifierProvider<UiPrefsController>.value(
@@ -45,7 +46,7 @@ Future<void> _pump(WidgetTester tester, GamesRepository repo, {double textScale 
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        home: WhereIsItView(repository: repo, showMapTiles: false),
+        home: WhereIsItView(repository: repo, store: store, showMapTiles: false),
       ),
     ),
   );
@@ -93,8 +94,44 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Toplam puan'), findsOneWidget);
-    expect(find.text('Tekrar oyna'), findsOneWidget);
+    expect(find.textContaining('Bugünkü yerleri gördün'), findsNothing, reason: 'günün ilk oyunu puanlı');
+    expect(find.text('+50 BUAN'), findsOneWidget);
+    // Cevaplar görüldü: tekrar oynamak bugün pratik.
+    expect(find.text('Pratik yap'), findsOneWidget);
     verify(() => repo.finish(GameIds.whereIsIt, any())).called(1);
+    expect(tester.takeException(), isNull);
+    await _dispose(tester);
+  });
+
+  testWidgets('tekrar oyna → pratik: notu gösterir, puan istemez', (tester) async {
+    await _pump(tester, repo);
+    Future<void> playRound() async {
+      await tester.tapAt(tester.getCenter(find.byType(FlutterMap)));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Tahmin et'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.ensureVisible(find.text('Sonucu gör'));
+      await tester.tap(find.text('Sonucu gör'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    expect(find.textContaining('Bugünkü yerleri gördün'), findsNothing);
+    await playRound();
+    verify(() => repo.finish(GameIds.whereIsIt, any())).called(1);
+
+    await tester.ensureVisible(find.text('Pratik yap'));
+    await tester.tap(find.text('Pratik yap'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Bugünkü yerleri gördün: bu tur pratik, puan yok. Yarın yeni yerler.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await playRound();
+    expect(find.text('Toplam puan'), findsOneWidget);
+    expect(find.text('Bugünkü yerleri gördün: bu tur pratik, puan yok. Yarın yeni yerler.'), findsOneWidget);
+    expect(find.text('+50 BUAN'), findsNothing);
+    expect(find.text('Tekrar dene'), findsNothing);
+    verifyNever(() => repo.finish(any(), any()));
     expect(tester.takeException(), isNull);
     await _dispose(tester);
   });

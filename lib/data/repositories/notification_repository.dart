@@ -8,6 +8,9 @@ abstract interface class NotificationRepository {
 
   /// Tek bildirim okundu (satır açılınca).
   Future<ApiResult<void>> read(String id);
+
+  /// Zil rozetindeki okunmamış sayısı.
+  Future<ApiResult<int>> unreadCount();
 }
 
 class NotificationRepositoryImpl implements NotificationRepository {
@@ -23,4 +26,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
 
   @override
   Future<ApiResult<void>> read(String id) => _service.read(id);
+
+  @override
+  Future<ApiResult<int>> unreadCount() => _service.unreadCount();
 }

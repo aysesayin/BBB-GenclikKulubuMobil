@@ -10,14 +10,17 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
 import '../../../l10n/l10n.dart';
+import '../../notifications/widgets/notification_bell.dart';
 import '../view_model/home_view_model.dart';
-import 'home_soon.dart';
 
 /// Keşfet başlığı: avatar · selam + ad · BUAN çipi · seri çipi · zil.
-/// Seri çipi yalnız geniş ekranda ([streakMinWidth]) çizilir: dar ekranda ad sığmıyordu (UX incelemesi).
-/// Canlıda puan backend'i gelene dek BUAN çipi yerine "Yakında" çipi ([HomeSoonWalletChip]).
-/// Selam ve ad kesilmez: yer darsa önce biraz küçülür ([helloMinScale], [nameMinScale]); yine sığmazsa (dar ekran,
-/// büyük yazı / Kolay Mod, uzun ad) avatarın altına, kendi satırına iner. Avatar, çip ve zil üst satırda yerinde kalır.
+/// Seri çipi dar ekranda da çizilir (10 Ara 2026, tasarımdaki gibi); yalnız ad onunla sığmıyorsa başlıktan çekilir
+/// (11 Ara 2026: ad alt satıra inmesin diye). Kolay Modda seri çipi yok.
+/// Canlıda BUAN çipi BU'AN ekranının üstündeki puanı gösterir (hediye bakiyesi ya da `puanlarim` toplamı); ikisi de
+/// okunamazsa çip çizilmez. Seri çipi `buan/seri`'den ([HomeFeed.streak]); okunamazsa çizilmez.
+/// Selam ve ad avatarın yanında, tek satırda kalır (11 Ara 2026): yer darsa önce küçülür ([helloMinScale],
+/// [nameMinScale]), seri çipi çekilir, yine sığmazsa "…" ile kısalır. Kolay Modda sığmayan başlık (ya da normal modda
+/// yanında hiç yer kalmazsa) avatarın altına, kendi satırına iner; avatar, çip ve zil üst satırda yerinde kalır.
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key, required this.feed, required this.greeting, this.topInset, this.large = false});
 
@@ -30,12 +33,9 @@ class HomeHeader extends StatelessWidget {
   /// Kolay Mod: büyük selam (16 / 28 px).
   final bool large;
 
-  /// Seri çipinin de sığdığı en dar ekran (adın en az ~90 px'i kalır).
-  static const streakMinWidth = 406.0;
-
   /// Selamın ve adın avatarla çip arasına sığmak için küçülebileceği en küçük ölçek; daha da küçülmesi
-  /// gerekirse alt satıra inerler.
-  static const helloMinScale = .8, nameMinScale = .75;
+  /// gerekirse "…" ile kısalırlar (Kolay Modda alt satıra inerler).
+  static const helloMinScale = .7, nameMinScale = .65;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +44,11 @@ class HomeHeader extends StatelessWidget {
     // TODO(varsayım): Misafirde (user null) ad yerine "Gezgin" gösterilir, BUAN çipi gizlenir.
     final user = feed.user;
     final wallet = feed.wallet;
-    final showStreak = wallet != null && wallet.streak > 0 && !large && MediaQuery.sizeOf(context).width >= streakMinWidth;
+    final streakFits = !large;
+    // Seri cüzdandan bağımsız: canlıda [HomeFeed.wallet] yalnız puanı taşır (seri 0); seri `buan/seri`'den
+    // ([HomeFeed.streak]) okunur. Okunamayan çip çizilmez.
+    final streak = feed.streak ?? wallet?.streak;
+    final showStreak = streak != null && streak > 0 && streakFits;
     final hello = switch (greeting) {
       HomeGreeting.morning => l.homeGreetingMorning,
       HomeGreeting.day => l.homeGreetingDay,
@@ -54,7 +58,7 @@ class HomeHeader extends StatelessWidget {
     final name = user?.firstName ?? l.homeGuestName;
     final helloStyle = AppTypography.body(large ? 16 : 13, color: p.mut);
     final nameStyle = AppTypography.display(large ? 28 : 22, color: p.ink);
-    // Karar en uzun selama göre verilir: başlık günün saatine göre tek satırla iki satır arasında gidip gelmez.
+    // Karar en uzun selama göre verilir: başlık günün saatine göre seri çipiyle çipsiz arasında gidip gelmez.
     final greetings = [l.homeGreetingMorning, l.homeGreetingDay, l.homeGreetingEvening, l.homeGreetingNight];
     final titleMinWidth = math.max(
       greetings.map((g) => UnbrokenText.minWidthOf(context, g, style: helloStyle, maxLines: 1, minScale: helloMinScale)).reduce(math.max),
@@ -64,6 +68,8 @@ class HomeHeader extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20, topInset ?? MediaQuery.paddingOf(context).top + 12, 20, 0),
       child: _HeaderLayout(
         titleMinWidth: titleMinWidth,
+        // Normal modda başlık alt satıra yalnız yanında okunur bir parça bile kalmazsa iner; Kolay Modda sığmazsa iner.
+        stackBelow: large ? titleMinWidth : _RenderHeaderLayout.minBeside,
         // Alt satıra inen selam soldaki pembe blobun üstüne düşer; gri (mut) orada okunmaz (1.8:1), adla aynı renk okunur.
         // Kolay Modda blob yok.
         stackedTitleColor: large ? null : p.ink,
@@ -79,81 +85,89 @@ class HomeHeader extends StatelessWidget {
             ],
           ),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (wallet != null) ...[
-              BuanBalanceChip(balance: wallet.balance, onTap: () => context.go(Routes.buan)),
-              if (showStreak) ...[
-                const SizedBox(width: 8),
-                StreakChip(days: wallet.streak, onTap: () => context.go(Routes.buan)),
-              ],
-              const SizedBox(width: 10),
-            ] else if (HomeViewModel.walletSoon(feed)) ...[
-              const HomeSoonWalletChip(),
-              const SizedBox(width: 10),
-            ],
-            AppIconButton(
-              icon: AppIcons.bell,
-              semanticLabel: l.homeNotificationsSemantics(feed.unreadCount),
-              background: p.sf,
-              shadow: true,
-              badge: feed.unreadCount > 0,
-              onPressed: () => context.push(Routes.notifications),
-            ),
-          ],
-        ),
+        wallet: wallet != null
+            ? BuanBalanceChip(balance: wallet.balance, onTap: () => context.go(Routes.buan))
+            : const SizedBox.shrink(),
+        streak: showStreak
+            ? StreakChip(days: streak, onTap: () => context.go(Routes.buan))
+            : const SizedBox.shrink(),
+        bell: NotificationBell(fallbackCount: feed.unreadCount, background: p.sf),
       ),
     );
   }
 }
 
-/// [leading] · [title] · [trailing] tek satırda; [title] aralarında en az [titleMinWidth] bulamazsa [leading] ve
-/// [trailing] üst satırda yerinde kalır, [title] altlarına tam genişlikte iner.
+/// [leading] · [title] · [wallet] · [streak] · [bell] tek satırda. Boş çip yerine `SizedBox.shrink()` verilir.
+/// [title] aralarında en az [titleMinWidth] bulamazsa önce [streak] çekilir (çizilmez, dokunulmaz, okunmaz); yine de
+/// yanında [stackBelow]'dan az yer kalırsa [title] avatarla çiplerin altına, tam genişlikte iner. Arada kalırsa
+/// [title] bulduğu yere küçülerek / "…" ile sığar.
 class _HeaderLayout extends MultiChildRenderObjectWidget {
   _HeaderLayout({
     required this.titleMinWidth,
+    required this.stackBelow,
     required this.stackedTitleColor,
     required Widget leading,
     required Widget title,
-    required Widget trailing,
-  }) : super(children: [leading, title, trailing]);
+    required Widget wallet,
+    required Widget streak,
+    required Widget bell,
+  }) : super(children: [leading, title, wallet, streak, bell]);
 
   final double titleMinWidth;
+  final double stackBelow;
 
   /// Alt satıra inen [title] bu tek renkle boyanır (null → kendi renkleriyle).
   final Color? stackedTitleColor;
 
   @override
   _RenderHeaderLayout createRenderObject(BuildContext context) => _RenderHeaderLayout(
-        titleMinWidth: titleMinWidth,
-        stackedTitleColor: stackedTitleColor,
-        textDirection: Directionality.of(context),
-      );
+    titleMinWidth: titleMinWidth,
+    stackBelow: stackBelow,
+    stackedTitleColor: stackedTitleColor,
+    textDirection: Directionality.of(context),
+  );
 
   @override
   void updateRenderObject(BuildContext context, _RenderHeaderLayout renderObject) => renderObject
     ..titleMinWidth = titleMinWidth
+    ..stackBelow = stackBelow
     ..stackedTitleColor = stackedTitleColor
     ..textDirection = Directionality.of(context);
 }
 
 class _HeaderSlot extends ContainerBoxParentData<RenderBox> {}
 
+typedef _Solved = ({Size size, bool stacked, bool streakShown, List<Offset> offsets, List<BoxConstraints> constraints});
+
 class _RenderHeaderLayout extends RenderBox
     with ContainerRenderObjectMixin<RenderBox, _HeaderSlot>, RenderBoxContainerDefaultsMixin<RenderBox, _HeaderSlot> {
-  _RenderHeaderLayout({required double titleMinWidth, required Color? stackedTitleColor, required TextDirection textDirection})
-      : _titleMinWidth = titleMinWidth,
-        _stackedTitleColor = stackedTitleColor,
-        _textDirection = textDirection;
+  _RenderHeaderLayout({
+    required double titleMinWidth,
+    required double stackBelow,
+    required Color? stackedTitleColor,
+    required TextDirection textDirection,
+  }) : _titleMinWidth = titleMinWidth,
+       _stackBelow = stackBelow,
+       _stackedTitleColor = stackedTitleColor,
+       _textDirection = textDirection;
 
-  /// Avatar ile selam, selam ile çip arası; alt satıra inen selamın üst boşluğu.
-  static const _gapLead = 12.0, _gapTrail = 10.0, _gapBelow = 10.0;
+  /// Avatar ile selam, selam ile çip arası; çipler arası; çip ile zil arası; alt satıra inen selamın üst boşluğu.
+  static const _gapLead = 12.0, _gapTrail = 10.0, _gapChip = 8.0, _gapBell = 10.0, _gapBelow = 10.0;
+
+  /// Normal modda başlığın avatarın yanında kalması için gereken en az yer (kısalmış ad "Ay…" okunur).
+  static const minBeside = 40.0;
 
   double _titleMinWidth;
   set titleMinWidth(double v) {
     if (v == _titleMinWidth) return;
     _titleMinWidth = v;
+    markNeedsLayout();
+  }
+
+  double _stackBelow;
+  set stackBelow(double v) {
+    if (v == _stackBelow) return;
+    _stackBelow = v;
     markNeedsLayout();
   }
 
@@ -165,8 +179,8 @@ class _RenderHeaderLayout extends RenderBox
     markNeedsPaint();
   }
 
-  /// Son yerleşimde [title] alt satırda mı.
-  bool _stacked = false;
+  /// Son yerleşimde [title] alt satırda mı; seri çipi çiziliyor mu.
+  bool _stacked = false, _streakShown = true;
 
   bool get _recolor => _stacked && _stackedTitleColor != null;
 
@@ -182,48 +196,78 @@ class _RenderHeaderLayout extends RenderBox
     markNeedsLayout();
   }
 
-  RenderBox get _lead => firstChild!;
-  RenderBox get _title => childAfter(firstChild!)!;
-  RenderBox get _trail => lastChild!;
+  List<RenderBox> get _children => getChildrenAsList();
+  RenderBox get _lead => _children[0];
+  RenderBox get _title => _children[1];
+  RenderBox get _wallet => _children[2];
+  RenderBox get _streak => _children[3];
+  RenderBox get _bell => _children[4];
 
   @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! _HeaderSlot) child.parentData = _HeaderSlot();
   }
 
+  /// Sağdaki blok genişliği ve çiplerin blok içindeki sol konumları (cüzdan, seri, zil).
+  static ({double width, double wallet, double streak, double bell}) _trail(double wallet, double streak, double bell, bool withStreak) {
+    final s = withStreak ? streak : 0.0;
+    var x = 0.0;
+    final walletX = x;
+    x += wallet;
+    if (wallet > 0 && s > 0) x += _gapChip;
+    final streakX = x;
+    x += s;
+    if (wallet > 0 || s > 0) x += _gapBell;
+    return (width: x + bell, wallet: walletX, streak: streakX, bell: x);
+  }
+
   /// Selamın avatarla çip arasında bulacağı genişlik.
   static double _beside(double width, double lead, double trail) => math.max(0.0, width - lead - _gapLead - _gapTrail - trail);
 
-  /// Yerleşim: boyut, alt satır mı, çocukların konumları ve kısıtları (çocuk sırasıyla). [layoutChild] gerçek ya da
-  /// kuru ölçüm.
-  ({Size size, bool stacked, List<Offset> offsets, List<BoxConstraints> constraints}) _solve(
-    BoxConstraints c,
-    ChildLayouter layoutChild,
-  ) {
+  /// Seri çipi kalsın mı, başlık alt satıra insin mi.
+  ({bool streak, bool stacked}) _decide(double width, double lead, double fullTrail, double compactTrail) {
+    if (_titleMinWidth <= _beside(width, lead, fullTrail)) return (streak: true, stacked: false);
+    return (streak: false, stacked: _stackBelow > _beside(width, lead, compactTrail));
+  }
+
+  /// Yerleşim: boyut, alt satır mı, seri çipi çiziliyor mu, çocukların konumları ve kısıtları (çocuk sırasıyla).
+  /// [layoutChild] gerçek ya da kuru ölçüm.
+  _Solved _solve(BoxConstraints c, ChildLayouter layoutChild) {
     final loose = BoxConstraints(maxWidth: c.maxWidth);
     final lead = layoutChild(_lead, loose);
-    final trail = layoutChild(_trail, loose);
+    final wallet = layoutChild(_wallet, loose);
+    final streak = layoutChild(_streak, loose);
+    final bell = layoutChild(_bell, loose);
+    final full = _trail(wallet.width, streak.width, bell.width, true);
+    final compact = _trail(wallet.width, streak.width, bell.width, false);
     final width = c.maxWidth.isFinite
         ? c.maxWidth
-        : lead.width + _gapLead + _title.getMaxIntrinsicWidth(double.infinity) + _gapTrail + trail.width;
+        : lead.width + _gapLead + _title.getMaxIntrinsicWidth(double.infinity) + _gapTrail + full.width;
+    final d = _decide(width, lead.width, full.width, compact.width);
+    final trail = d.streak ? full : compact;
     final beside = _beside(width, lead.width, trail.width);
-    final stacked = _titleMinWidth > beside;
-    final titleConstraints = BoxConstraints(maxWidth: stacked ? width : beside);
+    final titleConstraints = BoxConstraints(maxWidth: d.stacked ? width : beside);
     final title = layoutChild(_title, titleConstraints);
-    final rowH = math.max(math.max(lead.height, trail.height), stacked ? 0.0 : title.height);
+    final trailH = math.max(math.max(wallet.height, bell.height), d.streak ? streak.height : 0.0);
+    final rowH = math.max(math.max(lead.height, trailH), d.stacked ? 0.0 : title.height);
     double x(double left, double w) => _textDirection == TextDirection.ltr ? left : width - left - w;
+    final trailLeft = width - trail.width;
+    Offset chip(double left, Size s) => Offset(x(trailLeft + left, s.width), (rowH - s.height) / 2);
     return (
-      size: c.constrain(Size(width, stacked ? rowH + _gapBelow + title.height : rowH)),
-      stacked: stacked,
+      size: c.constrain(Size(width, d.stacked ? rowH + _gapBelow + title.height : rowH)),
+      stacked: d.stacked,
+      streakShown: d.streak,
       offsets: [
         Offset(x(0, lead.width), (rowH - lead.height) / 2),
-        if (stacked)
+        if (d.stacked)
           Offset(x(0, title.width), rowH + _gapBelow)
         else
           Offset(x(lead.width + _gapLead, title.width), (rowH - title.height) / 2),
-        Offset(x(width - trail.width, trail.width), (rowH - trail.height) / 2),
+        chip(trail.wallet, wallet),
+        chip(trail.streak, streak),
+        chip(trail.bell, bell),
       ],
-      constraints: [loose, titleConstraints, loose],
+      constraints: [loose, titleConstraints, loose, loose, loose],
     );
   }
 
@@ -234,6 +278,10 @@ class _RenderHeaderLayout extends RenderBox
     if (solved.stacked != _stacked) {
       _stacked = solved.stacked;
       markNeedsCompositingBitsUpdate();
+    }
+    if (solved.streakShown != _streakShown) {
+      _streakShown = solved.streakShown;
+      markNeedsSemanticsUpdate();
     }
     var child = firstChild;
     for (final offset in solved.offsets) {
@@ -249,13 +297,11 @@ class _RenderHeaderLayout extends RenderBox
   double? computeDryBaseline(covariant BoxConstraints constraints, TextBaseline baseline) {
     final solved = _solve(constraints, ChildLayoutHelper.dryLayoutChild);
     double? highest;
-    var child = firstChild;
-    var i = 0;
-    while (child != null) {
-      final d = child.getDryBaseline(solved.constraints[i], baseline);
+    final children = _children;
+    for (var i = 0; i < children.length; i++) {
+      if (i == 3 && !solved.streakShown) continue;
+      final d = children[i].getDryBaseline(solved.constraints[i], baseline);
       if (d != null) highest = math.min(highest ?? double.infinity, d + solved.offsets[i].dy);
-      child = childAfter(child);
-      i++;
     }
     return highest;
   }
@@ -263,11 +309,14 @@ class _RenderHeaderLayout extends RenderBox
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) => defaultComputeDistanceToHighestActualBaseline(baseline);
 
+  double _trailWidth(double Function(RenderBox child) widthOf, bool withStreak) =>
+      _trail(widthOf(_wallet), widthOf(_streak), widthOf(_bell), withStreak).width;
+
   @override
   double computeMinIntrinsicWidth(double height) => math.max(
-        _lead.getMinIntrinsicWidth(height) + _gapLead + _trail.getMinIntrinsicWidth(height),
-        _title.getMinIntrinsicWidth(height),
-      );
+    _lead.getMinIntrinsicWidth(height) + _gapLead + _trailWidth((c) => c.getMinIntrinsicWidth(height), false),
+    _title.getMinIntrinsicWidth(height),
+  );
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
@@ -275,16 +324,22 @@ class _RenderHeaderLayout extends RenderBox
       _gapLead +
       _title.getMaxIntrinsicWidth(height) +
       _gapTrail +
-      _trail.getMaxIntrinsicWidth(height);
+      _trailWidth((c) => c.getMaxIntrinsicWidth(height), true);
 
   double _intrinsicHeight(double width, double Function(RenderBox child, double width) heightOf) {
-    final leadW = _lead.getMaxIntrinsicWidth(double.infinity);
-    final trailW = _trail.getMaxIntrinsicWidth(double.infinity);
-    final beside = _beside(width, leadW, trailW);
-    final stacked = _titleMinWidth > beside;
-    final rowH = math.max(heightOf(_lead, leadW), heightOf(_trail, trailW));
-    final titleH = heightOf(_title, stacked ? width : beside);
-    return stacked ? rowH + _gapBelow + titleH : math.max(rowH, titleH);
+    double w(RenderBox c) => c.getMaxIntrinsicWidth(double.infinity);
+    final leadW = w(_lead);
+    final full = _trailWidth(w, true), compact = _trailWidth(w, false);
+    final d = _decide(width, leadW, full, compact);
+    final beside = _beside(width, leadW, d.streak ? full : compact);
+    final rowH = [
+      heightOf(_lead, leadW),
+      heightOf(_wallet, w(_wallet)),
+      if (d.streak) heightOf(_streak, w(_streak)),
+      heightOf(_bell, w(_bell)),
+    ].reduce(math.max);
+    final titleH = heightOf(_title, d.stacked ? width : beside);
+    return d.stacked ? rowH + _gapBelow + titleH : math.max(rowH, titleH);
   }
 
   @override
@@ -295,15 +350,13 @@ class _RenderHeaderLayout extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (!_recolor) {
-      _recolorLayer.layer = null;
-      defaultPaint(context, offset);
-      return;
-    }
+    if (!_recolor) _recolorLayer.layer = null;
     var child = firstChild;
     while (child != null) {
       final at = offset + (child.parentData! as _HeaderSlot).offset;
-      if (child == _title) {
+      if (child == _streak && !_streakShown) {
+        // Seri çipi başlığa yer açmak için çekildi.
+      } else if (child == _title && _recolor) {
         final title = child;
         _recolorLayer.layer = context.pushColorFilter(
           at,
@@ -319,8 +372,29 @@ class _RenderHeaderLayout extends RenderBox
   }
 
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    var child = lastChild;
+    while (child != null) {
+      final parentData = child.parentData! as _HeaderSlot;
+      if (child != _streak || _streakShown) {
+        final hit = result.addWithPaintOffset(
+          offset: parentData.offset,
+          position: position,
+          hitTest: (result, transformed) => child!.hitTest(result, position: transformed),
+        );
+        if (hit) return true;
+      }
+      child = parentData.previousSibling;
+    }
+    return false;
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    visitChildren((child) {
+      if (child != _streak || _streakShown) visitor(child);
+    });
+  }
 
   @override
   void dispose() {

@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-paninote",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Paninote",
+    "logoText": "PN",
+    "title": "Tüm menüde indirim · %15",
+    "code": null,
+    "qr": "GK-CLM-2242-17",
+    "pin": "224217"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

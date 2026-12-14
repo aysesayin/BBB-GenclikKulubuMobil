@@ -15,6 +15,10 @@ abstract class HomeFeed with _$HomeFeed {
 
     /// Misafirde null.
     HomeWallet? wallet,
+
+    /// Giriş serisi (gün), cüzdandan bağımsız: canlıda `buan/seri`'den dolar (cüzdan yokken de çip çizilir). null →
+    /// okunamadı ya da misafir; mock akışında seri [wallet]'tadır.
+    int? streak,
     @Default(0) int unreadCount,
     @Default(<String>[]) List<String> blocks,
     @Default(<HomeStory>[]) List<HomeStory> stories,
@@ -25,10 +29,6 @@ abstract class HomeFeed with _$HomeFeed {
     @Default(<HomeEvent>[]) List<HomeEvent> events,
     HomeNearby? nearby,
     HomeLeague? league,
-
-    /// Sunucuda henüz karşılığı olmayan bloklar (`wallet`, `stories`, `tasks`, `deals`, `league`): veri gelene dek
-    /// tasarımdaki yerinde "Yakında" kartı çizilir. Mock akışında boş.
-    @Default(<String>[]) List<String> soon,
   }) = _HomeFeed;
 
   factory HomeFeed.fromJson(Map<String, dynamic> json) => _$HomeFeedFromJson(json);
@@ -82,6 +82,9 @@ abstract class HomeLeague with _$HomeLeague {
     /// Yükselmeye yakın (sunucu hesaplar; ör. kalan ≤ 1000) → kart "Bugünün Görevleri"nin hemen altına taşınır.
     // TODO(varsayım): Eşik (1000 BUAN) sunucuda; istemci yalnız bayrağı okur.
     @Default(false) bool nearPromotion,
+
+    /// Yükselme yok (en üst kademe) → kart kalan puan yerine yalnız kademeyi yazar.
+    @Default(false) bool topTier,
   }) = _HomeLeague;
 
   factory HomeLeague.fromJson(Map<String, dynamic> json) => _$HomeLeagueFromJson(json);

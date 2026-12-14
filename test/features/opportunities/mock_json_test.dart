@@ -15,7 +15,18 @@ void main() {
 
   test('liste + kategoriler', () {
     final list = Json.list(data('opportunities.json'), Opportunity.fromJson);
-    expect(list.map((o) => o.id), ids);
+    // İlk altısı tasarım örnekleri; ardından iş ortakları listesinden (Excel) eklenen fırsatlar.
+    expect(list.take(ids.length).map((o) => o.id), ids);
+    expect(list.map((o) => o.id).toSet(), hasLength(list.length));
+    final categories = {for (final c in Json.list(data('opportunities.categories.json'), OpportunityCategory.fromJson)) c.id};
+    for (final o in list) {
+      expect(categories, contains(o.categoryId), reason: o.id);
+      final d = OpportunityDetail.fromJson(Json.map(data('opportunities.${o.id}.json')));
+      expect(d.summary.id, o.id);
+      final c = ClaimResult.fromJson(Json.map(data('opportunities.${o.id}.claim.post.json')));
+      expect(c.opportunityId, o.id);
+      expect(c.type == ClaimType.code ? c.code : c.pin, isNotNull, reason: o.id);
+    }
     expect(Json.list(data('opportunities.categories.json'), OpportunityCategory.fromJson), isNotEmpty);
   });
 

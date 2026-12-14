@@ -9,6 +9,7 @@ import '../../../../l10n/l10n.dart';
 import '../../widgets/escort_badge.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
+import 'cart_item_sent_sheet.dart';
 
 /// Sepet kalemi kartı.
 class CartItemCard extends StatelessWidget {
@@ -49,6 +50,15 @@ class CartItemCard extends StatelessWidget {
                     ],
                   ),
                 ],
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppButton.text(
+                    label: l.kytCartSent,
+                    size: AppButtonSize.small,
+                    expand: false,
+                    onPressed: () => showCartItemSent(context, item.id),
+                  ),
+                ),
               ],
             ),
           ),

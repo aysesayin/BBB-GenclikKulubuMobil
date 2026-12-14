@@ -163,7 +163,7 @@ void main() {
       stubStart(const Failure(MaintenanceException(code: 'profil_degisim.kapali')));
       final vm = vm0();
       await vm.sendCode('05321112233');
-      expect(vm.block, ContactBlock.soon);
+      expect(vm.block, ContactBlock.closed);
 
       stubStart(const Failure(UnauthorizedException(code: 'oturum.gecersiz')));
       final other = vm0();
@@ -250,7 +250,7 @@ void main() {
       when(() => repo.startEmail(key: any(named: 'key'))).thenAnswer((_) async => const Failure(MaintenanceException(code: 'profil_degisim.kapali')));
       final other = vm0();
       await other.sendCode();
-      expect(other.block, ContactBlock.soon);
+      expect(other.block, ContactBlock.closed);
     });
   });
 }

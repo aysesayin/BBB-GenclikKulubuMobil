@@ -5,6 +5,23 @@ part 'buan_league.g.dart';
 
 enum BuanLeagueScope { global, district, friends }
 
+/// Kişinin lige katılımı (canlı `katilim`). Mock'ta hep [joined].
+enum BuanLeagueJoin {
+  joined,
+
+  /// Katılmıyor: açık rıza ve ilçeyle katılabilir (`POST buan/lig/katilim`).
+  notJoined,
+
+  /// 18 yaş altı: katılımı veli açar.
+  parentRequired,
+
+  /// 18 yaş altı ve veliye bağlı değil.
+  ineligible,
+}
+
+/// Satırın kademe hareketi bölgesi (canlıda sunucu hesaplar, yalnız Genel'de).
+enum BuanLeagueZone { promotion, relegation }
+
 @freezed
 abstract class BuanLeagueEntry with _$BuanLeagueEntry {
   const factory BuanLeagueEntry({
@@ -18,6 +35,9 @@ abstract class BuanLeagueEntry with _$BuanLeagueEntry {
     @Default(false) bool isMe,
     @Default(false) bool isFriend,
     String? districtId,
+
+    /// Sunucunun verdiği bölge ([BuanLeague.serverZones]); null → güvenli bölge.
+    BuanLeagueZone? zone,
   }) = _BuanLeagueEntry;
 
   factory BuanLeagueEntry.fromJson(Map<String, dynamic> json) => _$BuanLeagueEntryFromJson(json);
@@ -28,6 +48,24 @@ abstract class BuanDistrict with _$BuanDistrict {
   const factory BuanDistrict({required String id, required String name}) = _BuanDistrict;
 
   factory BuanDistrict.fromJson(Map<String, dynamic> json) => _$BuanDistrictFromJson(json);
+}
+
+/// Velinin çocuğu ve lig durumu (canlı `buan/lig/cocuklar`). 18 yaş altı çocuk lige yalnız velinin onayıyla katılır;
+/// çocuğun Bursa Hesabı ile en az bir kez girmiş olması gerekir ([hasAccount]).
+@freezed
+abstract class BuanChildLeague with _$BuanChildLeague {
+  const factory BuanChildLeague({
+    required String childId,
+    required String name,
+    @Default(false) bool hasAccount,
+
+    /// 18 yaşında ya da büyük: lige kendisi katılır.
+    @Default(false) bool adult,
+    @Default(false) bool joined,
+    String? districtId,
+  }) = _BuanChildLeague;
+
+  factory BuanChildLeague.fromJson(Map<String, dynamic> json) => _$BuanChildLeagueFromJson(json);
 }
 
 /// `GET /buan/leaderboard?scope=&district=` — haftalık lig.
@@ -47,6 +85,20 @@ abstract class BuanLeague with _$BuanLeague {
     int? pointsToPromotion,
     String? districtId,
     @Default(<BuanDistrict>[]) List<BuanDistrict> districts,
+
+    /// Lig panelden açık mı (canlı `etkin`); kapalıysa sıralama boş.
+    @Default(true) bool enabled,
+    @Default(BuanLeagueJoin.joined) BuanLeagueJoin join,
+
+    /// İlçe bu andan sonra değiştirilebilir; null → şimdi değiştirilebilir.
+    DateTime? districtChangeAt,
+
+    /// İlçe sıralaması başka ilçeye bakılarak gezilebilir mi (mock). Canlıda İlçe kişinin kendi ilçesidir.
+    @Default(true) bool districtBrowsable,
+
+    /// Bölgeler satırlarda ([BuanLeagueEntry.zone]) sunucudan gelir (canlı; sıralama ilk 50 satırdır, düşme bölgesi
+    /// listenin sonundan hesaplanamaz).
+    @Default(false) bool serverZones,
   }) = _BuanLeague;
 
   factory BuanLeague.fromJson(Map<String, dynamic> json) => _$BuanLeagueFromJson(json);

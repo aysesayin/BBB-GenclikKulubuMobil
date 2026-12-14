@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
@@ -193,5 +195,73 @@ void main() {
     expect(vm.nextWordTime, DateTime(2026, 12, 9));
     // Önceki günün kaydı temizlenir.
     expect(store.readJson('${DailyWordViewModel.storagePrefix}2026-12-07'), isNull);
+  });
+
+  test('geri sayım kayıtlı günden: gece yarısı sıfıra iner, ekran denetimi yeni güne geçirir', () async {
+    now = DateTime(2026, 12, 7, 23, 59, 59);
+    final vm = make();
+    await guess(vm, 'KUBBE');
+    expect(vm.nextWordTime.difference(vm.now), const Duration(seconds: 1));
+    // Gece yarısı geçti, henüz checkDay çağrılmadı: ekrandaki koşul (!now.isBefore(nextWordTime)) tutmalı.
+    now = DateTime(2026, 12, 8, 0, 0, 1);
+    expect(vm.now.isBefore(vm.nextWordTime), isFalse);
+    vm.checkDay();
+    expect(vm.day, '2026-12-08');
+    expect(vm.status, WordStatus.playing);
+  });
+
+  test('gönderim sürerken gece yarısı geçerse dünün sonucu bugüne yazılmaz', () async {
+    now = DateTime(2026, 12, 7, 23, 59, 58);
+    final answer = Completer<ApiResult<GameScoreResult>>();
+    when(() => repo.finish(any(), any())).thenAnswer((_) => answer.future);
+    final vm = make();
+    final played = guess(vm, 'KUBBE');
+    await pumpEventQueue();
+    expect(vm.submitting, isTrue);
+
+    now = DateTime(2026, 12, 8, 0, 0, 1);
+    vm.checkDay();
+    expect((vm.day, vm.status, vm.submitting), ('2026-12-08', WordStatus.playing, false));
+
+    answer.complete(const Success(GameScoreResult(awarded: 20)));
+    await played;
+    expect(vm.result, isNull);
+    expect(vm.submitting, isFalse);
+    expect(vm.submitFailed, isFalse);
+    expect(store.readJson('${DailyWordViewModel.storagePrefix}2026-12-08'), isNull, reason: 'yeni günün kaydı boş kalır');
+  });
+
+  test('kayıt oturuma özgü: çıkışta (clearApiCache) silinir, başka kullanıcıya geçmez', () async {
+    await guess(make(), 'KUBBE');
+    expect(store.readJson('${DailyWordViewModel.storagePrefix}2026-12-07'), isNotNull);
+    await store.clearApiCache();
+    final other = make();
+    expect(other.guesses, isEmpty);
+    expect(other.status, WordStatus.playing);
+  });
+
+  test('misafirde "giriş gerekli" kesin sonuç sayılmaz; girişten sonra yeniden gönderilir', () async {
+    when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(signInRequired: true)));
+    final guest = make();
+    await guess(guest, 'KUBBE');
+    expect(guest.result?.signInRequired, isTrue);
+    final saved = store.readJson('${DailyWordViewModel.storagePrefix}2026-12-07');
+    expect(saved?['result'], isNull);
+
+    // Giriş yapıldı: aynı ekranda yeniden dene ya da yeniden açılış sonucu sunucudan alır.
+    when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 20)));
+    await guest.retrySubmit();
+    expect(guest.result?.awarded, 20);
+
+    await store.writeJson('${DailyWordViewModel.storagePrefix}2026-12-07', {
+      ...?saved,
+      'result': const GameScoreResult(signInRequired: true).toJson(),
+    });
+    final again = make();
+    await pumpEventQueue();
+    expect(again.result?.awarded, 20);
+    final calls = verify(() => repo.finish(GameIds.dailyWord, captureAny())).captured.cast<GameFinish>();
+    expect(calls, hasLength(3));
+    expect(calls.map((c) => c.sessionId).toSet(), {'word-2026-12-07'});
   });
 }

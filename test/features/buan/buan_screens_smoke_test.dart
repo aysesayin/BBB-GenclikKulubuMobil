@@ -189,6 +189,15 @@ void main() {
     expect(find.textContaining('Şu an yapılamaz'), findsOneWidget);
     expect(find.text('Takip ettim, beyan et'), findsNothing);
     await pump(tester, const TaskDetailView(taskId: 'tsk-volunteer'));
+    // Başvurudan sonra detay görevi sunucudan yeniden okur: sunucu artık "bekliyor" döner.
+    final groups = Json.list(_data('buan.tasks.json')['groups'], BuanTaskGroup.fromJson);
+    when(() => repo.tasks()).thenAnswer(
+      (_) async => Success([
+        for (final g in groups)
+          g.copyWith(tasks: [for (final t in g.tasks) t.id == 'tsk-volunteer' ? t.copyWith(status: BuanTaskStatus.pending) : t]),
+      ]),
+    );
+    addTearDown(() => when(() => repo.tasks()).thenAnswer((_) async => Success(groups)));
     await tester.tap(find.text('Başvur'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Panel onayı bekleniyor'), findsOneWidget);

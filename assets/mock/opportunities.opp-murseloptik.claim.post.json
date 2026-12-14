@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-murseloptik",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Mürsel Optik",
+    "logoText": "MO",
+    "title": "Güneş gözlüklerinde indirim · %40",
+    "code": null,
+    "qr": "GK-CLM-2595-12",
+    "pin": "259512"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

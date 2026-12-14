@@ -12,6 +12,9 @@ import 'onb_icons.dart';
 
 /// A2 · 3. hikâye: dönen BUAN coin'i. Dokununca halka (700 ms), konfeti ve
 /// 0 → bonus sayımı (900 ms easeOutExpo, mediumImpact).
+///
+/// [bonus] 0 ise (canlı: onboarding bonusu yok) sahne ve dokunuş aynı; sayımın yerinde büyük coin, altında tutarsız
+/// "Görev yap, BU'AN kazan!" ve cüzdan notu. Hesaba aktarım vaadi ve tutar (erişilebilirlik etiketi dahil) yok.
 class StoryCoinScene extends StatelessWidget {
   const StoryCoinScene({super.key, required this.popped, required this.bonus, required this.onPop, this.parallax = Offset.zero});
 
@@ -67,7 +70,7 @@ class _Coin extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: context.l10n.onbCoinSemantics(Fmt.number(bonus)),
+      label: bonus > 0 ? context.l10n.onbCoinSemantics(Fmt.number(bonus)) : context.l10n.onbCoinSemanticsLive,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
@@ -159,10 +162,11 @@ class _Reward extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final amount = Fmt.number(bonus);
+    final has = bonus > 0;
+    final (title, note) = has ? (l.onbCoinReady(Fmt.number(bonus)), l.onbCoinNote) : (l.onbCoinReadyLive, l.onbCoinNoteLive);
     return Semantics(
       liveRegion: true,
-      label: '${l.onbCoinReady(amount)} ${l.onbCoinNote}',
+      label: '$title $note',
       excludeSemantics: true,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: context.reduceMotion ? 1 : 0, end: 1),
@@ -174,18 +178,22 @@ class _Reward extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const BuanCoin(size: 64, ring: true),
-                const SizedBox(width: 10),
-                CountUpText(value: bonus, style: AppTypography.display(96, height: 1, color: p.onBuan).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-              ],
-            ),
+            if (has)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const BuanCoin(size: 64, ring: true),
+                  const SizedBox(width: 10),
+                  CountUpText(value: bonus, style: AppTypography.display(96, height: 1, color: p.onBuan).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                ],
+              )
+            else
+              // Sayımın yerinde, aynı yükseklikte coin (tutar yok).
+              const BuanCoin(size: 96, ring: true),
             const SizedBox(height: 6),
-            Text(l.onbCoinReady(amount), textAlign: TextAlign.center, style: AppTypography.display(26, color: p.onBuan)),
+            Text(title, textAlign: TextAlign.center, style: AppTypography.display(26, color: p.onBuan)),
             const SizedBox(height: 6),
-            Opacity(opacity: .9, child: Text(l.onbCoinNote, textAlign: TextAlign.center, style: AppTypography.body(14, weight: FontWeight.w800, color: p.onBuan))),
+            Opacity(opacity: .9, child: Text(note, textAlign: TextAlign.center, style: AppTypography.body(14, weight: FontWeight.w800, color: p.onBuan))),
           ],
         ),
       ),

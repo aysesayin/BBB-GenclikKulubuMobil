@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/storage/cache_store.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../data/services/live/mappers/place_mappers.dart';
+import '../../word/data/word_rules.dart';
 import '../where_scoring.dart';
 
 /// Bitmiş bir turun özeti.
@@ -23,14 +26,33 @@ class WhereRoundResult {
 
 /// "Nerede Bu?": turları yükler; her turda iğne → onay → gerçek konum/uzaklık → sonraki tur.
 /// Son turdan sonra toplam skoru bir kez bildirir (BU'AN sunucuda/görevde sınırlı).
+///
+/// Turlar herkese gün boyu aynı (canlıda gün tohumlu, mock'ta sabit). Cevabı açılan turların kimliği güne özgü
+/// anahtarla cihazda saklanır; dağıtılan turlardan biri bugün zaten açıldıysa oyun [practice] olur ve puan istenmez
+/// (yoksa kaybedip cevapları gören kullanıcı aynı turları yeniden oynayıp tam puan alırdı).
 class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
-  WhereGameViewModel(this._repo, {math.Random? random, DateTime Function()? clock})
-    : _random = random ?? math.Random(),
+  WhereGameViewModel(this._repo, {CacheStore? store, math.Random? random, DateTime Function()? clock})
+    : _store = store,
+      _random = random ?? math.Random(),
       _clock = clock ?? DateTime.now;
 
+  /// `user.` önekli: çıkışta ve hesap değişiminde ([CacheStore.clearApiCache]) silinir, başka kullanıcıya geçmez.
+  static const storagePrefix = 'user.game.where.';
+
   final GamesRepository _repo;
+
+  /// Verilmezse (eski testler) görülen turlar yalnız bu ekran açıkken bellekte tutulur.
+  final CacheStore? _store;
   final math.Random _random;
   final DateTime Function() _clock;
+
+  /// [_seenDay] günü cevabı açılmış tur anahtarları.
+  final Set<String> _seen = {};
+  String? _seenDay;
+
+  /// Turların dağıtıldığı gün (gece yarısı geçince "tekrar oyna" yeni günün turlarını çeker).
+  String? _dealtDay;
+  bool _practice = false;
 
   int _index = 0;
   LatLng? _guess;
@@ -69,6 +91,12 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
   GameScoreResult? get result => _result;
   String get sessionId => _sessionId;
 
+  /// Bu turlardan biri bugün zaten açıldı: oyun pratik, puan istenmez (günün ilk denemesi puanlı kalır).
+  bool get practice => _practice;
+
+  /// "Tekrar oyna" pratik mi açar (bugün bu turlardan biri açıldı; gün değiştiyse yeni turlar puanlı gelir)?
+  bool get restartIsPractice => dayKeyOf(_clock()) == _dealtDay && rounds.any((r) => _seen.contains(_roundKey(r)));
+
   @override
   Future<ApiResult<List<WhereRound>>> fetch() => _repo.whereRounds();
 
@@ -80,7 +108,39 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
     await super.load();
     if (isDisposed) return;
     _reset();
+    _deal();
     notify();
+  }
+
+  String get _key => '$storagePrefix$_seenDay';
+
+  /// Turun saklanan anahtarı: kimlik; boşsa ad ve konum.
+  static String _roundKey(WhereRound r) => r.id.isNotEmpty ? r.id : '${r.title}@${r.lat},${r.lng}';
+
+  /// Gün değiştiyse bugünün kaydını okur, bir önceki günün kaydını siler.
+  void _syncDay() {
+    final today = _clock();
+    final day = dayKeyOf(today);
+    if (day == _seenDay) return;
+    _seenDay = day;
+    _seen.clear();
+    final ids = _store?.readJson(_key)?['ids'];
+    if (ids is List) _seen.addAll(ids.whereType<String>());
+    unawaited(_store?.remove('$storagePrefix${dayKeyOf(DateTime(today.year, today.month, today.day - 1))}'));
+  }
+
+  /// Dağıtılan turlardan biri bugün açıldıysa bu deneme pratik.
+  void _deal() {
+    _syncDay();
+    _dealtDay = _seenDay;
+    _practice = rounds.any((r) => _seen.contains(_roundKey(r)));
+  }
+
+  /// Cevabı açılan turu bugünün kaydına yazar (1. turu görüp çıkmak da cevabı öğrenmektir).
+  void _markSeen(WhereRound round) {
+    _syncDay();
+    if (!_seen.add(_roundKey(round))) return;
+    unawaited(_store?.writeJson(_key, {'v': 1, 'ids': _seen.toList()}));
   }
 
   void _reset() {
@@ -96,10 +156,16 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
     _sessionId = 'where-${_clock().microsecondsSinceEpoch}-${_random.nextInt(1000000)}';
   }
 
-  /// Yeni oturum, aynı turlar (puan zaten günde bir BU'AN göreviyle sınırlı).
+  /// Yeni oturum, aynı turlar: cevaplar artık görüldüğü için bugün pratik olarak oynanır.
+  /// Gün değiştiyse yeni günün turları yüklenir.
   void restart() {
     if (_submitting) return;
+    if (_dealtDay != null && dayKeyOf(_clock()) != _dealtDay) {
+      unawaited(load());
+      return;
+    }
     _reset();
+    _deal();
     notify();
   }
 
@@ -124,6 +190,7 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
     if (round == null || g == null || !canConfirm) return;
     final meters = PlaceMappers.distanceMeters(g.latitude, g.longitude, round.lat, round.lng);
     _results.add(WhereRoundResult(round: round, guess: g, meters: meters, score: WhereScoring.roundScore(meters)));
+    _markSeen(round);
     notify();
   }
 
@@ -138,6 +205,11 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
       return;
     }
     _finished = true;
+    // Pratik oyun sunucuya gitmez: puan istenmez, "yeniden gönder" de çıkmaz.
+    if (_practice) {
+      notify();
+      return;
+    }
     await _submit();
   }
 
@@ -169,6 +241,6 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
   }
 
   Future<void> retrySubmit() async {
-    if (_finished && _result == null && !_submitting) await _submit();
+    if (_finished && !_practice && _result == null && !_submitting) await _submit();
   }
 }

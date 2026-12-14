@@ -1,9 +1,7 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
-import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
-import 'package:bbb_genclik_kulubu_app/core/widgets/coming_soon_page.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/card/digital_card.dart';
@@ -201,9 +199,6 @@ void main() {
       ),
     );
     when(() => profile.discounts()).thenAnswer((_) async => const Failure(UnavailableException()));
-    final show = ApiConfig.showComingSoon;
-    ApiConfig.showComingSoon = true;
-    addTearDown(() => ApiConfig.showComingSoon = show);
     await open(tester);
     await tester.drag(find.byType(ListView), const Offset(0, -500));
     await tester.pump();
@@ -226,7 +221,7 @@ void main() {
     expect(find.text('Havuz iadesi'), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pump();
-    expect(find.text('İndirimlerim'), findsOneWidget); // uç yok → "Yakında"
+    expect(find.text('İndirimlerim'), findsNothing); // uç yok → bölüm çizilmez
     await disposeApp(tester);
   });
 
@@ -261,11 +256,12 @@ void main() {
     await disposeApp(tester);
   });
 
-  testWidgets('kart kodu ucu canlıda yoksa "Çok yakında"; kart gösterilmez', (tester) async {
+  testWidgets('kart kodu ucu canlıda kapalıysa genel hata ve "Tekrar dene"; kart gösterilmez, "Yakında" yok', (tester) async {
     when(() => repo.token()).thenAnswer((_) async => const Failure(UnavailableException()));
     await open(tester);
-    expect(find.byType(ComingSoonPage), findsOneWidget);
-    expect(find.text('Çok yakında'), findsOneWidget);
+    expect(find.text('Bu bölüm şu an kullanılamıyor.'), findsOneWidget);
+    expect(find.text('Tekrar dene'), findsOneWidget);
+    expect(find.textContaining('akında'), findsNothing);
     expect(find.text('Ayşe Su'), findsNothing);
     await disposeApp(tester);
   });

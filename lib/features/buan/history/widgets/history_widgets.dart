@@ -150,10 +150,7 @@ class TransactionRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(meta, style: AppTypography.body(12, color: p.mut)),
-                    if (tx.note case final note?) ...[
-                      const SizedBox(height: 2),
-                      Text(note, style: AppTypography.body(12, color: p.mut)),
-                    ],
+                    if (tx.note case final note?) ...[const SizedBox(height: 2), Text(note, style: AppTypography.body(12, color: p.mut))],
                   ],
                 ),
               ),

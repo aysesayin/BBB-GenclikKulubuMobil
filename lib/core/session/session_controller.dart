@@ -117,8 +117,29 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  final List<Future<void> Function()> _beforeSignOut = [];
+  bool _signingOut = false;
+
+  /// Çıkışta, token'lar silinmeden ÖNCE çalışır (ör. push token'ının sunucu kaydını silmek). Hata ve gecikme çıkışı
+  /// engellemez: her biri en çok 3 sn beklenir.
+  void addBeforeSignOut(Future<void> Function() hook) => _beforeSignOut.add(hook);
+
   /// Çıkış ya da refresh başarısız olduğunda.
   Future<void> signOut() async {
+    // Kanca isteği 401 alıp yenileme reddedilirse signOut yeniden çağrılır; iç içe çalışmasın.
+    if (_signingOut) return;
+    _signingOut = true;
+    try {
+      for (final hook in _beforeSignOut) {
+        try {
+          await hook().timeout(const Duration(seconds: 3));
+        } on Object catch (e) {
+          debugPrint('[session] beforeSignOut: $e');
+        }
+      }
+    } finally {
+      _signingOut = false;
+    }
     await _secure.clearTokens();
     await _cache.clearApiCache();
     _user = null;

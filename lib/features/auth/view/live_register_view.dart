@@ -8,6 +8,7 @@ import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/interests_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../onboarding/view_model/permissions_view_model.dart';
 import '../../onboarding/widgets/nav_x.dart';
@@ -21,7 +22,12 @@ class LiveRegisterView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => LoginViewModel(sl<AuthRepository>(), sl<SessionController>(), sl<BiometricAuthenticator>()),
+    create: (_) => LoginViewModel(
+      sl<AuthRepository>(),
+      sl<SessionController>(),
+      sl<BiometricAuthenticator>(),
+      interests: sl<InterestsRepository>(),
+    ),
     child: Builder(
       builder: (context) {
         final p = context.palette;
@@ -35,11 +41,12 @@ class LiveRegisterView extends StatelessWidget {
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              // İlk girişte konum izni kartı (Keşfet'te en yakın tesis ve mesafe için), sonra Keşfet.
+              // Tasarımdaki gibi: ilk girişte konum izni kartı (Keşfet'te en yakın tesis ve mesafe için), sonra "İlk
+              // günün" listesi (tutarlar ve tikler canlı BU'AN görevlerinden; bkz. LiveFirstDay).
               child: BursaHesapPanel(
                 register: true,
                 onSuccess: () => context.go(
-                  PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: Routes.home),
+                  PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: Routes.firstDay),
                 ),
               ),
             ),

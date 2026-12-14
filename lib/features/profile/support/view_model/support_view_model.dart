@@ -49,6 +49,10 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
   AppException? _error;
   AppException? get error => _error;
 
+  /// Son gönderimde talep açıldı ama ek eklenemedi (`error` ek hatasıdır).
+  bool _attachmentFailed = false;
+  bool get attachmentFailed => _attachmentFailed;
+
   /// Açık SSS satırı (tasarımda ilki açık); -1 → hepsi kapalı.
   int _openFaq = 0;
   int get openFaq => _openFaq;
@@ -98,6 +102,7 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
     if (_issue == null && _error == null) return;
     _issue = null;
     _error = null;
+    _attachmentFailed = false;
     notify();
   }
 
@@ -106,6 +111,7 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
     if (_sending) return null;
     final text = message.trim();
     _error = null;
+    _attachmentFailed = false;
     _issue = text.length < minMessageLength ? SupportFormIssue.messageShort : null;
     if (_issue != null) {
       notify();
@@ -125,18 +131,29 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
     if (isDisposed) return null;
     switch (result) {
       case Success(:final data):
-        _attachment = null;
-        final current = state.dataOrNull;
-        if (current != null) {
-          state = ViewSuccess(SupportData(tickets: [data, ...current.tickets.where((t) => t.id != data.id)], faq: current.faq));
-        } else {
-          notify();
-        }
+        _added(data);
         return data;
+      // Talep açıldı ama ek yüklenemedi: tekrar gönderimde ikinci talep açılmasın diye
+      // kısmi başarı sayılır; ek hatası formda gösterilir.
+      case Failure(:final error, :final cached?):
+        _error = error;
+        _attachmentFailed = true;
+        _added(cached);
+        return cached;
       case Failure(:final error):
         _error = error;
         notify();
         return null;
+    }
+  }
+
+  void _added(SupportTicket data) {
+    _attachment = null;
+    final current = state.dataOrNull;
+    if (current != null) {
+      state = ViewSuccess(SupportData(tickets: [data, ...current.tickets.where((t) => t.id != data.id)], faq: current.faq));
+    } else {
+      notify();
     }
   }
 

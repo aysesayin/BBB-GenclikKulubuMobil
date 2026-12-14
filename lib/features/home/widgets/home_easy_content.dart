@@ -16,7 +16,6 @@ import 'home_header.dart';
 import 'home_icons.dart';
 import 'home_nearby_league.dart';
 import 'home_shortcuts.dart';
-import 'home_soon.dart';
 
 /// Kolay Mod Keşfet: büyük selam · arama · 4 büyük kısayol kartı · görevler (dikey, en çok 3)
 /// · "Daha fazla" altında kalan bloklar. Hikâye, banner karuseli ve harita gösterilmez.
@@ -41,7 +40,7 @@ class HomeEasyContent extends StatefulWidget {
 class _HomeEasyContentState extends State<HomeEasyContent> {
   bool _expanded = false;
 
-  Widget _block(HomeBlock b) => HomeViewModel.isSoon(widget.feed, b) ? HomeSoonSection(block: b, large: true) : switch (b) {
+  Widget _block(HomeBlock b) => switch (b) {
     HomeBlock.shortcuts => HomeShortcuts(items: widget.feed.shortcuts),
     HomeBlock.deals => HomeDeals(deals: widget.feed.deals),
     HomeBlock.events => HomeEvents(events: widget.feed.events),
@@ -79,8 +78,7 @@ class _HomeEasyContentState extends State<HomeEasyContent> {
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
                   child: HomeEasyTaskRow(task: t),
                 ),
-            ] else if (HomeViewModel.isSoon(feed, HomeBlock.tasks))
-              const HomeSoonSection(block: HomeBlock.tasks, large: true),
+            ],
             if (rest.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
@@ -104,7 +102,7 @@ class _HomeEasyContentState extends State<HomeEasyContent> {
 }
 
 /// Kolay Mod ana eylemleri: Fırsatlar · Kartım · Etkinlikler · Havuzlar (72 px, 20 px etiket). Canlıda karşılığı
-/// henüz olmayan ekran (Fırsatlar) "Yakında" rozetiyle.
+/// olmayan ekrana giden eylem çizilmez.
 class HomeEasyShortcuts extends StatelessWidget {
   const HomeEasyShortcuts({super.key});
 
@@ -132,7 +130,6 @@ class HomeEasyShortcuts extends StatelessWidget {
                   label: label,
                   icon: icon,
                   color: color,
-                  soon: isSoonRoute(route),
                   onTap: () => openRoute(context, route),
                 ),
               ),
@@ -144,19 +141,18 @@ class HomeEasyShortcuts extends StatelessWidget {
 }
 
 class _EasyShortcutCard extends StatelessWidget {
-  const _EasyShortcutCard({required this.label, required this.icon, required this.color, required this.onTap, this.soon = false});
+  const _EasyShortcutCard({required this.label, required this.icon, required this.color, required this.onTap});
 
   final String label, icon;
   final Color color;
   final VoidCallback onTap;
-  final bool soon;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     return Semantics(
       button: true,
-      label: soon ? context.l10n.homeSoonItemSemantics(label) : label,
+      label: label,
       excludeSemantics: true,
       child: AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -176,7 +172,6 @@ class _EasyShortcutCard extends StatelessWidget {
                   style: AppTypography.body(20, weight: FontWeight.w800, color: p.ink),
                 ),
               ),
-              if (soon) ...[const HomeSoonBadge(), const SizedBox(width: 8)],
               AppIcon(AppIcons.chevronRight, size: 22, color: p.mut, strokeWidth: 2.4),
             ],
           ),

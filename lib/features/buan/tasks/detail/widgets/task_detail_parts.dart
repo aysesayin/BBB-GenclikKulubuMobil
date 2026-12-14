@@ -23,7 +23,7 @@ class TaskDetailHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ExcludeSemantics(
-            child: IconTile(icon: BuanIcons.task(task.type), color: buanTile(p, task.tile), size: 64, radius: 20, iconSize: 32),
+            child: IconTile(icon: BuanIcons.of(task), color: buanTile(p, task.tile), size: 64, radius: 20, iconSize: 32),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -84,11 +84,11 @@ class TaskStatusBox extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(text, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
-                  if (sub != null) ...[
-                    const SizedBox(height: 4),
-                    Text(sub, style: AppTypography.body(12, color: p.mut)),
-                  ],
+                  Text(
+                    text,
+                    style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink),
+                  ),
+                  if (sub != null) ...[const SizedBox(height: 4), Text(sub, style: AppTypography.body(12, color: p.mut))],
                 ],
               ),
             ),
@@ -137,7 +137,10 @@ class TaskCapsLine extends StatelessWidget {
         AppIcon(AppIcons.clock, size: 16, color: p.mut, strokeWidth: 2.4),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(context.l10n.buanTaskCaps(caps), style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
+          child: Text(
+            context.l10n.buanTaskCaps(caps),
+            style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink),
+          ),
         ),
       ],
     );
@@ -191,7 +194,10 @@ class TaskStepRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 3),
-              child: Text(text, style: AppTypography.body(14, weight: FontWeight.w600, height: 1.4, color: p.ink)),
+              child: Text(
+                text,
+                style: AppTypography.body(14, weight: FontWeight.w600, height: 1.4, color: p.ink),
+              ),
             ),
           ),
         ],

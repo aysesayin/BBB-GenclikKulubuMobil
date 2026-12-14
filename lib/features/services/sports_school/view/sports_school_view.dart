@@ -6,9 +6,11 @@ import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/content/site_content.dart';
 import '../../../../data/models/services/sports.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../faq/widgets/faq_section.dart';
 import '../../tennis/view_model/tennis_view_model.dart';
 import '../../tennis/widgets/tennis_list.dart';
 import '../../widgets/service_row_card.dart';
@@ -86,6 +88,12 @@ class _Body extends StatelessWidget {
                         : easy
                             ? _BranchRows(tiles: vm.branches)
                             : _BranchGrid(tiles: vm.branches),
+                  ),
+                  // Sekmenin konusuna ait SSS (boşsa çizilmez).
+                  FaqSection(
+                    key: ValueKey(vm.tab),
+                    category: vm.tab == 1 ? FaqCategory.tennis : FaqCategory.sportsSchool,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                   ),
                 ],
               ),

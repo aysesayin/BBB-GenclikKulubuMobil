@@ -2,7 +2,8 @@ import '../../../models/services/application.dart';
 import 'cart_mappers.dart' show CartMappers;
 import 'services_mappers.dart';
 
-/// `KayitDto` → [Application]; `kayitlarim/{id}/iptal` (204) → [CancelResult]; `kayitlarim/{id}/qr` → [ApplicationTicket].
+/// `KayitDto` → [Application]; `kayitlarim/{id}/iptal` (204) → [CancelResult]; `kayitlarim/{id}/qr` → [ApplicationTicket];
+/// `kayitlarim/{id}/iptal-talebi` → [CancelRequest].
 abstract final class ApplicationMappers {
   /// `BeklemeTeklifiDto {id, kayitId, programId, programAdi, tesisAdi, teklifTarihi, sonYanitZamani, grupId, grupAdi}`.
   static WaitlistOffer offer(Map<String, dynamic> j) => WaitlistOffer(
@@ -18,6 +19,7 @@ abstract final class ApplicationMappers {
     'BEKLEMEDE' => odeme == 'BEKLEMEDE' || odeme == 'YOK' ? ApplicationStatus.pendingPayment : ApplicationStatus.approved,
     'ONAYLANDI' => ApplicationStatus.approved,
     'BEKLEME_LISTESI' => ApplicationStatus.waitlist,
+    'BELGE_INCELEMEDE' => ApplicationStatus.documentReview,
     'IPTAL' || 'VATANDAS_IPTAL' || 'BIRAKTI' => ApplicationStatus.cancelled,
     'TAMAMLANDI' => ApplicationStatus.attended,
     _ => ApplicationStatus.unknown,
@@ -32,8 +34,16 @@ abstract final class ApplicationMappers {
     final grup = LiveJson.str(j, 'grupAdi');
     final queue = (j['beklemeSirasi'] as num?)?.toInt();
     final active = switch (st) {
-      ApplicationStatus.approved || ApplicationStatus.pendingPayment || ApplicationStatus.waitlist => true,
+      ApplicationStatus.approved || ApplicationStatus.pendingPayment || ApplicationStatus.waitlist || ApplicationStatus.documentReview => true,
       _ => false,
+    };
+    // Proje kararı 0014: iade edilmemiş ödemesi olan kayıt doğrudan iptal edilmez, iptal talebi gönderilir. Düğme
+    // sunucunun kararıyla çizilir (site Başvurularım ile aynı); bekleyen talepte yerine "Talebi geri çek" gelir.
+    final needsApproval = LiveJson.flag(j, 'iptalOnayGerekir');
+    final canRequest = LiveJson.flag(j, 'iptalTalebiGonderilebilir');
+    final request = switch (j['iptalTalebi']) {
+      final Map<String, dynamic> t => cancelRequest(t),
+      _ => null,
     };
     final escort = LiveJson.flag(j, 'veliKaydiMi')
         ? Escort.parent
@@ -57,11 +67,11 @@ abstract final class ApplicationMappers {
       // Giriş QR'ı yalnız onaylı kayıtta (web `/bilet/{kayitId}` ile aynı); süreli olduğu için açılınca üretilir.
       ticketOnDemand: LiveJson.str(j, 'durum') == 'ONAYLANDI',
       // Veli kaydı tek başına iptal edilemez (`kayit.veli_kaydi_iptal_edilemez`); çocuğun kaydıyla kapanır.
-      canCancel: active && escort != Escort.parent,
+      canCancel: active && escort != Escort.parent && !(request?.pending ?? false) && (!needsApproval || canRequest),
       cancelKind: switch (st) {
+        _ when needsApproval => CancelKind.request,
         ApplicationStatus.waitlist => CancelKind.withdraw,
-        ApplicationStatus.pendingPayment => CancelKind.cancel,
-        _ => CancelKind.request,
+        _ => CancelKind.cancel,
       },
       sourceType: ApplicationSource.service,
       sourceId: programId,
@@ -69,8 +79,47 @@ abstract final class ApplicationMappers {
       tile: LiveJson.tile(programId),
       icon: 'wave',
       escort: escort,
+      cancelNeedsApproval: needsApproval,
+      canRequestCancel: canRequest,
+      cancelBlocker: switch (j['iptalEngeli']) {
+        final String b when b.isNotEmpty => b,
+        _ => null,
+      },
+      cancelRequest: request,
+      documentReview: switch (j['belgeDurumu']) {
+        'BEKLIYOR' => DocumentReview.pending,
+        'UYGUN' => DocumentReview.approved,
+        'GERI_CEVRILDI' => DocumentReview.returned,
+        _ => null,
+      },
+      documentDeadline: LiveJson.date(j['belgeYuklemeBitis']),
     );
   }
+
+  /// `IptalTalebiOzetDto {id, durum, talepTarihi, kararTarihi, kararNotu, iadeTutari, belgeVar, aciklama}`.
+  static CancelRequest cancelRequest(Map<String, dynamic> j) => CancelRequest(
+    id: LiveJson.str(j, 'id'),
+    status: switch (LiveJson.str(j, 'durum')) {
+      'BEKLIYOR' => CancelRequestStatus.pending,
+      'ONAYLANDI' => CancelRequestStatus.approved,
+      'REDDEDILDI' => CancelRequestStatus.rejected,
+      'GERI_CEKILDI' => CancelRequestStatus.withdrawn,
+      'KAPANDI' => CancelRequestStatus.closed,
+      _ => CancelRequestStatus.unknown,
+    },
+    requestedAt: LiveJson.date(j['talepTarihi']),
+    decidedAt: LiveJson.date(j['kararTarihi']),
+    decisionNote: switch (j['kararNotu']) {
+      final String n when n.trim().isNotEmpty => n.trim(),
+      _ => null,
+    },
+    refundAmount: j['iadeTutari'] as num?,
+    hasDocument: LiveJson.flag(j, 'belgeVar'),
+    note: switch (j['aciklama']) {
+      final String n when n.trim().isNotEmpty => n.trim(),
+      _ => null,
+    },
+  );
 
   static bool matchesFilter(Application a, String? status) => switch (status) {
     'active' => a.isActive,

@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-bursastore",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Bursa Store",
+    "logoText": "BS",
+    "title": "Tüm ürünlerde indirim · %10",
+    "code": null,
+    "qr": "GK-CLM-2478-10",
+    "pin": "247810"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

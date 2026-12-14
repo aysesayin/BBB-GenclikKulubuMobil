@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -158,6 +160,35 @@ void main() {
         page: 2,
       ),
     ).called(1);
+  });
+
+  test('sayfa yüklenirken yenileme: eski istek bayrağı kilitlemez, sonraki loadMore çalışır', () async {
+    stubList(demoList.take(2).toList(), total: 4, pageSize: 2);
+    final slow = Completer<ApiResult<List<Opportunity>>>();
+    when(
+      () => repo.list(
+        category: any(named: 'category'),
+        filter: any(named: 'filter'),
+        page: 2,
+      ),
+    ).thenAnswer((_) => slow.future);
+    final vm = build();
+    await vm.load();
+    final stale = vm.loadMore();
+    expect(vm.loadingMore, isTrue);
+
+    await vm.refresh();
+    expect(vm.loadingMore, isFalse);
+
+    stubList(demoList.skip(2).toList(), page: 2, total: 4, pageSize: 2);
+    await vm.loadMore();
+    expect(vm.items.map((o) => o.id), ['opp-burulas', 'opp-extrempark', 'opp-kitapduragi', 'opp-kafe']);
+
+    // Geç gelen eski sayfa yeni durumu bozmaz.
+    slow.complete(Success([opp('x')], meta: const PageMeta(page: 2, pageSize: 2, total: 4)));
+    await stale;
+    expect(vm.items, hasLength(4));
+    expect(vm.loadingMore, isFalse);
   });
 
   test('hata + önbellek → çevrimdışı içerik', () async {

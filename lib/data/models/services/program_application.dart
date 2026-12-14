@@ -116,6 +116,9 @@ abstract class ApplicationSubmission with _$ApplicationSubmission {
 
     /// Kontenjan doluysa bekleme listesine yazılmaya açık onay.
     @Default(false) bool waitlistConsent,
+
+    /// İstenen belgeler (proje kararı 0013): program belge şartı kimliği → yüklenen belge kimliği (`istenenBelgeler`).
+    @Default(<String, String>{}) Map<String, String> documents,
   }) = _ApplicationSubmission;
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/base/base_view_model.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
@@ -7,6 +9,7 @@ import '../../../core/utils/validators.dart';
 import '../../../data/models/auth/auth_requests.dart';
 import '../../../data/models/auth/auth_session.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/interests_repository.dart';
 import '../biometric_authenticator.dart';
 
 /// Giriş hatası türü (görünüm yerelleştirir).
@@ -14,11 +17,16 @@ enum LoginError { none, identifier, passwordRequired, wrongPassword, locked, bio
 
 /// A6 · Giriş: TCKN / telefon / e-posta + şifre, Face ID.
 class LoginViewModel extends BaseViewModel {
-  LoginViewModel(this._auth, this._session, this._biometric, {this.from});
+  LoginViewModel(this._auth, this._session, this._biometric, {this.from, InterestsRepository? interests})
+    : _interests = interests;
 
   final AuthRepository _auth;
   final SessionController _session;
   final BiometricAuthenticator _biometric;
+
+  /// Kayıttan önce seçilen ilgi alanları ([InterestsRepository.held]) girişten hemen sonra hesaba yazılır; yazılamazsa
+  /// akış durmaz, seçim bellekte kalır ve sonraki girişte yeniden denenir.
+  final InterestsRepository? _interests;
 
   /// Girişten sonra dönülecek yol (misafir duvarından gelindiyse).
   final String? from;
@@ -159,6 +167,7 @@ class LoginViewModel extends BaseViewModel {
       case Success(:final data):
         await _session.signIn(accessToken: data.accessToken, refreshToken: data.refreshToken, user: data.user.toSessionUser());
         await _session.markOnboardingSeen();
+        if (_interests case final interests?) unawaited(interests.saveHeld());
         _destination = (from == null || from!.isEmpty) ? Routes.home : from;
         _busy = false;
         notify();

@@ -7,6 +7,7 @@
     "timeLimitSec": 15,
     "weeklyLimit": 2,
     "remainingThisWeek": 2,
+    "passThreshold": 3,
     "availableAgainAt": null,
     "questions": [
       {

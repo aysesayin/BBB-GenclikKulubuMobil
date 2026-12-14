@@ -7,6 +7,7 @@ import '../../../data/repositories/interests_repository.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/interests_service.dart';
 import '../../../data/services/live/live_auth_service.dart';
+import '../../../data/services/live/live_interests_service.dart';
 import '../../../features/auth/biometric_authenticator.dart';
 import '../../../features/onboarding/permission_gateway.dart';
 import '../locator.dart';
@@ -24,7 +25,10 @@ void registerOnboardingModule(GetIt sl) {
           : AuthService(sl()),
     )
     ..registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(sl(), sl()))
-    ..registerLazySingleton<InterestsService>(() => InterestsService(sl()))
+    // Canlıda ilgi alanları hesapta (`profil/ilgi-alanlari`); kayıttan önceki seçim bellekte bekler, girişte yazılır.
+    ..registerLazySingleton<InterestsService>(
+      () => ApiConfig.isLive ? LiveInterestsService(sl<DioClient>(instanceName: liveInstance)) : InterestsService(sl()),
+    )
     ..registerLazySingleton<InterestsRepository>(() => InterestsRepositoryImpl(sl()))
     ..registerLazySingleton<BiometricAuthenticator>(LocalBiometricAuthenticator.new)
     ..registerLazySingleton<PermissionGateway>(DevicePermissionGateway.new);

@@ -71,8 +71,9 @@ class _CodeCard extends StatelessWidget {
   final InviteViewModel vm;
   final Referral referral;
 
-  String _shareText(AppLocalizations l) =>
-      vm.live ? l.taskInviteShareTextLive(referral.code, vm.link) : l.taskInviteShareText(Fmt.number(referral.inviteeReward), referral.code, vm.link);
+  String _shareText(AppLocalizations l) => vm.live
+      ? l.taskInviteShareTextLive(referral.code, vm.link)
+      : l.taskInviteShareText(Fmt.number(referral.inviteeReward), referral.code, vm.link);
 
   Future<void> _copy(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: referral.code));
@@ -97,7 +98,11 @@ class _CodeCard extends StatelessWidget {
     final box = context.findRenderObject() as RenderBox?;
     // TODO(varsayım): Instagram metin paylaşımını desteklemez; sistem paylaşım sayfası açılır.
     await SharePlus.instance.share(
-      ShareParams(text: text, subject: l.taskInviteShareSubject, sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size),
+      ShareParams(
+        text: text,
+        subject: l.taskInviteShareSubject,
+        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      ),
     );
   }
 

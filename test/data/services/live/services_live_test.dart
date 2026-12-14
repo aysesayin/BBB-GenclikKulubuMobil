@@ -110,9 +110,13 @@ void main() {
       expect(cart.expiresAt, exp);
       expect(CartMappers.cart(const {'kalemler': []}, expiresAt: exp).expiresAt, isNull);
 
-      final hold = CartMappers.hold(fxMap('rezervasyon_yer_tut'), now: DateTime(2026, 10, 16, 18));
+      final hold = CartMappers.hold(fxMap('rezervasyon_yer_tut'));
       expect(hold.cartItemId, '01931000-0000-7000-8000-000000000502');
       expect(hold.expiresAt, exp);
+      // `sunucuZamani` ve `now` verilmezse serverTime boş kalır; canlı servis `Date` başlığından türettiği saati verir.
+      expect(hold.serverTime, isNull);
+      final withServer = CartMappers.hold({...fxMap('rezervasyon_yer_tut'), 'sunucuZamani': '2026-10-16T15:00:00Z'});
+      expect(withServer.serverTime, DateTime.utc(2026, 10, 16, 15));
     });
 
     test('yer tutulamayan kalem: rezervasyonBitis yok → waitlist; KONTENJAN_DOLDU kalem sayaç taşımaz', () {

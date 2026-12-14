@@ -116,27 +116,17 @@ void main() {
       expect(HomeViewModel.blocksOf(f), [HomeBlock.league, HomeBlock.stories, HomeBlock.shortcuts]);
     });
 
-    test('sunucunun "yakında" dediği bloklar verisiz de yerinde; veri gelince gerçek blok', () {
-      final f = _feed.copyWith(stories: const [], league: null, soon: ['stories', 'tasks', 'league', 'xyz']);
-      expect(HomeViewModel.blocksOf(f), [HomeBlock.stories, HomeBlock.tasks, HomeBlock.shortcuts, HomeBlock.league]);
-      expect(HomeViewModel.isSoon(f, HomeBlock.tasks), isTrue);
-      expect(HomeViewModel.isSoon(f, HomeBlock.shortcuts), isFalse);
+    test('verisiz blok çizilmez ("Yakında" kartı yok); veri gelince blok', () {
+      final f = _feed.copyWith(stories: const [], league: null);
+      expect(HomeViewModel.blocksOf(f), [HomeBlock.shortcuts]);
       final withLeague = f.copyWith(league: const HomeLeague(tier: 'Gümüş', rank: 3));
-      expect(HomeViewModel.isSoon(withLeague, HomeBlock.league), isFalse);
+      expect(HomeViewModel.blocksOf(withLeague), [HomeBlock.shortcuts, HomeBlock.league]);
     });
 
-    test('"yakında" kartları içerik sayılmaz ("burası sakin" kartı)', () {
-      final onlySoon = HomeFeed(soon: const ['stories', 'tasks', 'deals', 'league'], shortcuts: _feed.shortcuts);
-      expect(HomeViewModel.hasNoContent(onlySoon), isTrue);
-      expect(HomeViewModel.hasNoContent(onlySoon.copyWith(nearby: const HomeNearby(placeId: 'p', label: 'Fethiye'))), isFalse);
-    });
-
-    test('BUAN "yakında" çipi yalnız girişli kişide ve cüzdan verisi yokken', () {
-      const f = HomeFeed(user: HomeUser(firstName: 'Deniz'), soon: ['wallet']);
-      expect(HomeViewModel.walletSoon(f), isTrue);
-      expect(HomeViewModel.walletSoon(f.copyWith(user: null)), isFalse);
-      expect(HomeViewModel.walletSoon(f.copyWith(wallet: const HomeWallet(balance: 10))), isFalse);
-      expect(HomeViewModel.walletSoon(f.copyWith(soon: const [])), isFalse);
+    test('yalnız kısayollar varsa içerik yok sayılır ("burası sakin" kartı)', () {
+      final onlyShortcuts = HomeFeed(shortcuts: _feed.shortcuts);
+      expect(HomeViewModel.hasNoContent(onlyShortcuts), isTrue);
+      expect(HomeViewModel.hasNoContent(onlyShortcuts.copyWith(nearby: const HomeNearby(placeId: 'p', label: 'Fethiye'))), isFalse);
     });
 
     test('nearPromotion → lig kartı görevlerin hemen ardına; görev yoksa en başa', () {

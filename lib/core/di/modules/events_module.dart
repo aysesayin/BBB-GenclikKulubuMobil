@@ -1,9 +1,12 @@
 import 'package:get_it/get_it.dart';
 
+import '../../../data/repositories/catalog_repository.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../../data/repositories/map_repository.dart';
 import '../../../data/repositories/place_repository.dart';
+import '../../../data/services/catalog_service.dart';
 import '../../../data/services/event_service.dart';
+import '../../../data/services/live/live_catalog_service.dart';
 import '../../../data/services/live/live_event_service.dart';
 import '../../../data/services/live/live_map_service.dart';
 import '../../../data/services/live/live_place_service.dart';
@@ -33,5 +36,10 @@ void registerEventsModule(GetIt sl) {
             )
           : PlaceService(sl()),
     )
-    ..registerLazySingleton<PlaceRepository>(() => PlaceRepositoryImpl(sl()));
+    ..registerLazySingleton<PlaceRepository>(() => PlaceRepositoryImpl(sl()))
+    // Katalog: program dersleri, eğitmen profili, genel takvim.
+    ..registerLazySingleton<CatalogService>(
+      () => LiveFeatures.on(LiveDomain.events) ? LiveCatalogService(sl<DioClient>(instanceName: liveInstance)) : CatalogService(sl()),
+    )
+    ..registerLazySingleton<CatalogRepository>(() => CatalogRepositoryImpl(sl()));
 }

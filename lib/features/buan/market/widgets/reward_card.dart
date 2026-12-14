@@ -58,7 +58,11 @@ class RewardCard extends StatelessWidget {
     final semantics = l.buanMarketCardSemantics(
       reward.title,
       Fmt.number(reward.price),
-      [if (note.isNotEmpty) note, if (!affordable) l.buanMarketNotAffordable, if (!affordable && missing > 0) l.buanMarketMissing(Fmt.number(missing))].join(', '),
+      [
+        if (note.isNotEmpty) note,
+        if (!affordable) l.buanMarketNotAffordable,
+        if (!affordable && missing > 0) l.buanMarketMissing(Fmt.number(missing)),
+      ].join(', '),
     );
     return AppCard(
       onTap: onTap,

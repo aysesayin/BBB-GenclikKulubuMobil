@@ -21,6 +21,12 @@ void main() {
   setUp(() async {
     repo = _Repo();
     when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 50)));
+    when(
+      () => repo.quizQuestions(
+        count: any(named: 'count'),
+        language: any(named: 'language'),
+      ),
+    ).thenAnswer((_) async => const Success([]));
     await sl.reset();
     sl.registerSingleton<GamesRepository>(repo);
   });

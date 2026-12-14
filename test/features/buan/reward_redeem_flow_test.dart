@@ -84,7 +84,7 @@ void main() {
     expect(find.text('Kalan bakiye: 4.450 BUAN · Kod “Fırsatlarım”da'), findsOneWidget);
   });
 
-  testWidgets('hata sheet içinde gösterilir; tekrar deneme aynı anahtarla', (tester) async {
+  testWidgets('hata sheet içinde gösterilir; kesin redden sonra tekrar deneme yeni anahtarla', (tester) async {
     answers = [const Failure(ConflictException(serverMessage: 'Stok tükendi')), const Success(BuanRedeemResult(code: 'TLF-48QK'))];
     await pump(tester);
     await tester.tap(find.text('BUAN ile Al'));
@@ -96,7 +96,28 @@ void main() {
 
     await tester.tap(find.text('Onayla'));
     await tester.pumpAndSettle();
+    verify(() => repo.redeem(any(), idempotencyKey: 'key-1')).called(1);
+    verify(() => repo.redeem(any(), idempotencyKey: 'key-2')).called(1);
+    expect(find.text('Ödülün hazır!'), findsOneWidget);
+  });
+
+  testWidgets('zaman aşımından sonra sheet kapatılıp yeniden açılınca AYNI anahtar gider', (tester) async {
+    answers = [const Failure(NetworkException()), const Success(BuanRedeemResult(code: 'TLF-48QK'))];
+    await pump(tester);
+    await tester.tap(find.text('BUAN ile Al'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Onayla'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vazgeç'));
+    await tester.pumpAndSettle();
+    expect(find.text('Takası onayla'), findsNothing);
+
+    await tester.tap(find.text('BUAN ile Al'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Onayla'));
+    await tester.pumpAndSettle();
     verify(() => repo.redeem(any(), idempotencyKey: 'key-1')).called(2);
+    verifyNever(() => repo.redeem(any(), idempotencyKey: 'key-2'));
     expect(find.text('Ödülün hazır!'), findsOneWidget);
   });
 

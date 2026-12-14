@@ -8,22 +8,10 @@ import '../../../l10n/l10n.dart';
 
 /// 7 günlük seri kartı (tasarım E · BUAN): ateş + "Serin N gün oldu" (+ bonus notu), altında gün adlı yedi daire.
 /// Tamamlanan gün sarı dolu + ateş, bugün ink çerçeveli.
-///
-/// [StreakStrip.comingSoon]: canlıda seri ucu yokken aynı kart; başlıkta "Seri · Yakında", bu haftanın günleri boş.
 class StreakStrip extends StatelessWidget {
-  const StreakStrip({super.key, required BuanStreak this.streak});
+  const StreakStrip({super.key, required this.streak});
 
-  const StreakStrip.comingSoon({super.key}) : streak = null;
-
-  /// null → "Yakında".
-  final BuanStreak? streak;
-
-  /// Bu haftanın (pazartesi–pazar) boş günleri; bugün çerçeveli.
-  static List<BuanStreakDay> _emptyWeek() {
-    final now = DateTime.now();
-    final monday = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - 1));
-    return [for (var i = 0; i < 7; i++) BuanStreakDay(date: monday.add(Duration(days: i)), today: i == now.weekday - 1)];
-  }
+  final BuanStreak streak;
 
   @override
   Widget build(BuildContext context) {
@@ -31,11 +19,11 @@ class StreakStrip extends StatelessWidget {
     final l = context.l10n;
     final locale = Localizations.localeOf(context).languageCode;
     final st = streak;
-    final week = st == null ? _emptyWeek() : st.week.take(7).toList();
-    final bonusDay = st?.bonusDay, bonus = st?.bonusAmount;
+    final week = st.week.take(7).toList();
+    final bonusDay = st.bonusDay, bonus = st.bonusAmount;
     return Semantics(
       container: true,
-      label: st == null ? l.buanStreakSoonSemantics : l.buanStreakLabel,
+      label: l.buanStreakLabel,
       child: AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
@@ -47,7 +35,7 @@ class StreakStrip extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    st == null ? l.buanStreakSoon : l.buanStreakTitle(st.days),
+                    l.buanStreakTitle(st.days),
                     style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink),
                   ),
                 ),
@@ -60,13 +48,13 @@ class StreakStrip extends StatelessWidget {
             ),
             if (week.isNotEmpty) ...[
               const SizedBox(height: 10),
-              ExcludeSemantics(
-                excluding: st == null,
-                child: Row(
-                  children: [
-                    for (final d in week) Expanded(child: _Day(day: d, label: Fmt.weekdayShort(d.date, locale))),
-                  ],
-                ),
+              Row(
+                children: [
+                  for (final d in week)
+                    Expanded(
+                      child: _Day(day: d, label: Fmt.weekdayShort(d.date, locale)),
+                    ),
+                ],
               ),
             ],
           ],

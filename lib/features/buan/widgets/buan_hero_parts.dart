@@ -51,7 +51,10 @@ class HeroTopRow extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
-                child: Text(l.buanHomeHistory, style: AppTypography.body(13, weight: FontWeight.w900, color: p.paper)),
+                child: Text(
+                  l.buanHomeHistory,
+                  style: AppTypography.body(13, weight: FontWeight.w900, color: p.paper),
+                ),
               ),
             ),
           ),
@@ -98,7 +101,10 @@ class HeroBalance extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: CountUpText(value: amount, style: AppTypography.number(52, height: 1.05, color: p.onBuan)),
+                  child: CountUpText(
+                    value: amount,
+                    style: AppTypography.number(52, height: 1.05, color: p.onBuan),
+                  ),
                 ),
               ),
           ],
@@ -109,14 +115,10 @@ class HeroBalance extends StatelessWidget {
 }
 
 /// Seviye kartı: "Sv 3 · Kâşif" çipi + "Efsane seviyesine 7.550", ilerleme çubuğu, seviye adları.
-/// [HeroLevelCard.comingSoon]: canlıda seviye ucu yokken aynı kart; çipte "Seviye · Yakında", çubuk boş.
 class HeroLevelCard extends StatelessWidget {
-  const HeroLevelCard({super.key, required BuanLevel this.level});
+  const HeroLevelCard({super.key, required this.level});
 
-  const HeroLevelCard.comingSoon({super.key}) : level = null;
-
-  /// null → "Yakında".
-  final BuanLevel? level;
+  final BuanLevel level;
 
   @override
   Widget build(BuildContext context) {
@@ -124,8 +126,8 @@ class HeroLevelCard extends StatelessWidget {
     final l = context.l10n;
     final soft = p.onBuan.withValues(alpha: .9);
     final lv = level;
-    final next = lv?.nextName;
-    final card = Container(
+    final next = lv.nextName;
+    return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(color: p.paper.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
       child: Column(
@@ -137,14 +139,14 @@ class HeroLevelCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(color: p.cta, borderRadius: BorderRadius.circular(10)),
                 child: Text(
-                  lv == null ? l.buanLevelSoon : l.buanLevelChip(lv.level, lv.name),
+                  l.buanLevelChip(lv.level, lv.name),
                   maxLines: 1,
                   softWrap: false,
                   style: AppTypography.body(13, weight: FontWeight.w900, color: p.onCta),
                 ),
               ),
               const Spacer(),
-              if (lv != null && next != null)
+              if (next != null)
                 Flexible(
                   flex: 3,
                   child: Text(
@@ -161,13 +163,13 @@ class HeroLevelCard extends StatelessWidget {
           Semantics(
             label: l.buanLevelProgress,
             child: AppProgressBar(
-              value: lv?.progress ?? 0,
+              value: lv.progress,
               height: 10,
               track: p.paper.withValues(alpha: .2),
               gradient: LinearGradient(colors: [p.secondary, p.glow]),
             ),
           ),
-          if (lv != null && lv.tiers.isNotEmpty) ...[
+          if (lv.tiers.isNotEmpty) ...[
             const SizedBox(height: 8),
             ExcludeSemantics(
               child: Row(
@@ -190,7 +192,5 @@ class HeroLevelCard extends StatelessWidget {
         ],
       ),
     );
-    if (lv != null) return card;
-    return Semantics(label: l.buanLevelSoonSemantics, excludeSemantics: true, child: card);
   }
 }

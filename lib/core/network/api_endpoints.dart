@@ -22,14 +22,6 @@ class ApiConfig {
   static ApiBackend backend = ApiBackend.mock;
   static bool get isLive => backend == ApiBackend.live;
 
-  /// Canlıda karşılığı olmayan bölümlerin "Yakında" yer tutucuları (Keşfet kartları ve rozetleri, Fırsatlar / BUAN
-  /// sekmeleri, harita fırsat katmanı, bildirimlerde "Kazan"). Karar (3 Ara 2026): varsayılan "gizle"; canlıda bu
-  /// bölümler hiç çizilmez. Göstermek için `--dart-define=YAKINDA=true`. Testte değiştirilebilir.
-  static bool showComingSoon = const bool.fromEnvironment('YAKINDA');
-
-  /// Canlıda yer tutucu gizli mi (mock / yerel modda her şey zaten çizilir).
-  static bool get hideComingSoon => isLive && !showComingSoon;
-
   /// Canli API (test donemi tek alan; uretimde bbbgenclikkulubu.com).
   /// `--dart-define=LIVE_API_BASE=...` ile degistirilebilir.
   static const String _liveBaseOverride = String.fromEnvironment('LIVE_API_BASE');
@@ -86,7 +78,7 @@ class ApiConfig {
 
   /// Harita karo şablonu (flutter_map). TODO(varsayım): kurumsal vektör karo sunucusu gelince değişecek.
   static const mapTileUrlTemplate = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  static const mapUserAgentPackage = 'com.bbb_genclik_kulubu_app';
+  static const mapUserAgentPackage = 'com.bbb.genclikkulubu';
 
   /// Destek / yasal metinler için dış sayfa yoksa uygulama içi gösterilir.
   static const supportPhone = 'tel:153';
@@ -216,6 +208,7 @@ class ApiEndpoints {
   static const referral = '/buan/referral';
   static const quizActive = '/buan/quizzes/active';
   static String quizAnswer(String id) => '/buan/quizzes/$id/answers';
+  static String quizComplete(String id) => '/buan/quizzes/$id/complete';
 
   // Katılım
   static const surveys = '/surveys';

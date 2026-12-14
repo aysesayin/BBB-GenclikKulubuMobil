@@ -1,32 +1,9 @@
-/// "Bursa Bilgi Yarışması" soru bankası. Canlı API'de soru ucu yok; sorular uygulamayla gelir.
-/// Yalnız doğrulanmış bilgiler kullanılır; yeni soru eklerken kaynağı doğrulanmış bilgiyle sınırlı kal.
-class BursaQuestion {
-  const BursaQuestion({
-    required this.id,
-    required this.textTr,
-    required this.textEn,
-    required this.optionsTr,
-    required this.optionsEn,
-    required this.correct,
-    required this.infoTr,
-    required this.infoEn,
-  });
+import '../../../../data/models/games/bursa_question.dart';
 
-  final String id;
-  final String textTr, textEn;
+export '../../../../data/models/games/bursa_question.dart';
 
-  /// Her zaman 4 şık; [correct] doğru şıkkın indeksi (karıştırmadan önceki sıra).
-  final List<String> optionsTr, optionsEn;
-  final int correct;
-
-  /// Cevaptan sonra gösterilen kısa açıklama.
-  final String infoTr, infoEn;
-
-  String text({required bool en}) => en ? textEn : textTr;
-  List<String> options({required bool en}) => en ? optionsEn : optionsTr;
-  String info({required bool en}) => en ? infoEn : infoTr;
-}
-
+/// "Bursa Bilgi Yarışması" yedek soru bankası: canlıda soru havuzu (`icerik/bilgi-yarismasi/sorular`) alınamazsa
+/// ya da yeterli soru dönmezse oyun bu sorularla oynanır. Yalnız doğrulanmış bilgiler kullanılır.
 const bursaQuestions = <BursaQuestion>[
   BursaQuestion(
     id: 'fetih',

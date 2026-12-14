@@ -29,5 +29,7 @@
   "gameWhereTryAgain": "Not bad! Try again and drop your pin closer.",
   "gameWhereRoundsTitle": "Rounds",
   "gameWhereRoundLine": "{title} · {distance}",
-  "gameWhereAgain": "Play again"
+  "gameWhereAgain": "Play again",
+  "gameWherePracticeNote": "You've seen today's places: this is practice, no points. New places tomorrow.",
+  "gameWherePracticeAgain": "Practice again"
 }

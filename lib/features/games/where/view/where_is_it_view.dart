@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/storage/cache_store.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
@@ -15,19 +16,22 @@ import '../widgets/where_parts.dart';
 
 /// Nerede Bu? — fotoğraftaki (yoksa adı verilen) yeri Bursa haritasında işaretle; turlar bitince toplam skor.
 class WhereIsItView extends StatelessWidget {
-  const WhereIsItView({super.key, this.game, this.repository, this.showMapTiles = true});
+  const WhereIsItView({super.key, this.game, this.repository, this.store, this.showMapTiles = true});
 
   final Game? game;
 
   /// Testte sahte depo (verilmezse DI).
   final GamesRepository? repository;
 
+  /// Bugün cevabı görülen turların kaydı; testte bellek içi (verilmezse DI).
+  final CacheStore? store;
+
   /// Testte false: harita karoları ağa gitmez.
   final bool showMapTiles;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => WhereGameViewModel(repository ?? sl<GamesRepository>())..load(),
+    create: (_) => WhereGameViewModel(repository ?? sl<GamesRepository>(), store: store ?? sl<CacheStore>())..load(),
     child: _Body(title: game?.localTitle(context.l10n) ?? context.l10n.gameNameWhereIsIt, showTiles: showMapTiles),
   );
 }
@@ -106,7 +110,13 @@ class _Play extends StatelessWidget {
             constraints: BoxConstraints(maxHeight: c.maxHeight * .38),
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
-              child: WhereQuestionCard(round: round, hintOpen: vm.hintOpen, onShowHint: vm.showHint),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (vm.practice) ...[const WherePracticeNote(), const SizedBox(height: 10)],
+                  WhereQuestionCard(round: round, hintOpen: vm.hintOpen, onShowHint: vm.showHint),
+                ],
+              ),
             ),
           ),
           Expanded(

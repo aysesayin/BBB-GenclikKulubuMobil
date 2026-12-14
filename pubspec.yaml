@@ -72,6 +72,10 @@ dependencies:
   flutter_native_splash: ^2.4.7
   add_2_calendar: ^3.0.1
   health: ^13.3.2
+  # Push (FCM; iOS APNs üzerinden). Ayarlar --dart-define ile gelir (bkz. lib/core/services/push/push_config.dart);
+  # verilmezse push kapalıdır, google-services.json / GoogleService-Info.plist kullanılmaz.
+  firebase_core: ^5.1.0
+  firebase_messaging: ^17.0.1
 
 dev_dependencies:
   flutter_test:

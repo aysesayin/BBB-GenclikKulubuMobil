@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../l10n/l10n.dart';
@@ -19,6 +20,7 @@ class ApplicationCard extends StatelessWidget {
     required this.app,
     required this.vm,
     required this.onCancel,
+    required this.onWithdrawRequest,
     required this.onPay,
     required this.onToggleTicket,
   });
@@ -26,6 +28,9 @@ class ApplicationCard extends StatelessWidget {
   final Application app;
   final ApplicationsViewModel vm;
   final VoidCallback onCancel;
+
+  /// Bekleyen iptal talebini geri çek (proje kararı 0014).
+  final VoidCallback onWithdrawRequest;
 
   /// Ödeme bekleyen kayıt: `odeme/baslat` → 3D Secure.
   final VoidCallback onPay;
@@ -42,6 +47,8 @@ class ApplicationCard extends StatelessWidget {
       ...[app.quotaNote, app.note].whereType<String>().where((s) => s.isNotEmpty),
       if (coupon > 0) l.svcAppCouponNote(SvcFmt.price(context, coupon)),
       if (app.escort == Escort.parent && app.isActive) l.svcEscortParentCancelNote,
+      ?_documentNote(context),
+      ?_cancelRequestNote(context),
     ];
     final actions = _actions(context);
     return Container(
@@ -81,6 +88,44 @@ class ApplicationCard extends StatelessWidget {
     );
   }
 
+  String _date(BuildContext context, DateTime d) => Fmt.fullDate(d.toLocal(), Localizations.localeOf(context).languageCode);
+
+  /// İstenen belgelerin özeti (proje kararı 0013): inceleniyor · uygun · geri çevrildi (son yükleme anıyla).
+  String? _documentNote(BuildContext context) {
+    final l = context.l10n;
+    if (!app.isActive) return null;
+    return switch (app.documentReview) {
+      DocumentReview.pending => l.kyiDocsNotePending,
+      DocumentReview.approved => app.status == ApplicationStatus.documentReview ? l.kyiDocsNoteApproved : null,
+      DocumentReview.returned => switch (app.documentDeadline) {
+        final d? => l.kyiDocsNoteReturnedUntil(_date(context, d)),
+        null => l.kyiDocsNoteReturned,
+      },
+      null => null,
+    };
+  }
+
+  /// İptal talebinin durumu (bekliyor / reddedildi / onaylandı) ya da süresi geçmişken talep gönderilebileceği.
+  String? _cancelRequestNote(BuildContext context) {
+    final l = context.l10n;
+    final r = app.cancelRequest;
+    if (r != null) {
+      switch (r.status) {
+        case CancelRequestStatus.pending:
+          return r.requestedAt == null ? l.kyiReqPendingNoteNoDate : l.kyiReqPendingNote(_date(context, r.requestedAt!));
+        case CancelRequestStatus.rejected when app.isActive:
+          return r.decisionNote == null ? l.kyiReqRejected : l.kyiReqRejectedNote(r.decisionNote!);
+        case CancelRequestStatus.approved when r.decidedAt != null:
+          return l.kyiReqApproved(_date(context, r.decidedAt!));
+        default:
+          break;
+      }
+    }
+    final late = app.cancelBlocker == 'SURE_GECTI' || app.cancelBlocker == 'IPTAL_KAPALI';
+    if (app.isActive && app.canRequestCancel && late) return l.kyiReqDeadlineNote;
+    return null;
+  }
+
   List<Widget> _actions(BuildContext context) {
     final l = context.l10n;
     final busy = vm.isBusy(app.id);
@@ -92,7 +137,18 @@ class ApplicationCard extends StatelessWidget {
       CancelKind.request => l.svcActRequest,
     };
     final paying = vm.isPaying(app.id);
-    final cancel = app.canCancel ? secondary(cancelLabel, busy || paying ? null : onCancel, loading: busy) : null;
+    final cancel = app.cancelRequestPending
+        ? secondary(l.kyiReqWithdraw, busy || paying ? null : onWithdrawRequest, loading: busy)
+        : app.canCancel
+        ? secondary(cancelLabel, busy || paying ? null : onCancel, loading: busy)
+        : null;
+    final documents = app.documentReview == DocumentReview.returned && app.isActive
+        ? AppButton(
+            label: l.kyiDocsAction,
+            size: AppButtonSize.medium,
+            onPressed: () => context.push('${Routes.applications}/${app.id}', extra: app),
+          )
+        : null;
     if (app.isActive) {
       return [
         if (vm.hasTicket(app))
@@ -103,7 +159,9 @@ class ApplicationCard extends StatelessWidget {
             size: AppButtonSize.medium,
           )
         else if (app.status == ApplicationStatus.pendingPayment)
-          AppButton(label: l.svcActPay, busy: paying, onPressed: busy || paying ? null : onPay, size: AppButtonSize.medium),
+          AppButton(label: l.svcActPay, busy: paying, onPressed: busy || paying ? null : onPay, size: AppButtonSize.medium)
+        else
+          ?documents,
         ?cancel,
       ];
     }

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
-import '../../../../core/network/api_result.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -11,9 +10,12 @@ import '../../../../data/models/services/application.dart';
 import '../../../../data/models/services/application_details.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../profile/widgets/document_picker.dart';
 import '../view_model/application_detail_view_model.dart';
+import '../widgets/submitted_answers_section.dart';
 
-/// Başvuru ayrıntısı (`/profil/basvurularim/:id`): katılımlar ve telafi, iade, kalan hak, onaylanan metinler.
+/// Başvuru ayrıntısı (`/profil/basvurularim/:id`): katılımlar ve telafi, istenen belgeler, iade sonuçları, kalan hak,
+/// onaylanan metinler.
 class ApplicationDetailView extends StatelessWidget {
   const ApplicationDetailView({super.key, required this.app});
 
@@ -26,9 +28,14 @@ class ApplicationDetailView extends StatelessWidget {
   );
 }
 
-void _toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
-  ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text(text)));
+/// İşlem sonucu. Başarılı istek detayı yeniden yükler (ViewLoading) ve isteği başlatan satır ağaçtan düşebilir: messenger
+/// ve metinler await'ten önce alınır, bildirim satırın bağlamına bakmadan gösterilir.
+void _toast(ScaffoldMessengerState messenger, String text) {
+  if (!messenger.mounted) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+}
 
 String _date(BuildContext context, DateTime? d) => d == null ? '' : Fmt.fullDate(d.toLocal(), Localizations.localeOf(context).languageCode);
 
@@ -69,7 +76,9 @@ class _Body extends StatelessWidget {
                         for (final q in d.quotas)
                           _Line(title: q.name, subtitle: q.limit, trailing: l.svcDetQuotaLine(q.remaining, q.total)),
                       ]),
-                    if (vm.app.paid || d.refunds.isNotEmpty) _RefundSection(details: d),
+                    SubmittedAnswersSection(app: vm.app),
+                    if (d.documents.isNotEmpty) _DocumentsSection(documents: d.documents),
+                    if (d.refunds.isNotEmpty) _RefundSection(details: d),
                     if (d.consents.isNotEmpty)
                       _Section(title: l.svcDetConsents, children: [for (final c in d.consents) _ConsentTile(c)]),
                   ],
@@ -178,11 +187,12 @@ class _AttendanceRow extends StatelessWidget {
 
   Future<void> _ask(BuildContext context) async {
     final vm = context.read<ApplicationDetailViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
     final input = await AppSheet.show<(MakeUpReason, String)>(context, builder: (_) => const _MakeUpForm());
     if (input == null || !context.mounted) return;
     final error = await vm.requestMakeUp(a.lessonId, input.$1, input.$2);
-    if (!context.mounted) return;
-    _toast(context, error == null ? context.l10n.svcDetMakeUpSent : errorMessageOf(context, error));
+    _toast(messenger, error == null ? l.svcDetMakeUpSent : errorMessageFor(l, error));
   }
 
   @override
@@ -232,9 +242,9 @@ class _MakeUpRow extends StatelessWidget {
               onPressed: vm.isBusy(m.id)
                   ? null
                   : () async {
+                      final messenger = ScaffoldMessenger.of(context);
                       final error = await vm.cancelMakeUp(m.id);
-                      if (!context.mounted) return;
-                      _toast(context, error == null ? l.svcDetMakeUpCancelled : errorMessageOf(context, error));
+                      _toast(messenger, error == null ? l.svcDetMakeUpCancelled : errorMessageFor(l, error));
                     },
             )
           : null,
@@ -284,36 +294,16 @@ class _MakeUpFormState extends State<_MakeUpForm> {
   }
 }
 
+/// İade sonuçları (`iade/taleplerim`). Ayrı iade talebi yok (proje kararı 0014): iade, iptal talebinin onayıyla kurumun
+/// yöntemiyle başlar ve burada görünür.
 class _RefundSection extends StatelessWidget {
   const _RefundSection({required this.details});
 
   final ApplicationDetails details;
 
-  Future<void> _ask(BuildContext context) async {
-    final vm = context.read<ApplicationDetailViewModel>();
-    final quote = await vm.refundQuote();
-    if (!context.mounted) return;
-    switch (quote) {
-      case Failure(:final error):
-        _toast(context, errorMessageOf(context, error));
-      case Success(:final data):
-        final note = await AppSheet.show<String>(context, builder: (_) => _RefundConfirm(quote: data));
-        if (note == null || !context.mounted) return;
-        final error = await vm.requestRefund(note);
-        if (!context.mounted) return;
-        final code = vm.lastRefund?.couponCode;
-        final l = context.l10n;
-        _toast(
-          context,
-          error != null ? errorMessageOf(context, error) : (code == null ? l.svcDetRefundSent : '${l.svcDetRefundSent} ${l.svcDetRefundCouponCode(code)}'),
-        );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final vm = context.watch<ApplicationDetailViewModel>();
     return _Section(
       title: l.svcDetRefund,
       children: [
@@ -327,60 +317,76 @@ class _RefundSection extends StatelessWidget {
             ].where((s) => s.isNotEmpty).join(' · '),
             trailing: _requestStatus(context, r.status),
           ),
-        if (!details.hasOpenRefund && vm.app.paid)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: AppButton.outline(
-              label: l.svcDetRefundAsk,
-              busy: vm.isBusy('refund'),
-              onPressed: vm.isBusy('refund') ? null : () => _ask(context),
-            ),
-          ),
       ],
     );
   }
 }
 
-class _RefundConfirm extends StatefulWidget {
-  const _RefundConfirm({required this.quote});
+/// İstenen belgeler (proje kararı 0013): karar, personel notu; geri çevrilen belge yeni dosyayla yeniden yüklenir.
+class _DocumentsSection extends StatelessWidget {
+  const _DocumentsSection({required this.documents});
 
-  final RefundQuote quote;
+  final List<RegistrationDocument> documents;
 
   @override
-  State<_RefundConfirm> createState() => _RefundConfirmState();
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final review = context.watch<ApplicationDetailViewModel>().app.status == ApplicationStatus.documentReview;
+    return _Section(
+      title: l.kyiDocsTitle,
+      children: [
+        if (review) _Muted(l.kyiDocsNotePending),
+        for (final doc in documents) _DocumentRow(doc),
+      ],
+    );
+  }
 }
 
-class _RefundConfirmState extends State<_RefundConfirm> {
-  final _note = TextEditingController();
+class _DocumentRow extends StatelessWidget {
+  const _DocumentRow(this.doc);
 
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
+  final RegistrationDocument doc;
+
+  Future<void> _reupload(BuildContext context) async {
+    final vm = context.read<ApplicationDetailViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
+    final file = await pickDocument(context);
+    if (file == null || !context.mounted) return;
+    if (file.tooLarge) {
+      _toast(messenger, l.kyiReqDocumentTooLarge);
+      return;
+    }
+    final error = await vm.reuploadDocument(doc, path: file.path, name: file.name);
+    _toast(messenger, error == null ? l.kyiDocUploaded(doc.name) : errorMessageFor(l, error));
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final p = context.palette;
-    final q = widget.quote;
-    final small = AppTypography.body(13, color: p.ink);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l.svcDetRefundCalc, style: AppTypography.body(13, color: p.mut)),
-        Text(Fmt.currency(q.amount), style: AppTypography.number(30, color: p.ink)),
-        const SizedBox(height: 6),
-        Text(l.svcDetRefundPaid(Fmt.currency(q.paid)), style: small),
-        if (q.deduction > 0) Text(l.svcDetRefundDeduction(Fmt.currency(q.deduction)), style: small),
-        if (q.attended != null && q.total != null) Text(l.svcDetRefundLessons(q.attended!, q.total!), style: small),
-        if (q.coupon) Text(l.svcDetRefundCoupon, style: small),
-        const SizedBox(height: 12),
-        AppTextField(label: l.svcDetNote, controller: _note, maxLines: 3),
-        const SizedBox(height: 16),
-        AppButton(label: l.svcDetRefundConfirm, onPressed: () => Navigator.of(context).pop(_note.text)),
-      ],
+    final vm = context.watch<ApplicationDetailViewModel>();
+    final decision = switch (doc.decision) {
+      DocumentDecision.pending => l.kyiDocDecisionPending,
+      DocumentDecision.approved => l.kyiDocDecisionApproved,
+      DocumentDecision.rejected => l.kyiDocDecisionRejected,
+      DocumentDecision.unknown => l.svcReqUnknown,
+    };
+    return _Line(
+      title: doc.required ? doc.name : '${doc.name} (${l.kyiDocOptional})',
+      subtitle: [
+        if (doc.fromEarlier) l.kyiDocFromEarlier,
+        if (doc.fileName case final f?) l.kyiDocFile(f),
+        if (doc.note case final n?) l.kyiDocStaffNote(n),
+      ].join('\n'),
+      trailing: decision,
+      action: doc.canReupload
+          ? AppButton.outline(
+              label: l.kyiDocReupload,
+              expand: false,
+              busy: vm.isBusy(doc.id),
+              onPressed: vm.isBusy(doc.id) ? null : () => _reupload(context),
+            )
+          : null,
     );
   }
 }

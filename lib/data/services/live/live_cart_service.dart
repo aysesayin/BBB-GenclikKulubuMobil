@@ -6,12 +6,17 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../models/services/application_details.dart';
 import '../../models/services/benefits.dart';
 import '../../models/services/cart.dart';
 import '../../models/services/program_application.dart';
+import '../../models/services/program_extras.dart';
 import '../cart_service.dart';
+import 'live_document_uploader.dart';
 import 'live_payment_service.dart';
+import 'mappers/application_detail_mappers.dart';
 import 'mappers/cart_mappers.dart';
+import 'mappers/registration_mappers.dart';
 import 'mappers/services_mappers.dart';
 
 /// Canlı "rezervasyon" (iç adı sepet): yer tut → onayla → ödeme hazırlığı (kart ekranı ödemeyi başlatır).
@@ -26,15 +31,20 @@ class LiveCartService extends CartService {
     super.live, {
     DateTime Function()? now,
     String? Function()? currentUserId,
+    LiveDocumentUploader? uploader,
   }) : _live = live,
        _now = now ?? DateTime.now,
-       _currentUserId = currentUserId ?? _noUser;
+       _currentUserId = currentUserId ?? _noUser,
+       _uploader = uploader ?? LiveDocumentUploader(live);
 
   static String? _noUser() => null;
 
   final DioClient _live;
   final DateTime Function() _now;
   final String? Function() _currentUserId;
+
+  /// İstenen belge yüklemesi (`varlikTipi=KAYIT`).
+  final LiveDocumentUploader _uploader;
 
   /// `SepetDto.rezervasyonBitis` yoksa (eski sunucu) son yer tutma yanıtındaki bitiş kullanılır; yalnız aynı hesapta.
   DateTime? _lastExpiry;
@@ -126,6 +136,7 @@ class LiveCartService extends CartService {
       if (beyanlar.isNotEmpty) 'beyanlar': beyanlar,
       if (s.answers.isNotEmpty) 'basvuruYanitlari': s.answers,
       if (s.consents.isNotEmpty) 'onayKabulleri': s.consents,
+      if (s.documents.isNotEmpty) 'istenenBelgeler': s.documents,
     };
   }
 
@@ -150,26 +161,27 @@ class LiveCartService extends CartService {
     );
   }
 
+  /// `GET rezervasyon/istenen-belgeler?programId&cocukId` → `IstenenBelgeDto[]` (site başvuru sayfasıyla aynı). Aynı
+  /// tanımdan süresi geçmemiş uygun kararı olanda `oncekiKararGecerli` (yeniden yüklenmez).
+  @override
+  Future<ApiResult<List<RequiredDocument>>> requiredDocuments(String programId, {String? childId}) => _live.get(
+    LiveEndpoints.requiredDocuments,
+    query: {'programId': programId, 'cocukId': ?childId},
+    parse: (d) => Json.list(d, ApplicationDetailMappers.required),
+  );
+
+  /// Dosya `KAYIT` belgesi olarak yüklenir (çocuk adına başvuruda sahibi çocuk); sunucu sepete eklemede sahipliği,
+  /// türü ve durumu doğrular (`kayit.belge_eksik`, `kayit.belge_gecersiz`).
+  @override
+  Future<ApiResult<String>> uploadRegistrationDocument({required String path, required String name, String? childId}) =>
+      _uploader.upload(path: path, fileName: name, entityType: 'KAYIT', childId: childId);
+
   @override
   Future<ApiResult<void>> removeItem(String id) => _live.delete(LiveEndpoints.cartItem(id), parse: Json.ignore);
 
-  /// `DELETE rezervasyon` (204). Uç yayında değilse (404 / 405) kalemler tek tek silinir.
+  /// Sunucuda toplu boşaltma ucu yok (`RezervasyonController` yalnız `DELETE kalem/{id}`): kalemler tek tek silinir.
   @override
-  Future<ApiResult<void>> clear() async {
-    final expiry = _lastExpiry;
-    final r = await _live.delete(LiveEndpoints.cart, parse: Json.ignore);
-    if (!_endpointMissing(r)) {
-      if (r is Success) _forgetExpiry(expiry);
-      return r;
-    }
-    return _clearItemByItem(expiry);
-  }
-
-  static bool _endpointMissing(ApiResult<void> r) => switch (r) {
-    Failure(error: NotFoundException()) => true,
-    Failure(error: ServerException(statusCode: 405)) => true,
-    _ => false,
-  };
+  Future<ApiResult<void>> clear() => _clearItemByItem(_lastExpiry);
 
   /// Veli eşliğinde velinin ya da son çocuğun kalemi silinince sunucu grubun kalanını da siler: sonraki kalemin
   /// 404'ü "zaten bırakıldı" demektir, boşaltma sürer.
@@ -297,4 +309,12 @@ class LiveCartService extends CartService {
     final me = await _live.get(LiveEndpoints.profile, parse: Json.map);
     return me.dataOrNull?['id'] as String?;
   }
+
+  @override
+  Future<ApiResult<SubmittedApplication?>> itemApplication(String itemId) =>
+      _live.get(LiveEndpoints.cartItemApplication(itemId), parse: (d) => RegistrationMappers.submitted(Json.map(d)));
+
+  @override
+  Future<ApiResult<List<AcceptedConsent>>> itemConsents(String itemId) =>
+      _live.get(LiveEndpoints.cartItemConsents(itemId), parse: (d) => Json.list(d, ApplicationDetailMappers.consent));
 }

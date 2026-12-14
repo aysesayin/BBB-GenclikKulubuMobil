@@ -2,9 +2,12 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/events/event_detail.dart';
+import '../../../../data/models/services/application_details.dart';
 import '../../../../data/models/services/cart.dart';
 import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/program_conditions.dart';
+import '../../../../data/models/services/program_extras.dart';
+import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/repositories/cart_repository.dart';
@@ -12,6 +15,8 @@ import '../../../../data/repositories/event_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../payment/registration_payment.dart';
+import '../../registration_refresher.dart';
+import 'application_assist.dart';
 
 /// Başvuru ekranı nereden açıldı: seans ekranı (yer tut → sepet) ya da etkinlik detayı (yer tut + onayla).
 enum ApplySource { session, event }
@@ -71,14 +76,17 @@ class ApplyMissing {
     this.declarations = const [],
     this.swim = false,
     this.waitlist = false,
+    this.documents = const [],
   });
 
   final bool group, swim, waitlist;
 
-  /// Boş zorunlu alanların etiketleri, işaretlenmemiş zorunlu onayların ve beyan bekleyen zorunlu şartların başlıkları.
-  final List<String> fields, consents, declarations;
+  /// Boş zorunlu alanların etiketleri, işaretlenmemiş zorunlu onayların, beyan bekleyen zorunlu şartların ve
+  /// yüklenmemiş zorunlu istenen belgelerin adları.
+  final List<String> fields, consents, declarations, documents;
 
-  bool get isEmpty => !group && !swim && !waitlist && fields.isEmpty && consents.isEmpty && declarations.isEmpty;
+  bool get isEmpty =>
+      !group && !swim && !waitlist && fields.isEmpty && consents.isEmpty && declarations.isEmpty && documents.isEmpty;
 }
 
 /// Başvuru bilgileri: kimin için, grup, form, onaylar, katılım şartları (beyanlar, belge, veli kaydı), bekleme
@@ -131,10 +139,25 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   /// Şartlardaki işaretli beyan kodları; katılımcı değişince sıfırlanır (beyan kişiye özgü).
   final Set<String> _declared = {};
 
+  /// İstenen belgeler (proje kararı 0013): programın belge şartları, katılımcıya göre (önceki uygun karar kişiye
+  /// bağlı). Yüklenenler şart kimliğine göre tutulur; belge kişiye bağlı olduğundan katılımcı değişince silinir.
+  List<RequiredDocument> _requiredDocs = const [];
+  bool _requiredDocsLoading = false;
+  int _requiredDocsSeq = 0;
+  final Map<String, ({String id, String name})> _uploadedDocs = {};
+  final Set<String> _uploadingDocs = {};
+  final Set<String> _failedDocs = {};
+
   Precheck? _precheck;
   int _precheckSeq = 0;
   bool _submitting = false;
   AppException? _submitError;
+
+  late final ApplicationAssist _assist = ApplicationAssist(_facility, args.programId);
+  int _prefillVersion = 0;
+
+  /// Sunucu kaydı kapalı dedi (422 `program.kayit_kapali` / `program.davetli`): gönderim kapanır.
+  RegistrationCode? _closedCode;
 
   @override
   Future<ApiResult<ApplicationFormData>> fetch() async {
@@ -155,7 +178,7 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
       _groupId = _initialGroup(p)?.id;
     }
     notify();
-    await Future.wait([_runPrecheck(), _loadConditions()]);
+    await Future.wait([_runPrecheck(), _loadConditions(), _loadAssist(), _loadRequiredDocuments()]);
   }
 
   ApplicationGroup? _initialGroup(ProgramApplication p) {
@@ -189,6 +212,16 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
 
   bool get needsGroup => groups.isNotEmpty;
 
+  /// Grup seçili katılımcıya uygun değilse sunucunun nedeni (ör. yaş); bilinmiyorsa null.
+  GroupAvailability? groupUnavailable(String groupId) => _assist.unavailable(groupId);
+
+  /// Ön doldurma yeni değer yazınca artar: metin alanları yeniden kurulur (anahtarın parçası).
+  int get prefillVersion => _prefillVersion;
+
+  /// En az bir alan hâlâ hesap bilgisinden gelen öneriyi taşıyor ("hesap bilgilerinle dolduruldu" notu).
+  bool get showsPrefillNote => fields.any((f) => _assist.isSuggested(f.key, answer(f.key)));
+  RegistrationCode? get closedCode => _closedCode;
+
   /// Katılımcıya uygulanan şartlar; null = yükleniyor ya da alınamadı.
   ProgramConditions? get conditions => _conditions;
   bool get conditionsLoading => _conditionsLoading;
@@ -204,6 +237,12 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     final who? when who.relation == Relation.child => who.id,
     _ => null,
   };
+
+  /// Programın istediği belgeler (yoksa boş); önceki uygun kararla karşılananlarda yükleme alanı yok.
+  List<RequiredDocument> get requiredDocuments => _requiredDocs;
+  ({String id, String name})? uploadedDocument(String requirementId) => _uploadedDocs[requirementId];
+  bool documentUploading(String requirementId) => _uploadingDocs.contains(requirementId);
+  bool documentFailed(String requirementId) => _failedDocs.contains(requirementId);
 
   bool get requiresSwim => legacyDeclarations && (program?.requiresSwimConfirmation ?? false);
   bool get showParentConsent => legacyDeclarations && (participant?.age ?? adultAge) < adultAge;
@@ -231,11 +270,26 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     ],
     swim: requiresSwim && !_swim,
     waitlist: isFull && waitlistOpen && !_waitlistConsent,
+    documents: [
+      for (final d in _requiredDocs)
+        if (d.required && d.needsUpload && !_uploadedDocs.containsKey(d.id)) d.name,
+    ],
   );
 
-  bool get blocked => _precheck?.block != null || (isFull && !waitlistOpen);
+  bool get blocked =>
+      _closedCode != null ||
+      _precheck?.block != null ||
+      (isFull && !waitlistOpen) ||
+      (group != null && _assist.unavailable(group!.id) != null);
 
-  bool get canSubmit => !_submitting && !_conditionsLoading && participant != null && !blocked && missing.isEmpty;
+  bool get canSubmit =>
+      !_submitting &&
+      !_conditionsLoading &&
+      !_requiredDocsLoading &&
+      _uploadingDocs.isEmpty &&
+      participant != null &&
+      !blocked &&
+      missing.isEmpty;
 
   // ---- Seçimler ----
   void selectParticipant(String id) {
@@ -244,13 +298,19 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     _submitError = null;
     _conditions = null;
     _declared.clear();
+    _requiredDocs = const [];
+    _uploadedDocs.clear();
+    _uploadingDocs.clear();
+    _failedDocs.clear();
     notify();
     _runPrecheck();
     _loadConditions();
+    _loadAssist();
+    _loadRequiredDocuments();
   }
 
   void selectGroup(String id) {
-    if (id == _groupId || !groups.any((g) => g.id == id)) return;
+    if (id == _groupId || !groups.any((g) => g.id == id) || _assist.unavailable(id) != null) return;
     _groupId = id;
     _submitError = null;
     notify();
@@ -317,6 +377,54 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     notify();
   }
 
+  // ---- İstenen belgeler ----
+  /// Alınamazsa liste boş kalır: zorunlu belge eksikse sunucu yer tutmada `kayit.belge_eksik` ile söyler.
+  Future<void> _loadRequiredDocuments() async {
+    final p = program, who = participant;
+    if (p == null || who == null) return;
+    final seq = ++_requiredDocsSeq;
+    _requiredDocsLoading = true;
+    final r = await _cart.requiredDocuments(p.programId, childId: documentOwnerId);
+    if (isDisposed || seq != _requiredDocsSeq) return;
+    _requiredDocs = r.dataOrNull ?? const [];
+    _requiredDocsLoading = false;
+    notify();
+  }
+
+  /// Seçilen dosya hemen kayıt belgesi olarak yüklenir (çocuk adına başvuruda çocuğun); kimliği yer tutmada gider.
+  /// Yükleme sürerken katılımcı değişirse sonuç bırakılır.
+  Future<bool> uploadDocument(RequiredDocument doc, {required String path, required String name}) async {
+    if (_uploadingDocs.contains(doc.id) || !_requiredDocs.any((d) => d.id == doc.id)) return false;
+    final who = _participantId;
+    _uploadingDocs.add(doc.id);
+    _failedDocs.remove(doc.id);
+    _submitError = null;
+    notify();
+    final r = await _cart.uploadRegistrationDocument(path: path, name: name, childId: documentOwnerId);
+    if (isDisposed || who != _participantId) return false;
+    _uploadingDocs.remove(doc.id);
+    switch (r) {
+      case Success(:final data):
+        _uploadedDocs[doc.id] = (id: data, name: name);
+      case Failure():
+        _uploadedDocs.remove(doc.id);
+        _failedDocs.add(doc.id);
+    }
+    notify();
+    return r is Success;
+  }
+
+  // ---- Uygunluk ve ön doldurma ----
+  Future<void> _loadAssist() async {
+    final who = participant;
+    if (who == null) return;
+    if (!await _assist.load(who, _answers, fields.map((f) => f.key)) || isDisposed) return;
+    // Seçili grup bu kişiye uygun değilse (birden çok grup varken) seçim kalkar.
+    if (_groupId case final id? when groups.length > 1 && _assist.unavailable(id) != null) _groupId = null;
+    _prefillVersion++;
+    notify();
+  }
+
   // ---- Gönderim ----
   ApplicationSubmission get submission => ApplicationSubmission(
     programId: args.programId,
@@ -337,6 +445,12 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     swimConfirmed: requiresSwim && _swim,
     declarations: _submittedDeclarations,
     waitlistConsent: willWaitlist,
+    // Yalnız listede olan ve önceki kararla karşılanmayan şartların yüklemeleri (site `istenenBelgeGovdesi`).
+    documents: {
+      for (final d in _requiredDocs)
+        if (d.needsUpload)
+          if (_uploadedDocs[d.id] case final u?) d.id: u.id,
+    },
   );
 
   /// İşaretli kutulardan yalnız sunucunun hâlâ eksik dediği şartlarınki gider: belge yüklenip şart sağlanınca kutular
@@ -370,9 +484,16 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     if (isDisposed) return outcome;
     _submitting = false;
     _submitError = outcome.error;
+    _closedCode = registrationCodeOf(outcome.error) ?? _closedCode;
     notify();
-    // Sunucu yeni bir engel bildirdiyse (ör. mükerrer kayıt) engel kutusunda görünsün.
-    if (outcome.kind == ApplyOutcomeKind.failed) await _runPrecheck();
+    // Sunucu yeni bir engel bildirdiyse (ör. mükerrer kayıt) engel kutusunda görünsün; belge hatasında
+    // (`kayit.belge_eksik`, `kayit.belge_gecersiz`) istenen belgeler yeniden okunur, yüklenenler korunur.
+    if (outcome.kind == ApplyOutcomeKind.failed) {
+      await Future.wait([
+        _runPrecheck(),
+        if (outcome.error?.code?.startsWith('kayit.belge_') ?? false) _loadRequiredDocuments(),
+      ]);
+    }
     return outcome;
   }
 

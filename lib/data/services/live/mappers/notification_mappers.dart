@@ -5,7 +5,8 @@ import '../../../models/notifications/app_notification.dart';
 /// `{bildirimId, olayKodu, kanal, alici, baslik, icerik, durum, iletimDurumu, acildiMi, gonderilmeTarihi, olusturmaAni,
 ///   hedefTipi?, hedefId?}`.
 abstract final class NotificationMappers {
-  static const inAppChannels = {'UYGULAMA_ICI', 'PUSH'};
+  // PUSH yok: sunucu her uygulama içi bildirimin push kopyasını ayrı satır yazar; listede iki kez görünmesin.
+  static const inAppChannels = {'UYGULAMA_ICI'};
 
   /// `hedefTipi` → mobil [AppLink] türü (`features/home/home_links.dart`). ANKET → anket listesi (hedefId'nin gönderim
   /// kimliği olduğu belgelenmediği için forma değil listeye açılır).
@@ -21,7 +22,7 @@ abstract final class NotificationMappers {
   static const targetLinks = {
     '/hesabim/basvurular': 'applications',
     '/hesabim/destek': 'support',
-    '/hesabim/puan': 'buan',
+    '/hesabim/puan': 'points', // Puan hareketleri (BU'AN + program tamamlama)
     '/buan': 'buan',
     '/hesabim/hediyelerim': 'myGifts',
     '/hesabim/kuponlar': 'coupons',
@@ -29,14 +30,25 @@ abstract final class NotificationMappers {
     '/hesabim/indirim': 'discounts',
   };
 
-  /// Önce `hedefBaglanti`, yoksa eski `hedefTipi/hedefId` → [AppLink]; bilinmeyen / boş hedef → null. Kimlik yalnız
-  /// detay hedefinde (PROGRAM) taşınır.
+  /// Sunucunun hedef bağlantı yazmadığı olaylar (`olayKodu`) → [AppLink] türü. Kayıt belgesi kararları (proje kararı
+  /// 0013) sitede bağlantısız gelir; mobilde Başvurularım'a açılır (belge orada yeniden yüklenir).
+  static const eventLinks = {
+    'KAYIT_BELGE_INCELEMEDE': 'applications',
+    'KAYIT_BELGE_UYGUN': 'applications',
+    'KAYIT_BELGE_GERI_CEVRILDI': 'applications',
+  };
+
+  /// Önce `hedefBaglanti`, yoksa eski `hedefTipi/hedefId`, o da yoksa olay kodu → [AppLink]; bilinmeyen / boş hedef →
+  /// null. Kimlik yalnız detay hedefinde (PROGRAM) taşınır.
   static AppLink? link(Map<String, dynamic> j) {
     final path = _s(j['hedefBaglanti']).split('?').first.split('#').first;
     final clean = path.length > 1 && path.endsWith('/') ? path.substring(0, path.length - 1) : path;
     if (targetLinks[clean] case final t?) return AppLink(type: t);
     final type = linkTypes[_s(j['hedefTipi']).toUpperCase()];
-    if (type == null) return null;
+    if (type == null) {
+      final byEvent = eventLinks[_s(j['olayKodu']).toUpperCase()];
+      return byEvent == null ? null : AppLink(type: byEvent);
+    }
     final id = _s(j['hedefId']);
     return AppLink(type: type, id: type == 'event' && id.isNotEmpty ? id : null);
   }
@@ -71,7 +83,12 @@ abstract final class NotificationMappers {
   /// `olayKodu` (ör. `kayit.onaylandi`, `bekleme.teklif`, `odeme.basarili`, `duyuru.genel`) → kategori.
   static NotificationCategory category(String? code) {
     final c = (code ?? '').toLowerCase();
-    if (c.contains('kayit') || c.contains('rezervasyon') || c.contains('bekleme') || c.contains('odeme') || c.contains('iade')) {
+    if (c.contains('kayit') ||
+        c.contains('rezervasyon') ||
+        c.contains('bekleme') ||
+        c.contains('odeme') ||
+        c.contains('iade') ||
+        c.contains('iptal_talebi')) {
       return NotificationCategory.reservation;
     }
     if (c.contains('program') || c.contains('ders') || c.contains('etkinlik') || c.contains('telafi')) {

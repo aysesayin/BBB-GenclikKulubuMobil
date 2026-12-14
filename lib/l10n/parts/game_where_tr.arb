@@ -105,5 +105,7 @@
       }
     }
   },
-  "gameWhereAgain": "Tekrar oyna"
+  "gameWhereAgain": "Tekrar oyna",
+  "gameWherePracticeNote": "Bugünkü yerleri gördün: bu tur pratik, puan yok. Yarın yeni yerler.",
+  "gameWherePracticeAgain": "Pratik yap"
 }

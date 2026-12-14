@@ -7,4 +7,5 @@ int daysUntil(DateTime d, [DateTime? now]) {
 }
 
 /// API tarih biçimi: yyyy-MM-dd (yerel gün).
-String isoDay(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+String isoDay(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

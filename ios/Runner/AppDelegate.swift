@@ -38,9 +38,13 @@ final class KeepAwakePlugin: NSObject, FlutterPlugin {
 
 /// Kart bilgisi girilirken (Dart: SecureScreen.channel) uygulama arka plana geçerken (son uygulamalar önizlemesi) ve
 /// ekran kaydedilirken içerik düz bir örtüyle gizlenir. iOS ekran görüntüsünü engellemeye izin vermez.
+/// Örtü yalnız görüntüyü gizler: dokunuşlar alttaki Flutter görünümüne geçer (geri düğmesi / kaydırarak geri çalışır)
+/// ve kayıt sürerken ortasında nedeni yazar (`reason`, Dart uygulamanın dilinde gönderir).
 final class SecureScreenPlugin: NSObject, FlutterPlugin {
   private var enabled = false
   private var cover: UIView?
+  private var reasonLabel: UILabel?
+  private var reason: String?
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "genclik/secure_screen", binaryMessenger: registrar.messenger())
@@ -56,6 +60,12 @@ final class SecureScreenPlugin: NSObject, FlutterPlugin {
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    if call.method == "reason", let text = call.arguments as? String {
+      reason = text
+      reasonLabel?.text = text
+      result(nil)
+      return
+    }
     guard call.method == "set", let on = call.arguments as? Bool else {
       result(FlutterMethodNotImplemented)
       return
@@ -87,16 +97,37 @@ final class SecureScreenPlugin: NSObject, FlutterPlugin {
   }
 
   private func showCover() {
-    guard cover == nil, let window = UIApplication.shared.delegate?.window ?? nil else { return }
-    let view = UIView(frame: window.bounds)
-    view.backgroundColor = .systemBackground
-    view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    window.addSubview(view)
-    cover = view
+    if cover == nil, let window = UIApplication.shared.delegate?.window ?? nil {
+      let view = UIView(frame: window.bounds)
+      view.backgroundColor = .systemBackground
+      view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      // Dokunuşları yutmasın: kayıt sürerken de kişi ekrandan çıkabilsin.
+      view.isUserInteractionEnabled = false
+      let label = UILabel()
+      label.text = reason
+      label.numberOfLines = 0
+      label.textAlignment = .center
+      label.textColor = .secondaryLabel
+      label.font = .preferredFont(forTextStyle: .body)
+      label.adjustsFontForContentSizeCategory = true
+      label.translatesAutoresizingMaskIntoConstraints = false
+      view.addSubview(label)
+      NSLayoutConstraint.activate([
+        label.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+        label.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor, constant: 16),
+        label.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor, constant: -16),
+      ])
+      window.addSubview(view)
+      cover = view
+      reasonLabel = label
+    }
+    // Açıklama yalnız kayıt / paylaşım sürerken; son uygulamalar önizlemesinde düz örtü.
+    reasonLabel?.isHidden = !UIScreen.main.isCaptured
   }
 
   private func hideCover() {
     cover?.removeFromSuperview()
     cover = nil
+    reasonLabel = nil
   }
 }

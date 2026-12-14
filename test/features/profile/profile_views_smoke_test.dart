@@ -18,8 +18,10 @@ import 'package:bbb_genclik_kulubu_app/data/models/profile/support.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_document.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/support_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/firm_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/children/view/children_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/coupons/view/coupons_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/discounts/view/discounts_view.dart';
@@ -93,6 +95,7 @@ void main() {
     );
     when(profile.childAddAvailable).thenAnswer((_) async => const Success(true));
     when(profile.accountOperations).thenAnswer((_) async => const Success(AccountOps.allOpen));
+    when(profile.incomingChildApprovals).thenAnswer((_) async => const Success([]));
     when(profile.discountTypes).thenAnswer(
       (_) async => const Success([
         DiscountType(id: 'personel', name: 'Personel', requiredDocument: 'Personel kimlik kartı'),
@@ -153,7 +156,9 @@ void main() {
       ..registerSingleton<ProfileRepository>(profile)
       ..registerSingleton<CouponRepository>(coupons)
       ..registerSingleton<SupportRepository>(support)
-      ..registerSingleton<AppRepository>(app);
+      ..registerSingleton<AppRepository>(app)
+      // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
+      ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });
 
   Future<void> pump(WidgetTester tester, Widget view, {bool guest = false, bool dark = false, Size size = const Size(393, 852)}) async {

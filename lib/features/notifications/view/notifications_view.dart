@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
@@ -14,17 +13,22 @@ import '../../../data/models/notifications/app_notification.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../home/home_links.dart';
+import '../unread_notifications.dart';
 import '../view_model/notifications_view_model.dart';
 import '../widgets/notification_tile.dart';
-import '../widgets/soon_filter_pill.dart';
 
 /// B3 · Bildirimler (tam ekran).
 class NotificationsView extends StatelessWidget {
   const NotificationsView({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => NotificationsViewModel(sl<NotificationRepository>())..load(), child: const _Body());
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (_) => NotificationsViewModel(
+      sl<NotificationRepository>(),
+      badge: sl.isRegistered<UnreadNotifications>() ? sl<UnreadNotifications>() : null,
+    )..load(),
+    child: const _Body(),
+  );
 }
 
 String notificationCategoryLabel(AppLocalizations l, NotificationCategory c) => switch (c) {
@@ -72,13 +76,9 @@ class _Body extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               children: [
                 FilterPill(label: l.commonAll, selected: vm.category == null, onTap: () => vm.selectCategory(null)),
-                // Kazan (BUAN) ve fırsat bildirimleri canlıda yok: süzgeç yerinde "Yakında" ile; yer tutucular gizliyse çizilmez.
+                // Canlıda Kazan = BU'AN / hediye, Fırsat = kupon / indirim / kampanya bildirimleri (NotificationMappers).
                 for (final c in NotificationCategory.values)
-                  if (ApiConfig.isLive && (c == NotificationCategory.earn || c == NotificationCategory.opportunity)) ...[
-                    if (!ApiConfig.hideComingSoon)
-                      SoonFilterPill(label: notificationCategoryLabel(l, c), selected: vm.category == c, onTap: () => vm.selectCategory(c)),
-                  ] else
-                    FilterPill(label: notificationCategoryLabel(l, c), selected: vm.category == c, onTap: () => vm.selectCategory(c)),
+                  FilterPill(label: notificationCategoryLabel(l, c), selected: vm.category == c, onTap: () => vm.selectCategory(c)),
               ],
             ),
           ),

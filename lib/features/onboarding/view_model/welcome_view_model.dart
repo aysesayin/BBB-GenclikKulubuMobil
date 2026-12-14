@@ -1,5 +1,6 @@
 import '../../../core/base/base_view_model.dart';
 import '../../../core/network/api_endpoints.dart';
+import '../../../core/network/live_features.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../data/repositories/app_repository.dart';
@@ -13,8 +14,12 @@ class WelcomeViewModel extends BaseViewModel {
   final AppRepository _app;
   final String? from;
 
-  /// "100 BUAN seni bekliyor" rozetindeki onboarding bonusu.
+  /// "100 BUAN seni bekliyor" rozetindeki onboarding bonusu; canlıda 0.
   int get bonus => _app.current.onboardingBonus;
+
+  /// Rozet çizilir mi: bonus varsa tutarıyla; yoksa canlıda BU'AN görevleri açıkken tutarsız ("BU'AN seni bekliyor",
+  /// puan görevlerle Bursa Hesabı cüzdanına yazılır). Mock'ta bonus 0 ise eskisi gibi rozet yok.
+  bool get showsPill => bonus > 0 || LiveFeatures.on(LiveDomain.buan);
 
   /// Üstte kayan etiketler (`a|b|c`). Bonus yoksa (canlı) indirim / BUAN vaadi taşıyanlar ("%40 İndirim",
   /// "+2.000 BUAN") çıkarılır: canlı sistemde karşılığı yok.

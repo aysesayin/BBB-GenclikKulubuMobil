@@ -26,9 +26,26 @@ abstract class UserProfile with _$UserProfile {
     DateTime? passwordChangedAt,
     @Default(0) int buanBalance,
     @Default(0) int streak,
+
+    /// Bursa Hesabı kullanıcı kodu (ortak karar 0056): saklanan biçim (ayraçsız, büyük harf, 8 karakter). Yalnız
+    /// sahibine gösterilir; yoksa null (ekranda hiç çizilmez).
+    String? userCode,
   }) = _UserProfile;
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => _$UserProfileFromJson(json);
+
+  /// Kullanıcı kodunun uzunluğu (saklanan biçim).
+  static const userCodeLength = 8;
+
+  /// Kodun ekran (ve kopyalama) biçimi `ABCD-EFGH`. Biçimi tutmayan değer olduğu gibi kalır (uydurma düzeltme yok).
+  static String formatUserCode(String code) =>
+      code.length == userCodeLength ? '${code.substring(0, 4)}-${code.substring(4)}' : code;
+
+  /// [userCode]'un gösterimi; kod yoksa null.
+  String? get displayUserCode => switch (userCode) {
+    final code? when code.isNotEmpty => formatUserCode(code),
+    _ => null,
+  };
 
   String get fullName => '$firstName $lastName'.trim();
 

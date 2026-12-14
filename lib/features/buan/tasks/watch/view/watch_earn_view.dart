@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../../../../core/base/base_view.dart';
 import '../../../../../core/di/locator.dart';
+import '../../../../../core/router/routes.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/widgets/widgets.dart';
@@ -13,17 +15,23 @@ import '../../../../../data/models/buan_tasks/watch_video.dart';
 import '../../../../../data/repositories/buan_tasks_repository.dart';
 import '../../../../../l10n/l10n.dart';
 import '../../widgets/task_dates.dart';
+import '../../widgets/ticking_countdown.dart';
 import '../view_model/watch_earn_view_model.dart';
 import '../widgets/up_next_list.dart';
 import '../widgets/video_stage.dart';
 
-/// E8 · İzle Kazan.
+/// E8 · İzle Kazan. Canlıda izleme görevi yoksa sayfa açık durmaz (geri döner ya da BU'AN'a gider; "Yakında" yok).
 class WatchEarnView extends StatelessWidget {
-  const WatchEarnView({super.key});
+  const WatchEarnView({super.key, this.taskId});
+
+  /// `?gorev=<kod>`: listeden açılan izleme görevi (canlıda birden çok video görevi olabilir).
+  final String? taskId;
 
   @override
-  Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => WatchEarnViewModel(sl<WatchEarnRepository>())..load(), child: const _Body());
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (_) => WatchEarnViewModel(sl<WatchEarnRepository>(), taskId: taskId)..load(),
+    child: const _Body(),
+  );
 }
 
 class _Body extends StatefulWidget {
@@ -49,9 +57,10 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   void _onVm() {
     if (!mounted) return;
     final c = _vm.completion;
-    if (c != null && !_celebrate) {
+    // Onaya düşen izlemede kutlama ve "+N" yok; yerinde "Onay bekliyor" şeridi.
+    if (c != null && !c.pending && c.awarded > 0 && !_celebrate) {
       setState(() => _celebrate = true);
-      if (c.awarded > 0) showRewardToast(context, label: context.l10n.taskWatchToast, amount: c.awarded);
+      showRewardToast(context, label: context.l10n.taskWatchToast, amount: c.awarded);
     }
     final e = _vm.error;
     if (e != null) {
@@ -109,76 +118,99 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Sıradaki video aynı ekranda açılır (geri tuşu görev listesine döner).
+  void _openNext(UpcomingVideo next) => context.pushReplacement(Routes.watchEarnFor(next.id));
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<WatchEarnViewModel>();
     final l = context.l10n;
-    return Scaffold(
-      body: Stack(
-        children: [
-          ViewStateBuilder<WatchVideo>(
-            state: vm.state,
-            onRetry: vm.load,
-            skeleton: (_) => const _Skeleton(),
-            builder: (context, v, {required offline}) => ListView(
-              padding: EdgeInsets.only(bottom: 40 + MediaQuery.paddingOf(context).bottom),
-              children: [
-                AppBackHeader(
-                  title: l.taskWatchTitle,
-                  trailing: [BuanPointsBadge(points: v.reward, minWidth: 80, height: 32)],
-                ),
-                if (offline) const OfflineBanner(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  child: VideoStage(
-                    controller: _player,
-                    playing: vm.playing,
-                    positionSec: vm.positionSec,
-                    durationSec: v.durationSec,
-                    onToggle: () => _toggle(v),
+    return LeaveWhenUnavailable(
+      unavailable: vm.unavailable,
+      fallback: Routes.buan,
+      child: Scaffold(
+        body: Stack(
+          children: [
+            ViewStateBuilder<WatchVideo>(
+              state: vm.state,
+              onRetry: vm.load,
+              skeleton: (_) => const _Skeleton(),
+              builder: (context, v, {required offline}) => ListView(
+                padding: EdgeInsets.only(bottom: 40 + MediaQuery.paddingOf(context).bottom),
+                children: [
+                  AppBackHeader(
+                    title: l.taskWatchTitle,
+                    trailing: [BuanPointsBadge(points: v.reward, minWidth: 80, height: 32)],
                   ),
-                ),
-                _Info(video: v),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: WatchProgressCard(
-                    progress: vm.progress,
-                    reached: vm.thresholdReached || vm.done,
-                    message: _message(l, vm, v),
-                    rule: _rule(l, vm, v),
-                  ),
-                ),
-                if (vm.completion case final c?)
+                  if (offline) const OfflineBanner(),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                    child: WatchDoneBanner(label: l.taskWatchDoneBanner, amount: c.awarded),
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: VideoStage(
+                      controller: _player,
+                      playing: vm.playing,
+                      positionSec: vm.positionSec,
+                      durationSec: v.durationSec,
+                      onToggle: () => _toggle(v),
+                    ),
                   ),
-                if (v.upNext.isNotEmpty) UpNextList(items: v.upNext),
-              ],
+                  _Info(source: v.source, title: v.title),
+                  Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 0), child: _progressCard(l, vm, v)),
+                  if (vm.completion case final c?)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      child: c.pending
+                          ? WatchPendingBanner(title: l.taskWatchPendingTitle, body: l.taskWatchPendingBody)
+                          : WatchDoneBanner(label: l.taskWatchDoneBanner, amount: c.awarded),
+                    ),
+                  if (v.upNext.isNotEmpty) UpNextList(items: v.upNext, onOpen: _openNext),
+                ],
+              ),
             ),
-          ),
-          Positioned.fill(child: CelebrationOverlay(play: _celebrate, coins: true)),
-        ],
+            Positioned.fill(child: CelebrationOverlay(play: _celebrate, coins: true)),
+          ],
+        ),
       ),
     );
   }
 
+  /// İlerleme kartı. Sunucunun en erken anı bekleniyorsa mesaj saniyede bir geri sayar ("N sn sonra tamamlanır");
+  /// ekran okuyucu bunu bir kez duyar.
+  Widget _progressCard(AppLocalizations l, WatchEarnViewModel vm, WatchVideo v) {
+    WatchProgressCard card(String message, {String? semantics}) => WatchProgressCard(
+      progress: vm.progress,
+      reached: vm.thresholdReached || vm.done,
+      message: message,
+      rule: _rule(l, vm, v),
+      locked: vm.ageLocked,
+      semanticsMessage: semantics,
+    );
+    final at = vm.completesAt;
+    if (at == null || vm.done) return card(_message(l, vm, v));
+    int left() => (at.difference(DateTime.now()).inMilliseconds / 1000).ceil().clamp(0, 1 << 20);
+    final first = l.taskWatchCompletesIn(left());
+    return TickingCountdown(deadline: at, builder: (_, _) => card(l.taskWatchCompletesIn(left()), semantics: first));
+  }
+
   String _message(AppLocalizations l, WatchEarnViewModel vm, WatchVideo v) {
-    if (vm.done && vm.completion == null) return l.taskWatchAlreadyDone;
+    if (vm.ageLocked) return l.taskWatchAgeLocked;
+    if (vm.done && vm.completion == null) return vm.pendingApproval ? l.taskWatchAlreadyPending : l.taskWatchAlreadyDone;
+    if (vm.completion?.pending ?? false) return l.taskWatchPendingTitle;
     return vm.thresholdReached || vm.done ? l.taskWatchWon : l.taskWatchKeepGoing;
   }
 
   String _rule(AppLocalizations l, WatchEarnViewModel vm, WatchVideo v) {
+    if (vm.ageLocked) return l.taskWatchAgeRule;
     final next = vm.completion?.nextAvailableAt ?? v.nextAvailableAt;
     if (vm.done && next != null) return l.taskWatchNextIn(daysUntil(next));
-    return l.taskWatchRule((v.completeRatio * 100).round());
+    return l.taskWatchRule((vm.completeRatio * 100).round());
   }
 }
 
+/// Video alanının altındaki kaynak + başlık.
 class _Info extends StatelessWidget {
-  const _Info({required this.video});
+  const _Info({required this.source, required this.title});
 
-  final WatchVideo video;
+  final String source, title;
 
   @override
   Widget build(BuildContext context) {
@@ -188,15 +220,15 @@ class _Info extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (video.source.isNotEmpty)
+          if (source.isNotEmpty)
             Text(
-              trUpper(video.source),
+              trUpper(source),
               style: AppTypography.body(12, weight: FontWeight.w900, color: p.mut).copyWith(letterSpacing: .5),
             ),
           const SizedBox(height: 6),
           Semantics(
             header: true,
-            child: Text(video.title, style: AppTypography.display(22, height: 1.15, color: p.ink)),
+            child: Text(title, style: AppTypography.display(22, height: 1.15, color: p.ink)),
           ),
         ],
       ),

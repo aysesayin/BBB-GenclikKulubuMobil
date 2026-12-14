@@ -16,7 +16,8 @@ import '../../../buan/widgets/buan_skeleton.dart';
 import '../view_model/points_view_model.dart';
 import '../widgets/points_summary.dart';
 
-/// Puanlarım (`/profil/puanlarim`): BU'AN görevleri ve program tamamlama puanları, en yeni önce.
+/// Puanlarım (`/profil/puanlarim`): BU'AN görevleri ve program tamamlama puanları, en yeni önce. BU'AN ekranındaki
+/// "Cüzdanı aç" buraya gelir (uygulama içi cüzdan).
 class PointsView extends StatelessWidget {
   const PointsView({super.key});
 
@@ -69,13 +70,23 @@ class _Timeline extends StatelessWidget {
     final vm = context.read<PointsViewModel>();
     final loadingMore = context.select<PointsViewModel, bool>((v) => v.loadingMore);
     final totals = context.select<PointsViewModel, ({int earned, int pending})?>((v) => v.totals);
+    final balance = context.select<PointsViewModel, int?>((v) => v.balance);
     final days = HistoryViewModel.groupByDay(items);
     final bottom = MediaQuery.paddingOf(context).bottom;
     final children = <Widget>[
       if (offline) const OfflineBanner(margin: EdgeInsets.only(top: 12)),
       if (totals != null) ...[
         const SizedBox(height: 14),
-        PointsSummary(earned: totals.earned, pending: totals.pending),
+        PointsSummary(earned: totals.earned, pending: totals.pending, balance: balance),
+      ],
+      // Bakiye okunduysa (pazar açık, hesap bağlı) Bursa Hesabı'ndaki bütün hareketler.
+      if (balance != null) ...[
+        const SizedBox(height: 10),
+        AppButton.outline(
+          label: context.l10n.frmMovementsOpen,
+          icon: AppIcons.clock,
+          onPressed: () => context.push(Routes.pointMovements),
+        ),
       ],
       for (final d in days) ...[HistoryDayHeader(label: historyDayLabel(context, d.day)), for (final t in d.items) TransactionRow(tx: t)],
       if (loadingMore)

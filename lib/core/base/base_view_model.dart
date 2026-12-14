@@ -41,7 +41,8 @@ abstract class LoadableViewModel<T> extends BaseViewModel {
   bool isEmpty(T data) => false;
 
   Future<void> load() async {
-    state = ViewLoading(previous: _state.dataOrNull);
+    // Yükleme sürerken yeniden çağrılırsa eski içerik (ViewLoading.previous) korunur; yoksa iskelet yanıp söner.
+    state = ViewLoading(previous: _state.dataOrPrevious);
     final result = await fetch();
     if (isDisposed) return;
     state = switch (result) {

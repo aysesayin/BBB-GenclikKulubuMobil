@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-eka",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "EKA Eğitim Kurumları",
+    "logoText": "EKA",
+    "title": "Tüm eğitimlerde indirim · %10",
+    "code": null,
+    "qr": "GK-CLM-1685-08",
+    "pin": "168508"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

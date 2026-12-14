@@ -13,15 +13,22 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/content/site_content.dart';
 import '../../../data/models/events/event_detail.dart';
+import '../../../data/models/profile/my_rating.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../catalog/widgets/program_lessons_section.dart';
+import '../../faq/widgets/faq_section.dart';
+import '../../ratings/widgets/ratings_section.dart';
 import '../../services/apply/view_model/application_form_view_model.dart';
+import '../../services/series/widgets/program_periods_section.dart';
 import '../view_model/event_detail_view_model.dart';
 import '../widgets/event_apply_bar.dart';
 import '../widgets/event_cover.dart';
 import '../widgets/event_format.dart';
 import '../widgets/event_info_sections.dart';
+import '../widgets/event_registration_box.dart';
 import '../widgets/events_icons.dart';
 
 /// G2 · Etkinlik detayı (tam ekran). iOS 393 ve Android 360 düzenleri aynı esnek yerleşimle çalışır.
@@ -211,6 +218,7 @@ class _Content extends StatelessWidget {
                   ],
                   const SizedBox(height: 12),
                   EventInfoRow(icon: EventIcons.age, title: _age(context), subtitle: e.ageNote),
+                  if (e.registration != null) EventRegistrationBox(status: e.registration!),
                   if (e.capacity > 0) ...[const SizedBox(height: 16), EventCapacityBox(event: e)],
                   if (e.quota != null) ...[const SizedBox(height: 16), EventQuotaNote(quota: e.quota!)],
                   if (e.program.isNotEmpty) ...[
@@ -219,6 +227,10 @@ class _Content extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(e.program, style: AppTypography.body(14, weight: FontWeight.w600, height: 1.55, color: p.mut)),
                   ],
+                  ProgramLessonsSection(programId: e.id),
+                  ProgramPeriodsSection(programId: e.id, seriesId: e.seriesId),
+                  RatingsSection(target: RatingTarget.program, targetId: e.id),
+                  const FaqSection(category: FaqCategory.event, padding: EdgeInsets.only(top: 24)),
                   const SizedBox(height: 24),
                 ],
               ),

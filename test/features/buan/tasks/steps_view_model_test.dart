@@ -4,6 +4,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan_tasks/steps.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/buan_tasks_repository.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/tasks/buan_task_events.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/steps/view_model/step_source.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/steps/view_model/steps_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,6 +137,68 @@ void main() {
     vm.dispose();
   });
 
+  test('mobil BU\'AN kapalı (Unavailable) → "Yakında"; sensör (Sağlık izni) açılmaz, bildirim gitmez', () async {
+    when(() => repo.summary()).thenAnswer((_) async => const Failure(UnavailableException()));
+    final vm = make();
+    await vm.start();
+    expect(vm.soon, isTrue);
+    expect(sensor.controller.hasListener, isFalse);
+    verifyNever(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')));
+    vm.dispose();
+  });
+
+  test('başka hata "Yakında" değildir; sensör yine açılır', () async {
+    when(() => repo.summary()).thenAnswer((_) async => const Failure(NetworkException()));
+    final vm = make();
+    await vm.start();
+    expect(vm.soon, isFalse);
+    expect(sensor.controller.hasListener, isTrue);
+    vm.dispose();
+  });
+
+  test('yeniden yüklenirken eski özet: halka boşalmaz, kalan adım 0 olmaz', () async {
+    final vm = make();
+    await vm.start();
+    final pending = Completer<ApiResult<StepsSummary>>();
+    when(() => repo.summary()).thenAnswer((_) => pending.future);
+    final reload = vm.load();
+    expect(vm.state.isLoading, isTrue);
+    expect((vm.goal, vm.remaining, vm.reached), (8000, 1760, false));
+    expect(vm.progress, closeTo(6240 / 8000, .001));
+    pending.complete(Success(summary));
+    await reload;
+    vm.dispose();
+  });
+
+  test('bildirim işlendi ama özet okunamadı (hedef 0): hedef ve ödül korunur, adım ve ödül alınır', () async {
+    var events = 0;
+    void onEvent() => events++;
+    BuanTaskEvents.changes.addListener(onEvent);
+    addTearDown(() => BuanTaskEvents.changes.removeListener(onEvent));
+    when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')))
+        .thenAnswer((_) async => Success(StepsSummary(date: DateTime(2026, 10, 16), goal: 0, reward: 0, steps: 8100, awarded: 50)));
+    final vm = make(tracker: _memoryTracker('{"day":"2026-10-16","last":100,"acc":8100}'));
+    await vm.start();
+    expect((vm.goal, vm.summary?.reward, vm.todaySteps, vm.reached), (8000, 750, 8100, true));
+    expect(vm.takeAward(), 50);
+    expect(events, 1, reason: 'ödül verildi → BU\'AN listesi yenilenir');
+    vm.dispose();
+  });
+
+  test('değişiklik yoksa BU\'AN listesine olay gitmez', () async {
+    var events = 0;
+    void onEvent() => events++;
+    BuanTaskEvents.changes.addListener(onEvent);
+    addTearDown(() => BuanTaskEvents.changes.removeListener(onEvent));
+    when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')))
+        .thenAnswer((_) async => Success(summary.copyWith(steps: 7000)));
+    final vm = make(tracker: _memoryTracker('{"day":"2026-10-16","last":100,"acc":7000}'));
+    await vm.start();
+    expect(vm.todaySteps, 7000);
+    expect(events, 0);
+    vm.dispose();
+  });
+
   test('bildirim hatası yayınlanır', () async {
     when(
       () => repo.report(
@@ -182,6 +245,50 @@ void main() {
       await again.start();
       verifyNever(() => repo.report(date: '2026-10-15', steps: any(named: 'steps')));
       again.dispose();
+    });
+  });
+
+  group('gece yarısı geçince', () {
+    final tomorrow = StepsSummary(date: DateTime(2026, 10, 17), goal: 8000, reward: 750, steps: 0, week: const []);
+
+    test('günlük toplam kaynağında yeni günün değeri dünün özetine takılmadan bildirilir', () async {
+      var clock = DateTime(2026, 10, 16, 23, 50);
+      final health = _Health()..yesterday = null;
+      when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')))
+          .thenAnswer((inv) async => Success(tomorrow.copyWith(steps: inv.namedArguments[#steps] as int)));
+      final vm = StepsViewModel(repo, sensor: health, tracker: _memoryTracker(), clock: () => clock);
+      await vm.start();
+      expect(vm.todaySteps, 6240);
+
+      clock = DateTime(2026, 10, 17, 0, 10);
+      when(() => repo.summary()).thenAnswer((_) async => Success(tomorrow));
+      health.controller.add(300);
+      await pumpEventQueue();
+      verify(() => repo.report(date: '2026-10-17', steps: 300)).called(1);
+      expect(vm.todaySteps, 300, reason: 'dünün 6240 adımı bugüne taşınmaz');
+      vm.dispose();
+    });
+
+    test('00:10 eşitlemesi dünün sayısını bugünün tarihiyle göndermez', () async {
+      var clock = DateTime(2026, 10, 16, 23, 50);
+      when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')))
+          .thenAnswer((inv) async => Success(tomorrow.copyWith(steps: inv.namedArguments[#steps] as int)));
+      final vm = StepsViewModel(
+        repo,
+        sensor: sensor,
+        tracker: _memoryTracker('{"day":"2026-10-16","last":100,"acc":5000}'),
+        clock: () => clock,
+      );
+      await vm.start();
+      verifyNever(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')));
+
+      clock = DateTime(2026, 10, 17, 0, 10);
+      when(() => repo.summary()).thenAnswer((_) async => Success(tomorrow));
+      await vm.sync();
+      verify(() => repo.report(date: '2026-10-17', steps: 0)).called(1);
+      verifyNever(() => repo.report(date: '2026-10-17', steps: 6240));
+      expect(vm.todaySteps, 0);
+      vm.dispose();
     });
   });
 }

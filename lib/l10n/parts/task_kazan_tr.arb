@@ -1,0 +1,143 @@
+{
+  "@@locale": "tr",
+  "taskCardSemantics": "{title}. {subtitle}. Ödül: {reward}. Durum: {status}",
+  "@taskCardSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "subtitle": {
+        "type": "String"
+      },
+      "reward": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "buanTaskAutoWatch": "videoyu izleyince kazanılır",
+  "taskWatchCompletesIn": "{count, plural, =1{1 sn sonra tamamlanır} other{{count} sn sonra tamamlanır}}",
+  "@taskWatchCompletesIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskWatchPendingTitle": "Video tamam, onay bekliyor",
+  "taskWatchPendingBody": "İzlemen kaydedildi. BUAN onaylanınca hesabına geçer.",
+  "taskWatchAlreadyPending": "Bu videonun ödülü onay bekliyor",
+  "taskWatchAgeLocked": "Bu video senin yaş grubuna açık değil",
+  "taskWatchAgeRule": "İzleyebilirsin ama BUAN kazandırmaz.",
+  "taskWatchUpNextOpen": "{title}, {amount}. İzlemek için dokun.",
+  "@taskWatchUpNextOpen": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "taskPhotoThemeBeauty": "Güzellik",
+  "taskPhotoThemeIssue": "Sorun",
+  "taskIdeaTab": "Fikir",
+  "taskReportTopicLabel": "Konu seç",
+  "taskReportTopicFixed": "Konu: {topic}",
+  "@taskReportTopicFixed": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "taskTopicUlasim": "Ulaşım",
+  "taskTopicParkBahce": "Park ve bahçe",
+  "taskTopicGenclikMerkezi": "Gençlik merkezi",
+  "taskTopicEtkinlik": "Etkinlik",
+  "taskTopicCevre": "Çevre",
+  "taskTopicDiger": "Diğer",
+  "taskPhotoNoteRequiredLabel": "Açıklama",
+  "taskReportTextLimits": "En az {min}, en çok {max} karakter",
+  "@taskReportTextLimits": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "taskPhotoLocationSwitch": "Konumumu ekle",
+  "taskPhotoLocationSwitchHint": "İsteğe bağlı. Açarsan yalnız yaklaşık konum gider; fotoğrafın içindeki konum bilgisi silinir.",
+  "taskPhotoLocationDeniedNote": "Konum izni verilmedi. Fotoğraf konumsuz gönderilir.",
+  "taskReportPendingNote": "Önceki gönderin incelemede. Sonuçlanınca yeni gönderi yapabilirsin.",
+  "taskReportNextNote": "Bu dönemki hakkını kullandın. Yeni hakkın {date} açılıyor.",
+  "@taskReportNextNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "taskReportDoneNote": "Bu görevi tamamladın.",
+  "taskReportAgeNote": "Bu görev senin yaş grubuna açık değil.",
+  "taskReportKindPhoto": "Fotoğraf",
+  "taskReportKindIdea": "Fikir",
+  "taskReportRejectReason": "Gerekçe: {reason}",
+  "@taskReportRejectReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "taskReportPhotoPreview": "Gönderdiğin fotoğraf",
+  "taskReportPhotoUnavailable": "Fotoğraf önizlemesi hazır değil",
+  "taskReportErrText": "Metin çok kısa ya da çok uzun.",
+  "taskReportErrTopic": "Bir konu seçmelisin.",
+  "taskReportErrLocation": "Konum gönderilemedi. Konumu kapatıp yeniden dene.",
+  "taskReportErrPhotoRequired": "Bir fotoğraf eklemelisin.",
+  "taskReportErrPhotoInvalid": "Fotoğraf yüklenemedi. Başka bir fotoğrafla yeniden dene.",
+  "taskReportErrPhotoUsed": "Bu fotoğrafı daha önce gönderdin.",
+  "taskReportErrPending": "Önceki gönderin incelemede. Sonuçlanınca yeniden gönderebilirsin.",
+  "taskReportErrFormat": "Bu fotoğraf biçimi desteklenmiyor. JPEG, PNG ya da WebP seç.",
+  "taskReportErrTooLarge": "Fotoğraf çok büyük (en çok 10 MB).",
+  "taskSurveyOpenCta": "Anketi doldur",
+  "surveyRewardBadge": "+{amount} BUAN",
+  "@surveyRewardBadge": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyRewardSemantics": "Yanıtlarsan {amount} BUAN",
+  "@surveyRewardSemantics": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyRewardQueued": "+{amount} BUAN · kısa süre içinde hesabına yazılır",
+  "@surveyRewardQueued": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "surveyRewardPending": "Yanıtın alındı · {amount} BUAN incelemede",
+  "@surveyRewardPending": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
+}

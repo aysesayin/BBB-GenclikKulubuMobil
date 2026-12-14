@@ -6,6 +6,20 @@ import '../../../data/models/stories/story.dart';
 import '../../../l10n/l10n.dart';
 import '../../home/widgets/home_icons.dart';
 
+/// Hikâye metni: `app.*` anahtarı (canlıda içerikten üretilen hikâyenin yazar / etiket / CTA'sı) yerelleştirilir,
+/// diğer metin olduğu gibi döner.
+String storyText(AppLocalizations l, String raw) => switch (raw) {
+  'app.club' => l.storyAuthorClub,
+  'app.opportunity' => l.storyTagOpportunity,
+  'app.event' => l.storyTagEvent,
+  'app.news' => l.storyTagNews,
+  'app.announcement' => l.storyTagAnnouncement,
+  'app.openOpportunity' => l.storyCtaOpportunity,
+  'app.openEvent' => l.storyCtaEvent,
+  'app.read' => l.storyCtaRead,
+  _ => raw,
+};
+
 /// Segment teması → (zemin, blob1, dağ2, dağ3, etiket zemini).
 (Color, Color, Color, Color, Color) storyTheme(AppPalette p, String theme) => switch (theme) {
   'buan' => (p.buanFill, p.hotFill, p.night, p.coinMark, p.tile1),
@@ -111,6 +125,7 @@ class StoryCaption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
     final (_, _, _, _, tagBg) = storyTheme(p, slide.theme);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -130,7 +145,7 @@ class StoryCaption extends StatelessWidget {
                   boxShadow: [BoxShadow(color: p.onTile, offset: const Offset(3, 3))],
                 ),
                 child: Text(
-                  slide.tag,
+                  storyText(l, slide.tag),
                   style: AppTypography.body(13, weight: FontWeight.w900, color: p.onTile),
                 ),
               ),
@@ -139,20 +154,27 @@ class StoryCaption extends StatelessWidget {
         const SizedBox(height: 12),
         Semantics(
           header: true,
-          child: Text(slide.title, style: AppTypography.display(36, color: p.paper, height: 1.02)),
+          child: Text(
+            slide.title,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.display(36, color: p.paper, height: 1.02),
+          ),
         ),
         if (slide.body.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(
             slide.body,
+            maxLines: 5,
+            overflow: TextOverflow.ellipsis,
             style: AppTypography.body(16, weight: FontWeight.w600, color: p.paper.withValues(alpha: .92), height: 1.45),
           ),
         ],
-        if (slide.ctaLabel case final cta? when onCta != null) ...[
+        if (slide.ctaLabel case final label? when onCta != null) ...[
           const SizedBox(height: 18),
           Semantics(
             button: true,
-            label: cta,
+            label: storyText(l, label),
             excludeSemantics: true,
             child: GestureDetector(
               onTap: onCta,
@@ -164,7 +186,7 @@ class StoryCaption extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        cta,
+                        storyText(l, label),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.buttonL.copyWith(color: p.onCta),

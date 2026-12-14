@@ -9,19 +9,15 @@ import '../../../data/models/games/game.dart';
 import '../../../l10n/l10n.dart';
 import '../../buan/tasks/widgets/task_dates.dart';
 import '../../buan/tasks/widgets/task_icons.dart';
-import '../../buan/widgets/buan_soon_chip.dart';
 import 'game_icons.dart';
 import 'game_reward_note.dart';
 
 /// Haftalık turnuva kartı (chip zemin, mor blob + kupa).
 class TournamentCard extends StatelessWidget {
-  const TournamentCard({super.key, required Tournament this.tournament, required VoidCallback this.onTap});
+  const TournamentCard({super.key, required this.tournament, required this.onTap});
 
-  /// Canlıda turnuva ucu yok: kart tasarımdaki yerinde, "Katıl" yerine "Yakında" çipiyle; ödül/sıra uydurulmaz.
-  const TournamentCard.soon({super.key}) : tournament = null, onTap = null;
-
-  final Tournament? tournament;
-  final VoidCallback? onTap;
+  final Tournament tournament;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +25,9 @@ class TournamentCard extends StatelessWidget {
     final l = context.l10n;
     final t = tournament;
     final fg = p.onChip;
-    final sub = t == null ? null : '${l.gameTournamentPrize(t.winnerCount, Fmt.number(t.totalPrize))} · ${l.daysLeft(daysUntil(t.endsAt))}';
+    final sub = '${l.gameTournamentPrize(t.winnerCount, Fmt.number(t.totalPrize))} · ${l.daysLeft(daysUntil(t.endsAt))}';
     return Semantics(
-      button: t != null,
+      button: true,
       container: true,
       child: Material(
         color: p.chip,
@@ -60,28 +56,18 @@ class TournamentCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 220),
-                      child: Text(t?.title ?? l.gameTournamentSoonTitle, style: AppTypography.display(26, height: 1.05, color: fg)),
+                      child: Text(t.title, style: AppTypography.display(26, height: 1.05, color: fg)),
                     ),
-                    if (sub != null) ...[
-                      const SizedBox(height: 6),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 220),
-                        child: Text(
-                          sub,
-                          style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
-                        ),
+                    const SizedBox(height: 6),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 220),
+                      child: Text(
+                        sub,
+                        style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
                       ),
-                    ],
+                    ),
                     const SizedBox(height: 14),
-                    if (t == null)
-                      BuanSoonChip(
-                        semanticLabel: '${l.gameTournamentJoin}, ${l.commonComingSoon}',
-                        height: 44,
-                        fontSize: 15,
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                      )
-                    else
-                      Row(
+                    Row(
                         children: [
                           Container(
                             height: 44,
@@ -115,7 +101,18 @@ class TournamentCard extends StatelessWidget {
   }
 }
 
-/// Oyun kartı: eğik sticker karo + başlık/açıklama + ödül + hak + oynat butonu.
+/// Hak bittiyse yenileneceği an: bugünse saat ("Yeni hak: 00:00"), değilse "yarın" / "N gün sonra". Puansız ya da
+/// sınırsız oyunda, hak varken ya da an geçmişse (liste eski, yenilenince düzelir) null.
+String? gameNextPlayText(AppLocalizations l, Game g, {DateTime? now}) {
+  final at = g.nextAvailableAt;
+  if (at == null || g.reward <= 0 || g.playsPerDay == null || g.playsLeft > 0) return null;
+  final n = now ?? DateTime.now();
+  if (!at.isAfter(n)) return null;
+  final days = daysUntil(at, n);
+  return days == 0 ? l.gameNextAt(Fmt.time(at.toLocal(), l.localeName)) : l.gameNextInDays(days);
+}
+
+/// Oyun kartı: eğik sticker karo + başlık/açıklama + ödül + hak (bittiyse yenilenme anı) + oynat butonu.
 class GameCard extends StatelessWidget {
   const GameCard({super.key, required this.game, required this.tile, required this.tilt, required this.onTap});
 
@@ -133,6 +130,7 @@ class GameCard extends StatelessWidget {
         : game.playsPerDay == null
         ? l.gameUnlimited
         : l.gamePlaysLeft(game.playsLeft, game.playsPerDay!);
+    final next = gameNextPlayText(l, game);
     return AppCard(
       radius: AppRadii.card,
       padding: const EdgeInsets.all(12),
@@ -176,6 +174,10 @@ class GameCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (next != null) ...[
+                  const SizedBox(height: 2),
+                  UnbrokenText(next, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
+                ],
               ],
             ),
           ),

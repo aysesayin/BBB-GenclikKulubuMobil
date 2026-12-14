@@ -1,14 +1,22 @@
 import '../../../../core/base/base_view_model.dart';
+import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/buan/buan_league.dart';
 import '../../../../data/repositories/buan_repository.dart';
+import '../../view_model/soon_when_unavailable.dart';
 import '../../widgets/buan_ui.dart';
 
 enum LeagueZone { promotion, safe, relegation }
 
 /// E4 · Haftalık lig. Kapsam (Genel / İlçe / Arkadaşlar) sunucuya sorgu olarak
 /// gider; yanıt istenen kapsama ait değilse (mock) istemci süzer ve yeniden sıralar.
-class LeagueViewModel extends LoadableViewModel<BuanLeague> {
+///
+/// Canlıda (`buan/lig`) katılım açık rızayla: katılmayan kişi başlangıç kademesinin sıralamasını önizler ve ilçe +
+/// onayla katılır ([join]); katılan ilçesini ayda bir değiştirir ya da ayrılır ([leave]). İlçe sıralaması kişinin kendi
+/// ilçesidir; bölgeler satırlarda sunucudan gelir. Uç yayında değilse ya da kapalıysa ([soon]) sayfa açık durmaz,
+/// BU'AN'a döner (`LeaveWhenUnavailable`); kapsam değişimi de yeniden istemez.
+class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavailable<BuanLeague> {
   LeagueViewModel(this._repo);
 
   final BuanRepository _repo;
@@ -17,6 +25,45 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> {
   String? _districtId;
 
   BuanLeagueScope get scope => _scope;
+
+  bool _busy = false;
+
+  /// Katıl / ilçe kaydet / ayrıl isteği sürüyor.
+  bool get busy => _busy;
+
+  /// Kişi lige katılıyor (mock'ta hep).
+  bool get joined => (state.dataOrNull?.join ?? BuanLeagueJoin.joined) == BuanLeagueJoin.joined;
+
+  /// Kapsam sekmeleri yalnız katılana (katılmayan başlangıç kademesini önizler).
+  bool get showScopes => joined;
+
+  /// İlçe şimdi değiştirilebilir mi.
+  bool get districtChangeable => state.dataOrNull?.districtChangeAt == null;
+
+  /// Lige katıl ya da (katılıyorsa) ilçeyi değiştir. Yanıt Genel lig görünümüdür; hata → null değil, ekran gösterir.
+  Future<AppException?> join(String districtId) => _act(() => _repo.joinLeague(districtId: districtId));
+
+  /// Ligden ayrıl: sıralamalardan hemen çıkar (kademe saklanır).
+  Future<AppException?> leave() => _act(_repo.leaveLeague);
+
+  Future<AppException?> _act(Future<ApiResult<BuanLeague>> Function() call) async {
+    if (_busy) return null;
+    _busy = true;
+    notify();
+    final r = await call();
+    _busy = false;
+    if (isDisposed) return null;
+    switch (r) {
+      case Success(:final data):
+        _scope = data.scope;
+        _districtId = data.districtId;
+        state = ViewSuccess(_localize(data));
+        return null;
+      case Failure(:final error):
+        notify();
+        return error;
+    }
+  }
 
   /// İlçe kapsamında seçili ilçe (varsayılan: kullanıcının ilçesi).
   String? get districtId => _districtId;
@@ -30,6 +77,8 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> {
   Future<void> setScope(BuanLeagueScope s) async {
     if (s == _scope) return;
     _scope = s;
+    // Uç kapalı: sayfa zaten kapanıyor, yeniden istenmez.
+    if (soon) return notify();
     await load();
   }
 
@@ -40,6 +89,8 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> {
   }
 
   BuanLeague _localize(BuanLeague data) {
+    // Canlıda ilçe kişinin kendi ilçesidir (gezilemez); mock'ta seçim korunur.
+    if (!data.districtBrowsable) _districtId = data.districtId;
     _districtId ??= data.districtId;
     final sorted = [...data.entries]..sort((a, b) => b.points.compareTo(a.points));
     var list = sorted.map((e) => e.copyWith(name: kvkkShortName(e.name))).toList();
@@ -71,6 +122,14 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> {
   LeagueZone? zoneOf(int rank) {
     final d = state.dataOrNull;
     if (d == null || !showZones) return null;
+    if (d.serverZones) {
+      final row = [...entries, ?me].where((e) => e.rank == rank).firstOrNull;
+      return switch (row?.zone) {
+        BuanLeagueZone.promotion => LeagueZone.promotion,
+        BuanLeagueZone.relegation => LeagueZone.relegation,
+        null => LeagueZone.safe,
+      };
+    }
     if (rank <= d.promoteCount) return LeagueZone.promotion;
     if (d.relegateCount > 0 && rank > entries.length - d.relegateCount) return LeagueZone.relegation;
     return LeagueZone.safe;
@@ -87,11 +146,15 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> {
 
   bool get inPromotion => me != null && zoneOf(me!.rank) == LeagueZone.promotion;
 
-  /// Seçili ilçenin adı.
+  /// Seçili ilçenin adı ("Bursa dışı" kodu için null döner; ekran yerelleştirir, bkz. [isOutsideBursa]).
   String? get districtName {
     final d = state.dataOrNull;
     final id = districtId;
     if (d == null || id == null) return null;
     return d.districts.where((x) => x.id == id).firstOrNull?.name;
   }
+
+  /// Sitenin "Bursa dışı" seçeneği.
+  static bool isOutsideBursa(String id) => id == outsideBursaCode;
+  static const outsideBursaCode = 'BURSA_DISI';
 }

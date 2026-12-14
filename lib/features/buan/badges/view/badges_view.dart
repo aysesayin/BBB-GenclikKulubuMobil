@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_badge.dart';
@@ -30,35 +31,40 @@ class _Body extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final hasData = vm.state.dataOrNull != null;
-    return Scaffold(
-      backgroundColor: p.bg,
-      body: Column(
-        children: [
-          AppBackHeader(
-            title: l.buanBadgesTitle,
-            trailing: [
-              if (hasData)
-                Semantics(
-                  label: l.buanBadgesProgress(vm.earnedCount, vm.total),
-                  excludeSemantics: true,
-                  child: Text(l.buanBadgesCount(vm.earnedCount, vm.total), style: AppTypography.number(15, color: p.ink)),
-                ),
-            ],
-          ),
-          Expanded(
-            child: ViewStateBuilder<List<BuanBadge>>(
-              state: vm.state,
-              onRetry: vm.load,
-              skeleton: (_) => MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                child: const BuanSkeleton(rows: 4, rowHeight: 130, grid: true),
-              ),
-              empty: (_) => EmptyState(title: l.buanBadgesEmptyTitle, message: l.buanBadgesEmptyMessage),
-              builder: (context, badges, {required offline}) => _Grid(badges: badges, offline: offline),
+    // Rozet ucu okunamazsa sayfa açık durmaz ("Yakında" yok).
+    return LeaveWhenUnavailable(
+      unavailable: vm.soon,
+      fallback: Routes.buan,
+      child: Scaffold(
+        backgroundColor: p.bg,
+        body: Column(
+          children: [
+            AppBackHeader(
+              title: l.buanBadgesTitle,
+              trailing: [
+                if (hasData)
+                  Semantics(
+                    label: l.buanBadgesProgress(vm.earnedCount, vm.total),
+                    excludeSemantics: true,
+                    child: Text(l.buanBadgesCount(vm.earnedCount, vm.total), style: AppTypography.number(15, color: p.ink)),
+                  ),
+              ],
             ),
-          ),
-        ],
+            Expanded(
+              child: ViewStateBuilder<List<BuanBadge>>(
+                state: vm.state,
+                onRetry: vm.load,
+                skeleton: (_) => MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: const BuanSkeleton(rows: 4, rowHeight: 130, grid: true),
+                ),
+                empty: (_) => EmptyState(title: l.buanBadgesEmptyTitle, message: l.buanBadgesEmptyMessage),
+                builder: (context, badges, {required offline}) => _Grid(badges: badges, offline: offline),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

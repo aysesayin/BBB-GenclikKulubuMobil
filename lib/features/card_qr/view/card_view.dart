@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/network/app_exception.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
@@ -57,13 +58,30 @@ class CardView extends StatelessWidget {
   }
 }
 
-/// Kart kodu ucu canlıda yoksa sekme, canlıda karşılığı olmayan diğer sekmelerle aynı "Çok yakında" sayfasını açar;
-/// kart gövdesi (parlaklık artırma, sayaç) hiç kurulmaz.
+/// Kart kodu ucu canlıda kapalıysa sekme genel hata ekranını ("Tekrar dene") açar; kart gövdesi (parlaklık artırma,
+/// sayaç) kurulmaz.
 class _Gate extends StatelessWidget {
   const _Gate();
 
   @override
-  Widget build(BuildContext context) => context.select<CardViewModel, bool>((vm) => vm.comingSoon) ? const ComingSoonPage() : const _Body();
+  Widget build(BuildContext context) {
+    // Yalnız bu hâl değişince kurulur (sayaç her saniye bildirir).
+    final error = context.select<CardViewModel, AppException?>((vm) => vm.unavailable ? vm.tokenError : null);
+    if (error == null) return const _Body();
+    final vm = context.read<CardViewModel>();
+    return Scaffold(
+      body: SafeArea(
+        child: ErrorStateView(
+          error: error,
+          onRetry: () async {
+            // Gövde yeniden kurulunca sayaç baştan başlasın.
+            vm.setActive(false);
+            await vm.refreshToken();
+          },
+        ),
+      ),
+    );
+  }
 }
 
 class _Body extends StatefulWidget {

@@ -34,6 +34,7 @@ class QrScanView extends StatelessWidget {
       locate: ApiConfig.isLive ? currentGeoRequesting : currentGeoIfPermitted,
       opportunities: sl<OpportunityRepository>(),
       siteUrl: ApiConfig.liveSiteUrl,
+      onFirmInvite: (code) => context.pushReplacement(Routes.firmInviteWithCode(code)),
     ),
     child: const _Body(),
   );
@@ -87,6 +88,19 @@ class _BodyState extends State<_Body> {
     }
   }
 
+  /// "Yeniden okut": Android'de kamera (`noDuplicates`) son okunan kodu hatırlar ve aynı QR'ı bir daha bildirmez
+  /// (ör. konum açıldıktan sonra aynı tabela). Durdurup başlatmak bu hafızayı sıfırlar.
+  Future<void> _scanAgain() async {
+    context.read<QrScanViewModel>().reset();
+    if (kIsWeb && ApiConfig.useMock) return; // kamera yok, demo zemini
+    try {
+      await _camera.stop();
+      await _camera.start();
+    } on Object {
+      // kamera açılamazsa ScanCamera'nın hata zemini görünür
+    }
+  }
+
   void _close() {
     if (context.canPop()) {
       context.pop();
@@ -119,14 +133,7 @@ class _BodyState extends State<_Body> {
             right: 12,
             child: Row(
               children: [
-                AppIconButton(
-                  icon: AppIcons.close,
-                  semanticLabel: l.commonClose,
-                  size: 48,
-                  background: glass,
-                  color: p.paper,
-                  onPressed: _close,
-                ),
+                AppIconButton(icon: AppIcons.close, semanticLabel: l.commonClose, size: 48, background: glass, color: p.paper, onPressed: _close),
                 Expanded(
                   child: Semantics(
                     header: true,
@@ -241,7 +248,16 @@ class _BodyState extends State<_Body> {
           if (vm.phase == ScanPhase.failure && vm.error != null)
             Positioned.fill(
               child: ScanSheetFrame(
-                child: ScanFailureContent(error: vm.error!, onRetry: vm.retry, onScanAgain: vm.reset),
+                child: ScanFailureContent(
+                  error: vm.error!,
+                  geoIssue: vm.geoIssue,
+                  onRetry: vm.retry,
+                  onScanAgain: _scanAgain,
+                  onSettings: switch (vm.geoIssue) {
+                    final issue? => () => openGeoSettings(issue),
+                    null => null,
+                  },
+                ),
               ),
             ),
         ],

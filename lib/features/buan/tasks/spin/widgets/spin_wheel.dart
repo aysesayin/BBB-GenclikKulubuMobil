@@ -9,7 +9,7 @@ import '../../../../../core/widgets/widgets.dart';
 import '../../../../../data/models/buan_tasks/daily_spin.dart';
 
 /// Şans çarkı. [targetIndex] null'dan bir değere geçince 3,2 sn easeOutQuart ile
-/// o dilime döner, her dilim geçişinde selectionClick haptik verir, sonunda [onEnd].
+/// (ya da baştan doluysa ilk karede) o dilime döner, her dilim geçişinde selectionClick haptik verir, sonunda [onEnd].
 /// "Hareketi azalt" açıkken doğrudan sonuca atlar.
 class SpinWheel extends StatefulWidget {
   const SpinWheel({
@@ -46,6 +46,13 @@ class _SpinWheelState extends State<SpinWheel> with SingleTickerProviderStateMix
     _c.addStatusListener((s) {
       if (s == AnimationStatus.completed) widget.onEnd();
     });
+    // Sallama modunda çark sonuçla birlikte yeni kurulur: hedef baştan doluysa ilk karede dön.
+    final t = widget.targetIndex;
+    if (t != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _spinTo(t);
+      });
+    }
   }
 
   @override

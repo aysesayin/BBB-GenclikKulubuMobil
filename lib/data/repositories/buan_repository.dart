@@ -9,6 +9,7 @@ import '../models/buan/buan_reward.dart';
 import '../models/buan/buan_task.dart';
 import '../models/buan/buan_transaction.dart';
 import '../models/buan/buan_wallet.dart';
+import '../models/buan/point_movement.dart';
 import '../services/buan_service.dart';
 
 /// BUAN çekirdeği: cüzdan, seviye, seri, görevler, pazar, lig, rozetler, geçmiş.
@@ -42,21 +43,63 @@ abstract interface class BuanRepository {
   Future<ApiResult<MyGiftsPage>> myGifts({int page = 1});
   Future<ApiResult<BuanLeague>> leaderboard({BuanLeagueScope scope = BuanLeagueScope.global, String? districtId});
   Future<ApiResult<List<BuanBadge>>> badges();
+
+  /// Lige katıl (açık rıza + ilçe) ya da katılıyorsa ilçeyi değiştir; yanıt Genel lig görünümüdür.
+  Future<ApiResult<BuanLeague>> joinLeague({required String districtId});
+
+  /// Ligden ayrıl: sıralamalardan hemen çıkar.
+  Future<ApiResult<BuanLeague>> leaveLeague();
+
+  /// Velinin çocukları ve lig durumları (canlı `buan/lig/cocuklar`).
+  Future<ApiResult<List<BuanChildLeague>>> childLeagues();
+
+  /// Çocuğu veli onayıyla lige al (ilçe zorunlu); yanıt çocuğun yeni durumu.
+  Future<ApiResult<BuanChildLeague>> joinChildLeague(String childId, {required String districtId});
+
+  /// Çocuğu ligden çıkar.
+  Future<ApiResult<BuanChildLeague>> leaveChildLeague(String childId);
+
+  /// Bursa Hesabı puan hareketleri (canlı `puan-hareketlerim`), yeniden eskiye.
+  Future<ApiResult<PointMovementPage>> pointMovements({int page = 1});
 }
 
 class BuanRepositoryImpl implements BuanRepository {
-  BuanRepositoryImpl(this._service);
+  /// [session] oturum değişince bildirir, [userId] oturumdaki kullanıcıyı verir: kullanıcı değişince (çıkış, başka
+  /// hesapla giriş) paylaşılan [balance] silinir; yoksa misafir ya da sonraki kullanıcı öncekinin bakiyesini görürdü.
+  BuanRepositoryImpl(this._service, {Listenable? session, String? Function()? userId}) : _userId = userId ?? _noUser {
+    _owner = _userId();
+    session?.addListener(_onSession);
+  }
 
   final BuanService _service;
+  final String? Function() _userId;
   final ValueNotifier<int?> _balance = ValueNotifier<int?>(null);
+
+  /// Bakiyenin ait olduğu kullanıcı.
+  String? _owner;
+
+  static String? _noUser() => null;
+
+  void _onSession() {
+    final id = _userId();
+    if (id == _owner) return;
+    _owner = id;
+    _balance.value = null;
+  }
+
+  /// Yanıt gelene kadar kullanıcı değiştiyse (çıkış) bakiye yazılmaz.
+  void _setBalance(int value, String? owner) {
+    if (owner == _owner) _balance.value = value;
+  }
 
   @override
   ValueListenable<int?> get balance => _balance;
 
   @override
   Future<ApiResult<BuanWallet>> wallet() async {
+    final owner = _owner;
     final r = await _service.wallet();
-    if (r case Success(:final data)) _balance.value = data.balance;
+    if (r case Success(:final data)) _setBalance(data.balance, owner);
     return r;
   }
 
@@ -89,10 +132,11 @@ class BuanRepositoryImpl implements BuanRepository {
   @override
   Future<ApiResult<BuanRedeemResult>> redeem(BuanReward reward, {required String idempotencyKey, GiftAddress? address}) async {
     final before = _balance.value;
+    final owner = _owner;
     final r = _watchClosed(await _service.redeem(reward.id, idempotencyKey: idempotencyKey, address: address));
     if (r case Success(:final data)) {
       final next = data.balance ?? (before == null ? null : before - reward.price);
-      if (next != null) _balance.value = next;
+      if (next != null) _setBalance(next, owner);
     }
     return r;
   }
@@ -112,8 +156,9 @@ class BuanRepositoryImpl implements BuanRepository {
 
   @override
   Future<ApiResult<int>> loadGiftBalance() async {
+    final owner = _owner;
     final r = _watchClosed(await _service.giftBalance());
-    if (r case Success(:final data)) _balance.value = data;
+    if (r case Success(:final data)) _setBalance(data, owner);
     return r;
   }
 
@@ -126,4 +171,24 @@ class BuanRepositoryImpl implements BuanRepository {
 
   @override
   Future<ApiResult<List<BuanBadge>>> badges() => _service.badges();
+
+  @override
+  Future<ApiResult<BuanLeague>> joinLeague({required String districtId}) => _service.joinLeague(districtId: districtId);
+
+  @override
+  Future<ApiResult<BuanLeague>> leaveLeague() => _service.leaveLeague();
+
+  @override
+  Future<ApiResult<List<BuanChildLeague>>> childLeagues() => _service.childLeagues();
+
+  @override
+  Future<ApiResult<BuanChildLeague>> joinChildLeague(String childId, {required String districtId}) =>
+      _service.joinChildLeague(childId, districtId: districtId);
+
+  @override
+  Future<ApiResult<BuanChildLeague>> leaveChildLeague(String childId) => _service.leaveChildLeague(childId);
+
+  @override
+  Future<ApiResult<PointMovementPage>> pointMovements({int page = 1}) async =>
+      _watchClosed(await _service.pointMovements(page: page));
 }

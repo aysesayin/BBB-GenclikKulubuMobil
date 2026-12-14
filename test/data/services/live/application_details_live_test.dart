@@ -2,8 +2,10 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application_details.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_application_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/live_document_uploader.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,7 +14,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late List<RequestOptions> calls;
 
-  Future<LiveApplicationService> service(Map<(String, String), Object?> routes, {int status = 200}) async {
+  Future<LiveApplicationService> service(
+    Map<(String, String), Object?> routes, {
+    int status = 200,
+    LiveDocumentUploader Function(DioClient live)? uploader,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
     calls = [];
@@ -21,19 +27,16 @@ void main() {
         onRequest: (o, h) {
           calls.add(o);
           final body = routes[(o.method, o.path)];
-          if (body is int) {
-            final res = Response<Object?>(
-              requestOptions: o,
-              statusCode: body,
-              data: {'title': 'Açık iade talebi var.', 'status': body, 'kod': 'iade.acik_talep_var'},
-            );
+          if (body case (final int code, final String kod)) {
+            final res = Response<Object?>(requestOptions: o, statusCode: code, data: {'title': 'Hata', 'status': code, 'kod': kod});
             return h.reject(DioException(requestOptions: o, response: res, type: DioExceptionType.badResponse), true);
           }
           h.resolve(Response<Object?>(requestOptions: o, statusCode: body == '' ? 204 : status, data: body), true);
         },
       ),
     );
-    return LiveApplicationService(DioClient(dio: dio, cache: await CacheStore.create(), envelope: false));
+    final live = DioClient(dio: dio, cache: await CacheStore.create(), envelope: false);
+    return LiveApplicationService(live, uploader: uploader?.call(live));
   }
 
   test('katılımlar, kalan hak (çocuk), onaylar eşlenir', () async {
@@ -78,27 +81,74 @@ void main() {
     expect(await s.cancelMakeUp('t1'), isA<Success<void>>());
   });
 
-  test('iade: hesap, talep (kupon kodu), açık talep 422', () async {
+  test('iptal talebi: belge önce IPTAL_TALEBI olarak yüklenir, gövde açıklama + belgeId; geri çekme; mevcut talep 409', () async {
+    final up = _FakeUploader();
     final s = await service({
-      ('GET', '/iade/hesapla/k1'): {
-        'basarili': true, 'iadeTutari': 300, 'odenenTutar': 400, 'kullanilanTutar': 100, 'yontem': 'KUPON',
-        'katilinanDers': 2, 'toplamDers': 8, 'kesintiTutari': 0, 'kesintiYuzde': 0,
+      ('POST', '/kayitlarim/k1/iptal-talebi'): {
+        'id': 'it1', 'durum': 'BEKLIYOR', 'talepTarihi': '2026-12-14T08:00:00Z', 'belgeVar': true, 'aciklama': 'taşındık',
       },
-      ('POST', '/iade/talep'): {'basarili': true, 'iadeId': 'i1', 'tutar': 300, 'paraIadeEdildi': false, 'kuponKodu': 'IADE-1'},
+      ('POST', '/kayitlarim/k1/iptal-talebi/geri-cek'): {'id': 'it1', 'durum': 'GERI_CEKILDI', 'talepTarihi': '2026-12-14T08:00:00Z'},
       ('GET', '/iade/taleplerim'): [
-        {'id': 'i1', 'kayitId': 'k1', 'programAdi': 'Yüzme', 'durum': 'TALEP', 'tutarTalep': 300, 'katilinanDers': 2, 'toplamDers': 8, 'talepTarihi': '2026-12-02T08:00:00Z'},
+        {'id': 'i1', 'kayitId': 'k1', 'programAdi': 'Yüzme', 'durum': 'TALEP', 'tutarTalep': 300, 'talepTarihi': '2026-12-02T08:00:00Z'},
       ],
-    });
-    final q = (await s.refundQuote('k1')).dataOrNull!;
-    expect((q.amount, q.paid, q.coupon, q.attended, q.total), (300, 400, true, 2, 8));
-    final res = (await s.requestRefund('k1')).dataOrNull!;
-    expect(calls.last.data, {'kayitId': 'k1'});
-    expect((res.amount, res.couponCode), (300, 'IADE-1'));
+    }, uploader: up.bind);
+    final r = (await s.requestCancel('k1', note: ' taşındık ', document: (path: '/tmp/rapor.jpg', name: 'rapor.jpg'), childId: 'c1')).dataOrNull!;
+    expect(up.calls.single, ('/tmp/rapor.jpg', 'rapor.jpg', 'IPTAL_TALEBI', 'c1'));
+    expect(calls.last.data, {'aciklama': 'taşındık', 'belgeId': 'b1'});
+    expect((r.id, r.status, r.pending, r.hasDocument), ('it1', CancelRequestStatus.pending, true, true));
+
+    expect((await s.withdrawCancelRequest('k1')).dataOrNull!.status, CancelRequestStatus.withdrawn);
     expect((await s.refundRequests()).dataOrNull!.single.open, isTrue);
 
-    final busy = await service({('POST', '/iade/talep'): 422});
-    final e = (await busy.requestRefund('k1') as Failure).error;
-    expect(e, isA<ValidationException>());
-    expect(e.code, 'iade.acik_talep_var');
+    final busy = await service({('POST', '/kayitlarim/k1/iptal-talebi'): (409, 'kayit.iptal_talebi_mevcut')});
+    final e = (await busy.requestCancel('k1') as Failure).error;
+    expect(e.code, 'kayit.iptal_talebi_mevcut');
+    expect(calls.last.data, isEmpty);
   });
+
+  test('kayıt belgeleri eşlenir; yeniden yükleme KAYIT belgesiyle PUT', () async {
+    final up = _FakeUploader();
+    final s = await service({
+      ('GET', '/kayitlarim/k1/belgeler'): [
+        {'id': 'kb1', 'ad': 'Sağlık raporu', 'zorunlu': true, 'karar': 'UYGUN_DEGIL', 'not': 'Okunmuyor', 'dosyaAdi': 'r.jpg'},
+        {'id': 'kb2', 'ad': 'Öğrenci belgesi', 'zorunlu': false, 'karar': 'UYGUN', 'oncekiKarardan': true},
+      ],
+      ('PUT', '/kayitlarim/k1/belgeler/kb1'): {'kayitDurumu': 'BELGE_INCELEMEDE', 'belgeDurumu': 'BEKLIYOR'},
+    }, uploader: up.bind);
+    final docs = (await s.documents('k1')).dataOrNull!;
+    expect((docs[0].decision, docs[0].note, docs[0].fileName, docs[0].canReupload), (DocumentDecision.rejected, 'Okunmuyor', 'r.jpg', true));
+    expect((docs[1].required, docs[1].fromEarlier, docs[1].canReupload), (false, true, false));
+
+    expect(await s.reuploadDocument('k1', 'kb1', path: '/tmp/yeni.jpg', name: 'yeni.jpg', childId: 'c1'), isA<Success<void>>());
+    expect(up.calls.single, ('/tmp/yeni.jpg', 'yeni.jpg', 'KAYIT', 'c1'));
+    expect(calls.last.method, 'PUT');
+    expect(calls.last.data, {'belgeId': 'b1'});
+  });
+}
+
+/// Yüklemeyi ağa çıkmadan kaydeder; belge kimliği hep `b1`.
+class _FakeUploader {
+  final calls = <(String, String, String, String?)>[];
+
+  LiveDocumentUploader bind(DioClient live) => _Uploader(live, this);
+}
+
+class _Uploader extends LiveDocumentUploader {
+  _Uploader(super.live, this._fake);
+
+  final _FakeUploader _fake;
+
+  @override
+  Future<ApiResult<String>> upload({
+    required String path,
+    required String fileName,
+    required String entityType,
+    String? entityId,
+    String? childId,
+    String? documentType,
+    DateTime? validUntil,
+  }) async {
+    _fake.calls.add((path, fileName, entityType, childId));
+    return const Success('b1');
+  }
 }

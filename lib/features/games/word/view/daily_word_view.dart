@@ -40,13 +40,41 @@ class DailyWordView extends StatelessWidget {
   );
 }
 
-class _DailyWordBody extends StatelessWidget {
+class _DailyWordBody extends StatefulWidget {
   const _DailyWordBody({this.game});
 
   final Game? game;
 
   @override
+  State<_DailyWordBody> createState() => _DailyWordBodyState();
+}
+
+/// Gün denetimi hem oyun sürerken hem sonuç ekranında çalışır: gece yarısı ya da uygulamaya dönünce yeni güne geçilir.
+class _DailyWordBodyState extends State<_DailyWordBody> {
+  Timer? _timer;
+  AppLifecycleListener? _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _checkDay());
+    _lifecycle = AppLifecycleListener(onResume: _checkDay);
+  }
+
+  void _checkDay() {
+    if (mounted) context.read<DailyWordViewModel>().checkDay();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final game = widget.game;
     final p = context.palette;
     final l = context.l10n;
     final vm = context.watch<DailyWordViewModel>();
@@ -66,7 +94,7 @@ class _DailyWordBody extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               header,
-              Expanded(child: vm.finished ? _ResultPanel(vm: vm) : _Playing(vm: vm, reward: game?.reward ?? 0)),
+              Expanded(child: vm.finished ? _ResultPanel(vm: vm) : _Playing(vm: vm, reward: game?.earnableReward ?? 0)),
             ],
           ),
           Positioned.fill(child: IgnorePointer(child: CelebrationOverlay(play: vm.finishedNow && vm.status == WordStatus.won))),
@@ -351,7 +379,7 @@ class _ResultPanel extends StatelessWidget {
   }
 }
 
-/// Yeni kelimeye kalan süre (saniyede bir). Gece yarısı gelince VM yeni güne geçer.
+/// Yeni kelimeye kalan süre (saniyede bir). Gece yarısı gelince VM yeni güne geçer (denetim üst gövdede de çalışır).
 class _Countdown extends StatefulWidget {
   const _Countdown({required this.vm});
 

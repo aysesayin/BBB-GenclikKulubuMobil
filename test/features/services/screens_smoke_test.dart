@@ -143,6 +143,7 @@ void main() {
 
     testWidgets('Başvuru bilgileri @$width: sepet uyarısı, grup, form, onay, katılım şartları; doldurunca düğme açılır', (tester) async {
       final cart = MockCartRepository();
+      when(() => cart.requiredDocuments(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success([]));
       when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(items: [kCartItem]), deadline: null)));
       when(
         () => cart.precheck(
@@ -217,6 +218,7 @@ void main() {
 
     testWidgets('Başvuru bilgileri @$width: uygunluk engeli nedenleri ve belge yükleme', (tester) async {
       final cart = MockCartRepository();
+      when(() => cart.requiredDocuments(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success([]));
       when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(), deadline: null)));
       when(
         () => cart.precheck(

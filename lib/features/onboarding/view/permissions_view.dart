@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
-import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -22,7 +21,7 @@ import '../widgets/poster_title.dart';
 class PermissionsView extends StatelessWidget {
   const PermissionsView({super.key, this.next});
 
-  /// Bitince gidilecek rota (`?next=`); yoksa mock'ta İlk gün, canlıda Keşfet.
+  /// Bitince gidilecek rota (`?next=`); yoksa İlk günün (mock ve canlı).
   final String? next;
 
   @override
@@ -30,11 +29,10 @@ class PermissionsView extends StatelessWidget {
         create: (_) => PermissionsViewModel(
           sl<PermissionGateway>(),
           sl<SessionController>(),
-          cards: ApiConfig.isLive ? PermissionsViewModel.liveCards : OnbPermission.values,
-          // Yalnız uygulama içi yol kabul edilir (bağlantıyla gelen `next` dış adrese yönlendiremez).
-          next: next != null && next!.startsWith('/') && !next!.startsWith('//')
-              ? next!
-              : (ApiConfig.isLive ? Routes.home : Routes.firstDay),
+          cards: ApiConfig.isLive
+              ? PermissionsViewModel.liveCardsFor(push: pushService().available)
+              : OnbPermission.values,
+          next: PermissionsViewModel.targetOf(next),
         ),
         child: const _Body(),
       );

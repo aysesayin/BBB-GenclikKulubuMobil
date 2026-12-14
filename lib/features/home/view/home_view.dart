@@ -11,6 +11,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
 import '../../../data/repositories/home_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/popup_host.dart';
 import '../view_model/home_view_model.dart';
 import '../widgets/home_content.dart';
 import '../widgets/home_skeleton.dart';
@@ -21,7 +22,10 @@ class HomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => HomeViewModel(sl<HomeRepository>())..load(), child: const _Body());
+      ChangeNotifierProvider(
+        create: (_) => HomeViewModel(sl<HomeRepository>())..load(),
+        child: const PopupHost(screen: 'anasayfa', child: _Body()),
+      );
 }
 
 class _Body extends StatelessWidget {

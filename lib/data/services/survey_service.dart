@@ -14,9 +14,10 @@ class SurveyService {
 
   Future<ApiResult<SurveyForm>> form(String id) => _client.get(ApiEndpoints.survey(id), parse: (d) => SurveyForm.fromJson(Json.map(d)));
 
-  Future<ApiResult<void>> submit(String id, List<SurveyAnswer> answers) => _client.post(
+  /// Başarıda yanıtın BU'AN ödül önizlemesi (canlı `buanKazanim`); mock'ta ödül yok (null).
+  Future<ApiResult<SurveyBuanReward?>> submit(String id, List<SurveyAnswer> answers) => _client.post(
     ApiEndpoints.submitSurvey(id),
     body: {'answers': [for (final a in answers) a.toJson()]},
-    parse: Json.ignore,
+    parse: (_) => null,
   );
 }

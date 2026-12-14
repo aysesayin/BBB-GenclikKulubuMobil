@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/survey.dart';
@@ -15,6 +16,9 @@ import '../view_model/survey_form_view_model.dart';
 import '../widgets/survey_widgets.dart';
 
 /// I · Anket formu (tam ekran). Zorunlu sorular dolmadan "Gönder" kapalıdır; başarıda ekran `true` ile kapanır.
+/// BU'AN ödüllü ankette ([SurveyBuanReward]) kazanım "+N BUAN · kısa süre içinde hesabına yazılır" ya da onay
+/// bekliyorsa "incelemede" diye bildirilir; onay bekleyende "+N" kutlaması yok. Şablon kimliğiyle açılan anket genel
+/// anketlerde yoksa ([SurveyFormViewModel.showListInstead]) hata yerine anket listesi açılır.
 class SurveyFormView extends StatelessWidget {
   const SurveyFormView({super.key, required this.id});
 
@@ -36,6 +40,7 @@ class _Body extends StatelessWidget {
     final l = context.l10n;
     final form = vm.state.dataOrNull;
     final missing = vm.missingRequired;
+    if (vm.showListInstead) return const _OpenSurveyList();
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -62,11 +67,49 @@ class _Body extends StatelessWidget {
     );
   }
 
+  /// Başarıda teşekkür / BU'AN kazanım notu uygulamanın ortak bildirim alanında gösterilir (form kapanınca da kalır;
+  /// anket listeden, görev detayından ya da bildirimden açılmış olabilir), ekran `true` ile kapanır.
   Future<void> _submit(BuildContext context) async {
     FocusScope.of(context).unfocus();
-    final sent = await context.read<SurveyFormViewModel>().submit();
-    if (sent && context.mounted) context.pop(true);
+    final vm = context.read<SurveyFormViewModel>();
+    final sent = await vm.submit();
+    if (!sent || !context.mounted) return;
+    showProfileSnack(context, surveySentText(context.l10n, vm.reward));
+    context.pop(true);
   }
+}
+
+/// Formun yerine anket listesi: itilerek açıldıysa (görev detayı, Keşfet) sayfa listeyle değişir; bağlantıyla
+/// açıldıysa listeye gidilir (liste zaten alttaysa ikinci kez açılmaz). Yalnız bir kez. Değiştirilen sayfayı itenin
+/// beklediği sonuç (görev detayı dönüşte görevi yeniler) liste kapanınca tamamlanır: go_router değiştirilen sayfanın
+/// `push` sonucunu kendisi tamamlamaz.
+class _OpenSurveyList extends StatefulWidget {
+  const _OpenSurveyList();
+
+  @override
+  State<_OpenSurveyList> createState() => _OpenSurveyListState();
+}
+
+class _OpenSurveyListState extends State<_OpenSurveyList> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final router = GoRouter.of(context);
+      final top = router.routerDelegate.currentConfiguration.lastOrNull;
+      if (router.canPop() && top is ImperativeRouteMatch) {
+        router.pushReplacement<Object?>(Routes.surveys).then((value) {
+          if (!top.completer.isCompleted) top.complete(value);
+        });
+      } else {
+        router.go(Routes.surveys);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(body: SizedBox.shrink());
 }
 
 class _Content extends StatelessWidget {
@@ -87,7 +130,7 @@ class _Content extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       children: [
         if (offline) const Padding(padding: EdgeInsets.only(bottom: 12), child: OfflineBanner(margin: EdgeInsets.zero)),
-        Text(form.programName ?? l.surveyProgramFallback, style: AppTypography.body(13, weight: FontWeight.w900, color: p.pinkT)),
+        Text(form.programName ?? (form.general ? l.hspSurveyGeneral : l.surveyProgramFallback), style: AppTypography.body(13, weight: FontWeight.w900, color: p.pinkT)),
         const SizedBox(height: 4),
         Semantics(header: true, child: Text(form.title, style: AppTypography.display(24, height: 1.12, color: p.ink))),
         if (deadline != null) ...[

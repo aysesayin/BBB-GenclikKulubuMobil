@@ -10,7 +10,9 @@ import 'package:bbb_genclik_kulubu_app/core/theme/theme_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/delete_request.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/firm_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/delete_requested/view/delete_requested_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/settings/view/settings_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/view/profile_view.dart';
@@ -48,7 +50,10 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('tr');
     repo = MockProfileRepository();
-    sl.registerSingleton<ProfileRepository>(repo);
+    sl
+      ..registerSingleton<ProfileRepository>(repo)
+      // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
+      ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });
 
   setUp(() async {

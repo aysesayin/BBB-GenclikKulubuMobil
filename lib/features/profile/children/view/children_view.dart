@@ -5,19 +5,23 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
-import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_ops.dart';
+import '../../../../data/models/profile/child_approval.dart';
 import '../../../../data/models/profile/child_profile.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/bottom_cta_bar.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
+import '../view_model/child_approval_inbox_view_model.dart';
+import '../view_model/child_approval_view_model.dart';
 import '../view_model/children_view_model.dart';
 import '../widgets/child_add_card.dart';
+import '../widgets/child_approval_inbox_card.dart';
+import '../widgets/child_approval_sheet.dart';
 import '../widgets/child_remove_flow.dart';
 import '../widgets/child_tile.dart';
 
@@ -26,8 +30,14 @@ class ChildrenView extends StatelessWidget {
   const ChildrenView({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => ChildrenViewModel(sl<ProfileRepository>())..load(), child: const _Body());
+  Widget build(BuildContext context) => MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => ChildrenViewModel(sl<ProfileRepository>())..load()),
+      // Gelen veli onayı istekleri: ekleme açık olduğu anlaşılınca okunur ([_BodyState._loadInbox]).
+      ChangeNotifierProvider(create: (_) => ChildApprovalInboxViewModel(sl<ProfileRepository>())),
+    ],
+    child: const _Body(),
+  );
 }
 
 class _Body extends StatefulWidget {
@@ -40,17 +50,31 @@ class _Body extends StatefulWidget {
 class _BodyState extends State<_Body> {
   final _tckn = TextEditingController();
   final _birth = TextEditingController();
+  late final ChildrenViewModel _vm;
+
+  @override
+  void initState() {
+    super.initState();
+    _vm = context.read<ChildrenViewModel>()..addListener(_loadInbox);
+  }
 
   @override
   void dispose() {
+    _vm.removeListener(_loadInbox);
     _tckn.dispose();
     _birth.dispose();
     super.dispose();
   }
 
+  /// Gelen onay istekleri yalnız ekleme açıkken okunur (uç velinin `cocuklar.yaz` iznini ister; site de öyle).
+  void _loadInbox() {
+    if (_vm.canAdd) context.read<ChildApprovalInboxViewModel>().ensureLoaded();
+  }
+
   Future<void> _sync() async {
     final vm = context.read<ChildrenViewModel>();
     final l = context.l10n;
+    if (vm.canAdd) unawaited(context.read<ChildApprovalInboxViewModel>().load());
     final error = await vm.sync();
     if (error == null || !mounted) return;
     if (!ChildrenViewModel.needsReconnect(error)) {
@@ -80,14 +104,28 @@ class _BodyState extends State<_Body> {
     final result = await vm.add(tckn: _tckn.text, birthDate: _birth.text);
     if (!mounted) return;
     // KVKK: başarıdan sonra ya da form kapanınca TCKN alanda bile kalmaz.
-    if (result != null || !vm.canAdd) {
+    final parents = result == null ? vm.takeApprovalParents() : null;
+    if (result != null || !vm.canAdd || parents != null) {
       _tckn.clear();
       _birth.clear();
     }
+    // Çocuk başka veliye bağlı: veli onayı akışı (veli seç → kod ya da velinin hesabından onay).
+    if (parents != null) return _requestApproval(parents);
     if (result == null) return;
     Haptics.medium();
     final added = result.added;
     showProfileSnack(context, added == null ? l.profileChildAddedPending : l.profileChildAdded(added.displayName));
+  }
+
+  Future<void> _requestApproval(List<ChildApprovalParent> parents) async {
+    final vm = context.read<ChildrenViewModel>();
+    final l = context.l10n;
+    final result = await showChildApprovalSheet(context, parents);
+    // Sheet kapatıldıysa istek Bursa Hesabı'nda açık kalır; onaylanınca liste eşitlemeyle gelir.
+    if (result == null || !mounted) return;
+    vm.finishApproval(result);
+    if (result.outcome == ChildApprovalOutcome.approved) Haptics.medium();
+    if (childApprovalOutcomeText(l, result) case final text?) showProfileSnack(context, text);
   }
 
   @override
@@ -123,7 +161,8 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     // Kaldırma kapalıysa ("yakında") satır dokunulmaz; görünüm değişmez.
     final removable = vm.removeState != AccountOpState.soon;
-    final showAddCard = vm.addState != AccountOpState.soon || !ApiConfig.hideComingSoon;
+    // Ekleme sunucuda kapalıysa kart çizilmez ("Yakında" yok).
+    final showAddCard = vm.addState != AccountOpState.soon;
     return RefreshIndicator(
       onRefresh: _sync,
       child: ListView(
@@ -153,6 +192,8 @@ class _BodyState extends State<_Body> {
               ],
             ),
           ),
+          // Bu veliye gelen onay istekleri (boşsa ya da okunamadıysa çizilmez).
+          if (vm.canAdd) const ChildApprovalInboxCard(),
           if (showAddCard)
             ChildAddCard(vm: vm, tckn: _tckn, birth: _birth, onSubmit: _submit, onReconnect: () => unawaited(_reconnect()))
           else

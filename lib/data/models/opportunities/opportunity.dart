@@ -137,6 +137,9 @@ abstract class OpportunityDetail with _$OpportunityDetail {
 
     /// Kişi başı talep sınırı (0 = belirtilmemiş).
     @Default(0) int perPersonLimit,
+
+    /// Oturum açmış kullanıcının kalan talep hakkı (canlı `kalanHak`); oturumsuz istekte boş.
+    int? remainingClaims,
     int? minAge,
     int? maxAge,
 

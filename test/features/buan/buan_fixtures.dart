@@ -1,3 +1,5 @@
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_badge.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_league.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
@@ -10,7 +12,17 @@ import 'package:mocktail/mocktail.dart';
 
 /// Sahte repository: [balanceNotifier] gerçek uygulamadaki paylaşılan bakiyeyi taklit eder.
 class MockBuanRepository extends Mock implements BuanRepository {
-  MockBuanRepository({int? balance}) : balanceNotifier = ValueNotifier<int?>(balance);
+  /// Pazar ve hediye detayı bakiyeyi her yüklemede okur: varsayılan olarak paylaşılan değer değişmeden döner.
+  MockBuanRepository({int? balance}) : balanceNotifier = ValueNotifier<int?>(balance) {
+    when(loadGiftBalance).thenAnswer(
+      (_) async => switch (balanceNotifier.value) {
+        final int b => Success(b),
+        null => const Failure(UnavailableException()),
+      },
+    );
+    // Lig ekranının veli bölümü: varsayılan olarak çocuk yok (bölüm gizli).
+    when(childLeagues).thenAnswer((_) async => const Success(<BuanChildLeague>[]));
+  }
 
   final ValueNotifier<int?> balanceNotifier;
 

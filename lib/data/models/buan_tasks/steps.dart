@@ -25,6 +25,9 @@ abstract class StepsSummary with _$StepsSummary {
     /// Bugünün ödülü verildi mi?
     @Default(false) bool claimed,
 
+    /// [claimed] ama puan panel onayı bekliyor (canlı `ONAY_BEKLIYOR`); onaydan sonra yüklenir.
+    @Default(false) bool pendingApproval,
+
     /// Haftada hedefe ulaşılması beklenen gün sayısı ("Hedefe 4 / 6 gün").
     @Default(6) int weeklyTargetDays,
 

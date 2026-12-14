@@ -41,9 +41,9 @@ class CardViewModel extends BaseViewModel {
   AppException? _tokenError;
   AppException? get tokenError => _tokenError;
 
-  /// Kart kodu ucu canlıda henüz yok (`kartim/kod` 404 → [UnavailableException]): sekme "Çok yakında" gösterir ve
-  /// yeniden denemez. Uç yayınlanınca bir sonraki açılışta kendiliğinden çalışır.
-  bool get comingSoon => _tokenError?.code == UnavailableException.liveUnavailableCode;
+  /// Kart kodu ucu canlıda kapalı (`kartim/kod` 404 → [UnavailableException]): sekme genel hata ekranını gösterir,
+  /// kendiliğinden yeniden denemez ("Tekrar dene" ya da bir sonraki açılış).
+  bool get unavailable => _tokenError?.code == UnavailableException.liveUnavailableCode;
 
   DateTime? _lastAttempt;
   Timer? _timer;
@@ -118,7 +118,7 @@ class CardViewModel extends BaseViewModel {
         _tokenError = error;
         _offline = error is NetworkException;
         if (_offline) _offlinePin = await _repo.lastPin();
-        if (comingSoon) {
+        if (unavailable) {
           _timer?.cancel();
           _timer = null;
         }
@@ -133,7 +133,7 @@ class CardViewModel extends BaseViewModel {
     _active = value;
     _timer?.cancel();
     _timer = null;
-    if (!value || comingSoon) return;
+    if (!value || unavailable) return;
     _syncCountdown(); // gizliyken duran sayaç ilk tick'i beklemeden güncel süreyi göstersin
     if (autoTick) _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
     if (_card is! ViewIdle && _token != null && secondsLeft <= 0) refreshToken();
@@ -143,7 +143,7 @@ class CardViewModel extends BaseViewModel {
 
   @visibleForTesting
   void tick() {
-    if (isDisposed || !_active || comingSoon) return;
+    if (isDisposed || !_active || unavailable) return;
     if (!_tokenLoading) {
       final due = _token != null ? secondsLeft <= 0 : (_lastAttempt == null || _now().difference(_lastAttempt!) >= _retryEvery);
       if (due) {

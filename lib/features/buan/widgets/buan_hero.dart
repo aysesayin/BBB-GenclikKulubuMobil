@@ -9,15 +9,13 @@ import 'buan_hero_parts.dart';
 /// E1 üst alan (tasarım E · BUAN): mor gradyan, BU'AN logosu + "Geçmiş", slogan, count-up BU'AN puanı, seviye kartı.
 /// Kaydırmayla daralmaz; listeyle birlikte kayar.
 ///
-/// [balance] null → puanın yerinde iskelet (sahte sayı yok). [level] null ve [soon] → seviye kartı "Yakında" hâlinde;
-/// [soon] false ise kart çizilmez.
+/// [balance] null → puanın yerinde iskelet (sahte sayı yok). [level] null → seviye kartı çizilmez.
 class BuanHero extends StatelessWidget {
-  const BuanHero({super.key, required this.balance, required this.level, required this.onHistory, this.soon = false});
+  const BuanHero({super.key, required this.balance, required this.level, required this.onHistory});
 
   final int? balance;
   final BuanLevel? level;
   final VoidCallback onHistory;
-  final bool soon;
 
   @override
   Widget build(BuildContext context) {
@@ -50,12 +48,12 @@ class BuanHero extends StatelessWidget {
                   children: [
                     HeroTopRow(onHistory: onHistory),
                     const SizedBox(height: 14),
-                    Text(l.buanSlogan, style: AppTypography.body(13, weight: FontWeight.w800, color: p.onBuan.withValues(alpha: .9))),
+                    Text(
+                      l.buanSlogan,
+                      style: AppTypography.body(13, weight: FontWeight.w800, color: p.onBuan.withValues(alpha: .9)),
+                    ),
                     HeroBalance(balance: balance),
-                    if (lv != null || soon) ...[
-                      const SizedBox(height: 12),
-                      if (lv != null) HeroLevelCard(level: lv) else const HeroLevelCard.comingSoon(),
-                    ],
+                    if (lv != null) ...[const SizedBox(height: 12), HeroLevelCard(level: lv)],
                   ],
                 ),
               ),

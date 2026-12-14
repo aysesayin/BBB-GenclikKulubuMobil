@@ -55,8 +55,19 @@ class _AuthGateBody extends StatelessWidget {
         ? [(l.guestPerkApply, p.tile2), (l.guestPerkTrack, p.tile1), (l.guestPerkNotify, p.tile4)]
         : [(l.guestPerkCodes, p.tile1), (l.guestPerkBuan, p.tile4), (l.guestPerkApply, p.tile2)];
     void go(String route) {
+      final router = GoRouter.of(context);
       Navigator.of(context).pop();
-      GoRouter.of(context).push(route);
+      router.push(route);
+    }
+
+    // Girişten sonra misafirin bulunduğu sayfaya (etkinlik, fırsat…) dönülür; `from` yoksa giriş Keşfet'e atar.
+    // Detaylar push ile açılır; push `uri`'yi değiştirmez → ekrandaki sayfa en üstteki imperatif eşleşmededir.
+    // Kayıt akışı (ilgi alanları) `from` taşımadığından yalnız girişte geçilir.
+    void login() {
+      final config = GoRouter.of(context).routerDelegate.currentConfiguration;
+      final top = config.lastOrNull;
+      final from = (top is ImperativeRouteMatch ? top.matches.uri : config.uri).toString();
+      go(from.isEmpty || from == Routes.home ? Routes.login : Uri(path: Routes.login, queryParameters: {'from': from}).toString());
     }
 
     return Column(
@@ -100,7 +111,7 @@ class _AuthGateBody extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(child: AppButton(label: l.guestLogin, onPressed: () => go(Routes.login), variant: AppButtonVariant.outlineLine, size: AppButtonSize.medium)),
+            Expanded(child: AppButton(label: l.guestLogin, onPressed: login, variant: AppButtonVariant.outlineLine, size: AppButtonSize.medium)),
             const SizedBox(width: 8),
             Expanded(child: AppButton.text(label: l.guestKeepBrowsing, onPressed: () => Navigator.of(context).pop())),
           ],

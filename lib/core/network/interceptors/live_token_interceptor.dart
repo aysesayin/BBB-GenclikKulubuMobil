@@ -18,6 +18,12 @@ class LiveTokenInterceptor extends Interceptor {
   final SecureStorage _secure;
   final Duration margin;
 
+  /// Oturum uçları "bu cihaz"ı yenileme jetonuyla tanır: [currentRefreshHeader] başlığı ya da gövdede
+  /// [currentRefreshField] alanı. Jeton her yenilemede döner; çağıranın okuduğu değer, istek öncesi yenilemede ya da
+  /// 401 tekrarında eskir. Bu yüzden değer gönderim anında saklı jetonla yeniden yazılır (tekrar da bu önleyiciden geçer).
+  static const currentRefreshHeader = 'X-Mevcut-Refresh-Token';
+  static const currentRefreshField = 'mevcutRefreshToken';
+
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
     // `auth/*` yenileme tetiklemez: çıkış gövdesindeki yenileme jetonu bu arada döndürülse çıkış geçersiz kalırdı.
@@ -34,6 +40,18 @@ class LiveTokenInterceptor extends Interceptor {
       }
       // failed (ağ hatası): istek eski jetonla gider; 401 gelirse RefreshInterceptor yeniden dener.
     }
+    await _attachCurrentRefresh(options);
     handler.next(options);
+  }
+
+  Future<void> _attachCurrentRefresh(RequestOptions options) async {
+    final data = options.data;
+    final body = data is Map<String, Object?> && data.containsKey(currentRefreshField) ? data : null;
+    final inHeader = options.headers.containsKey(currentRefreshHeader);
+    if (!inHeader && body == null) return;
+    final refresh = await _secure.refreshToken;
+    if (refresh == null || refresh.isEmpty) return; // oturum kapandı: istek zaten misafir gider
+    if (inHeader) options.headers[currentRefreshHeader] = refresh;
+    if (body != null) options.data = <String, Object?>{...body, currentRefreshField: refresh};
   }
 }

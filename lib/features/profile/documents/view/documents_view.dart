@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/user_document.dart';
@@ -11,6 +12,7 @@ import '../../../../l10n/l10n.dart';
 import '../../widgets/document_picker.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
+import '../document_opener.dart';
 import '../view_model/documents_view_model.dart';
 
 /// "Belgelerim": başvurularda istenen belgeler (ör. veli izin belgesi). Belge kişiye bağlanır; sahibi (kişinin
@@ -106,7 +108,7 @@ class _DocumentRow extends StatelessWidget {
       DocumentState.deleted || DocumentState.unknown => (l.profileDocUnknown, AppIcons.info, p.sf2, p.mut),
     };
     final date = ProfileFmt.dayMonthYear(doc.createdAt, Localizations.localeOf(context).languageCode);
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
@@ -117,6 +119,13 @@ class _DocumentRow extends StatelessWidget {
           StatusPill(label: label, icon: icon, background: bg, foreground: fg, fontSize: 11),
         ],
       ),
+    );
+    // Canlıda taramadan geçmiş belge açılabilir (`dosya/{id}`); taranan/reddedilen belgenin adresi istenmez.
+    if (!ApiConfig.isLive || doc.state != DocumentState.active) return row;
+    return Semantics(
+      button: true,
+      hint: l.hspDocumentOpen,
+      child: InkWell(onTap: () => openUserDocument(context, doc.id), child: row),
     );
   }
 }

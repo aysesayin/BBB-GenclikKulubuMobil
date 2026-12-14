@@ -1,6 +1,9 @@
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/application_details.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/benefits.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/program_extras.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/application_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/cart_repository.dart';
@@ -8,11 +11,29 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/facility_repository.dar
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:mocktail/mocktail.dart';
 
-class MockFacilityRepository extends Mock implements FacilityRepository {}
+/// Yardımcı uçların (uygunluk, öneri, seri, iptal önizleme, gönderilen yanıtlar) varsayılanı boş: o uçlara bakmayan
+/// testler eskisi gibi çalışır, bakan test kendi `when`'iyle ezer.
+class MockFacilityRepository extends Mock implements FacilityRepository {
+  MockFacilityRepository() {
+    when(() => groupAvailability(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success(<GroupAvailability>[]));
+    when(() => programSeries(any())).thenAnswer((_) async => const Success(<ProgramPeriod>[]));
+    when(() => applicationSuggestions(childId: any(named: 'childId'))).thenAnswer((_) async => const Success(<String, String>{}));
+  }
+}
 
-class MockCartRepository extends Mock implements CartRepository {}
+class MockCartRepository extends Mock implements CartRepository {
+  MockCartRepository() {
+    when(() => itemApplication(any())).thenAnswer((_) async => const Success(null));
+    when(() => itemConsents(any())).thenAnswer((_) async => const Success(<AcceptedConsent>[]));
+  }
+}
 
-class MockApplicationRepository extends Mock implements ApplicationRepository {}
+class MockApplicationRepository extends Mock implements ApplicationRepository {
+  MockApplicationRepository() {
+    when(() => cancelPreview(any())).thenAnswer((_) async => const Success(null));
+    when(() => submittedApplication(any())).thenAnswer((_) async => const Success(null));
+  }
+}
 
 class MockPaymentLauncher extends Mock implements PaymentLauncher {}
 

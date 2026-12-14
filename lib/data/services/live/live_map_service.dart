@@ -3,6 +3,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/map/map_pin.dart';
 import '../map_service.dart';
+import 'mappers/catalog_mappers.dart';
 import 'mappers/content_mappers.dart';
 import 'mappers/opportunity_mappers.dart';
 import 'mappers/place_mappers.dart';
@@ -30,15 +31,30 @@ class LiveMapService extends MapService {
 
   @override
   Future<ApiResult<MapPinsData>> pins({required MapLayer layer, String? categoryId, MapBounds? bounds}) async => switch (layer) {
-    MapLayer.places => _live.get(
-      LiveEndpoints.facilities,
-      query: const {'sayfa': 1, 'boyut': pageSize},
-      parse: (d) => PlaceMappers.facilityPins(Json.list(d, (j) => j)),
-      cacheKey: 'map.places',
-    ),
+    MapLayer.places => _places(),
     MapLayer.events => _events(),
     MapLayer.opportunities => _opportunities(),
   };
+
+  /// Çiplerin sırası ve adı `tesis-kategorileri`nden (panel sırası, istenen dilde); o uç düşerse tesislerdeki
+  /// kategorilerden türetilen eski sıra kalır.
+  Future<ApiResult<MapPinsData>> _places() async {
+    final (pins, categories) = await (
+      _live.get(
+        LiveEndpoints.facilities,
+        query: const {'sayfa': 1, 'boyut': pageSize},
+        parse: (d) => PlaceMappers.facilityPins(Json.list(d, (j) => j)),
+        cacheKey: 'map.places',
+      ),
+      _live.get(
+        LiveEndpoints.facilityCategories,
+        parse: (d) => CatalogMappers.facilityCategories(Json.list(d, (j) => j)),
+        cacheKey: 'map.facilityCategories',
+      ),
+    ).wait;
+    final panel = categories.dataOrNull ?? const <(String, String)>[];
+    return pins.map((data) => data.copyWith(categories: CatalogMappers.orderChips(data.categories, panel)));
+  }
 
   Future<ApiResult<MapPinsData>> _opportunities() async {
     if (_opportunityMemo case (final at, final data) when _now().difference(at) < opportunityTtl) return Success(data);

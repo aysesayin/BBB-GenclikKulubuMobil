@@ -1,12 +1,18 @@
-# Mobil Uygulama — Eksikler Listesi (7 Ara 2026)
+# Mobil Uygulama — Eksikler Listesi (11 Ara 2026)
 
-Karşılaştırma: mobil `main` çalışma ağacı ↔ web backend `bbb-bbbgenclikkulubu` **v0.44.0**. Kaynak: controller kodu,
+Karşılaştırma: mobil `main` çalışma ağacı ↔ web backend `bbb-bbbgenclikkulubu` **main `051d8f2e`** (v0.44.0 sonrası). Kaynak: controller kodu,
 DTO kayıtları, `LiveEndpoints`, `lib/data/services/live/**` ve web sitesinin (`panel/site`) çağrıları. İlk sürüm
 30 Kas 2026'da v0.41.5 ile çıkarıldı; numaralar o listeyle aynı.
 
-**Özet:** Web sitesinin kullandığı 94 vatandaş ucunun 87'si mobilde bağlı (30 Kas: 41/74). A listesinin tamamı ve
-B listesinin çoğu kapandı; BU'AN, Puanlarım, hediye pazarı, Fırsatlar ve merkeze geliş de canlıya bağlandı. Uç bazında
-ayrıntı `WEB_MOBIL_API_ESLEME.md`'de.
+**Özet:** Web sitesinin kullandığı 102 vatandaş ucunun 89'u mobilde bağlı (30 Kas: 41/74). A listesinin tamamı ve
+B listesinin çoğu kapandı; BU'AN, Puanlarım, hediye pazarı, Fırsatlar, merkeze geliş ve uygulamadan çocuk ekleme de
+canlıya bağlandı. 7 Ara'daki ikinci taramada web'in kullandığı 8 uç daha bulundu (B19–B23). Uç bazında ayrıntı
+`WEB_MOBIL_API_ESLEME.md`'de.
+
+**11 Ara 2026:** Web sitesinin kullandığı 122 vatandaş ucunun hepsi mobilde bağlı, web'in kullanmadığı 52 vatandaş
+ucunun hepsi bağlı; mobile gerekmeyen 56 uç gerekçesiyle `WEB_MOBIL_API_ESLEME.md` §3'te. B listesi kapandı (B12 ve B18
+canlıda kapalı uçlar). İzle-kazan da 11 Ara'da bağlandı; Cevapla / Fikrin ile / Çek Kazan uçları web'de `gk-buan-kazan` dalında, yayın bekliyor.
+Backend'de olmayan üç çağrı (`tesisler/yakinimda`, `DELETE rezervasyon`, `bildirimlerim/okundu`) kaldırıldı.
 
 **10 Ara 2026:** Uygulama Bursa Hesabı'na (hesap.bursa.bel.tr) yalnız giriş ve üyelik için gider. Telefon ve e-posta
 değişimi, çocuk ekleme ve kaldırma Gençlik Kulübü API'siyle uygulamanın içinde yapılır (B13, B24); Ayarlar, Çocuk
@@ -38,26 +44,41 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 | B3 | İade talebi | ✅ başvuru detayında iade tutarı, talep ve durum |
 | B4 | Telafi dersi | ✅ talep, talepler, geri çekme |
 | B5 | Kayıt öncesi denetim | ✅ `rezervasyon/on-denetim`: engel, uyarılar, uygunluk nedenleri |
-| B6 | Kayıttaki başvuru ve onaylar | ⚠️ onaylar başvuru detayında (`kayitlarim/{id}/onaylar`). **Açık:** gönderilen formu görme/düzeltme (`GET/PUT kayitlarim/{id}/basvuru`), sepet kaleminin formu ve onayları (`rezervasyon/kalem/{id}/basvuru`, `…/onaylar`) |
+| B6 | Kayıttaki başvuru ve onaylar | ✅ onaylar başvuru detayında (`kayitlarim/{id}/onaylar`); "Başvuru bilgilerin" bölümü ve düzeltme (`GET/PUT kayitlarim/{id}/basvuru`); Satın al ekranında kalemin "Gönderdiklerin"i (`rezervasyon/kalem/{id}/basvuru`, `…/onaylar`) |
 | B7 | Katılım ve devamsızlık geçmişi | ✅ başvuru detayında yoklama ve kalan hak |
 | B8 | Anketler | ✅ Anketler ekranı; BU'AN anket görevi oraya yönlendiriyor |
-| B9 | Değerlendirme ve yorum | ⚠️ değerlendirme formu, hak denetimi, Profil › Değerlendirmelerim var. **Açık:** başkalarının yorumları (`degerlendirme/{tip}/{id}`), beğen, bildir, `ortPuan` |
+| B9 | Değerlendirme ve yorum | ✅ form, hak denetimi, Profil › Değerlendirmelerim; etkinlik ve tesis detayında "Değerlendirmeler" (`degerlendirme/{tip}/{id}`: ortalama, yorumlar), Faydalı (`…/begen`), Bildir (`…/bildir`) |
 | B10 | Oturum yönetimi | ✅ Profil › Aktif oturumlar (tek tek ya da diğerlerini kapat) |
-| B11 | KVKK onay durumu (`profil/onaylar`) | ◻️ açık |
-| B12 | Öğrencilik yenileme (`profil/ogrencilik-yenile`, çocuk için de) | ◻️ açık; `LiveEndpoints`'te de yok |
-| B13 | Çocuklar: Bursa Hesabı'ndan yenile, uygulamadan ekle ve kaldır | ✅ `cocuklar/yenile`; ekleme `POST auth/bursa-hesap/cocuklar` (veli beyanı kutusu), kaldırma `DELETE auth/bursa-hesap/cocuklar/{id}` (ikisi de `Idempotency-Key`). Form `auth/bursa-hesap/islemler` durumuna göre: açık / "yeniden giriş" (uygulama içi pencere, oturum kapanmaz) / "Yakında". Bursa Hesabı'na bağlantı yok |
-| B14 | Belgelerim | ⚠️ liste var. **Açık:** belgeyi açma/indirme (`dosya/{id}`) |
-| B15 | Karne (`karnem`) | ◻️ açık |
-| B16 | CMS sayfaları ve haberler | ⚠️ `icerik/sayfa/{slug}` (SSS, yasal metinler) bağlı. **Açık:** `icerik/haberler`, `icerik/menu/{konum}` |
-| B17 | Fiyat hesaplama (`fiyat/hesapla`) | ◻️ açık |
-| B18 | Hesap devri (`hesap-devir/*`) | ◻️ açık; `LiveEndpoints`'te de yok |
-| B24 | Telefon ve e-posta değişimi (`auth/bursa-hesap/profil/telefon/degisim*`, `…/eposta/degisim*`) | ✅ Ayarlar › Telefon / E-posta: kodlar uygulamada girilir (iki adımlı doğrulama açıksa uygulama kodu da), `islemler.profilDuzenleme` durumuna göre açık / "yeniden giriş" / "Yakında". Şifre değişiminin ucu yok: satır "Yakında" |
-| B25 | Niteliklerim (`auth/bursa-hesap/nitelik-basvurulari`: öğrenci, engelli vb. başvurusu ve belgesi) | ◻️ açık; sitede Hesabım › Niteliklerim var, mobil tasarımda ekranı yok |
-| B26 | Girişte `invalid_scope` kurtarması (`auth/bursa-hesap/scope-reddi`) | ◻️ açık; merkez scope'u reddederse giriş hata verir, kişi yeniden dener |
+| B11 | KVKK onay durumu (`profil/onaylar`) | ✅ Ayarlar › Onaylarım (GET/POST); başvuru formu açılırken bekleyen onay varsa önce Onaylarım, `sepet.onay_eksik` → "Onayları ver" |
+| B12 | Öğrencilik yenileme (`profil/ogrencilik-yenile`, çocuk için de) | ✅ gerekmez: uçlar `[YerelVatandasKimligi]`, canlıda (`YalnizMerkeziGiris=true`) 404 `merkezi_kimlik.yerel_kapali`; öğrencilik Niteliklerim'den gelir (B25) |
+| B13 | Çocuklar: Bursa Hesabı'ndan yenile, uygulamadan ekle ve kaldır | ✅ `cocuklar/yenile`; ekleme `POST auth/bursa-hesap/cocuklar` (veli beyanı kutusu), kaldırma `DELETE auth/bursa-hesap/cocuklar/{id}` (ikisi de `Idempotency-Key`). Form `auth/bursa-hesap/islemler` durumuna göre: açık / "yeniden giriş" (uygulama içi pencere, oturum kapanmaz) / kapalıyken ekleme kartı çizilmez. Bursa Hesabı'na bağlantı yok |
+| B14 | Belgelerim | ✅ liste + aktif belgeye dokununca telefonun görüntüleyicisinde açılır (`dosya/{id}?goruntule=true`) |
+| B15 | Karne (`karnem`) | ✅ Profil › Karnem: puan, kayda etkisi, geçmiş, kurallar |
+| B16 | CMS sayfaları ve haberler | ✅ `icerik/haberler` + `icerik/duyurular` + `icerik/kategoriler` (Keşfet bölümü, `/haberler`), `icerik/sayfa/{slug}` (`/icerik/:slug`), SSS `icerik/sss` (Destek ve ekran başına kategori), popup `icerik/popuplar`. `icerik/menu/{konum}` site menüsü, mobile gerekmez |
+| B17 | Fiyat hesaplama (`fiyat/hesapla`) | ✅ seans başlığında liste fiyatı |
+| B18 | Hesap devri (`hesap-devir/*`) | ✅ gerekmez: denetleyici `[YerelVatandasKimligi]`, canlıda kapalı (yollar `LiveEndpoints`'te) |
+| B19 | Grup uygunluğu (`programlar/{id}/gruplar/uygunluk`) | ✅ başvuru formunda uygun olmayan grup soluk, nedeniyle, seçilemez |
+| B20 | "Diğer dönemler" (`programlar/{id}/seri`) | ✅ etkinlik detayında bölüm, seans ekranında alt sayfa |
+| B21 | Başvuru formu önerileri (`rezervasyon/basvuru-onerileri`: okul, veli adı, veli telefonu) | ✅ form ön doldurması (sitedeki kural) |
+| B22 | Ana sayfa bannerları (`icerik/bannerlar`) | ✅ Keşfet'te şerit ve görsel banner; kapatılan banner gizli kalır |
+| B23 | Süzgeç listeleri (`tesis-kategorileri`, `yas-gruplari`) | ✅ harita "Yerler" çipleri panelden; program yaş grupları |
+| B24 | Telefon ve e-posta değişimi (`auth/bursa-hesap/profil/telefon/degisim*`, `…/eposta/degisim*`) | ✅ Ayarlar › Telefon / E-posta: kodlar uygulamada girilir (iki adımlı doğrulama açıksa uygulama kodu da), `islemler.profilDuzenleme` durumuna göre açık / "yeniden giriş" / kapalıyken yalın bilgi satırı. Şifre değişiminin ucu yok: satır çizilmez |
+| B25 | Niteliklerim (`auth/bursa-hesap/nitelik-basvurulari`: öğrenci, engelli vb. başvurusu ve belgesi) | ✅ Profil › Niteliklerim: kişi seçimi (kendisi/çocuk), liste, belgeli başvuru (1–3 JPG/PNG; PDF için `file_picker` gerekir), geri çekme; `islemler.nitelikBasvurusu` durumuna göre |
+| B26 | Girişte `invalid_scope` kurtarması (`auth/bursa-hesap/scope-reddi`) | ✅ aynı pencerede yeni adresle giriş sürer; ikinci ret 422 `merkezi_kimlik.scope_reddedildi` |
+| B27 | Genel arama (`arama`, `arama/populer`, `arama/tiklama`) | ✅ arama ekranı sunucu gruplarıyla, sık arananlar, tıklama sayımı |
+| B28 | Kayıt durumu, doluluk, geri sayım (`kayitDurumu`, `doluluk`, `programKayitKodu`; Paket A) | ✅ CTA, sebep kutusu, geri sayım (sıfırda yeniden çekme), kart rozeti, seans hücresi |
+| B29 | Bildirim sayacı ve tümünü oku (`bildirimlerim/okunmamis-sayisi`, `…/tumunu-oku`), `duyuruAcik` | ✅ zil rozeti (önde 60 sn), Ayarlar › Program duyuruları |
+| B30 | Genel anketler (`anketler/genel`) | ✅ Anketler ekranında program anketleriyle birlikte |
+| B31 | İptal önizlemesi (`kayitlarim/{id}/iptal-onizleme`) | ✅ iptal onayında iade/kupon/bakiye/eşlik ayrıntısı |
+| B32 | Katalog ayrıntıları (`tesisler/{id}/hizmetler`, `programlar/{id}/dersler`, `egitmenler/{id}`, `takvim`) | ✅ tesis hizmetleri, ders listesi, eğitmen kartı, `/takvim` ekranı |
+| B33 | Çocuk ligi (`buan/lig/cocuklar*`) ve puan hareketleri (`puan-hareketlerim`) | ✅ Lig ekranında veli bölümü; `/profil/puan-hareketleri` |
+| B34 | Firma paneli (`firma/*`, karar 0010) | ✅ `/firma` (yalnız yetkiliye menüde), dönen QR, günün kullanımları, eski kod, davet (QR okutucudan da) |
+| B35 | Giriş bağlantıları (`profil/giris-baglantilari`) | ✅ Ayarlar › Bağlı giriş yöntemleri (+ kaldırma) |
 
-**Öncelik 4 (gerekmeyebilir):** `programlar/{id}/dersler`, `tesisler/{id}/hizmetler`, `egitmenler/{id}`, `takvim`,
-`icerik/kategoriler`, `tema`, `diller`, `aktif-dil/*`, `captcha/*`, `profil/giris-baglantilari`, `profil/yetkilerim`,
-`auth/giris-yontemleri`, `auth/cikis`. `programlar/slug/{slug}` bağlandı (slug'lı bağlantılar).
+**Mobile gerekmeyen** (gerekçeleri `WEB_MOBIL_API_ESLEME.md` §3): `tema`, `icerik/menu/{konum}`, `aktif-dil/*`, `captcha/*`,
+`profil/yetkilerim` (vatandaşta boş), `auth/giris-yontemleri`, `auth/cikis`, yönetim ve sunucu→sunucu uçları.
+`programlar/slug/{slug}`, `programlar/{id}/dersler`, `tesisler/{id}/hizmetler`, `egitmenler/{id}`, `takvim`,
+`icerik/kategoriler`, `diller`, `profil/giris-baglantilari` bağlandı.
 
 ## BU'AN ve diğer yeni modüller (v0.41.5'ten sonra)
 
@@ -70,27 +91,30 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 | Adım (`buan/adim`): HealthKit / Health Connect; uygulama girişi (`buan/uygulama-girisi`); `buan/mobil-durumu` | ✅ mobil kanal token'ı ister (web token'ı 403 → yeniden giriş) |
 | Hediye pazarı (`hediyeler*`, `hediye-bakiyem`, `hediyelerim`) | ✅ `hediye-pazari` kapalıyken gizli |
 | Fırsatlar (`firsatlar*`, `firsatlarim`) ve dijital kart kodu (`kartim/kod`) | ✅ |
-| BU'AN lig, rozetler, izle-kazan, bilgi yarışması, fotoğraf bildirimi; hikâyeler | ◻️ backend'de yok, canlıda gizli |
-| Oyunlar (Günün Kelimesi, Nerede Bu?, Bursa Bilgi Yarışması, Hafıza Kartları) | ✅ cihazda oynanır (`LiveGamesService`); Nerede Bu? turları `tesisler`'den. **Puan web değişmeden:** panelde BU'AN › Görevler'de kodu `oyun-gunun-kelimesi`, `oyun-nerede-bu`, `oyun-bursa-bilgi`, `oyun-hafiza` olan **BEYAN** görevi (onay gerekmez, metin gerekmez, yüzey UYGULAMA, ör. günde 1) açılınca oyun kartında tutar görünür, oyun başarıyla bitince `buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır; görev yoksa oyun puansız. Sonuç sunucuda doğrulanmaz, kötüye kullanım görevin dönem hakkı/tavanıyla sınırlı. Turnuva yok |
+| BU'AN seviye, seri, rozetler ve haftalık lig (`buan/seviye`, `buan/seri`, `buan/rozetler`, `buan/lig`, `buan/lig/katilim`) | ✅ 10 Ara 2026; çocuk ligi (`buan/lig/cocuklar*`, veli) 11 Ara'da bağlandı (B33) |
+| BU'AN izle-kazan (`buan/gorevler/{kod}/izleme`, `…/izleme/tamamla`) | ✅ 11 Ara 2026 (VIDEO_IZLE) |
+| BU'AN Cevapla Kazan (`…/yarisma*`), Fikrin ile Kazan ve Çek Kazan (`FIKIR`/`FOTOGRAF`, `BUAN_FOTOGRAF` belgesi), anket kazanımı (`buanKazanim`) | ✅ mobilde bağlı (11 Ara); uçlar web `gk-buan-kazan` dalında, yayında değil. Görev yokken ya da uç kapalıyken kart çizilmez, sayfa Kazan'a döner |
+| Hikâyeler | ◻️ backend'de yok, canlıda gizli |
+| Oyunlar (Günün Kelimesi, Nerede Bu?, Bursa Bilgi Yarışması, Hafıza Kartları) | ✅ cihazda oynanır (`LiveGamesService`); Bilgi Yarışması soruları `icerik/bilgi-yarismasi/sorular` havuzundan (yayında değilken uygulamadaki bankayla); Nerede Bu? turları `tesisler`'den. **Puan web değişmeden:** panelde BU'AN › Görevler'de kodu `oyun-gunun-kelimesi`, `oyun-nerede-bu`, `oyun-bursa-bilgi`, `oyun-hafiza` olan **BEYAN** görevi (onay gerekmez, metin gerekmez, yüzey UYGULAMA, ör. günde 1) açılınca oyun kartında tutar görünür, oyun başarıyla bitince `buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır; görev yoksa oyun puansız. Sonuç sunucuda doğrulanmaz, kötüye kullanım görevin dönem hakkı/tavanıyla sınırlı. Turnuva yok |
 
 ## C. Altyapı eksikleri — mobilde
 
 | # | Eksik | Durum |
 |---|---|---|
-| C1 | Push bildirimi | ◻️ `firebase_messaging` yok; backend'de de `cihazlar/token` yok (D2) |
+| C1 | Push bildirimi | 🟡 Mobilde kurulu: FCM, token kaydı, dokununca ilgili ekran, uygulama öndeyken şerit, izin kartı, Android kanalları (bkz. [PUSH_BILDIRIM.md](PUSH_BILDIRIM.md)). Firebase projesi `bbb-genclik-kulubu` kuruldu (Android ve iOS ayarı hazır); APNs ve backend'in yayını (kod yazıldı, `PUSH_BACKEND_DEVIR.md`) bekleniyor |
 | C2 | Alt sekmelerin çoğu "Çok yakında" | ✅ Fırsatlar, Kart ve BU'AN canlı; yalnız backend'de karşılığı olmayan alt ekranlar gizli |
 | C3 | Analytics bağlı değil | ◻️ `analytics_service.dart` `TODO`: Firebase proje dosyaları yok, yayın öncesi karar gerekiyor |
-| C4 | `live_endpoints.dart` başlığı v0.32.2'ye göre | ◻️ başlık yorumu eski; güncel uç listesi `WEB_MOBIL_API_ESLEME.md` |
+| C4 | `live_endpoints.dart` başlığı v0.32.2'ye göre | ✅ 11 Ara: backend main ile doğrulandı; uç bazında liste `WEB_MOBIL_API_ESLEME.md` |
 
 ## D. Backend'i bekleyen — mobil hazır, uç gelince kendiliğinden çalışır
 
 | # | Eksik | Mobilde şu anki davranış |
 |---|---|---|
-| D1 | `POST bildirimlerim/{id}/okundu`, `POST bildirimlerim/okundu` | "Okundu" bilgisi yalnızca cihazda tutuluyor |
-| D2 | `POST/DELETE cihazlar/token` | Push yok (C1) |
+| D1 | ~~`POST bildirimlerim/{id}/okundu`, `POST bildirimlerim/okundu`~~ | ✅ 11 Ara: tek bildirim `…/{id}/okundu`, toplu `…/tumunu-oku`; sayaç `…/okunmamis-sayisi` (eski sunucu 404'ünde yerel yedek) |
+| D2 | ~~`POST/DELETE cihazlar/token`~~ | ✅ backend'de var (FCM, 11 Ara); mobil kayıt ve çıkışta silme bağlı |
 | D3 | `BildirimOzeti.hedefTipi` / `hedefId` | Bildirime dokununca ilgili ekrana gidilmiyor |
-| D4 | `GET tesisler/yakinimda` | Mesafe telefonda hesaplanıyor (`TesisOzetDto` `enlem`/`boylam`) |
-| D5 | `DELETE rezervasyon`; `SepetDto.rezervasyonBitis` / `sunucuZamani` | Kalemler tek tek siliniyor (404 = eşlik grubuyla birlikte silinmiş); bitiş yer-tut yanıtından, sunucu saati HTTP `Date` başlığından |
+| D4 | `GET tesisler/yakinimda` | İstenmiyor (11 Ara: çağrı kaldırıldı); mesafe telefonda hesaplanıyor (`TesisOzetDto` `enlem`/`boylam`) |
+| D5 | `DELETE rezervasyon`; `SepetDto.rezervasyonBitis` / `sunucuZamani` | `DELETE rezervasyon` istenmiyor (11 Ara: çağrı kaldırıldı); kalemler tek tek siliniyor (404 = eşlik grubuyla birlikte silinmiş); bitiş yer-tut yanıtından, sunucu saati HTTP `Date` başlığından |
 | D6 | `ProgramDetayDto.basvuruDurumu` | Etkinlikte "başvurdun" durumu boş görünüyor |
 | D7 | Mobil giriş kanalı (yalnız BU'AN adım / uygulama girişi için): `HESAP_MOBIL_GIRIS_ENABLED=true` (`MerkeziKimlik:MobilRedirectUri`), hesap client'ına `…/uygulama/giris-donus` `redirect_uri`'si. AASA / assetlinks gerekmez (giriş uygulama içi pencerede, 8 Ara 2026) | Mobil, `mobil_kapali` alınca site kanalına düşüyor; bu durumda BU'AN adım ve uygulama girişi 403 verir. Ayrıntı `BACKEND_EKIBI_TALEPLER.md` |
 | D8 | Profil sayaçları | 0 gösteriliyor |
@@ -108,8 +132,10 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 
 1. **D7** backend ayarları gelince mobil giriş kanalını ve BU'AN adım / uygulama girişini cihazda sına.
 2. **E** maddeleri ve cihazda uçtan uca ödeme denemesi.
-3. **B6:** gönderilen başvuru formunu görme ve düzeltme.
-4. **B14:** belge açma/indirme. **B11:** KVKK onay durumu.
-5. **B9:** başkalarının yorumları ve ortalama puan.
-6. **B12, B15, B17, B18** ve **C1** (push, backend D2 ile birlikte).
-8. **B25:** Niteliklerim için ekran tasarımı gelince `nitelik-basvurulari` uçları bağlanır. **B26:** giriş kurtarması.
+3. **11 Ara'da eklenen ekranları cihazda ve canlı sunucuda dene:** arama, SSS, popup, banner, haberler, bildirim zili,
+   Onaylarım, Niteliklerim, Karnem, kayıt durumu ve geri sayım, iptal önizlemesi, başvuru düzeltme, takvim, çocuk ligi,
+   puan hareketleri, firma paneli (dönen QR ve davet), izle-kazan. Hepsi yalnız birim/duman testleriyle sınandı.
+4. 300 satır sınırını aşan dosyaları böl: `application_form_view_model.dart`, `application_detail_view.dart`,
+   `survey_widgets.dart` (öncesinde de sınırın üstündeydi).
+5. Niteliklerim'de PDF belge için `file_picker` paketi (şu an yalnız JPG/PNG).
+6. **C1** push: APNs anahtarı ve backend FCM ayarı.

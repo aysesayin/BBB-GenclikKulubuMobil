@@ -1,0 +1,86 @@
+{
+  "@@locale": "tr",
+  "hspSurveyGeneral": "Genel anket",
+  "hspNotifProgramAnnouncements": "Program duyuruları",
+  "hspNotifProgramAnnouncementsSub": "Yeni programlar ve kayıt açılışları bildirimlerine düşsün",
+  "hspConsentsTitle": "Onaylarım",
+  "hspConsentsRowValue": "Gençlik Kulübü onay metinleri",
+  "hspConsentsRowAction": "Görüntüle",
+  "hspConsentsIntro": "Programlara başvurabilmen için Gençlik Kulübü'nün onay metinlerini okuyup onaylaman gerekir. Bunlar Bursa Hesabı onaylarından ayrıdır.",
+  "hspConsentsAllCurrent": "Tüm onayların güncel.",
+  "hspConsentsApprove": "Onayla",
+  "hspConsentsApproved": "Onayların kaydedildi.",
+  "hspConsentsGiven": "VERDİĞİN ONAYLAR",
+  "hspConsentsGivenAt": "Onay tarihi: {date}",
+  "@hspConsentsGivenAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "hspConsentsCurrent": "Güncel",
+  "hspConsentsNewVersion": "Metin güncellendi, yeniden onaylaman gerekiyor.",
+  "hspConsentsRead": "{title} metnini okudum, onaylıyorum",
+  "@hspConsentsRead": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "hspConsentsGive": "Onayları ver",
+  "hspConsentTypeKvkk": "KVKK açık rıza metni",
+  "hspConsentTypeDisclosure": "Aydınlatma metni",
+  "hspConsentTypePrivacy": "Gizlilik politikası",
+  "hspConsentTypeTerms": "Kayıt şartları",
+  "hspConsentTypeHealth": "Sağlık beyanı",
+  "hspConsentTypeOther": "Onay metni",
+  "hspDocumentOpen": "Belgeyi aç",
+  "hspDocumentOpenFailed": "Belge açılamadı. Telefonunda PDF ya da görsel açabilen bir uygulama olduğundan emin ol.",
+  "hspRatingsTitle": "Değerlendirmeler",
+  "hspRatingsEmpty": "Henüz değerlendirme yok.",
+  "hspRatingsCount": "{count} değerlendirme",
+  "@hspRatingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hspRatingsSummarySemantics": "5 üzerinden {average} puan, {count} değerlendirme",
+  "@hspRatingsSummarySemantics": {
+    "placeholders": {
+      "average": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hspRatingsMore": "Daha fazla göster",
+  "hspRatingAnonymous": "Anonim",
+  "hspRatingHelpful": "Faydalı ({count})",
+  "@hspRatingHelpful": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hspRatingHelpfulOn": "Faydalı olarak işaretledin ({count})",
+  "@hspRatingHelpfulOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hspRatingReport": "Bildir",
+  "hspRatingReported": "Bildirildi",
+  "hspRatingReportTitle": "Yorumu bildir",
+  "hspRatingReportMessage": "Uygunsuz içerik yönetici incelemesine gönderilir. Yorum incelenene kadar görünmeye devam edebilir.",
+  "hspRatingReportSent": "Bildirimin alındı, teşekkürler.",
+  "hspRatingLoginRequired": "Bu işlem için giriş yapmalısın."
+}

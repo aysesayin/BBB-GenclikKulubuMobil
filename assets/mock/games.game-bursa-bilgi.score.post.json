@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "data": {
+    "awarded": 100,
+    "rank": null
+  },
+  "message": null,
+  "errors": []
+}

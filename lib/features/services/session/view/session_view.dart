@@ -11,6 +11,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../series/widgets/program_periods_section.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/session_view_model.dart';
@@ -53,7 +54,13 @@ class _Body extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Header(title: week?.title ?? '', subtitle: week?.facilityName ?? ''),
+          _Header(
+            title: week?.title ?? '',
+            subtitle: [?week?.facilityName, if (week?.listPrice case final price?) SvcFmt.price(context, price)]
+                .where((s) => s.isNotEmpty)
+                .join(' · '),
+            trailing: week?.seriesId == null ? null : _PeriodsButton(itemId: vm.itemId, seriesId: week?.seriesId),
+          ),
           Expanded(
             child: ViewStateBuilder<SessionWeek>(
               state: vm.state,
@@ -84,9 +91,10 @@ class _Body extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.title, required this.subtitle});
+  const _Header({required this.title, required this.subtitle, this.trailing});
 
   final String title, subtitle;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -106,10 +114,29 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          ?trailing,
         ],
       ),
     );
   }
+}
+
+/// "Diğer dönemler" (seri): aynı kursun diğer dönemleri alt sayfada.
+class _PeriodsButton extends StatelessWidget {
+  const _PeriodsButton({required this.itemId, required this.seriesId});
+
+  final String itemId;
+  final String? seriesId;
+
+  @override
+  Widget build(BuildContext context) => AppButton.text(
+    label: context.l10n.kytOtherPeriods,
+    expand: false,
+    onPressed: () => AppSheet.show<void>(
+      context,
+      builder: (_) => ProgramPeriodsSection(programId: itemId, seriesId: seriesId, padding: EdgeInsets.zero),
+    ),
+  );
 }
 
 class _WhoTabs extends StatelessWidget {

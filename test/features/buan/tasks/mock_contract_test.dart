@@ -29,6 +29,13 @@ void main() {
     for (final q in quiz.questions) {
       expect(q.options.map((o) => o.id), contains(answer.correctOptionId), reason: q.id);
     }
+    // Puan soru başına değil, bitişte (canlı `yarisma/tamamla` gibi); eşik yarışmadan gelir.
+    expect(answer.awarded, 0);
+    expect(quiz.passThreshold, 3);
+    final quizResult = QuizResult.fromJson(Json.map(_data('buan.quizzes._.complete.post.json')));
+    expect(quizResult.awarded, quiz.reward);
+    expect(quizResult.passThreshold, quiz.passThreshold);
+    expect(quizResult.passed, isNull, reason: 'mock geçişi ekrandaki doğru sayısından hesaplanır');
     expect(Referral.fromJson(Json.map(_data('buan.referral.json'))).invitees, hasLength(3));
     expect(Json.list(_data('photo-reports.types.json'), PhotoReportType.fromJson), hasLength(3));
     expect(Json.list(_data('photo-reports.mine.json'), PhotoReport.fromJson).map((r) => r.status), ReportStatus.values);
@@ -52,6 +59,7 @@ void main() {
     expect(MockInterceptor.candidates('/buan/daily-spin', 'POST'), contains('assets/mock/buan.daily-spin.post.json'));
     expect(MockInterceptor.candidates('/buan/videos/vid-x/progress', 'POST'), contains('assets/mock/buan.videos._.progress.post.json'));
     expect(MockInterceptor.candidates('/buan/quizzes/quiz-1/answers', 'POST'), contains('assets/mock/buan.quizzes._.answers.post.json'));
+    expect(MockInterceptor.candidates('/buan/quizzes/quiz-1/complete', 'POST'), contains('assets/mock/buan.quizzes._.complete.post.json'));
     expect(MockInterceptor.candidates('/games/game-hafiza/score', 'POST'), contains('assets/mock/games._.score.post.json'));
     expect(MockInterceptor.candidates('/photo-reports', 'POST'), contains('assets/mock/photo-reports.post.json'));
     expect(MockInterceptor.candidates('/buan/tasks/tsk-follow/complete', 'POST'), contains('assets/mock/buan.tasks._.complete.post.json'));

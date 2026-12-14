@@ -23,17 +23,20 @@ String? routeForLink(AppLink link) {
     'pools' => Routes.pools,
     'sportsSchools' || 'tennis' => Routes.sportsSchools,
     'games' => Routes.games,
-    'quiz' => Routes.quiz,
+    // Kimlik = bilgi yarışması görev kodu; kodsuz ilk yapılabilir yarışma (mock: tasarımdaki "Cevapla Kazan").
+    'quiz' => hasId ? Routes.quizFor(id) : Routes.quiz,
     // Program memnuniyet anketleri (canlı): kimlik varsa form, yoksa liste.
     'survey' => hasId ? Routes.survey(id) : Routes.surveys,
     'surveys' => Routes.surveys,
     'steps' => Routes.steps,
-    'watchEarn' => Routes.watchEarn,
+    // Kimlik = görev kodu (birden çok video görevi olabilir); kodsuz ilk yapılabilir video açılır.
+    'watchEarn' => hasId ? Routes.watchEarnFor(id) : Routes.watchEarn,
     'dailySpin' => Routes.dailySpin,
     // Genel BU'AN görev detayı (canlı Keşfet "Bugünün Görevleri").
     'task' => hasId ? Routes.task(id) : Routes.buan,
     'invite' => Routes.invite,
-    'photoReport' => Routes.photoReport,
+    // Kimlik = fotoğraf / fikir görev kodu (o görevin sekmesi); kodsuz ilk sekme.
+    'photoReport' => hasId ? Routes.photoReportFor(id) : Routes.photoReport,
     'reward' => hasId ? Routes.reward(id) : Routes.market,
     'market' => Routes.market,
     'buan' => Routes.buan,
@@ -53,6 +56,13 @@ String? routeForLink(AppLink link) {
     'coupons' => Routes.coupons,
     'discounts' => Routes.discounts,
     'myGifts' => Routes.myGifts,
+    'points' => Routes.points,
+    // CMS içeriği (haber, duyuru, sayfa) ve SSS uygulama içinde; yüzme programı seans ekranında.
+    'content' => hasId ? Routes.content(id) : Routes.news,
+    'news' => Routes.news,
+    'announcements' => Routes.announcements,
+    'faq' => hasId ? Routes.faqQuestion(id) : Routes.faq,
+    'sessions' => hasId ? Routes.sessions(id) : Routes.pools,
     _ => null,
   };
 }
@@ -71,11 +81,8 @@ void openRoute(BuildContext context, String route) {
   }
 }
 
-/// Canlıda karşılığı olmayan ekran mı? (kısayol ve kartta "Yakında" rozeti; dokununca "Çok yakında" sayfası açılır)
-bool isSoonRoute(String? route) => route != null && ApiConfig.isLive && Routes.isLiveUnavailable(route);
-
-/// Yer tutucular gizliyse (mağaza derlemesi, YAKINDA=false) karşılığı olmayan ekrana giden kısayol hiç çizilmez.
-bool isHiddenRoute(String? route) => ApiConfig.hideComingSoon && isSoonRoute(route);
+/// Canlıda karşılığı olmayan ekrana giden kısayol / kart hiç çizilmez ("Yakında" yok).
+bool isHiddenRoute(String? route) => route != null && ApiConfig.isLive && Routes.isLiveUnavailable(route);
 
 /// [AppLink]'i açar: `web` (yalnız https) tarayıcıda; eşlenemeyen bağlantı sessizce yok sayılır.
 void openLink(BuildContext context, AppLink? link) {

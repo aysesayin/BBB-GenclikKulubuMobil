@@ -7,9 +7,10 @@ import '../../models/notifications/app_notification.dart';
 import '../notification_service.dart';
 import 'mappers/notification_mappers.dart';
 
-/// Canlı bildirim merkezi: `GET bildirimlerim` (kanal bazlı log), `POST bildirimlerim/okundu {bildirimIdler: []}`
-/// (boş liste = tüm okunmamışlar). Uç henüz yayında değilse (404) okunanlar [CacheStore] içinde yerelde tutulur
-/// (`user.` öneki: çıkışta temizlenir) — davranış gerilemez.
+/// Canlı bildirim merkezi: `GET bildirimlerim` (kanal bazlı log), `POST bildirimlerim/tumunu-oku`,
+/// `POST bildirimlerim/{id}/okundu`, `GET bildirimlerim/okunmamis-sayisi {sayi}`.
+/// Sunucu bu uçları henüz yayımlamamışsa (404) okunanlar [CacheStore]'da yerelde tutulur (`user.` öneki: çıkışta
+/// temizlenir); sayı listeden hesaplanır.
 class LiveNotificationService extends NotificationService {
   LiveNotificationService(super.live, {required CacheStore cache}) : _live = live, _cache = cache;
 
@@ -34,15 +35,13 @@ class LiveNotificationService extends NotificationService {
     return r.map((items) => items.where((n) => n.category == category).toList());
   }
 
-  /// Sunucuda toplu okundu; 404 (uç yayında değil) → yerel işaretleme.
   @override
   Future<ApiResult<void>> readAll() async {
-    final r = await _live.post(LiveEndpoints.notificationsRead, body: const {'bildirimIdler': <String>[]}, parse: Json.ignore);
+    final r = await _live.post(LiveEndpoints.notificationsReadAll, parse: Json.ignore);
     if (r case Failure(error: NotFoundException())) return _readAllLocally();
     return r;
   }
 
-  /// Tek bildirim: `POST bildirimlerim/{id}/okundu`; 404 (uç yayında değil) → yerel işaretleme.
   @override
   Future<ApiResult<void>> read(String id) async {
     final r = await _live.post(LiveEndpoints.notificationRead(id), parse: Json.ignore);
@@ -53,13 +52,17 @@ class LiveNotificationService extends NotificationService {
     return r;
   }
 
+  /// Zil rozeti. Önbelleğe yazılmaz: eski sayı çevrimdışıyken rozeti yanıltırdı.
+  @override
+  Future<ApiResult<int>> unreadCount() async {
+    final r = await _live.get(LiveEndpoints.notificationsUnreadCount, parse: (d) => (Json.map(d)['sayi'] as num?)?.toInt() ?? 0);
+    if (r case Failure(error: NotFoundException())) return super.unreadCount();
+    return r;
+  }
+
   Future<ApiResult<void>> _readAllLocally() async {
-    final current = await _live.get(LiveEndpoints.notifications, parse: (d) => Json.list(d, (j) => j), cacheKey: 'notifications');
-    final ids = {
-      ..._cache.readList(readIdsKey),
-      for (final j in current.dataOrNull ?? const <Map<String, dynamic>>[])
-        if (j['bildirimId'] != null) j['bildirimId'].toString(),
-    };
+    final current = await list();
+    final ids = {..._cache.readList(readIdsKey), for (final n in current.dataOrNull ?? const <AppNotification>[]) n.id};
     await _cache.writeList(readIdsKey, ids.toList());
     return const Success(null);
   }

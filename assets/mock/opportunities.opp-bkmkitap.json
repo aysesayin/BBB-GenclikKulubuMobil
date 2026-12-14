@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "data": {
+    "id": "opp-bkmkitap",
+    "title": "100 TL ve üzeri alışverişte 10 TL indirim",
+    "brand": "BKM Kitap",
+    "logoText": "BKM",
+    "logoUrl": null,
+    "imageUrl": null,
+    "categoryId": "cat-kitap",
+    "discountLabel": "10 TL",
+    "claimType": "code",
+    "locationLabel": "Online",
+    "distanceMeters": null,
+    "endsAt": "2027-06-30T23:59:00+03:00",
+    "stockRemaining": 0,
+    "stockTotal": 0,
+    "isFavorite": false,
+    "isNew": true,
+    "tone": 4,
+    "categoryName": "Kitap",
+    "bannerUrl": null,
+    "description": "GNC10 koduyla 100 TL ve üzeri alışverişlerde 10 TL indirim.",
+    "minAge": 16,
+    "maxAge": 30,
+    "buanReward": 100,
+    "steps": [
+      "“Fırsatı Yakala”ya dokun",
+      "Kodu ödeme adımında gir",
+      "İndirimini al, +100 BUAN kazan"
+    ],
+    "conditions": [
+      "Bir kullanıcı bu fırsattan 1 kez yararlanabilir.",
+      "100 TL ve üzeri alışverişlerde geçerlidir.",
+      "Diğer kampanyalarla birleştirilemez."
+    ],
+    "validity": [
+      "30 Haziran 2027, 23:59’a kadar.",
+      "Kod alındıktan sonra 48 saat içinde kullanılmalı."
+    ],
+    "branch": null,
+    "eligible": true,
+    "ineligibleReason": null,
+    "isClaimed": false
+  },
+  "message": "ok",
+  "errors": []
+}

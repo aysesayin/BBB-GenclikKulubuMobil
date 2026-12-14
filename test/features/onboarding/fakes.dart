@@ -5,9 +5,12 @@ import 'package:bbb_genclik_kulubu_app/data/models/app/app_config.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/auth/auth_requests.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/auth/auth_session.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/auth/first_day_task.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_task.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/auth_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/buan_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/opportunity_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/auth/biometric_authenticator.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/permission_gateway.dart';
 import 'package:flutter/widgets.dart';
@@ -26,6 +29,37 @@ class MockInterestsRepository extends Mock implements InterestsRepository {}
 class MockBiometric extends Mock implements BiometricAuthenticator {}
 
 class MockPermissionGateway extends Mock implements PermissionGateway {}
+
+class MockBuanRepository extends Mock implements BuanRepository {}
+
+class MockOpportunityRepository extends Mock implements OpportunityRepository {}
+
+/// Canlı `buan/gorevler` taklidi: tesis girişi (QR) +50 (yapılmadı; [qrDone] → yapıldı) ve yaşa takılan +500,
+/// davet +200 (yapılmış). Fırsat yakalamanın BU'AN görevi yok.
+List<BuanTaskGroup> liveBuanGroups({bool qrDone = false}) => [
+  BuanTaskGroup(
+    id: 'g-genel',
+    title: 'Görevler',
+    tasks: [
+      BuanTask(
+        id: 't-tesis',
+        type: BuanTaskType.qr,
+        title: 'Gençlik merkezine gel',
+        points: 50,
+        status: qrDone ? BuanTaskStatus.done : BuanTaskStatus.available,
+      ),
+      const BuanTask(
+        id: 't-tesis-18',
+        type: BuanTaskType.qr,
+        title: 'Kampa gel',
+        points: 500,
+        status: BuanTaskStatus.locked,
+        lock: BuanTaskLock.age,
+      ),
+      const BuanTask(id: 't-davet', type: BuanTaskType.invite, title: 'Arkadaşını davet et', points: 200, status: BuanTaskStatus.done),
+    ],
+  ),
+];
 
 const demoSession = AuthSession(
   accessToken: 'a',

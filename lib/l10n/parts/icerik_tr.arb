@@ -1,0 +1,36 @@
+{
+  "@@locale": "tr",
+  "icrSearchCatFacility": "Yerler",
+  "icrSearchCatPool": "Havuz",
+  "icrSearchCatSportsSchool": "Spor okulları",
+  "icrSearchCatTennis": "Tenis",
+  "icrSearchCatEvent": "Etkinlikler",
+  "icrSearchCatNews": "Haberler",
+  "icrSearchCatAnnouncement": "Duyurular",
+  "icrSearchCatPage": "Sayfalar",
+  "icrSearchCatFaq": "Sıkça sorulanlar",
+  "icrSearchCatOpportunity": "Fırsatlar",
+  "icrSearchPopularTitle": "Sık arananlar",
+  "icrSearchFieldHint": "Etkinlik, kurs, yer, haber, fırsat",
+  "icrFaqTitle": "Sıkça sorulan sorular",
+  "icrFaqEmpty": "Henüz soru eklenmedi.",
+  "icrNewsTitle": "Haberler",
+  "icrAnnouncementsTitle": "Duyurular",
+  "icrHomeNewsTitle": "Haberler ve duyurular",
+  "icrNewsEmpty": "Şu an gösterilecek haber yok.",
+  "icrAnnouncementsEmpty": "Şu an gösterilecek duyuru yok.",
+  "icrContentNotFound": "Bu içerik şu an yayında değil.",
+  "icrContentGallery": "Görseller",
+  "icrBannerDismiss": "Duyuruyu kapat",
+  "icrBannerMore": "İncele",
+  "icrBannerRegion": "Duyuru",
+  "icrPopupDialogLabel": "Duyuru penceresi",
+  "icrLinkOpensBrowser": "{label}, tarayıcıda açılır",
+  "@icrLinkOpensBrowser": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  }
+}

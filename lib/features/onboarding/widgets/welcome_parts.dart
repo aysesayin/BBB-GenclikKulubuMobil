@@ -103,7 +103,7 @@ class _Tag extends StatelessWidget {
   }
 }
 
-/// "100 BUAN seni bekliyor" — 2,6 sn süzülen mor rozet.
+/// "100 BUAN seni bekliyor" — 2,6 sn süzülen mor rozet (canlıda tutarsız: "BU'AN seni bekliyor").
 class WelcomeBonusPill extends StatelessWidget {
   const WelcomeBonusPill({super.key, required this.label});
 

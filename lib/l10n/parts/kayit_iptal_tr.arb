@@ -1,0 +1,145 @@
+{
+  "@@locale": "tr",
+  "kyiStatusDocumentReview": "Belgeler inceleniyor",
+  "kyiReqTitle": "İptal talebi",
+  "kyiReqBody": "{program} kaydın için iptal talebi göndereceksin. Kaydında ödeme olduğu için iptali kurum onaylar.",
+  "@kyiReqBody": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReqDeadlinePassed": "İptal süresi geçti. Talebin yine iletilir; kurum süre geçtiğini görerek karar verir.",
+  "kyiReqGoesToApproval": "Talebin kurumun onayına gider; sonucu sana bildirilir.",
+  "kyiReqStaysValid": "Onaylanana kadar kaydın geçerli: yerin korunur, biletini kullanabilirsin.",
+  "kyiReqRefundCard": "İade tutarını kurum belirler ve ödediğin karta iade eder.",
+  "kyiReqRefundCoupon": "İade tutarını kurum belirler ve kupon olarak tanımlar.",
+  "kyiReqRefundBalance": "İade tutarını kurum belirler ve {institution} bakiyene ekler; nakde çevrilmez.",
+  "@kyiReqRefundBalance": {
+    "placeholders": {
+      "institution": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReqCoupon": "Onaylanırsa {amount} kuponun geri yüklenir.",
+  "@kyiReqCoupon": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReqBalance": "Onaylanırsa {amount} bakiyen geri yüklenir.",
+  "@kyiReqBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReqEscort": "Onaylanırsa eşlik eden veli kaydın da iptal olur.",
+  "kyiReqNote": "Açıklama (isteğe bağlı)",
+  "kyiReqDocument": "Belge ekle (isteğe bağlı)",
+  "kyiReqDocumentHint": "Örneğin sağlık raporu. Fotoğraf, en çok 5 MB.",
+  "kyiReqDocumentRemove": "Belgeyi çıkar",
+  "kyiReqDocumentTooLarge": "Belge 5 MB'tan büyük olamaz.",
+  "kyiReqSend": "Talebi gönder",
+  "kyiReqKeep": "Vazgeç",
+  "kyiReqSent": "İptal talebin alındı. Kurum inceleyip sonucunu bildirecek; o zamana kadar kaydın geçerli.",
+  "kyiReqWithdraw": "Talebi geri çek",
+  "kyiReqWithdrawBody": "{program} için gönderdiğin iptal talebi geri çekilecek; kaydın devam eder.",
+  "@kyiReqWithdrawBody": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReqWithdrawn": "İptal talebini geri çektin; kaydın devam ediyor.",
+  "kyiReqPendingNote": "İptal talebin inceleniyor · {date} tarihinde gönderildi, onaylanana kadar kaydın geçerli.",
+  "@kyiReqPendingNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReqPendingNoteNoDate": "İptal talebin inceleniyor; onaylanana kadar kaydın geçerli.",
+  "kyiReqRejected": "İptal talebin reddedildi.",
+  "kyiReqRejectedNote": "İptal talebin reddedildi: {note}",
+  "@kyiReqRejectedNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReqApproved": "İptal talebin {date} tarihinde onaylandı.",
+  "@kyiReqApproved": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReqDeadlineNote": "İptal süresi doldu; yine de iptal talebi gönderebilirsin, kararı kurum verir.",
+  "kyiReqAlreadyPending": "Bu kayıt için bekleyen bir iptal talebin var.",
+  "kyiDocsTitle": "İstenen belgeler",
+  "kyiDocsNotePending": "Belgelerin inceleniyor. Uygun bulununca kaydın kesinleşir; ücretli programda ödeme adımı açılır.",
+  "kyiDocsNoteApproved": "Belgelerin uygun bulundu.",
+  "kyiDocsNoteReturned": "Belgen geri çevrildi; ayrıntıdan yeni dosya yükle.",
+  "kyiDocsNoteReturnedUntil": "Belgen geri çevrildi; {date} tarihine kadar ayrıntıdan yeni dosya yükle, yoksa kaydın iptal olur.",
+  "@kyiDocsNoteReturnedUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiDocsAction": "Belgeler",
+  "kyiDocDecisionPending": "İnceleniyor",
+  "kyiDocDecisionApproved": "Uygun",
+  "kyiDocDecisionRejected": "Uygun değil",
+  "kyiDocOptional": "isteğe bağlı",
+  "kyiDocFromEarlier": "Daha önceki başvurunda uygun bulundu",
+  "kyiDocFile": "Dosya: {name}",
+  "@kyiDocFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiDocStaffNote": "Personel notu: {note}",
+  "@kyiDocStaffNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiDocReupload": "Yeni dosya yükle",
+  "kyiDocUploaded": "{name} yüklendi; yeniden incelenecek.",
+  "@kyiDocUploaded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiFormDocsHint": "Program bu belgeleri istiyor. Başvurun belgeler incelenene kadar yerini korur.",
+  "kyiFormDocPick": "Dosya seç",
+  "kyiFormDocChange": "Değiştir",
+  "kyiFormDocReady": "{name} yüklendi",
+  "@kyiFormDocReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiFormDocApprovedBefore": "Daha önceki başvurunda uygun bulundu; yeniden yüklemen gerekmez.",
+  "kyiFormDocFailed": "Belge yüklenemedi. Tekrar dene."
+}

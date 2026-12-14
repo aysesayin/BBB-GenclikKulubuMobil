@@ -59,3 +59,6 @@ backend/**/*.db-*
 
 # Yeni belgeler (md) yalnız yerelde; mevcut belgeler takipte kalır
 *.md
+
+# Push (FCM) derleme ayarı: --dart-define-from-file=push.<ortam>.json (bkz. docs/PUSH_BILDIRIM.md)
+push.*.json

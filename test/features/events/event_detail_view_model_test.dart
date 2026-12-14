@@ -14,12 +14,15 @@ EventDetail _detail({
   DateTime? deadline,
   EventQuota? quota,
   String status = 'none',
+  DateTime? startsAt,
+  DateTime? endsAt,
 }) => EventDetail(
   id: 'evt-uludag-yuruyus',
   title: 'Uludağ Doğa Yürüyüşü',
   categoryId: 'doga',
   categoryLabel: 'Doğa ve Macera',
-  startsAt: DateTime(2026, 10, 18, 8, 30),
+  startsAt: startsAt ?? DateTime(2026, 10, 18, 8, 30),
+  endsAt: endsAt,
   capacity: capacity,
   attendeeCount: count,
   waitlistOpen: waitlist,
@@ -116,6 +119,30 @@ void main() {
 
     await loadWith(_detail(status: 'applied'));
     expect(vm.cta, EventCta.applied);
+  });
+
+  test('bitmiş etkinlik (bitiş, yoksa başlangıç geçmiş) → kapandı; sürmekte olan açık', () async {
+    await loadWith(_detail(startsAt: DateTime(2026, 10, 14, 9), endsAt: DateTime(2026, 10, 15, 17)));
+    expect(vm.cta, EventCta.closed);
+    expect(vm.canApply, isFalse);
+
+    await loadWith(_detail(startsAt: DateTime(2026, 10, 16, 9)));
+    expect(vm.cta, EventCta.closed, reason: 'bitiş yok → başlangıç ölçü');
+
+    await loadWith(_detail(startsAt: DateTime(2026, 10, 15, 9), endsAt: DateTime(2026, 10, 17, 17)));
+    expect(vm.cta, EventCta.apply, reason: 'sürüyor');
+
+    await loadWith(_detail(startsAt: DateTime(2026, 10, 16)));
+    expect(vm.cta, EventCta.apply, reason: 'yalnız tarih → gün sonuna kadar sürer');
+
+    await loadWith(_detail(startsAt: DateTime(2026, 10, 1), status: 'applied'));
+    expect(vm.cta, EventCta.applied, reason: 'başvurulmuşsa durum korunur');
+  });
+
+  test('canlıda kayıt kapalı (applicationStatus: closed) → kapandı, başvurulamaz', () async {
+    await loadWith(_detail(status: 'closed'));
+    expect(vm.cta, EventCta.closed);
+    expect(vm.canApply, isFalse);
   });
 
   test('uygun değilse başvurulamaz', () async {

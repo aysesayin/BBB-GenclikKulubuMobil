@@ -91,9 +91,10 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
       0 => (p.ink, p.teal, p.mint, p.sky),
       _ => (p.onBuan, p.onBuan, p.glow, p.coinMark),
     };
+    // Bonus yoksa (canlı) coin hikâyesi "ilk kazancını hemen al" demez: dokununca nasıl kazanıldığını gösterir.
     final lines = [
       (l.onbStoryEyebrow1, l.onbStory1Line1, l.onbStory1Line2, l.onbStory1Sub),
-      (l.onbStoryEyebrow2, l.onbStory2Line1, l.onbStory2Line2, l.onbStory2Sub),
+      (l.onbStoryEyebrow2, l.onbStory2Line1, l.onbStory2Line2, vm.hasBonus ? l.onbStory2Sub : l.onbStory2SubLive),
     ][i];
     final track = i == 1 ? p.onBuan.withValues(alpha: .35) : ink.withValues(alpha: p.isDark ? .28 : .18);
 
@@ -175,7 +176,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                 child: SizedBox(
                   width: c.maxWidth - 40,
                   height: 330,
-                  child: Transform.translate(offset: parallax, child: StoryCityScene(bonusPin: vm.bonus)),
+                  child: Transform.translate(offset: parallax, child: StoryCityScene(bonusPin: vm.bonus, live: vm.live)),
                 ),
               ),
             ),

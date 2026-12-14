@@ -7,6 +7,7 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/card/digital_card.dart';
 import '../../../l10n/l10n.dart';
+import '../utils/geo.dart';
 
 /// Ekran içi alt sayfa kabuğu: karartma + alttan yaylanarak (320 ms) giren kart.
 class ScanSheetFrame extends StatelessWidget {
@@ -142,18 +143,31 @@ class _ScanSuccessContentState extends State<ScanSuccessContent> {
   }
 }
 
-/// Hata: zaten check-in yapıldı / kod geçersiz / ağ yok.
+/// Hata: zaten check-in yapıldı / kod geçersiz / ağ yok / konum alınamadı.
 class ScanFailureContent extends StatelessWidget {
-  const ScanFailureContent({super.key, required this.error, required this.onRetry, required this.onScanAgain});
+  const ScanFailureContent({super.key, required this.error, required this.onRetry, required this.onScanAgain, this.geoIssue, this.onSettings});
 
   final AppException error;
   final VoidCallback onRetry, onScanAgain;
+
+  /// Konum alınamadıysa nedeni: mesaj buna göre; ayar gerekiyorsa [onSettings] düğmesi önce gelir.
+  final GeoIssue? geoIssue;
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final network = error is NetworkException;
+    final geo = geoIssue;
+    final settings = geo != null && geo.needsSettings ? onSettings : null;
+    final retry = error is NetworkException || geo != null;
+    final message = switch (geo) {
+      GeoIssue.denied => l.cardGeoDenied,
+      GeoIssue.deniedForever => l.cardGeoDeniedForever,
+      GeoIssue.serviceOff => l.cardGeoServiceOff,
+      GeoIssue.timeout => l.cardGeoTimeout,
+      null => errorMessageOf(context, error),
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -172,18 +186,27 @@ class ScanFailureContent extends StatelessWidget {
         Semantics(
           liveRegion: true,
           child: Text(
-            errorMessageOf(context, error),
+            message,
             textAlign: TextAlign.center,
             style: AppTypography.body(15, color: p.mut, height: 1.4),
           ),
         ),
         const SizedBox(height: 16),
-        if (network) ...[AppButton(label: l.commonRetry, onPressed: onRetry), const SizedBox(height: 8)],
+        if (settings != null) ...[AppButton(label: l.cardOpenSettings, onPressed: settings), const SizedBox(height: 8)],
+        if (retry) ...[
+          AppButton(
+            label: l.commonRetry,
+            onPressed: onRetry,
+            variant: settings != null ? AppButtonVariant.outlineInk : AppButtonVariant.cta,
+            size: settings != null ? AppButtonSize.medium : AppButtonSize.large,
+          ),
+          const SizedBox(height: 8),
+        ],
         AppButton(
           label: l.cardScanAgain,
           onPressed: onScanAgain,
-          variant: network ? AppButtonVariant.outlineInk : AppButtonVariant.cta,
-          size: network ? AppButtonSize.medium : AppButtonSize.large,
+          variant: retry ? AppButtonVariant.outlineInk : AppButtonVariant.cta,
+          size: retry ? AppButtonSize.medium : AppButtonSize.large,
         ),
       ],
     );

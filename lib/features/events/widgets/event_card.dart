@@ -5,6 +5,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/events/event_item.dart';
 import '../../../l10n/l10n.dart';
+import '../../services/widgets/registration_notice.dart';
 import 'discover_palette.dart';
 import 'event_format.dart';
 import 'events_icons.dart';
@@ -20,6 +21,7 @@ class EventCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final buan = event.checkInBuan ?? 0;
+    final badge = registrationBadge(context, event.registration);
     return AppCard(
       onTap: onTap,
       padding: EdgeInsets.zero,
@@ -55,12 +57,13 @@ class EventCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 _Capacity(event: event),
-                if (event.tags.isNotEmpty || buan > 0) ...[
+                if (event.tags.isNotEmpty || buan > 0 || badge != null) ...[
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
                     children: [
+                      if (badge != null) _Tag(label: badge),
                       for (final t in event.tags) _Tag(label: t),
                       // Tasarımda check-in kazancı etiketlerden biridir ("Check-in +300 BUAN").
                       if (buan > 0) _Tag(label: context.l10n.eventCheckInTag(Fmt.number(buan))),

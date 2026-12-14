@@ -2,9 +2,12 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../data/models/buan/buan_badge.dart';
 import '../../../../data/repositories/buan_repository.dart';
+import '../../view_model/soon_when_unavailable.dart';
 
 /// E5 · Rozetler: kazanılanlar önce, sonra kilitliler (sunucu sırası korunur).
-class BadgesViewModel extends LoadableViewModel<List<BuanBadge>> {
+///
+/// Canlıda rozet ucu yok ya da kapalı ([soon]): sayfa açık durmaz, BU'AN'a döner (`LeaveWhenUnavailable`).
+class BadgesViewModel extends LoadableViewModel<List<BuanBadge>> with SoonWhenUnavailable<List<BuanBadge>> {
   BadgesViewModel(this._repo);
 
   final BuanRepository _repo;

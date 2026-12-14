@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-bidunyatur",
+    "type": "code",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Bidünya Tur",
+    "logoText": "BT",
+    "title": "Turlarda indirim · %10",
+    "code": "GNC-BIDUN-2475",
+    "qr": null,
+    "pin": null
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

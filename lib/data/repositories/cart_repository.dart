@@ -1,8 +1,10 @@
 import '../../core/network/api_result.dart';
 import '../../core/network/app_exception.dart';
+import '../models/services/application_details.dart';
 import '../models/services/benefits.dart';
 import '../models/services/cart.dart';
 import '../models/services/program_application.dart';
+import '../models/services/program_extras.dart';
 import '../services/cart_service.dart';
 
 typedef Clock = DateTime Function();
@@ -39,6 +41,14 @@ abstract interface class CartRepository {
     required String idempotencyKey,
     String? couponCode,
   });
+
+  /// Satın al ekranında kalemin gönderilen başvuru yanıtları ve kabul edilen onayları.
+  Future<ApiResult<SubmittedApplication?>> itemApplication(String itemId);
+  Future<ApiResult<List<AcceptedConsent>>> itemConsents(String itemId);
+
+  /// Başvuru ekranı: programın istediği belgeler ve belge yükleme (`varlikTipi=KAYIT`, belge kimliği döner).
+  Future<ApiResult<List<RequiredDocument>>> requiredDocuments(String programId, {String? childId});
+  Future<ApiResult<String>> uploadRegistrationDocument({required String path, required String name, String? childId});
 }
 
 /// Sunucu saatine göre rezerv bitişini cihaz saatine çevirir.
@@ -188,4 +198,18 @@ class CartRepositoryImpl implements CartRepository {
     }
     return r;
   }
+
+  @override
+  Future<ApiResult<SubmittedApplication?>> itemApplication(String itemId) => _service.itemApplication(itemId);
+
+  @override
+  Future<ApiResult<List<AcceptedConsent>>> itemConsents(String itemId) => _service.itemConsents(itemId);
+
+  @override
+  Future<ApiResult<List<RequiredDocument>>> requiredDocuments(String programId, {String? childId}) =>
+      _service.requiredDocuments(programId, childId: childId);
+
+  @override
+  Future<ApiResult<String>> uploadRegistrationDocument({required String path, required String name, String? childId}) =>
+      _service.uploadRegistrationDocument(path: path, name: name, childId: childId);
 }

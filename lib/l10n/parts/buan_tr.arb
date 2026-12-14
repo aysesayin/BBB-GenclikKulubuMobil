@@ -150,7 +150,6 @@
     }
   },
   "buanEarnSheetDone": "Bu görevi tamamladın, BUAN'ın hesabında.",
-  "buanEarnSheetSoon": "Bu görev yakında uygulama içinden tamamlanabilecek. Şimdilik kuralları inceleyebilirsin.",
   "buanEarnEmptyTitle": "Şu an görev yok",
   "buanEarnEmptyMessage": "Yeni görevler gece 00:00'da yüklenir. Bu arada pazara göz at.",
   "buanMarketTitle": "BUAN Pazar",
@@ -637,25 +636,10 @@
       }
     }
   },
-  "buanLevelSoon": "Seviye · Yakında",
-  "buanLevelSoonSemantics": "Seviye, yakında",
-  "buanStreakSoon": "Seri · Yakında",
-  "buanStreakSoonSemantics": "Günlük seri, yakında",
   "buanGroupDaily": "Günlük",
   "buanGroupWeekly": "Haftalık",
   "buanGroupOnce": "Tek Seferlik",
   "buanGroupCampaign": "Özel Kampanyalar",
-  "buanSoonTaskWatch": "Kısa videolar izle",
-  "buanSoonTaskQuiz": "Mini anket ve quiz",
-  "buanSoonTaskIdea": "Şehir için fikrini paylaş",
-  "buanSoonTaskPhoto": "Şehrin güzelliklerini ya da sorunlarını çek",
-  "buanLeagueSoonMessage": "Haftalık sıralama burada görünecek.",
-  "buanLeagueSoonSemantics": "Haftalık Lig, yakında",
-  "buanBadgesSoonMessage": "Kazandığın rozetler burada görünecek.",
-  "buanBadgesSoonSemantics": "Rozetler, yakında",
-  "buanMarketSoonBadge": "YAKINDA",
-  "buanMarketSoonMessage": "Hediyeler burada listelenecek.",
-  "buanMarketSoonBalanceSemantics": "BUAN bakiyen, yakında",
   "buanBadgeCondCenters": "{current} / {target} farklı merkez",
   "@buanBadgeCondCenters": {
     "placeholders": {
@@ -723,7 +707,7 @@
     }
   },
   "buanBadgeAnyTask": "Herhangi bir görev",
-  "buanTaskTypeName": "{type, select, BEYAN{Beyan} SANS{Şans çarkı} ANKET{Ankete katılım} TESIS_GELIS{Merkeze geliş} ETKINLIK_KATILIM{Etkinliğe katılım} DAVET{Arkadaş daveti} ADIM{Günlük adım} UYGULAMA_GIRIS{Uygulama girişi} VIDEO_IZLE{İzle kazan} WEB_GIRIS{Siteye giriş} SOSYAL_TAKIP{Sosyal medya takibi} other{Görev}}",
+  "buanTaskTypeName": "{type, select, BEYAN{Beyan} SANS{Şans çarkı} ANKET{Ankete katılım} TESIS_GELIS{Merkeze geliş} ETKINLIK_KATILIM{Etkinliğe katılım} DAVET{Arkadaş daveti} ADIM{Günlük adım} UYGULAMA_GIRIS{Uygulama girişi} VIDEO_IZLE{İzle kazan} WEB_GIRIS{Siteye giriş} SOSYAL_TAKIP{Sosyal medya takibi} FIKIR{Fikir paylaşımı} FOTOGRAF{Fotoğraf bildirimi} BILGI_YARISMASI{Bilgi yarışması} other{Görev}}",
   "@buanTaskTypeName": {
     "placeholders": {
       "type": {

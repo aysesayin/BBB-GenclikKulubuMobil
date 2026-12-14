@@ -12,10 +12,13 @@ import 'onb_icons.dart';
 
 /// A2 · 1. hikâye: mini harita kartı, pinler 320 ms arayla "patlar".
 class StoryCityScene extends StatelessWidget {
-  const StoryCityScene({super.key, required this.bonusPin});
+  const StoryCityScene({super.key, required this.bonusPin, this.live = false});
 
-  /// Mor pindeki örnek BUAN tutarı (dekoratif).
+  /// Mor pindeki örnek BUAN tutarı (dekoratif). 0 → pin tutarsız "BU'AN" yazar (canlıda bonus yok).
   final int bonusPin;
+
+  /// Canlı: indirim pini oran yazmaz ("%25 indirim" canlı sistemde karşılığı olmayan vaat; karşılama etiketleri gibi).
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -23,10 +26,10 @@ class StoryCityScene extends StatelessWidget {
     final l = context.l10n;
     final pins = [
       (40.0, 60.0, l.onbPinConcert, p.primary, p.onTile, AppIcons.music),
-      (200.0, 40.0, l.onbPinDiscount, p.hotFill, p.onHot, OnbIcons.pinTag),
+      (200.0, 40.0, live ? l.onbPinDiscountLive : l.onbPinDiscount, p.hotFill, p.onHot, OnbIcons.pinTag),
       (130.0, 150.0, l.onbPinYouthCenter, p.secondary, p.onTile, OnbIcons.pinBuilding),
       (260.0, 190.0, l.onbPinCamp, p.cta, p.onCta, OnbIcons.pinCamp),
-      (30.0, 220.0, l.buanAmount(Fmt.signed(bonusPin)), p.buanFill, p.onBuan, OnbIcons.coinTriangle),
+      (30.0, 220.0, bonusPin > 0 ? l.buanAmount(Fmt.signed(bonusPin)) : l.onbPinBuan, p.buanFill, p.onBuan, OnbIcons.coinTriangle),
     ];
     final svg = '<svg viewBox="0 0 353 330" preserveAspectRatio="none">'
         '<path d="M-10 230 C80 200 140 250 220 215 S320 170 370 190" stroke="${p.mapWater.hex}" stroke-width="16" fill="none"/>'

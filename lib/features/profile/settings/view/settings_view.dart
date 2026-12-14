@@ -17,6 +17,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_settings.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/active_languages.dart';
 import '../../hesap_reconnect.dart';
 import '../../widgets/delete_account_section.dart';
 import '../../widgets/list_skeleton.dart';
@@ -26,6 +27,7 @@ import '../view_model/settings_view_model.dart';
 import '../widgets/appearance_card.dart';
 import '../widgets/contact_change_sheet.dart';
 import '../widgets/live_contact_rows.dart';
+import '../widgets/login_links_section.dart';
 import '../widgets/password_change_sheet.dart';
 import '../widgets/settings_rows.dart';
 
@@ -205,11 +207,30 @@ class _Content extends StatelessWidget {
               action: l.profileSessionsRowAction,
               onTap: () => context.push(Routes.activeSessions),
             ),
+            // Gençlik Kulübü onay metinleri (`profil/onaylar`); eksikse program kaydı reddedilir.
+            if (live)
+              SettingsActionRow(
+                title: l.hspConsentsTitle,
+                value: l.hspConsentsRowValue,
+                action: l.hspConsentsRowAction,
+                onTap: () => context.push(Routes.consents),
+              ),
           ],
         ),
+        // Bağlı dış giriş yöntemleri (`profil/giris-baglantilari`); merkezi girişte çoğunlukla boş → bölüm gizli.
+        if (live) LoginLinksSection(label: section(l.hsqLinksSection)),
         section(l.profileSectionNotifications),
         // Canlı: sunucu tercihi kanal bazlı ve yalnız ticari iletiyi etkiler → ana izin + kanallar (izin kapalıyken pasif).
         if (prefs.channels case final ch?) ...[
+          // Program duyuruları (`duyuruAcik`) ticari izinden bağımsızdır; sunucu alanı döndürmediyse satır yok.
+          if (ch.programAnnouncements case final on?) ...[
+            DividedCard(
+              children: [
+                channel(l.hspNotifProgramAnnouncements, l.hspNotifProgramAnnouncementsSub, on, (c, v) => c.copyWith(programAnnouncements: v)),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
           DividedCard(
             children: [
               channel(l.profileNotifCommercial, l.profileNotifCommercialSub, ch.commercial, (c, v) => c.copyWith(commercial: v)),
@@ -245,13 +266,17 @@ class _Content extends StatelessWidget {
           ),
         section(easy ? l.profileSectionAppearanceEasy : l.profileSectionAppearance),
         // Arayüz dili cihazda hemen değişir; sunucudaki tercih (canlı `profil/dil`) arkadan yazılır, hatası dili geri almaz.
-        AppearanceCard(
-          languageIndex: context.watch<LocaleController>().code == 'en' ? 1 : 0,
-          onLanguage: (i) {
-            final code = i == 1 ? 'en' : 'tr';
-            unawaited(context.read<LocaleController>().setCode(code));
-            unawaited(vm.setLanguage(code));
-          },
+        // Yalnız sunucuda etkin diller (`diller`); tek dil kalırsa segment gizli.
+        ActiveLanguagesBuilder(
+          current: context.watch<LocaleController>().code,
+          builder: (context, offered) => AppearanceCard(
+            languageIndex: offered.length < 2 ? null : (context.watch<LocaleController>().code == 'en' ? 1 : 0),
+            onLanguage: (i) {
+              final code = i == 1 ? 'en' : 'tr';
+              unawaited(context.read<LocaleController>().setCode(code));
+              unawaited(vm.setLanguage(code));
+            },
+          ),
         ),
         section(l.profileSectionAccount),
         Padding(

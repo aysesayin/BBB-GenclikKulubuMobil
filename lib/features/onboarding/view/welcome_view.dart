@@ -89,12 +89,12 @@ class _Body extends StatelessWidget {
                       from: const Offset(0, 40),
                       stagger: const Duration(milliseconds: 120),
                     ),
-                  // Bonus yoksa (canlı: BUAN henüz yok) rozet gösterilmez.
-                  if (vm.bonus > 0) ...[
+                  // Bonus yoksa (canlı) rozet aynı yerde tutarsız: "BU'AN seni bekliyor".
+                  if (vm.showsPill) ...[
                     const SizedBox(height: 18),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: WelcomeBonusPill(label: l.onbWelcomeBonus(Fmt.number(vm.bonus))),
+                      child: WelcomeBonusPill(label: vm.bonus > 0 ? l.onbWelcomeBonus(Fmt.number(vm.bonus)) : l.onbWelcomeBonusLive),
                     ),
                   ],
                   const SizedBox(height: 28),

@@ -72,9 +72,8 @@ class _RedeemSuccessState extends State<RedeemSuccess> with SingleTickerProvider
     final p = context.palette;
     final l = context.l10n;
     final mq = MediaQuery.paddingOf(context);
-    final info = widget.result.info ??
-        widget.reward.redeemInfo ??
-        (widget.result.code.isEmpty ? l.buanGiftRequested : l.buanRedeemDefaultInfo);
+    final info =
+        widget.result.info ?? widget.reward.redeemInfo ?? (widget.result.code.isEmpty ? l.buanGiftRequested : l.buanRedeemDefaultInfo);
     return Material(
       color: p.buanFill,
       child: Stack(
@@ -117,22 +116,23 @@ class _RedeemSuccessState extends State<RedeemSuccess> with SingleTickerProvider
                             style: AppTypography.body(15, color: p.onBuan.withValues(alpha: .92)),
                           ),
                           const SizedBox(height: 14),
-                          if (widget.result.code.isNotEmpty) Semantics(
-                            button: true,
-                            label: l.buanRedeemCodeSemantics(widget.result.code),
-                            excludeSemantics: true,
-                            child: GestureDetector(
-                              onTap: _copy,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                decoration: BoxDecoration(color: p.paper, borderRadius: BorderRadius.circular(18)),
-                                child: Text(
-                                  widget.result.code,
-                                  style: AppTypography.display(30, color: p.onTile).copyWith(letterSpacing: 2),
+                          if (widget.result.code.isNotEmpty)
+                            Semantics(
+                              button: true,
+                              label: l.buanRedeemCodeSemantics(widget.result.code),
+                              excludeSemantics: true,
+                              child: GestureDetector(
+                                onTap: _copy,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                  decoration: BoxDecoration(color: p.paper, borderRadius: BorderRadius.circular(18)),
+                                  child: Text(
+                                    widget.result.code,
+                                    style: AppTypography.display(30, color: p.onTile).copyWith(letterSpacing: 2),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                           const SizedBox(height: 14),
                           BalanceTween(
                             from: widget.balanceFrom,

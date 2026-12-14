@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -32,6 +34,18 @@ void main() {
       final vm = BadgesViewModel(repo);
       await vm.load();
       expect(vm.state, isA<ViewEmpty<List<BuanBadge>>>());
+      expect(vm.soon, isFalse);
+    });
+
+    test('canlıda rozet ucu yok → "Yakında" (sayı yok); başka hata "Yakında" sayılmaz', () async {
+      when(() => repo.badges()).thenAnswer((_) async => const Failure(UnavailableException()));
+      final vm = BadgesViewModel(repo);
+      await vm.load();
+      expect(vm.soon, isTrue);
+      expect(vm.total, 0);
+      when(() => repo.badges()).thenAnswer((_) async => const Failure(NetworkException()));
+      await vm.load();
+      expect(vm.soon, isFalse);
     });
   });
 
@@ -87,6 +101,42 @@ void main() {
       expect((vm.state as ViewSuccess<List<BuanTransaction>>).data.map((t) => t.id), ['b']);
       await vm.setFilter(BuanTxFilter.earn);
       expect((vm.state as ViewSuccess<List<BuanTransaction>>).data.map((t) => t.id), ['a', 'c']);
+    });
+
+    test('sayfa yüklenirken yenileme: eski istek bayrağı kilitlemez, sonraki loadMore çalışır', () async {
+      final slow = Completer<ApiResult<BuanTransactionPage>>();
+      var stalled = false;
+      when(
+        () => repo.transactions(
+          filter: any(named: 'filter'),
+          cursor: any(named: 'cursor'),
+        ),
+      ).thenAnswer((inv) async {
+        final cursor = inv.namedArguments[#cursor] as String?;
+        if (cursor == null) return Success(page1);
+        // İlk sonraki sayfa isteği yenilemeden sonra yanıtlanır.
+        if (!stalled) {
+          stalled = true;
+          return slow.future;
+        }
+        return Success(page2);
+      });
+      final vm = HistoryViewModel(repo);
+      await vm.load();
+      final stale = vm.loadMore();
+      expect(vm.loadingMore, isTrue);
+
+      await vm.refresh();
+      expect(vm.loadingMore, isFalse);
+
+      await vm.loadMore();
+      expect((vm.state as ViewSuccess<List<BuanTransaction>>).data.map((t) => t.id), ['a', 'b', 'c', 'd']);
+
+      // Geç gelen eski sayfa yeni durumu bozmaz.
+      slow.complete(Success(BuanTransactionPage(items: [tx('x', 1, d15)])));
+      await stale;
+      expect((vm.state as ViewSuccess<List<BuanTransaction>>).data.map((t) => t.id), ['a', 'b', 'c', 'd']);
+      expect(vm.loadingMore, isFalse);
     });
 
     test('hata → hata durumu', () async {

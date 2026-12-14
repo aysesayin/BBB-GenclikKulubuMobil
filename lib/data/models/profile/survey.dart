@@ -17,6 +17,8 @@ enum SurveyQuestionType {
 }
 
 /// Yanıt bekleyen memnuniyet anketi. [id] gönderim kimliğidir (anket programa katılana ayrı ayrı gönderilir).
+/// Genel anket ([general]: herkese yayımlanan, `anketler/genel`) de aynı listede; [title] anketin adı, yanıtlanmışsa
+/// [answered] (listede kalır, yeniden gönderilemez).
 @freezed
 abstract class SurveySummary with _$SurveySummary {
   const factory SurveySummary({
@@ -27,6 +29,9 @@ abstract class SurveySummary with _$SurveySummary {
 
     /// Son yanıt günü.
     DateTime? deadline,
+    String? title,
+    @Default(false) bool general,
+    @Default(false) bool answered,
   }) = _SurveySummary;
 
   factory SurveySummary.fromJson(Map<String, dynamic> json) => _$SurveySummaryFromJson(json);
@@ -60,6 +65,7 @@ abstract class SurveyForm with _$SurveyForm {
 
     /// Süresi dolmuş ya da yanıtlanmışsa false: form yalnız okunur.
     @Default(true) bool answerable,
+    @Default(false) bool general,
   }) = _SurveyForm;
 
   factory SurveyForm.fromJson(Map<String, dynamic> json) => _$SurveyFormFromJson(json);
@@ -75,4 +81,16 @@ abstract class SurveyAnswer with _$SurveyAnswer {
   /// Evet / hayır sorusunun sunucuya giden değerleri.
   static const yes = 'EVET';
   static const no = 'HAYIR';
+}
+
+/// Anket yanıtının BU'AN ödül önizlemesi (canlı `buanKazanim {tutar, durum}`; yalnız kayıt başarılıysa gelir). Asıl
+/// kazanım sunucuda olayla işlenir: bu bir önizlemedir. Eşleşen kural yoksa, hak doluysa ya da yaş tutmuyorsa yanıtta
+/// alan yoktur (null).
+class SurveyBuanReward {
+  const SurveyBuanReward({required this.amount, this.pending = false});
+
+  final int amount;
+
+  /// `ONAY_BEKLIYOR` (incelemede); false → `YAZILACAK` (kısa süre içinde hesaba yazılır).
+  final bool pending;
 }

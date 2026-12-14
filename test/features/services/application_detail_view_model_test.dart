@@ -41,6 +41,32 @@ void main() {
     expect(d.consents.single.title, 'KVKK');
   });
 
+  test('belge incelemesindeki kayıtta belgeler okunur; yeniden yükleme çocukla gider, başarıda yeniden yüklenir', () async {
+    const app = Application(
+      id: 'k1',
+      title: 'Yüzme',
+      status: ApplicationStatus.documentReview,
+      sourceId: 'p1',
+      childId: 'c1',
+      documentReview: DocumentReview.returned,
+    );
+    const doc = RegistrationDocument(id: 'kb1', name: 'Sağlık raporu', decision: DocumentDecision.rejected);
+    when(() => repo.documents('k1')).thenAnswer((_) async => const Success([doc]));
+    final vm = ApplicationDetailViewModel(repo, app);
+    await vm.load();
+    expect((vm.state as ViewSuccess<ApplicationDetails>).data.documents.single.canReupload, isTrue);
+
+    when(() => repo.reuploadDocument('k1', 'kb1', path: '/a.jpg', name: 'a.jpg', childId: 'c1')).thenAnswer((_) async => const Success(null));
+    expect(await vm.reuploadDocument(doc, path: '/a.jpg', name: 'a.jpg'), isNull);
+    verify(() => repo.documents('k1')).called(2);
+  });
+
+  test('belge incelemesi olmayan kayıtta belgeler sorulmaz', () async {
+    final vm = ApplicationDetailViewModel(repo, _app);
+    await vm.load();
+    verifyNever(() => repo.documents(any()));
+  });
+
   test('katılımlar düşerse hata; telafi hatası döner, başarıda yeniden yüklenir', () async {
     when(() => repo.attendance('k1')).thenAnswer((_) async => const Failure(NetworkException()));
     final vm = ApplicationDetailViewModel(repo, _app);
@@ -50,11 +76,6 @@ void main() {
     when(() => repo.requestMakeUp('k1', lessonId: 'd1', reason: MakeUpReason.excuse, note: null))
         .thenAnswer((_) async => const Failure(ValidationException(code: 'telafi.kapali')));
     expect((await vm.requestMakeUp('d1', MakeUpReason.excuse, null))?.code, 'telafi.kapali');
-    verify(() => repo.attendance('k1')).called(1);
-
-    when(() => repo.requestRefund('k1', note: 'not')).thenAnswer((_) async => const Success(RefundResult(couponCode: 'K-1')));
-    expect(await vm.requestRefund('not'), isNull);
-    expect(vm.lastRefund?.couponCode, 'K-1');
     verify(() => repo.attendance('k1')).called(1);
   });
 }

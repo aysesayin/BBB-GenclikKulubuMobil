@@ -1,4 +1,5 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_league.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/league/view_model/league_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_ui.dart';
@@ -84,6 +85,93 @@ void main() {
     await vm.load();
     await vm.setScope(BuanLeagueScope.friends);
     expect(vm.entries, hasLength(15));
+  });
+
+  test('canlıda lig ucu kapalı: sayfa kapanır (soon); kapsam yalnız sekmede değişir, yeniden istenmez', () async {
+    when(
+      () => repo.leaderboard(
+        scope: any(named: 'scope'),
+        districtId: any(named: 'districtId'),
+      ),
+    ).thenAnswer((_) async => const Failure(UnavailableException()));
+    final vm = LeagueViewModel(repo);
+    await vm.load();
+    expect(vm.soon, isTrue);
+    expect(vm.podium, isEmpty);
+    expect(vm.me, isNull);
+    var notified = 0;
+    vm.addListener(() => notified++);
+    await vm.setScope(BuanLeagueScope.friends);
+    expect(vm.scope, BuanLeagueScope.friends);
+    expect(notified, 1);
+    verify(() => repo.leaderboard(scope: any(named: 'scope'), districtId: any(named: 'districtId'))).called(1);
+    vm.dispose();
+  });
+
+  test('başka hata kapalı uç sayılmaz (hata ekranı, Tekrar dene)', () async {
+    when(
+      () => repo.leaderboard(
+        scope: any(named: 'scope'),
+        districtId: any(named: 'districtId'),
+      ),
+    ).thenAnswer((_) async => const Failure(NetworkException()));
+    final vm = LeagueViewModel(repo);
+    await vm.load();
+    expect(vm.soon, isFalse);
+    vm.dispose();
+  });
+
+  group('canlı (buan/lig)', () {
+    BuanLeagueEntry row(int rank, {BuanLeagueZone? zone, bool me = false}) =>
+        BuanLeagueEntry(rank: rank, userId: 'sira-$rank', name: 'Kişi $rank.', points: 100 - rank, zone: zone, isMe: me);
+    BuanLeague live({BuanLeagueJoin join = BuanLeagueJoin.joined}) => BuanLeague(
+      tierName: 'Gümüş',
+      promoteCount: 1,
+      relegateCount: 1,
+      seasonEndsAt: DateTime(2026, 12, 14),
+      entries: [row(1, zone: BuanLeagueZone.promotion), row(2), row(3, me: join == BuanLeagueJoin.joined), row(4), row(5, zone: BuanLeagueZone.relegation)],
+      me: join == BuanLeagueJoin.joined ? row(3, me: true) : null,
+      districtId: 'NILUFER',
+      join: join,
+      districtBrowsable: false,
+      serverZones: true,
+    );
+
+    test('bölgeler satırlardan (ilk 50 satır; listenin sonu düşme bölgesi değildir)', () async {
+      when(() => repo.leaderboard(scope: any(named: 'scope'), districtId: any(named: 'districtId')))
+          .thenAnswer((_) async => Success(live()));
+      final vm = LeagueViewModel(repo);
+      await vm.load();
+      expect([for (var r = 1; r <= 5; r++) vm.zoneOf(r)],
+          [LeagueZone.promotion, LeagueZone.safe, LeagueZone.safe, LeagueZone.safe, LeagueZone.relegation]);
+      expect(vm.joined, isTrue);
+      expect(vm.showScopes, isTrue);
+    });
+
+    test('katılmayan: kapsam sekmesi yok; katılınca Genel görünüm ve kişinin ilçesi', () async {
+      when(() => repo.leaderboard(scope: any(named: 'scope'), districtId: any(named: 'districtId')))
+          .thenAnswer((_) async => Success(live(join: BuanLeagueJoin.notJoined)));
+      when(() => repo.joinLeague(districtId: 'NILUFER')).thenAnswer((_) async => Success(live()));
+      final vm = LeagueViewModel(repo);
+      await vm.load();
+      expect((vm.joined, vm.showScopes, vm.me), (false, false, null));
+      expect(await vm.join('NILUFER'), isNull);
+      expect((vm.joined, vm.scope, vm.districtId, vm.me?.rank), (true, BuanLeagueScope.global, 'NILUFER', 3));
+    });
+
+    test('ilçe sınırı: hata döner, görünüm değişmez', () async {
+      when(() => repo.leaderboard(scope: any(named: 'scope'), districtId: any(named: 'districtId')))
+          .thenAnswer((_) async => Success(live()));
+      when(() => repo.joinLeague(districtId: any(named: 'districtId')))
+          .thenAnswer((_) async => const Failure(ValidationException(code: 'buan.ilce_degisim_siniri')));
+      when(repo.leaveLeague).thenAnswer((_) async => Success(live(join: BuanLeagueJoin.notJoined)));
+      final vm = LeagueViewModel(repo);
+      await vm.load();
+      expect((await vm.join('OSMANGAZI'))?.code, 'buan.ilce_degisim_siniri');
+      expect((vm.joined, vm.districtId, vm.busy), (true, 'NILUFER', false));
+      expect(await vm.leave(), isNull);
+      expect(vm.joined, isFalse);
+    });
   });
 
   test('kvkkShortName', () {

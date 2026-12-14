@@ -2,14 +2,17 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../models/catalog/catalog.dart';
 import '../../models/places/place.dart';
 import '../place_service.dart';
+import 'mappers/catalog_mappers.dart';
 import 'mappers/content_mappers.dart';
 import 'mappers/place_mappers.dart';
 
 /// Canlı API yerler = tesisler. Kimlik **slug**'dır (`GET tesisler/{slug}`).
-/// Yakınımda: `GET tesisler/yakinimda?enlem&boylam&yaricapKm` (`uzaklikMetre` sunucudan). Uç henüz yayında
-/// değilse (404) tüm liste çekilir, mesafe istemcide haversine ile hesaplanır.
+/// Yakınımda: backend'de yakınlık ucu yok (`tesisler/yakinimda` hiç yazılmadı) → tüm liste çekilir, mesafe istemcide
+/// haversine ile hesaplanır. Hizmetler: `GET tesisler/{id}/hizmetler` (tesiste işaretli kategoriler, açıklama ve
+/// program bağlantısıyla; GUID ister, slug → GUID eşlemesi detay yanıtından).
 ///
 /// Favori: `GET favorilerim?hedefTipi=TESIS` (detayda, yalnız girişliyken) ve `POST favori {hedefTipi, hedefId}`
 /// (aç/kapa → `FavoriSonucu {basarili, favoride, hataKodu, mesaj}`). Favori ucu tesis **GUID**'i ister; slug → GUID
@@ -32,9 +35,6 @@ class LivePlaceService extends PlaceService {
   /// "Burada yapabileceklerin" bölümündeki en çok etkinlik satırı.
   static const eventActionLimit = 5;
 
-  /// Yakınımda yarıçapı (km).
-  static const radiusKm = 25;
-
   /// Canlı `FavoriHedefTipi`.
   static const favoriteType = 'TESIS';
 
@@ -46,8 +46,9 @@ class LivePlaceService extends PlaceService {
     }
     final j = r.dataOrNull!;
     final guid = '${j['id'] ?? ''}';
-    if (guid.isNotEmpty) _guidBySlug[id] = guid;
     final detail = PlaceMappers.detail(j);
+    // Rota kimliği GUID olsa da ekran slug'la (`detail.id`) sorar; ikisi de eşlenir.
+    if (guid.isNotEmpty) _guidBySlug..[id] = guid..[detail.id] = guid;
     final (fav, events) = await (
       guid.isEmpty || !_isAuthenticated() ? Future.value(false) : _isFavorite(guid),
       guid.isEmpty ? Future.value(const <PlaceAction>[]) : _eventActions(guid),
@@ -93,21 +94,22 @@ class LivePlaceService extends PlaceService {
   }
 
   @override
-  Future<ApiResult<List<PlaceSummary>>> nearby({required double lat, required double lng}) async {
-    final r = await _live.get(
-      LiveEndpoints.facilitiesNearby,
-      query: {'enlem': lat, 'boylam': lng, 'yaricapKm': radiusKm, 'sayfa': 1, 'boyut': pageSize},
-      parse: (d) => Json.list(d, PlaceMappers.nearbyItem),
-      cacheKey: 'places.nearby',
-    );
-    if (r case Failure(error: NotFoundException())) return _nearbyByHaversine(lat: lat, lng: lng);
-    return r;
-  }
-
-  Future<ApiResult<List<PlaceSummary>>> _nearbyByHaversine({required double lat, required double lng}) => _live.get(
+  Future<ApiResult<List<PlaceSummary>>> nearby({required double lat, required double lng}) => _live.get(
     LiveEndpoints.facilities,
     query: const {'sayfa': 1, 'boyut': pageSize},
     parse: (d) => PlaceMappers.nearbyByHaversine(Json.list(d, (j) => j), lat: lat, lng: lng),
     cacheKey: 'places.all',
   );
+
+  /// Tesisin hizmetleri (detay açıldıktan sonra çağrılır; GUID detaydan). GUID bilinmiyorsa boş liste.
+  @override
+  Future<ApiResult<List<PlaceOffering>>> services(String id) async {
+    final guid = _guidBySlug[id] ?? (CatalogMappers.isGuid(id) ? id : null);
+    if (guid == null) return const Success(<PlaceOffering>[]);
+    return _live.get(
+      LiveEndpoints.facilityServices(guid),
+      parse: (d) => Json.list(d, CatalogMappers.offering),
+      cacheKey: 'place.$id.services',
+    );
+  }
 }

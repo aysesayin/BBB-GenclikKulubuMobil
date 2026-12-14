@@ -1,39 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
-import '../../../data/models/home/app_link.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
 import '../home_links.dart';
+import '../view_model/home_view_model.dart';
 import 'home_icons.dart';
-import 'home_soon.dart';
 
 /// "Bugünün Görevleri": 158 px kartlar, ilerleme halkası + sabit genişlikli puan rozeti.
-///
-/// [HomeTasks.comingSoon]: görev backend'i gelene dek (canlı) ilk tasarımdaki aynı üç kart — Bir Adım At · İzle Kazan
-/// · Cevapla Kazan; halka boş, puan rozetinin yerinde aynı ölçüde "Yakında", alt satırda görevin kısa tanımı (sahte
-/// ilerleme/puan yok). Dokununca "Çok yakında" sayfası açılır.
 class HomeTasks extends StatelessWidget {
-  const HomeTasks({super.key, required List<HomeTask> this.tasks});
+  const HomeTasks({super.key, required this.tasks});
 
-  const HomeTasks.comingSoon({super.key}) : tasks = null;
-
-  /// null → "Yakında" kartları.
-  final List<HomeTask>? tasks;
-
-  static List<HomeTask> _soonTasks(AppLocalizations l) => [
-    HomeTask(id: 'soon.steps', title: l.taskStepsTitle, subtitle: l.homeSoonTaskSteps, icon: 'steps', accent: 'green', link: const AppLink(type: 'steps')),
-    HomeTask(id: 'soon.watch', title: l.taskWatchTitle, subtitle: l.homeSoonTaskWatch, icon: 'play', accent: 'teal', link: const AppLink(type: 'watchEarn')),
-    HomeTask(id: 'soon.quiz', title: l.taskQuizTitle, subtitle: l.homeSoonTaskQuiz, icon: 'question', accent: 'pink', link: const AppLink(type: 'quiz')),
-  ];
+  final List<HomeTask> tasks;
 
   @override
   Widget build(BuildContext context) {
-    final soon = tasks == null;
-    final items = tasks ?? _soonTasks(context.l10n);
+    final items = tasks;
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(
@@ -50,7 +36,7 @@ class HomeTasks extends StatelessWidget {
                 children: [
                   for (var i = 0; i < items.length; i++) ...[
                     if (i > 0) const SizedBox(width: 12),
-                    _TaskCard(task: items[i], soon: soon),
+                    _TaskCard(task: items[i]),
                   ],
                 ],
               ),
@@ -63,12 +49,17 @@ class HomeTasks extends StatelessWidget {
 }
 
 class _TaskCard extends StatelessWidget {
-  const _TaskCard({required this.task, this.soon = false});
+  const _TaskCard({required this.task});
 
   final HomeTask task;
 
-  /// "Yakında" kartı: puan yerine "Yakında" rozeti, dokununca "Çok yakında" sayfası.
-  final bool soon;
+  /// Görev ekranı geri dönülebilir açılırsa dönüşte ilerleme olayı gelmediyse liste sessizce tazelenir.
+  void _open(BuildContext context) {
+    final link = task.link;
+    final route = link.type == 'web' ? null : routeForLink(link);
+    if (route == null || isTabRoot(route)) return openLink(context, link);
+    context.read<HomeViewModel>().openTask(() => context.push<Object?>(route));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,8 +75,7 @@ class _TaskCard extends StatelessWidget {
       width: 158,
       child: AppCard(
         padding: const EdgeInsets.all(14),
-        semanticLabel: soon ? context.l10n.homeSoonItemSemantics(task.title) : null,
-        onTap: soon ? () => context.push(Routes.comingSoon) : () => openLink(context, task.link),
+        onTap: () => _open(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -98,7 +88,7 @@ class _TaskCard extends StatelessWidget {
                   child: AppIcon(HomeIcons.of(task.icon), size: 20, color: accent),
                 ),
                 const SizedBox(width: 6),
-                Flexible(child: soon ? const HomeSoonPointsBadge() : BuanPointsBadge(points: task.points)),
+                Flexible(child: BuanPointsBadge(points: task.points)),
               ],
             ),
             const SizedBox(height: 10),

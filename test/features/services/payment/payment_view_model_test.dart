@@ -231,6 +231,30 @@ void main() {
       expect((vm.phase, vm.notice, repo.statusChecks.length), (PaymentPhase.form, PaymentNotice.bankPageFailed, 1));
       expect(await vm.bankReturned(), isNull, reason: 'banka adımı kapandıktan sonra gelen dönüş yok sayılır');
     });
+
+    test('banka siteye döndükten sonra çıkış: tahsilat sürüyor olabilir → tam yoklama, sonuç yoksa "bekleniyor"', () async {
+      var vm = await atBank();
+      vm.bankReplied();
+      final end = await vm.bankClosed();
+      expect((end?.reason, end?.outcome), (PaymentEndReason.pending, PaymentOutcome.pending));
+      expect(vm.notice, isNull, reason: '"tahsilat yapılmadı" denmez, ikinci deneme açılmaz');
+      expect(repo.statusChecks, hasLength(PaymentViewModel.maxPolls));
+
+      // Dönüşten sonra sayfa hatası da aynı: önce tam yoklama.
+      repo.statusChecks.clear();
+      vm = await atBank();
+      vm.bankReplied();
+      repo.statuses.addAll([const Success(PaymentStatus.pending), const Success(PaymentStatus.completed)]);
+      expect((await vm.bankFailed())?.reason, PaymentEndReason.paid);
+    });
+
+    test('dönüş bayrağı yeni banka sayfasında sıfırlanır; banka adımı dışında yok sayılır', () async {
+      final vm = build();
+      vm.bankReplied();
+      expect(await vm.submit(_valid), isNull);
+      expect(await vm.bankClosed(), isNull);
+      expect((vm.phase, vm.notice, repo.statusChecks.length), (PaymentPhase.form, PaymentNotice.bankIncomplete, PaymentViewModel.closedPolls));
+    });
   });
 
   group('BankPage.isReturn', () {
@@ -244,6 +268,15 @@ void main() {
       expect(BankPage.isReturn(Uri.parse('https://pos.example.test/odeme')), isFalse);
       final http = Uri.parse(site).replace(scheme: 'http');
       expect(BankPage.isReturn(http.replace(path: '/odeme')), isFalse);
+    });
+
+    test('isCallback: yalnız sitenin /odeme/donus rotası (tahsilat adımı)', () {
+      expect(BankPage.isCallback(Uri.parse('$site/odeme/donus/GK1')), isTrue);
+      expect(BankPage.isCallback(Uri.parse('$site/odeme/donus')), isTrue);
+      expect(BankPage.isCallback(Uri.parse('$site/odeme/donusler')), isFalse);
+      expect(BankPage.isCallback(Uri.parse('$site/odeme/3d/GK1')), isFalse);
+      expect(BankPage.isCallback(Uri.parse('$site/odeme?deneme=GK1')), isFalse);
+      expect(BankPage.isCallback(Uri.parse('https://pos.example.test/odeme/donus/GK1')), isFalse);
     });
 
     test('kart verisi metne dökülmez', () {

@@ -26,6 +26,8 @@
   "oppAgeRange": "Ages {min}–{max}",
   "oppStockRemaining": "Codes left",
   "oppStockNote": "The offer closes automatically when codes run out.",
+  "oppStockUnlimitedNote": "This offer has no code limit.",
+  "oppClaimsLeft": "Your claims left",
   "oppHowTo": "How to use",
   "oppConditions": "Terms",
   "oppValidity": "Validity",

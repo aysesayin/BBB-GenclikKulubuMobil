@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-akademikbati",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Akademik Batı Dilleri",
+    "logoText": "ABD",
+    "title": "Dil kurslarında yarı fiyat · %50",
+    "code": null,
+    "qr": "GK-CLM-2619-11",
+    "pin": "261911"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

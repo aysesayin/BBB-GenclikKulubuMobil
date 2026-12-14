@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/where/view_model/where_game_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Repo extends Mock implements GamesRepository {}
 
@@ -20,15 +22,19 @@ const _rounds = [
 
 void main() {
   late _Repo repo;
+  late CacheStore store;
   var now = DateTime(2026, 12, 7, 10);
 
   setUpAll(() => registerFallbackValue(const GameFinish(sessionId: 's', durationMs: 0)));
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    store = await CacheStore.create();
     repo = _Repo();
     now = DateTime(2026, 12, 7, 10);
   });
 
-  WhereGameViewModel make() => WhereGameViewModel(repo, random: math.Random(1), clock: () => now);
+  WhereGameViewModel make({bool persist = true}) =>
+      WhereGameViewModel(repo, store: persist ? store : null, random: math.Random(1), clock: () => now);
 
   /// Turu oynar: [offset] derece kuzeye kayık iğne.
   Future<void> play(WhereGameViewModel vm, {double offset = 0}) async {
@@ -115,6 +121,127 @@ void main() {
     expect(vm.index, 0);
     expect(vm.results, isEmpty);
     expect(vm.sessionId, isNot(firstSession));
+  });
+
+  group('günlük turlar: cevabı görülen turlar bugün pratik', () {
+    setUp(() {
+      when(() => repo.whereRounds()).thenAnswer((_) async => const Success(_rounds));
+      when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 50)));
+    });
+
+    test('günün ilk oyunu puanlı; kaybedip tekrar oynamak pratik, puan istenmez', () async {
+      final vm = make();
+      await vm.load();
+      expect(vm.practice, isFalse, reason: 'günün ilk denemesi puanlı');
+      expect(vm.restartIsPractice, isFalse);
+
+      // ~900/3000: kaybeder ama üç yerin iğnesini ve adını görür.
+      for (var i = 0; i < 3; i++) {
+        await play(vm, offset: .032);
+      }
+      expect(vm.total, inInclusiveRange(800, 1000));
+      expect(vm.success, isFalse);
+      final first = verify(() => repo.finish(GameIds.whereIsIt, captureAny())).captured.single as GameFinish;
+      expect(first.success, isFalse);
+      expect(vm.restartIsPractice, isTrue);
+
+      vm.restart();
+      expect(vm.practice, isTrue);
+      expect(vm.finished, isFalse);
+      for (var i = 0; i < 3; i++) {
+        await play(vm);
+      }
+      expect(vm.finished, isTrue);
+      expect(vm.total, 3000);
+      expect(vm.success, isTrue);
+      expect(vm.submitting, isFalse);
+      expect(vm.submitFailed, isFalse, reason: 'pratikte "yeniden gönder" yok');
+      expect(vm.result, isNull);
+      await vm.retrySubmit();
+      verifyNever(() => repo.finish(any(), any()));
+    });
+
+    test('bellek içi (depo yok) de tekrar oyna pratik', () async {
+      final vm = make(persist: false);
+      await vm.load();
+      await play(vm, offset: .2);
+      vm.restart();
+      expect(vm.practice, isTrue);
+    });
+
+    test('aynı gün yeni ekran: tek tur açılıp çıkılmış olsa da pratik', () async {
+      final a = make();
+      await a.load();
+      final r = a.current!;
+      a
+        ..placeGuess(LatLng(r.lat, r.lng))
+        ..confirm()
+        ..dispose();
+      await pumpEventQueue();
+      expect(store.readJson('${WhereGameViewModel.storagePrefix}2026-12-07')?['ids'], ['r1']);
+
+      now = DateTime(2026, 12, 7, 22);
+      final b = make();
+      await b.load();
+      expect(b.practice, isTrue);
+      for (var i = 0; i < 3; i++) {
+        await play(b);
+      }
+      expect(b.finished, isTrue);
+      expect(b.result, isNull);
+      verifyNever(() => repo.finish(any(), any()));
+    });
+
+    test('bugün görülen başka turlar bu turları pratik yapmaz', () async {
+      await store.writeJson('${WhereGameViewModel.storagePrefix}2026-12-07', {
+        'v': 1,
+        'ids': ['x9'],
+      });
+      final vm = make();
+      await vm.load();
+      expect(vm.practice, isFalse);
+    });
+
+    test('ertesi gün yeniden puanlı; dünkü kayıt silinir', () async {
+      final a = make();
+      await a.load();
+      for (var i = 0; i < 3; i++) {
+        await play(a, offset: .2);
+      }
+      a.dispose();
+      clearInteractions(repo);
+
+      now = DateTime(2026, 12, 8, 9);
+      final b = make();
+      await b.load();
+      expect(b.practice, isFalse);
+      await pumpEventQueue();
+      expect(store.readJson('${WhereGameViewModel.storagePrefix}2026-12-07'), isNull);
+      for (var i = 0; i < 3; i++) {
+        await play(b);
+      }
+      final f = verify(() => repo.finish(GameIds.whereIsIt, captureAny())).captured.single as GameFinish;
+      expect(f.success, isTrue);
+      expect(f.score, 3000);
+      expect(b.result!.awarded, 50);
+    });
+
+    test('gece yarısı geçince tekrar oyna yeni günün turlarını yükler ve puanlıdır', () async {
+      now = DateTime(2026, 12, 7, 23, 58);
+      final vm = make();
+      await vm.load();
+      for (var i = 0; i < 3; i++) {
+        await play(vm, offset: .2);
+      }
+      now = DateTime(2026, 12, 8, 0, 1);
+      expect(vm.restartIsPractice, isFalse);
+      vm.restart();
+      await pumpEventQueue();
+      verify(() => repo.whereRounds()).called(2);
+      expect(vm.practice, isFalse);
+      expect(vm.finished, isFalse);
+      expect(vm.index, 0);
+    });
   });
 
   test('boş tur → boş durum', () async {

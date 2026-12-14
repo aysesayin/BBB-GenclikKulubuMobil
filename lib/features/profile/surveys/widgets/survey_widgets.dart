@@ -12,13 +12,17 @@ import '../view_model/survey_form_view_model.dart';
 /// "Son gün 9 Aralık".
 String surveyDeadlineText(AppLocalizations l, DateTime d) => l.surveyDeadline(Fmt.dayMonth(d, l.localeName));
 
-/// Anket satırı: program adı + son gün; sağda "Yanıtla" ya da "Yanıtlandı".
+/// Anket satırı: genel anketin adı ya da program adı + son gün (+ BU'AN ödüllüyse "+N BUAN" rozeti); sağda "Yanıtla"
+/// ya da "Yanıtlandı".
 class SurveyTile extends StatelessWidget {
-  const SurveyTile({super.key, required this.survey, required this.answered, required this.onOpen});
+  const SurveyTile({super.key, required this.survey, required this.answered, required this.onOpen, this.reward});
 
   final SurveySummary survey;
   final bool answered;
   final VoidCallback onOpen;
+
+  /// Yanıtlayınca kazanılacak BU'AN (yalnız şablonu bir BU'AN görevine bağlı genel ankette).
+  final int? reward;
 
   @override
   Widget build(BuildContext context) {
@@ -37,10 +41,14 @@ class SurveyTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Dar ekranda / büyük yazıda sözcükler harf ortasından bölünmez; gerekirse yazı biraz küçülür.
-                UnbrokenText(survey.programName ?? l.surveyProgramFallback, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                UnbrokenText(survey.title ?? survey.programName ?? l.surveyProgramFallback, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
                 if (deadline != null) ...[
                   const SizedBox(height: 2),
                   UnbrokenText(surveyDeadlineText(l, deadline), style: AppTypography.body(13, color: p.mut)),
+                ],
+                if (reward case final r? when r > 0 && !answered) ...[
+                  const SizedBox(height: 6),
+                  SurveyRewardBadge(amount: r),
                 ],
               ],
             ),
@@ -55,6 +63,34 @@ class SurveyTile extends StatelessWidget {
     );
   }
 }
+
+/// "+N BUAN" rozeti: anketi yanıtlayınca BU'AN kazanılır (ekran okuyucu: "Yanıtlarsan N BUAN").
+class SurveyRewardBadge extends StatelessWidget {
+  const SurveyRewardBadge({super.key, required this.amount});
+
+  final int amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Semantics(
+        label: l.surveyRewardSemantics(Fmt.number(amount)),
+        excludeSemantics: true,
+        child: BuanPointsBadge.text(l.surveyRewardBadge(Fmt.number(amount)), minWidth: 0, height: 24, fontSize: 12),
+      ),
+    );
+  }
+}
+
+/// Gönderim sonrası metin: BU'AN kazanımı varsa durumu ("+N BUAN · kısa süre içinde hesabına yazılır" / "incelemede"),
+/// yoksa teşekkür.
+String surveySentText(AppLocalizations l, SurveyBuanReward? reward) => switch (reward) {
+  null => l.surveySent,
+  SurveyBuanReward(pending: true, :final amount) => l.surveyRewardPending(Fmt.number(amount)),
+  SurveyBuanReward(:final amount) => l.surveyRewardQueued(Fmt.number(amount)),
+};
 
 /// Yanıtlanamayan (süresi dolmuş / yanıtlanmış) anket notu.
 class SurveyNote extends StatelessWidget {

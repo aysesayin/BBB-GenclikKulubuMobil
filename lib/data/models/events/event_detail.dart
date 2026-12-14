@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../services/registration_status.dart';
+
 part 'event_detail.freezed.dart';
 part 'event_detail.g.dart';
 
@@ -66,6 +68,12 @@ abstract class EventDetail with _$EventDetail {
 
     /// none | applied | waitlisted
     @Default('none') String applicationStatus,
+
+    /// Kayıt durumu ve açılış takvimi (canlı `kayitDurumu` + `doluluk`); null → eski davranış.
+    RegistrationStatus? registration,
+
+    /// Program serisi: aynı kursun diğer dönemleri `programlar/{id}/seri`'den (null → seri yok).
+    String? seriesId,
   }) = _EventDetail;
 
   factory EventDetail.fromJson(Map<String, dynamic> json) => _$EventDetailFromJson(json);

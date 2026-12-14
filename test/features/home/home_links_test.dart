@@ -6,6 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
+  test('izle kazan bağlantısı görev koduyla o videoyu, kodsuz ilk videoyu açar', () {
+    expect(routeForLink(const AppLink(type: 'watchEarn', id: 'video-1')), Routes.watchEarnFor('video-1'));
+    expect(routeForLink(const AppLink(type: 'watchEarn')), Routes.watchEarn);
+  });
+
+  test('cevapla ve çek kazan bağlantısı görev koduyla o görevi, kodsuz ilk görevi açar', () {
+    expect(routeForLink(const AppLink(type: 'quiz', id: 'bilgi-yarismasi')), '${Routes.quiz}?gorev=bilgi-yarismasi');
+    expect(routeForLink(const AppLink(type: 'quiz', id: '')), Routes.quiz);
+    expect(routeForLink(const AppLink(type: 'quiz')), Routes.quiz);
+    expect(routeForLink(const AppLink(type: 'photoReport', id: 'cek & kazan')), '${Routes.photoReport}?gorev=cek+%26+kazan');
+    expect(routeForLink(const AppLink(type: 'photoReport')), Routes.photoReport);
+  });
+
   testWidgets('içerikten gelen Bursa Hesabı bağlantısı dışarıda açılmaz; Hesap Ayarları açılır', (tester) async {
     final router = GoRouter(
       routes: [

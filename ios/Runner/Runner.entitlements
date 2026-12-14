@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Push (APNs). Xcode mağaza / TestFlight dışa aktarımında "production" yapar. -->
+	<key>aps-environment</key>
+	<string>development</string>
 	<!-- BU'AN adım görevi: Apple Sağlık'tan günlük toplam adım (yalnız okuma). -->
 	<key>com.apple.developer.healthkit</key>
 	<true/>

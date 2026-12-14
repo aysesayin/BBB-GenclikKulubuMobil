@@ -3,7 +3,7 @@
 Flutter (MVVM + Repository) ile yeniden tasarlanan Gençlik Kulübü uygulaması. Tasarım kaynağı:
 Claude Design canvas'ı (B · Keşfet, C · Fırsatlar, D · Kartım, E · BUAN, F · Oyunlar, G · Etkinlik, H · Hizmetler, I · Profil, S · Durumlar, A · Giriş akışı).
 
-- Android paket adı: `com.bbb_genclik_kulubu_app` (minSdk 24) · iOS 15+ (yalnız iPhone)
+- Android paket adı: `com.bbb.genclikkulubu` (minSdk 24) · iOS 15+ (yalnız iPhone)
 - Arayüz Türkçe, i18n altyapısı İngilizceye hazır (`lib/l10n`)
 - Açık / koyu tema (P1 · Bursa Klasik token'ları), dinamik yazı boyutu, "hareketi azalt" desteği
 - Varsayılan veri kaynağı **canlı sistem** (genclik.bursa.bel.tr); mock (`assets/mock/*.json`) yalnız açıkça istenirse
@@ -84,9 +84,8 @@ hatalar) `lib/data/services/live/*` uyarlayıcılarıyla bağlanır; ekranlar ve
 **Bursa Hesabı** (hesap.bursa.bel.tr, OIDC) ile yapılır; dönüş adresi mobil kanalda
 `https://genclik.bursa.bel.tr/uygulama/giris-donus`, mobil kanal kapalıysa `…/giris/donus`. Giriş sayfası uygulama
 içi pencerede (WebView) açılır; pencere dönüş adresine gidişi sayfa yüklenmeden yakalar (App Link / Universal Link
-yok). Kişi pencereyi kapatırsa giriş iptal olur; çıkışta pencere çerezleri silinir. Canlı modda **mock veri hiç gösterilmez**: karşılığı olmayan bölümler (BU'AN lig,
-rozetler ve ucu olmayan görev akışları, hikâyeler, oyunlar) gizlenir ya da "Çok yakında" sayfası açar; veri gelmeyen
-listeler boş durum tasarımını gösterir. Ayrıntı ve eşleme tablosu: `docs/CANLI_API_ESLEME.md`.
+yok). Kişi pencereyi kapatırsa giriş iptal olur; çıkışta pencere çerezleri silinir. Canlı modda **mock veri hiç gösterilmez**: karşılığı olmayan ya da okunamayan bölümler
+çizilmez, yolları Keşfet'e döner; uygulamada "Yakında" yazmaz. Veri gelmeyen listeler boş durum tasarımını gösterir. Ayrıntı ve eşleme tablosu: `docs/CANLI_API_ESLEME.md`.
 
 ```bash
 flutter run -d <android-cihaz> --dart-define=BACKEND=live

@@ -18,6 +18,32 @@ String whereDistanceText(AppLocalizations l, int meters) {
   return l.gameWhereKilometers(Fmt.number(km));
 }
 
+/// Pratik notu: bugünün yerleri zaten görüldü, bu oyun puan getirmez.
+class WherePracticeNote extends StatelessWidget {
+  const WherePracticeNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(color: p.purS, borderRadius: BorderRadius.circular(16)),
+        child: Row(
+          children: [
+            AppIcon(AppIcons.info, size: 18, color: p.purT, strokeWidth: 2.6),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(context.l10n.gameWherePracticeNote, style: AppTypography.body(13, weight: FontWeight.w800, color: p.purT, height: 1.3)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Tur sorusu: fotoğraf (ad cevaptan sonra) ya da "«ad» nerede?"; varsa ipucu (Kolay Mod'da baştan açık).
 class WhereQuestionCard extends StatelessWidget {
   const WhereQuestionCard({super.key, required this.round, required this.hintOpen, required this.onShowHint});
@@ -161,7 +187,7 @@ class WhereActionBar extends StatelessWidget {
   }
 }
 
-/// Oyun sonu: toplam skor, tur özetleri, BU'AN satırı, yeniden dene / tekrar oyna.
+/// Oyun sonu: toplam skor, tur özetleri, BU'AN satırı (pratikte not), yeniden dene / tekrar oyna (pratik yap).
 class WhereResultView extends StatelessWidget {
   const WhereResultView({super.key, required this.vm});
 
@@ -226,12 +252,16 @@ class WhereResultView extends StatelessWidget {
             liveRegion: true,
             child: Text(l.commonLoading, textAlign: TextAlign.center, style: AppTypography.body(14, color: p.mut)),
           ),
-        if (vm.result case final r?) GameRewardNote(result: r),
+        if (vm.practice) const WherePracticeNote() else if (vm.result case final r?) GameRewardNote(result: r),
         const SizedBox(height: 14),
-        if (vm.submitFailed)
+        if (vm.submitFailed && !vm.practice)
           AppButton(label: l.commonRetry, icon: AppIcons.refresh, onPressed: vm.retrySubmit)
         else
-          AppButton(label: l.gameWhereAgain, icon: AppIcons.refresh, onPressed: vm.submitting ? null : vm.restart),
+          AppButton(
+            label: vm.restartIsPractice ? l.gameWherePracticeAgain : l.gameWhereAgain,
+            icon: AppIcons.refresh,
+            onPressed: vm.submitting ? null : vm.restart,
+          ),
       ],
     );
   }

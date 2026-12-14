@@ -1,5 +1,7 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/catalog/catalog.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/places/place.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/place_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/places/view/place_detail_view.dart';
@@ -17,6 +19,12 @@ void main() {
   setUp(() {
     repo = _MockRepo();
     sl.registerSingleton<PlaceRepository>(repo);
+    when(() => repo.services(any())).thenAnswer(
+      (_) async => const Success([
+        PlaceOffering(id: 'h1', name: 'Sahne Sanatları Atölyesi', branchName: 'Tiyatro', link: AppLink(type: 'event', id: 'p1')),
+        PlaceOffering(id: 'h2', name: 'Kafeterya', description: 'Hafta içi 09:00–18:00'),
+      ]),
+    );
     when(() => repo.detail(any())).thenAnswer(
       (_) async => const Success(
         PlaceDetail(

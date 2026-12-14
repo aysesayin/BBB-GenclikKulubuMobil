@@ -8,8 +8,8 @@ anlatılır (Fırsatlar, BUAN, Kartım, harita canlıya gelince eklenir). `⟨�
 |---|---|
 | Uygulama adı | Gençlik Kulübü |
 | Geliştirici | Bursa Büyükşehir Belediyesi |
-| Android paket adı | `com.bbb_genclik_kulubu_app` |
-| iOS paket kimliği | `com.bbbGenclikKulubuApp` |
+| Android paket adı | `com.bbb.genclikkulubu` |
+| iOS paket kimliği | `com.bbb.genclikkulubu` |
 | Kategori | Spor (alternatif: Eğitim) |
 | İletişim e-postası (Play zorunlu) | ⟨kurumsal destek e-postası⟩ |
 | Web sitesi | https://genclik.bursa.bel.tr |

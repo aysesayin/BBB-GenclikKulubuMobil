@@ -50,7 +50,11 @@ class BuanCelebrationCard extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(l.buanCelebrateTitle, textAlign: TextAlign.center, style: AppTypography.display(26, color: p.ink)),
+                child: Text(
+                  l.buanCelebrateTitle,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.display(26, color: p.ink),
+                ),
               ),
               if (data.total > 0) ...[
                 const SizedBox(height: 12),
@@ -135,7 +139,10 @@ class _Row extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(text, style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink)),
+            child: Text(
+              text,
+              style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
+            ),
           ),
           if (item.amount > 0) ...[
             const SizedBox(width: 8),

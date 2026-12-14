@@ -24,7 +24,12 @@ class BursaQuizView extends StatelessWidget {
     final easy = context.easyMode;
     final l = context.l10n;
     return ChangeNotifierProvider(
-      create: (_) => BursaQuizViewModel(sl<GamesRepository>(), gameId: game?.id ?? GameIds.quiz, timed: !easy),
+      create: (_) => BursaQuizViewModel(
+        sl<GamesRepository>(),
+        gameId: game?.id ?? GameIds.quiz,
+        timed: !easy,
+        language: Localizations.localeOf(context).languageCode,
+      ),
       child: Scaffold(body: _Body(title: game?.localTitle(l) ?? l.gameNameQuiz)),
     );
   }
@@ -38,8 +43,28 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<BursaQuizViewModel>();
+    if (vm.loading || vm.rounds.isEmpty) return const _Loading();
     return vm.finished ? _Result(vm: vm) : _Question(vm: vm, title: title);
   }
+}
+
+/// Sorular sunucudan gelirken soru kartının iskeleti.
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 72, 20, 20),
+    child: Shimmer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SkeletonBox(height: 72, radius: 16),
+          for (var i = 0; i < 4; i++) ...[const SizedBox(height: 12), const SkeletonBox(height: 56, radius: 14)],
+        ],
+      ),
+    ),
+  );
 }
 
 class _Question extends StatelessWidget {

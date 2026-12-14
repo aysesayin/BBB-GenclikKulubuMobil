@@ -8,51 +8,32 @@ import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
 import '../home_links.dart';
 import 'home_icons.dart';
-import 'home_soon.dart';
 
-/// Hikâye halkaları: izlenmemiş → yeşil-turkuaz-mor gradyan, izlenmiş → çizgi rengi.
-///
-/// [HomeStories.comingSoon]: hikâye backend'i gelene dek (canlı) ilk tasarımdaki aynı halka şeridi — aynı ölçü,
-/// ikon ve tonlar; halkalar izlenmiş renginde, alt kenarlarında "Yakında" etiketi, adlar hikâye türü (sahte içerik
-/// yok). Dokununca "Çok yakında" sayfası açılır.
-class HomeStories extends StatelessWidget {
-  const HomeStories({super.key, required List<HomeStory> this.stories});
+/// Hikâye halkaları: izlenmemiş → yeşil-turkuaz-mor gradyan, izlenmiş → çizgi rengi. Açılan halka akış yenilenmeden
+/// izlenmiş görünür.
+class HomeStories extends StatefulWidget {
+  const HomeStories({super.key, required this.stories});
 
-  const HomeStories.comingSoon({super.key}) : stories = null;
+  final List<HomeStory> stories;
 
-  /// null → "Yakında" halkaları ([soonSlots]).
-  final List<HomeStory>? stories;
+  @override
+  State<HomeStories> createState() => _HomeStoriesState();
+}
 
-  /// Tasarımdaki beş halkanın türü, ikonu ve tonu (Yeni Fırsat · Gençlik Kampı · Konser · Duyuru · Uludağ).
-  static const soonSlots = <(String, String, int)>[
-    ('deals', 'tag', 1),
-    ('camps', 'tent', 2),
-    ('concerts', 'music', 6),
-    ('news', 'megaphone', 3),
-    ('trips', 'mountain', 4),
-  ];
+class _HomeStoriesState extends State<HomeStories> {
+  final _opened = <String>{};
 
-  static String _soonLabel(AppLocalizations l, String kind) => switch (kind) {
-    'deals' => l.homeSoonStoryDeals,
-    'camps' => l.homeSoonStoryCamps,
-    'concerts' => l.homeSoonStoryConcerts,
-    'news' => l.homeSoonStoryNews,
-    _ => l.homeSoonStoryTrips,
-  };
+  void _open(HomeStory story) {
+    setState(() => _opened.add(story.id));
+    context.push(Routes.story(story.id));
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final soon = stories == null;
-    final items =
-        stories ??
-        [
-          for (final (kind, icon, tone) in soonSlots)
-            HomeStory(id: 'soon.$kind', label: _soonLabel(l, kind), icon: icon, tone: tone, seen: true),
-        ];
     return Semantics(
       container: true,
-      label: soon ? l.homeSoonItemSemantics(l.homeStoriesSemantics) : l.homeStoriesSemantics,
+      label: l.homeStoriesSemantics,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -60,7 +41,10 @@ class HomeStories extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20 - _StoryRing.gap / 2, 18, 20 - _StoryRing.gap / 2, 4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [for (final s in items) _StoryRing(story: s, soon: soon)],
+          children: [
+            for (final s in widget.stories)
+              _StoryRing(story: s.seen || !_opened.contains(s.id) ? s : s.copyWith(seen: true), onTap: () => _open(s)),
+          ],
         ),
       ),
     );
@@ -68,12 +52,10 @@ class HomeStories extends StatelessWidget {
 }
 
 class _StoryRing extends StatelessWidget {
-  const _StoryRing({required this.story, this.soon = false});
+  const _StoryRing({required this.story, required this.onTap});
 
   final HomeStory story;
-
-  /// "Yakında" halkası: etiketli, dokununca "Çok yakında" sayfası.
-  final bool soon;
+  final VoidCallback onTap;
 
   /// Tasarım: 68 px halka, halkalar arası 14 px. Her halka [pitch] genişliğinde bir sütunun ortasında durur; ad bu
   /// sütundan taşmaz, böylece büyük yazıda ya da uzun adda komşu adın üstüne binmez.
@@ -108,26 +90,15 @@ class _StoryRing extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: soon
-          ? l.homeSoonItemSemantics(story.label)
-          : story.seen
-          ? l.homeStorySeenSemantics(story.label)
-          : l.homeStorySemantics(story.label),
+      label: story.seen ? l.homeStorySeenSemantics(story.label) : l.homeStorySemantics(story.label),
       excludeSemantics: true,
       child: GestureDetector(
-        onTap: () => context.push(soon ? Routes.comingSoon : Routes.story(story.id)),
+        onTap: onTap,
         child: SizedBox(
           width: pitch,
           child: Column(
             children: [
-              if (soon)
-                Stack(
-                  alignment: Alignment.bottomCenter,
-                  clipBehavior: Clip.none,
-                  children: [ring, const Positioned(bottom: -HomeSoonPill.overhang, child: HomeSoonPill())],
-                )
-              else
-                ring,
+              ring,
               const SizedBox(height: 6),
               FittedBox(
                 fit: BoxFit.scaleDown,

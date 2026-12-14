@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-naniaziz",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Nan-ı Aziz Fırın",
+    "logoText": "NAF",
+    "title": "Fırın ürünlerinde indirim · %15",
+    "code": null,
+    "qr": "GK-CLM-2248-23",
+    "pin": "224823"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

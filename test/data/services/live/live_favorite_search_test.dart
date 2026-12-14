@@ -60,64 +60,88 @@ void main() {
     });
   });
 
-  group('LiveSearchService fırsatlar', () {
-    test('firsatlar {kayitlar} → başlık / iş ortağı süzgeci, tür opportunity', () async {
-      final server = _FakeServer({
-        'GET /programlar': (_) => {'kayitlar': <Object>[], 'sayfa': 1, 'boyut': 50, 'toplamKayit': 0},
-        'GET /tesisler': (_) => {'kayitlar': <Object>[], 'sayfa': 1, 'boyut': 50, 'toplamKayit': 0},
-        'GET /firsatlar': (_) => {
-              'kayitlar': [
-                {'id': 'o1', 'baslik': 'Kahve %20 indirim', 'isOrtagi': {'ad': 'Kafe Gençlik'}, 'indirimEtiketi': '%20'},
-                {'id': 'o2', 'baslik': 'Sinema bileti', 'isOrtagi': {'ad': 'Kent Sineması'}, 'indirimEtiketi': '1+1'},
+  group('LiveSearchService genel arama (GET arama)', () {
+    Map<String, Object?> yanit() => {
+          'sorgu': 'yüzme',
+          'toplam': 9,
+          'gruplar': [
+            {
+              'kategori': 'havuz',
+              'toplam': 6,
+              'sonuclar': [
+                {'baslik': 'Yüzme Kursu', 'ozet': 'Mihraplı', 'yol': '/havuzlar/mihrapli/0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b', 'gorsel': '/api/v1/medya/m1/icerik'},
+                {'baslik': 'Güvensiz', 'yol': 'javascript:alert(1)'},
               ],
-              'sayfa': 1,
-              'boyut': 50,
-              'toplamKayit': 2,
             },
-      });
-      final r = (await LiveSearchService(await server.client()).search('kafe')).dataOrNull!;
-      expect(r.map((x) => x.id), ['o1']);
-      expect(r.single.type, SearchResultType.opportunity);
-      expect(r.single.subtitle, 'Kafe Gençlik · %20');
+            {
+              'kategori': 'haber',
+              'toplam': 2,
+              'sonuclar': [
+                {'baslik': 'Havuz açıldı', 'yol': '/haberler/havuz-acildi', 'tarih': '2026-12-01T09:00:00Z'},
+              ],
+            },
+            {'kategori': 'bilinmeyen', 'toplam': 1, 'sonuclar': [{'baslik': 'x', 'yol': '/x'}]},
+            {'kategori': 'sss', 'toplam': 1, 'sonuclar': [{'baslik': 'Nasıl kayıt olurum?', 'yol': '/sss#soru-42'}]},
+          ],
+        };
+
+    test('gruplar sunucunun sırasıyla; bilinmeyen kategori ve güvensiz yol düşer; yol → uygulama hedefi', () async {
+      final server = _FakeServer({'GET /arama': (_) => yanit()});
+      final r = (await LiveSearchService(await server.client()).grouped('yüzme')).dataOrNull!;
+      expect(r.groups.map((g) => g.category), ['havuz', 'haber', 'sss']);
+      expect(r.groups.first.total, 6, reason: 'rozet grup toplamı');
+      final kurs = r.groups.first.items.single;
+      expect(kurs.type, SearchResultType.program);
+      expect(kurs.link?.type, 'sessions');
+      expect(kurs.link?.id, '0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b');
+      expect(kurs.imageUrl, endsWith('/api/v1/medya/m1/icerik'));
+      final haber = r.groups[1].items.single;
+      expect((haber.type, haber.link?.type, haber.link?.id), (SearchResultType.news, 'content', 'havuz-acildi'));
+      expect(haber.subtitle, isNotEmpty, reason: 'özet yoksa tarih');
+      expect(r.groups[2].items.single.link?.type, 'faq');
+      expect(r.groups[2].items.single.link?.id, '42');
+      final q = server.of('GET', '/arama').single.queryParameters;
+      expect(q, {'q': 'yüzme'}, reason: 'kategorisiz özet: limit/atla/niyet yok');
     });
 
-    test('Türkçe büyük harfle de bulunur; yalnız fırsat istenirse yalnız firsatlar sorulur', () async {
-      final server = _FakeServer({
-        'GET /firsatlar': (_) => {
-              'kayitlar': [
-                {'id': 'o3', 'baslik': 'Kitap indirimi', 'isOrtagi': {'ad': 'Kitapçı'}, 'indirimEtiketi': '%15'},
-              ],
-              'sayfa': 1,
-              'boyut': 50,
-              'toplamKayit': 1,
-            },
-      });
-      final r = (await LiveSearchService(await server.client()).search('KİTAP', types: ['opportunity'])).dataOrNull!;
-      expect(r.single.title, 'Kitap indirimi');
-      expect(r.single.subtitle, 'Kitapçı · %15');
-      expect(server.calls.map((c) => c.path), ['/firsatlar']);
+    test('sekme: kategori + limit + atla; niyet=SAYFA yalnız istenince', () async {
+      final server = _FakeServer({'GET /arama': (_) => yanit()});
+      final s = LiveSearchService(await server.client());
+      await s.grouped('yüzme', category: 'havuz', offset: 12, countAsPage: true);
+      await s.grouped('yüzme', category: 'havuz', offset: 999);
+      final calls = server.of('GET', '/arama');
+      expect(calls[0].queryParameters, {'q': 'yüzme', 'kategori': 'havuz', 'limit': 12, 'atla': 12, 'niyet': 'SAYFA'});
+      expect(calls[1].queryParameters['atla'], 480, reason: 'sunucu sınırı');
     });
 
-    test('uç yayında değilse (404) fırsat sonucu boş, arama bozulmaz', () async {
-      final server = _FakeServer({
-        'GET /programlar': (_) => {'kayitlar': <Object>[], 'sayfa': 1, 'boyut': 50, 'toplamKayit': 0},
-        'GET /tesisler': (_) => {'kayitlar': <Object>[], 'sayfa': 1, 'boyut': 50, 'toplamKayit': 0},
-      });
-      final r = await LiveSearchService(await server.client()).search('x');
-      expect(r, isA<Success<List<SearchResult>>>());
-      expect(r.dataOrNull, isEmpty);
-      expect(server.of('GET', '/firsatlar'), hasLength(1));
+    test('düz liste sözleşmesi tür süzgeciyle', () async {
+      final server = _FakeServer({'GET /arama': (_) => yanit()});
+      final r = (await LiveSearchService(await server.client()).search('yüzme', types: ['news'])).dataOrNull!;
+      expect(r.map((e) => e.title), ['Havuz açıldı']);
+    });
+
+    test('tıklama: yalnız sorgu + grup kodu (+ niyet); hata yutulur', () async {
+      final server = _FakeServer({'POST /arama/tiklama': (_) => null});
+      final s = LiveSearchService(await server.client());
+      await s.reportClick(query: ' yüzme ', category: 'havuz', countAsPage: true);
+      await s.reportClick(query: 'yüzme', category: 'bilinmeyen');
+      expect(server.of('POST', '/arama/tiklama').single.data, {'sorgu': 'yüzme', 'kategori': 'havuz', 'niyet': 'SAYFA'});
+      await LiveSearchService(await _FakeServer({}).client()).reportClick(query: 'yüzme', category: 'havuz');
+    });
+
+    test('programIdForSlug: GUID olduğu gibi, slug programlar/slug ucundan', () async {
+      final server = _FakeServer({'GET /programlar/slug/yuzme-kursu': (_) => {'id': 'p-guid', 'ad': 'Yüzme'}});
+      final s = LiveSearchService(await server.client());
+      expect(await s.programIdForSlug('yuzme-kursu'), 'p-guid');
+      expect(await s.programIdForSlug('0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b'), '0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b');
+      expect(await s.programIdForSlug('yok'), isNull);
     });
   });
 
-  group('LiveSearchService popüler etiketler', () {
-    test('aktif spor dalları etiket olur; uç hata verirse liste boş', () async {
+  group('LiveSearchService sık arananlar (GET arama/populer)', () {
+    test('sorgular listelenir (kısa ve tekrar düşer); uç hata verirse liste boş', () async {
       final server = _FakeServer({
-        'GET /spor-dallari': (_) => [
-              {'id': 'd1', 'ad': 'Yüzme', 'slug': 'yuzme', 'aktifMi': true},
-              {'id': 'd2', 'ad': 'Eskrim', 'slug': 'eskrim', 'aktifMi': false},
-              {'id': 'd3', 'ad': 'Tenis', 'slug': 'tenis', 'aktifMi': true},
-            ],
+        'GET /arama/populer': (_) => {'dil': 'tr', 'sorgular': ['Yüzme', 'Tenis', 'Yüzme', 'a']},
       });
       expect((await LiveSearchService(await server.client()).popular()).dataOrNull, ['Yüzme', 'Tenis']);
       final r = await LiveSearchService(await _FakeServer({}).client()).popular();

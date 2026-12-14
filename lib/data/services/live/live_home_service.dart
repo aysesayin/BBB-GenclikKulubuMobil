@@ -11,6 +11,7 @@ import '../../models/home/home_feed.dart';
 import '../../models/home/home_items.dart';
 import '../home_service.dart';
 import '../notification_service.dart';
+import 'live_buan_service.dart';
 import 'mappers/buan_mappers.dart';
 import 'mappers/content_mappers.dart';
 import 'mappers/opportunity_mappers.dart';
@@ -18,29 +19,40 @@ import 'mappers/place_mappers.dart';
 
 /// Keşfet akışı — **yalnız canlı veri** (mock yok); tasarımdaki bloklar korunur:
 /// - `user`    ← oturumdaki kişi (misafirde null → "Gezgin")
-/// - `unreadCount` ← `bildirimlerim` (yalnız girişliyken)
-/// - `banners` ← `icerik/anasayfa` blokları, boşsa `icerik/duyurular`; öğenin `baglanti`'sı uygulama ekranına ya da
-///   sitedeki sayfaya açılır
-/// - `events`  ← `programlar?tip=ETKINLIK&sadeceKayitAcik=true` (en yakın [eventCount])
+/// - `unreadCount` ← `bildirimlerim/okunmamis-sayisi` (yalnız girişliyken)
+/// - `streak`  ← `buan/seri` `gun` (yalnız girişliyken; başlıktaki seri çipi)
+/// - `wallet`  ← başlıktaki BU'AN puanı, BU'AN ekranındaki gibi: hediye pazarı açıksa `hediye-bakiyem` harcanabilir,
+///   değilse `puanlarim` kazanılan toplam (yalnız girişliyken); ikisi de okunamazsa null → çip çizilmez
+/// - `banners` ← `icerik/anasayfa` blokları (sitedeki hero slaytları + blok öğeleri), boşsa `icerik/duyurular`;
+///   öğenin `baglanti`'sı / slayt butonu uygulama ekranına ya da sitedeki sayfaya açılır
+/// - `events`  ← `programlar?tip=ETKINLIK` (sitedeki etkinlik vitrini gibi; bitmiş olan elenir, en yakın [eventCount])
 /// - `nearby`  ← `tesisler`: konum izni önceden verilmişse en yakın koordinatlı tesis + mesafe, yoksa ilk tesis
-/// - `shortcuts` ← tasarımdaki 8 kısayol ([shortcuts]); canlıda karşılığı olmayan ekranlar "Yakında" rozetiyle çizilir
-/// - `tasks`   ← `buan/gorevler`: yapılabilir görevler, bölüm sırasıyla (en çok [taskCount]); oturumla kişi durumu dolar
+/// - `shortcuts` ← tasarımdaki 8 kısayol ([shortcuts]); canlıda karşılığı olmayan ekrana giden kısayol çizilmez
+/// - `tasks`   ← `buan/gorevler`: uygulamada tamamlanabilen ([BuanMappers.listable]) yapılabilir görevler, bölüm
+///   sırasıyla (en çok [taskCount]); adım ve uygulama girişi yalnız `buan/mobil-durumu` açıkken. Görev yoksa ya da
+///   BU'AN kapalıysa blok hiç çizilmez
 /// - `deals`   ← `firsatlar?siralama=ONERILEN` (en çok [dealCount])
-/// - [soonBlocks] backend'de henüz yok (BUAN cüzdanı, hikâye, lig) → tasarımdaki yerinde "Yakında" kartı.
-/// Görev ve fırsat boş gelirse blok çizilmez.
+/// - `league` ← `buan/lig?kapsam=GENEL` (yalnız lige katılan girişli kişi; katılmayana kart çizilmez)
+/// - `stories` ← kurucudaki `stories` (canlıda `LiveStoryService.ring`: yeni fırsat, yaklaşan etkinlik, haber, duyuru)
+/// Okunamayan ya da boş gelen blok çizilmez ("Yakında" kartı yok).
 /// Hiçbir canlı çağrı yanıt vermezse (ör. çevrimdışı) ilk hata döner → hata / çevrimdışı durumu.
 class LiveHomeService extends HomeService {
   /// [currentUser]: girişli kişi (misafirde null). [unreadCount]: okunmamış bildirim sayısı (misafirde çağrılmaz).
-  /// [location]: izin önceden verilmişse cihaz konumu (izin istemez; yoksa null).
+  /// [location]: izin önceden verilmişse cihaz konumu (izin istemez; yoksa null). [now]: bitmiş etkinliği elemek için
+  /// bugün (test). [stories]: hikâye halkaları (hata akışı bozmaz; verilmezse blok çizilmez).
   LiveHomeService(
     super.live, {
     SessionUser? Function()? currentUser,
     Future<int> Function()? unreadCount,
     Future<(double, double)?> Function()? location,
+    Future<List<HomeStory>> Function()? stories,
+    DateTime Function()? now,
   }) : _live = live,
        _currentUser = currentUser ?? _guest,
        _unreadCount = unreadCount ?? _zero,
-       _location = location ?? _noLocation;
+       _location = location ?? _noLocation,
+       _storyRing = stories ?? _noStories,
+       _now = now ?? DateTime.now;
 
   /// DI kurulumu: oturum + bildirim servisi + izinli konum.
   factory LiveHomeService.withSession(
@@ -48,21 +60,26 @@ class LiveHomeService extends HomeService {
     required SessionController session,
     required NotificationService notifications,
     Future<(double, double)?> Function()? location,
+    Future<List<HomeStory>> Function()? stories,
   }) => LiveHomeService(
     live,
     currentUser: () => session.isAuthenticated ? session.user : null,
-    unreadCount: () async => (await notifications.list()).dataOrNull?.where((n) => n.unread).length ?? 0,
+    unreadCount: () async => (await notifications.unreadCount()).dataOrNull ?? 0,
     location: location,
+    stories: stories,
   );
 
   static SessionUser? _guest() => null;
   static Future<int> _zero() async => 0;
   static Future<(double, double)?> _noLocation() async => null;
+  static Future<List<HomeStory>> _noStories() async => const [];
 
   final DioClient _live;
   final SessionUser? Function() _currentUser;
   final Future<int> Function() _unreadCount;
   final Future<(double, double)?> Function() _location;
+  final Future<List<HomeStory>> Function() _storyRing;
+  final DateTime Function() _now;
 
   static const eventCount = 4;
   static const facilityPageSize = 50;
@@ -84,18 +101,12 @@ class LiveHomeService extends HomeService {
     if (LiveFeatures.on(LiveDomain.opportunities)) 'deals',
   };
 
-  /// Backend'de karşılığı henüz olmayan bloklar; uç geldikçe buradan çıkar ve gerçek veriyle dolar.
-  static List<String> get soonBlocks => [
-    'wallet',
-    'stories',
-    if (!LiveFeatures.on(LiveDomain.buan)) 'tasks',
-    if (!LiveFeatures.on(LiveDomain.opportunities)) 'deals',
-    'league',
-  ];
-
   @override
   Future<ApiResult<HomeFeed>> home() async {
-    final (banners, events, facilities, unread, location, tasks, deals) = await (
+    // Kayıt `.wait` en çok dokuz öğe alır: puan ve hikâyeler ayrı başlar, aynı anda koşar.
+    final pointsFuture = _points();
+    final storiesFuture = _stories();
+    final (banners, events, facilities, unread, location, tasks, deals, streak, league) = await (
       _banners(),
       _events(),
       _facilities(),
@@ -103,7 +114,11 @@ class LiveHomeService extends HomeService {
       _safeLocation(),
       _tasks(),
       _deals(),
+      _streak(),
+      _league(),
     ).wait;
+    final points = await pointsFuture;
+    final stories = await storiesFuture;
     final failures = [banners.$2, events.$2, facilities.$2].nonNulls.toList();
     if (failures.length == 3) return Failure(failures.first);
     final u = _currentUser();
@@ -111,15 +126,17 @@ class LiveHomeService extends HomeService {
       HomeFeed(
         user: u == null ? null : HomeUser(firstName: u.firstName, lastName: u.lastName),
         unreadCount: unread,
+        streak: streak,
+        wallet: points == null ? null : HomeWallet(balance: points),
         blocks: const [],
+        stories: stories,
         banners: banners.$1,
         shortcuts: shortcuts(facilities.$1),
         events: events.$1,
         tasks: tasks.$1,
         deals: deals.$1,
         nearby: PlaceMappers.nearby(facilities.$1, at: location),
-        // Mağaza derlemesinde yer tutucular gizliyse (YAKINDA=false) "Yakında" kartları ve cüzdan çipi çizilmez.
-        soon: ApiConfig.hideComingSoon ? const [] : soonBlocks,
+        league: league,
       ),
     );
   }
@@ -152,6 +169,49 @@ class LiveHomeService extends HomeService {
     ];
   }
 
+  /// Lig kartı: `buan/lig?kapsam=GENEL`; yalnız lige katılan için kart (bkz. [BuanMappers.homeLeague]). Hata akışı
+  /// bozmaz (kart çizilmez).
+  Future<HomeLeague?> _league() async {
+    if (_currentUser() == null || !LiveFeatures.on(LiveDomain.buan)) return null;
+    final r = await _live.get(LiveEndpoints.buanLeague, query: {'kapsam': 'GENEL'}, parse: (d) => BuanMappers.league(Json.map(d)));
+    return r.dataOrNull == null ? null : BuanMappers.homeLeague(r.dataOrNull!, now: _now());
+  }
+
+  /// Başlıktaki seri çipi: `buan/seri` gün sayısı (yalnız girişliyken ve BU'AN açıkken). Hata akışı bozmaz → null
+  /// (çip çizilmez).
+  Future<int?> _streak() async {
+    if (_currentUser() == null || !LiveFeatures.on(LiveDomain.buan)) return null;
+    final r = await _live.get(LiveEndpoints.buanStreak, parse: (d) => BuanMappers.streak(Json.map(d)), cacheKey: 'home.streak');
+    return r.dataOrNull?.days;
+  }
+
+  /// Başlıktaki BU'AN puanı (BU'AN ekranının üstündekiyle aynı kaynak): hediye pazarı açıksa harcanabilir bakiye,
+  /// değilse ya da okunamazsa `puanlarim` kazanılan toplam. Hata akışı bozmaz → null (çip çizilmez).
+  Future<int?> _points() async {
+    if (_currentUser() == null || !LiveFeatures.on(LiveDomain.buan)) return null;
+    final market = await _live.get(LiveEndpoints.giftMarket, parse: Json.map);
+    if (market.dataOrNull?['etkin'] == true) {
+      final r = await _live.get(LiveEndpoints.giftBalance, parse: (d) => (Json.map(d)['harcanabilir'] as num?)?.toInt());
+      if (r.dataOrNull case final int balance) return balance;
+    }
+    final r = await _live.get(
+      LiveEndpoints.myPoints,
+      query: {'sayfa': 1, 'boyut': LiveBuanService.historyPageSize},
+      parse: (d) => BuanMappers.points(Json.map(d)),
+      cacheKey: 'buan.points',
+    );
+    return r.dataOrNull?.earned;
+  }
+
+  /// Hikâye halkaları; hata akışı bozmaz → boş (blok çizilmez).
+  Future<List<HomeStory>> _stories() async {
+    try {
+      return await _storyRing();
+    } on Object {
+      return const [];
+    }
+  }
+
   Future<int> _unread() => _currentUser() == null ? Future.value(0) : _unreadCount();
 
   /// Konum akışı bozmaz: hata ya da gecikme → null. `then` ile türü boş olabilir yapılır: çağıranın Future'ı
@@ -167,7 +227,9 @@ class LiveHomeService extends HomeService {
   /// Her blok: (veri, hata). Hata olsa da boş veriyle döner; tümü hatalıysa akış hata verir.
   Future<(List<HomeBanner>, AppException?)> _banners() async {
     final page = await _live.get(LiveEndpoints.homeContent, parse: Json.map, cacheKey: 'home.anasayfa');
-    final fromPage = page.dataOrNull == null ? const <HomeBanner>[] : HomeContentMappers.bannersFromPage(page.dataOrNull!);
+    final fromPage = page.dataOrNull == null
+        ? const <HomeBanner>[]
+        : HomeContentMappers.bannersFromPage(page.dataOrNull!, signedIn: _currentUser() != null);
     if (fromPage.isNotEmpty) return (fromPage, null);
     final ann = await _live.get(
       LiveEndpoints.announcements,
@@ -178,11 +240,20 @@ class LiveHomeService extends HomeService {
     return (ann.dataOrNull ?? const <HomeBanner>[], page.errorOrNull ?? ann.errorOrNull);
   }
 
+  /// Sitedeki ana sayfa vitrini gibi kayıt durumuna bakılmaz (süren kamp da görünür); sunucu iptal dışındaki her
+  /// durumu döndüğünden bitiş günü (`bitisTarihi`, yoksa başlangıç) geçmiş olan elenir.
   Future<(List<HomeEvent>, AppException?)> _events() async {
+    final now = _now();
+    final today = DateTime(now.year, now.month, now.day);
+    bool upcoming(Map<String, dynamic> j) {
+      final end = DateTime.tryParse(ContentMappers.str(j['bitisTarihi'])) ?? ContentMappers.dateTime(j['baslangicTarihi'], null);
+      return end == null || !end.isBefore(today);
+    }
+
     final r = await _live.get(
       LiveEndpoints.programs,
-      query: const {'tip': ContentMappers.eventCategoryType, 'sadeceKayitAcik': true, 'sayfa': 1, 'boyut': 50},
-      parse: (d) => Json.list(d, (j) => j).where(ContentMappers.isEventProgram).map(ContentMappers.homeEvent).toList(),
+      query: const {'tip': ContentMappers.eventCategoryType, 'sayfa': 1, 'boyut': 50},
+      parse: (d) => Json.list(d, (j) => j).where(ContentMappers.isEventProgram).where(upcoming).map(ContentMappers.homeEvent).toList(),
       cacheKey: 'home.events',
     );
     final items = [...?r.dataOrNull]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
@@ -199,19 +270,21 @@ class LiveHomeService extends HomeService {
     return (r.dataOrNull ?? const <Map<String, dynamic>>[], r.errorOrNull);
   }
 
-  /// "Bugünün Görevleri": yapılabilir BU'AN görevleri, bölüm sırasıyla (günlük önce). BU'AN canlıya bağlı değilse boş.
+  /// "Bugünün Görevleri": uygulamada tamamlanabilen yapılabilir BU'AN görevleri, bölüm sırasıyla (günlük önce).
+  /// İzlenen işi "Yaptım, bildir" ile beyan ettiren görev gelmez; adım ve uygulama girişi mobil BU'AN açıksa gelir.
+  /// BU'AN canlıya bağlı değilse boş (blok çizilmez).
   Future<(List<HomeTask>, AppException?)> _tasks() async {
     if (!LiveFeatures.on(LiveDomain.buan)) return (const <HomeTask>[], null);
-    final r = await _live.get(
-      LiveEndpoints.buanTasks,
-      parse: (d) => [
-        for (final g in BuanMappers.groups(d))
-          for (final t in g.tasks)
-            if (t.status == BuanTaskStatus.available) BuanMappers.homeTask(t),
-      ].take(taskCount).toList(),
-      cacheKey: 'home.tasks',
-    );
-    return (r.dataOrNull ?? const <HomeTask>[], r.errorOrNull);
+    final (mobile, r) = await (
+      LiveBuanService.mobileEnabled(_live),
+      _live.get(LiveEndpoints.buanTasks, parse: BuanMappers.groups, cacheKey: 'home.tasks'),
+    ).wait;
+    final tasks = [
+      for (final g in r.dataOrNull ?? const <BuanTaskGroup>[])
+        for (final t in g.tasks)
+          if (t.status == BuanTaskStatus.available && BuanMappers.listable(t, mobile: mobile)) BuanMappers.homeTask(t),
+    ].take(taskCount).toList();
+    return (tasks, r.errorOrNull);
   }
 
   /// "Sana Özel Fırsatlar": önerilen sırayla ilk [dealCount] fırsat. Fırsatlar canlıya bağlı değilse boş.

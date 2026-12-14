@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/view_state.dart';
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -329,13 +328,11 @@ class _UsageSectionState<T> extends State<_UsageSection<T>> {
     final p = context.palette;
     final data = widget.state.dataOrPrevious;
     Widget body;
-    Widget? badge;
     if (data == null) {
       switch (widget.state) {
+        // Ucu kapalı bölüm (ör. hediye pazarı kapalıyken Hediyelerim) hiç çizilmez ("Yakında" yok).
         case ViewError(:final error) when error is UnavailableException:
-          if (!ApiConfig.showComingSoon) return const SizedBox.shrink();
-          badge = TagBadge(label: l.commonComingSoon, background: p.yelS, foreground: p.onTile, fontSize: 11);
-          body = const SizedBox.shrink();
+          return const SizedBox.shrink();
         case ViewError():
           body = Row(
             children: [
@@ -369,8 +366,7 @@ class _UsageSectionState<T> extends State<_UsageSection<T>> {
                   child: Text(widget.title, style: AppTypography.sectionTitle.copyWith(color: p.ink, fontSize: 18)),
                 ),
               ),
-              ?badge,
-              if (badge == null && data != null)
+              if (data != null)
                 TextButton(
                   onPressed: () => context.push(widget.route),
                   style: TextButton.styleFrom(minimumSize: const Size(44, 40), foregroundColor: p.teal),

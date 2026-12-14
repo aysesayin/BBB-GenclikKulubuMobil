@@ -2,6 +2,7 @@ import '../../core/network/api_result.dart';
 import '../models/services/facility.dart';
 import '../models/services/program_application.dart';
 import '../models/services/program_conditions.dart';
+import '../models/services/program_extras.dart';
 import '../models/services/session.dart';
 import '../models/services/sports.dart';
 import '../services/facility_service.dart';
@@ -16,6 +17,9 @@ abstract interface class FacilityRepository {
   Future<ApiResult<ProgramConditions>> programConditions(String programId, {required String participantId, bool child = false});
   Future<ApiResult<SportsCatalog>> sportsCatalog();
   Future<ApiResult<List<TennisProduct>>> tennisProducts();
+  Future<ApiResult<List<GroupAvailability>>> groupAvailability(String programId, {String? childId});
+  Future<ApiResult<List<ProgramPeriod>>> programSeries(String programId);
+  Future<ApiResult<Map<String, String>>> applicationSuggestions({String? childId});
 }
 
 class FacilityRepositoryImpl implements FacilityRepository {
@@ -49,4 +53,15 @@ class FacilityRepositoryImpl implements FacilityRepository {
 
   @override
   Future<ApiResult<List<TennisProduct>>> tennisProducts() => _service.tennisProducts();
+
+  @override
+  Future<ApiResult<List<GroupAvailability>>> groupAvailability(String programId, {String? childId}) =>
+      _service.groupAvailability(programId, childId: childId);
+
+  @override
+  Future<ApiResult<List<ProgramPeriod>>> programSeries(String programId) => _service.programSeries(programId);
+
+  @override
+  Future<ApiResult<Map<String, String>>> applicationSuggestions({String? childId}) =>
+      _service.applicationSuggestions(childId: childId);
 }

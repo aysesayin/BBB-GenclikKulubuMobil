@@ -83,6 +83,8 @@
   },
   "oppStockRemaining": "Kalan kod",
   "oppStockNote": "Kodlar bitince fırsat otomatik kapanır.",
+  "oppStockUnlimitedNote": "Bu fırsatta kod sınırı yok.",
+  "oppClaimsLeft": "Kalan hakkın",
   "oppHowTo": "Nasıl kullanılır?",
   "oppConditions": "Şartlar",
   "oppValidity": "Geçerlilik",

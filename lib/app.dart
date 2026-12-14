@@ -20,6 +20,8 @@ import 'data/services/buan_tasks_service.dart';
 import 'data/services/live/live_buan_tasks_service.dart';
 import 'features/buan/celebration/buan_celebration_presenter.dart';
 import 'features/buan/tasks/steps/app_login_reporter.dart';
+import 'features/buan/tasks/steps/steps_reporter.dart';
+import 'features/buan/tasks/steps/view_model/step_source.dart';
 import 'l10n/l10n.dart';
 
 class GenclikApp extends StatefulWidget {
@@ -34,6 +36,9 @@ class _GenclikAppState extends State<GenclikApp> {
 
   /// Canlı BU'AN: günde bir "uygulamaya giriş" bildirimi.
   BuanAppLoginReporter? _appLogin;
+
+  /// Canlı BU'AN: açılışta ve öne gelişte günün adım toplamı (adım ekranı açılmasa da).
+  BuanStepsReporter? _steps;
 
   /// Canlı BU'AN: kazanım kutlaması (web ile ortak "görüldü" damgası).
   BuanCelebrationPresenter? _celebrations;
@@ -62,6 +67,14 @@ class _GenclikAppState extends State<GenclikApp> {
         }
 
         _appLogin = BuanAppLoginReporter(session: sl(), cache: sl<CacheStore>(), send: () => thenCelebrate(buan.appLogin()))..start();
+        final health = HealthStepSensor();
+        _steps = BuanStepsReporter(
+          session: sl(),
+          cache: sl<CacheStore>(),
+          today: health.todayTotalSilently,
+          yesterday: health.yesterdayTotal,
+          send: ({required date, required steps}) => thenCelebrate(buan.reportSteps(date: date, steps: steps)),
+        )..start();
         _router.routerDelegate.addListener(_onRoute);
         // İlk kare çizilip yönlendirme oturunca (açılış ekranı geçince) sorulur.
         WidgetsBinding.instance.addPostFrameCallback((_) => celebrations.start());
@@ -72,6 +85,7 @@ class _GenclikAppState extends State<GenclikApp> {
   @override
   void dispose() {
     _appLogin?.dispose();
+    _steps?.dispose();
     _celebrations?.dispose();
     _router.routerDelegate.removeListener(_onRoute);
     _router.dispose();

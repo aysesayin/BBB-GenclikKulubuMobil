@@ -13,6 +13,9 @@ abstract final class HomeIcons {
   /// Hikâye CTA oku.
   static const arrowRight = 'M5 12h14M12 5l7 7-7 7';
 
+  /// "Davet Et Kazan" görevi (BU'AN Kazan listesindeki davet ikonu).
+  static const invite = 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM19 8v6M22 11h-6';
+
   /// Arama sonucu "fırsat" etiketi (delikli olmayan sürüm).
   static const tagPlain =
       'M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z';
@@ -44,9 +47,11 @@ abstract final class HomeIcons {
     'book': AppIcons.book,
     'cap': AppIcons.cap,
     'heart': AppIcons.heart,
+    'phone': AppIcons.phone,
     'sparkle': AppIcons.sparkle,
     'coin': coin,
     'ticket': ticket,
+    'invite': invite,
   };
 
   static String of(String key) => _byKey[key] ?? AppIcons.sparkle;

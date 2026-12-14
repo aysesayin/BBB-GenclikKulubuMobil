@@ -30,6 +30,7 @@ class ApplicationStatusBadge extends StatelessWidget {
           hoursLeft == null ? l.svcStatusPendingPaymentNoTime : l.svcStatusPendingPayment('$hoursLeft'),
         ),
       ApplicationStatus.waitlist => (p.yelS, p.warningText, AppIcons.clock, l.svcStatusWaitlist),
+      ApplicationStatus.documentReview => (p.yelS, p.warningText, AppIcons.clock, l.kyiStatusDocumentReview),
       ApplicationStatus.attended => (
           p.sf2,
           p.mut,

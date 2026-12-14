@@ -38,6 +38,10 @@ class HealthStepSensor implements DailyTotalSensor {
   final Duration interval;
   static const _types = [HealthDataType.STEPS];
 
+  /// Elle girilen adımlar (Apple Sağlık'ta "Veri Ekle", Health Connect'e başka uygulamanın yazdığı manuel kayıt) puan
+  /// görevine sayılmaz; paketin varsayılanı onları da toplar.
+  Future<int?> _total(DateTime from, DateTime to) => _health.getTotalStepsInInterval(from, to, includeManualEntry: false);
+
   @override
   Stream<int> stepsSinceBoot() async* {
     if (kIsWeb) throw const StepSensorException(denied: false);
@@ -54,8 +58,26 @@ class HealthStepSensor implements DailyTotalSensor {
     }
     while (true) {
       final now = DateTime.now();
-      yield await _health.getTotalStepsInInterval(DateTime(now.year, now.month, now.day), now) ?? 0;
+      yield await _total(DateTime(now.year, now.month, now.day), now) ?? 0;
       await Future<void>.delayed(interval);
+    }
+  }
+
+  /// İzin istemeden bugünün toplamı (uygulama açılışındaki sessiz bildirim için). İzin daha önce adım ekranında
+  /// verilmediyse ya da okunamazsa null: Android'de izin sorulur, iOS okuma iznini bildirmez (izinsiz okuma boş döner).
+  Future<int?> todayTotalSilently() async {
+    if (kIsWeb) return null;
+    try {
+      await _health.configure();
+      if (!await _health.isHealthConnectAvailable()) return null;
+      if (defaultTargetPlatform == TargetPlatform.android &&
+          await _health.hasPermissions(_types, permissions: const [HealthDataAccess.READ]) != true) {
+        return null;
+      }
+      final now = DateTime.now();
+      return await _total(DateTime(now.year, now.month, now.day), now);
+    } on Object {
+      return null;
     }
   }
 
@@ -64,7 +86,7 @@ class HealthStepSensor implements DailyTotalSensor {
     try {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
-      return await _health.getTotalStepsInInterval(today.subtract(const Duration(days: 1)), today);
+      return await _total(today.subtract(const Duration(days: 1)), today);
     } on Object {
       return null;
     }

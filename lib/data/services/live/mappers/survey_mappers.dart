@@ -38,6 +38,29 @@ abstract final class SurveyMappers {
     );
   }
 
+  /// Genel anketin uygulama içi kimliği: gönderim kimliğiyle karışmasın diye önekli şablon kimliği.
+  static const generalPrefix = 'genel-';
+
+  static String? generalTemplateId(String id) => id.startsWith(generalPrefix) ? id.substring(generalPrefix.length) : null;
+
+  /// `GenelAnketGorunumu {sablonId, ad, aciklama, yayinBitisAni, yanitlandi, sorular}` → [SurveyForm].
+  static SurveyForm generalForm(Map<String, dynamic> j) {
+    final rows = [for (final q in (j['sorular'] as List?) ?? const []) (q as Map).cast<String, dynamic>()]
+      ..sort((a, b) => _order(a).compareTo(_order(b)));
+    return SurveyForm(
+      id: '$generalPrefix${ContentMappers.str(j['sablonId'])}',
+      title: ContentMappers.str(j['ad']),
+      description: _text(j['aciklama']),
+      deadline: _date(j['yayinBitisAni']),
+      answerable: j['yanitlandi'] != true,
+      general: true,
+      questions: [for (final q in rows) question(q)],
+    );
+  }
+
+  static SurveySummary generalSummary(SurveyForm f) =>
+      SurveySummary(id: f.id, title: f.title, deadline: f.deadline, general: true, answered: !f.answerable);
+
   /// `AnketFormSorusu` → [SurveyQuestion].
   static SurveyQuestion question(Map<String, dynamic> j) => SurveyQuestion(
     id: ContentMappers.str(j['soruId']),
@@ -46,6 +69,23 @@ abstract final class SurveyMappers {
     options: [for (final o in (j['secenekler'] as List?) ?? const []) '$o'],
     mandatory: j['zorunluMu'] == true,
   );
+
+  /// `AnketBuanKazanimi {tutar, durum}` → [SurveyBuanReward]. `YAZILACAK` → hesaba kısa süre içinde yazılır;
+  /// `ONAY_BEKLIYOR` → incelemede. Alan yoksa, tutar 0 ya da durum tanınmıyorsa null (rozet / bildirim yok).
+  static SurveyBuanReward? buanReward(Object? v) {
+    if (v is! Map) return null;
+    final amount = switch (v['tutar']) {
+      final num n => n.toInt(),
+      final Object o => int.tryParse('$o') ?? 0,
+      null => 0,
+    };
+    if (amount <= 0) return null;
+    return switch ('${v['durum'] ?? ''}'.toUpperCase()) {
+      'YAZILACAK' => SurveyBuanReward(amount: amount),
+      'ONAY_BEKLIYOR' => SurveyBuanReward(amount: amount, pending: true),
+      _ => null,
+    };
+  }
 
   /// [SurveyAnswer] → `SoruYaniti {soruId, puan?, metin?}`.
   static Map<String, dynamic> answer(SurveyAnswer a) => {

@@ -5,10 +5,12 @@ import '../../../core/network/dio_client.dart';
 import '../../models/services/facility.dart';
 import '../../models/services/program_application.dart';
 import '../../models/services/program_conditions.dart';
+import '../../models/services/program_extras.dart';
 import '../../models/services/session.dart';
 import '../../models/services/sports.dart';
 import '../facility_service.dart';
 import 'mappers/cart_mappers.dart';
+import 'mappers/registration_mappers.dart';
 import 'mappers/services_mappers.dart';
 
 /// Canlı katalog: `tesisler`, `programlar`, `programlar/{id}/takvim`, `spor-dallari`,
@@ -52,6 +54,7 @@ class LiveFacilityService extends FacilityService {
       _live.get(LiveEndpoints.program(itemId), parse: (d) => d),
       _live.get(LiveEndpoints.profile, parse: (d) => d),
       _live.get(LiveEndpoints.children, parse: (d) => d),
+      _listPrice(itemId),
     ]);
     final calendar = results[0];
     if (calendar case Failure(:final error)) return Failure(error);
@@ -65,12 +68,63 @@ class LiveFacilityService extends FacilityService {
           children: LiveJson.maps(results[3].dataOrNull is Map ? (results[3].dataOrNull as Map)['kayitlar'] : results[3].dataOrNull),
           from: from,
           to: to,
-        ),
+        ).copyWith(listPrice: results[4].dataOrNull as num?),
       );
     } on Object catch (e) {
       return Failure(ParseException(e));
     }
   }
+
+  /// Eksen bazlı fiyat (`POST fiyat/hesapla`, seçimsiz): tanım yoksa ya da hesap başarısızsa null → program/seans
+  /// ücreti geçerli (site havuz kalemi sayfasıyla aynı). Seans ekranı 30 sn'de bir yenilendiği için 10 dk saklanır.
+  Future<ApiResult<num?>> _listPrice(String programId) async {
+    final cached = _prices[programId];
+    if (cached != null && DateTime.now().difference(cached.$2) < _priceTtl) return Success(cached.$1);
+    final r = await _live.post(
+      LiveEndpoints.priceCalc,
+      body: {'programId': programId, 'secim': null},
+      parse: (d) => d is Map && d['basarili'] == true && d['tanimVar'] == true && d['fiyat'] is num ? d['fiyat'] as num : null,
+    );
+    if (r case Success(:final data)) _prices[programId] = (data, DateTime.now());
+    return Success(r.dataOrNull);
+  }
+
+  final Map<String, (num?, DateTime)> _prices = {};
+  static const _priceTtl = Duration(minutes: 10);
+
+  /// Seçili katılımcının (kendisi ya da [childId]) gruplara uygunluğu; misafirde 401 → boş.
+  @override
+  Future<ApiResult<List<GroupAvailability>>> groupAvailability(String programId, {String? childId}) => _live.get(
+    LiveEndpoints.programGroupAvailability(programId),
+    query: {'cocukId': ?childId},
+    parse: (d) => LiveJson.maps(d).map(RegistrationMappers.groupAvailability).toList(),
+  );
+
+  /// Aynı kursun satıştaki diğer dönemleri (programın kendisi hariç).
+  @override
+  Future<ApiResult<List<ProgramPeriod>>> programSeries(String programId) => _live.get(
+    LiveEndpoints.programSeries(programId),
+    parse: (d) => [
+      for (final j in _rows(d))
+        if (LiveJson.str(j, 'id') != programId) RegistrationMappers.period(j),
+    ],
+    cacheKey: 'live.programlar.$programId.seri',
+  );
+
+  /// Ön doldurma: `degerler` (OKUL, VELI_ADI, VELI_TELEFONU); boş değerler atılır.
+  @override
+  Future<ApiResult<Map<String, String>>> applicationSuggestions({String? childId}) => _live.get(
+    LiveEndpoints.applicationSuggestions,
+    query: {'cocukId': ?childId},
+    parse: (d) {
+      final values = d is Map ? d['degerler'] : null;
+      return {
+        if (values is Map)
+          for (final e in values.entries)
+            if ('${e.value ?? ''}'.trim().isNotEmpty) '${e.key}': '${e.value}'.trim(),
+      };
+    },
+  );
 
   /// `GET programlar/{id}` (gruplar, başvuru formu, onay maddeleri, kontenjan) + profil + çocuklar.
   /// Önbelleğe alınmaz: onay maddesi hash'i ve kalan kontenjan güncel olmalı.
@@ -127,6 +181,8 @@ class LiveFacilityService extends FacilityService {
     for (final r in results) {
       if (r case Failure(:final error)) return Failure(error);
     }
+    // Yaş grupları süzgeci: uç yoksa ya da hata verirse kategorilerden türetilir.
+    final ages = await _live.get(LiveEndpoints.ageGroups, parse: (d) => d, cacheKey: 'live.yas-gruplari');
     try {
       return Success(
         SportsMappers.catalog(
@@ -134,6 +190,7 @@ class LiveFacilityService extends FacilityService {
           donemler: _rows(results[1].dataOrNull),
           kategoriler: _rows(results[2].dataOrNull),
           programlar: _rows(results[3].dataOrNull),
+          yasGruplari: _rows(ages.dataOrNull),
         ),
         fromCache: results.any((r) => r is Success && r.fromCache),
       );

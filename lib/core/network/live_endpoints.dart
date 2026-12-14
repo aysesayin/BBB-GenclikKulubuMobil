@@ -2,7 +2,8 @@ part of 'api_endpoints.dart';
 
 /// Canlı Gençlik Kulübü API yolları (`ApiConfig.liveBaseUrl` altında). Zarf yok, hatalar RFC 9457.
 /// Sayfalama `?sayfa=&boyut=` → `{kayitlar, sayfa, boyut, toplamKayit, …}`.
-/// Kaynak: bbb-bbbgenclikkulubu `src/Modules/*/…Api/Controllers` (v0.32.2 ile doğrulandı, 26 Kas 2026).
+/// Kaynak: bbb-bbbgenclikkulubu `src/Modules/*/…Api/Controllers` (main `13548004`, 14 Ara 2026 ile doğrulandı; uç bazında eşleme
+/// `docs/WEB_MOBIL_API_ESLEME.md`).
 /// Burada olmayan yol KULLANILMAZ. `[yayında değil]` işaretli uçlar backend'de henüz yok; uyarlayıcı 404'te eski
 /// davranışa döner.
 class LiveEndpoints {
@@ -18,6 +19,17 @@ class LiveEndpoints {
   static const childAdd = '/auth/bursa-hesap/cocuklar';
   // DELETE {refreshToken} + Idempotency-Key → 200 CocukProfiliDto[] (409 cocuk_kaldirma.acik_kayit_var)
   static String childRemove(String id) => '/auth/bursa-hesap/cocuklar/${Uri.encodeComponent(id)}';
+  // Çocuk başka veliye bağlıysa childAdd 409 `cocuk_ekleme.veli_onayi_gerekli` + `veliler[{secimKimligi, …}]` döner
+  // (hesap karar 0005, ortak karar 0057). Hepsi {refreshToken, …} gövdeli; istek Bursa Hesabı'nda yaşar.
+  // POST {refreshToken, secimKimligi} + Idempotency-Key → 201 CocukOnayIstegiDto
+  static const childApprovalRequest = '/auth/bursa-hesap/cocuklar/onay-istegi';
+  static String childApprovalStatus(String id) => '/auth/bursa-hesap/cocuklar/onay-istegi/${Uri.encodeComponent(id)}/durum';
+  static String childApprovalResend(String id) => '/auth/bursa-hesap/cocuklar/onay-istegi/${Uri.encodeComponent(id)}/kod-gonder';
+  static String childApprovalCode(String id) => '/auth/bursa-hesap/cocuklar/onay-istegi/${Uri.encodeComponent(id)}/kod'; // {refreshToken, kod}
+  static String childApprovalCancel(String id) => '/auth/bursa-hesap/cocuklar/onay-istegi/${Uri.encodeComponent(id)}'; // DELETE
+  static const childApprovalIncoming = '/auth/bursa-hesap/cocuklar/onay-istekleri'; // POST {refreshToken} → gelen istekler
+  static String childApprovalApprove(String id) => '/auth/bursa-hesap/cocuklar/onay-istekleri/${Uri.encodeComponent(id)}/onayla';
+  static String childApprovalReject(String id) => '/auth/bursa-hesap/cocuklar/onay-istekleri/${Uri.encodeComponent(id)}/reddet';
   // GET → {durumlar: {cocukEkleme, cocukKaldirma, profilDuzenleme, nitelikBasvurusu}}; her biri acik | yenidenBaglan | yakinda
   static const accountOps = '/auth/bursa-hesap/islemler';
   // POST {refreshToken, yeniTelefon} → {eskiTalepId, yeniTalepId, eskiMaskeli, yeniMaskeli, yenidenGonderSaniye, totpGerekli}
@@ -30,6 +42,11 @@ class LiveEndpoints {
   // POST {refreshToken, dogrulamaTalebiId, kod, yeniEposta, totpKodu?} → {maskeli, sonGecerlilik, kalanDeneme}
   static const emailChangeSubmit = '/auth/bursa-hesap/profil/eposta/degisim/tamamla';
   static const emailChangeVerify = '/auth/bursa-hesap/profil/eposta/degisim/dogrula'; // POST {refreshToken, kod} → VatandasDto
+  // Merkez `invalid_scope` dönerse: POST {durumToken} → {redirectUrl} (izinsiz scope'lar çıkarılmış yeni giriş adresi)
+  static const oidcScopeRejected = '/auth/bursa-hesap/scope-reddi';
+  // Niteliklerim (öğrenci, engelli vb.): GET ?refreshToken… → başvurular; POST multipart (belge); DELETE {id} geri çek
+  static const qualificationApplications = '/auth/bursa-hesap/nitelik-basvurulari';
+  static String qualificationApplication(String id) => '/auth/bursa-hesap/nitelik-basvurulari/${Uri.encodeComponent(id)}';
   static const refreshToken = '/auth/token-yenile'; // {refreshToken} → TokenYaniti
   static const logout = '/auth/cikis';
   static const loginMethods = '/auth/giris-yontemleri';
@@ -37,20 +54,30 @@ class LiveEndpoints {
   // Profil
   static const profile = '/profil'; // GET VatandasDto, PUT
   static const profileLanguage = '/profil/dil';
+  static const profileInterests = '/profil/ilgi-alanlari'; // GET {kodlar, secenekler}, PUT {kodlar} (tam liste)
   static const children = '/profil/cocuklar';
   static const sessions = '/profil/oturumlar';
   static String session(String id) => '/profil/oturumlar/$id';
   static const closeOtherSessions = '/profil/oturumlar/digerlerini-kapat';
   static const loginLinks = '/profil/giris-baglantilari';
   static const myPermissions = '/profil/yetkilerim';
-  static const consents = '/profil/onaylar'; // GET/POST
-  static const consentTexts = '/onay-metinleri';
+  // GET/POST; ?programId= o programın kurumunun metin setini okur/onaylar (proje kararı 0015; yoksa genel set)
+  static const consents = '/profil/onaylar';
+  static const consentTexts = '/onay-metinleri'; // ?programId= (kurum seti)
   static const reportCard = '/karnem';
+  static String loginLink(String id) => '/profil/giris-baglantilari/${Uri.encodeComponent(id)}'; // DELETE
+  static const studentRenew = '/profil/ogrencilik-yenile'; // POST
+  static String childStudentRenew(String childId) => '/profil/cocuk/${Uri.encodeComponent(childId)}/ogrencilik-yenile';
+  static const accountTransferRequest = '/hesap-devir/talep'; // POST
+  static String accountTransferApprove(String id) => '/hesap-devir/${Uri.encodeComponent(id)}/onayla';
+  static String accountTransferReject(String id) => '/hesap-devir/${Uri.encodeComponent(id)}/reddet';
 
   // Bildirim / destek / anket / değerlendirme
   static const notifications = '/bildirimlerim';
-  static String notificationRead(String id) => '/bildirimlerim/$id/okundu'; // POST 204 [yayında değil]
-  static const notificationsRead = '/bildirimlerim/okundu'; // POST {bildirimIdler: []} (boş = tüm okunmamışlar) 204 [yayında değil]
+  static String notificationRead(String id) => '/bildirimlerim/$id/okundu'; // POST 204
+  static const notificationsRead = '/bildirimlerim/okundu'; // [backend'de yok] eski; yerine notificationsReadAll
+  static const notificationsReadAll = '/bildirimlerim/tumunu-oku'; // POST → {guncellenen}
+  static const notificationsUnreadCount = '/bildirimlerim/okunmamis-sayisi'; // GET → {sayi}
   static const notificationPrefs = '/bildirim-tercihlerim';
   static const deviceToken = '/cihazlar/token'; // POST {platform, token, uygulamaSurumu} + X-Mevcut-Refresh-Token / DELETE {token} → 204
   static const tickets = '/ticketlarim';
@@ -61,6 +88,8 @@ class LiveEndpoints {
   static const pendingSurveys = '/anket/bekleyenler';
   static String survey(String id) => '/anket/$id';
   static String surveyAnswer(String id) => '/anket/$id/yanit';
+  static const generalSurveys = '/anketler/genel'; // oturumsuz da; oturumla yaş sınırı + yanitlandi
+  static String generalSurveyAnswer(String templateId) => '/anketler/genel/${Uri.encodeComponent(templateId)}/yanit';
   static const rate = '/degerlendirme';
   static String ratingLike(String id) => '/degerlendirme/$id/begen';
   static String ratingReport(String id) => '/degerlendirme/$id/bildir';
@@ -72,7 +101,6 @@ class LiveEndpoints {
 
   // Katalog (herkese açık)
   static const facilities = '/tesisler';
-  static const facilitiesNearby = '/tesisler/yakinimda'; // ?enlem=&boylam=&yaricapKm=&sayfa=&boyut= → sayfalı + uzaklikMetre [yayında değil]
   static String facility(String slug) => '/tesisler/$slug';
   static String facilityServices(String id) => '/tesisler/$id/hizmetler';
   static const sportBranches = '/spor-dallari';
@@ -87,6 +115,14 @@ class LiveEndpoints {
   static const terms = '/donemler';
   static String trainer(String id) => '/egitmenler/$id';
   static const priceCalc = '/fiyat/hesapla';
+  static String programGroupAvailability(String id) => '/programlar/$id/gruplar/uygunluk'; // ?cocukId=
+  static String programSeries(String id) => '/programlar/$id/seri'; // "Diğer dönemler"
+  static const facilityCategories = '/tesis-kategorileri';
+  static const ageGroups = '/yas-gruplari';
+  // Genel arama (site ile aynı uç): ?q=&kategori=&limit=&atla=&dil=&niyet=SAYFA → {sorgu, toplam, gruplar[]}
+  static const search = '/arama';
+  static const searchPopular = '/arama/populer'; // ?dil=&limit= → {dil, sorgular[]}
+  static const searchClick = '/arama/tiklama'; // POST {sorgu, kategori, dil?, niyet?} → 204
 
   // Rezervasyon (sepet) / kayıtlar / bekleme / telafi / iade
   static const cart = '/rezervasyon'; // GET SepetDto (rezervasyonBitis, sunucuZamani), POST yer tut, DELETE boşalt (204) [rezervasyonBitis/sunucuZamani/DELETE yayında değil]
@@ -102,15 +138,26 @@ class LiveEndpoints {
   static String remainingQuota(String programId) => '/kayitlarim/kalan-hak/$programId';
   static String registrationCancel(String id) => '/kayitlarim/$id/iptal';
   static String registrationQr(String id) => '/kayitlarim/$id/qr';
+  static String registrationCancelPreview(String id) => '/kayitlarim/$id/iptal-onizleme';
+  static const applicationSuggestions = '/rezervasyon/basvuru-onerileri'; // ?cocukId= hesap/önceki başvurudan öneriler
+  // İstenen belgeler (proje kararı 0013): ?programId&cocukId → [{sartId, ad, aciklama, zorunlu, oncekiKararGecerli}];
+  // sepete eklemede `istenenBelgeler {sartId: belgeId}` (dosya `varlikTipi=KAYIT`)
+  static const requiredDocuments = '/rezervasyon/istenen-belgeler';
+  static String registrationDocuments(String id) => '/kayitlarim/$id/belgeler'; // GET KayitBelgemDto[]
+  // PUT {belgeId} → {kayitDurumu, belgeDurumu, belgeYuklemeBitis} (yalnız UYGUN_DEGIL belge yeniden yüklenir)
+  static String registrationDocument(String id, String docId) => '/kayitlarim/$id/belgeler/$docId';
+  // İptal talebi (proje kararı 0014): ödemeli kaydın tek iptal yolu. POST {aciklama?, belgeId?} → 201 IptalTalebiOzetDto
+  // (belge `varlikTipi=IPTAL_TALEBI`); 409 kayit.iptal_talebi_mevcut. Ödemeli kayıtta `iptal` 409 kayit.iptal_onay_gerekir.
+  static String registrationCancelRequest(String id) => '/kayitlarim/$id/iptal-talebi';
+  static String registrationCancelRequestWithdraw(String id) => '/kayitlarim/$id/iptal-talebi/geri-cek'; // POST → IptalTalebiOzetDto
   static const waitlistOffers = '/bekleme-teklifleri';
   static String waitlistAccept(String id) => '/bekleme-teklifleri/$id/kabul';
   static String waitlistReject(String id) => '/bekleme-teklifleri/$id/red';
   static const makeupRequests = '/telafi/taleplerim';
   static const makeupRequest = '/telafi/talep';
   static String makeupCancel(String id) => '/telafi/$id/iptal';
+  // Yalnız liste kaldı: vatandaşın `iade/talep` ve `iade/hesapla/{id}` uçları 14 Ara 2026'da kalktı (iade iptal talebiyle).
   static const refundRequests = '/iade/taleplerim';
-  static String refundCalc(String registrationId) => '/iade/hesapla/$registrationId';
-  static const refundRequest = '/iade/talep';
 
   // Ödeme / bakiye / kupon / indirim / dosya
   static const paymentStart = '/odeme/baslat'; // {kayitId, redirectUri, kart, taksitSayisi} → OdemeBaslatSonucu
@@ -133,6 +180,11 @@ class LiveEndpoints {
   static const fileUpload = '/dosya/yukle';
   static String fileComplete(String id) => '/dosya/$id/tamamla';
   static String file(String id) => '/dosya/$id';
+
+  /// Belgeyi görüntüleme: `GET dosya/{id}` + bu sorgu → `{url}` (imzalı, 15 dk, satır içi; yalnız sahibi alır; belge
+  /// `AKTIF` ve `TEMIZ` değilse 404 `{kod: dosya.erisilemez}` → yer tutucu). Adres saklanmaz, süresi geçince yeniden
+  /// istenir. Erişim sunucuda `GORUNTULEME` olarak loglanır (Çek Kazan fotoğrafı, sözleşme §6.8).
+  static const fileViewQuery = <String, Object>{'goruntule': true};
   static const myFiles = '/dosya/belgelerim';
 
   // Dijital üye kartı
@@ -152,15 +204,47 @@ class LiveEndpoints {
   static const opportunityRedeem = '/firsatlar/okut';
   static const myOpportunities = '/firsatlarim'; // ?durum=AKTIF|KULLANILDI|SURESI_DOLDU&sayfa=&boyut= → sayfalı FirsatimOzeti
 
+  // Firma paneli (iş ortağı yetkilisi, karar 0010)
+  static const firmMemberships = '/firma/yetkililigim'; // → [{isOrtagiId, ad, logoMetni, logoUrl}]
+  static const firmInviteInfo = '/firma/davet/bilgi'; // POST {kod}
+  static const firmInviteAccept = '/firma/davet/kabul'; // POST {kod}
+  static String firmPanel(String partnerId) => '/firma/${Uri.encodeComponent(partnerId)}';
+  static String firmQr(String partnerId, String oppId) =>
+      '/firma/${Uri.encodeComponent(partnerId)}/firsatlar/${Uri.encodeComponent(oppId)}/qr';
+  static String firmUsages(String partnerId) => '/firma/${Uri.encodeComponent(partnerId)}/kullanimlar';
+  static String firmLegacyCodeVerify(String partnerId) => '/firma/${Uri.encodeComponent(partnerId)}/eski-kod/dogrula';
+  static String firmLegacyCodeUse(String partnerId) => '/firma/${Uri.encodeComponent(partnerId)}/eski-kod/kullan';
+
   // BU'AN görevleri (puan Bursa Hesabı cüzdanına yazılır; bakiye, pazar, lig ve rozet bu API'de yok)
   static const buanTasks = '/buan/gorevler'; // → [BuanGorevGorunumu] (oturumla kişi durumu dolar)
   static String buanTaskComplete(String code) => '/buan/gorevler/$code/tamamla'; // POST {metin?} → GorevTamamlamaSonucu
   static const buanInviteLink = '/buan/davet-baglantim'; // → DavetBaglantisi {kod, baglanti, eslesen, tamamlanan, kazanilanPuan}
   static const facilityCheckIn = '/tesis-girisi'; // POST {tesisId, kod, enlem, boylam, dogruluk} → TesisGirisiSonucu
-  static const buanMyTasks = '/buan/gorevlerim'; // ?sayfa=&boyut= → sayfalı GorevlerimSatiri
+  static const buanMyTasks = '/buan/gorevlerim'; // ?sayfa=&boyut=&tur= → sayfalı GorevlerimSatiri {…, tur, konu?, belgeId?}
+
+  /// `buan/gorevlerim` tür süzgecinin parametresi; tekrarlanabilir (`?tur=FIKIR&tur=FOTOGRAF`), süzgeç sunucudadır.
+  /// Değer liste verilir: Dio listeyi tekrarlanan parametre olarak yazar (`ListFormat.multi`, varsayılan).
+  static const buanMyTasksType = 'tur';
   static const buanMobileStatus = '/buan/mobil-durumu'; // oturumsuz → {etkin}
   static const buanSteps = '/buan/adim'; // POST {tarih, adimSayisi, cihazKimligi, kaynak} (mobil kanal) → kazanım
   static const buanAppLogin = '/buan/uygulama-girisi'; // POST {cihazKimligi} (mobil kanal), günde bir
+  static const buanStreak = '/buan/seri'; // oturumlu → {gun, bugunGirildi, enUzun, bonusGunu?, bonusPuani?, hafta[] {tarih, girildi, bugun}}
+  static const buanLevel = '/buan/seviye'; // oturumlu → {seviye, ad, sonrakiAd?, toplam, sonrakineKalan, ilerleme, seviyeler[] {sira, ad, esik}}
+  static const buanBadges = '/buan/rozetler'; // oturumlu → [{id, ad, aciklama?, ikon, kosulTuru, kosulKazanimTuru?, hedef, mevcut, kazanildi, kazanmaAni?, bonus}]
+  static const buanLeague = '/buan/lig'; // ?kapsam=GENEL|ILCE|ARKADAS → LigGorunumu
+  static const buanLeagueJoin = '/buan/lig/katilim'; // POST {onay, ilceKodu} katıl / ilçe değiştir, DELETE ayrıl → LigGorunumu
+  static const buanLeagueChildren = '/buan/lig/cocuklar'; // veli → [{cocukId, ad, hesapVar, yetiskin, katiliyor, ilceKodu}]
+  static String buanLeagueChildJoin(String childId) => '/buan/lig/cocuklar/${Uri.encodeComponent(childId)}/katilim'; // POST/DELETE
+  // İzle kazan (VIDEO_IZLE): POST {} → {izlemeToken, …}; tamamla POST {izlemeToken}
+  static String buanWatchStart(String code) => '/buan/gorevler/${Uri.encodeComponent(code)}/izleme';
+  static String buanWatchComplete(String code) => '/buan/gorevler/${Uri.encodeComponent(code)}/izleme/tamamla';
+  // Bilgi yarışması (BILGI_YARISMASI, sözleşme §6.10). Başlat POST {} → {yarismaToken, sorular[{id, soru,
+  // secenekler[4]}], soruSuresiSaniye, azamiCevapSaniye, gecmeEsigi, sonGecerlilikAni} (doğru şık YOK). Cevap POST
+  // {yarismaToken, soruId, secenek: 0–3 | null, sureMs} → {dogru, dogruSecenek, aciklama?, sureAsildi}. Tamamla POST
+  // {yarismaToken} → {dogruSayisi, toplam, gecmeEsigi, gecti, tamamlama: GorevTamamlamaSonucu | null}.
+  static String buanQuizStart(String code) => '/buan/gorevler/${Uri.encodeComponent(code)}/yarisma';
+  static String buanQuizAnswer(String code) => '/buan/gorevler/${Uri.encodeComponent(code)}/yarisma/cevap';
+  static String buanQuizComplete(String code) => '/buan/gorevler/${Uri.encodeComponent(code)}/yarisma/tamamla';
   // Kazanım kutlaması (web ile ortak "görüldü" damgası): GET → {ogeler[], toplamPuan, sonAn, seri}; POST {an} → 204
   static const buanCelebrations = '/buan/kutlamalar';
   static const buanCelebrationsSeen = '/buan/kutlamalar/goruldu';
@@ -172,13 +256,18 @@ class LiveEndpoints {
   static const giftBalance = '/hediye-bakiyem'; // → {bakiye, rezerve, harcanabilir}
   static const myGifts = '/hediyelerim'; // ?sayfa=&boyut= → sayfalı HediyeTalebiGorunumu
   static const myPoints = '/puanlarim'; // ?sayfa=&boyut= → PuanlarimSonucu (BU'AN + program tamamlama; bakiye yok)
+  static const pointMovements = '/puan-hareketlerim'; // Bursa Hesabı puan hareketleri (pazar açıkken)
 
   // İçerik / dil
   static const homeContent = '/icerik/anasayfa';
   static const news = '/icerik/haberler';
   static const announcements = '/icerik/duyurular';
   static const contentCategories = '/icerik/kategoriler';
+  static const quizQuestions = '/icerik/bilgi-yarismasi/sorular'; // ?adet=&dil= → yayındaki havuzdan rastgele, anonim
   static String page(String slug) => '/icerik/sayfa/$slug';
+  static const banners = '/icerik/bannerlar'; // ana sayfa bannerları
+  static const popups = '/icerik/popuplar'; // ?yol=ekran:<ad>&platform=MOBIL&dil= (kitle/sıklık uygulamada)
+  static const faq = '/icerik/sss'; // ?kategori=GENEL|HAVUZ|SPOR_OKULU|TENIS|ETKINLIK|TESIS|UYELIK|ODEME&dil=
   static String menu(String location) => '/icerik/menu/$location';
   static const theme = '/tema';
   static const languages = '/diller';

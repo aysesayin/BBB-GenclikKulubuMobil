@@ -6,11 +6,9 @@ import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
 import '../home_links.dart';
 import 'home_icons.dart';
-import 'home_soon.dart';
 
 /// 4 sütunlu kısayol ızgarası (satır arası 14, sütun arası 8). Canlıda karşılığı olmayan ekrana giden kısayol
-/// tasarımdaki aynı karo + karonun alt kenarına binen "Yakında" etiketiyle çizilir (satır yüksekliği değişmez;
-/// dokununca "Çok yakında" sayfası).
+/// çizilmez.
 class HomeShortcuts extends StatelessWidget {
   const HomeShortcuts({super.key, required this.items});
 
@@ -59,24 +57,16 @@ class _ShortcutItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final label = shortcutLabel(context.l10n, item);
-    final soon = isSoonRoute(routeForLink(item.link));
     return Semantics(
       button: true,
-      label: soon ? context.l10n.homeSoonItemSemantics(label) : label,
+      label: label,
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.tile),
         onTap: () => openLink(context, item.link),
         child: Column(
           children: [
-            Stack(
-              alignment: Alignment.bottomCenter,
-              clipBehavior: Clip.none,
-              children: [
-                IconTile(icon: HomeIcons.of(item.icon), color: toneColor(p, item.tone)),
-                if (soon) const Positioned(bottom: -HomeSoonPill.overhang, child: HomeSoonPill()),
-              ],
-            ),
+            IconTile(icon: HomeIcons.of(item.icon), color: toneColor(p, item.tone)),
             const SizedBox(height: 6),
             // Büyük yazıda ad harf ortasından bölünmez ("Havuzla|r" olmaz); sözcük sığmazsa ad biraz küçülür.
             UnbrokenText(

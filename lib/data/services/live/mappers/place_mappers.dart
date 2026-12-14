@@ -375,13 +375,20 @@ abstract final class HomeContentMappers {
   /// Banner'a dönüştürülen blok tipleri (`BlokTipi`): SLIDER, DUYURULAR, HABERLER, AKTIF_KURSLAR, ONE_CIKAN_TESISLER, CTA.
   static const bannerBlockTypes = {'SLIDER', 'DUYURULAR', 'HABERLER', 'AKTIF_KURSLAR', 'ONE_CIKAN_TESISLER', 'CTA'};
 
-  /// `SayfaGorunumu.bloklar[].ogeler[]` → [HomeBanner] listesi (blok sırası korunur).
-  static List<HomeBanner> bannersFromPage(Map<String, dynamic> page) {
+  /// `SayfaGorunumu.bloklar[]` → [HomeBanner] listesi (blok sırası korunur). `SLIDER` bloğunun slaytları
+  /// (`icerik.slaytlar`, sitedeki hero) [slides] ile banner olur; slayt yoksa ya da başka blokta `ogeler` tek tek.
+  /// [signedIn]: slayttaki üyelik butonu ("Hemen Üye Ol") yalnız misafire gösterilir.
+  static List<HomeBanner> bannersFromPage(Map<String, dynamic> page, {bool signedIn = false}) {
     final out = <HomeBanner>[];
     for (final b in (page['bloklar'] as List?) ?? const []) {
       if (b is! Map) continue;
       final tip = ContentMappers.str(b['tip']).toUpperCase();
       if (!bannerBlockTypes.contains(tip)) continue;
+      final fromSlides = tip == 'SLIDER' ? slides(b.cast<String, dynamic>(), signedIn: signedIn) : const <HomeBanner>[];
+      if (fromSlides.isNotEmpty) {
+        out.addAll(fromSlides);
+        continue;
+      }
       final kicker = ContentMappers.str(b['baslik']);
       for (final o in (b['ogeler'] as List?) ?? const []) {
         if (o is Map) out.add(_banner(o.cast<String, dynamic>(), kicker: kicker, blockType: tip));
@@ -389,6 +396,73 @@ abstract final class HomeContentMappers {
     }
     return out;
   }
+
+  /// Sitedeki hero slaytları (`SLIDER.icerik.slaytlar[]`) → [HomeBanner]; sitedeki gibi başlıksız ya da pasif
+  /// (`aktif: false`) slayt düşer.
+  /// - Üst etiket: kısa sekme adı (`sekme`, ör. "Havuzlar"); yoksa `ustBaslik`. Başlık: `baslik`.
+  /// - CTA ve dokunma hedefi: en çok iki butondan ilki ([slideButton]); açılamayan buton atlanır. Üyelik butonu
+  ///   misafirde kayda açılır, girişli kişide atlanır (sitede "Hesabım" olur; uygulamada Profil sekmesi zaten var).
+  /// - Ton: sahneden (`sahne`: kulüp pembe · havuz turkuaz · spor sarı · BU'AN mor), sahne yoksa `ton` (1–4) sırasıyla.
+  static List<HomeBanner> slides(Map<String, dynamic> block, {bool signedIn = false}) {
+    final content = block['icerik'];
+    final list = content is Map ? content['slaytlar'] : null;
+    if (list is! List) return const [];
+    final out = <HomeBanner>[];
+    for (final s in list) {
+      if (s is! Map || s['aktif'] == false) continue;
+      final title = ContentMappers.str(s['baslik']).trim();
+      if (title.isEmpty) continue;
+      final buttons = [
+        for (final b in ((s['butonlar'] as List?) ?? const []).take(2))
+          if (b is Map) slideButton(b.cast<String, dynamic>(), signedIn: signedIn),
+      ].nonNulls;
+      final cta = buttons.firstOrNull;
+      final tab = ContentMappers.str(s['sekme']).trim();
+      out.add(
+        HomeBanner(
+          id: 'slayt-${out.length + 1}',
+          kicker: tab.isNotEmpty ? tab : ContentMappers.str(s['ustBaslik']).trim(),
+          title: title,
+          ctaLabel: cta?.$1,
+          tone: _sceneTones[ContentMappers.str(s['sahne']).toLowerCase()] ??
+              _sceneTones.values.elementAt((ContentMappers.int_(s['ton'], 1) - 1).clamp(0, _sceneTones.length - 1)),
+          link: cta?.$2 ?? const AppLink(type: 'announcement'),
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// Slayt sahnesi → banner tonu; sıra sitedeki `ton` 1–4 ile aynı (sahne yoksa ton buradan seçilir).
+  static const _sceneTones = {'kulup': 'opportunity', 'havuz': 'event', 'spor': 'spin', 'buan': 'buan'};
+
+  /// Slayt butonu → (etiket, hedef). `hedef {tur, deger}` sitedeki gibi çözülür: LISTE site yolu, SAYFA `/sayfa/…`,
+  /// TESIS `/tesisler/…`, DIS `https://` adres; UYELIK misafirde kayıt (girişliyken null). Eski içerikteki düz
+  /// `adres` de okunur. Etiketsiz ya da uygulamada açılamayan buton → null.
+  static (String, AppLink)? slideButton(Map<String, dynamic> b, {bool signedIn = false}) {
+    final label = ContentMappers.str(b['metin']).trim();
+    final target = b['hedef'];
+    final value = target is Map ? ContentMappers.str(target['deger']).trim() : '';
+    final link = switch (target is Map ? ContentMappers.str(target['tur']).toUpperCase() : null) {
+      'UYELIK' => signedIn ? null : const AppLink(type: 'register'),
+      'LISTE' when value.startsWith('/') && !value.startsWith('//') => _sitePath(value),
+      'SAYFA' when _slug.hasMatch(value) => _sitePath('/sayfa/$value'),
+      'TESIS' when _slug.hasMatch(value) => _sitePath('/tesisler/$value'),
+      'DIS' when value.toLowerCase().startsWith('https://') => linkFor(value),
+      null => switch (linkFor(b['adres'] ?? b['href'])) {
+        AppLink(type: 'announcement') => null,
+        final l => l,
+      },
+      _ => null,
+    };
+    return label.isEmpty || link == null ? null : (label, link);
+  }
+
+  static final _slug = RegExp(r'^[a-z0-9][a-z0-9-]*$');
+
+  /// Aktif kurslar bloğunun başlığı yoksa banner üst etiketi ve CTA'sı (tasarımdaki etkinlik banner'ı gibi). İçerik
+  /// panelden Türkçe geldiğinden etiket de Türkçe (duyurudaki "DUYURU" gibi).
+  static const openRegistrationKicker = 'Kayıt açık', reserveCta = 'Yerini ayırt';
 
   /// `IcerikOzeti` (duyuru/haber) → [HomeBanner].
   /// Spor dalı (`SporDaliDto {id, ad, slug, ikon}`) → Keşfet kısayolu. Yüzme → havuzlar; diğerleri → spor okulları.
@@ -415,9 +489,10 @@ abstract final class HomeContentMappers {
     final isEvent = blockType == 'AKTIF_KURSLAR';
     return HomeBanner(
       id: id,
-      kicker: kicker,
+      kicker: isEvent && kicker.trim().isEmpty ? openRegistrationKicker : kicker,
       title: ContentMappers.str(j['baslik']),
-      ctaLabel: _nullable(j['ozet']),
+      // Kurs öğesinde `ozet` programın özetidir (buton yazısı değil) → kayıt CTA'sı.
+      ctaLabel: isEvent ? reserveCta : _nullable(j['ozet']),
       tone: isEvent || blockType == 'ONE_CIKAN_TESISLER' ? 'event' : 'buan',
       link: isEvent && id.isNotEmpty ? AppLink(type: 'event', id: id) : linkFor(j['baglanti']),
     );
@@ -430,20 +505,32 @@ abstract final class HomeContentMappers {
     if (raw.startsWith('/') && !raw.startsWith('//')) return _sitePath(raw);
     final uri = raw.toLowerCase().startsWith('https://') ? Uri.tryParse(raw) : null;
     if (uri == null) return const AppLink(type: 'announcement');
-    return uri.host == Uri.parse(ApiConfig.liveSiteUrl).host ? _sitePath(uri.path) : AppLink(type: 'web', id: raw);
+    return uri.host == Uri.parse(ApiConfig.liveSiteUrl).host
+        ? _sitePath(uri.fragment.isEmpty ? uri.path : '${uri.path}#${uri.fragment}')
+        : AppLink(type: 'web', id: raw);
   }
 
   static AppLink _sitePath(String path) {
-    final segments = Uri.parse(path).pathSegments.where((s) => s.isNotEmpty).toList();
+    final uri = Uri.parse(path);
+    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
     final head = segments.firstOrNull;
     final second = segments.length > 1 ? segments[1] : null;
+    final third = segments.length > 2 ? segments[2] : null;
     return switch (head) {
       null => const AppLink(type: 'announcement'),
       'programlar' when second != null => AppLink(type: 'event', id: second),
       'etkinlikler' => const AppLink(type: 'events'),
       'tesisler' when second != null => AppLink(type: 'place', id: second),
       'tesisler' => const AppLink(type: 'map'),
+      // Yüzme programı `/havuzlar/{tesis}/{programId}`: seans ekranı.
+      'havuzlar' when third != null => AppLink(type: 'sessions', id: third),
       'havuzlar' => const AppLink(type: 'pools'),
+      // CMS içeriği uygulama içi içerik sayfasında (`icerik/sayfa/{slug}`); liste sayfaları haber/duyuru listesinde.
+      'haberler' || 'duyurular' || 'sayfa' when second != null => AppLink(type: 'content', id: second),
+      'haberler' => const AppLink(type: 'news'),
+      'duyurular' => const AppLink(type: 'announcements'),
+      // `/sss#soru-{id}`: SSS ekranında o soru açık.
+      'sss' => AppLink(type: 'faq', id: uri.fragment.startsWith('soru-') ? uri.fragment.substring(5) : null),
       'spor-okullari' || 'tenis' => const AppLink(type: 'sportsSchools'),
       'firsatlar' => const AppLink(type: 'opportunities'),
       'buan' => const AppLink(type: 'buan'),

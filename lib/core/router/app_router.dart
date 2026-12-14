@@ -7,7 +7,9 @@ import '../../features/buan/tasks/tasks_routes.dart';
 import '../../features/buan/view/buan_view.dart';
 import '../../features/card_qr/card_routes.dart';
 import '../../features/card_qr/view/card_view.dart';
+import '../../features/content/content_routes.dart';
 import '../../features/events/events_routes.dart';
+import '../../features/firm/firm_routes.dart';
 import '../../features/games/games_routes.dart';
 import '../../features/home/home_routes.dart';
 import '../../features/home/view/home_view.dart';
@@ -18,9 +20,7 @@ import '../../features/profile/profile_routes.dart';
 import '../../features/profile/view/profile_view.dart';
 import '../../features/services/services_routes.dart';
 import '../network/api_endpoints.dart';
-import '../network/live_features.dart';
 import '../session/session_controller.dart';
-import '../widgets/coming_soon_page.dart';
 import 'main_shell.dart';
 import 'navigator_keys.dart';
 import 'routes.dart';
@@ -43,7 +43,6 @@ GoRouter createRouter(SessionController session) => GoRouter(
         ),
         GoRoute(path: '/firsat', redirect: (_, _) => Routes.opportunities),
         ...onboardingRoutes,
-        GoRoute(path: Routes.comingSoon, builder: (_, _) => const ComingSoonPage(pushed: true)),
         StatefulShellRoute.indexedStack(
           builder: (context, state, shell) => MainShell(shell: shell),
           branches: [
@@ -57,20 +56,20 @@ GoRouter createRouter(SessionController session) => GoRouter(
             StatefulShellBranch(routes: [
               GoRoute(
                 path: Routes.opportunities,
-                builder: (_, _) => ApiConfig.isLive && !LiveFeatures.on(LiveDomain.opportunities) ? const ComingSoonPage() : const OpportunityListView(),
+                builder: (_, _) => const OpportunityListView(),
                 routes: opportunitiesBranchRoutes,
               ),
             ]),
             StatefulShellBranch(routes: [
               GoRoute(
                 path: Routes.card,
-                builder: (_, _) => ApiConfig.isLive && !LiveFeatures.on(LiveDomain.card) ? const ComingSoonPage() : const CardView(),
+                builder: (_, _) => const CardView(),
               ),
             ]),
             StatefulShellBranch(routes: [
               GoRoute(
                 path: Routes.buan,
-                builder: (_, _) => ApiConfig.isLive && !LiveFeatures.on(LiveDomain.buan) ? const ComingSoonPage() : const BuanView(),
+                builder: (_, _) => const BuanView(),
                 routes: [...buanBranchRoutes, ...buanTaskBranchRoutes],
               ),
             ]),
@@ -84,11 +83,13 @@ GoRouter createRouter(SessionController session) => GoRouter(
           ],
         ),
         ...homeRootRoutes,
+        ...contentRootRoutes,
         ...opportunitiesRootRoutes,
         ...cardRootRoutes,
         ...eventsRootRoutes,
         ...servicesRootRoutes,
         ...gamesRootRoutes,
+        ...firmRootRoutes,
       ],
     );
 
@@ -96,16 +97,10 @@ String? _guard(SessionController session, GoRouterState state) {
   final loc = state.matchedLocation;
   // BU'AN listesindeki oyun görevi (`oyun-*` beyanı) "Yaptım" ile değil oyunla tamamlanır → oyuna git.
   if (gameRouteForTask(loc) case final game?) return game;
-  // Canlıda ilgi alanı ucu yok; kayıt doğrudan Bursa Hesabı'yla başlar (ilgi alanı adımı atlanır).
-  if (ApiConfig.isLive && loc == Routes.interests) return Routes.register;
-  // Tanıtım hikâyesi BUAN / indirim vaadi üzerine kurulu; canlıda bunlar yok → doğrudan karşılama.
-  if (ApiConfig.isLive && loc == Routes.onboarding) return Routes.welcome;
-  // Karşılığı olmayan bölümler: sekme kökü yerinde "Çok yakında" çizer; alt sayfalar ortak sayfaya gider.
-  // Yer tutucular gizliyse (mağaza derlemesi, YAKINDA=false) bu bölümlerin hepsi Keşfet'e döner.
-  if (ApiConfig.isLive && Routes.isLiveUnavailable(loc)) {
-    if (ApiConfig.hideComingSoon) return Routes.home;
-    if (!Routes.liveUnavailableTabs.contains(loc)) return Routes.comingSoon;
-  }
+  // Tanıtım hikâyesi ve ilgi alanları canlıda da akıştadır (9 Ara 2026: mock tasarım esas). Canlıda tutar vaadi
+  // olmadığından hikâye ve karşılama metinleri bonus 0 iken tutarsız biçimde çizilir.
+  // Canlıda karşılığı olmayan bölüm (sekme kökü dahil) Keşfet'e döner: "Yakında" sayfası yok, sekmesi çizilmez.
+  if (ApiConfig.isLive && Routes.isLiveUnavailable(loc)) return Routes.home;
   if (session.status == SessionStatus.unknown) return null; // splash oturumu çözer
   if (session.isGuest && Routes.isProtected(loc)) {
     return Uri(path: Routes.welcome, queryParameters: {'from': state.uri.toString()}).toString();

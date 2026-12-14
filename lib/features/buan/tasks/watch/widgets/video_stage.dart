@@ -38,6 +38,13 @@ class VideoStage extends StatelessWidget {
     final l = context.l10n;
     final c = controller;
     final fraction = durationSec <= 0 ? 0.0 : (positionSec / durationSec).clamp(0.0, 1.0);
+    final button = Container(
+      width: 68,
+      height: 68,
+      decoration: BoxDecoration(color: p.paper.withValues(alpha: .95), shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: AppIcon(playing ? TaskIcons.pause : TaskIcons.play, size: playing ? 26 : 28, color: p.onTile, fill: p.onTile, strokeWidth: 1),
+    );
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: AspectRatio(
@@ -63,22 +70,7 @@ class VideoStage extends StatelessWidget {
                   button: true,
                   label: playing ? l.taskWatchPause : l.taskWatchPlay,
                   excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: onToggle,
-                    child: Container(
-                      width: 68,
-                      height: 68,
-                      decoration: BoxDecoration(color: p.paper.withValues(alpha: .95), shape: BoxShape.circle),
-                      alignment: Alignment.center,
-                      child: AppIcon(
-                        playing ? TaskIcons.pause : TaskIcons.play,
-                        size: playing ? 26 : 28,
-                        color: p.onTile,
-                        fill: p.onTile,
-                        strokeWidth: 1,
-                      ),
-                    ),
-                  ),
+                  child: GestureDetector(onTap: onToggle, child: button),
                 ),
               ),
               Positioned(
@@ -107,18 +99,31 @@ class VideoStage extends StatelessWidget {
   }
 }
 
-/// İzleme ilerleme kartı: 76 px halka + durum mesajı + kural.
+/// İzleme ilerleme kartı: 76 px halka + durum mesajı + kural. [locked]: halkanın ortasında kilit (yaş sınırı).
+/// [semanticsMessage]: mesaj saniyede bir değişirken (geri sayım) ekran okuyucuya bir kez okunan sabit metin.
 class WatchProgressCard extends StatelessWidget {
-  const WatchProgressCard({super.key, required this.progress, required this.reached, required this.message, required this.rule});
+  const WatchProgressCard({
+    super.key,
+    required this.progress,
+    required this.reached,
+    required this.message,
+    required this.rule,
+    this.locked = false,
+    this.semanticsMessage,
+  });
 
   final double progress;
   final bool reached;
-  final String message, rule;
+  final String message;
+  final String rule;
+  final bool locked;
+  final String? semanticsMessage;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final pct = (progress * 100).round();
+    final text = Text(message, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink));
     return AppCard(
       child: Row(
         children: [
@@ -127,26 +132,62 @@ class WatchProgressCard extends StatelessWidget {
             size: 76,
             stroke: 8,
             color: reached ? p.secondary : p.primary,
-            child: Text('%$pct', style: AppTypography.number(18, color: p.ink)),
+            child: locked
+                ? AppIcon(AppIcons.lock, size: 24, color: p.mut, strokeWidth: 2.4)
+                : Text('%$pct', style: AppTypography.number(18, color: p.ink)),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    message,
-                    style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink),
-                  ),
-                ),
+                if (semanticsMessage case final s?)
+                  Semantics(liveRegion: true, label: s, excludeSemantics: true, child: text)
+                else
+                  Semantics(liveRegion: true, child: text),
                 const SizedBox(height: 4),
                 Text(rule, style: AppTypography.body(13, color: p.mut)),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Onaya düşen izleme: "+N" bandının yerinde sarı "Onay bekliyor" şeridi (kutlama yok).
+class WatchPendingBanner extends StatelessWidget {
+  const WatchPendingBanner({super.key, required this.title, required this.body});
+
+  final String title, body;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(color: p.yelS, borderRadius: BorderRadius.circular(24)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppIcon(AppIcons.clock, size: 28, color: p.warningText, strokeWidth: 2.4),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink)),
+                  const SizedBox(height: 4),
+                  Text(body, style: AppTypography.body(13, height: 1.35, color: p.mut)),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

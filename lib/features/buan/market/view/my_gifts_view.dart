@@ -122,7 +122,12 @@ class _GiftRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(gift.title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink))),
+              Expanded(
+                child: Text(
+                  gift.title,
+                  style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink),
+                ),
+              ),
               Text(l.buanAmount(Fmt.number(gift.points)), style: AppTypography.number(14, color: p.purT)),
             ],
           ),
@@ -133,10 +138,7 @@ class _GiftRow extends StatelessWidget {
           ),
           if (gift.carrier != null || gift.trackingNo != null) ...[
             const SizedBox(height: 4),
-            SelectableText(
-              l.buanGiftCargo(gift.carrier ?? '-', gift.trackingNo ?? '-'),
-              style: AppTypography.body(13, color: p.mut),
-            ),
+            SelectableText(l.buanGiftCargo(gift.carrier ?? '-', gift.trackingNo ?? '-'), style: AppTypography.body(13, color: p.mut)),
           ],
           if (gift.refundedPoints case final r? when r > 0) ...[
             const SizedBox(height: 4),

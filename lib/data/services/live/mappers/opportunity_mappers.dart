@@ -229,6 +229,7 @@ abstract final class OpportunityMappers {
       partnerDescription: _opt(j['isOrtagiAciklamasi']),
       codeValidityHours: _int(j['kodGecerlilikSaati']),
       perPersonLimit: _int(j['kisiBasiLimit']) ?? 0,
+      remainingClaims: _int(fit?['kalanHak']) ?? _int(j['kalanHak']),
       minAge: _int(j['enDusukYas']),
       maxAge: _int(j['enYuksekYas']),
       buanReward: s.buanReward,

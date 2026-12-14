@@ -26,7 +26,7 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 | ✅ | Kartım ve Turnike QR'ında ekran kararmaz (uygulamanın kendi kanalı: Android `FLAG_KEEP_SCREEN_ON`, iOS `isIdleTimerDisabled`; `wakelock_plus` SDK çakışması yüzünden yok) | Tamam · iOS ilk Mac derlemesinde denenecek |
 | ✅ | Arama kurs, havuz ve kiralama programlarını da bulur ("Kurs ve hizmetler") | Tamam |
 | ✅ | Jeton yenileme kilitlenmesi giderildi (ayrı Dio, tek uçuş; reddedilen yenileme oturumu kapatır, ağ hatası kapatmaz) | Tamam · cihazda denenecek |
-| ✅ | "Yakında" yer tutucuları için derleme ayarı: varsayılan gizli (Keşfet kartları, Fırsatlar / BUAN sekmeleri, harita fırsat katmanı, bildirimlerde "Kazan" çizilmez); `--dart-define=YAKINDA=true` ile görünür. Karar (3 Ara): varsayılan gizle | Tamam |
+| ✅ | Uygulamada "Yakında" yazmaz (karar 11 Ara): canlıda karşılığı olmayan ya da okunamayan bölüm çizilmez, yolu Keşfet'e döner; kapalı uç genel hata ekranını gösterir. `YAKINDA` derleme ayarı ve `/yakinda` sayfası kaldırıldı | Tamam |
 | ✅ | Dil seçimi (TR / EN) bağlı; arayüz cihazda saklanan dille açılır, sunucuya `profil/dil` yazılır | Tamam |
 | ✅ | Hesap silme: KVKK talebi uygulama içinden destek kaydı olarak (site ile aynı yol) | Tamam |
 | ✅ | "Takvime ekle" (`add_2_calendar`): Android izinsiz, iOS 17+ izinsiz, iOS 15–16 takvim izni (Info.plist metinleri eklendi) | Tamam · cihazda denenecek |
@@ -56,8 +56,8 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 ## 3. Mağaza hesapları — mobil ekip / kurum
 | | İş | Durum |
 |---|---|---|
-| ❓ | Google Play Console'da uygulama (`com.bbb_genclik_kulubu_app`) | Teyit |
-| ❓ | Apple Developer: App ID `com.bbbGenclikKulubuApp` (HealthKit açık) | Teyit |
+| ❓ | Google Play Console'da uygulama (`com.bbb.genclikkulubu`) | Teyit |
+| ❓ | Apple Developer: App ID `com.bbb.genclikkulubu` (HealthKit açık) | Teyit |
 | ⏳ | Apple Team ID (developer.apple.com → Membership, 10 karakter) → Xcode → Signing & Capabilities → Team | Bekliyor |
 | ⏳ | Gizlilik politikası adresi: `https://genclik.bursa.bel.tr/yasal/gizlilik-politikasi` | GIZLILIK metni yayınlanınca açılır (bugün 404) |
 | ✅ | Destek adresi (App Store): `https://genclik.bursa.bel.tr/iletisim` | Canlıda açık |

@@ -4,11 +4,51 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_badge.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_ui.dart';
+
+/// Rozet ucu yokken (canlı) ızgaradaki boş yuva: kilitli rozetle aynı 86 px gri zemin ve kesikli çerçeve, soluk
+/// yıldız; rozet adı, koşul ve kilit yok (sahte rozet çizilmez).
+class BadgeSlot extends StatelessWidget {
+  const BadgeSlot({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return SizedBox(
+      width: 86,
+      height: 86,
+      child: DashedRRectBorder(
+        color: p.line,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(28)),
+          child: Center(child: AppIcon(BuanIcons.star, size: 40, color: p.line, strokeWidth: 2)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kilitli rozetin koşul metni: canlıda koşul türü ve ilerlemeden ("7 / 10 farklı merkez"), mock'ta sunucu metni.
+String badgeCondition(AppLocalizations l, BuanBadge b) {
+  final kind = b.conditionKind;
+  if (kind == null) return b.condition;
+  final current = Fmt.number(b.current), target = Fmt.number(b.target);
+  final type = b.conditionTaskType == null ? l.buanBadgeAnyTask : l.buanTaskTypeName(b.conditionTaskType!);
+  return switch (kind) {
+    'FARKLI_TESIS_GELIS' => l.buanBadgeCondCenters(current, target),
+    'GIRIS_SERISI' => l.buanBadgeCondStreak(current, target),
+    'DAVET_TAMAMLANDI' => l.buanBadgeCondInvites(current, target),
+    'TUR_TAMAMLAMA' => l.buanBadgeCondTaskType(type, current, target),
+    'ILK_TAMAMLAMA' => l.buanBadgeCondFirst(type),
+    'TOPLAM_KAZANIM' => l.buanBadgeCondTotal(current, target),
+    _ => '$current / $target',
+  };
+}
 
 /// Rozet: kazanıldıysa renkli sticker (ink çerçeve + sert gölge + hafif eğim),
 /// kilitliyse gri zemin + kesikli çerçeve + kilit + koşul metni.
@@ -30,7 +70,8 @@ class BadgeTile extends StatelessWidget {
     final earnedDetail = badge.description.isNotEmpty
         ? badge.description
         : (badge.earnedAt != null ? DateFormat.yMMMM(locale).format(badge.earnedAt!.toLocal()) : '');
-    final subtitle = badge.earned ? earnedDetail : l.buanBadgesLocked(badge.condition);
+    final condition = badgeCondition(l, badge);
+    final subtitle = badge.earned ? earnedDetail : l.buanBadgesLocked(condition);
     final icon = AppIcon(BuanIcons.byKey(badge.icon), size: 40, color: badge.earned ? p.onTile : p.mut, strokeWidth: 2);
     final Widget sticker = badge.earned
         ? Transform.rotate(
@@ -82,9 +123,7 @@ class BadgeTile extends StatelessWidget {
             ),
           );
     return Semantics(
-      label: badge.earned
-          ? l.buanBadgesEarnedSemantics(badge.title, earnedDetail)
-          : l.buanBadgesLockedSemantics(badge.title, badge.condition),
+      label: badge.earned ? l.buanBadgesEarnedSemantics(badge.title, earnedDetail) : l.buanBadgesLockedSemantics(badge.title, condition),
       excludeSemantics: true,
       child: Column(
         children: [

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
@@ -17,9 +16,13 @@ import '../../../../data/repositories/event_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../profile/consents/consent_gate.dart';
+import '../../widgets/registration_notice.dart';
 import '../view_model/application_form_view_model.dart';
+import '../widgets/apply_form_rows.dart';
 import '../widgets/apply_parts.dart';
 import '../widgets/condition_parts.dart';
+import '../widgets/required_documents.dart';
 
 /// Başvuru bilgileri (tam ekran): `/basvuru/:programId`. Seans ekranından gelindiyse başarıda sepete geçer,
 /// etkinlikten gelindiyse sonuçla ([EventApplyResult]) geri döner.
@@ -44,7 +47,7 @@ class ApplicationFormView extends StatelessWidget {
                   args: args,
                 ))
           ..load(),
-    child: const _Body(),
+    child: ConsentGate(programId: args.programId, child: const _Body()),
   );
 }
 
@@ -116,9 +119,19 @@ class _Body extends StatelessWidget {
                   if (vm.participants.length > 1) ...[ApplySectionTitle(l.svcApplyWho), _WhoPicker(vm: vm)],
                   if (vm.groups.isNotEmpty) ...[
                     ApplySectionTitle(l.svcApplyGroup),
-                    for (final g in vm.groups) _GroupRow(group: g, selected: vm.group?.id == g.id, onTap: () => vm.selectGroup(g.id)),
+                    for (final g in vm.groups)
+                      ApplyGroupRow(
+                        group: g,
+                        selected: vm.group?.id == g.id,
+                        unavailable: vm.groupUnavailable(g.id),
+                        onTap: () => vm.selectGroup(g.id),
+                      ),
                   ],
-                  if (vm.fields.isNotEmpty) ...[ApplySectionTitle(l.svcApplyQuestions), for (final f in vm.fields) _FieldInput(field: f, vm: vm)],
+                  if (vm.fields.isNotEmpty) ...[
+                    ApplySectionTitle(l.svcApplyQuestions),
+                    if (vm.showsPrefillNote) ApplyNotice(text: l.kytPrefilled),
+                    for (final f in vm.fields) ApplyFieldInput(field: f, vm: vm),
+                  ],
                   if (vm.consentItems.isNotEmpty) ...[
                     ApplySectionTitle(l.svcApplyConsents),
                     for (final c in vm.consentItems)
@@ -138,6 +151,7 @@ class _Body extends StatelessWidget {
                       ),
                   ],
                   ..._conditions(context, vm),
+                  ...requiredDocumentsSection(context, vm),
                   ..._capacity(context, vm),
                   ..._precheck(context, vm),
                 ],
@@ -258,61 +272,6 @@ class _WhoPicker extends StatelessWidget {
   }
 }
 
-class _GroupRow extends StatelessWidget {
-  const _GroupRow({required this.group, required this.selected, required this.onTap});
-
-  final ApplicationGroup group;
-  final bool selected;
-  final VoidCallback onTap;
-
-  static String _days(BuildContext context, List<int> days) {
-    final f = DateFormat.E(Localizations.localeOf(context).toString());
-    // 2024-01-01 Pazartesi: gün numarası 1–7 → tarih.
-    return days.map((d) => f.format(DateTime(2024, 1, d)).replaceAll('.', '')).join('-');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final time = [group.start, group.end].where((s) => s.isNotEmpty).join('–');
-    final sub = [_days(context, group.days), time, ?group.note].where((s) => s.isNotEmpty).join(' · ');
-    final left = group.isFull ? (group.waitlistOpen ? l.svcApplyGroupFullWaitlist : l.svcApplyGroupFull) : l.svcApplyGroupLeft('${group.left}');
-    return ApplyRadioRow(title: group.name, subtitle: sub, selected: selected, onTap: onTap, trailing: left);
-  }
-}
-
-class _FieldInput extends StatelessWidget {
-  const _FieldInput({required this.field, required this.vm});
-
-  final ApplicationField field;
-  final ApplicationFormViewModel vm;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final label = field.required ? l.svcApplyRequired(field.label) : field.label;
-    void set(String v) => vm.setAnswer(field.key, v);
-    return switch (field.type) {
-      ApplicationFieldType.text => ApplyTextAnswer(
-        key: ValueKey('answer-${field.key}'),
-        label: label,
-        initial: vm.answer(field.key),
-        maxLength: field.maxLength,
-        onChanged: set,
-      ),
-      ApplicationFieldType.choice => ApplyChoice(label: label, options: field.options, value: vm.answer(field.key), onChanged: set),
-      // Sunucu yanıtı tam olarak "EVET" / "HAYIR" bekler.
-      ApplicationFieldType.yesNo => ApplyChoice(
-        label: label,
-        options: const ['EVET', 'HAYIR'],
-        labels: [l.svcApplyYes, l.svcApplyNo],
-        value: vm.answer(field.key),
-        onChanged: set,
-      ),
-    };
-  }
-}
-
 class _Declarations extends StatelessWidget {
   const _Declarations({required this.vm});
 
@@ -352,6 +311,7 @@ class _SubmitBar extends StatelessWidget {
       ...m.fields,
       ...m.consents,
       ...m.declarations,
+      ...m.documents,
       if (m.swim) l.svcApplyMissingSwim,
       if (m.waitlist) l.svcApplyMissingWaitlist,
     ];
@@ -369,12 +329,18 @@ class _SubmitBar extends StatelessWidget {
           if (error != null) ...[
             Semantics(
               liveRegion: true,
-              child: Text(errorMessageOf(context, error), style: AppTypography.body(13, weight: FontWeight.w800, color: p.pinkT)),
+              child: Text(
+                registrationErrorText(context, error) ?? errorMessageOf(context, error),
+                style: AppTypography.body(13, weight: FontWeight.w800, color: p.pinkT),
+              ),
             ),
             // Uygunluk kriteri karşılanmadı (sunucu `sepet.uygunsuz`; çoğu zaman eksik belge): belge kişiye bağlı
             // yüklenir, taramadan sonra başvuru yeniden denenir.
             if (error.code == ApplicationFormViewModel.ineligibleCode)
               AppButton.text(label: l.svcApplyUploadDocs, onPressed: () => _Body._upload(context, vm)),
+            // Gençlik Kulübü onayları eksik (`sepet.onay_eksik`): Onaylarım'dan dönünce yeniden gönderilebilir.
+            if (error.code == ConsentGate.missingCode)
+              AppButton.text(label: l.hspConsentsGive, onPressed: () => ConsentGate.open(context, programId: vm.args.programId)),
             const SizedBox(height: 8),
           ],
           if (items.isNotEmpty && vm.state.dataOrNull != null) ...[

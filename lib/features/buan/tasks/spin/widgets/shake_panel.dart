@@ -34,7 +34,9 @@ class _ShakePanelState extends State<ShakePanel> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     try {
-      _sub = userAccelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen(_onEvent, onError: (Object _) {}, cancelOnError: true);
+      _sub = userAccelerometerEventStream(
+        samplingPeriod: SensorInterval.uiInterval,
+      ).listen(_onEvent, onError: (Object _) {}, cancelOnError: true);
     } on Object {
       _sub = null;
     }

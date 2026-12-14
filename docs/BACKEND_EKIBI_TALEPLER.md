@@ -83,7 +83,7 @@ Mobil ekipten gidecekler: Android paket adı + imza SHA-256, iOS Team ID + bundl
 | # | Modül | Talep | Geçici çözüm |
 |---|---|---|---|
 | 2.1 | Bildirim | okundu uçları (tekil + toplu); `BildirimOzeti`'ne `hedefTipi/hedefId` | okundu cihazda; hedef yok |
-| 2.2 | Bildirim | `POST cihazlar/token {platform, token}` (FCM/APNs) | push yok |
+| 2.2 | Bildirim | `POST/DELETE cihazlar/token {platform, token, uygulamaSurumu}` (FCM HTTP v1); push `data`'sı `{bildirimId, kategori, hedefTipi, hedefId}`, `channel_id` `islem/hatirlatma/buan/duyuru` (sözleşme: [PUSH_BILDIRIM.md](PUSH_BILDIRIM.md)) | mobil hazır; uç yokken push gitmiyor |
 | 2.3 | Kayıt | `SepetDto`'ya `rezervasyonBitis`, `sunucuZamani` | bitiş tahmini |
 | 2.4 | Kayıt | ~~`POST rezervasyon` gövdesinde `seansId`~~ **Karşılandı:** backend'de var (SEANS modelinde zorunlu, diğerlerinde 400); mobil SEANS programda yer-tut ve ön denetimde gönderiyor | — |
 | 2.5 | Kayıt | `DELETE rezervasyon` | kalem kalem silme |

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
-import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
@@ -13,7 +12,6 @@ import '../../../l10n/l10n.dart';
 import '../games_routes.dart';
 import '../view_model/games_view_model.dart';
 import '../widgets/game_cards.dart';
-import '../widgets/game_reward_note.dart';
 import '../widgets/memory_game_sheet.dart';
 
 /// F1 · Oyunlar — Keşfet sekmesi içinde (alt navigasyon görünür).
@@ -28,45 +26,27 @@ class GamesView extends StatelessWidget {
 class _Body extends StatelessWidget {
   const _Body();
 
-  void _open(BuildContext context, Game game) {
+  /// Oyunun uygulamada açılacak ekranı var mı (Hafıza sheet'te, diğerleri kendi rotasında)?
+  static bool playable(Game game) => switch (game.kind) {
+    GameKind.memory => true,
+    GameKind.quiz || GameKind.whereIsIt || GameKind.dailyWord => GameRoutes.of(game.id) != null,
+    GameKind.other => false,
+  };
+
+  Future<void> _open(BuildContext context, Game game) async {
     // Hak bitince de oynanır (pratik); puan BU'AN görevinin dönem hakkıyla sınırlı. Günün Kelimesi günde bir kelime.
     switch (game.kind) {
       case GameKind.memory:
-        MemoryGameSheet.show(context, game);
+        await MemoryGameSheet.show(context, game);
       case GameKind.quiz || GameKind.whereIsIt || GameKind.dailyWord:
-        if (GameRoutes.of(game.id) case final route?) {
-          context.push(route, extra: game);
-        } else {
-          _comingSoon(context, game);
-        }
+        final route = GameRoutes.of(game.id);
+        if (route == null) return;
+        await context.push<void>(route, extra: game);
       case GameKind.other:
-        _comingSoon(context, game);
+        return;
     }
-  }
-
-  void _comingSoon(BuildContext context, Game game) {
-    final l = context.l10n;
-    AppSheet.show<void>(
-      context,
-      builder: (ctx) => Column(
-        children: [
-          const Mascot(mood: MascotMood.surprised, size: 110),
-          const SizedBox(height: 12),
-          Semantics(
-            header: true,
-            child: Text(l.gameComingSoonTitle, style: AppTypography.display(26, color: ctx.palette.ink)),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l.gameComingSoonBody(game.localTitle(l)),
-            textAlign: TextAlign.center,
-            style: AppTypography.body(15, color: ctx.palette.mut, height: 1.4),
-          ),
-          const SizedBox(height: 20),
-          AppButton(label: l.commonDone, onPressed: () => Navigator.of(ctx).pop()),
-        ],
-      ),
-    );
+    // Oyundan dönünce kalan hak/puan tazelenir; yoksa kart eski hakla kalır ve bir sonraki açılışa eski oyun gider.
+    if (context.mounted) await context.read<GamesViewModel>().refreshQuietly();
   }
 
   @override
@@ -105,6 +85,8 @@ class _Body extends StatelessWidget {
           final tiles = [p.tile6, p.tile2, p.tile1, p.tile5, p.tile3, p.tile4];
           const tilts = [-4.0, 3.0, -2.0];
           final t = hub.tournament;
+          // Uygulamada oynanamayan oyun (ekranı yok) listede çizilmez ("Yakında" yok).
+          final games = hub.games.where(playable).toList();
           return ListView(
             padding: EdgeInsets.only(bottom: bottom + 24),
             children: [
@@ -120,17 +102,15 @@ class _Body extends StatelessWidget {
                       if (g != null) _open(context, g);
                     },
                   ),
-                )
-              else if (ApiConfig.isLive && !ApiConfig.hideComingSoon)
-                const Padding(padding: EdgeInsets.fromLTRB(20, 14, 20, 0), child: TournamentCard.soon()),
-              for (var i = 0; i < hub.games.length; i++)
+                ),
+              for (var i = 0; i < games.length; i++)
                 Padding(
                   padding: EdgeInsets.fromLTRB(20, i == 0 ? 18 : 12, 20, 0),
                   child: GameCard(
-                    game: hub.games[i],
+                    game: games[i],
                     tile: tiles[i % tiles.length],
                     tilt: tilts[i % tilts.length],
-                    onTap: () => _open(context, hub.games[i]),
+                    onTap: () => _open(context, games[i]),
                   ),
                 ),
             ],

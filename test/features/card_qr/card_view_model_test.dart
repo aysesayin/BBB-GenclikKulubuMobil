@@ -11,14 +11,7 @@ import 'card_mocks.dart';
 void main() {
   late MockCardRepository repo;
   late DateTime now;
-  const card = DigitalCard(
-    firstName: 'Ayşe',
-    lastName: 'Su',
-    memberNo: '0016 4821',
-    level: 3,
-    levelName: 'Kâşif',
-    maskedTckn: '1234*****90',
-  );
+  const card = DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '0016 4821', level: 3, levelName: 'Kâşif', maskedTckn: '1234*****90');
   const token = CardToken(token: 'tok-1', pin: '8315');
 
   setUp(() {
@@ -83,11 +76,11 @@ void main() {
     verifyNever(() => repo.lastPin());
   });
 
-  test('kart kodu ucu canlıda yok: "çok yakında", yeniden denenmez', () async {
+  test('kart kodu ucu canlıda kapalı: genel hata, kendiliğinden yeniden denenmez', () async {
     when(() => repo.token()).thenAnswer((_) async => const Failure(UnavailableException()));
     final vm = build();
     await vm.load();
-    expect(vm.comingSoon, isTrue);
+    expect(vm.unavailable, isTrue);
     expect(vm.offline, isFalse);
     vm.setActive(true);
     now = now.add(const Duration(minutes: 1));
@@ -96,11 +89,11 @@ void main() {
     verifyNever(() => repo.lastPin());
   });
 
-  test('ağ ya da sunucu hatası "çok yakında" sayılmaz', () async {
+  test('ağ ya da sunucu hatası "uç kapalı" sayılmaz', () async {
     when(() => repo.token()).thenAnswer((_) async => const Failure(ServerException()));
     final vm = build();
     await vm.load();
-    expect(vm.comingSoon, isFalse);
+    expect(vm.unavailable, isFalse);
   });
 
   test('geri dönünce süresi dolmuşsa yenilenir', () async {

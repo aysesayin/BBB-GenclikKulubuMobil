@@ -23,6 +23,13 @@ abstract class ProfileStats with _$ProfileStats {
 
     /// "Anketler" satırındaki "2 açık" rozeti.
     @Default(0) int openSurveys,
+
+    /// Canlı: ilçe sırası `buan/lig?kapsam=ILCE`'den okundu (lige katılmayanda [districtRank] 0 → karo gizli). false →
+    /// uç yok, karo çizilmez.
+    @Default(false) bool rankLive,
+
+    /// Canlı: rozetler `buan/rozetler`'den okundu ([badgeCount], [featuredBadges]). false → vitrin çizilmez.
+    @Default(false) bool badgesLive,
   }) = _ProfileStats;
 
   factory ProfileStats.fromJson(Map<String, dynamic> json) => _$ProfileStatsFromJson(json);

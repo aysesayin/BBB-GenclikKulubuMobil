@@ -143,6 +143,33 @@ void main() {
       expect((failed as Failure).error, isA<ValidationException>());
     });
 
+    test('yanıtın BU\'AN kazanımı (buanKazanim): YAZILACAK tutarla, ONAY_BEKLIYOR incelemede; yoksa null', () async {
+      final live = _FakeServer({
+        'POST /anket/g-1/yanit': (_) => (200, {'basarili': true, 'yanitSayisi': 1, 'buanKazanim': {'tutar': 25, 'durum': 'YAZILACAK'}}),
+        'POST /anket/g-2/yanit': (_) => (200, {'basarili': true, 'buanKazanim': {'tutar': 40, 'durum': 'ONAY_BEKLIYOR'}}),
+        'POST /anket/g-3/yanit': (_) => (200, {'basarili': true, 'buanKazanim': null}),
+      });
+      final svc = LiveSurveyService(await live.client());
+      const answers = [SurveyAnswer(questionId: 's1', rating: 5)];
+      final queued = (await svc.submit('g-1', answers)).dataOrNull!;
+      expect((queued.amount, queued.pending), (25, false));
+      final pending = (await svc.submit('g-2', answers)).dataOrNull!;
+      expect((pending.amount, pending.pending), (40, true));
+      final none = await svc.submit('g-3', answers);
+      expect(none, isA<Success<SurveyBuanReward?>>());
+      expect(none.dataOrNull, isNull);
+    });
+
+    test('buanKazanim eşlemesi: tutarsız, bilinmeyen durumlu ya da bozuk kazanım yok sayılır', () {
+      expect(SurveyMappers.buanReward(null), isNull);
+      expect(SurveyMappers.buanReward('x'), isNull);
+      expect(SurveyMappers.buanReward({'tutar': 0, 'durum': 'YAZILACAK'}), isNull);
+      expect(SurveyMappers.buanReward({'tutar': 10, 'durum': 'BILINMEYEN'}), isNull);
+      expect(SurveyMappers.buanReward({'tutar': 10}), isNull);
+      final r = SurveyMappers.buanReward({'tutar': 12.0, 'durum': 'yazilacak'})!;
+      expect((r.amount, r.pending), (12, false));
+    });
+
     test('200 + basarili:false da hata sayılır', () async {
       final live = _FakeServer({
         'POST /anket/g-1/yanit': (_) => (200, {'basarili': false, 'hataKodu': 'anket.suresi_doldu', 'mesaj': 'Anketin süresi doldu.'}),

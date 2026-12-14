@@ -191,7 +191,10 @@ class _Header extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final story = vm.state.dataOrNull;
-    final age = vm.ageAt(DateTime.now());
+    final now = DateTime.now();
+    // Tarihsiz hikâye (canlıda fırsat / etkinlik): yayın anı gelecekte → yaş yazılmaz.
+    final dated = story != null && !story.publishedAt.isAfter(now);
+    final age = vm.ageAt(now);
     final ago = age.inHours < 1
         ? l.storyAgoMinutes(age.inMinutes)
         : age.inDays < 1
@@ -212,11 +215,12 @@ class _Header extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(text: story.author),
-                  TextSpan(
-                    text: ' · $ago',
-                    style: TextStyle(fontWeight: FontWeight.w600, color: p.paper.withValues(alpha: .85)),
-                  ),
+                  TextSpan(text: storyText(l, story.author)),
+                  if (dated)
+                    TextSpan(
+                      text: ' · $ago',
+                      style: TextStyle(fontWeight: FontWeight.w600, color: p.paper.withValues(alpha: .85)),
+                    ),
                 ],
               ),
               maxLines: 1,

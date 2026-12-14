@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-bkmkitap",
+    "type": "code",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "BKM Kitap",
+    "logoText": "BKM",
+    "title": "100 TL ve üzeri alışverişte 10 TL indirim · 10 TL",
+    "code": "GNC-BKMKI-2231",
+    "qr": null,
+    "pin": null
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

@@ -79,6 +79,25 @@ void main() {
     expect((await s.tournament()).dataOrNull, isNull);
   });
 
+  test('uygunluk kilidi (yaş) ya da otomatik görev → oyun puansız pratik; "+100 · 0/1 hak" yazmaz', () async {
+    final s = await service({
+      'GET /buan/gorevler': (_) => [
+        gorev('oyun-gunun-kelimesi', durum: 'UYGUN_DEGIL'),
+        {...gorev('oyun-hafiza'), 'otomatik': true},
+        gorev('oyun-bursa-bilgi', durum: 'ONAY_BEKLIYOR'),
+        gorev('oyun-nerede-bu', durum: 'TAMAMLANDI', yapilan: 1),
+      ],
+    });
+    final games = {for (final g in (await s.games()).dataOrNull!) g.id: g};
+    final word = games[GameIds.dailyWord]!;
+    expect((word.reward, word.playsPerDay, word.playsLeft, word.nextAvailableAt), (0, null, 0, null), reason: 'yaşa uygun değil');
+    expect((games[GameIds.memory]!.reward, games[GameIds.memory]!.playsPerDay), (0, null), reason: 'tamamla otomatik görevi kabul etmez');
+    final quiz = games[GameIds.quiz]!;
+    expect((quiz.reward, quiz.playsLeft), (100, 0), reason: 'onay bekleyen: dönem hakkı kullanıldı, puan yine görünür');
+    final where = games[GameIds.whereIsIt]!;
+    expect((where.reward, where.playsLeft, where.nextAvailableAt), (100, 0, DateTime.utc(2026, 12, 7, 21)), reason: 'sıklık kilidi');
+  });
+
   test('görev listesi alınamazsa oyunlar puansız görünür', () async {
     final s = await service({'GET /buan/gorevler': (_) => {'status': 500}});
     final games = (await s.games()).dataOrNull!;
@@ -109,6 +128,18 @@ void main() {
     expect(await run({'status': 422, 'kod': 'buan.merkez_hesabi_yok'}), const GameScoreResult());
     final s = await service({'POST /buan/gorevler/oyun-hafiza/tamamla': (_) => {'status': 500}});
     expect(await s.finish(GameIds.memory, finish), isA<Failure<GameScoreResult>>(), reason: 'sunucu hatası → yeniden dene');
+  });
+
+  test('bitiş sonucu BU\'AN görevleriyle aynı okunur: YAZILACAK/bilinmeyen → kazanılan, YAZILAMADI → onayda', () async {
+    Future<GameScoreResult> run(Map<String, dynamic> body) async {
+      final s = await service({'POST /buan/gorevler/oyun-gunun-kelimesi/tamamla': (_) => body});
+      return (await s.finish(GameIds.dailyWord, finish)).dataOrNull!;
+    }
+
+    expect(await run({'durum': 'YAZILACAK', 'tutar': 150}), const GameScoreResult(awarded: 150));
+    expect(await run({'durum': 'YAZILAMADI', 'tutar': 150}), const GameScoreResult(pending: true), reason: 'panelden yeniden denenir');
+    expect(await run({'durum': 'ONAY_BEKLIYOR', 'tutar': 150}), const GameScoreResult(pending: true));
+    expect(await run({'durum': 'YENI_BIR_DURUM', 'tutar': 150}), const GameScoreResult(awarded: 150), reason: 'boş sonuca düşmez');
   });
 
   test('depo: misafir ve başarısız oyunda istek yok', () async {
@@ -152,5 +183,55 @@ void main() {
     expect(gameRouteForTask(Routes.task('oyun-hafiza')), Routes.games);
     expect(gameRouteForTask(Routes.task('gunluk-kitap')), isNull);
     expect(gameRouteForTask(Routes.games), isNull);
+  });
+
+  test('Bilgi yarışması: havuzdan adet ve dil ile ister, bozuk soruyu atlar', () async {
+    final s = await service({
+      'GET /icerik/bilgi-yarismasi/sorular': (_) => [
+        {
+          'id': 'a1',
+          'soru': 'Uludağ hangi ildedir?',
+          'secenekler': ['Bursa', 'Bolu', 'Kars', 'Muş'],
+          'dogruSecenek': 0,
+          'aciklama': 'Bursa’dadır.',
+        },
+        {
+          'id': 'a2',
+          'soru': 'Eksik',
+          'secenekler': ['a', 'b'],
+          'dogruSecenek': 0,
+        },
+        {
+          'id': 'a3',
+          'soru': 'Sınır dışı',
+          'secenekler': ['a', 'b', 'c', 'd'],
+          'dogruSecenek': 4,
+        },
+      ],
+    });
+    final r = await s.quizQuestions(count: 10, language: 'en');
+    final list = r.dataOrNull!;
+    expect(list, hasLength(1));
+    expect(list.single.id, 'a1');
+    expect(list.single.correct, 0);
+    expect(list.single.options(en: true), ['Bursa', 'Bolu', 'Kars', 'Muş']);
+    expect(list.single.info(en: false), 'Bursa’dadır.');
+    expect(calls.single.queryParameters, {'adet': 10, 'dil': 'en'});
+  });
+
+  test('Bilgi yarışması: sayfalı zarf da okunur', () async {
+    final s = await service({
+      'GET /icerik/bilgi-yarismasi/sorular': (_) => {
+        'kayitlar': [
+          {
+            'id': 'b1',
+            'soru': 'S?',
+            'secenekler': ['a', 'b', 'c', 'd'],
+            'dogruSecenek': 3,
+          },
+        ],
+      },
+    });
+    expect((await s.quizQuestions(count: 10, language: 'tr')).dataOrNull!.single.correct, 3);
   });
 }

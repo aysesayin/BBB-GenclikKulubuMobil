@@ -1,4 +1,5 @@
 import '../../../core/base/base_view_model.dart';
+import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/games/game.dart';
 import '../../../data/repositories/games_repository.dart';
@@ -37,8 +38,19 @@ class GamesViewModel extends LoadableViewModel<GamesHub> {
   @override
   bool isEmpty(GamesHub data) => data.games.isEmpty && data.tournament == null;
 
+  /// Oyundan dönünce kalan hak ve puan tazelenir: iskelet yanıp sönmez, yenileme başarısızsa eldeki liste kalır.
+  /// Liste hiç yüklenmediyse normal yükleme.
+  Future<void> refreshQuietly() async {
+    if (state.dataOrNull == null) return load();
+    final result = await fetch();
+    if (isDisposed) return;
+    if (result case Success(:final data, :final fromCache)) {
+      state = isEmpty(data) ? const ViewEmpty() : ViewSuccess(data, fromCache: fromCache);
+    }
+  }
+
   Game? gameById(String id) {
-    for (final g in state.dataOrNull?.games ?? const <Game>[]) {
+    for (final g in state.dataOrPrevious?.games ?? const <Game>[]) {
       if (g.id == id) return g;
     }
     return null;

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/bursa_question.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/quiz/view_model/quiz_view_model.dart' show OptionMark;
@@ -46,9 +47,10 @@ void main() {
     now = DateTime(2026, 12, 7, 10);
   });
 
-  BursaQuizViewModel make({bool timed = true}) => BursaQuizViewModel(
+  BursaQuizViewModel make({bool timed = true, bool remote = false}) => BursaQuizViewModel(
     repo,
     timed: timed,
+    remote: remote,
     random: math.Random(7),
     clock: () => now,
     periodic: (_, onTick) {
@@ -192,5 +194,51 @@ void main() {
     final vm = make();
     vm.dispose();
     expect(timers.single.isActive, isFalse);
+  });
+
+  group('sunucu havuzu', () {
+    BursaQuestion q(int i) => BursaQuestion(
+      id: 'srv-$i',
+      textTr: 'Soru $i?',
+      textEn: 'Soru $i?',
+      optionsTr: const ['a', 'b', 'c', 'd'],
+      optionsEn: const ['a', 'b', 'c', 'd'],
+      correct: i % 4,
+      infoTr: '',
+      infoEn: '',
+    );
+
+    test('yeterli soru gelirse onlarla oynanır; dil sunucuya gider', () async {
+      when(() => repo.quizQuestions(count: 10, language: 'en')).thenAnswer((_) async => Success([for (var i = 0; i < 10; i++) q(i)]));
+      final vm = BursaQuizViewModel(repo, language: 'en', random: math.Random(1), clock: () => now, periodic: (_, t) => _FakeTimer(t));
+      expect(vm.loading, isTrue);
+      expect(vm.rounds, isEmpty);
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.loading, isFalse);
+      expect(vm.total, 10);
+      expect(vm.rounds.every((r) => r.question.id.startsWith('srv-')), isTrue);
+    });
+
+    test('hata ya da eksik soru → uygulamadaki banka', () async {
+      when(() => repo.quizQuestions(count: 10, language: 'tr')).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = make(remote: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.total, 10);
+      expect(vm.rounds.any((r) => r.question.id.startsWith('srv-')), isFalse);
+
+      when(() => repo.quizQuestions(count: 10, language: 'tr')).thenAnswer((_) async => Success([q(1), q(2)]));
+      final short = make(remote: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(short.rounds.any((r) => r.question.id.startsWith('srv-')), isFalse);
+    });
+
+    test('tekrar oyna yeni soru ister', () async {
+      when(() => repo.quizQuestions(count: 10, language: 'tr')).thenAnswer((_) async => Success([for (var i = 0; i < 10; i++) q(i)]));
+      final vm = make(remote: true);
+      await Future<void>.delayed(Duration.zero);
+      vm.restart();
+      await Future<void>.delayed(Duration.zero);
+      verify(() => repo.quizQuestions(count: 10, language: 'tr')).called(2);
+    });
   });
 }

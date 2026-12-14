@@ -98,6 +98,16 @@ class BankPage {
     return uri.scheme == site.scheme && uri.host == site.host && uri.port == site.port && path == LiveEndpoints.paymentResultPath;
   }
 
+  /// Banka 3D doğrulamasını bitirip sitenin dönüş rotasına (`/odeme/donus/{no}`) geldi: site sonucu API'ye iletir,
+  /// tahsilat bu adımda yapılır. Buradan sonra çıkılsa da kart çekilmiş olabilir.
+  static bool isCallback(Uri uri) {
+    final callback = Uri.parse(ApiConfig.paymentReturnUrl);
+    return uri.scheme == callback.scheme &&
+        uri.host == callback.host &&
+        uri.port == callback.port &&
+        (uri.path == callback.path || uri.path.startsWith('${callback.path}/'));
+  }
+
   @override
   String toString() => 'BankPage(${uri.path})';
 }
@@ -120,8 +130,11 @@ class PaymentViewModel extends BaseViewModel {
   /// Web ile aynı: sonuç gecikirse artan aralıkla en çok 6 kez sorulur (1+2+3+4+5 sn).
   static const maxPolls = 6;
 
-  /// 3D'den kullanıcı çıktıysa kısa yoklama (bankaya ulaşmış ödeme kaçmasın).
+  /// 3D'den banka siteye dönmeden çıkıldıysa kısa yoklama (tahsilat yalnız dönüşte yapılır; önceki deneme kaçmasın).
   static const closedPolls = 2;
+
+  /// Banka sitenin dönüş rotasına geldi ([BankPage.isCallback]): tahsilat sürüyor olabilir.
+  bool _bankReplied = false;
 
   PaymentPhase _phase = PaymentPhase.form;
   PaymentPhase get phase => _phase;
@@ -266,6 +279,7 @@ class PaymentViewModel extends BaseViewModel {
 
   void _openBank(BankPage page) {
     _bankPage = page;
+    _bankReplied = false;
     _phase = PaymentPhase.bank;
     notify();
   }
@@ -302,15 +316,25 @@ class PaymentViewModel extends BaseViewModel {
     return _verify(maxPolls);
   }
 
-  /// Kullanıcı 3D sayfasından çıktı. Ödeme bankaya ulaştıysa sonuç alınır; ulaşmadıysa form yeniden açılır.
+  /// Web görünümü sitenin dönüş rotasına geçti ([BankPage.isCallback]): 3D doğrulaması bitti, site tahsilatı yapıyor.
+  void bankReplied() {
+    if (_phase == PaymentPhase.bank) _bankReplied = true;
+  }
+
+  /// Kullanıcı 3D sayfasından çıktı. Banka siteye dönmediyse tahsilat yapılamaz: kısa yoklama, sonuç yoksa form
+  /// "tahsilat yapılmadı" notuyla yeniden açılır. Döndüyse kart çekilmiş olabilir: dönüşteki gibi tam yoklama, sonuç
+  /// gelmezse "kontrol ediliyor" (ikinci deneme açılmaz; mükerrer çekim olmasın).
   Future<PaymentEnd?> bankClosed() async {
     if (_phase != PaymentPhase.bank) return null;
+    if (_bankReplied) return _verify(maxPolls);
     return _verify(closedPolls, onPending: PaymentNotice.bankIncomplete);
   }
 
-  /// Banka / ara sayfa açılamadı (ağ hatası, süresi dolmuş anahtar). Deneme sunucuda mutabakatla kapanır.
+  /// Banka / ara sayfa açılamadı (ağ hatası, süresi dolmuş anahtar). Deneme sunucuda mutabakatla kapanır. Hata banka
+  /// siteye döndükten sonraysa tahsilat sürüyor olabilir: [bankClosed] gibi tam yoklama.
   Future<PaymentEnd?> bankFailed() async {
     if (_phase != PaymentPhase.bank) return null;
+    if (_bankReplied) return _verify(maxPolls);
     return _verify(1, onPending: PaymentNotice.bankPageFailed);
   }
 

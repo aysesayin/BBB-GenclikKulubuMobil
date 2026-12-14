@@ -206,6 +206,47 @@ void main() {
     expect(vm.selectedPin?.id, 'tiyatro');
   });
 
+  test('katman değişimi kategori filtresini ve eski çipleri sıfırlar (canlı Yerler kategorisiz)', () async {
+    const events = MapPinsData(
+      categories: [MapCategory(id: 'konser', label: 'Konser')],
+      pins: [MapPin(id: 'konser1', layer: MapLayer.events, name: 'Konser', lat: 40.19, lng: 29.06, categoryId: 'konser')],
+    );
+    const places = MapPinsData(
+      pins: [
+        MapPin(id: 'yer1', layer: MapLayer.places, name: 'Yer 1', lat: 40.19, lng: 29.06),
+        MapPin(id: 'yer2', layer: MapLayer.places, name: 'Yer 2', lat: 40.2, lng: 29.07),
+      ],
+    );
+    when(() => repo.pins(layer: MapLayer.events, categoryId: any(named: 'categoryId'), bounds: any(named: 'bounds')))
+        .thenAnswer((_) async => const Success(events));
+    when(() => repo.pins(layer: MapLayer.places, categoryId: any(named: 'categoryId'), bounds: any(named: 'bounds')))
+        .thenAnswer((_) async => const Success(places));
+
+    vm = MapViewModel(repo, location, initialLayer: MapLayer.events);
+    await vm.load();
+    vm.toggleCategory('konser');
+    await pumpEventQueue();
+    expect(vm.visiblePins.map((p) => p.id), ['konser1']);
+
+    vm.setLayer(MapLayer.places);
+    await pumpEventQueue();
+    expect(vm.categoryId, isNull);
+    expect(vm.categories, isEmpty);
+    expect(vm.visiblePins.map((p) => p.id), ['yer1', 'yer2']);
+    verify(() => repo.pins(layer: MapLayer.places, categoryId: null, bounds: null)).called(1);
+
+    // Şeritten başka katmandaki pine odaklanınca da filtre taşınmaz.
+    vm.setLayer(MapLayer.events);
+    await pumpEventQueue();
+    vm.toggleCategory('konser');
+    await pumpEventQueue();
+    vm.focusPin(places.pins.first);
+    await pumpEventQueue();
+    expect(vm.categoryId, isNull);
+    expect(vm.categories, isEmpty);
+    expect(vm.selectedPin?.id, 'yer1');
+  });
+
   test('konum izni varsa kullanıcı konumu kaydedilir', () async {
     when(() => location.current()).thenAnswer((_) async => const LocationResult(LocationStatus.ok, LatLng(40.2, 29.0)));
     final r = await vm.locate();

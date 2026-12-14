@@ -92,7 +92,7 @@ void main() {
     test('sözleşme dosyası text/plain gelse de çözülür', () async {
       final c = await configFor((_) async => _body(_contract, type: 'text/plain'));
       expect(c.minVersion, '1.0.0');
-      expect(c.storeUrl, 'https://play.google.com/store/apps/details?id=com.bbb_genclik_kulubu_app');
+      expect(c.storeUrl, 'https://play.google.com/store/apps/details?id=com.bbb.genclikkulubu');
     });
 
     test('404 (bugünkü sunucu) → varsayılan', () async {
@@ -152,7 +152,7 @@ void main() {
       expect(android.minVersion, '1.0.0');
       expect(android.maintenance, isFalse);
       expect(android.maintenanceMessage, isNull);
-      expect(android.storeUrl, 'https://play.google.com/store/apps/details?id=com.bbb_genclik_kulubu_app');
+      expect(android.storeUrl, 'https://play.google.com/store/apps/details?id=com.bbb.genclikkulubu');
       expect(LiveAppService.fromVersionFile(_contract, platform: TargetPlatform.iOS).storeUrl, '');
     });
 

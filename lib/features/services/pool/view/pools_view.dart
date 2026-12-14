@@ -5,9 +5,12 @@ import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/content/site_content.dart';
 import '../../../../data/models/services/facility.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../faq/widgets/faq_section.dart';
+import '../../widgets/registration_notice.dart';
 import '../../widgets/service_row_card.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
@@ -55,6 +58,7 @@ class _Body extends StatelessWidget {
                     PoolPicker(pools: catalog.items, selectedId: vm.selectedId, onSelect: vm.select),
                     _RulesNote(rules: catalog.ageRules, swim: catalog.dailySwimConfirmation),
                     _ServicesSection(vm: vm),
+                    const FaqSection(category: FaqCategory.pool),
                   ],
                 ),
               ),
@@ -147,12 +151,13 @@ class _ItemRow extends StatelessWidget {
     final p = context.palette;
     final unit = SvcFmt.unit(context, item.priceUnit);
     final price = SvcFmt.price(context, item.price);
+    final tags = [?registrationBadge(context, item.registration), ...item.tags];
     return ServiceRowCard(
       icon: SvcIcons.of(item.icon),
       tileColor: SvcFmt.tile(p, item.tile),
       title: item.title,
-      tags: item.tags,
-      semanticLabel: [item.title, ...item.tags, if (!item.isFree) unit, price].join(', '),
+      tags: tags,
+      semanticLabel: [item.title, ...tags, if (!item.isFree) unit, price].join(', '),
       onTap: () => openSessions(context, item.id),
       trailing: Column(
         crossAxisAlignment: CrossAxisAlignment.end,

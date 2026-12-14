@@ -38,7 +38,7 @@ void main() {
   tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SecureScreen.channel, null));
 
   /// Ödeme ekranını bir önceki sayfadan açar (sonuç `Navigator.pop` ile döner); banka görünümü sahte.
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {PaymentRequest request = _request}) async {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -61,12 +61,13 @@ void main() {
                   result = await Navigator.of(context).push<PaymentResult>(
                     MaterialPageRoute(
                       builder: (_) => PaymentView(
-                        request: _request,
-                        createViewModel: () => PaymentViewModel(repo, request: _request, now: () => DateTime(2026, 12, 5), wait: (_) async {}),
-                        bankViewBuilder: (context, page, {required onReturned, required onFailed}) => Column(
+                        request: request,
+                        createViewModel: () => PaymentViewModel(repo, request: request, now: () => DateTime(2026, 12, 5), wait: (_) async {}),
+                        bankViewBuilder: (context, page, {required onReturned, required onFailed, required onReplied}) => Column(
                           children: [
                             Text('banka ${page.uri.path} ${page.body?['anahtar']}'),
                             TextButton(onPressed: onReturned, child: const Text('bankadan dön')),
+                            TextButton(onPressed: onReplied, child: const Text('banka siteye döndü')),
                           ],
                         ),
                       ),
@@ -123,6 +124,16 @@ void main() {
     expect(secure, [true, false]);
   });
 
+  testWidgets(
+    'iOS: örtünün açıklaması uygulamanın dilinde gönderilir (kayıt sürerken boş ekranın nedeni)',
+    (tester) async {
+      await open(tester);
+      const reason = 'Ekran kaydedilirken ya da paylaşılırken kart bilgileri gizlenir. Kaydı durdurunca görünür; çıkmak için geri dönebilirsin.';
+      expect(secure, [true, reason]);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets('geçersiz kart gönderilmez; sunucunun alan hatası gösterilir ve kart alanları silinir', (tester) async {
     await open(tester);
     await fill(tester, number: '4543600299100713');
@@ -163,6 +174,29 @@ void main() {
     expect(find.text('3D Secure doğrulaması tamamlanmadı; kartından tahsilat yapılmadı. Tekrar deneyebilirsin.'), findsOneWidget);
     expect(repo.statusChecks, hasLength(PaymentViewModel.closedPolls));
     expect(closed, isFalse);
+  });
+
+  testWidgets('banka siteye döndükten sonra çıkılırsa "tahsilat yapılmadı" denmez; sonuç yoksa ekran "bekleniyor" ile kapanır', (tester) async {
+    await open(tester);
+    await fill(tester);
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('banka siteye döndü'));
+
+    await tester.tap(find.bySemanticsLabel('Geri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Çık'));
+    await tester.pumpAndSettle();
+
+    expect(repo.statusChecks, hasLength(PaymentViewModel.maxPolls));
+    expect((closed, result?.outcome), (true, PaymentOutcome.pending));
+    expect(find.textContaining('tahsilat yapılmadı'), findsNothing);
+  });
+
+  testWidgets('aynı başvuruda birden çok ödeme: sıra ve not gösterilir', (tester) async {
+    await open(tester, request: const PaymentRequest(registrationId: 'k2', amount: 80, title: 'Yüzme Kursu', step: 2, steps: 2));
+    expect(find.text('Ödeme 2/2'), findsOneWidget);
+    expect(find.textContaining('Eşlik eden velinin kaydı ayrıca ödenir'), findsOneWidget);
   });
 
   testWidgets('banka reddetti → ekran gerekçe ve "kayıt kapandı" ile kapanır', (tester) async {

@@ -3,10 +3,13 @@ import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../data/models/events/event_detail.dart';
+import '../../../data/models/services/registration_status.dart';
 import '../../../data/repositories/event_repository.dart';
+import '../../services/registration_refresher.dart';
 
-/// Alt CTA'nın durumu.
-enum EventCta { apply, applied, waitlist, waitlisted, full, closed, quotaBlocked }
+/// Alt CTA'nın durumu. [notYetOpen]…[invited]: sunucunun kayıt kodu (`kayitDurumu.kod`); [closed] KAPALI ya da kod
+/// gelmeyen eski yanıtta kapalı.
+enum EventCta { apply, applied, waitlist, waitlisted, full, closed, quotaBlocked, notYetOpen, salesEnded, started, invited }
 
 /// [paymentPending]: kayıt oluştu, ödeme yapılmadı (Başvurularım'dan ödenir). [paymentProcessing]: ödeme sayfası açıldı,
 /// sonuç henüz kesinleşmedi. [failed]: ödeme reddedildi, kayıt iptal edildi (başvurulmamış sayılır).
@@ -24,12 +27,23 @@ class EventApplyOutcome {
 
 /// G2 · Etkinlik detayı. Başvuru, başvuru bilgileri ekranında (form, onay, beyan, bekleme onayı) yapılır;
 /// sonucu [applied] ile işlenir. Kota/yaş/kontenjan kontrolü sunucudadır.
-class EventDetailViewModel extends LoadableViewModel<EventDetail> {
-  EventDetailViewModel(this._repo, this.eventId, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+class EventDetailViewModel extends LoadableViewModel<EventDetail> with RegistrationWatch<EventDetail> {
+  EventDetailViewModel(this._repo, this.eventId, {DateTime Function()? clock, Future<void> Function(Duration)? delay})
+    : _clock = clock ?? DateTime.now {
+    registrationRefresher = RegistrationRefresher<EventDetail>(
+      fetch: () => _repo.detail(eventId),
+      statusOf: (d) => d.registration,
+      withStatus: (d, s) => d.copyWith(registration: s),
+      now: _clock,
+      delay: delay,
+    );
+  }
 
   final EventRepository _repo;
   final String eventId;
   final DateTime Function() _clock;
+  @override
+  late final RegistrationRefresher<EventDetail> registrationRefresher;
 
   /// Başvuru ekranı açıkken çift dokunmayı önler.
   bool _applying = false;
@@ -46,10 +60,32 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> {
     if (d == null) return EventCta.apply;
     if (d.hasApplied) return EventCta.applied;
     if (d.isWaitlisted) return EventCta.waitlisted;
-    if (d.isClosed(_clock())) return EventCta.closed;
+    final r = d.registration;
+    if (r == null || r.code == RegistrationCode.unknown) {
+      final now = _clock();
+      // Eski yanıt: canlıda kayıt kapalı (`kayitAlinabilirMi: false`) ya da tarih geçti.
+      if (d.applicationStatus == 'closed' || d.isClosed(now) || _ended(d, now)) return EventCta.closed;
+    } else if (r.code != RegistrationCode.open) {
+      return switch (r.code) {
+        RegistrationCode.notYetOpen => EventCta.notYetOpen,
+        RegistrationCode.salesEnded => EventCta.salesEnded,
+        RegistrationCode.programStarted => EventCta.started,
+        RegistrationCode.invited => EventCta.invited,
+        _ => EventCta.closed,
+      };
+    }
     if (d.quota case final q? when !q.eligible) return EventCta.quotaBlocked;
+    if (r?.occupancy == Occupancy.full) return EventCta.full;
+    if (r?.occupancy == Occupancy.waitlist) return EventCta.waitlist;
     if (d.isFull) return d.waitlistOpen ? EventCta.waitlist : EventCta.full;
     return EventCta.apply;
+  }
+
+  /// Etkinlik bitti mi (bitiş, yoksa başlangıç geçti)? Saatsiz tarih (00:00) gün sonuna kadar sürer sayılır.
+  static bool _ended(EventDetail d, DateTime now) {
+    final e = d.endsAt ?? d.startsAt;
+    final end = e.hour == 0 && e.minute == 0 ? e.add(const Duration(days: 1)) : e;
+    return now.isAfter(end);
   }
 
   bool get canApply => !_applying && (cta == EventCta.apply || cta == EventCta.waitlist);

@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-dusunkurs",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Düşün Kurs",
+    "logoText": "DK",
+    "title": "Kurs ücretlerinde indirim · %25",
+    "code": null,
+    "qr": "GK-CLM-2392-20",
+    "pin": "239220"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

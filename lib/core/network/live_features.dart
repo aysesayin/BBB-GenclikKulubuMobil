@@ -1,7 +1,8 @@
 import 'api_endpoints.dart';
 
-/// Canlı modda hangi alanların gerçek API'den geldiği. Listede olmayan alanların (hikâyeler, ilgi alanları, oyunlar,
-/// BU'AN cüzdanı / market / lig / rozet gibi merkezî puan uçları) canlıda karşılığı yoktur; ekranları canlıda gizlidir.
+/// Canlı modda hangi alanların gerçek API'den geldiği. Hikâyeler içerikten (fırsat, etkinlik, haber, duyuru), ilgi
+/// alanları profilden (`profil/ilgi-alanlari`) gelir; oyunlar cihazda oynanır. Okunamayan ya da kapalı bölüm canlıda
+/// gizlenir ("Yakında" yok).
 enum LiveDomain {
   auth,
   services,
@@ -36,7 +37,8 @@ abstract final class LiveFeatures {
     LiveDomain.surveys,
     LiveDomain.opportunities,
     LiveDomain.buan,
-    // ratings: canlı uç var, mobilde ekran yok → uyarlayıcı yazılmadı.
+    // Herkese açık değerlendirme listesi + faydalı/bildir (program ve tesis detayında "Değerlendirmeler").
+    LiveDomain.ratings,
   };
 
   static bool on(LiveDomain d) => ApiConfig.isLive && enabled.contains(d);

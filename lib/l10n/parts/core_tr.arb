@@ -75,10 +75,7 @@
   "errorConflict": "Bu işlem şu an yapılamıyor (stok ya da kontenjan dolmuş olabilir).",
   "errorForbidden": "Bu içerik için uygun değilsin.",
   "errorRateLimit": "Biraz hızlı gittin; birkaç saniye sonra tekrar dene.",
-  "errorUnavailable": "Bu bölüm çok yakında açılacak.",
-  "comingSoonTitle": "Çok yakında",
-  "comingSoonMessage": "Bu bölüm Gençlik Kulübü sistemine bağlanıyor. Hazır olduğunda burada seni bekliyor olacak.",
-  "comingSoonBack": "Keşfet'e dön",
+  "errorUnavailable": "Bu bölüm şu an kullanılamıyor.",
   "emptyTitle": "Burası biraz sessiz",
   "guestTitle": "Fırsatı kapmak için kayıt ol",
   "guestMessage": "Gezmeye devam edebilirsin; kod almak, BUAN kazanmak ve rezervasyon için 1 dakikalık kayıt yeter.",
@@ -123,11 +120,9 @@
       }
     }
   },
-  "placeholderComingSoon": "Bu ekran hazırlanıyor",
   "easyModeTitle": "Kolay Mod",
   "easyModeSubtitle": "Büyük yazı, sade ekranlar, animasyon yok",
   "easyModeOnToast": "Kolay Mod açık",
-  "commonComingSoon": "Yakında",
   "commonSeeMore": "Daha fazla",
   "commonCall": "Ara"
 }

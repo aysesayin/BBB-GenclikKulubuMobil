@@ -1,17 +1,26 @@
+import 'dart:async';
+
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../data/models/buan/buan_transaction.dart';
 import '../../../../data/repositories/buan_repository.dart';
 
-/// Puanlarım: bu sistemde kazanılan puanlar (BU'AN görevi + program tamamlama), toplamlar ve sayfalama.
+/// Puanlarım (uygulama içi cüzdan): bu sistemde kazanılan puanlar (BU'AN görevi + program tamamlama), toplamlar,
+/// sayfalama ve okunabiliyorsa Bursa Hesabı cüzdan bakiyesi.
 class PointsViewModel extends BaseViewModel {
-  PointsViewModel(this._repo);
+  PointsViewModel(this._repo) {
+    _repo.balance.addListener(notify);
+  }
 
   final BuanRepository _repo;
 
   ViewState<List<BuanTransaction>> _state = const ViewIdle();
   ViewState<List<BuanTransaction>> get state => _state;
+
+  /// Bursa Hesabı cüzdanında hediyede harcanabilir bakiye (paylaşılan değer). Okunamadıysa null: özet, bakiyenin
+  /// Bursa Hesabı'nda olduğunu yazar.
+  int? get balance => _repo.balance.value;
 
   /// Kişinin kendi yazılmış puanı ve onay/yazım bekleyen BU'AN puanı (ilk sayfadan).
   ({int earned, int pending})? _totals;
@@ -28,7 +37,11 @@ class PointsViewModel extends BaseViewModel {
   Future<void> load() async {
     final gen = ++_generation;
     _state = ViewLoading(previous: _state.dataOrNull);
+    // Yarıda kalan sayfa isteği eski nesle ait; bayrağı burada bırakmazsak sonraki loadMore hiç çalışmaz.
+    _loadingMore = false;
     notify();
+    // Liste bakiyeyi beklemez; bakiye gelince paylaşılan değer üzerinden özete yansır.
+    unawaited(_loadBalance());
     final res = await _repo.points();
     if (isDisposed || gen != _generation) return;
     switch (res) {
@@ -43,6 +56,12 @@ class PointsViewModel extends BaseViewModel {
   }
 
   Future<void> refresh() => load();
+
+  /// Cüzdan bakiyesi yalnız hediye pazarı açıkken okunur (`hediye-pazari` → `hediye-bakiyem`); kapalıysa, hesap
+  /// bağlı değilse ya da okunamazsa bakiye boş kalır.
+  Future<void> _loadBalance() async {
+    if (await _repo.giftMarketEnabled()) await _repo.loadGiftBalance();
+  }
 
   /// Liste sonuna yaklaşınca çağrılır.
   Future<void> loadMore() async {
@@ -61,5 +80,11 @@ class PointsViewModel extends BaseViewModel {
       _state = ViewSuccess([...current.data, ...data.items.where((t) => !seen.contains(t.id))]);
     }
     notify();
+  }
+
+  @override
+  void dispose() {
+    _repo.balance.removeListener(notify);
+    super.dispose();
   }
 }

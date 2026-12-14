@@ -16,8 +16,14 @@ import 'card_mocks.dart';
 void main() {
   late MockCardRepository repo;
   final routes = [
-    GoRoute(path: Routes.card, builder: (_, _) => const Scaffold(body: Text('Kartım'))),
-    GoRoute(path: Routes.turnstile, builder: (_, _) => const TurnstileView(autoClose: Duration(seconds: 5))),
+    GoRoute(
+      path: Routes.card,
+      builder: (_, _) => const Scaffold(body: Text('Kartım')),
+    ),
+    GoRoute(
+      path: Routes.turnstile,
+      builder: (_, _) => const TurnstileView(autoClose: Duration(seconds: 5)),
+    ),
   ];
 
   setUp(() {

@@ -2,6 +2,7 @@ import '../../core/network/api_result.dart';
 import '../models/profile/account_ops.dart';
 import '../models/profile/account_settings.dart';
 import '../models/profile/active_session.dart';
+import '../models/profile/child_approval.dart';
 import '../models/profile/child_profile.dart';
 import '../models/profile/delete_request.dart';
 import '../models/profile/discount.dart';
@@ -39,6 +40,28 @@ abstract interface class ProfileRepository {
 
   /// Çocuğu veliden ayırır; güncel çocuk listesi döner. Anahtar kuralı [addChild] ile aynı.
   Future<ApiResult<List<ChildProfile>>> removeChild({required String id, required String idempotencyKey});
+
+  /// Veli onayı (hesap karar 0005): ekleme `409 cocuk_ekleme.veli_onayi_gerekli` dönünce seçilen veliden onay ister.
+  /// [idempotencyKey] gönderim başına; yalnız ağ hatasından sonra aynı seçim için yeniden kullanılır.
+  Future<ApiResult<ChildApprovalRequest>> requestChildApproval({required String selectionId, required String idempotencyKey});
+
+  /// İsteğin durumu; onaylandıysa güncel çocuk listesiyle.
+  Future<ApiResult<ChildApprovalRequest>> childApprovalStatus(String id);
+
+  /// Veliye kodu yeniden gönderir.
+  Future<ApiResult<ChildApprovalResend>> resendChildApprovalCode(String id);
+
+  /// Velinin verdiği kod; doğruysa çocuk bağlanır, liste eşitlenmiş gelir.
+  Future<ApiResult<ChildApprovalRequest>> submitChildApprovalCode(String id, String code);
+
+  /// İsteyen bekleyen isteği iptal eder.
+  Future<ApiResult<void>> cancelChildApproval(String id);
+
+  /// Bu veliye gelen bekleyen onay istekleri.
+  Future<ApiResult<List<IncomingChildApproval>>> incomingChildApprovals();
+
+  /// Gelen isteği onaylar ([approve] true) ya da reddeder.
+  Future<ApiResult<void>> decideChildApproval(String id, {required bool approve});
 
   Future<ApiResult<List<DiscountType>>> discountTypes();
   Future<ApiResult<List<UserDiscount>>> discounts();
@@ -124,6 +147,28 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<ApiResult<List<ChildProfile>>> removeChild({required String id, required String idempotencyKey}) =>
       _service.removeChild(id: id, idempotencyKey: idempotencyKey);
+
+  @override
+  Future<ApiResult<ChildApprovalRequest>> requestChildApproval({required String selectionId, required String idempotencyKey}) =>
+      _service.requestChildApproval(selectionId: selectionId, idempotencyKey: idempotencyKey);
+
+  @override
+  Future<ApiResult<ChildApprovalRequest>> childApprovalStatus(String id) => _service.childApprovalStatus(id);
+
+  @override
+  Future<ApiResult<ChildApprovalResend>> resendChildApprovalCode(String id) => _service.resendChildApprovalCode(id);
+
+  @override
+  Future<ApiResult<ChildApprovalRequest>> submitChildApprovalCode(String id, String code) => _service.submitChildApprovalCode(id, code);
+
+  @override
+  Future<ApiResult<void>> cancelChildApproval(String id) => _service.cancelChildApproval(id);
+
+  @override
+  Future<ApiResult<List<IncomingChildApproval>>> incomingChildApprovals() => _service.incomingChildApprovals();
+
+  @override
+  Future<ApiResult<void>> decideChildApproval(String id, {required bool approve}) => _service.decideChildApproval(id, approve: approve);
 
   @override
   Future<ApiResult<List<DiscountType>>> discountTypes() => _service.discountTypes();

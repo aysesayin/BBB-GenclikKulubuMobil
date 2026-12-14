@@ -5,6 +5,7 @@ import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/support.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/safe_html_text.dart';
 import '../../widgets/profile_icons.dart';
 import '../../widgets/profile_ui.dart';
 import 'support_form.dart';
@@ -128,10 +129,8 @@ class FaqList extends StatelessWidget {
                 child: i == openIndex
                     ? Padding(
                         padding: const EdgeInsets.only(bottom: 14),
-                        child: Text(
-                          items[i].answer,
-                          style: AppTypography.body(14, weight: FontWeight.w600, color: p.mut, height: 1.5),
-                        ),
+                        // Canlı cevap sunucuda temizlenmiş HTML (`icerik/sss`).
+                        child: SafeHtmlText(items[i].answer),
                       )
                     : const SizedBox(width: double.infinity),
               ),

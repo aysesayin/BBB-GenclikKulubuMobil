@@ -52,18 +52,36 @@ class LiveAuthService extends AuthService {
     final url = Uri.tryParse((start.dataOrNull?['redirectUrl'] as String?) ?? '');
     if (url == null) return const Failure(ParseException('redirectUrl yok'));
 
-    final OidcReturn ret;
-    try {
-      ret = await _browser.authorize(url);
-    } on OidcCancelled {
-      return const Failure(CancelledException());
-    }
-    final r = await _complete(ret);
+    final authorized = await _authorize(url);
+    if (authorized case Failure(:final error)) return Failure(error);
+    final r = await _complete(authorized.dataOrNull!);
     if (r case Failure(error: UnauthorizedException(code: 'giris.durum_gecersiz')) when !retried) {
       return _signIn(retried: true);
     }
     return r;
   }
+
+  /// Merkez istenen bir scope'u (ör. `ogrenim`) reddederse dönüş `error=invalid_scope` (ya da `invalid_request`) taşır:
+  /// sunucu aynı `state` için reddedilebilir scope'ları çıkarıp yeni adres verir (`scope-reddi`) ve giriş aynı
+  /// pencerede sürer. Sunucu bunu tek sefer yapar; ikinci ret 422 `merkezi_kimlik.scope_reddedildi` olarak döner.
+  Future<ApiResult<OidcReturn>> _authorize(Uri url) async {
+    var current = url;
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return Success(await _browser.authorize(current));
+      } on OidcCancelled catch (e) {
+        final state = current.queryParameters['state'] ?? '';
+        if (attempt > 1 || !_scopeErrors.contains(e.reason) || state.isEmpty) return const Failure(CancelledException());
+        final next = await _live.post(LiveEndpoints.oidcScopeRejected, body: {'durumToken': state}, parse: Json.map);
+        if (next case Failure(:final error)) return Failure(error);
+        final retry = Uri.tryParse((next.dataOrNull?['redirectUrl'] as String?) ?? '');
+        if (retry == null) return const Failure(ParseException('redirectUrl yok'));
+        current = retry;
+      }
+    }
+  }
+
+  static const _scopeErrors = {'invalid_scope', 'invalid_request'};
 
   /// `callback {kod, durumToken}` → jetonlar cihaza → profil (ad/soyad) → oturum.
   Future<ApiResult<AuthSession>> _complete(OidcReturn ret) async {

@@ -63,7 +63,7 @@ void main() {
   group('Routes.isLiveUnavailable', () {
     test('karşılığı olmayan bölümler', () {
       for (final p in ['/firsatlar', '/firsatlar/cuzdan', '/firsat/x', '/firsat/x/yakalandi',
-        '/buan', '/buan/lig', '/buan/quiz', '/hikaye/s1']) {
+        '/buan', '/buan/lig', '/buan/quiz']) {
         expect(Routes.isLiveUnavailable(p), isTrue, reason: p);
       }
     });
@@ -71,7 +71,8 @@ void main() {
     test('canlı bölümler etkilenmez', () {
       for (final p in [Routes.home, Routes.events, Routes.pools, Routes.sportsSchools, Routes.applications, Routes.profile,
         Routes.notifications, Routes.search, Routes.event('e1'), Routes.place('p1'), Routes.purchase, Routes.card, Routes.turnstile,
-        Routes.map, Routes.surveys, Routes.survey('s1'), Routes.qrScan, Routes.games, '/oyun/gunun-kelimesi']) {
+        Routes.map, Routes.surveys, Routes.survey('s1'), Routes.qrScan, Routes.games, '/oyun/gunun-kelimesi',
+        Routes.story('firsat-o1')]) {
         expect(Routes.isLiveUnavailable(p), isFalse, reason: p);
       }
     });
@@ -116,7 +117,7 @@ void main() {
     expect(WelcomeViewModel.tagsFor(raw, live: false), hasLength(5));
   });
 
-  testWidgets('ErrorStateView: UnavailableException → "Çok yakında", tekrar dene yok', (tester) async {
+  testWidgets('ErrorStateView: UnavailableException → genel hata ve tekrar dene, "Yakında" yok (11 Ara 2026)', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -132,9 +133,10 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Çok yakında'), findsOneWidget);
-    expect(find.text('Tekrar dene'), findsNothing);
-    expect(find.byType(ComingSoonState), findsOneWidget);
+    expect(find.text('Bir şeyler ters gitti'), findsOneWidget);
+    expect(find.text('Bu bölüm şu an kullanılamıyor.'), findsOneWidget);
+    expect(find.text('Tekrar dene'), findsOneWidget);
+    expect(find.textContaining('akında'), findsNothing);
   });
 }
 

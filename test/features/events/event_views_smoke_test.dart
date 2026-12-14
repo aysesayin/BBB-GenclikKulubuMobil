@@ -1,7 +1,9 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/catalog/catalog.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/events/event_detail.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/events/event_item.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/catalog_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/event_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/view/event_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/view/event_list_view.dart';
@@ -13,6 +15,8 @@ import 'discover_test_app.dart';
 
 class _MockRepo extends Mock implements EventRepository {}
 
+class _MockCatalog extends Mock implements CatalogRepository {}
+
 void main() {
   setUpAll(() => registerFallbackValue(DateTime(2000)));
 
@@ -23,6 +27,14 @@ void main() {
   setUp(() {
     repo = _MockRepo();
     sl.registerSingleton<EventRepository>(repo);
+    final catalog = _MockCatalog();
+    sl.registerSingleton<CatalogRepository>(catalog);
+    when(() => catalog.lessons(any())).thenAnswer(
+      (_) async => Success([
+        ProgramLesson(id: 'd1', startsAt: day(1, 10), endsAt: day(1, 11), trainerId: 'e1', note: 'Salon B'),
+        ProgramLesson(id: 'd2', startsAt: day(2, 10), endsAt: day(2, 11), status: LessonStatus.cancelled),
+      ]),
+    );
     when(
       () => repo.feed(
         from: any(named: 'from'),

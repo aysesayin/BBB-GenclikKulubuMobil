@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/app_exception.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_ops.dart';
 import '../../../../data/models/profile/account_settings.dart';
@@ -16,23 +14,16 @@ import 'live_email_change_sheet.dart';
 import 'live_phone_change_sheet.dart';
 import 'settings_rows.dart';
 
-/// Canlı: telefon, e-posta ve şifre satırları tasarımdaki yerinde. Telefon/e-posta `AccountOps.profileEdit`'e göre:
-/// açık → değiştirme sheet'i (GK API'si), yeniden bağlan → yeniden giriş sheet'i, yakında → "Yakında" hapı.
-/// Şifre değişiminin API'si yok → hep "Yakında". hesap.bursa.bel.tr'ye bağlantı yok.
+/// Canlı: telefon ve e-posta satırları. `AccountOps.profileEdit`'e göre: açık → değiştirme sheet'i (GK API'si),
+/// yeniden bağlan → yeniden giriş sheet'i, kapalı → yalnız değer (düğme yok). Şifre Bursa Hesabı'nın; GK API'sinde
+/// değiştirme ucu olmadığından satırı yok.
 List<Widget> liveContactRows(BuildContext context, UserProfile user) {
   final l = context.l10n;
   final ops = context.select<SettingsViewModel, AccountOps?>((v) => v.ops);
-  final hide = ApiConfig.hideComingSoon;
 
   Widget row(String title, String value, ContactKind kind) => switch (ops?.profileEdit) {
-    // Durum okunana kadar satır yalnız değeri gösterir.
-    null => SettingsInfoRow(title: title, value: value),
-    AccountOpState.soon => SettingsInfoRow(
-      title: title,
-      value: value,
-      trailing: hide ? null : const _SoonPill(),
-      trailingLabel: hide ? null : l.commonComingSoon,
-    ),
+    // Durum okunana kadar ya da değişim sunucuda kapalıyken satır yalnız değeri gösterir.
+    null || AccountOpState.soon => SettingsInfoRow(title: title, value: value),
     AccountOpState.open || AccountOpState.reconnect => SettingsActionRow(
       title: title,
       value: value,
@@ -44,13 +35,6 @@ List<Widget> liveContactRows(BuildContext context, UserProfile user) {
   return [
     row(l.profilePhone, user.phoneMasked, ContactKind.phone),
     row(l.profileEmail, user.emailMasked, ContactKind.email),
-    if (!hide)
-      SettingsInfoRow(
-        title: l.profilePassword,
-        value: l.contactChgPasswordValue,
-        trailing: const _SoonPill(),
-        trailingLabel: l.commonComingSoon,
-      ),
   ];
 }
 
@@ -72,14 +56,4 @@ Future<void> _change(BuildContext context, ContactKind kind) async {
   if (!changed || !context.mounted) return;
   showProfileSnack(context, l.profileContactUpdated);
   await vm.refreshUser();
-}
-
-class _SoonPill extends StatelessWidget {
-  const _SoonPill();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return StatusPill(label: context.l10n.commonComingSoon, icon: AppIcons.clock, background: p.purS, foreground: p.purT, fontSize: 11);
-  }
 }

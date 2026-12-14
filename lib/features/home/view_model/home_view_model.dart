@@ -4,6 +4,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/home/home_feed.dart';
 import '../../../data/repositories/home_repository.dart';
+import '../../buan/tasks/buan_task_events.dart';
 
 /// Günün saatine göre selam.
 enum HomeGreeting { morning, day, evening, night }
@@ -13,10 +14,52 @@ enum HomeBlock { stories, tasks, banners, shortcuts, deals, events, nearby, leag
 
 /// B1 · Keşfet. Tüm bloklar tek `GET /home` çağrısından gelir.
 class HomeViewModel extends LoadableViewModel<HomeFeed> {
-  HomeViewModel(this._repo, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  HomeViewModel(this._repo, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now {
+    BuanTaskEvents.changes.addListener(_onTasksChanged);
+  }
 
   final HomeRepository _repo;
   final DateTime Function() _clock;
+
+  bool _syncing = false;
+  bool _syncAgain = false;
+
+  void _onTasksChanged() => sync();
+
+  /// Bir BU'AN görevi ilerleyince "Bugünün Görevleri" iskelet göstermeden tazelenir; hata ya da önbellek yanıtında eski
+  /// veri kalır. Süren yenileme varken gelen olaylar tek bir ek tura birleşir.
+  Future<void> sync() async {
+    if (isDisposed || state is! ViewSuccess<HomeFeed>) return;
+    if (_syncing) {
+      _syncAgain = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _syncAgain = false;
+        final r = await fetch();
+        if (isDisposed || state.isLoading) return;
+        if (r case Success(:final data, :final fromCache) when !fromCache) state = ViewSuccess(data);
+      } while (_syncAgain);
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  /// Görev kartından açılan ekran: dönünce ilerleme olayı gelmediyse (olay göndermeyen akış) sessizce yenilenir.
+  Future<void> openTask(Future<Object?> Function() push) async {
+    final since = BuanTaskEvents.changes.value;
+    await push();
+    if (isDisposed || BuanTaskEvents.changes.value != since) return;
+    await sync();
+  }
+
+  @override
+  void dispose() {
+    BuanTaskEvents.changes.removeListener(_onTasksChanged);
+    super.dispose();
+  }
 
   /// Panel sıra göndermezse kullanılan varsayılan (tasarımdaki sıra).
   static const defaultOrder = HomeBlock.values;
@@ -52,13 +95,12 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
     _ => HomeGreeting.night,
   };
 
-  /// Panelin sırası; bilinmeyen/yinelenen anahtarlar atılır. Verisi boş bloklar gizlenir; sunucunun "yakında"
-  /// dediği bloklar ([HomeFeed.soon]) veri yokken de yerinde kalır ("Yakında" kartı, bkz. [isSoon]).
+  /// Panelin sırası; bilinmeyen/yinelenen anahtarlar atılır. Verisi boş bloklar gizlenir ("Yakında" kartı yok).
   /// `league.nearPromotion` ise lig kartı "Bugünün Görevleri"nin hemen ardına (görev yoksa en başa) alınır.
   static List<HomeBlock> blocksOf(HomeFeed f) {
     final byName = {for (final b in HomeBlock.values) b.name: b};
     final ordered = f.blocks.isEmpty ? defaultOrder : f.blocks.map((k) => byName[k]).whereType<HomeBlock>().toSet().toList();
-    final visible = ordered.where((b) => _hasData(f, b) || f.soon.contains(b.name)).toList();
+    final visible = ordered.where((b) => _hasData(f, b)).toList();
     if (f.league?.nearPromotion ?? false) {
       visible.remove(HomeBlock.league);
       visible.insert(visible.indexOf(HomeBlock.tasks) + 1, HomeBlock.league);
@@ -66,14 +108,8 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
     return visible;
   }
 
-  /// Blok verisiz ve sunucuda henüz yok → "Yakında" kartı çizilir.
-  static bool isSoon(HomeFeed f, HomeBlock b) => !_hasData(f, b) && f.soon.contains(b.name);
-
-  /// BUAN çipi yerine "Yakında" çipi: girişli kişide cüzdan verisi yok ama sunucu "yakında" diyor.
-  static bool walletSoon(HomeFeed f) => f.user != null && f.wallet == null && f.soon.contains('wallet');
-
-  /// Gösterilecek içerik (duyuru, etkinlik, görev, fırsat, yakındaki yer, lig, hikâye) yok mu? Kısayollar ve
-  /// "Yakında" kartları içerik sayılmaz. true → Keşfet "burası sakin" kartını gösterir.
+  /// Gösterilecek içerik (duyuru, etkinlik, görev, fırsat, yakındaki yer, lig, hikâye) yok mu? Kısayollar içerik
+  /// sayılmaz. true → Keşfet "burası sakin" kartını gösterir.
   static bool hasNoContent(HomeFeed f) => !blocksOf(f).any((b) => b != HomeBlock.shortcuts && _hasData(f, b));
 
   static bool _hasData(HomeFeed f, HomeBlock b) => switch (b) {

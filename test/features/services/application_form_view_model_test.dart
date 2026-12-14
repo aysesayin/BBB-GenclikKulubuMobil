@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/events/event_detail.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/application_details.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
@@ -128,6 +129,8 @@ void main() {
     // Varsayılan: şart ucu yok (eski sunucu) → sabit beyan kutuları.
     stubConditions((_) => const Failure(NotFoundException()));
     when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(), deadline: null)));
+    // Varsayılan: program belge istemiyor.
+    when(() => cart.requiredDocuments(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success([]));
   });
 
   group('yükleme', () {
@@ -413,6 +416,50 @@ void main() {
       await vm.recheck();
       expect(vm.declared('REFAKATCI'), isTrue);
       expect(vm.submission.declarations, {'SAGLIK_BEYANI'});
+    });
+  });
+
+  group('istenen belgeler (proje kararı 0013)', () {
+    const report = RequiredDocument(id: 's-rapor', name: 'Sağlık raporu');
+    const student = RequiredDocument(id: 's-ogrenci', name: 'Öğrenci belgesi', required: false);
+    const earlier = RequiredDocument(id: 's-izin', name: 'Veli izni', alreadyApproved: true);
+
+    test('çocuk adına belgeler çocukla sorulur; zorunlu yüklenmemiş belge eksik; yüklenen gövdeye gider', () async {
+      when(() => cart.requiredDocuments('prg-1', childId: 'chd-deniz')).thenAnswer((_) async => const Success([report, student, earlier]));
+      when(() => cart.uploadRegistrationDocument(path: '/r.jpg', name: 'r.jpg', childId: 'chd-deniz')).thenAnswer((_) async => const Success('b-1'));
+      final vm = build(ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz', slotStart: DateTime(2026, 10, 15, 17)));
+      await vm.load();
+      fill(vm);
+      expect(vm.requiredDocuments.map((d) => d.id), ['s-rapor', 's-ogrenci', 's-izin']);
+      expect(vm.missing.documents, ['Sağlık raporu']);
+      expect(vm.canSubmit, isFalse);
+
+      expect(await vm.uploadDocument(report, path: '/r.jpg', name: 'r.jpg'), isTrue);
+      expect(vm.uploadedDocument('s-rapor')?.name, 'r.jpg');
+      expect(vm.missing.documents, isEmpty);
+      expect(vm.submission.documents, {'s-rapor': 'b-1'});
+    });
+
+    test('yükleme düşerse hata işaretlenir; katılımcı değişince yüklenenler silinir ve kendisi için sorulur', () async {
+      when(() => cart.requiredDocuments('prg-1', childId: any(named: 'childId'))).thenAnswer((_) async => const Success([report]));
+      when(
+        () => cart.uploadRegistrationDocument(path: any(named: 'path'), name: any(named: 'name'), childId: any(named: 'childId')),
+      ).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = build(ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz', slotStart: DateTime(2026, 10, 15, 17)));
+      await vm.load();
+      expect(await vm.uploadDocument(report, path: '/r.jpg', name: 'r.jpg'), isFalse);
+      expect((vm.documentFailed('s-rapor'), vm.uploadedDocument('s-rapor')), (true, null));
+
+      when(
+        () => cart.uploadRegistrationDocument(path: any(named: 'path'), name: any(named: 'name'), childId: any(named: 'childId')),
+      ).thenAnswer((_) async => const Success('b-2'));
+      await vm.uploadDocument(report, path: '/r.jpg', name: 'r.jpg');
+      expect(vm.submission.documents, {'s-rapor': 'b-2'});
+
+      vm.selectParticipant('usr-demo');
+      await pumpEventQueue();
+      expect(vm.submission.documents, isEmpty);
+      verify(() => cart.requiredDocuments('prg-1')).called(1);
     });
   });
 

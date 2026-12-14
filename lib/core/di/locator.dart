@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../data/repositories/app_repository.dart';
+import '../../data/repositories/notification_repository.dart';
 import '../../data/services/app_service.dart';
 import '../../data/services/live/live_app_service.dart';
+import '../../data/services/live/live_device_service.dart';
 import '../network/api_endpoints.dart';
 import '../network/dio_client.dart';
 import '../network/interceptors/auth_interceptor.dart';
@@ -21,6 +23,8 @@ import '../services/analytics_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/crash_reporter.dart';
 import '../services/oidc_browser_flow.dart';
+import '../services/push/push_config.dart';
+import '../services/push/push_service.dart';
 import '../session/session_controller.dart';
 import '../storage/cache_store.dart';
 import '../storage/secure_storage.dart';
@@ -46,6 +50,9 @@ const liveInstance = 'live';
 
 /// Alan canlıya bağlıysa canlı istemci, değilse mock/yerel istemci.
 DioClient clientFor(GetIt sl, {required bool live}) => live ? sl<DioClient>(instanceName: liveInstance) : sl<DioClient>();
+
+/// Push servisi; kayıtlı değilse (ör. ekran testleri) kapalı servis.
+PushService pushService() => sl.isRegistered<PushService>() ? sl<PushService>() : const DisabledPushService();
 
 Future<void> setupLocator() async {
   final cache = await CacheStore.create();
@@ -117,4 +124,19 @@ Future<void> setupLocator() async {
   registerEventsModule(sl);
   registerServicesModule(sl);
   registerProfileModule(sl);
+
+  // Push yalnız canlıda ve Firebase ayarı verilmişse (bkz. PushConfig); başlatma main'de.
+  final pushOptions = PushConfig.options;
+  sl.registerLazySingleton<PushService>(() {
+    if (!ApiConfig.isLive || pushOptions == null) return const DisabledPushService();
+    final devices = LiveDeviceService(sl<DioClient>(instanceName: liveInstance));
+    return FirebasePushService(
+      options: pushOptions,
+      session: sl(),
+      register: ({required platform, required token, required appVersion}) =>
+          devices.registerToken(platform: platform, token: token, appVersion: appVersion),
+      unregister: devices.unregisterToken,
+      markRead: (id) => sl<NotificationRepository>().read(id),
+    );
+  });
 }

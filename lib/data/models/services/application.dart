@@ -7,7 +7,37 @@ export 'escort.dart';
 part 'application.freezed.dart';
 part 'application.g.dart';
 
-enum ApplicationStatus { approved, accepted, pendingPayment, waitlist, attended, cancelled, rejected, unknown }
+/// [documentReview]: başvuru istenen belgelerin personel incelemesinde (canlı `BELGE_INCELEMEDE`, proje kararı 0013);
+/// yer tutulur, belgeler uygun bulununca kayıt kesinleşir ya da ödeme adımı açılır.
+enum ApplicationStatus { approved, accepted, pendingPayment, waitlist, documentReview, attended, cancelled, rejected, unknown }
+
+/// İptal talebinin yaşam döngüsü (canlı `IptalTalebiDurumu`, proje kararı 0014).
+enum CancelRequestStatus { pending, approved, rejected, withdrawn, closed, unknown }
+
+/// Ödemeli kaydın iptal talebi (`IptalTalebiOzetDto`): yönetici onaylarsa kayıt iptal olur ve iade kurumun yöntemiyle
+/// başlar; reddederse kayıt değişmez ([decisionNote] zorunlu not).
+@freezed
+abstract class CancelRequest with _$CancelRequest {
+  const CancelRequest._();
+
+  const factory CancelRequest({
+    required String id,
+    @JsonKey(unknownEnumValue: CancelRequestStatus.unknown) @Default(CancelRequestStatus.unknown) CancelRequestStatus status,
+    DateTime? requestedAt,
+    DateTime? decidedAt,
+    String? decisionNote,
+    num? refundAmount,
+    @Default(false) bool hasDocument,
+    String? note,
+  }) = _CancelRequest;
+
+  factory CancelRequest.fromJson(Map<String, dynamic> json) => _$CancelRequestFromJson(json);
+
+  bool get pending => status == CancelRequestStatus.pending;
+}
+
+/// Başvurunun istenen belge özeti (canlı `belgeDurumu`): inceleniyor · uygun · geri çevrildi (yeniden yüklenecek).
+enum DocumentReview { pending, approved, returned }
 
 /// Bekleme listesinden yer açıldı: süreli teklif (canlı `bekleme-teklifleri`). Yer bu kişi için ayrılmıştır; kabul
 /// edilince kayıt onaylanır, reddedilince ya da [deadline] geçince yer sıradakine geçer.
@@ -81,6 +111,24 @@ abstract class Application with _$Application {
 
     /// Veli eşliği: velinin eşlik kaydı ([Escort.parent], tek başına iptal edilemez) ya da çocuğun kaydı.
     @JsonKey(unknownEnumValue: Escort.none) @Default(Escort.none) Escort escort,
+
+    /// Kaydın iade edilmemiş ödemesi var (canlı `iptalOnayGerekir`): doğrudan iptal yok, iptal talebi gönderilir.
+    @Default(false) bool cancelNeedsApproval,
+
+    /// Şimdi iptal talebi gönderilebilir (ödemeli, onaylı, bekleyen talep yok; iptal süresi geçmiş olabilir).
+    @Default(false) bool canRequestCancel,
+
+    /// Vatandaş iptalinin engeli: `IPTAL_KAPALI | SURE_GECTI | DURUM | VELI_KAYDI` (iptal edilebiliyorsa null).
+    String? cancelBlocker,
+
+    /// Kaydın en son iptal talebi; hiç talep yoksa null.
+    CancelRequest? cancelRequest,
+
+    /// İstenen belgeler (proje kararı 0013); belge istemeyen programda null.
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) DocumentReview? documentReview,
+
+    /// Geri çevrilen belgenin yeniden yükleneceği son an (UTC); geçerse kayıt iptal edilir.
+    DateTime? documentDeadline,
   }) = _Application;
 
   factory Application.fromJson(Map<String, dynamic> json) => _$ApplicationFromJson(json);
@@ -89,10 +137,14 @@ abstract class Application with _$Application {
         ApplicationStatus.approved ||
         ApplicationStatus.accepted ||
         ApplicationStatus.pendingPayment ||
-        ApplicationStatus.waitlist =>
+        ApplicationStatus.waitlist ||
+        ApplicationStatus.documentReview =>
           true,
         _ => false,
       };
+
+  /// Bekleyen iptal talebi var: kart "inceleniyor" notu ve "Talebi geri çek" düğmesi gösterir.
+  bool get cancelRequestPending => cancelRequest?.pending ?? false;
 }
 
 /// `POST /applications/{id}/cancel` yanıtı.

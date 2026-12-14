@@ -3,6 +3,7 @@ import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/services/application.dart';
+import '../../../../data/models/services/program_extras.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
@@ -159,6 +160,9 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
     return m <= 0 ? 0 : (m / 60).ceil();
   }
 
+  /// İptalin sonuçları (`iptal-onizleme`); alınamazsa null (ekran düz onayı gösterir).
+  Future<CancelPreview?> cancelPreview(String id) async => (await _repo.cancelPreview(id)).dataOrNull;
+
   /// POST /applications/{id}/cancel. null → başarılı, aksi halde hata.
   Future<AppException?> cancel(String id) async {
     if (_busy.contains(id) || _paying.contains(id)) return null;
@@ -183,5 +187,28 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
         state = isEmpty(updated) ? const ViewEmpty() : ViewSuccess(updated);
         return null;
     }
+  }
+
+  /// Ödemeli kaydın iptal talebi (proje kararı 0014): açıklama ve isteğe bağlı belge; kayıt onaya kadar geçerli kalır.
+  /// Başarıda liste yenilenir (kartta "inceleniyor" notu ve "Talebi geri çek").
+  Future<AppException?> requestCancel(Application app, {String? note, ({String path, String name})? document}) =>
+      _busyCall(app.id, () => _repo.requestCancel(app.id, note: note, document: document, childId: app.childId));
+
+  /// Bekleyen iptal talebini geri çeker; kayıt değişmez.
+  Future<AppException?> withdrawCancelRequest(String id) => _busyCall(id, () => _repo.withdrawCancelRequest(id));
+
+  Future<AppException?> _busyCall(String id, Future<ApiResult<Object?>> Function() call) async {
+    if (_busy.contains(id) || _paying.contains(id)) return null;
+    _busy.add(id);
+    notify();
+    final r = await call();
+    if (isDisposed) return null;
+    _busy.remove(id);
+    if (r case Failure(:final error)) {
+      notify();
+      return error;
+    }
+    await load();
+    return null;
   }
 }

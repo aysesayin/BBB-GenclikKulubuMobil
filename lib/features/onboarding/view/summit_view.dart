@@ -242,21 +242,7 @@ class _Ctas extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        OutlinedButton.icon(
-          onPressed: () {
-            // TODO(varsayım): Apple/Google Wallet pass üretimi backend + paket gerektirir; şimdilik bilgi mesajı.
-            Haptics.light();
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.onbSummitWalletSoon)));
-          },
-          icon: AppIcon(AppIcons.wallet, size: 20, color: p.onNight),
-          label: Text(l.onbSummitAddWallet, style: AppTypography.buttonM.copyWith(color: p.onNight)),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            shape: const StadiumBorder(),
-            side: BorderSide(color: p.onNight.withValues(alpha: .4), width: 2),
-          ),
-        ),
-        const SizedBox(height: 10),
+        // Cüzdan kartı (Apple/Google Wallet) yok: düğme çizilmez ("Yakında" yok).
         AppButton.buan(
           label: vm.inviteReward > 0 ? l.onbSummitInvite(Fmt.signed(vm.inviteReward)) : l.onbSummitInviteShort,
           size: AppButtonSize.medium,

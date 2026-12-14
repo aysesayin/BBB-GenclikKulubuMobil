@@ -9,10 +9,15 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/content/site_content.dart';
 import '../../../data/models/places/place.dart';
+import '../../../data/models/profile/my_rating.dart';
 import '../../../data/repositories/place_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../catalog/widgets/place_services_section.dart';
 import '../../events/widgets/event_cover.dart';
+import '../../faq/widgets/faq_section.dart';
+import '../../ratings/widgets/ratings_section.dart';
 import '../utils/directions.dart';
 import '../view_model/place_detail_view_model.dart';
 import '../widgets/place_gallery.dart';
@@ -196,10 +201,16 @@ class _Content extends StatelessWidget {
                     const SizedBox(height: 16),
                     PlaceSection(title: l.placeHoursTitle, child: PlaceHoursTable(hours: place.hours)),
                   ],
-                  if (place.amenities.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    PlaceSection(title: l.placeAmenitiesTitle, child: PlaceAmenities(amenities: place.amenities)),
-                  ],
+                  // Hizmetler `tesisler/{id}/hizmetler`'den (programa bağlantılı); alınamazsa detaydaki olanaklar.
+                  PlaceServicesSection(
+                    placeId: place.id,
+                    fallback: place.amenities.isEmpty
+                        ? null
+                        : Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: PlaceSection(title: l.placeAmenitiesTitle, child: PlaceAmenities(amenities: place.amenities)),
+                          ),
+                  ),
                   if (place.contacts.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     PlaceSection(
@@ -207,6 +218,8 @@ class _Content extends StatelessWidget {
                       child: PlaceContacts(contacts: place.contacts, onOpen: (c) => _openContact(context, c)),
                     ),
                   ],
+                  RatingsSection(target: RatingTarget.facility, targetId: place.id),
+                  const FaqSection(category: FaqCategory.facility, padding: EdgeInsets.only(top: 24)),
                   const SizedBox(height: 24),
                 ],
               ),

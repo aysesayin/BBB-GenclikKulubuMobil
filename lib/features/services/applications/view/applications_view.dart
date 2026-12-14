@@ -13,6 +13,8 @@ import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../view_model/applications_view_model.dart';
 import '../widgets/application_card.dart';
+import '../widgets/cancel_preview_sheet.dart';
+import '../widgets/cancel_request_sheet.dart';
 import '../widgets/waitlist_offer_card.dart';
 
 /// H5 · Başvurularım (Profil sekmesi içinde).
@@ -29,13 +31,53 @@ class ApplicationsView extends StatelessWidget {
 class _Body extends StatelessWidget {
   const _Body();
 
+  /// İptal tek girişten (proje kararı 0014, site Başvurularım ile aynı): önce ön izleme okunur. İade edilmemiş ödeme
+  /// varsa (`onayGerekir`) iptal talebi penceresi açılır (açıklama + isteğe bağlı belge); yoksa olağan son onay.
   Future<void> _cancel(BuildContext context, ApplicationsViewModel vm, Application app) async {
-    final ok = await AppSheet.show<bool>(context, builder: (ctx) => _CancelConfirm(title: app.title));
-    if (ok != true || !context.mounted) return;
-    final error = await vm.cancel(app.id);
+    final preview = await vm.cancelPreview(app.id);
     if (!context.mounted) return;
     final l = context.l10n;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error == null ? l.svcCancelDone : errorMessageOf(context, error))));
+    final messenger = ScaffoldMessenger.of(context);
+    if (preview?.needsApproval ?? app.cancelNeedsApproval) {
+      if (preview != null && !preview.canRequest) {
+        _snack(messenger, preview.pendingRequest != null ? l.kyiReqAlreadyPending : (preview.blockerMessage ?? l.kytCancelBlockedTitle));
+        await vm.load();
+        return;
+      }
+      final input = await AppSheet.show<CancelRequestInput>(
+        context,
+        builder: (ctx) => CancelRequestSheet(preview: preview, fallbackTitle: app.title),
+      );
+      if (input == null || !context.mounted) return;
+      final doc = input.document;
+      final error = await vm.requestCancel(app, note: input.note, document: doc == null ? null : (path: doc.path, name: doc.name));
+      _snack(messenger, error == null ? l.kyiReqSent : errorMessageFor(l, error));
+      return;
+    }
+    final ok = await AppSheet.show<bool>(
+      context,
+      builder: (ctx) => preview == null ? _CancelConfirm(title: app.title) : CancelPreviewSheet(preview: preview, fallbackTitle: app.title),
+    );
+    if (ok != true || !context.mounted) return;
+    final error = await vm.cancel(app.id);
+    _snack(messenger, error == null ? l.svcCancelDone : errorMessageFor(l, error));
+  }
+
+  /// Bekleyen iptal talebini geri çeker (onay sorulur); kayıt değişmez.
+  Future<void> _withdraw(BuildContext context, ApplicationsViewModel vm, Application app) async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await AppSheet.show<bool>(context, builder: (ctx) => _WithdrawConfirm(title: app.title));
+    if (ok != true || !context.mounted) return;
+    final error = await vm.withdrawCancelRequest(app.id);
+    _snack(messenger, error == null ? l.kyiReqWithdrawn : errorMessageFor(l, error));
+  }
+
+  static void _snack(ScaffoldMessengerState messenger, String text) {
+    if (!messenger.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
   }
 
   /// Teklif: kabul doğrudan, ret onay ister (bekleme listesinden çıkılır, yer sıradakine geçer).
@@ -142,6 +184,7 @@ class _Body extends StatelessWidget {
                         app: a,
                         vm: vm,
                         onCancel: () => _cancel(context, vm, a),
+                        onWithdrawRequest: () => _withdraw(context, vm, a),
                         onPay: () => _pay(context, vm, a),
                         onToggleTicket: () => _toggleTicket(context, vm, a),
                       ),
@@ -199,6 +242,30 @@ class _CancelConfirm extends StatelessWidget {
         Text(l.svcCancelConfirmBody(title), style: AppTypography.body(15, color: p.mut, height: 1.4)),
         const SizedBox(height: 20),
         AppButton(label: l.svcCancelConfirmYes, onPressed: () => Navigator.of(context).pop(true)),
+        const SizedBox(height: 8),
+        AppButton.text(label: l.svcCancelKeep, onPressed: () => Navigator.of(context).pop(false)),
+      ],
+    );
+  }
+}
+
+class _WithdrawConfirm extends StatelessWidget {
+  const _WithdrawConfirm({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(header: true, child: Text(l.kyiReqWithdraw, style: AppTypography.display(24, color: p.ink))),
+        const SizedBox(height: 10),
+        Text(l.kyiReqWithdrawBody(title), style: AppTypography.body(15, color: p.mut, height: 1.4)),
+        const SizedBox(height: 20),
+        AppButton(label: l.kyiReqWithdraw, onPressed: () => Navigator.of(context).pop(true)),
         const SizedBox(height: 8),
         AppButton.text(label: l.svcCancelKeep, onPressed: () => Navigator.of(context).pop(false)),
       ],

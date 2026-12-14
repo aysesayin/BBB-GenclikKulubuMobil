@@ -169,6 +169,7 @@
     }
   },
   "taskStepsClaimed": "Bugünün ödülü alındı",
+  "taskStepsPendingApproval": "Ödülün onay bekliyor",
   "taskStepsToast": "Günlük adım hedefi",
   "taskStepsNoSensorTitle": "Adımlarını göremiyoruz",
   "taskStepsDeniedBody": "Adım saymak için “Fiziksel etkinlik” iznine ihtiyacımız var. İzni ayarlardan açabilirsin.",
@@ -250,7 +251,7 @@
   },
   "taskQuizSummaryBack": "BUAN’a dön",
   "taskQuizEmptyTitle": "Bu haftaki soruları bitirdin",
-  "taskQuizEmptyBody": "Haftada {limit} quiz hakkın var. Yeni sorular yakında burada.",
+  "taskQuizEmptyBody": "Haftada {limit} quiz hakkın var. Yeni sorular haftaya burada.",
   "@taskQuizEmptyBody": {
     "placeholders": {
       "limit": {

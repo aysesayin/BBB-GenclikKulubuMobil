@@ -10,6 +10,7 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/buan_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/popup_host.dart';
 import '../market/widgets/gift_market_entry.dart';
 import '../view_model/buan_view_model.dart';
 import '../widgets/buan_hero.dart';
@@ -24,8 +25,10 @@ class BuanView extends StatelessWidget {
   const BuanView({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => BuanViewModel(sl<BuanRepository>())..load(), child: const _Body());
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (_) => BuanViewModel(sl<BuanRepository>())..load(),
+    child: const PopupHost(screen: 'buan', child: _Body()),
+  );
 }
 
 class _Body extends StatelessWidget {
@@ -72,17 +75,15 @@ class _Content extends StatelessWidget {
         slivers: [
           // Tasarım E · BUAN: hero (puan + seviye) → seri kartı → Kazan / Pazar / Lig / Rozet → görev bölümleri.
           SliverToBoxAdapter(
-            child: BuanHero(balance: balance, level: data.level, soon: data.soon, onHistory: () => context.push(Routes.history)),
+            child: BuanHero(balance: balance, level: data.level, onHistory: () => context.push(Routes.history)),
           ),
           if (offline) const SliverToBoxAdapter(child: OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0))),
-          if (st != null || data.soon)
+          if (st != null)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              sliver: SliverToBoxAdapter(child: st != null ? StreakStrip(streak: st) : const StreakStrip.comingSoon()),
+              sliver: SliverToBoxAdapter(child: StreakStrip(streak: st)),
             ),
-          // Pazar / Lig / Rozet: canlıda uçları yok, sekmeler tasarımdaki gibi durur, sayfalar kendi "Yakında" hâlini
-          // (pazar açıksa canlı pazarı) çizer. Yer tutucular gizliyse (YAKINDA=false) sekme yok; pazar açıksa Hediye
-          // Pazarı / Hediyelerim girişi.
+          // Kazan / Pazar / Lig / Rozet. Pazar sekmesi yalnız hediye pazarı açıkken.
           if (data.showSections)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -91,10 +92,10 @@ class _Content extends StatelessWidget {
                   container: true,
                   label: l.buanHomeSectionsLabel,
                   child: SegmentedTabs(
-                    labels: [l.buanTabEarn, l.buanTabMarket, l.buanTabLeague, l.buanTabBadges],
+                    labels: [l.buanTabEarn, if (data.showMarket) l.buanTabMarket, l.buanTabLeague, l.buanTabBadges],
                     index: 0,
                     onChanged: (i) {
-                      const routes = [null, Routes.market, Routes.league, Routes.badges];
+                      final routes = [null, if (data.showMarket) Routes.market, Routes.league, Routes.badges];
                       final r = routes[i];
                       if (r != null) context.push(r);
                     },
@@ -113,12 +114,8 @@ class _Content extends StatelessWidget {
                   for (final t in s.tasks)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: TaskCard(task: t, onTap: () => context.push(BuanViewModel.routeFor(t))),
-                    ),
-                  for (final k in s.soon)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: SoonTaskCard(kind: k),
+                      // Ekran sekme kabuğunda canlı kalır: görevden dönünce liste ve puan tazelenir.
+                      child: TaskCard(task: t, onTap: () => vm.openTask(() => context.push(BuanViewModel.routeFor(t)))),
                     ),
                 ],
               ],

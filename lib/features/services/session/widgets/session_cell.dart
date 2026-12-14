@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/registration_notice.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/session_view_model.dart';
@@ -45,6 +47,7 @@ class SlotCell extends StatelessWidget {
       CellKind.ineligible => (p.sf, p.ink, p.line, label, l.svcCellIneligible, '', AppIcons.lock),
       CellKind.past => (p.sf2, p.mut, null, label, price, l.svcCellPast, null),
       CellKind.selected => (p.onTile, p.paper, null, label, price, cap, AppIcons.check),
+      CellKind.notOnSale => (p.sf2, p.mut, null, label, registrationCellText(context, s?.closedBy ?? RegistrationCode.closed), '', AppIcons.lock),
       _ => (p.sf, p.ink, p.line, label, price, cap, null),
     };
     final tappable = s != null && (kind == CellKind.open || kind == CellKind.selected || kind == CellKind.full || kind == CellKind.ineligible);

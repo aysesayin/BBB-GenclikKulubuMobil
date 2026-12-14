@@ -1,18 +1,26 @@
 import 'package:get_it/get_it.dart';
 
+import '../../../data/repositories/account_extras_repository.dart';
+import '../../../data/repositories/consent_repository.dart';
 import '../../../data/repositories/contact_change_repository.dart';
 import '../../../data/repositories/coupon_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
+import '../../../data/repositories/rating_repository.dart';
 import '../../../data/repositories/support_repository.dart';
 import '../../../data/repositories/survey_repository.dart';
 import '../../../data/services/auth_service.dart';
+import '../../../data/services/consent_service.dart';
 import '../../../data/services/coupon_service.dart';
+import '../../../data/services/live/live_account_extra_service.dart';
+import '../../../data/services/live/live_consent_service.dart';
 import '../../../data/services/live/live_contact_change_service.dart';
 import '../../../data/services/live/live_coupon_service.dart';
 import '../../../data/services/live/live_profile_service.dart';
+import '../../../data/services/live/live_rating_service.dart';
 import '../../../data/services/live/live_support_service.dart';
 import '../../../data/services/live/live_survey_service.dart';
 import '../../../data/services/profile_service.dart';
+import '../../../data/services/rating_service.dart';
 import '../../../data/services/support_service.dart';
 import '../../../data/services/survey_service.dart';
 import '../../network/dio_client.dart';
@@ -42,9 +50,24 @@ void registerProfileModule(GetIt sl) {
       () => LiveFeatures.on(LiveDomain.surveys) ? LiveSurveyService(sl<DioClient>(instanceName: liveInstance)) : SurveyService(sl()),
     )
     ..registerLazySingleton<SurveyRepository>(() => SurveyRepositoryImpl(sl()))
+    // Onaylarım + belge bağlantısı; mock'ta uç yok (ekranlar "Çok yakında", başvuru kapısı atlanır).
+    ..registerLazySingleton<ConsentService>(
+      () => live ? LiveConsentService(sl<DioClient>(instanceName: liveInstance)) : const ConsentService(),
+    )
+    ..registerLazySingleton<ConsentRepository>(() => ConsentRepositoryImpl(sl()))
+    // Program ve tesis detayındaki "Değerlendirmeler"; mock'ta bölüm gizli.
+    ..registerLazySingleton<RatingService>(
+      () => LiveFeatures.on(LiveDomain.ratings) ? LiveRatingService(sl<DioClient>(instanceName: liveInstance)) : const RatingService(),
+    )
+    ..registerLazySingleton<RatingRepository>(() => RatingRepositoryImpl(sl()))
     // Yalnız canlıda çözülür (ayarlar ekranının canlı telefon/e-posta sheet'leri); mock tasarım akışı ProfileRepository'de.
     ..registerLazySingleton<LiveContactChangeService>(
       () => LiveContactChangeService(sl<DioClient>(instanceName: liveInstance), refreshToken: () => sl<SecureStorage>().refreshToken),
     )
-    ..registerLazySingleton<ContactChangeRepository>(() => ContactChangeRepositoryImpl(sl()));
+    ..registerLazySingleton<ContactChangeRepository>(() => ContactChangeRepositoryImpl(sl()))
+    // Yalnız canlıda çözülür: karne, bağlı giriş yöntemleri, nitelik başvuruları.
+    ..registerLazySingleton<LiveAccountExtraService>(
+      () => LiveAccountExtraService(sl<DioClient>(instanceName: liveInstance), refreshToken: () => sl<SecureStorage>().refreshToken),
+    )
+    ..registerLazySingleton<AccountExtrasRepository>(() => AccountExtrasRepositoryImpl(sl()));
 }

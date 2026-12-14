@@ -158,40 +158,28 @@ class _Pin extends StatelessWidget {
 }
 
 /// Haftalık lig kartı → Lig.
-///
-/// [HomeLeagueCard.comingSoon]: lig backend'i gelene dek (canlı) ilk tasarımdaki aynı kart — kupa karosu, başlık,
-/// alt satırda sıra/süre yerine kısa tanım, boş ilerleme çubuğu, durum satırında "Çok yakında başlıyor" (sahte
-/// sıra/puan yok). Dokununca "Çok yakında" sayfası açılır.
 class HomeLeagueCard extends StatelessWidget {
-  const HomeLeagueCard({super.key, required HomeLeague this.league});
+  const HomeLeagueCard({super.key, required this.league});
 
-  const HomeLeagueCard.comingSoon({super.key}) : league = null;
-
-  /// null → "Yakında" kartı.
-  final HomeLeague? league;
+  final HomeLeague league;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final league = this.league;
-    final String title, subtitle, status;
-    if (league == null) {
-      title = l.homeSoonLeagueTitle;
-      subtitle = l.homeSoonLeagueMessage;
-      status = l.homeSoonLeagueStatus;
-    } else {
-      final (days, hours) = HomeViewModel.remaining(league.secondsLeft);
-      title = l.homeLeagueTitle(league.tier);
-      subtitle = l.homeLeagueSubtitle(league.rank, days, hours);
-      status = l.homeLeaguePromotion(Fmt.number(league.pointsToPromotion));
-    }
+    final (days, hours) = HomeViewModel.remaining(league.secondsLeft);
+    final title = l.homeLeagueTitle(league.tier);
+    final subtitle = l.homeLeagueSubtitle(league.rank, days, hours);
+    final status = league.topTier
+        ? l.buanLeagueTierOnly(league.tier)
+        : league.pointsToPromotion <= 0
+        ? l.buanLeagueInPromotion
+        : l.homeLeaguePromotion(Fmt.number(league.pointsToPromotion));
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
       child: AppCard(
         radius: AppRadii.card,
-        semanticLabel: league == null ? l.homeSoonItemSemantics(title) : null,
-        onTap: () => context.push(league == null ? Routes.comingSoon : Routes.league),
+        onTap: () => context.push(Routes.league),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -220,11 +208,11 @@ class HomeLeagueCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            AppProgressBar(value: league?.progress ?? 0, height: 10, color: p.grn),
+            AppProgressBar(value: league.progress, height: 10, color: p.grn),
             const SizedBox(height: 12),
             Text(
               status,
-              style: AppTypography.body(13, weight: FontWeight.w800, color: league == null ? p.purT : p.grnT),
+              style: AppTypography.body(13, weight: FontWeight.w800, color: p.grnT),
             ),
           ],
         ),

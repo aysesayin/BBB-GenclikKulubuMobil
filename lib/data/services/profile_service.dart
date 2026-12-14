@@ -8,6 +8,7 @@ import '../../core/network/dio_client.dart';
 import '../models/profile/account_ops.dart';
 import '../models/profile/account_settings.dart';
 import '../models/profile/active_session.dart';
+import '../models/profile/child_approval.dart';
 import '../models/profile/child_profile.dart';
 import '../models/profile/delete_request.dart';
 import '../models/profile/discount.dart';
@@ -73,6 +74,29 @@ class ProfileService {
   /// Çocuğu veliden ayırır, güncel listeyi döner. Mock sözleşmesinde uç yok: mevcut liste o çocuk olmadan.
   Future<ApiResult<List<ChildProfile>>> removeChild({required String id, required String idempotencyKey}) async =>
       (await children()).map((list) => list.where((c) => c.id != id).toList());
+
+  // Veli onayı (hesap karar 0005): mock sözleşmesinde uç yok. Mock ekleme 409 `veli_onayi_gerekli` dönmediğinden
+  // isteyen akışı açılmaz; gelen istek listesi boştur (kart çizilmez).
+
+  /// Seçilen veliden onay ister; [idempotencyKey] gönderim başına.
+  Future<ApiResult<ChildApprovalRequest>> requestChildApproval({required String selectionId, required String idempotencyKey}) async =>
+      const Failure(NotFoundException());
+
+  /// İsteğin durumu; onaylandıysa güncel çocuk listesiyle.
+  Future<ApiResult<ChildApprovalRequest>> childApprovalStatus(String id) async => const Failure(NotFoundException());
+
+  Future<ApiResult<ChildApprovalResend>> resendChildApprovalCode(String id) async => const Failure(NotFoundException());
+
+  /// Velinin verdiği kod; doğruysa çocuk bağlanır.
+  Future<ApiResult<ChildApprovalRequest>> submitChildApprovalCode(String id, String code) async => const Failure(NotFoundException());
+
+  Future<ApiResult<void>> cancelChildApproval(String id) async => const Failure(NotFoundException());
+
+  /// Bu veliye gelen bekleyen onay istekleri.
+  Future<ApiResult<List<IncomingChildApproval>>> incomingChildApprovals() async => const Success([]);
+
+  /// Gelen isteği onaylar ([approve]) ya da reddeder.
+  Future<ApiResult<void>> decideChildApproval(String id, {required bool approve}) async => const Failure(NotFoundException());
 
   Future<ApiResult<List<DiscountType>>> discountTypes() =>
       _client.get(ApiEndpoints.discountTypes, parse: (d) => Json.list(d, DiscountType.fromJson), cacheKey: 'profile.discountTypes');

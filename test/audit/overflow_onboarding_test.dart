@@ -15,7 +15,6 @@ const _routes = <AuditRoute>[
   AuditRoute(Routes.prePermission),
   AuditRoute(Routes.permissions),
   AuditRoute(Routes.firstDay),
-  AuditRoute(Routes.comingSoon),
 ];
 
 void main() {

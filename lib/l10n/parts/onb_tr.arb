@@ -16,14 +16,17 @@
   "onbStory2Line1": "BU’ANI",
   "onbStory2Line2": "KAZAN.",
   "onbStory2Sub": "Coin’e dokun, ilk kazancını hemen al.",
+  "onbStory2SubLive": "Coin’e dokun, nasıl kazanacağını gör.",
   "onbStoryStartNow": "Hemen Başla",
   "onbStoryPaused": "Duraklatıldı",
   "onbStoryPrev": "Önceki hikâye",
   "onbStoryNext": "Sonraki hikâye (basılı tut: duraklat)",
   "onbPinConcert": "Konser",
   "onbPinDiscount": "%25 indirim",
+  "onbPinDiscountLive": "İndirim",
   "onbPinYouthCenter": "Gençlik Merkezi",
   "onbPinCamp": "Kamp",
+  "onbPinBuan": "BU’AN",
   "onbCoinSemantics": "BUAN coin’ine dokun, ilk {amount} BUAN’ını kazan",
   "@onbCoinSemantics": {
     "placeholders": {
@@ -42,6 +45,9 @@
     }
   },
   "onbCoinNote": "Kayıt olunca hesabına aktarılır.",
+  "onbCoinSemanticsLive": "BU’AN coin’ine dokun",
+  "onbCoinReadyLive": "Görev yap, BU’AN kazan!",
+  "onbCoinNoteLive": "Puanların Bursa Hesabı cüzdanında birikir.",
   "onbCoinFirst": "Önce coin’e dokun",
   "onbWelcomeLine1": "HAZIR",
   "onbWelcomeLine2": "MISIN?",
@@ -53,6 +59,7 @@
       }
     }
   },
+  "onbWelcomeBonusLive": "BU’AN seni bekliyor",
   "onbWelcomeStart": "Hemen Başla",
   "onbWelcomeLogin": "Zaten üyeyim, Giriş Yap",
   "onbWelcomeGuest": "Önce bir göz atayım →",
@@ -60,7 +67,7 @@
   "onbWelcomeEasyTitle": "Gençlik Kulübü’ne hoş geldin",
   "onbInterestsLine1": "SENİ NE",
   "onbInterestsLine2": "HEYECANLANDIRIR?",
-  "onbInterestsSubtitle": "En az {min} tane seç, akışını sana göre kuralım.",
+  "onbInterestsSubtitle": "En az {min} tane seç; sana uyan fırsatları öne alalım.",
   "@onbInterestsSubtitle": {
     "placeholders": {
       "min": {
@@ -68,6 +75,16 @@
       }
     }
   },
+  "onbInterestSport": "Spor",
+  "onbInterestMusic": "Müzik",
+  "onbInterestTech": "Teknoloji",
+  "onbInterestNature": "Doğa & Kamp",
+  "onbInterestArt": "Sanat",
+  "onbInterestCareer": "Kariyer",
+  "onbInterestGames": "Oyun",
+  "onbInterestFood": "Yemek",
+  "onbInterestTravel": "Gezi",
+  "onbInterestVolunteer": "Gönüllülük",
   "onbInterestsCount": "{count} / {min}",
   "@onbInterestsCount": {
     "placeholders": {
@@ -151,7 +168,6 @@
   },
   "onbSummitInWallet": "BUAN cüzdanında",
   "onbSummitAddWallet": "Cüzdana Ekle",
-  "onbSummitWalletSoon": "Cüzdana ekleme çok yakında.",
   "onbSummitInvite": "Arkadaşını Davet Et · {amount} BUAN",
   "@onbSummitInvite": {
     "placeholders": {
@@ -181,7 +197,22 @@
       }
     }
   },
+  "onbFirstDayHeaderPlain": "Bugün {count} şey yap",
+  "@onbFirstDayHeaderPlain": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "onbFirstDaySub": "Her görev hesabına BUAN olarak yazılır. Dokun, yap, geri dön.",
+  "onbFirstDaySubLive": "BU’AN puanların Bursa Hesabı cüzdanına yazılır. Dokun, yap, geri dön.",
+  "onbFirstDayDealTitle": "İlk fırsatını yakala",
+  "onbFirstDayDealSub": "Sana özel indirimlerden birini cüzdanına ekle.",
+  "onbFirstDayQrTitle": "QR okut",
+  "onbFirstDayQrSub": "Bir gençlik merkezindeki QR’ı okut, check-in yap.",
+  "onbFirstDayInviteTitle": "Bir arkadaş davet et",
+  "onbFirstDayInviteSub": "Davet bağlantını paylaş, arkadaşın da katılsın.",
   "onbFirstDayDone": "Tamamlandı",
   "onbFirstDayDoneSemantics": "{title}, tamamlandı",
   "@onbFirstDayDoneSemantics": {

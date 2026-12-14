@@ -5,6 +5,7 @@ import '../../core/network/dio_client.dart';
 import '../models/services/application.dart';
 import '../models/services/application_details.dart';
 import '../models/services/cart.dart';
+import '../models/services/program_extras.dart';
 
 /// Başvurularım: liste (durum filtresi), iptal, ödeme bekleyen kaydın ödemesi ve giriş QR'ı.
 class ApplicationService {
@@ -46,6 +47,28 @@ class ApplicationService {
       const Failure(NotFoundException());
   Future<ApiResult<void>> cancelMakeUp(String requestId) async => const Failure(NotFoundException());
   Future<ApiResult<List<RefundRequest>>> refundRequests() async => const Success([]);
-  Future<ApiResult<RefundQuote>> refundQuote(String id) async => const Failure(NotFoundException());
-  Future<ApiResult<RefundResult>> requestRefund(String id, {String? note}) async => const Failure(NotFoundException());
+
+  /// Ödemeli kaydın iptal talebi (proje kararı 0014; ayrı iade talebi yok). [document]: isteğe bağlı belge
+  /// (`path`, `name`), talepten önce yüklenir. [childId]: kayıt çocuk adınaysa belgenin sahibi.
+  Future<ApiResult<CancelRequest>> requestCancel(String id, {String? note, ({String path, String name})? document, String? childId}) async =>
+      const Failure(NotFoundException());
+
+  /// Bekleyen iptal talebini geri çeker; kayıt değişmez.
+  Future<ApiResult<CancelRequest>> withdrawCancelRequest(String id) async => const Failure(NotFoundException());
+
+  /// Başvurunun istenen belgeleri ve kararları (proje kararı 0013).
+  Future<ApiResult<List<RegistrationDocument>>> documents(String id) async => const Success([]);
+
+  /// Geri çevrilen belgeyi yeni dosyayla değiştirir (dosya önce `varlikTipi=KAYIT` ile yüklenir).
+  Future<ApiResult<void>> reuploadDocument(String id, String documentId, {required String path, required String name, String? childId}) async =>
+      const Failure(NotFoundException());
+
+  /// İptalin sonuçları (`kayitlarim/{id}/iptal-onizleme`); null → önizleme yok, sade onay.
+  Future<ApiResult<CancelPreview?>> cancelPreview(String id) async => const Success(null);
+
+  /// Gönderilen başvuru yanıtları (`GET kayitlarim/{id}/basvuru`); null → gösterilmez.
+  Future<ApiResult<SubmittedApplication?>> submittedApplication(String id) async => const Success(null);
+
+  /// Yanıtları düzeltir (`PUT kayitlarim/{id}/basvuru`, tam değiştirme: gönderilmeyen isteğe bağlı alan silinir).
+  Future<ApiResult<void>> updateApplication(String id, Map<String, String> answers) async => const Failure(NotFoundException());
 }

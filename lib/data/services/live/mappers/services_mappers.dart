@@ -1,6 +1,8 @@
 import '../../../models/services/facility.dart';
+import '../../../models/services/registration_status.dart';
 import '../../../models/services/session.dart';
 import '../../../models/services/sports.dart';
+import 'registration_mappers.dart';
 
 /// Canlı DTO (Türkçe camelCase) → mevcut freezed model. Saf fonksiyonlar; eksik
 /// alanlarda modelin `@Default` değeri kalır. Kaynak: `TesisDto.cs`, `ProgramDto.cs`,
@@ -79,6 +81,7 @@ abstract final class FacilityMappers {
       priceUnit: perSession ? PriceUnit.session : PriceUnit.term,
       tile: LiveJson.tile(id),
       icon: iconFor(code: code, branch: LiveJson.str(j, 'sporDaliSlug')),
+      registration: RegistrationMappers.status(j),
     );
   }
 
@@ -150,7 +153,17 @@ abstract final class SessionMappers {
       capacity: capacity,
       booked: booked,
       status: slotStatus(LiveJson.str(s, 'durum'), satilabilir: LiveJson.flag(s, 'satilabilirMi'), kalan: remaining),
+      closedBy: _closedBy(s),
     );
+  }
+
+  /// Satılamayan seansın program kaynaklı nedeni (`programKayitKodu`, ACIK dışı); seans kendi durumuyla kapalıysa
+  /// (dolu, iptal, tatil) ya da satılabiliyorsa null.
+  static RegistrationCode? _closedBy(Map<String, dynamic> s) {
+    final raw = s['programKayitKodu'];
+    if (raw == null || LiveJson.flag(s, 'satilabilirMi', true)) return null;
+    final c = RegistrationMappers.code(raw);
+    return c == RegistrationCode.open ? null : c;
   }
 
   /// [from]–[to] aralığı dışındaki günler atılır (canlı pencere ±3 gün, panelden ayarlı).
@@ -196,6 +209,8 @@ abstract final class SessionMappers {
       ],
       days: days,
       slots: slots,
+      registration: program == null ? null : RegistrationMappers.status(p),
+      seriesId: p['seriId'] as String?,
     );
   }
 
@@ -246,15 +261,20 @@ abstract final class SportsMappers {
     return seen.values.toList();
   }
 
+  /// [yasGruplari] (`yas-gruplari`, panelden yönetilen gruplar) doluysa süzgeç onlardır: program kendi yaş gruplarına
+  /// (`yasGruplari`), grubu yoksa yaş aralığı örtüşen gruplara düşer. Boşsa (eski sunucu) kategorilerden türetilir.
   static SportsCatalog catalog({
     required List<Map<String, dynamic>> sporDallari,
     required List<Map<String, dynamic>> donemler,
     required List<Map<String, dynamic>> kategoriler,
     required List<Map<String, dynamic>> programlar,
+    List<Map<String, dynamic>> yasGruplari = const [],
   }) {
     final terms = donemler.map(term).toList();
     final termByName = {for (final d in donemler) LiveJson.str(d, 'ad'): LiveJson.str(d, 'id')};
     final ageByCategory = {for (final k in kategoriler) LiveJson.str(k, 'ad'): ageGroupId(k)};
+    List<String> agesOf(Map<String, dynamic> p) =>
+        yasGruplari.isEmpty ? [ageByCategory[LiveJson.str(p, 'kategoriAdi')] ?? ''] : _programAgeGroups(p, yasGruplari);
     final branches = [
       for (final b in sporDallari)
         SportBranch(
@@ -265,15 +285,33 @@ abstract final class SportsMappers {
           offers: [
             for (final p in programlar)
               if (LiveJson.str(p, 'sporDaliSlug') == LiveJson.str(b, 'slug'))
-                BranchOffer(
-                  termId: termByName[LiveJson.str(p, 'donemAdi')] ?? '',
-                  ageGroupId: ageByCategory[LiveJson.str(p, 'kategoriAdi')] ?? '',
-                  itemId: LiveJson.str(p, 'id'),
-                  left: LiveJson.integer(p, 'kalanKontenjan'),
-                ),
+                for (final age in agesOf(p))
+                  BranchOffer(
+                    termId: termByName[LiveJson.str(p, 'donemAdi')] ?? '',
+                    ageGroupId: age,
+                    itemId: LiveJson.str(p, 'id'),
+                    left: LiveJson.integer(p, 'kalanKontenjan'),
+                  ),
           ],
         ),
     ];
-    return SportsCatalog(terms: terms, ageGroups: ageGroups(kategoriler), branches: branches);
+    final ages = yasGruplari.isEmpty
+        ? ageGroups(kategoriler)
+        : [for (final y in yasGruplari) AgeGroup(id: LiveJson.str(y, 'id'), label: LiveJson.str(y, 'ad'))];
+    return SportsCatalog(terms: terms, ageGroups: ages, branches: branches);
   }
+
+  static List<String> _programAgeGroups(Map<String, dynamic> p, List<Map<String, dynamic>> groups) {
+    final own = [for (final y in LiveJson.maps(p['yasGruplari'])) LiveJson.str(y, 'id')].where((id) => id.isNotEmpty).toList();
+    if (own.isNotEmpty) return own;
+    final min = (p['minYas'] as num?)?.toInt(), max = (p['maksYas'] as num?)?.toInt();
+    return [
+      for (final g in groups)
+        if (_overlaps(min, max, (g['minYas'] as num?)?.toInt(), (g['maksYas'] as num?)?.toInt())) LiveJson.str(g, 'id'),
+    ];
+  }
+
+  /// İki yaş aralığı kesişiyor mu (null = sınırsız).
+  static bool _overlaps(int? aMin, int? aMax, int? bMin, int? bMax) =>
+      (aMax == null || bMin == null || bMin <= aMax) && (bMax == null || aMin == null || aMin <= bMax);
 }

@@ -3,26 +3,35 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_league.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
-import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_skeleton.dart';
+import '../view_model/child_league_view_model.dart';
 import '../view_model/league_view_model.dart';
+import '../widgets/child_league_section.dart';
+import '../widgets/league_join.dart';
 import '../widgets/league_widgets.dart';
 import '../widgets/season_countdown.dart';
 
-/// E4 · Haftalık Lig.
+/// E4 · Haftalık Lig. Canlıda katılım açık rızayla: katılmayan kişi üstte katılım kartını ve başlangıç kademesinin
+/// önizlemesini görür; katılan için kapsam sekmeleri ve listenin altında katılım ayarı (ilçe, ayrıl).
 class LeagueView extends StatelessWidget {
   const LeagueView({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => LeagueViewModel(sl<BuanRepository>())..load(), child: const _Body());
+  Widget build(BuildContext context) => MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => LeagueViewModel(sl<BuanRepository>())..load()),
+      // Veli bölümü: çocukların lig katılımı (çocuk yoksa ya da misafirse görünmez).
+      ChangeNotifierProvider(create: (_) => ChildLeagueViewModel(sl<BuanRepository>())..load()),
+    ],
+    child: const _Body(),
+  );
 }
 
 class _Body extends StatelessWidget {
@@ -37,59 +46,65 @@ class _Body extends StatelessWidget {
     final me = vm.me;
     final tabBar = AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom;
     const scopes = BuanLeagueScope.values;
-    return Scaffold(
-      backgroundColor: p.bg,
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              AppBackHeader(
-                title: l.buanLeagueTitle,
-                trailing: [if (data != null) SeasonCountdown(endsAt: data.seasonEndsAt)],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                child: SegmentedTabs(
-                  labels: [l.buanLeagueScopeGlobal, l.buanLeagueScopeDistrict, l.buanLeagueScopeFriends],
-                  index: scopes.indexOf(vm.scope),
-                  onChanged: (i) => vm.setScope(scopes[i]),
+    // Lig ucu okunamazsa sayfa açık durmaz ("Yakında" yok).
+    return LeaveWhenUnavailable(
+      unavailable: vm.soon,
+      fallback: Routes.buan,
+      child: Scaffold(
+        backgroundColor: p.bg,
+        body: Stack(
+          children: [
+            Column(
+              children: [
+                AppBackHeader(
+                  title: l.buanLeagueTitle,
+                  trailing: [if (data != null && data.enabled) SeasonCountdown(endsAt: data.seasonEndsAt)],
                 ),
-              ),
-              if (vm.scope == BuanLeagueScope.district && data != null && data.districts.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: _DistrictButton(vm: vm, districts: data.districts),
+                if (vm.showScopes && (data?.enabled ?? true))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                    child: SegmentedTabs(
+                      labels: [l.buanLeagueScopeGlobal, l.buanLeagueScopeDistrict, l.buanLeagueScopeFriends],
+                      index: scopes.indexOf(vm.scope),
+                      onChanged: (i) => vm.setScope(scopes[i]),
+                    ),
+                  ),
+                if (vm.scope == BuanLeagueScope.district && data != null && data.districtBrowsable && data.districts.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _DistrictButton(vm: vm, districts: data.districts),
+                    ),
+                  ),
+                Expanded(
+                  child: ViewStateBuilder<BuanLeague>(
+                    state: vm.state,
+                    onRetry: vm.load,
+                    skeleton: (_) =>
+                        MediaQuery.removePadding(context: context, removeTop: true, child: const BuanSkeleton(rows: 7, rowHeight: 52)),
+                    builder: (context, league, {required offline}) =>
+                        _Content(league: league, offline: offline, bottom: tabBar + (me != null ? 72 : 16)),
                   ),
                 ),
-              Expanded(
-                child: ViewStateBuilder<BuanLeague>(
-                  state: vm.state,
-                  onRetry: vm.load,
-                  skeleton: (_) =>
-                      MediaQuery.removePadding(context: context, removeTop: true, child: const BuanSkeleton(rows: 7, rowHeight: 52)),
-                  builder: (context, league, {required offline}) =>
-                      _Content(league: league, offline: offline, bottom: tabBar + (me != null ? 72 : 16)),
+              ],
+            ),
+            if (me != null)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: tabBar + 8,
+                child: LeagueMeBar(
+                  me: me,
+                  subtitle: vm.scope != BuanLeagueScope.global
+                      ? null
+                      : vm.inPromotion
+                      ? l.buanLeagueInPromotion
+                      : (data?.pointsToPromotion != null ? l.buanLeagueToPromotion(Fmt.number(data!.pointsToPromotion!)) : null),
                 ),
               ),
-            ],
-          ),
-          if (me != null)
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: tabBar + 8,
-              child: LeagueMeBar(
-                me: me,
-                subtitle: vm.scope != BuanLeagueScope.global
-                    ? null
-                    : vm.inPromotion
-                    ? l.buanLeagueInPromotion
-                    : (data?.pointsToPromotion != null ? l.buanLeagueToPromotion(Fmt.number(data!.pointsToPromotion!)) : null),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -102,34 +117,7 @@ class _DistrictButton extends StatelessWidget {
   final List<BuanDistrict> districts;
 
   Future<void> _pick(BuildContext context) async {
-    final id = await AppSheet.show<String>(
-      context,
-      builder: (ctx) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(ctx.l10n.buanLeagueDistrictPick, style: AppTypography.display(24, color: ctx.palette.ink)),
-          ),
-          const SizedBox(height: 8),
-          for (final d in districts)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              minTileHeight: 48,
-              title: Text(
-                d.name,
-                style: AppTypography.body(15, weight: FontWeight.w800, color: ctx.palette.ink),
-              ),
-              trailing: d.id == vm.districtId ? AppIcon(AppIcons.check, size: 20, color: ctx.palette.teal, strokeWidth: 2.6) : null,
-              selected: d.id == vm.districtId,
-              onTap: () {
-                Haptics.selection();
-                Navigator.of(ctx).pop(d.id);
-              },
-            ),
-        ],
-      ),
-    );
+    final id = await pickLeagueDistrict(context, districts, vm.districtId);
     if (id != null) await vm.setDistrict(id);
   }
 
@@ -180,38 +168,53 @@ class _Content extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.read<LeagueViewModel>();
+    final childVm = context.read<ChildLeagueViewModel>();
+    Future<void> refresh() async {
+      await Future.wait([vm.refresh(), childVm.load()]);
+    }
+
     final p = context.palette;
     final l = context.l10n;
     final rest = vm.rest;
     final rules = league.promoteTo != null && league.relegateTo != null
         ? l.buanLeagueRules(league.tierName, league.promoteCount, league.promoteTo!, league.relegateCount, league.relegateTo!)
         : l.buanLeagueTierOnly(league.tierName);
+    if (!league.enabled) {
+      return EmptyState(title: l.buanLeagueOffTitle, message: l.buanLeagueOffMessage);
+    }
+    // Katılım kartı (canlı): katılmayan için üstte, katılan için listenin altında ayar.
+    final Widget? joinCard = switch (league.join) {
+      BuanLeagueJoin.joined => null,
+      BuanLeagueJoin.notJoined => LeagueJoinCard(league: league),
+      final j => LeagueNoticeCard(join: j),
+    };
+    final settings = league.join == BuanLeagueJoin.joined && !league.districtBrowsable ? LeagueMembershipCard(league: league) : null;
     if (league.entries.isEmpty) {
-      return EmptyState(title: l.buanLeagueEmptyTitle, message: l.buanLeagueEmptyMessage);
+      if (joinCard == null && settings == null) {
+        return EmptyState(title: l.buanLeagueEmptyTitle, message: l.buanLeagueEmptyMessage);
+      }
+      return RefreshIndicator(
+        onRefresh: refresh,
+        child: ListView(
+          padding: EdgeInsets.only(bottom: bottom),
+          children: [
+            if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
+            ?joinCard,
+            LeagueRulesCard(text: l.buanLeagueEmptyTitle),
+            ?settings,
+            ChildLeagueSection(league: league),
+          ],
+        ),
+      );
     }
     return RefreshIndicator(
-      onRefresh: vm.refresh,
+      onRefresh: refresh,
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
           if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
-          Container(
-            margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.md)),
-            child: Row(
-              children: [
-                IconTile(icon: BuanIcons.trophy, color: p.tile3, size: 34, radius: 12, iconSize: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    rules,
-                    style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ?joinCard,
+          LeagueRulesCard(text: joinCard != null ? '$rules\n${l.buanLeaguePreview}' : rules),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
             child: LeaguePodium(top: vm.podium),
@@ -233,6 +236,8 @@ class _Content extends StatelessWidget {
                     child: LeagueRow(entry: rest[i]),
                   ),
                 ],
+                if (settings != null) Padding(padding: const EdgeInsets.only(top: 6), child: settings),
+                ChildLeagueSection(league: league),
               ],
             ),
           ),

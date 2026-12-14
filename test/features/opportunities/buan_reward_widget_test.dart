@@ -29,7 +29,6 @@ void main() {
   tearDown(() {
     sl.reset();
     ApiConfig.backend = ApiBackend.mock;
-    ApiConfig.showComingSoon = true;
   });
 
   void stub({required int reward}) {

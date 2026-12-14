@@ -1,18 +1,20 @@
+import 'dart:async';
 import 'dart:math';
 
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
+import '../../../../core/utils/uuid.dart';
 import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../data/repositories/buan_repository.dart';
 
 /// E3 · Ödül detayı + takas.
 ///
-/// Idempotency: onay sheet'i her açıldığında yeni bir anahtar üretilir ve aynı
-/// sheet içindeki tüm denemelerde (ağ hatası sonrası "Onayla"ya tekrar basma)
-/// AYNI anahtar gönderilir; böylece sunucu çift düşüm yapmaz.
+/// Idempotency: anahtar kesin bir sunucu yanıtına dek (başarı ya da kesin red) korunur. Belirsiz hatadan
+/// (ağ, zaman aşımı, 5xx: sipariş sunucuda oluşmuş olabilir) sonra sheet kapatılıp yeniden açılsa da AYNI
+/// anahtar gönderilir; böylece sunucu çift düşüm yapmaz.
 class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
-  RewardDetailViewModel(this._repo, this.rewardId, {String Function()? keyFactory}) : _newKey = keyFactory ?? _uuidV4 {
+  RewardDetailViewModel(this._repo, this.rewardId, {String Function()? keyFactory}) : _newKey = keyFactory ?? uuidV4 {
     _repo.balance.addListener(notify);
   }
 
@@ -55,27 +57,34 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
   int get balanceBefore => _balanceBefore ?? balance;
   String? get idempotencyKey => _idempotencyKey;
 
+  /// Bakiye her açılışta ve yenilemede okunur: sonradan kazanılan puan (ya da başka cihazdaki takas) görünsün.
   @override
   Future<ApiResult<BuanReward>> fetch() async {
     final reward = _repo.reward(rewardId);
-    if (_repo.balance.value == null) await _repo.loadGiftBalance();
+    await _repo.loadGiftBalance();
     return reward;
   }
 
-  /// Onay sheet'i açılırken çağrılır.
+  /// Onay sheet'i açılırken çağrılır. Belirsiz hatadan kalan anahtar varsa o yeniden kullanılır.
   void beginRedeem() {
-    _idempotencyKey = _newKey();
+    _idempotencyKey ??= _newKey();
     _redeemError = null;
     notify();
   }
 
-  /// Sheet kapatıldı (Vazgeç). Sonraki açılış yeni anahtar alır.
+  /// Sheet kapatıldı (Vazgeç). Anahtar silinmez: belirsiz hatadan sonra yeniden açılışta aynısı gider.
   void cancelRedeem() {
     if (_redeeming) return;
-    _idempotencyKey = null;
     _redeemError = null;
     notify();
   }
+
+  /// İstek sunucuya ulaşıp işlenmiş olabilir mi (ağ, zaman aşımı, iptal, 5xx, okunamayan yanıt)?
+  static bool _ambiguous(AppException e) => switch (e) {
+    NetworkException() || CancelledException() || ParseException() => true,
+    ServerException(:final statusCode) => statusCode == null || statusCode >= 500,
+    _ => false,
+  };
 
   /// true → başarılı; [result] dolar, paylaşılan bakiye güncellenir.
   Future<bool> redeem() async {
@@ -99,18 +108,13 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
         return true;
       case Failure(:final error):
         _redeemError = error;
+        // Kesin redde sonraki deneme yeni anahtar alır; belirsiz hatada aynı anahtar korunur.
+        if (!_ambiguous(error)) _idempotencyKey = null;
         notify();
+        // Takas sunucuda gerçekleşmiş ya da bakiye değişmiş olabilir: güncel bakiye okunur.
+        unawaited(_repo.loadGiftBalance());
         return false;
     }
-  }
-
-  static String _uuidV4() {
-    final rnd = Random.secure();
-    final b = List<int>.generate(16, (_) => rnd.nextInt(256));
-    b[6] = (b[6] & 0x0f) | 0x40;
-    b[8] = (b[8] & 0x3f) | 0x80;
-    final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
-    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
   }
 
   @override

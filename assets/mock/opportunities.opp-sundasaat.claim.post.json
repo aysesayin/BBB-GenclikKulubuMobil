@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "opportunityId": "opp-sundasaat",
+    "type": "qr",
+    "expiresAt": "2026-12-31T23:59:00+03:00",
+    "buanReward": 100,
+    "brand": "Şunda Saat",
+    "logoText": "ŞS",
+    "title": "Saatlerde indirim · %25",
+    "code": null,
+    "qr": "GK-CLM-2344-16",
+    "pin": "234416"
+  },
+  "message": "Fırsat senin!",
+  "errors": []
+}

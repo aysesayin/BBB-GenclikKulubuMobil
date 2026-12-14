@@ -40,6 +40,7 @@ class _FixtureAdapter implements HttpClientAdapter {
   final calls = <String>[];
   final bodies = <String, Object?>{};
   final headers = <String, Map<String, dynamic>>{};
+  final queries = <String, Map<String, String>>{};
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancel) async {
@@ -47,6 +48,7 @@ class _FixtureAdapter implements HttpClientAdapter {
     calls.add(key);
     bodies[key] = o.data;
     headers[key] = o.headers;
+    queries[key] = o.uri.queryParameters;
     final file = routes[key];
     if (file == null) return ResponseBody.fromString('{"title":"yok","status":404,"kod":"test.yok"}', 404, headers: _json);
     return ResponseBody.fromString(jsonEncode(_fixture(file)), 200, headers: _json);
@@ -137,7 +139,7 @@ void main() {
   });
 
   group('NotificationMappers', () {
-    test('uygulama içi / push öncelenir, olay kodu kategoriye eşlenir', () {
+    test('yalnız uygulama içi satırlar (SMS ve push kopyası değil), olay kodu kategoriye eşlenir', () {
       final rows = NotificationMappers.preferInApp(_rows('bildirimlerim.json'));
       expect(rows, hasLength(2));
       final n = rows.map((j) => NotificationMappers.notification(j, readIds: {'0193a0b1-8888-7000-8000-000000000013'})).toList();
@@ -255,20 +257,35 @@ void main() {
     });
 
     test('LiveProfileService.stats → profil sayaçları + "ödeme bekliyor" ve "N açık" rozetleri; liste yoksa rozet 0', () async {
-      final (client, _) = await _client({
+      final (client, adapter) = await _client({
         'GET /api/v1/profil': 'profil.json',
         'GET /api/v1/kayitlarim': '../services/kayitlarim.json',
         'GET /api/v1/anket/bekleyenler': 'anket.bekleyenler.json',
+        'GET /api/v1/puanlarim': 'puanlarim.json',
+        'GET /api/v1/firsatlarim': 'firsatlarim.kullanildi.json',
       });
       final s = (await LiveProfileService(client, authService: MockAuthService()).stats()).dataOrNull!;
       expect(s.pendingPayments, 1);
       expect(s.openSurveys, 2);
+      expect(s.totalBuanEarned, 350, reason: 'puanlarim.kazanilanToplam');
+      expect(s.opportunitiesUsed, 2, reason: 'firsatlarim?durum=KULLANILDI toplamKayit');
+      expect(adapter.queries['GET /api/v1/firsatlarim'], containsPair('durum', 'KULLANILDI'));
+      expect(s.districtRank, 0, reason: 'lig ucu yok');
 
       final (noList, _) = await _client({'GET /api/v1/profil': 'profil.json'});
       final s2 = (await LiveProfileService(noList, authService: MockAuthService()).stats()).dataOrNull!;
       expect(s2.pendingPayments, 0);
       expect(s2.openSurveys, 0);
+      expect(s2.totalBuanEarned, 0);
+      expect(s2.opportunitiesUsed, 0);
       expect(s2.eventsAttended, s.eventsAttended);
+    });
+
+    test('LiveProfileService.pageTotal: toplamKayit, yoksa satır sayısı', () {
+      expect(LiveProfileService.pageTotal({'toplamKayit': 7, 'kayitlar': const []}), 7);
+      expect(LiveProfileService.pageTotal({'kayitlar': const [{}, {}]}), 2);
+      expect(LiveProfileService.pageTotal(const [{}, {}, {}]), 3);
+      expect(LiveProfileService.pageTotal(null), 0);
     });
 
     test('LiveProfileService.updatePreferences → PUT bildirim-tercihlerim (önce okumadan) + PUT profil/dil', () async {
@@ -392,11 +409,11 @@ void main() {
       expect(adapter.bodies['POST /api/v1/ticket/$id/mesaj'], {'icerik': 'Kilit değişti mi?'});
     });
 
-    test('LiveSupportService.faq: SSS sayfası yoksa (404) anasayfadaki SSS bloğu', () async {
+    test('LiveSupportService.faq: SSS ucu ve SSS sayfası yoksa (404, eski sunucu) anasayfadaki SSS bloğu', () async {
       final (client, adapter) = await _client({'GET /api/v1/icerik/anasayfa': 'icerik.anasayfa.sss.json'});
       final faq = (await LiveSupportService(client).faq()).dataOrNull!;
       expect(faq.map((f) => f.question), ['Kurs ücreti iade edilir mi?', 'Çocuğumu nasıl eklerim?']);
-      expect(adapter.calls, ['GET /api/v1/icerik/sayfa/sss', 'GET /api/v1/icerik/anasayfa']);
+      expect(adapter.calls, ['GET /api/v1/icerik/sss', 'GET /api/v1/icerik/sayfa/sss', 'GET /api/v1/icerik/anasayfa']);
     });
 
     test('ProblemDetails 404 → NotFoundException(code)', () async {

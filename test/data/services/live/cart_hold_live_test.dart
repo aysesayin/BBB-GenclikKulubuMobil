@@ -116,10 +116,9 @@ void main() {
   });
 
   group('boşaltma', () {
-    test('DELETE rezervasyon yok (405) → kalemler tek tek; veli kaleminin 404\'ü "zaten bırakıldı" → başarı, bitiş unutulur', () async {
+    test('toplu boşaltma ucu yok → kalemler tek tek; veli kaleminin 404\'ü "zaten bırakıldı" → başarı, bitiş unutulur', () async {
       final server = FakeLiveServer({
         'POST /rezervasyon': () => _held('k-cocuk', '2026-10-16T15:05:00Z'),
-        'DELETE /rezervasyon': () => const FakeStatus(405),
         'GET /rezervasyon': () => _cart(_escortPair()),
         'DELETE /rezervasyon/kalem/k-cocuk': () => '',
         'DELETE /rezervasyon/kalem/k-veli': () => const FakeStatus(404),
@@ -130,7 +129,6 @@ void main() {
 
       expect(await s.clear(), isA<Success<void>>());
       expect([for (final p in server.paths) if (p.startsWith('DELETE')) p], [
-        'DELETE /rezervasyon',
         'DELETE /rezervasyon/kalem/k-cocuk',
         'DELETE /rezervasyon/kalem/k-veli',
       ]);
