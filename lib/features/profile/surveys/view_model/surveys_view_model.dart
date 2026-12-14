@@ -33,6 +33,9 @@ class SurveysViewModel extends LoadableViewModel<List<SurveySummary>> {
   }
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<List<SurveySummary>>> fetch() async {
     final rewards = _loadRewards();
     final r = await _repo.pending();

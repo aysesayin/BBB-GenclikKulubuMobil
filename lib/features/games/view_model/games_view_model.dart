@@ -18,6 +18,9 @@ class GamesViewModel extends LoadableViewModel<GamesHub> {
   final GamesRepository _repo;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<GamesHub>> fetch() async {
     final gamesF = _repo.games();
     final tournamentF = _repo.tournament();

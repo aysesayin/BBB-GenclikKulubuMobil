@@ -13,6 +13,9 @@ class BadgesViewModel extends LoadableViewModel<List<BuanBadge>> with SoonWhenUn
   final BuanRepository _repo;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<List<BuanBadge>>> fetch() async =>
       (await _repo.badges()).map((list) => [...list.where((b) => b.earned), ...list.where((b) => !b.earned)]);
 

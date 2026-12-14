@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import 'discover_palette.dart';
 import 'events_icons.dart';
@@ -27,7 +28,13 @@ class EventCover extends StatelessWidget {
       width: double.infinity,
       child: url == null
           ? art
-          : CachedNetworkImage(imageUrl: url!, fit: BoxFit.cover, placeholder: (_, _) => art, errorWidget: (_, _, _) => art),
+          : CachedNetworkImage(
+              imageUrl: url!,
+              fit: BoxFit.cover,
+              memCacheWidth: imageCacheWidth(context, height: height),
+              placeholder: (_, _) => art,
+              errorWidget: (_, _, _) => art,
+            ),
     );
   }
 

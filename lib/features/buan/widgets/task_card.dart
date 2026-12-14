@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/buan/buan_task.dart';
 import '../../../l10n/l10n.dart';
@@ -76,6 +77,7 @@ class TaskTile extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
+        memCacheWidth: imageCacheWidth(context, width: size, height: size),
         placeholder: (_, _) => tile,
         errorWidget: (_, _, _) => tile,
       ),

@@ -10,6 +10,9 @@ class ReportCardViewModel extends LoadableViewModel<ReportCard> {
   final AccountExtrasRepository _repo;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<ReportCard>> fetch() async {
     final r = await _repo.reportCard();
     return r.map(

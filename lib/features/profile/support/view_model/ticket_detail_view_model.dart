@@ -22,6 +22,9 @@ class TicketDetailViewModel extends LoadableViewModel<SupportTicketDetail> {
   bool get sending => _sending;
 
   @override
+  Object? get memoKey => id;
+
+  @override
   Future<ApiResult<SupportTicketDetail>> fetch() => _repo.ticket(id);
 
   /// Yanıt gönderir. Başarıda mesaj hemen yazışmaya eklenir, güncel durum arkadan okunur; hata döner.

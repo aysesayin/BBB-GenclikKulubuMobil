@@ -69,6 +69,9 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
   String? get districtId => _districtId;
 
   @override
+  Object? get memoKey => (_scope, _districtId);
+
+  @override
   Future<ApiResult<BuanLeague>> fetch() async {
     final res = await _repo.leaderboard(scope: _scope, districtId: _scope == BuanLeagueScope.district ? districtId : null);
     return res.map(_localize);

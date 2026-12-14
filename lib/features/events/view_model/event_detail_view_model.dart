@@ -94,6 +94,9 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
   String get programId => state.dataOrNull?.id ?? eventId;
 
   @override
+  Object? get memoKey => eventId;
+
+  @override
   Future<ApiResult<EventDetail>> fetch() => _repo.detail(eventId);
 
   /// Bekleme listesi CTA'sından mı başvuruluyor (başvuru ekranı bekleme kutusu işaretli açılır)?

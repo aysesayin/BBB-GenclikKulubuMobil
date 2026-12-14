@@ -18,6 +18,9 @@ class FaqViewModel extends LoadableViewModel<List<FaqItem>> {
   int get openIndex => _open;
 
   @override
+  Object? get memoKey => category?.name ?? '';
+
+  @override
   Future<ApiResult<List<FaqItem>>> fetch() async {
     final r = await _repo.faq(category: category);
     if (r case Success(:final data) when focusId != null) _open = data.indexWhere((f) => f.id == focusId);

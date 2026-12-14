@@ -21,6 +21,9 @@ class SessionsViewModel extends LoadableViewModel<List<ActiveSession>> {
   bool get hasOthers => state.dataOrNull?.any((s) => !s.isCurrent) ?? false;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<List<ActiveSession>>> fetch() async {
     final r = await _repo.sessions();
     // Bu cihaz başta, sonra en son kullanılan.

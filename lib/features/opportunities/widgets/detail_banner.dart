@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import 'deal_card.dart';
@@ -37,7 +38,15 @@ class DetailBanner extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             ColoredBox(color: p.tone(tone)),
-            if (imageUrl case final url?) CachedNetworkImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => art) else art,
+            if (imageUrl case final url?)
+              CachedNetworkImage(
+                imageUrl: url,
+                fit: BoxFit.cover,
+                memCacheWidth: imageCacheWidth(context, width: c.maxWidth),
+                errorWidget: (_, _, _) => art,
+              )
+            else
+              art,
             Positioned(
               top: MediaQuery.paddingOf(context).top + 8,
               left: 12,

@@ -9,6 +9,7 @@ import '../../data/repositories/notification_repository.dart';
 import '../../data/services/app_service.dart';
 import '../../data/services/live/live_app_service.dart';
 import '../../data/services/live/live_device_service.dart';
+import '../base/base_view_model.dart';
 import '../network/api_endpoints.dart';
 import '../network/dio_client.dart';
 import '../network/interceptors/auth_interceptor.dart';
@@ -69,6 +70,7 @@ Future<void> setupLocator() async {
     ..registerSingleton<CrashReporter>(DebugCrashReporter())
     ..registerSingleton<ConnectivityService>(ConnectivityService());
   sl.registerSingleton<SessionController>(SessionController(secure: sl(), cache: cache));
+  _clearScreenMemoOnChange(sl<SessionController>(), sl<LocaleController>());
 
   final dio = Dio(DioClient.baseOptions());
   // Yenileme kendi Dio'suyla (bkz. TokenRefresher); mock / yerel uçları aynı yoldan yanıtlansın diye MockInterceptor'lı.
@@ -139,4 +141,18 @@ Future<void> setupLocator() async {
       markRead: (id) => sl<NotificationRepository>().read(id),
     );
   });
+}
+
+/// Ekranların bellekteki son verisi ([LoadableViewModel.clearMemo]) kişiye ve dile özeldir: girişte, çıkışta ve dil
+/// değişince silinir; başka kişi ya da eski dilin içeriği bir an bile çizilmez.
+void _clearScreenMemoOnChange(SessionController session, LocaleController locale) {
+  String? owner() => session.isAuthenticated ? session.user?.id : null;
+  var current = owner();
+  session.addListener(() {
+    final next = owner();
+    if (next == current) return;
+    current = next;
+    LoadableViewModel.clearMemo();
+  });
+  locale.addListener(LoadableViewModel.clearMemo);
 }

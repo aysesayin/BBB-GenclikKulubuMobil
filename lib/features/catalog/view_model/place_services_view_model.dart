@@ -11,6 +11,9 @@ class PlaceServicesViewModel extends LoadableViewModel<List<PlaceOffering>> {
   final String placeId;
 
   @override
+  Object? get memoKey => placeId;
+
+  @override
   Future<ApiResult<List<PlaceOffering>>> fetch() => _repo.services(placeId);
 
   @override

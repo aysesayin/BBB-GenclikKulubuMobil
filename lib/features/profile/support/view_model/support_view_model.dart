@@ -58,6 +58,9 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
   int get openFaq => _openFaq;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<SupportData>> fetch() async {
     final ticketsFuture = _support.tickets();
     final faqFuture = _support.faq();

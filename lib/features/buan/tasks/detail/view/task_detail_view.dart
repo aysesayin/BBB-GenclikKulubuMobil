@@ -15,6 +15,7 @@ import '../../../../../core/network/app_exception.dart';
 import '../../../../../core/router/routes.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/haptics.dart';
+import '../../../../../core/utils/image_sizing.dart';
 import '../../../../../core/widgets/widgets.dart';
 import '../../../../../data/models/buan/buan_task.dart';
 import '../../../../../data/repositories/buan_repository.dart';
@@ -208,6 +209,7 @@ class _Content extends StatelessWidget {
                       imageUrl: url,
                       height: 160,
                       fit: BoxFit.cover,
+                      memCacheWidth: imageCacheWidth(context, height: 160),
                       errorWidget: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),

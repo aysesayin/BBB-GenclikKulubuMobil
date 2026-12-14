@@ -107,6 +107,9 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
   /// Görev listesinin hatası ekranı hataya düşürür. Cüzdan, seviye ya da seri ucu okunamazsa
   /// ([UnavailableException]) o parça çizilmez; bunlardan gelen başka hata yine ekranı hataya düşürür.
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<BuanHomeData>> fetch() async {
     final (wallet, level, streak, tasks) = await (_repo.wallet(), _repo.level(), _repo.streak(), _repo.tasks()).wait;
     if (tasks case Failure(:final error)) return Failure(error);

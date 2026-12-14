@@ -9,6 +9,7 @@ import '../../../../../core/router/routes.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/utils/image_sizing.dart';
 import '../../../../../core/widgets/widgets.dart';
 import '../../../../../data/models/buan_tasks/quiz.dart';
 import '../../../../../data/repositories/buan_tasks_repository.dart';
@@ -230,6 +231,7 @@ class _Question extends StatelessWidget {
                             imageUrl: url,
                             height: 130,
                             fit: BoxFit.cover,
+                            memCacheWidth: imageCacheWidth(context, height: 130),
                             errorWidget: (_, _, _) => const QuizIllustration(),
                           ),
                         )

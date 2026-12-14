@@ -88,6 +88,9 @@ class EventListViewModel extends LoadableViewModel<EventFeed> {
   }
 
   @override
+  Object? get memoKey => today;
+
+  @override
   Future<ApiResult<EventFeed>> fetch() => _repo.feed(from: today, to: days.last);
 
   @override

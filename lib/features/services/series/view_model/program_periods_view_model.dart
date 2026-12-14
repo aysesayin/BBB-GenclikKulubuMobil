@@ -14,6 +14,9 @@ class ProgramPeriodsViewModel extends LoadableViewModel<List<ProgramPeriod>> {
   List<ProgramPeriod> get periods => state.dataOrNull ?? const [];
 
   @override
+  Object? get memoKey => programId;
+
+  @override
   Future<ApiResult<List<ProgramPeriod>>> fetch() => _repo.programSeries(programId);
 
   @override

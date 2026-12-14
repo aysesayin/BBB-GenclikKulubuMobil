@@ -37,6 +37,9 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
   DateTime get now => _clock();
 
   @override
+  Object? get memoKey => _category?.name ?? '';
+
+  @override
   Future<ApiResult<List<AppNotification>>> fetch() => _repo.list(category: _category);
 
   void selectCategory(NotificationCategory? value) {

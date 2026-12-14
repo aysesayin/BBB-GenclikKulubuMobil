@@ -39,6 +39,12 @@ Durumlar: `ViewStateBuilder<T>` (lib/core/base/base_view.dart) → skeleton / bo
 Çevrimdışı: `DioClient.get(..., cacheKey: 'x')` verirseniz ağ hatasında önbellek `Success(fromCache: true)` döner,
 UI üstte `OfflineBanner` gösterir.
 
+**Anında açılış:** okuma ekranı `LoadableViewModel.memoKey`'i ezer (parametresizse `''`, ayrıntıda kayıt kimliği,
+süzgeçli listede süzgeç). Ekran yeniden açılınca son verisi iskelet yerine hemen `ViewSuccess` olarak çizilir, istek
+arkada sürer. Kayıtlar girişte / çıkışta / dil değişince silinir (`locator.dart`). Form, ödeme, sepet, QR ve sayaçlı
+görev ekranları `memoKey` vermez. Ağ görseline `memCacheWidth: imageCacheWidth(context, …)` verin
+(`lib/core/utils/image_sizing.dart`): görsel kaynak çözünürlüğünde değil kutu boyunda çözülür.
+
 ## Ağ
 
 - **Tüm URL'ler yalnız** `lib/core/network/api_endpoints.dart` içinde; servislerde path dizesi yazılmaz.

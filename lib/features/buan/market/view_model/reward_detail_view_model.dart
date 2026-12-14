@@ -59,6 +59,9 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
 
   /// Bakiye her açılışta ve yenilemede okunur: sonradan kazanılan puan (ya da başka cihazdaki takas) görünsün.
   @override
+  Object? get memoKey => rewardId;
+
+  @override
   Future<ApiResult<BuanReward>> fetch() async {
     final reward = _repo.reward(rewardId);
     await _repo.loadGiftBalance();

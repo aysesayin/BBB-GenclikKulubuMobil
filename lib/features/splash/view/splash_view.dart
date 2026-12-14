@@ -13,6 +13,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/app_repository.dart';
+import '../../../data/repositories/home_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../home/home_links.dart';
 import '../view_model/splash_view_model.dart';
@@ -25,7 +26,11 @@ class SplashView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => SplashViewModel(sl<SessionController>(), sl<AppRepository>())..start(),
+        create: (_) => SplashViewModel(
+          sl<SessionController>(),
+          sl<AppRepository>(),
+          prefetchHome: sl.isRegistered<HomeRepository>() ? sl<HomeRepository>().prefetch : null,
+        )..start(),
         child: const _Body(),
       );
 }

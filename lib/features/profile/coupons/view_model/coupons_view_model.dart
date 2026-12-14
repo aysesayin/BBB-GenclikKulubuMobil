@@ -31,6 +31,9 @@ class CouponsViewModel extends LoadableViewModel<CouponsData> {
   AppException? get error => _error;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<CouponsData>> fetch() async {
     final walletFuture = _repo.wallet();
     final movesFuture = _repo.movements();

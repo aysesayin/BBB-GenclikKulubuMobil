@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/models/home/app_link.dart';
@@ -131,7 +132,12 @@ class _ImagePopup extends StatelessWidget {
               onTap: link == null ? null : () => onLink(link),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadii.xl),
-                child: CachedNetworkImage(imageUrl: popup.imageUrl!, fit: BoxFit.contain, errorWidget: (_, _, _) => const SizedBox.shrink()),
+                child: CachedNetworkImage(
+                  imageUrl: popup.imageUrl!,
+                  fit: BoxFit.contain,
+                  memCacheWidth: imageCacheWidth(context),
+                  errorWidget: (_, _, _) => const SizedBox.shrink(),
+                ),
               ),
             ),
           ),
@@ -155,7 +161,13 @@ class _PopupImage extends StatelessWidget {
     excludeSemantics: alt == null,
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 220),
-      child: CachedNetworkImage(imageUrl: url, fit: BoxFit.cover, width: double.infinity, errorWidget: (_, _, _) => const SizedBox.shrink()),
+      child: CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        memCacheWidth: imageCacheWidth(context, height: 220),
+        errorWidget: (_, _, _) => const SizedBox.shrink(),
+      ),
     ),
   );
 }

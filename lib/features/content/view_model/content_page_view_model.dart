@@ -11,5 +11,8 @@ class ContentPageViewModel extends LoadableViewModel<ContentPage> {
   final String slug;
 
   @override
+  Object? get memoKey => slug;
+
+  @override
   Future<ApiResult<ContentPage>> fetch() => _repo.page(slug);
 }

@@ -18,13 +18,14 @@ void main() {
       AppConfig config = const AppConfig(),
       bool failMaintenance = false,
       String installed = '1.0.0',
+      void Function()? prefetchHome,
     }) async {
       final session = stubSession(authenticated: auth, onboardingSeen: seen);
       final app = stubApp(config);
       when(
         app.fetchConfig,
       ).thenAnswer((_) async => failMaintenance ? const Failure(MaintenanceException(serverMessage: 'bakım')) : Success(config));
-      final vm = SplashViewModel(session, app, installedVersion: () async => installed);
+      final vm = SplashViewModel(session, app, installedVersion: () async => installed, prefetchHome: prefetchHome);
       await vm.start();
       verify(session.restore).called(1);
       return vm;
@@ -39,6 +40,15 @@ void main() {
     test('üye ise Keşfet', () async {
       final vm = await run(seen: true, auth: true);
       expect(vm.destination, Routes.home);
+    });
+
+    test("Keşfet'e gidecek üyenin akışı açılış animasyonu sürerken bir kez istenir", () async {
+      var member = 0, guest = 0, firstRun = 0;
+      final vm = await run(seen: true, auth: true, prefetchHome: () => member++);
+      await vm.start(); // "Tekrar dene" yeniden istemez
+      await run(seen: true, prefetchHome: () => guest++);
+      await run(auth: true, prefetchHome: () => firstRun++);
+      expect((member, guest, firstRun), (1, 0, 0));
     });
 
     test('misafir ve onboarding görüldü → karşılama', () async {

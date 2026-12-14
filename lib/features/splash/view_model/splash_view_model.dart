@@ -16,12 +16,16 @@ enum SplashPhase { loading, maintenance, updateRequired, ready }
 /// en düşük sürümün altındaysa zorunlu güncelleme ekranı (bakım önceliklidir).
 class SplashViewModel extends BaseViewModel {
   /// [installedVersion]: kurulu sürüm kaynağı (testte sahte; varsayılan [platformVersion]).
-  SplashViewModel(this._session, this._app, {Future<String> Function()? installedVersion})
-    : _installedVersion = installedVersion ?? platformVersion;
+  /// [prefetchHome]: Keşfet akışını önceden ister; üye Keşfet'e gidecekse animasyon sürerken çağrılır.
+  SplashViewModel(this._session, this._app, {Future<String> Function()? installedVersion, void Function()? prefetchHome})
+    : _installedVersion = installedVersion ?? platformVersion,
+      _prefetchHome = prefetchHome;
 
   final SessionController _session;
   final AppRepository _app;
   final Future<String> Function() _installedVersion;
+  final void Function()? _prefetchHome;
+  bool _prefetched = false;
 
   /// Kurulu sürüm, derleme numarası olmadan (`pubspec` `version: 1.0.0+1` → "1.0.0").
   static Future<String> platformVersion() async => (await PackageInfo.fromPlatform()).version;
@@ -49,8 +53,14 @@ class SplashViewModel extends BaseViewModel {
     notify();
     final restoring = _session.restore();
     final installing = _readInstalledVersion();
-    final config = await _app.fetchConfig();
+    final configuring = _app.fetchConfig();
     await restoring;
+    // Animasyon (2,2 sn) boşa geçmesin: Keşfet'e gidecek üyenin akışı şimdiden istenir, Keşfet açılınca hazır olur.
+    if (!_prefetched && _session.onboardingSeen && _session.isAuthenticated) {
+      _prefetched = true;
+      _prefetchHome?.call();
+    }
+    final config = await configuring;
     final installed = await installing;
     if (isDisposed) return;
 

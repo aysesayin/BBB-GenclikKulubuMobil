@@ -36,6 +36,9 @@ class OpportunityDetailViewModel extends LoadableViewModel<OpportunityDetail> {
   int get expanded => _expanded;
 
   @override
+  Object? get memoKey => id;
+
+  @override
   Future<ApiResult<OpportunityDetail>> fetch() => _repo.detail(id);
 
   OpportunityDetail? get detail => state.dataOrNull;

@@ -41,6 +41,9 @@ class DiscountsViewModel extends LoadableViewModel<DiscountsData> {
   AppException? get error => _error;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<DiscountsData>> fetch() async {
     final typesFuture = _repo.discountTypes();
     final mineFuture = _repo.discounts();

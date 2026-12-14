@@ -16,6 +16,9 @@ class MyOpportunitiesViewModel extends LoadableViewModel<List<WalletItem>> {
   WalletStatus get status => segments[_tab];
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<List<WalletItem>>> fetch() => _repo.mine();
 
   List<WalletItem> itemsOf(WalletStatus s) => (state.dataOrNull ?? const []).where((w) => w.status == s).toList();

@@ -10,6 +10,9 @@ class TennisViewModel extends LoadableViewModel<List<TennisProduct>> {
   final FacilityRepository _repo;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<List<TennisProduct>>> fetch() => _repo.tennisProducts();
 
   @override

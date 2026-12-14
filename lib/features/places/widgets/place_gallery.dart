@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/places/place.dart';
 import '../../../l10n/l10n.dart';
@@ -55,7 +56,7 @@ class _PlaceGalleryState extends State<PlaceGallery> {
               controller: _controller,
               itemCount: images.length,
               onPageChanged: widget.onChanged,
-              itemBuilder: (_, i) => _GalleryImage(image: images[i]),
+              itemBuilder: (_, i) => _GalleryImage(image: images[i], height: widget.height),
             ),
           ),
           if (images.length > 1)
@@ -101,9 +102,10 @@ class _PlaceGalleryState extends State<PlaceGallery> {
 }
 
 class _GalleryImage extends StatelessWidget {
-  const _GalleryImage({required this.image});
+  const _GalleryImage({required this.image, required this.height});
 
   final PlaceGalleryImage image;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -119,6 +121,12 @@ class _GalleryImage extends StatelessWidget {
     final art = ColoredBox(color: bg, child: SvgArt(svg, fit: BoxFit.cover));
     final url = image.url;
     if (url == null) return art;
-    return CachedNetworkImage(imageUrl: url, fit: BoxFit.cover, placeholder: (_, _) => art, errorWidget: (_, _, _) => art);
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: BoxFit.cover,
+      memCacheWidth: imageCacheWidth(context, height: height),
+      placeholder: (_, _) => art,
+      errorWidget: (_, _, _) => art,
+    );
   }
 }

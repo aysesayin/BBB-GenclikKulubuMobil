@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/repositories/content_repository.dart';
@@ -102,7 +103,12 @@ class _Image extends StatelessWidget {
     excludeSemantics: alt == null,
     child: ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.card),
-      child: CachedNetworkImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => const SizedBox.shrink()),
+      child: CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        memCacheWidth: imageCacheWidth(context),
+        errorWidget: (_, _, _) => const SizedBox.shrink(),
+      ),
     ),
   );
 }

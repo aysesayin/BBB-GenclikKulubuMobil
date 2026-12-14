@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../l10n/l10n.dart';
@@ -129,7 +130,12 @@ class _ImageCard extends StatelessWidget {
                     },
               child: AspectRatio(
                 aspectRatio: 16 / 7,
-                child: CachedNetworkImage(imageUrl: banner.imageUrl!, fit: BoxFit.cover, errorWidget: (_, _, _) => const SizedBox.shrink()),
+                child: CachedNetworkImage(
+                  imageUrl: banner.imageUrl!,
+                  fit: BoxFit.cover,
+                  memCacheWidth: imageCacheWidth(context),
+                  errorWidget: (_, _, _) => const SizedBox.shrink(),
+                ),
               ),
             ),
           ),

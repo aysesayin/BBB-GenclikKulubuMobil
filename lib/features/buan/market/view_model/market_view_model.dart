@@ -35,6 +35,9 @@ class MarketViewModel extends LoadableViewModel<BuanMarket> with SoonWhenUnavail
   /// Canlıda pazarın açık olup olmadığı (`hediye-pazari`) katalog ve bakiyeyle birlikte sorulur. Kapalıysa
   /// [UnavailableException] döner ve sayfa kapanır. Bağlantı yoksa çevrimdışı hatası kalır.
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<BuanMarket>> fetch() async {
     if (!ApiConfig.isLive) {
       final market = _repo.market();

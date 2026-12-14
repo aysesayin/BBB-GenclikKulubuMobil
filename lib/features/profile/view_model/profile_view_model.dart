@@ -24,6 +24,9 @@ class ProfileViewModel extends LoadableViewModel<ProfileOverview> {
   bool get avatarBusy => _avatarBusy;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<ProfileOverview>> fetch() async {
     final meFuture = _repo.me();
     final statsFuture = _repo.stats();

@@ -18,6 +18,9 @@ class ProgramLessonsViewModel extends LoadableViewModel<List<ProgramLesson>> {
   bool get expanded => _expanded;
 
   @override
+  Object? get memoKey => programId;
+
+  @override
   Future<ApiResult<List<ProgramLesson>>> fetch() async {
     final r = await _repo.lessons(programId);
     return r.map(_upcoming);

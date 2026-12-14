@@ -33,6 +33,9 @@ class PlaceDetailViewModel extends LoadableViewModel<PlaceDetail> {
   }
 
   @override
+  Object? get memoKey => placeId;
+
+  @override
   Future<ApiResult<PlaceDetail>> fetch() => _repo.detail(placeId);
 
   void setGalleryIndex(int i) {

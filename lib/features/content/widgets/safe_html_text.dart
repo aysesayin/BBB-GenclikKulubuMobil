@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/image_sizing.dart';
 import '../../../l10n/l10n.dart';
 import '../content_links.dart';
 import 'html_blocks.dart';
@@ -121,7 +122,12 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
           excludeSemantics: alt.isEmpty,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.tile),
-            child: CachedNetworkImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, _, _) => const SizedBox.shrink()),
+            child: CachedNetworkImage(
+              imageUrl: url,
+              fit: BoxFit.cover,
+              memCacheWidth: imageCacheWidth(context),
+              errorWidget: (_, _, _) => const SizedBox.shrink(),
+            ),
           ),
         );
       case HtmlBlockType.paragraph:

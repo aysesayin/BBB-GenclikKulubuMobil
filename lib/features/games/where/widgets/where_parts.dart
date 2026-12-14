@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/image_sizing.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../l10n/l10n.dart';
@@ -75,6 +76,7 @@ class WhereQuestionCard extends StatelessWidget {
                 imageUrl: url,
                 height: 150,
                 fit: BoxFit.cover,
+                memCacheWidth: imageCacheWidth(context, height: 150),
                 placeholder: (_, _) => ColoredBox(color: p.sf2),
                 errorWidget: (_, _, _) => ColoredBox(
                   color: p.sf2,

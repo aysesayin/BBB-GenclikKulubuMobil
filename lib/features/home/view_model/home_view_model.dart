@@ -71,6 +71,9 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
   ViewError<HomeFeed>? get retryingFrom => _retryingFrom;
 
   @override
+  Object? get memoKey => '';
+
+  @override
   Future<ApiResult<HomeFeed>> fetch() => _repo.fetchHome();
 
   @override

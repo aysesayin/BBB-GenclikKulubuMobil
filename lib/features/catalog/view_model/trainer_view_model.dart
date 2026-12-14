@@ -11,5 +11,8 @@ class TrainerViewModel extends LoadableViewModel<TrainerProfile> {
   final String trainerId;
 
   @override
+  Object? get memoKey => trainerId;
+
+  @override
   Future<ApiResult<TrainerProfile>> fetch() => _repo.trainer(trainerId);
 }
