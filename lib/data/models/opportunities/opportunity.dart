@@ -53,10 +53,10 @@ abstract class Opportunity with _$Opportunity {
 
   factory Opportunity.fromJson(Map<String, dynamic> json) => _$OpportunityFromJson(json);
 
-  /// Stok sınırsızsa ([stockTotal] 0, canlı `stok` null) çubuk dolu: "Bol".
+  /// Stok sınırsızsa ([stockTotal] 0, canlı `stok` null) çubuk dolu: kartta "Kod mevcut", ayrıntıda "Sınırsız".
   double get stockRatio => stockTotal <= 0 ? 1 : (stockRemaining / stockTotal).clamp(0, 1).toDouble();
 
-  /// Stok %20'nin altında → sıcak pembe çubuk.
+  /// Stok %20'nin altında → sıcak pembe çubuk ve kartta "Son N kod".
   bool get isLowStock => stockTotal > 0 && stockRatio < .2;
 
   /// Takvim günü farkı (bugün bitiyorsa 0); süresiz fırsatta null.

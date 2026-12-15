@@ -109,7 +109,7 @@ abstract final class OpportunityMappers {
       locationLabel: meters != null ? distance(meters) : _str(j['konumEtiketi']),
       distanceMeters: meters,
       endsAt: _time(j['bitisAni']),
-      // Stok boş = sınırsız → 0/0 (çubuk dolu, "Bol").
+      // Stok boş = sınırsız → 0/0 (çubuk dolu, "Sınırsız").
       stockRemaining: total == null ? 0 : (_int(j['kalanStok']) ?? total),
       stockTotal: total ?? 0,
       isFavorite: favorites.contains(id),

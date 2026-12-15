@@ -25,7 +25,8 @@
       }
     }
   },
-  "oppStockPlenty": "Bol",
+  "oppStockAvailable": "Kod mevcut",
+  "oppStockUnlimited": "Sınırsız",
   "oppCardSemantics": "{brand}: {title}. {discount} indirim, {days}, {stock}",
   "@oppCardSemantics": {
     "placeholders": {

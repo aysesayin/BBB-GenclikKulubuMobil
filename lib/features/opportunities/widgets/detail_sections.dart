@@ -135,7 +135,7 @@ class DetailInfoChips extends StatelessWidget {
   }
 }
 
-/// "Kalan kod 18 / 200" kutusu. Stok sınırsızsa (canlı `stok` boş) "Bol" ve dolu çubuk.
+/// "Kalan kod 18 / 200" kutusu. Stok sınırsızsa (canlı `stok` boş) "Sınırsız" ve dolu çubuk.
 /// Oturum açıksa altta kullanıcının kalan talep hakkı ("Kalan hakkın 1").
 class DetailStockBox extends StatelessWidget {
   const DetailStockBox({super.key, required this.deal, this.remainingClaims});
@@ -149,7 +149,7 @@ class DetailStockBox extends StatelessWidget {
     final l = context.l10n;
     final limited = deal.stockTotal > 0;
     final low = deal.isLowStock;
-    final ratio = limited ? '${Fmt.number(deal.stockRemaining)} / ${Fmt.number(deal.stockTotal)}' : l.oppStockPlenty;
+    final ratio = limited ? '${Fmt.number(deal.stockRemaining)} / ${Fmt.number(deal.stockTotal)}' : l.oppStockUnlimited;
     Widget row(String label, String value, Color color) => Row(
       children: [
         Expanded(

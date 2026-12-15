@@ -28,8 +28,9 @@ extension OppTexts on AppLocalizations {
     ClaimType.pnr => oppTypePnr,
   };
 
-  // TODO(varsayım): stok %50'nin altındaysa "Son N kod", üstündeyse "Bol" (tasarım örneklerinden).
-  String stockLabel(Opportunity o) => o.stockRatio < .5 ? oppStockLast(o.stockRemaining) : oppStockPlenty;
+  /// Stok az kaldıysa ([Opportunity.isLowStock], %20'nin altı; çubuk da pembe) "Son N kod", değilse ya da
+  /// sınırsızsa "Kod mevcut".
+  String stockLabel(Opportunity o) => o.isLowStock ? oppStockLast(o.stockRemaining) : oppStockAvailable;
 
   String filterLabel(OpportunityFilter f) => switch (f) {
     OpportunityFilter.nearby => oppFilterNearby,
