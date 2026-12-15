@@ -6,29 +6,10 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../core/utils/uuid.dart';
 import '../../../../data/models/profile/child_approval.dart';
 import '../../../../data/repositories/profile_repository.dart';
+import 'child_approval_types.dart';
 import 'children_view_model.dart';
 
-/// Akışın adımı: [pick] bağlı veli seçimi · [code] velinin verdiği kod · [waiting] velinin kendi hesabından onayı.
-enum ChildApprovalStep { pick, code, waiting }
-
-/// Hata olmayan bilgi notu: [codeResent] yeni kod gitti · [noCode] veliye kod gönderilemiyor, onayı beklenir ·
-/// [stillPending] durum soruldu, veli henüz karar vermedi.
-enum ChildApprovalNote { codeResent, noCode, stillPending }
-
-/// Akışın sonu (sheet kapanır, sonuç çocuk listesine yansır): [approved] çocuk bağlandı · [rejected] veli reddetti ·
-/// [expired] isteğin süresi doldu · [closed] istek artık geçerli değil (bulunamadı / kapandı) · [cancelled] isteyen
-/// iptal etti · [selectionExpired] veli seçiminin süresi doldu · [alreadyLinked] çocuk zaten bağlı · [reconnect]
-/// oturumun Bursa Hesabı izni yetmiyor (yeniden giriş).
-enum ChildApprovalOutcome { approved, rejected, expired, closed, cancelled, selectionExpired, alreadyLinked, reconnect }
-
-class ChildApprovalResult {
-  const ChildApprovalResult(this.outcome, {this.request});
-
-  final ChildApprovalOutcome outcome;
-
-  /// Son okunan istek (onaylandıysa güncel çocuk listesiyle).
-  final ChildApprovalRequest? request;
-}
+export 'child_approval_types.dart';
 
 /// Veli onayı — isteyen tarafı (hesap karar 0005; site `CocukEkleFormu` ile aynı adımlar): veli seç → onay iste →
 /// velinin kodunu gir ya da velinin hesabından onaylamasını bekle (beklerken durum [pollEvery]'de bir sorulur). İstek
@@ -92,9 +73,8 @@ class ChildApprovalViewModel extends BaseViewModel {
   ChildApprovalNote? _note;
   ChildApprovalNote? get note => _note;
 
-  ChildApprovalResult? _result;
-
   /// Dolunca akış biter; sheet bu sonuçla kapanır.
+  ChildApprovalResult? _result;
   ChildApprovalResult? get result => _result;
 
   /// Velinin maskeli adı (istekten, yoksa seçimden); bilinmiyorsa null.
@@ -103,9 +83,8 @@ class ChildApprovalViewModel extends BaseViewModel {
   /// Kod kanalı (`sms` | `eposta`); null → kod girilemez.
   String? get codeChannel => _request?.codeChannel ?? selectedParent?.codeChannel;
 
-  DateTime? _resendAt;
-
   /// Kodun yeniden istenebilmesine kalan saniye (0 → hemen).
+  DateTime? _resendAt;
   int resendIn() {
     final at = _resendAt;
     if (at == null) return 0;
@@ -203,8 +182,7 @@ class ChildApprovalViewModel extends BaseViewModel {
   /// "Durumu yenile". [quiet]: yoklamadan; bağlantı hatası gösterilmez, istek bekliyorsa not düşülmez.
   Future<void> checkStatus({bool quiet = false}) async {
     final request = _request;
-    if (request == null || _checking || _cancelling || _result != null) return;
-    if (quiet && _busy) return;
+    if (request == null || _checking || _cancelling || _result != null || (quiet && _busy)) return;
     _checking = true;
     if (!quiet) {
       _error = null;
@@ -286,18 +264,7 @@ class ChildApprovalViewModel extends BaseViewModel {
 
   void _handleStatus(ChildApprovalRequest r) {
     _request = r;
-    switch (r.status) {
-      case ChildApprovalStatus.pending:
-        break;
-      case ChildApprovalStatus.approved:
-        _finish(ChildApprovalOutcome.approved);
-      case ChildApprovalStatus.rejected:
-        _finish(ChildApprovalOutcome.rejected);
-      case ChildApprovalStatus.expired:
-        _finish(ChildApprovalOutcome.expired);
-      case ChildApprovalStatus.cancelled:
-        _finish(ChildApprovalOutcome.cancelled);
-    }
+    if (childApprovalOutcomeOf(r.status) case final outcome?) _finish(outcome);
   }
 
   void _finish(ChildApprovalOutcome outcome) {
@@ -306,17 +273,9 @@ class ChildApprovalViewModel extends BaseViewModel {
   }
 
   void _fail(AppException e) {
-    if (ChildrenViewModel.needsReconnect(e)) {
-      _finish(ChildApprovalOutcome.reconnect);
-      return;
-    }
+    final end = ChildrenViewModel.needsReconnect(e) ? ChildApprovalOutcome.reconnect : childApprovalEndOf(e.code);
+    if (end != null) return _finish(end);
     switch (e.code) {
-      case ChildApprovalCodes.selectionInvalid:
-        _finish(ChildApprovalOutcome.selectionExpired);
-      case ChildApprovalCodes.closed || ChildApprovalCodes.notFound:
-        _finish(ChildApprovalOutcome.closed);
-      case ChildApprovalCodes.alreadyLinked:
-        _finish(ChildApprovalOutcome.alreadyLinked);
       case ChildApprovalCodes.codeInvalid || ChildApprovalCodes.codeRequired:
         _codeError = e;
       case ChildApprovalCodes.codeExpired || ChildApprovalCodes.triesExhausted:

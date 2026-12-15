@@ -15,6 +15,34 @@ abstract final class CartMappers {
   /// Kontenjan dolu, yer tutulamamış kalem (`SepetKalemDurumu`).
   static const quotaFull = 'KONTENJAN_DOLDU';
 
+  /// TODO(varsayım): yüzme beyanı anahtarı kriter parametresindeki beceri adı (`YUZME_BILEN`).
+  static const swimDeclarationKey = 'YUZME_BILEN';
+
+  /// `TemelDegerlendiriciler` beyan anahtarları; değer `"true"`.
+  static const healthDeclarationKey = 'SAGLIK_BEYANI';
+  static const parentConsentKey = 'VELI_IZNI';
+
+  /// `SepeteEkleCommand` gövdesi (etkinlik başvurusu da kullanır). [selfId] dışındaki katılımcı `cocukId` olur.
+  /// Beyanlar katılım şartlarından ([ApplicationSubmission.declarations]); şartlar alınamadıysa sabit kutulardan.
+  static Map<String, dynamic> holdBody(ApplicationSubmission s, {required String? selfId}) {
+    final beyanlar = {
+      if (s.health) healthDeclarationKey: 'true',
+      if (s.parentConsent) parentConsentKey: 'true',
+      if (s.swimConfirmed) swimDeclarationKey: 'true',
+      for (final code in s.declarations) code: 'true',
+    };
+    return {
+      'programId': s.programId,
+      if (s.participantId != selfId && s.participantId.isNotEmpty) 'cocukId': s.participantId,
+      'grupId': ?s.groupId,
+      if (s.sessionSale) 'seansId': ?s.sessionId,
+      if (beyanlar.isNotEmpty) 'beyanlar': beyanlar,
+      if (s.answers.isNotEmpty) 'basvuruYanitlari': s.answers,
+      if (s.consents.isNotEmpty) 'onayKabulleri': s.consents,
+      if (s.documents.isNotEmpty) 'istenenBelgeler': s.documents,
+    };
+  }
+
   static CartItem item(Map<String, dynamic> k) {
     final programId = LiveJson.str(k, 'programId');
     final grupId = k['grupId'] as String?;

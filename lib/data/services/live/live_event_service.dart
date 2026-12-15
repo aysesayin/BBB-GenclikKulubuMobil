@@ -6,7 +6,7 @@ import '../../models/events/event_detail.dart';
 import '../../models/events/event_item.dart';
 import '../../models/services/program_application.dart';
 import '../event_service.dart';
-import 'live_cart_service.dart';
+import 'mappers/cart_mappers.dart';
 import 'mappers/content_mappers.dart';
 import 'mappers/services_mappers.dart';
 
@@ -80,7 +80,7 @@ class LiveEventService extends EventService {
     final released = await _releaseCart();
     if (released case Failure(:final error)) return Failure(error);
     final me = await _live.get(LiveEndpoints.profile, parse: Json.map);
-    final body = LiveCartService.buildHoldBody(s, selfId: me.dataOrNull?['id'] as String?);
+    final body = CartMappers.holdBody(s, selfId: me.dataOrNull?['id'] as String?);
     final hold = await _live.post(LiveEndpoints.cart, body: body, parse: Json.map);
     if (hold case Failure(:final error)) return Failure(error);
     final itemId = hold.dataOrNull?['kalemId']?.toString();

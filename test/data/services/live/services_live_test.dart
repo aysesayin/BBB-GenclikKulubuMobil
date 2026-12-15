@@ -652,7 +652,7 @@ void main() {
       ).programConditions(program, participantId: self);
       expect((missing as Failure).error, isA<NotFoundException>());
 
-      final body = LiveCartService.buildHoldBody(
+      final body = CartMappers.holdBody(
         const ApplicationSubmission(programId: program, participantId: child, declarations: {'REFAKATCI', 'SAGLIK_BEYANI'}),
         selfId: self,
       );
