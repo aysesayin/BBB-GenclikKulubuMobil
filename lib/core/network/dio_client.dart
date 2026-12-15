@@ -47,11 +47,34 @@ class DioClient {
     Map<String, String>? headers,
     void Function(Headers headers)? onHeaders,
   }) => _send(
-    () => _dio.get<Object?>(path, queryParameters: query, cancelToken: cancelToken, options: Options(headers: headers)),
+    () => cancelToken == null && (headers == null || headers.isEmpty)
+        ? _sharedGet(path, query)
+        : _dio.get<Object?>(path, queryParameters: query, cancelToken: cancelToken, options: Options(headers: headers)),
     parse: parse,
     cacheKey: cacheKey == null ? null : _key(cacheKey, cacheQuery ?? query),
     onHeaders: onHeaders,
   );
+
+  /// Süren GET'ler (yol + sorgu). Aynı anda açılan ekran parçaları aynı ucu ister (profil ve istatistik `profil`'i,
+  /// hikâyeler ve haber bölümü `haberler`'i): ikinci istek ağa çıkmaz, ilkinin yanıtını paylaşır; her çağıran yanıtı
+  /// kendi çözücüsüyle okur. Yanıt gelince kayıt silinir (önbellek değil, yalnız eş zamanlı istekler birleşir).
+  final _inFlight = <String, Future<Response<Object?>>>{};
+
+  /// [forgetInFlight] her çağrıldığında artar; anahtarın parçası.
+  static int _epoch = 0;
+
+  /// Oturum (kişi) ya da arayüz dili değişince: o ana dek başlamış GET'lere yeni istek katılmaz. Çıkıştan önce giden
+  /// istek eski jetonla, dil değişiminden önceki istek eski `Accept-Language`'la gitti; yanıtı yeni duruma verilmez.
+  static void forgetInFlight() => _epoch++;
+
+  Future<Response<Object?>> _sharedGet(String path, Map<String, dynamic>? query) {
+    final key = '$_epoch|${_key(path, query)}';
+    // Gövdeli kapanış şart: `=> _inFlight.remove(key)` silinen Future'ı (bu isteğin kendisini) döndürür ve
+    // whenComplete onu bekleyip kilitlenirdi.
+    return _inFlight[key] ??= _dio.get<Object?>(path, queryParameters: query).whenComplete(() {
+      _inFlight.remove(key);
+    });
+  }
 
   Future<ApiResult<T>> post<T>(
     String path, {

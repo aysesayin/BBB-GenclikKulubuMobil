@@ -144,15 +144,21 @@ Future<void> setupLocator() async {
 }
 
 /// Ekranların bellekteki son verisi ([LoadableViewModel.clearMemo]) kişiye ve dile özeldir: girişte, çıkışta ve dil
-/// değişince silinir; başka kişi ya da eski dilin içeriği bir an bile çizilmez.
+/// değişince silinir; başka kişi ya da eski dilin içeriği bir an bile çizilmez. Süren GET'lere de yeni istek katılmaz
+/// ([DioClient.forgetInFlight]).
 void _clearScreenMemoOnChange(SessionController session, LocaleController locale) {
   String? owner() => session.isAuthenticated ? session.user?.id : null;
+  void forget() {
+    DioClient.forgetInFlight();
+    LoadableViewModel.clearMemo();
+  }
+
   var current = owner();
   session.addListener(() {
     final next = owner();
     if (next == current) return;
     current = next;
-    LoadableViewModel.clearMemo();
+    forget();
   });
-  locale.addListener(LoadableViewModel.clearMemo);
+  locale.addListener(forget);
 }

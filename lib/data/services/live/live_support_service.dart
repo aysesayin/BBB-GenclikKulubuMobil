@@ -18,21 +18,36 @@ class LiveSupportService extends SupportService {
 
   @override
   Future<ApiResult<List<SupportTicket>>> tickets() async {
-    final cats = await _categories();
+    // Kategoriler ve talepler birbirini beklemez (bir gidiş dönüş); talepler ham okunup türle sonra eşlenir.
+    final (cats, rows) = await (
+      _categories(),
+      _live.get(LiveEndpoints.tickets, parse: (d) => Json.list(d, (j) => j), cacheKey: 'support.tickets'),
+    ).wait;
     final types = SupportMappers.categoryTypes(cats.dataOrNull ?? const []);
-    return _live.get(
-      LiveEndpoints.tickets,
-      parse: (d) => Json.list(d, (j) => SupportMappers.ticket(j, categoryTypes: types)),
-      cacheKey: 'support.tickets',
-    );
+    return switch (rows) {
+      Success(:final data, :final fromCache) => _parsed(() => [for (final j in data) SupportMappers.ticket(j, categoryTypes: types)], fromCache),
+      Failure(:final error) => Failure(error),
+    };
+  }
+
+  /// [DioClient] çözücüsünün yaptığını burada yapar: eşleme hatası [ParseException] olur.
+  static ApiResult<T> _parsed<T>(T Function() map, bool fromCache) {
+    try {
+      return Success(map(), fromCache: fromCache);
+    } on Object catch (e) {
+      return Failure(ParseException(e));
+    }
   }
 
   /// `GET ticket/{id}` → `VatandasTicketDetayi {ozet, aciklama, mesajlar}` (iç notlar sunucuda süzülür).
   @override
   Future<ApiResult<SupportTicketDetail>> ticket(String id) async {
-    final cats = await _categories();
+    final (cats, raw) = await (_categories(), _live.get(LiveEndpoints.ticket(id), parse: Json.map)).wait;
     final types = SupportMappers.categoryTypes(cats.dataOrNull ?? const []);
-    return _live.get(LiveEndpoints.ticket(id), parse: (d) => SupportMappers.detail(Json.map(d), categoryTypes: types));
+    return switch (raw) {
+      Success(:final data, :final fromCache) => _parsed(() => SupportMappers.detail(data, categoryTypes: types), fromCache),
+      Failure(:final error) => Failure(error),
+    };
   }
 
   /// `POST ticket/{id}/mesaj {icerik}` → özet (detay yeniden okunur). Kapanmış talep 422 `ticket.kapali`.

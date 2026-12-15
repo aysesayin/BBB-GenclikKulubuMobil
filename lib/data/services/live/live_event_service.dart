@@ -30,17 +30,19 @@ class LiveEventService extends EventService {
 
   @override
   Future<ApiResult<EventFeed>> feed({required DateTime from, required DateTime to, String? categoryId}) async {
-    final cats = await _categories();
+    // Kategoriler ve programlar birbirini beklemez (bir gidiş dönüş).
+    final (cats, programs) = await (
+      _categories(),
+      _live.get(
+        LiveEndpoints.programs,
+        query: {'tip': ContentMappers.eventCategoryType, 'sayfa': 1, 'boyut': pageSize, 'kategoriId': ?categoryId},
+        parse: (d) => Json.list(d, (j) => j),
+        cacheKey: 'events',
+      ),
+    ).wait;
     if (cats case Failure(:final error)) return Failure(error);
     final categories = cats.dataOrNull!;
     final idsByName = {for (final c in categories) c.label: c.id};
-
-    final programs = await _live.get(
-      LiveEndpoints.programs,
-      query: {'tip': ContentMappers.eventCategoryType, 'sayfa': 1, 'boyut': pageSize, 'kategoriId': ?categoryId},
-      parse: (d) => Json.list(d, (j) => j),
-      cacheKey: 'events',
-    );
     if (programs case Failure(:final error)) return Failure(error);
 
     final items =
