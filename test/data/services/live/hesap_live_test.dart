@@ -269,15 +269,19 @@ void main() {
       expect(server.of('POST', '/profil/onaylar').last.queryParameters, {'programId': 'p1'});
     });
 
-    test('documentUrl → GET dosya/{id}?goruntule=true → url; 404 dosya.erisilemez', () async {
+    test('documentUrl → GET dosya/{id}?goruntule=true → url; 404 dosya.erisilemez; https olmayan adres açılmaz', () async {
       final server = _Server({
         'GET /dosya/b1': (_) => {'url': 'https://depo.test/b1?sig=1'},
         'GET /dosya/b2': (_) => const Problem(404, 'dosya.erisilemez'),
+        'GET /dosya/b3': (_) => {'url': 'http://depo.test/b3'},
+        'GET /dosya/b4': (_) => {'url': 'intent://depo.test/b4#Intent;scheme=https;end'},
       });
       final svc = LiveConsentService(await server.client());
       expect((await svc.documentUrl('b1')).dataOrNull, Uri.parse('https://depo.test/b1?sig=1'));
       expect(server.calls.first.queryParameters, {'goruntule': true});
       expect(((await svc.documentUrl('b2')) as Failure).error, isA<NotFoundException>());
+      expect(((await svc.documentUrl('b3')) as Failure).error, isA<ParseException>());
+      expect(((await svc.documentUrl('b4')) as Failure).error, isA<ParseException>());
     });
   });
 }

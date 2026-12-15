@@ -33,7 +33,9 @@ class LiveConsentService extends ConsentService {
     },
   );
 
-  /// 404 `dosya.erisilemez`: belge yok ya da kişinin değil (sunucu ikisini ayırmaz).
+  /// 404 `dosya.erisilemez`: belge yok ya da kişinin değil (sunucu ikisini ayırmaz). Adres dışarıda (telefonun
+  /// görüntüleyicisinde) açılır: yalnız `https://` kabul edilir (BU'AN fotoğraf önizlemesiyle aynı kural); başka şema
+  /// (`http:`, `file:`, `intent:` …) gelirse belge açılmaz.
   @override
   Future<ApiResult<Uri>> documentUrl(String documentId, {bool inline = true}) async {
     final r = await _live.get(
@@ -42,7 +44,7 @@ class LiveConsentService extends ConsentService {
       parse: (d) => Uri.tryParse(ContentMappers.str(Json.map(d)['url'])),
     );
     return switch (r) {
-      Success(:final data?) when data.hasScheme => Success(data),
+      Success(:final data?) when data.scheme == 'https' && data.host.isNotEmpty => Success(data),
       Success() => const Failure(ParseException('url yok')),
       Failure(:final error) => Failure(error),
     };

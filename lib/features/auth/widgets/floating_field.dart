@@ -97,6 +97,9 @@ class _FloatingFieldState extends State<FloatingField> {
                   controller: _ctrl,
                   focusNode: _focus,
                   obscureText: widget.obscure,
+                  // Şifre klavyenin öneri sözlüğüne ve otomatik düzeltmeye girmesin.
+                  enableSuggestions: !widget.obscure,
+                  autocorrect: !widget.obscure,
                   keyboardType: widget.keyboardType,
                   inputFormatters: widget.inputFormatters,
                   autofillHints: widget.autofillHints,

@@ -130,6 +130,11 @@ class LiveDocumentUploader {
     if (s['basarili'] != true || belgeId == null || url == null) {
       return Failure(ValidationException(serverMessage: s['mesaj'] as String?, code: s['hataKodu'] as String?));
     }
+    // Belge (kimlik, veli izni, fotoğraf) yalnız şifreli bağlantıyla gönderilir: imzalı adres https değilse yüklenmez.
+    final target = Uri.tryParse(url);
+    if (target == null || target.scheme != 'https' || target.host.isEmpty) {
+      return const Failure(ParseException('yuklemeUrl https değil'));
+    }
 
     try {
       await _storage.put<Object?>(

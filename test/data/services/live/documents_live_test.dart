@@ -127,6 +127,30 @@ void main() {
     expect(docs.last.validUntil, DateTime(2027, 11, 1));
   });
 
+  test('imzalı adres https değilse dosya gönderilmez, tamamla çağrılmaz', () async {
+    SharedPreferences.setMockInitialValues({});
+    final paths = <String>[];
+    final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'))
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (o, h) {
+            paths.add('${o.method} ${o.path}');
+            final data = {'basarili': true, 'belgeId': 'b9', 'yuklemeUrl': 'http://depo.test/put/b9'};
+            h.resolve(Response<Object?>(requestOptions: o, statusCode: 200, data: data), true);
+          },
+        ),
+      );
+    final store = _Storage();
+    final uploader = LiveDocumentUploader(
+      DioClient(dio: dio, cache: await CacheStore.create(), envelope: false),
+      storage: Dio()..httpClientAdapter = store,
+    );
+    final r = await uploader.uploadBytes(bytes: Uint8List.fromList(List.filled(10, 1)), fileName: 'a.jpg', mime: 'image/jpeg', entityType: 'VATANDAS');
+    expect(r, isA<Failure<String>>());
+    expect(store.puts, isEmpty);
+    expect(paths, ['POST /dosya/yukle']);
+  });
+
   test('gecerlilikBitis yyyy-MM-dd', () {
     expect(LiveDocumentUploader.isoDate(DateTime(2027, 3, 5)), '2027-03-05');
   });

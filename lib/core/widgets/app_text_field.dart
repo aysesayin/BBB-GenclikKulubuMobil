@@ -54,6 +54,9 @@ class AppTextField extends StatelessWidget {
           focusNode: focusNode,
           enabled: enabled,
           obscureText: obscure,
+          // Şifre klavyenin öneri sözlüğüne ve otomatik düzeltmeye girmesin (bazı klavyeler şifre türünü yok sayar).
+          enableSuggestions: !obscure,
+          autocorrect: !obscure,
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           onChanged: onChanged,

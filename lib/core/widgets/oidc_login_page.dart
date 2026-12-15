@@ -73,12 +73,17 @@ class _OidcLoginPageState extends State<OidcLoginPage> {
       return NavigationDecision.prevent;
     }
     if (uri.scheme != 'https' && uri.scheme != 'http') {
-      // tel:, mailto:, uygulama bağlantıları pencerede açılmaz; cihazdaki uygulamaya verilir.
-      if (request.isMainFrame) unawaited(_launchExternal(uri));
+      // tel:, mailto:, uygulama bağlantıları pencerede açılmaz; cihazdaki uygulamaya verilir. Cihazdaki dosyayı,
+      // başka bir uygulamanın iç ekranını ya da betiği hedefleyen şemalar hiç açılmaz.
+      if (request.isMainFrame && !_blockedSchemes.contains(uri.scheme.toLowerCase())) unawaited(_launchExternal(uri));
       return NavigationDecision.prevent;
     }
     return NavigationDecision.navigate;
   }
+
+  /// Giriş sayfalarından gelse de dışarı verilmeyen şemalar: `intent:` (Android'de herhangi bir uygulamanın dışa açık
+  /// ekranını başlatabilir), cihazdaki dosya / içerik sağlayıcı, betik ve gömülü veri.
+  static const _blockedSchemes = {'intent', 'android-app', 'file', 'content', 'javascript', 'data', 'blob', 'about'};
 
   /// Ana çerçevenin yeni adresi. Platform yönlendirmeyi [_onNavigation]'a bildirmediyse dönüş burada yakalanır;
   /// sitenin dönüş sayfası kodu ancak yüklenip çalışınca işlediğinden pencere hemen durdurulur.
