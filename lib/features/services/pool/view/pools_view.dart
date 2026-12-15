@@ -4,21 +4,22 @@ import 'package:provider/provider.dart';
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/ui_prefs_controller.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/content/site_content.dart';
 import '../../../../data/models/services/facility.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../faq/widgets/faq_section.dart';
-import '../../widgets/registration_notice.dart';
-import '../../widgets/service_row_card.dart';
 import '../../widgets/services_icons.dart';
-import '../../widgets/svc_format.dart';
-import '../../widgets/svc_navigation.dart';
 import '../view_model/pools_view_model.dart';
+import '../widgets/pool_filter.dart';
 import '../widgets/pool_picker.dart';
+import '../widgets/pool_service_row.dart';
 
-/// H1 · Havuzlar (Keşfet sekmesi içinde).
+/// H1 · Havuzlar (Keşfet sekmesi içinde): fotoğraflı havuz kartları, dönem/yaş kutuları, önce kaydı açık hizmetler;
+/// antrenörün seçtiği programlar katlanır satırda, havuz kuralları en altta.
 class PoolsView extends StatelessWidget {
   const PoolsView({super.key});
 
@@ -36,19 +37,20 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<PoolsViewModel>();
     final p = context.palette;
+    final l = context.l10n;
     return Scaffold(
       backgroundColor: p.bg,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppBackHeader(title: context.l10n.svcPoolsTitle, titleSize: 28),
+          AppBackHeader(title: l.svcPoolsTitle, titleSize: 28),
           Expanded(
             child: ViewStateBuilder<PoolCatalog>(
               state: vm.state,
               onRetry: vm.load,
               skeleton: (_) => const _PoolsSkeleton(),
               // Sistemde hiç havuz yoksa (canlı test ortamı) boş sayfa yerine açıklama.
-              empty: (_) => EmptyState(title: context.l10n.svcPoolsNoneTitle, message: context.l10n.svcPoolsNoneMessage),
+              empty: (_) => EmptyState(title: l.svcPoolsNoneTitle, message: l.svcPoolsNoneMessage),
               builder: (context, catalog, {required offline}) => RefreshIndicator(
                 onRefresh: vm.load,
                 child: ListView(
@@ -56,8 +58,20 @@ class _Body extends StatelessWidget {
                   children: [
                     if (offline) const OfflineBanner(),
                     PoolPicker(pools: catalog.items, selectedId: vm.selectedId, onSelect: vm.select),
-                    _RulesNote(rules: catalog.ageRules, swim: catalog.dailySwimConfirmation),
-                    _ServicesSection(vm: vm),
+                    ViewStateBuilder<List<ServiceItem>>(
+                      state: vm.items,
+                      onRetry: vm.loadItems,
+                      skeleton: (_) => const _RowsSkeleton(),
+                      empty: (_) => SizedBox(height: 360, child: EmptyState(title: l.svcPoolsEmptyTitle, message: l.svcPoolsEmptyMessage)),
+                      builder: (context, _, {required offline}) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          PoolFilterBar(vm: vm),
+                          _Services(vm: vm, key: ValueKey(vm.selectedId)),
+                        ],
+                      ),
+                    ),
+                    _RulesCard(rules: catalog.ageRules, swim: catalog.dailySwimConfirmation),
                     const FaqSection(category: FaqCategory.pool),
                   ],
                 ),
@@ -70,8 +84,170 @@ class _Body extends StatelessWidget {
   }
 }
 
-class _RulesNote extends StatelessWidget {
-  const _RulesNote({required this.rules, required this.swim});
+/// Seçili dönem ve yaştaki hizmetler: "Kayıt açık" başlığı, satırlar, sonraki dönemin açılış şeridi ve antrenörün
+/// seçtiği programların katlanır listesi.
+class _Services extends StatefulWidget {
+  const _Services({super.key, required this.vm});
+
+  final PoolsViewModel vm;
+
+  @override
+  State<_Services> createState() => _ServicesState();
+}
+
+class _ServicesState extends State<_Services> {
+  bool _invitedOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = widget.vm;
+    final p = context.palette;
+    final l = context.l10n;
+    final offered = vm.offered, invited = vm.invited, next = vm.nextOpening;
+    final open = offered.where((i) => i.registrationOpen).toList();
+    final ends = {for (final i in open) i.registration?.salesEnd}.map((d) => d == null ? null : DateUtils.dateOnly(d)).toSet();
+    final locale = Localizations.localeOf(context).toString();
+    final lastDay = ends.length == 1 && ends.first != null ? l.havuzLastDay(_shortDate(ends.first!, locale)) : null;
+    final summary = open.isEmpty ? null : [l.havuzServiceCount('${open.length}'), ?lastDay].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (offered.isNotEmpty) ...[
+            Semantics(
+              header: true,
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: 8,
+                children: [
+                  Text(open.isEmpty ? l.havuzServicesTitle : l.havuzOpenTitle, style: AppTypography.display(21, color: p.ink)),
+                  if (summary != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(summary, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final item in offered) ...[PoolServiceRow(item: item), const SizedBox(height: 10)],
+          ] else if (invited.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(l.havuzFilterEmpty, style: AppTypography.body(14, weight: FontWeight.w700, color: p.mut, height: 1.45)),
+            ),
+          if (next != null && next.opensAt != null) ...[
+            _NextTerm(term: next, onTap: () => vm.selectTerm(next.key)),
+            const SizedBox(height: 10),
+          ],
+          if (invited.isNotEmpty) ...[
+            _InvitedHeader(count: invited.length, open: _invitedOpen, onTap: () => setState(() => _invitedOpen = !_invitedOpen)),
+            if (_invitedOpen)
+              for (final item in invited) ...[const SizedBox(height: 10), PoolServiceRow(item: item)],
+          ],
+        ],
+      ),
+    );
+  }
+
+  static String _shortDate(DateTime d, String locale) => Fmt.pattern('d MMM', locale).format(d).replaceAll('.', '');
+}
+
+/// "6. Dönem kaydı 23 Aralık tarihinde açılıyor" — dokununca o dönem seçilir.
+class _NextTerm extends StatelessWidget {
+  const _NextTerm({required this.term, required this.onTap});
+
+  final PoolTerm term;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final date = Fmt.pattern('d MMMM', Localizations.localeOf(context).toString()).format(term.opensAt!);
+    final text = context.l10n.havuzNextTermOpens(term.label, date);
+    final br = BorderRadius.circular(AppRadii.md);
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      borderRadius: br,
+      semanticLabel: text,
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: p.yelS, borderRadius: br),
+          child: Row(
+            children: [
+              AppIcon(SvcIcons.clock, size: 20, color: p.accentText, strokeWidth: 2.4),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text, style: AppTypography.body(13, weight: FontWeight.w800, color: p.accentText, height: 1.4))),
+              AppIcon(AppIcons.chevronRight, size: 16, color: p.accentText, strokeWidth: 2.6),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Antrenör seçer · 7 program" katlanır başlığı.
+class _InvitedHeader extends StatelessWidget {
+  const _InvitedHeader({required this.count, required this.open, required this.onTap});
+
+  final int count;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final easy = context.easyMode;
+    final br = BorderRadius.circular(AppRadii.tile);
+    final title = l.havuzInvitedTitle('$count');
+    return Semantics(
+      expanded: open,
+      child: Pressable(
+        onTap: onTap,
+        haptic: PressHaptic.selection,
+        borderRadius: br,
+        semanticLabel: '$title. ${l.havuzInvitedBody}',
+        child: ExcludeSemantics(
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: p.sf, borderRadius: br),
+            child: Row(
+              children: [
+                IconTile(icon: SvcIcons.clipboard, color: p.sf2, size: easy ? 64 : 48, radius: easy ? 20 : 16, iconSize: easy ? 30 : 24),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
+                      const SizedBox(height: 1),
+                      Text(l.havuzInvitedBody, style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w700, color: p.mut, height: 1.35)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AnimatedRotation(
+                  turns: open ? .5 : 0,
+                  duration: AppDurations.chip,
+                  child: AppIcon(AppIcons.chevronDown, size: 18, color: p.ink, strokeWidth: 2.6),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Havuz kuralları (yaş + günlük yüzme onayı): bilgi kartı, dokunulmaz.
+class _RulesCard extends StatelessWidget {
+  const _RulesCard({required this.rules, required this.swim});
 
   final AgeRules rules;
   final bool swim;
@@ -80,90 +256,33 @@ class _RulesNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    final easy = context.easyMode;
     final text = [
       l.svcPoolRulesNote('${rules.minAge}', '${rules.guardianUntil}', '${rules.guardianUntil + 1}', '${rules.permissionUntil}'),
       if (swim) l.svcPoolSwimNote,
     ].join(' ');
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(color: p.tealS, borderRadius: BorderRadius.circular(18)),
+      margin: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.tile)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppIcon(SvcIcons.alert, size: 20, color: p.teal, strokeWidth: 2.4),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text, style: AppTypography.body(13, color: p.ink, height: 1.45))),
-        ],
-      ),
-    );
-  }
-}
-
-class _ServicesSection extends StatelessWidget {
-  const _ServicesSection({required this.vm});
-
-  final PoolsViewModel vm;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final l = context.l10n;
-    final pool = vm.selectedPool;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (pool != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Semantics(
-                header: true,
-                child: Text(l.svcPoolServicesTitle(pool.name), style: AppTypography.display(20, color: p.ink)),
-              ),
-            ),
-          ViewStateBuilder<List<ServiceItem>>(
-            state: vm.items,
-            onRetry: vm.loadItems,
-            skeleton: (_) => const _RowsSkeleton(),
-            empty: (_) => SizedBox(height: 360, child: EmptyState(title: l.svcPoolsEmptyTitle, message: l.svcPoolsEmptyMessage)),
-            builder: (context, items, {required offline}) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          IconTile(icon: SvcIcons.alert, color: p.tealS, size: easy ? 64 : 48, radius: easy ? 20 : 16, iconSize: easy ? 30 : 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final item in items) ...[_ItemRow(item: item), const SizedBox(height: 10)],
+                Semantics(
+                  header: true,
+                  child: Text(l.havuzRulesTitle, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
+                ),
+                const SizedBox(height: 2),
+                Text(text, style: AppTypography.body(easy ? 15 : 13, color: p.ink, height: 1.45)),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ItemRow extends StatelessWidget {
-  const _ItemRow({required this.item});
-
-  final ServiceItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final unit = SvcFmt.unit(context, item.priceUnit);
-    final price = SvcFmt.price(context, item.price);
-    final tags = [?registrationBadge(context, item.registration), ...item.tags];
-    return ServiceRowCard(
-      icon: SvcIcons.of(item.icon),
-      tileColor: SvcFmt.tile(p, item.tile),
-      title: item.title,
-      tags: tags,
-      semanticLabel: [item.title, ...tags, if (!item.isFree) unit, price].join(', '),
-      onTap: () => openSessions(context, item.id),
-      trailing: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (!item.isFree && unit.isNotEmpty) Text(unit, style: AppTypography.body(11, weight: FontWeight.w800, color: p.mut)),
-          Text(price, maxLines: 1, softWrap: false, style: AppTypography.number(16, color: p.ink)),
         ],
       ),
     );
@@ -180,13 +299,13 @@ class _PoolsSkeleton extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
           children: [
             const Row(children: [
-              Expanded(child: SkeletonBox(height: 130, radius: 22)),
+              Expanded(child: SkeletonBox(height: 180, radius: 22)),
               SizedBox(width: 12),
-              Expanded(child: SkeletonBox(height: 130, radius: 22)),
+              Expanded(child: SkeletonBox(height: 180, radius: 22)),
             ]),
             const SizedBox(height: 14),
-            const SkeletonBox(height: 64, radius: 18),
-            const SizedBox(height: 20),
+            const SkeletonBox(height: 56, radius: 16),
+            const SizedBox(height: 22),
             const _RowsSkeleton(),
           ],
         ),
@@ -198,8 +317,11 @@ class _RowsSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Shimmer(
-        child: Column(
-          children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: SkeletonBox(height: 72, radius: 20))],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+          child: Column(
+            children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: SkeletonBox(height: 86, radius: 20))],
+          ),
         ),
       );
 }

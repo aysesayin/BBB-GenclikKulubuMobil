@@ -440,9 +440,11 @@ void main() {
       final pools = await s.pools();
       expect((pools as Success<PoolCatalog>).data.items.length, 2);
       expect(call('GET', '/tesisler').queryParameters, {'sayfa': 1, 'boyut': 100});
+      expect(call('GET', '/programlar').queryParameters['sadeceKayitAcik'], true); // kartlardaki açık hizmet sayısı
 
+      calls.clear();
       final items = await s.items('0193a000-0000-7000-8000-000000000001');
-      expect(items.dataOrNull?.length, 3);
+      expect(items.dataOrNull?.length, 2); // yalnız yüzme programları (tenis kursu elenir)
       expect(call('GET', '/programlar').queryParameters['tesisId'], '0193a000-0000-7000-8000-000000000001');
 
       calls.clear();

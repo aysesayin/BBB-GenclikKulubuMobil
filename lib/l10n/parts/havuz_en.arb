@@ -1,0 +1,21 @@
+{
+  "@@locale": "en",
+  "havuzOpenCount": "Registration open for {count}",
+  "havuzNoneOpen": "No open registration",
+  "havuzOpenTitle": "Registration open",
+  "havuzServicesTitle": "Services",
+  "havuzServiceCount": "{count} services",
+  "havuzLastDay": "last day {date}",
+  "havuzNextTermOpens": "{term} registration opens on {date}",
+  "havuzInvitedTitle": "Coach selects · {count} programs",
+  "havuzInvitedBody": "Teams, youth squads and development groups. The coach registers swimmers.",
+  "havuzRulesTitle": "Pool rules",
+  "havuzRemaining": "{count} spots",
+  "havuzAgeRange": "Ages {min}–{max}",
+  "havuzAgeFrom": "Ages {min}+",
+  "havuzAgeUntil": "Up to age {max}",
+  "havuzAgeAny": "All ages",
+  "havuzWomenOnly": "Women",
+  "havuzMenOnly": "Men",
+  "havuzFilterEmpty": "Nothing for this age in this term. Try another age or term."
+}

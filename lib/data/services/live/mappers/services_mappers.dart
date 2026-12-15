@@ -1,7 +1,9 @@
+import '../../../../core/network/api_endpoints.dart';
 import '../../../models/services/facility.dart';
 import '../../../models/services/registration_status.dart';
 import '../../../models/services/session.dart';
 import '../../../models/services/sports.dart';
+import 'place_mappers.dart';
 import 'registration_mappers.dart';
 
 /// Canlı DTO (Türkçe camelCase) → mevcut freezed model. Saf fonksiyonlar; eksik
@@ -42,21 +44,52 @@ abstract final class FacilityMappers {
   static bool _isPool(Map<String, dynamic> j) =>
       LiveJson.strings(j, 'branslar').any((b) => b.toLowerCase().contains('yüz') || b.toLowerCase().contains('yuz'));
 
-  static Pool pool(Map<String, dynamic> j) {
+  /// [openCounts]: tesis kimliği → kaydı açık yüzme hizmeti sayısı ([openSwimCounts]); null → sayı bilinmiyor.
+  static Pool pool(Map<String, dynamic> j, {Map<String, int>? openCounts}) {
     final id = LiveJson.str(j, 'id');
+    final address = LiveJson.str(j, 'adres');
+    final kapak = j['kapak'];
+    final medyaId = kapak is Map ? (kapak['medyaId'] as String? ?? '') : '';
     return Pool(
       id: id,
       name: LiveJson.str(j, 'ad'),
-      district: LiveJson.str(j, 'adres'),
+      // Adresteki son Bursa ilçesi ("…, 16580 Gürsu/Bursa" → "Gürsu"); bulunamazsa adres.
+      district: HomeContentMappers.district(address) ?? address,
       typeLabel: LiveJson.strings(j, 'branslar').join(' · '),
       tile: LiveJson.tile(id),
+      // Kart küçük olduğu için 800 boyu istenir (tesis kartlarıyla aynı).
+      imageUrl: medyaId.isEmpty ? null : '${LiveEndpoints.mediaUrl(medyaId)}?boy=800',
+      openCount: openCounts == null ? null : openCounts[id] ?? 0,
     );
   }
 
-  static PoolCatalog poolCatalog(List<Map<String, dynamic>> tesisler) {
+  /// [acikProgramlar]: `programlar?sadeceKayitAcik=true` satırları (antrenörün seçtikleri de gelir); null → sayı yok.
+  static PoolCatalog poolCatalog(List<Map<String, dynamic>> tesisler, {List<Map<String, dynamic>>? acikProgramlar}) {
     final pools = tesisler.where(_isPool).toList();
+    final counts = acikProgramlar == null ? null : openSwimCounts(acikProgramlar);
     // TODO(varsayım): yaş kuralları ve günlük yüzme onayı canlıda tesis bazlı değil, kategori/kriter bazlı → model varsayılanı.
-    return PoolCatalog(items: (pools.isEmpty ? tesisler : pools).map(pool).toList());
+    return PoolCatalog(items: (pools.isEmpty ? tesisler : pools).map((j) => pool(j, openCounts: counts)).toList());
+  }
+
+  /// Tesis başına kaydı şu an açık yüzme programı sayısı; antrenörün seçtikleri (DAVETLI) sayılmaz.
+  static Map<String, int> openSwimCounts(List<Map<String, dynamic>> programlar) {
+    final counts = <String, int>{};
+    for (final p in programlar) {
+      final s = RegistrationMappers.status(p);
+      if (!isSwim(p) || LiveJson.str(p, 'kayitModeli').toUpperCase() == 'DAVETLI' || s.code != RegistrationCode.open) {
+        continue;
+      }
+      final id = LiveJson.str(p, 'tesisId');
+      if (id.isNotEmpty) counts[id] = (counts[id] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /// Yüzme programı mı: `sporDaliSlug` "yuzme"; slug yoksa havuz kategori kodu (HAVUZ_…).
+  static bool isSwim(Map<String, dynamic> j) {
+    final branch = LiveJson.str(j, 'sporDaliSlug').toLowerCase();
+    if (branch.isNotEmpty) return branch.contains('yuz') || branch.contains('yüz');
+    return LiveJson.str(j, 'kategoriKodu').toUpperCase().startsWith('HAVUZ');
   }
 
   /// `ProgramOzetDto` → [ServiceItem]. Fiyat birimi kategori koduna göre: seans/serbest yüzme → seans, aksi dönem.
@@ -68,21 +101,75 @@ abstract final class FacilityMappers {
     // Belgedeki "10/60" = dolu / toplam (seans hücresi ve sunucunun `KontenjanGosterimi` de böyle). Dolu, kalandan
     // türer: paylaşımlı havuzda `kalanKontenjan` havuzun kalanıdır, yalnız bu programın kaydı değil.
     final taken = (capacity - LiveJson.integer(j, 'kalanKontenjan', capacity)).clamp(0, capacity);
+    final group = SportsMappers.termGroup(LiveJson.str(j, 'ustDonemAdi'));
+    final termName = LiveJson.str(j, 'donemAdi');
+    final model = LiveJson.str(j, 'kayitModeli').toUpperCase();
+    final days = (j['seansGunleri'] as List?)?.isNotEmpty ?? false ? j['seansGunleri'] as List : (j['dersGunleri'] as List? ?? const []);
+    final genders = LiveJson.strings(j, 'cinsiyetler').map((g) => g.toUpperCase()).toSet();
+    final pool = _poolLooks[code];
     return ServiceItem(
       id: id,
       title: LiveJson.str(j, 'ad'),
       facilityId: facilityId,
       tags: [
-        for (final t in [LiveJson.str(j, 'kategoriAdi'), LiveJson.str(j, 'donemAdi')])
+        for (final t in [LiveJson.str(j, 'kategoriAdi'), termName])
           if (t.isNotEmpty) t,
         if (LiveJson.flag(j, 'kayitAlinabilirMi')) '$taken / $capacity',
       ],
       price: LiveJson.flag(j, 'ucretliMi', true) ? LiveJson.number(j, 'ucret') : 0,
       priceUnit: perSession ? PriceUnit.session : PriceUnit.term,
-      tile: LiveJson.tile(id),
-      icon: iconFor(code: code, branch: LiveJson.str(j, 'sporDaliSlug')),
+      tile: pool?.$2 ?? LiveJson.tile(id),
+      icon: pool?.$1 ?? iconFor(code: code, branch: LiveJson.str(j, 'sporDaliSlug')),
       registration: RegistrationMappers.status(j),
+      shortTitle: LiveJson.str(j, 'kategoriAdi'),
+      termId: LiveJson.str(j, 'donemId'),
+      termLabel: termName.isEmpty ? '' : SportsMappers.shortTermLabel(termName, group),
+      termGroup: group,
+      termStart: LiveJson.date(j['baslangicTarihi']),
+      termEnd: LiveJson.date(j['bitisTarihi']),
+      minAge: (j['minYas'] as num?)?.toInt(),
+      maxAge: (j['maksYas'] as num?)?.toInt(),
+      weekdays: ({for (final d in days.whereType<num>()) d.toInt()}.where((d) => d >= 1 && d <= 7).toList()..sort()),
+      startTime: _sameStart(LiveJson.maps(j['seansSaatleri'])),
+      remaining: j['kalanKontenjan'] is num ? (j['kalanKontenjan'] as num).toInt() : null,
+      invited: model == 'DAVETLI',
+      sessionSale: model == 'SEANS',
+      genderOnly: genders.length == 1 && (genders.first == 'KADIN' || genders.first == 'ERKEK') ? genders.first : '',
+      branch: LiveJson.str(j, 'sporDaliSlug'),
     );
+  }
+
+  /// Havuz hizmetleri sabit sırada (üye, kurs, spor okulu, engelli saati; diğerleri sunucu sırasıyla sonda).
+  static List<Map<String, dynamic>> poolOrder(Iterable<Map<String, dynamic>> programlar) {
+    final keys = _poolLooks.keys.toList();
+    int rank(Map<String, dynamic> j) {
+      final i = keys.indexOf(LiveJson.str(j, 'kategoriKodu').toUpperCase());
+      return i < 0 ? keys.length : i;
+    }
+
+    final indexed = programlar.indexed.toList()
+      ..sort((a, b) {
+        final byRank = rank(a.$2).compareTo(rank(b.$2));
+        return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, j) in indexed) j];
+  }
+
+  /// Havuz hizmetlerinin ikonu ve karo rengi kategori koduna göre (her havuzda aynı hizmet aynı görünür).
+  static const _poolLooks = {
+    'HAVUZ_BILEN_UYE': ('swim', 4),
+    'HAVUZ_BILMEYEN_KURS': ('lifebuoy', 6),
+    'HAVUZ_SPOR_OKULU': ('medal', 5),
+    'HAVUZ_ENGELLI_SAATI': ('accessible', 2),
+  };
+
+  /// Bütün seanslar aynı saatte başlıyorsa "HH:mm"; yoksa ya da farklıysa boş.
+  static String _sameStart(List<Map<String, dynamic>> slots) {
+    final starts = {
+      for (final s in slots)
+        if (LiveJson.str(s, 'baslangic').length >= 5) LiveJson.str(s, 'baslangic').substring(0, 5),
+    };
+    return starts.length == 1 ? starts.first : '';
   }
 
   static String iconFor({required String code, required String branch}) {

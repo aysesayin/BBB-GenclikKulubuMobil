@@ -1,13 +1,16 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/haptics.dart';
+import '../../../../core/theme/ui_prefs_controller.dart';
+import '../../../../core/utils/image_sizing.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/facility.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/svc_format.dart';
 
-/// Yatay havuz kartları (radyo grubu): seçili kart 3 px ink çerçeve + sert gölge.
+/// Yatay havuz kartları (radyo grubu): tesis fotoğrafı, ad, ilçe ve kaç hizmette kayıt açık olduğu.
+/// Seçili kart 3 px ink çerçeve + sert gölge.
 class PoolPicker extends StatelessWidget {
   const PoolPicker({super.key, required this.pools, required this.selectedId, required this.onSelect});
 
@@ -21,7 +24,7 @@ class PoolPicker extends StatelessWidget {
         container: true,
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -42,67 +45,110 @@ class _PoolCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  static const _photoHeight = 100.0;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final sub = [pool.district, pool.typeLabel].where((s) => s.isNotEmpty).toList();
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      button: true,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: AppDurations.chip,
-          width: 150,
-          decoration: BoxDecoration(
-            color: p.sf,
-            borderRadius: BorderRadius.circular(AppRadii.lg),
-            border: Border.all(color: selected ? p.onTile : Colors.transparent, width: 3),
-            boxShadow: selected ? [BoxShadow(color: p.onTile, offset: const Offset(4, 4))] : p.cardShadow,
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.lg - 3),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  height: 78,
-                  color: SvcFmt.tile(p, pool.tile),
-                  alignment: Alignment.bottomCenter,
-                  child: SvgArt(
-                    '<svg viewBox="0 0 150 78" preserveAspectRatio="none">'
-                    '<path d="M0 50c15 0 15-8 30-8s15 8 30 8 15-8 30-8 15 8 30 8 15-8 30-8v36H0z" fill="${p.primary.hex}" fill-opacity=".55"/>'
-                    '<path d="M0 60c15 0 15-6 30-6s15 6 30 6 15-6 30-6 15 6 30 6 15-6 30-6v24H0z" fill="${p.teal.hex}" fill-opacity=".45"/></svg>',
-                    width: 144,
-                    height: 78,
-                    fit: BoxFit.fill,
+    final l = context.l10n;
+    final width = context.easyMode ? 184.0 : 160.0;
+    final open = pool.openCount;
+    final status = open == null ? null : (open > 0 ? l.havuzOpenCount('$open') : l.havuzNoneOpen);
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      selected: selected,
+      borderRadius: BorderRadius.circular(AppRadii.lg),
+      semanticLabel: [pool.name, pool.district, ?status].where((s) => s.isNotEmpty).join(', '),
+      child: ExcludeSemantics(
+          child: AnimatedContainer(
+            duration: AppDurations.chip,
+            width: width,
+            decoration: BoxDecoration(
+              color: p.sf,
+              borderRadius: BorderRadius.circular(AppRadii.lg),
+              border: Border.all(color: selected ? p.onTile : Colors.transparent, width: 3),
+              boxShadow: selected ? [BoxShadow(color: p.onTile, offset: const Offset(4, 4))] : p.cardShadow,
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadii.lg - 3),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: _photoHeight, child: _Photo(pool: pool, width: width)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          pool.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink, height: 1.3),
+                        ),
+                        if (pool.district.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            pool.district,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut),
+                          ),
+                        ],
+                        if (status != null)
+                          Text(
+                            status,
+                            maxLines: 2,
+                            style: AppTypography.body(12, weight: FontWeight.w800, color: open! > 0 ? p.successText : p.mut),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(pool.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
-                      const SizedBox(height: 2),
-                      Text(
-                        sub.length == 2 ? context.l10n.svcPoolSubtitle(sub[0], sub[1]) : sub.join(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.body(12, color: p.mut),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
+      ),
+    );
+  }
+}
+
+/// Tesis fotoğrafı; yoksa ya da yüklenemezse karo renginde dalga çizimi.
+class _Photo extends StatelessWidget {
+  const _Photo({required this.pool, required this.width});
+
+  final Pool pool;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final tint = SvcFmt.tile(p, pool.tile);
+    final waves = ColoredBox(
+      color: tint,
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: SvgArt(
+          '<svg viewBox="0 0 150 78" preserveAspectRatio="none">'
+          '<path d="M0 50c15 0 15-8 30-8s15 8 30 8 15-8 30-8 15 8 30 8 15-8 30-8v36H0z" fill="${p.primary.hex}" fill-opacity=".55"/>'
+          '<path d="M0 60c15 0 15-6 30-6s15 6 30 6 15-6 30-6 15 6 30 6 15-6 30-6v24H0z" fill="${p.teal.hex}" fill-opacity=".45"/></svg>',
+          width: width,
+          height: 78,
+          fit: BoxFit.fill,
         ),
       ),
+    );
+    final url = pool.imageUrl;
+    if (url == null) return waves;
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      memCacheWidth: imageCacheWidth(context, width: width, height: _PoolCard._photoHeight),
+      placeholder: (_, _) => ColoredBox(color: tint),
+      errorWidget: (_, _, _) => waves,
     );
   }
 }

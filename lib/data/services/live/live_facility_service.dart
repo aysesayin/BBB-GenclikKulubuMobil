@@ -29,19 +29,39 @@ class LiveFacilityService extends FacilityService {
 
   static const _missing = NotFoundException(code: 'live.yok');
 
+  /// Havuzlar + kartlardaki "N hizmette kayıt açık" sayısı. Kaydı açık programlar isteği isteğe bağlıdır: hata verirse
+  /// kartta sayı satırı çizilmez. Sorgu Spor Okulları'nınkiyle aynı, önbellek paylaşılır.
   @override
-  Future<ApiResult<PoolCatalog>> pools() => _live.get(
-    LiveEndpoints.facilities,
-    query: const {'sayfa': 1, 'boyut': _pageSize},
-    parse: (d) => FacilityMappers.poolCatalog(_rows(d)),
-    cacheKey: 'live.tesisler',
-  );
+  Future<ApiResult<PoolCatalog>> pools() async {
+    final all = await Future.wait<ApiResult<Object?>>([
+      _live.get(LiveEndpoints.facilities, query: const {'sayfa': 1, 'boyut': _pageSize}, parse: (d) => d, cacheKey: 'live.tesisler'),
+      _live.get(
+        LiveEndpoints.programs,
+        query: const {'sadeceKayitAcik': true, 'sayfa': 1, 'boyut': _pageSize},
+        parse: (d) => d,
+        cacheKey: 'live.programlar.acik',
+      ),
+    ]);
+    final (facilities, open) = (all[0], all[1]);
+    if (facilities case Failure(:final error)) return Failure(error);
+    try {
+      return Success(
+        FacilityMappers.poolCatalog(_rows(facilities.dataOrNull), acikProgramlar: open is Success ? _rows(open.dataOrNull) : null),
+        fromCache: facilities is Success && facilities.fromCache,
+      );
+    } on Object catch (e) {
+      return Failure(ParseException(e));
+    }
+  }
 
+  /// Havuzun yalnız yüzme programları (tesisin başka branşları, ör. voleybol okulu, Spor Okulları'nda).
   @override
   Future<ApiResult<List<ServiceItem>>> items(String facilityId) => _live.get(
     LiveEndpoints.programs,
     query: {'tesisId': facilityId, 'sayfa': 1, 'boyut': _pageSize},
-    parse: (d) => _rows(d).map((j) => FacilityMappers.serviceItem(j, facilityId: facilityId)).toList(),
+    parse: (d) => FacilityMappers.poolOrder(
+      _rows(d).where(FacilityMappers.isSwim),
+    ).map((j) => FacilityMappers.serviceItem(j, facilityId: facilityId)).toList(),
     cacheKey: 'live.programlar.$facilityId',
   );
 

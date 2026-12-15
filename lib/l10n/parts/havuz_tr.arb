@@ -1,0 +1,90 @@
+{
+  "@@locale": "tr",
+  "havuzOpenCount": "{count} hizmette kayıt açık",
+  "@havuzOpenCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzNoneOpen": "Şu an kayıt yok",
+  "havuzOpenTitle": "Kayıt açık",
+  "havuzServicesTitle": "Hizmetler",
+  "havuzServiceCount": "{count} hizmet",
+  "@havuzServiceCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzLastDay": "son gün {date}",
+  "@havuzLastDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzNextTermOpens": "{term} kaydı {date} tarihinde açılıyor",
+  "@havuzNextTermOpens": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzInvitedTitle": "Antrenör seçer · {count} program",
+  "@havuzInvitedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzInvitedBody": "Takımlar, altyapı ve gelişim grupları. Kaydı antrenör yapar.",
+  "havuzRulesTitle": "Havuz kuralları",
+  "havuzRemaining": "{count} yer",
+  "@havuzRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzAgeRange": "{min}–{max} yaş",
+  "@havuzAgeRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzAgeFrom": "{min}+ yaş",
+  "@havuzAgeFrom": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzAgeUntil": "{max} yaşa kadar",
+  "@havuzAgeUntil": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzAgeAny": "Her yaş",
+  "havuzWomenOnly": "Kadınlar",
+  "havuzMenOnly": "Erkekler",
+  "havuzFilterEmpty": "Bu dönemde bu yaşa uygun hizmet yok. Başka bir yaş ya da dönem seçebilirsin."
+}

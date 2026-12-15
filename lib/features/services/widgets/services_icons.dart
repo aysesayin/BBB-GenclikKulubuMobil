@@ -23,9 +23,21 @@ abstract final class SvcIcons {
   static const judo = 'M12 4a2 2 0 1 0 0-.01M6 21l3-8h6l3 8M9 13 7 8h10l-2 5M10 10h4';
   static const archery = 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM12 6a6 6 0 1 0 0 12 6 6 0 1 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4zM12 12l9-9';
 
+  // Havuz hizmetleri
+  static const lifebuoy =
+      'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7zM6.3 6.3l3.2 3.2M17.7 6.3l-3.2 3.2M6.3 17.7l3.2-3.2M17.7 17.7l-3.2-3.2';
+  static const medal = 'M12 10a5 5 0 1 0 0 10 5 5 0 1 0 0-10zM8.5 3h7l-2 7h-3z';
+  static const accessible = 'M12 2.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6zM12 7.5v6h5l2 5M9 10.5a6 6 0 1 0 6.5 8';
+  static const clipboard = 'M7.5 4h9A2.5 2.5 0 0 1 19 6.5v12a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18.5v-12A2.5 2.5 0 0 1 7.5 4zM9 4V3h6v1M9 11h6M9 15h4';
+  static const clock = 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 1 0 0-17zM12 7.5V12l3 2';
+
   /// API'deki ikon anahtarını yola çevirir (bilinmeyen → top).
   static String of(String key) => switch (key) {
         'wave' || 'pool' => wave,
+        'swim' => swim,
+        'lifebuoy' => lifebuoy,
+        'medal' => medal,
+        'accessible' => accessible,
         'users' => users,
         'cap' || 'course' => AppIcons.cap,
         'mountain' => AppIcons.mountain,

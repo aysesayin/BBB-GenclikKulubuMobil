@@ -129,8 +129,13 @@ void main() {
   for (final width in [393.0, 360.0]) {
     testWidgets('Havuzlar @$width', (tester) async {
       await pump(tester, const PoolsView(), width);
-      expect(find.text('Fethiye · hizmetler'), findsOneWidget);
-      expect(find.text('Günlük Giriş'), findsOneWidget);
+      expect(find.text('4 hizmette kayıt açık'), findsNWidgets(3)); // Fethiye, Gürsu, Kestel kartları
+      expect(find.text('Kayıt açık'), findsOneWidget);
+      expect(find.text('Yüzme Bilen Üye'), findsOneWidget); // 6. Dönem'inki ayrı dönemde
+      expect(find.text('102 yer'), findsOneWidget);
+      expect(find.textContaining('6. Dönem kaydı'), findsOneWidget);
+      expect(find.text('Antrenör seçer · 1 program'), findsOneWidget);
+      expect(find.text('Alt Yapı Takımı'), findsNothing); // katlı
       expect(tester.takeException(), isNull);
     });
 
@@ -317,7 +322,7 @@ void main() {
 
     testWidgets('Havuzlar / Spor Kolay Mod @$width: 64 px satırlar', (tester) async {
       await pump(tester, const PoolsView(), width, easy: true);
-      expect(find.text('Günlük Giriş'), findsOneWidget);
+      expect(find.text('Yüzme Bilen Üye'), findsOneWidget);
       final tile = tester.getSize(find.byType(IconTile).first);
       expect(tile.width, 64);
       await pump(tester, const SportsSchoolView(), width, easy: true);

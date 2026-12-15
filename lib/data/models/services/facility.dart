@@ -31,6 +31,12 @@ abstract class Pool with _$Pool {
 
     /// Pastel karo indeksi (1–6).
     @Default(3) int tile,
+
+    /// Kapak fotoğrafı (canlı `kapak.medyaId`); yoksa kartta dalga çizimi.
+    String? imageUrl,
+
+    /// Şu an kaydı açık, antrenörün seçmediği yüzme hizmeti sayısı; null → bilinmiyor (kartta satır yok).
+    int? openCount,
   }) = _Pool;
 
   factory Pool.fromJson(Map<String, dynamic> json) => _$PoolFromJson(json);
@@ -69,9 +75,51 @@ abstract class ServiceItem with _$ServiceItem {
 
     /// Kayıt durumu (canlı `kayitDurumu` + `doluluk`); null → bilinmiyor.
     RegistrationStatus? registration,
+
+    /// Kısa ad (canlı `kategoriAdi`: "Yüzme Bilen Üye"); boşsa [title] gösterilir.
+    @Default('') String shortTitle,
+
+    /// Dönem: kimlik, kısa ad ("5. Dönem"), üst dönem ("2026-2027 Yetişkin Kış Sezonu") ve ders tarihleri.
+    @Default('') String termId,
+    @Default('') String termLabel,
+    @Default('') String termGroup,
+    DateTime? termStart,
+    DateTime? termEnd,
+
+    /// Yaş sınırı; null → sınır yok.
+    int? minAge,
+    int? maxAge,
+
+    /// Ders/seans günleri: 1 = Pazartesi … 7 = Pazar.
+    @Default(<int>[]) List<int> weekdays,
+
+    /// Bütün seanslar aynı saatte başlıyorsa "20:00"; değilse boş.
+    @Default('') String startTime,
+
+    /// Kalan yer; null → bilinmiyor.
+    int? remaining,
+
+    /// Kaydı antrenör yapar (canlı `kayitModeli` DAVETLI); uygulamadan kayıt alınmaz.
+    @Default(false) bool invited,
+
+    /// Seansla satılır (canlı `kayitModeli` SEANS) → seans ekranı; değilse program sayfası (gruplar + Başvur).
+    /// Mock sözleşmesinde yok → seans ekranı.
+    @Default(true) bool sessionSale,
+
+    /// Yalnız tek cinsiyete açık: 'KADIN' | 'ERKEK'; boş → herkese.
+    @Default('') String genderOnly,
+
+    /// Branş anahtarı (canlı `sporDaliSlug`); boş → bilinmiyor.
+    @Default('') String branch,
   }) = _ServiceItem;
 
   factory ServiceItem.fromJson(Map<String, dynamic> json) => _$ServiceItemFromJson(json);
 
   bool get isFree => price <= 0;
+
+  /// Listede gösterilecek ad.
+  String get displayTitle => shortTitle.isNotEmpty ? shortTitle : title;
+
+  /// Şu an kayıt alınıyor (dolu ya da bekleme listesi olsa bile). Durum bilinmiyorsa (mock) açık sayılır.
+  bool get registrationOpen => !invited && (registration == null || registration!.code == RegistrationCode.open);
 }

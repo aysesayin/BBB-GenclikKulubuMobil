@@ -2,10 +2,10 @@
   "success": true,
   "data": {
     "items": [
-      { "id": "itm-mihrapli-gunluk", "facilityId": "fac-mihrapli", "title": "Günlük Giriş", "tags": ["Karma seanslar", "Yüzme bilme onayı"], "price": 90, "priceUnit": "session", "tile": 3, "icon": "wave" },
-      { "id": "itm-mihrapli-kurs", "facilityId": "fac-mihrapli", "title": "Yüzme Kursu", "tags": ["6–15 yaş", "Geç katılım indirimi"], "price": 900, "priceUnit": "term", "tile": 6, "icon": "cap" },
-      { "id": "itm-mihrapli-yetiskin", "facilityId": "fac-mihrapli", "title": "Yetişkin Üye", "tags": ["Dönemlik"], "price": 1100, "priceUnit": "term", "tile": 2, "icon": "users" },
-      { "id": "itm-mihrapli-engelli", "facilityId": "fac-mihrapli", "title": "Engelli Saati", "tags": ["Refakatçi ücretsiz", "Belge gerekli"], "price": 0, "priceUnit": "session", "tile": 5, "icon": "users" }
+      {"id": "itm-mihrapli-uye", "facilityId": "fac-mihrapli", "title": "Yüzme Bilen Üye", "tags": ["Dönemlik", "Yüzme bilme onayı"], "price": 500, "priceUnit": "term", "tile": 4, "icon": "swim", "minAge": 13, "weekdays": [2, 3, 4, 5, 6, 7], "remaining": 228, "registration": {"code": "open", "salesEnd": "2027-01-25T23:59:00"}, "termId": "donem-5", "termLabel": "5. Dönem", "termStart": "2027-01-26", "termEnd": "2027-02-21", "genderOnly": "KADIN"},
+      {"id": "itm-mihrapli-kurs", "facilityId": "fac-mihrapli", "title": "Yüzme Bilmeyen Kurs", "tags": ["Başlangıç", "Akşam grubu"], "price": 600, "priceUnit": "term", "tile": 6, "icon": "lifebuoy", "minAge": 13, "weekdays": [2, 3, 4, 5], "startTime": "20:00", "remaining": 150, "registration": {"code": "open", "salesEnd": "2027-01-25T23:59:00"}, "termId": "donem-5", "termLabel": "5. Dönem", "termStart": "2027-01-26", "termEnd": "2027-02-21", "genderOnly": "KADIN"},
+      {"id": "itm-mihrapli-okul", "facilityId": "fac-mihrapli", "title": "Yüzme Spor Okulu", "tags": ["6–13 yaş", "Hafta sonu"], "price": 1500, "priceUnit": "term", "tile": 5, "icon": "medal", "minAge": 6, "maxAge": 13, "weekdays": [6, 7], "remaining": 165, "registration": {"code": "open", "salesEnd": "2027-01-25T23:59:00"}, "termId": "donem-5", "termLabel": "5. Dönem", "termStart": "2027-01-26", "termEnd": "2027-02-21", "genderOnly": "KADIN"},
+      {"id": "itm-mihrapli-uye-6", "facilityId": "fac-mihrapli", "title": "Yüzme Bilen Üye", "tags": ["Dönemlik", "Yüzme bilme onayı"], "price": 500, "priceUnit": "term", "tile": 4, "icon": "swim", "minAge": 13, "weekdays": [2, 3, 4, 5, 6, 7], "remaining": 268, "registration": {"code": "notYetOpen", "salesStart": "2026-12-23T10:00:00"}, "termId": "donem-6", "termLabel": "6. Dönem", "termStart": "2027-02-23", "termEnd": "2027-03-21", "genderOnly": "KADIN"}
     ]
   },
   "message": null,
