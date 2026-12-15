@@ -55,10 +55,6 @@ build/
 # claude-flow aracının yerel durum klasörleri (projeye ait değil)
 .claude-flow/
 .swarm/
-backend/**/bin/
-backend/**/obj/
-backend/**/*.db
-backend/**/*.db-*
 
 # Yeni belgeler (md) yalnız yerelde; mevcut belgeler takipte kalır
 *.md

@@ -6,7 +6,7 @@ istenenler `BACKEND_EKIBI_TALEPLER.md`'de.
 
 ## Mimari
 
-- **Çekirdek:** `ApiConfig.backend` (mock | local | live), `ApiConfig.liveBaseUrl`, `LiveEndpoints` (tüm canlı yollar,
+- **Çekirdek:** `ApiConfig.backend` (mock | live), `ApiConfig.liveBaseUrl`, `LiveEndpoints` (tüm canlı yollar,
   `lib/core/network/live_endpoints.dart`), `LiveFeatures` (alan bayrakları), `DioClient(envelope: false)` (zarfsız gövde,
   `SayfaliSonuc` → `PageMeta`), `AppException.code` (RFC 9457 `kod`), `createLiveDio` (önleyici sırası),
   `TokenRefresher` (yenileme ayrı, önleyicisiz Dio ile ve tek uçuş; sunucu jetonu döndürür), `LiveTokenInterceptor`

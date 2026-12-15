@@ -56,7 +56,6 @@ Sunucu kaynağı (bbbgenclikklulubu-web, ana dal) okunarak bulundu; **denenmedi*
 | # | Talep | Neden | Mobildeki geçici durum |
 |---|---|---|---|
 | 1.3 | Kartlı ödemenin mobil teyidi: `Odeme:DonusKokenleri` site kökünü içermeli (mobil `redirectUri` = `{site}/odeme/donus`); PCI DSS SAQ D kapsamına mobil uygulama da girer (kart verisi uygulamadan API'ye gider) | Kart formu uygulamada (site `OdemeKartFormu` ile aynı sözleşme); 3D Secure sitenin `/odeme/3d/{no}` ara sayfasıyla uygulama içi web görünümünde, banka dönüşü sitenin `/odeme/donus/{no}` rotasından API'ye | Tek çekim (`taksitSayisi: 1`), sonuç `odeme/{id}/durum` yoklaması; ekran görüntüsü engelli |
-| 1.4 | Test ortamına demo veri (koordinatlı tesis, ETKİNLİK + kurs programı, dönem, duyuru, anasayfa blokları, vatandaş test hesabı) | Listeler 0 kayıt | Boş durum ekranları |
 | 1.5 | Test ortamında CORS (localhost, GitHub Pages) | Web test sürümü bağlanamıyor | Yalnız cihaz |
 
 ## Öncelik 2 — küçük uç ve alan eklemeleri

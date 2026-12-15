@@ -6,12 +6,11 @@ part 'live_endpoints.dart';
 
 enum AppEnv { dev, staging, prod }
 
-/// Veri kaynagi: `--dart-define=BACKEND=mock|local|live`.
+/// Veri kaynagi: `--dart-define=BACKEND=mock|live`.
 /// - mock  -> assets/mock/*.json
-/// - local -> depo ici .NET backend (mock sozlesmesinden turetilmis prototip), `API_BASE` ile adres
 /// - live  -> genclik.bursa.bel.tr (zarfsiz, Turkce uclar; bkz. [LiveEndpoints]). Uygulamanin varsayilani (main.dart);
 ///   canli modda mock'a dusulmez.
-enum ApiBackend { mock, local, live }
+enum ApiBackend { mock, live }
 
 class ApiConfig {
   ApiConfig._();
@@ -56,18 +55,13 @@ class ApiConfig {
 
   static bool isBursaHesap(Uri uri) => uri.host == bursaHesapHost || uri.host.endsWith('.$bursaHesapHost');
 
-  /// Geliştirme override'ı: `--dart-define=API_BASE=http://localhost:5180/api/v1`
-  /// (yerel .NET backend, bkz. docs/BACKEND.md). Android emülatöründe `10.0.2.2`.
-  static const String _apiBaseOverride = String.fromEnvironment('API_BASE');
-
-  // TODO(varsayım): Alan adları henüz belli değil; ORNEK yer tutucusu backend ekibince değiştirilecek.
-  static String get baseUrl => _apiBaseOverride.isNotEmpty
-      ? _apiBaseOverride
-      : switch (env) {
-          AppEnv.dev => 'https://dev-api.ORNEK.bursa.bel.tr/api/v1',
-          AppEnv.staging => 'https://test-api.ORNEK.bursa.bel.tr/api/v1',
-          AppEnv.prod => 'https://api.ORNEK.bursa.bel.tr/api/v1',
-        };
+  /// Mock istemcisinin ([DioClient]) taban adresi. İstek ağa çıkmaz: mock'ta `MockInterceptor` yanıtlar, canlıda
+  /// karşılığı olmayan uç `live.yok` ile reddedilir. Canlı istemcinin adresi [liveBaseUrl].
+  static String get baseUrl => switch (env) {
+    AppEnv.dev => 'https://dev-api.ORNEK.bursa.bel.tr/api/v1',
+    AppEnv.staging => 'https://test-api.ORNEK.bursa.bel.tr/api/v1',
+    AppEnv.prod => 'https://api.ORNEK.bursa.bel.tr/api/v1',
+  };
 
   /// Davet / paylaşım deep link tabanı: `{deepLinkBase}/davet/{kod}`, `/firsat/{id}`, `/etkinlik/{id}`.
   static String get deepLinkBase => switch (env) {

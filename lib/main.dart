@@ -14,9 +14,9 @@ import 'core/services/crash_reporter.dart';
 import 'core/services/push/push_service.dart';
 import 'core/session/session_controller.dart';
 
-/// Flavor'lar: `--dart-define=ENV=dev|staging|prod` ve `--dart-define=BACKEND=live|mock|local`.
+/// Flavor'lar: `--dart-define=ENV=dev|staging|prod` ve `--dart-define=BACKEND=live|mock`.
 /// Varsayılan **canlı** (genclik.bursa.bel.tr). Mock (assets/mock/*.json) yalnız açıkça istenirse:
-/// `BACKEND=mock` ya da eski kısayol `MOCK=true` (`MOCK=false` = yerel .NET backend).
+/// `BACKEND=mock` ya da eski kısayol `MOCK=true`.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const env = String.fromEnvironment('ENV', defaultValue: 'dev');
@@ -24,10 +24,8 @@ Future<void> main() async {
   // Canlı modda karşılığı olmayan alanlar mock'a DÜŞMEZ; bölüm çizilmez ya da boş durum gösterilir.
   const backend = String.fromEnvironment('BACKEND');
   ApiConfig.backend = switch (backend) {
-    'live' => ApiBackend.live,
-    'local' => ApiBackend.local,
     'mock' => ApiBackend.mock,
-    _ when const bool.hasEnvironment('MOCK') => const bool.fromEnvironment('MOCK') ? ApiBackend.mock : ApiBackend.local,
+    _ when const bool.fromEnvironment('MOCK') => ApiBackend.mock,
     _ => ApiBackend.live,
   };
   ApiConfig.useMock = ApiConfig.backend == ApiBackend.mock;

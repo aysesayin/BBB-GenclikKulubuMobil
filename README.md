@@ -28,8 +28,8 @@ aynı komut çözer.
 flutter run --dart-define=ENV=dev
 ```
 
-Flavor'lar: `ENV=dev|staging|prod`, `BACKEND=live|mock|local` (varsayılan `live`; eski kısayol `MOCK=true` = mock,
-`MOCK=false` = yerel .NET backend). Mock yalnız geliştirme/demo içindir: `--dart-define=BACKEND=mock`. Tüm adresler yalnız `lib/core/network/api_endpoints.dart` içinde.
+Flavor'lar: `ENV=dev|staging|prod`, `BACKEND=live|mock` (varsayılan `live`; eski kısayol `MOCK=true` = mock).
+Mock yalnız geliştirme/demo içindir: `--dart-define=BACKEND=mock`. Tüm adresler yalnız `lib/core/network/api_endpoints.dart` içinde.
 
 Demo (mock) girişi: T.C. Kimlik No `10000000146` + herhangi bir şifre (`yanlis123` hatalı şifre durumunu gösterir).
 Kayıt akışında SMS kodu `481926`.
@@ -73,10 +73,9 @@ lib/
   l10n/       parts/*.arb (özellik başına) → arb/ (birleşik) → generated/
 assets/mock/  API sözleşme örnekleri (düz dosya adları, bkz. docs/ARCHITECTURE.md)
 tool/         codegen.dart (l10n + build_runner), live_proxy.dart (web'de canlı), branding/ (simge ve mağaza
-              görselleri), gen_openapi.py
+              görselleri)
 docs/         ARCHITECTURE.md (kurallar), CANLI_API_ESLEME.md (canlı API), WEB_MOBIL_API_ESLEME.md (site ↔ mobil),
-              MOBIL_EKSIKLER.md (açık işler), BACKEND_EKIBI_TALEPLER.md, canliya-gecis/ (yayın listesi),
-              BACKEND.md + openapi.yaml (yerel backend prototipi)
+              MOBIL_EKSIKLER.md (açık işler), BACKEND_EKIBI_TALEPLER.md, canliya-gecis/ (yayın listesi)
 ```
 
 ## Canlı API (genclik.bursa.bel.tr) — `BACKEND=live`
@@ -145,13 +144,9 @@ flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/<
   1024×500 öne çıkan görsel) `assets/branding/logo_mark.svg`'den üretilir. SVG değişince sırayla `flutter test tool/branding/render_branding_test.dart`, `dart run flutter_launcher_icons`
   ve `dart run flutter_native_splash:create` çalıştırın (ayarlar `flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`).
 
-## Backend (.NET 10 Minimal API, `backend/`)
-
-Mock sözleşmelerinden türetilmiş yerel prototip (`BACKEND=local`): EF Core, JWT, zarf, demo seed. 23 Eki 2026'dan
-beri güncellenmiyor; asıl sunucu genclik.bursa.bel.tr (ayrı depo). Çalıştırma, demo giriş ve kurallar:
-`docs/BACKEND.md`. `docs/openapi.yaml` bu prototipin taslağıdır (`python tool/gen_openapi.py`).
-
 ## Backend ekibi için
+
+Sunucu ayrı depoda (bbbgenclikkulubu-web); bu depoda backend kodu yok.
 
 - İstenenler: `docs/BACKEND_EKIBI_TALEPLER.md`; uç eşlemesi: `docs/CANLI_API_ESLEME.md`, `docs/WEB_MOBIL_API_ESLEME.md`.
 - Puan, kota, yaş ve stok kuralları sunucu tarafındadır; uygulama yalnız ilerleme bildirir ve sunucu sonucunu gösterir.

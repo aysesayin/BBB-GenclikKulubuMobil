@@ -52,7 +52,7 @@ görev ekranları `memoKey` vermez. Ağ görseline `memCacheWidth: imageCacheWid
   `live_endpoints.dart`'ta); servislerde path dizesi yazılmaz.
   Önce mevcut sabitleri kullanın. Eksik varsa bu dosyaya **yalnız Edit aracıyla** (asla Write ile değil; başka
   ajanlar da aynı anda ekliyor olabilir) ilgili bölümün sonuna satır ekleyin ve teslim notunda listeleyin.
-- Zarf yalnız mock ve yerel backend'de: `{ "success", "data", "message", "errors": [{field,message}], "meta": {page,pageSize,total} }`.
+- Zarf yalnız mock'ta: `{ "success", "data", "message", "errors": [{field,message}], "meta": {page,pageSize,total} }`.
   Canlı API zarfsızdır (`DioClient(envelope: false)`); hatalar RFC 9457, `AppException.code` = `kod`.
 - Hatalar `sealed AppException` (NetworkException, ConflictException …). Kullanıcı mesajı: `errorMessageOf(context, e)`.
 - POST'larda idempotency gerekiyorsa `headers: {'Idempotency-Key': ...}`.
