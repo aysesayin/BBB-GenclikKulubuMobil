@@ -56,6 +56,15 @@ abstract class HomeBanner with _$HomeBanner {
     /// Vurgu tonu: buan (mor) · spin (sarı/CTA) · event (turkuaz-yeşil) · opportunity (pembe).
     @Default('buan') String tone,
     required AppLink link,
+
+    /// Fotoğraf adresi (öne çıkan tesis). Varsa kart, çizim yerine tonun zemininde çerçeveli fotoğraf gösterir.
+    String? image,
+
+    /// Başlığın altındaki konum satırı (tesisin ilçesi); yoksa çizilmez.
+    String? place,
+
+    /// Fotoğraf köşesindeki rozetin ikon anahtarı (`HomeIcons.of`: building · pool · tennis · target · ball).
+    String? icon,
   }) = _HomeBanner;
 
   factory HomeBanner.fromJson(Map<String, dynamic> json) => _$HomeBannerFromJson(json);

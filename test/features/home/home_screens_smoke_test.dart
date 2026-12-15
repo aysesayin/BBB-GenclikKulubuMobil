@@ -368,7 +368,19 @@ void main() {
       tester.view.physicalSize = Size(width, 2600);
       tester.view.devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = scale;
-      for (final banner in feed.banners) {
+      // Öne çıkan tesis: fotoğraflı kart (dar metin sütunu, etiket + ad + ilçe + oklu CTA).
+      const facility = HomeBanner(
+        id: 'tesis',
+        kicker: 'Gençlik Merkezi',
+        title: 'Aşık Veysel Gençlik Merkezi',
+        ctaLabel: 'Tesisi gör',
+        tone: 'opportunity',
+        link: AppLink(type: 'place', id: 'asik-veysel-genclik-merkezi'),
+        image: 'https://genclik.bursa.bel.tr/api/v1/medya/m1/icerik?boy=800',
+        place: 'Yıldırım',
+        icon: 'building',
+      );
+      for (final banner in [...feed.banners, facility]) {
         await tester.pumpWidget(
           _app(
             HomeContent(
@@ -389,9 +401,10 @@ void main() {
           final r = painted(p);
           expect(card.inflate(.5).contains(r.topLeft) && card.inflate(.5).contains(r.bottomRight), isTrue, reason: '$what kart dışında');
           if (p.text.toPlainText() == banner.title) {
-            // Başlık sığmazsa yazı boyu küçülür; sözcük kaybolmaz. Tasarım ölçüsünde (393 px, ölçek 1) 22 px kalır.
+            // Başlık sığmazsa yazı boyu küçülür; sözcük kaybolmaz. Tasarım ölçüsünde (393 px, ölçek 1) 22 px kalır
+            // (fotoğraflı kartta 20 px).
             expect(p.didExceedMaxLines, isFalse, reason: '$what "…" ile kısalmış');
-            if (width == 393 && scale == 1) expect(p.text.style?.fontSize, 22, reason: what);
+            if (width == 393 && scale == 1) expect(p.text.style?.fontSize, banner.image == null ? 22 : 20, reason: what);
           }
         }
       }

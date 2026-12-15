@@ -186,19 +186,53 @@ void main() {
       expect(b[1].kicker, 'Kayıt açık');
       expect(b[1].ctaLabel, HomeContentMappers.reserveCta, reason: 'kursun özeti buton yazısı olmaz');
 
+      // Canlı `ONE_CIKAN_TESISLER` öğesi (15 Ara 2026): `ozet` adres, `gorsel` site içi medya yolu.
       final tesis = HomeContentMappers.bannersFromPage({
         'bloklar': [
           {
             'tip': 'ONE_CIKAN_TESISLER',
             'baslik': 'Öne çıkan tesis',
             'ogeler': [
-              {'id': 't1', 'baslik': 'Görükle Gençlik Merkezi', 'baglanti': '/tesisler/gorukle-genclik-merkezi'},
+              {
+                'id': 't1',
+                'baslik': 'Görükle Gençlik Merkezi',
+                'ozet': 'Görükle, Üçoluk Cd., 16285 Ni\u0307lüfer/Bursa',
+                'gorsel': '/api/v1/medya/m1/icerik?boy=800',
+                'baglanti': '/tesisler/gorukle-genclik-merkezi',
+              },
+              {
+                'id': 't2',
+                'baslik': 'Atıcılar Okçuluk Tesisi',
+                'ozet': 'Veysel Karani, sevgi caddesi No:1, 16270 Osmangazi\u0307/Bursa',
+                'gorsel': 'http://eski.example/x.jpg',
+                'baglanti': '/tesisler/aticilar-okculuk-tesisi',
+              },
             ],
           },
         ],
       });
-      expect(tesis.single.tone, 'event');
-      expect(tesis.single.link, const AppLink(type: 'place', id: 'gorukle-genclik-merkezi'));
+      final (merkez, okculuk) = (tesis[0], tesis[1]);
+      expect(merkez.link, const AppLink(type: 'place', id: 'gorukle-genclik-merkezi'));
+      expect((merkez.kicker, merkez.tone, merkez.icon), ('Gençlik Merkezi', 'opportunity', 'building'),
+          reason: 'blok başlığı değil tesisin türü; gençlik merkezi pembe');
+      expect((okculuk.kicker, okculuk.tone, okculuk.icon), ('Spor Tesisi', 'spin', 'target'));
+      expect(tesis.map((b) => b.ctaLabel), everyElement(HomeContentMappers.facilityCta), reason: 'adres CTA olmaz');
+      expect(tesis.map((b) => b.place), ['Nilüfer', 'Osmangazi'], reason: 'adresten ilçe; U+0307 temizlenir');
+      expect(merkez.image, '${ApiConfig.liveSiteUrl}/api/v1/medya/m1/icerik?boy=800');
+      expect(okculuk.image, isNull, reason: 'https olmayan görsel gösterilmez; kart çizimle düşer');
+    });
+
+    test('tesis adresinden ilçe ve adından rozet ikonu', () {
+      expect(HomeContentMappers.district('75. Yıl Mh. Ermantaş Cd. No:23 Yıldırım / Bursa'), 'Yıldırım');
+      expect(HomeContentMappers.district('Fethiye, Fuar Sk No:172, 16140 Nilüfer/Bursa'), 'Nilüfer',
+          reason: 'mahalle adı ilçe sayılmaz');
+      expect(HomeContentMappers.district('Nilüfer Cd. No:5, 16400 İnegöl/Bursa'), 'İnegöl', reason: 'sondaki ilçe');
+      expect(HomeContentMappers.district('GEMLİK / BURSA'), 'Gemlik');
+      expect(HomeContentMappers.district('Ankara'), isNull);
+      expect(HomeContentMappers.district(''), isNull);
+      expect(HomeContentMappers.facilityIcon('Fethiye Spor Tesisleri'), 'ball');
+      expect(HomeContentMappers.facilityIcon('Atatürk Yüzme Havuzu'), 'pool');
+      expect(HomeContentMappers.facilityIcon('Acemler Tenis Kortları'), 'tennis');
     });
 
     test('SLIDER slaytları (sitedeki hero) → etiketli, CTA\'lı, tonlu banner; üyelik butonu yalnız misafirde', () {

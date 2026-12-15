@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/home/home_feed.dart';
 import '../../../models/home/home_items.dart';
@@ -391,7 +392,9 @@ abstract final class HomeContentMappers {
       }
       final kicker = ContentMappers.str(b['baslik']);
       for (final o in (b['ogeler'] as List?) ?? const []) {
-        if (o is Map) out.add(_banner(o.cast<String, dynamic>(), kicker: kicker, blockType: tip));
+        if (o is! Map) continue;
+        final j = o.cast<String, dynamic>();
+        out.add(tip == 'ONE_CIKAN_TESISLER' ? facility(j) : _banner(j, kicker: kicker, blockType: tip));
       }
     }
     return out;
@@ -463,6 +466,66 @@ abstract final class HomeContentMappers {
   /// Aktif kurslar bloğunun başlığı yoksa banner üst etiketi ve CTA'sı (tasarımdaki etkinlik banner'ı gibi). İçerik
   /// panelden Türkçe geldiğinden etiket de Türkçe (duyurudaki "DUYURU" gibi).
   static const openRegistrationKicker = 'Kayıt açık', reserveCta = 'Yerini ayırt';
+
+  /// Öne çıkan tesis kartının üst etiketi ve CTA'sı (içerik Türkçe geldiğinden Türkçe; etiket kartta büyük harfle).
+  static const youthCenterKicker = 'Gençlik Merkezi', facilityKicker = 'Spor Tesisi', facilityCta = 'Tesisi gör';
+
+  /// Öne çıkan tesis (`ONE_CIKAN_TESISLER` öğesi `{id, baslik, ozet: adres, gorsel, baglanti}`) → fotoğraflı banner.
+  /// Gençlik merkezi pembe (`opportunity`, sitedeki "kulüp" sahnesi), diğer tesisler sarı (`spin`, "spor" sahnesi).
+  /// Adres CTA'ya yazılmaz (sığmayıp okunmaz hâle geliyordu): kartta yalnız ilçesi ([district]) görünür.
+  static HomeBanner facility(Map<String, dynamic> j) {
+    final name = ContentMappers.str(j['baslik']).trim();
+    final youth = trLower(name).contains('gençlik merkez');
+    return HomeBanner(
+      id: ContentMappers.str(j['id']),
+      kicker: youth ? youthCenterKicker : facilityKicker,
+      title: name,
+      ctaLabel: facilityCta,
+      tone: youth ? 'opportunity' : 'spin',
+      link: linkFor(j['baglanti']),
+      image: _mediaUrl(ContentMappers.str(j['gorsel'])),
+      place: district(ContentMappers.str(j['ozet'])),
+      icon: facilityIcon(name),
+    );
+  }
+
+  /// Tesis görseli (`/api/v1/medya/{id}/icerik?boy=800`) → API kökünde tam adres (fırsat görselleri gibi); `https://`
+  /// adres olduğu gibi. Başka biçim (`http://`, `//…`) gösterilmez: kart çizimle düşer.
+  static String? _mediaUrl(String raw) {
+    final v = raw.trim();
+    if (v.toLowerCase().startsWith('https://')) return v;
+    if (v.startsWith('/') && !v.startsWith('//')) return Uri.parse(ApiConfig.liveBaseUrl).resolve(v).toString();
+    return null;
+  }
+
+  /// Tesis adından rozet ikonu: gençlik merkezi → bina, okçuluk → hedef, havuz/yüzme → havuz, tenis → tenis, diğerleri → top.
+  static String facilityIcon(String name) {
+    final n = trLower(name);
+    if (n.contains('gençlik merkez')) return 'building';
+    if (n.contains('okçuluk')) return 'target';
+    if (n.contains('havuz') || n.contains('yüzme')) return 'pool';
+    if (n.contains('tenis')) return 'tennis';
+    return 'ball';
+  }
+
+  static const _districts = [
+    'Osmangazi', 'Nilüfer', 'Yıldırım', 'Gemlik', 'İnegöl', 'Mudanya', 'Gürsu', 'Kestel', 'Mustafakemalpaşa',
+    'Karacabey', 'Orhangazi', 'İznik', 'Yenişehir', 'Orhaneli', 'Keles', 'Büyükorhan', 'Harmancık',
+  ];
+
+  /// Adresteki Bursa ilçesi (`"… 16190 Osmangazi/Bursa"` → Osmangazi); bulunamazsa null. Adreste birden çok ilçe adı
+  /// geçerse (ör. "Nilüfer Cd." sokağı) en sondaki alınır: ilçe adresin sonunda yazılır. Panelden gelen adreslerdeki
+  /// birleşik üst nokta (U+0307) önce temizlenir.
+  static String? district(String address) {
+    final a = trLower(address.replaceAll('\u0307', ''));
+    String? found;
+    var at = -1;
+    for (final d in _districts) {
+      final i = a.lastIndexOf(trLower(d));
+      if (i > at) (at, found) = (i, d);
+    }
+    return found;
+  }
 
   /// `IcerikOzeti` (duyuru/haber) → [HomeBanner].
   /// Spor dalı (`SporDaliDto {id, ad, slug, ikon}`) → Keşfet kısayolu. Yüzme → havuzlar; diğerleri → spor okulları.

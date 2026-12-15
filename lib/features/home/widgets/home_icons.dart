@@ -20,6 +20,9 @@ abstract final class HomeIcons {
   static const tagPlain =
       'M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z';
 
+  /// Okçuluk hedefi + ok (öne çıkan tesis rozeti).
+  static const target = 'M11 4a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM11 8.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 1 0 0-9zM11 13l9-9M16.5 4H20v3.5';
+
   static const _byKey = <String, String>{
     'tag': AppIcons.tag,
     'tent': AppIcons.tent,
@@ -52,6 +55,7 @@ abstract final class HomeIcons {
     'coin': coin,
     'ticket': ticket,
     'invite': invite,
+    'target': target,
   };
 
   static String of(String key) => _byKey[key] ?? AppIcons.sparkle;
