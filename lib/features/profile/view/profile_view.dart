@@ -252,7 +252,7 @@ class _MemberBody extends StatelessWidget {
 
   Future<void> _editAvatar(BuildContext context) async {
     final vm = context.read<ProfileViewModel>();
-    final file = await pickDocument(context);
+    final file = await pickDocument(context, files: const []);
     if (file == null || !context.mounted) return;
     final l = context.l10n;
     final error = await vm.uploadAvatar(path: file.path, fileName: file.name);

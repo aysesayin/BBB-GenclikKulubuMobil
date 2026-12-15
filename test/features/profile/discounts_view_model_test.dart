@@ -48,7 +48,8 @@ void main() {
     expect(vm.issue, DiscountFormIssue.noDocument);
   });
 
-  test('5 MB üstü belge reddedilir', () async {
+  test('10 MB üstü belge reddedilir (sunucu sınırı)', () async {
+    expect(PickedDocument.maxBytes, 10 * 1024 * 1024);
     vm.setDocument(const PickedDocument(path: '/b', name: 'b.jpg', sizeBytes: PickedDocument.maxBytes + 1));
     expect(vm.document, isNull);
     expect(vm.issue, DiscountFormIssue.tooLarge);
