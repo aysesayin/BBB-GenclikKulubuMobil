@@ -1,0 +1,10 @@
+{
+  "@@locale": "en",
+  "svcSportsTermField": "Term",
+  "svcSportsAgeField": "Age",
+  "svcSportsTermPick": "Choose a term",
+  "svcSportsAgePick": "Choose an age group",
+  "svcSportsAllAges": "All ages",
+  "svcSportsBranchCount": "Groups in {count} sports",
+  "svcSportsPickerSemantics": "{field}: {value}. Tap to change"
+}

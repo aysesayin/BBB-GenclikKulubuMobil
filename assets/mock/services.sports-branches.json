@@ -4,11 +4,17 @@
     "terms": [
       {
         "id": "trm-guz-2026",
-        "label": "Güz 2026 · Eki–Ara"
+        "label": "Güz Dönemi",
+        "group": "2026-2027 Spor Okulları",
+        "start": "2026-10-05",
+        "end": "2026-12-20"
       },
       {
         "id": "trm-kis-2027",
-        "label": "Kış 2027 · Oca–Mar"
+        "label": "Kış Dönemi",
+        "group": "2026-2027 Spor Okulları",
+        "start": "2027-01-11",
+        "end": "2027-03-28"
       }
     ],
     "ageGroups": [

@@ -235,7 +235,31 @@ abstract final class SessionMappers {
 
 /// `spor-dallari` + `donemler` + `kategoriler` + `programlar` → [SportsCatalog].
 abstract final class SportsMappers {
-  static SportTerm term(Map<String, dynamic> j) => SportTerm(id: LiveJson.str(j, 'id'), label: LiveJson.str(j, 'ad'));
+  /// Dönem: ad üst dönem adıyla başlıyorsa o kısım atılır ("2026-2027 Kış Spor Okulları 5. Dönem" → "5. Dönem"); üst
+  /// dönem seçicide başlık olur.
+  static SportTerm term(Map<String, dynamic> j) {
+    final group = termGroup(LiveJson.str(j, 'ustDonemAdi'));
+    return SportTerm(
+      id: LiveJson.str(j, 'id'),
+      label: shortTermLabel(LiveJson.str(j, 'ad'), group),
+      group: group,
+      start: LiveJson.date(j['baslangicTarihi']),
+      end: LiveJson.date(j['bitisTarihi']),
+    );
+  }
+
+  /// "2026-2027-Yetişkin Kış Sezonu" → "2026-2027 Yetişkin Kış Sezonu".
+  static String termGroup(String s) => s.trim().replaceFirstMapped(RegExp(r'^(\d{4}\s*[-–]\s*\d{4})\s*[-–]\s*'), (m) => '${m[1]} ');
+
+  /// [name]'in başındaki [group] (boşluk / tire farkı gözetmeden) atılır; geriye bir şey kalmazsa ad olduğu gibi.
+  static String shortTermLabel(String name, String group) {
+    const sep = r'[\s\-–]+';
+    final words = group.split(RegExp(sep)).where((w) => w.isNotEmpty).map(RegExp.escape).toList();
+    if (words.isEmpty) return name;
+    final m = RegExp('^\\s*${words.join(sep)}[\\s\\-–:·,]*', caseSensitive: false).firstMatch(name);
+    final rest = m == null ? '' : name.substring(m.end).trim();
+    return rest.isEmpty ? name : rest;
+  }
 
   /// Yaş grubu canlıda kavram değil; kategorilerin (minYas, maksYas) çiftlerinden türetilir.
   static String ageGroupId(Map<String, dynamic> kategori) => 'age-${kategori['minYas'] ?? 'x'}-${kategori['maksYas'] ?? 'x'}';
@@ -271,7 +295,12 @@ abstract final class SportsMappers {
     List<Map<String, dynamic>> yasGruplari = const [],
   }) {
     final terms = donemler.map(term).toList();
+    final termIds = {for (final t in terms) t.id};
     final termByName = {for (final d in donemler) LiveJson.str(d, 'ad'): LiveJson.str(d, 'id')};
+    String termOf(Map<String, dynamic> p) {
+      final id = LiveJson.str(p, 'donemId');
+      return termIds.contains(id) ? id : termByName[LiveJson.str(p, 'donemAdi')] ?? '';
+    }
     final ageByCategory = {for (final k in kategoriler) LiveJson.str(k, 'ad'): ageGroupId(k)};
     List<String> agesOf(Map<String, dynamic> p) =>
         yasGruplari.isEmpty ? [ageByCategory[LiveJson.str(p, 'kategoriAdi')] ?? ''] : _programAgeGroups(p, yasGruplari);
@@ -287,7 +316,7 @@ abstract final class SportsMappers {
               if (LiveJson.str(p, 'sporDaliSlug') == LiveJson.str(b, 'slug'))
                 for (final age in agesOf(p))
                   BranchOffer(
-                    termId: termByName[LiveJson.str(p, 'donemAdi')] ?? '',
+                    termId: termOf(p),
                     ageGroupId: age,
                     itemId: LiveJson.str(p, 'id'),
                     left: LiveJson.integer(p, 'kalanKontenjan'),

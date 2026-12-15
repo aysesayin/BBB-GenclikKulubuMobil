@@ -27,7 +27,13 @@ QuotaLevel quotaLevelOf(int? left) => switch (left) {
       _ => QuotaLevel.plenty,
     };
 
+/// Seçicide üst dönem başlığı altında dönemler.
+typedef TermGroup = ({String name, List<SportTerm> terms});
+
 /// H4 · Spor Okulları: dönem → yaş grubu filtresi → branş ızgarası (+ Tenis sekmesi).
+///
+/// Seçicide yalnız grubu olan dönemler var (canlıda üst dönemler ve kaydı açılmamış dönemler de gelir); açılışta en
+/// çok branşta grubu olan dönem ve tüm yaşlar seçilidir.
 class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
   SportsSchoolViewModel(this._repo);
 
@@ -39,22 +45,76 @@ class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
 
   /// 0 → Spor Okulları, 1 → Tenis.
   int get tab => _tab;
-  String? get termId => _termId;
-  String? get ageGroupId => _ageGroupId;
-  List<SportTerm> get terms => state.dataOrNull?.terms ?? const [];
-  List<AgeGroup> get ageGroups => state.dataOrNull?.ageGroups ?? const [];
+
+  List<SportBranch> get _allBranches => state.dataOrPrevious?.branches ?? const [];
+  List<AgeGroup> get ageGroups => state.dataOrPrevious?.ageGroups ?? const [];
+
+  /// Dönemde grubu olan branş sayısı (yaştan bağımsız).
+  int branchCountOf(String termId) => _allBranches.where((b) => b.offers.any((o) => o.termId == termId)).length;
+
+  /// Seçilebilir dönemler: grubu olanlar; hiçbirinde grup yoksa hepsi.
+  List<SportTerm> get terms {
+    final all = state.dataOrPrevious?.terms ?? const <SportTerm>[];
+    final offered = all.where((t) => branchCountOf(t.id) > 0).toList();
+    return offered.isEmpty ? all : offered;
+  }
+
+  /// Üst döneme göre gruplu dönemler: çok branşlı grup önce; grup içinde başlangıca, aynı gün başlayanlarda çok
+  /// branşlı önce.
+  List<TermGroup> get termGroups {
+    final byName = <String, List<SportTerm>>{};
+    for (final t in terms) {
+      byName.putIfAbsent(t.group, () => []).add(t);
+    }
+    int count(List<SportTerm> ts) => ts.fold(0, (s, t) => s + branchCountOf(t.id));
+    final names = byName.keys.toList();
+    final order = {for (var i = 0; i < names.length; i++) names[i]: i};
+    names.sort((a, b) {
+      final c = count(byName[b]!).compareTo(count(byName[a]!));
+      return c != 0 ? c : order[a]!.compareTo(order[b]!);
+    });
+    final far = DateTime(9999);
+    int byStart(SportTerm a, SportTerm b) {
+      final c = (a.start ?? far).compareTo(b.start ?? far);
+      return c != 0 ? c : branchCountOf(b.id).compareTo(branchCountOf(a.id));
+    }
+
+    return [
+      for (final n in names) (name: n, terms: [...byName[n]!]..sort(byStart)),
+    ];
+  }
+
+  /// Seçili dönem; seçim listede yoksa (ilk açılış, katalog yenilendi) en çok branşta grubu olan.
+  String? get termId {
+    final ts = terms;
+    if (ts.any((t) => t.id == _termId)) return _termId;
+    SportTerm? best;
+    for (final t in ts) {
+      if (best == null || branchCountOf(t.id) > branchCountOf(best.id)) best = t;
+    }
+    return best?.id;
+  }
+
+  SportTerm? get term => terms.where((t) => t.id == termId).firstOrNull;
+
+  /// Seçili yaş grubu; null → tüm yaşlar.
+  String? get ageGroupId => ageGroups.any((a) => a.id == _ageGroupId) ? _ageGroupId : null;
+
+  AgeGroup? get ageGroup => ageGroups.where((a) => a.id == ageGroupId).firstOrNull;
+
+  /// Seçili dönemde grubu olan yaş grupları (Spor Okulları seçicisi); Tenis tüm [ageGroups]'u kullanır.
+  List<AgeGroup> get termAgeGroups {
+    final term = termId;
+    final ids = {
+      for (final b in _allBranches)
+        for (final o in b.offers)
+          if (o.termId == term) o.ageGroupId,
+    };
+    return ageGroups.where((a) => ids.contains(a.id)).toList();
+  }
 
   @override
   Future<ApiResult<SportsCatalog>> fetch() => _repo.sportsCatalog();
-
-  @override
-  Future<void> load() async {
-    await super.load();
-    if (isDisposed || state.dataOrNull == null) return;
-    if (!terms.any((t) => t.id == _termId)) _termId = terms.firstOrNull?.id;
-    if (!ageGroups.any((a) => a.id == _ageGroupId)) _ageGroupId = ageGroups.firstOrNull?.id;
-    notify();
-  }
 
   void setTab(int i) {
     if (i == _tab) return;
@@ -62,18 +122,31 @@ class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
     notify();
   }
 
+  /// Seçili yaş yeni dönemde yoksa tüm yaşlara dönülür (boş ızgara kalmasın).
   void selectTerm(String id) {
     _termId = id;
+    if (_ageGroupId != null && !termAgeGroups.any((a) => a.id == _ageGroupId)) _ageGroupId = null;
     notify();
   }
 
-  void selectAgeGroup(String id) {
+  /// null → tüm yaşlar.
+  void selectAgeGroup(String? id) {
     _ageGroupId = id;
     notify();
   }
 
-  List<BranchTile> get branches => [
-        for (final b in state.dataOrNull?.branches ?? const <SportBranch>[])
-          BranchTile(b, b.offers.where((o) => o.termId == _termId && o.ageGroupId == _ageGroupId).firstOrNull),
-      ];
+  /// Dönemdeki (ve yaş seçiliyse o yaştaki) en çok yeri kalan grup; grubu olan branşlar önce.
+  List<BranchTile> get branches {
+    final term = termId, age = ageGroupId;
+    final tiles = [
+      for (final b in _allBranches)
+        BranchTile(
+          b,
+          b.offers
+              .where((o) => o.termId == term && (age == null || o.ageGroupId == age))
+              .fold<BranchOffer?>(null, (best, o) => best == null || o.left > best.left ? o : best),
+        ),
+    ];
+    return [...tiles.where((t) => t.offer != null), ...tiles.where((t) => t.offer == null)];
+  }
 }

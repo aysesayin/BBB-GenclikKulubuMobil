@@ -1,0 +1,27 @@
+{
+  "@@locale": "tr",
+  "svcSportsTermField": "Dönem",
+  "svcSportsAgeField": "Yaş",
+  "svcSportsTermPick": "Dönem seç",
+  "svcSportsAgePick": "Yaş grubu seç",
+  "svcSportsAllAges": "Tüm yaşlar",
+  "svcSportsBranchCount": "{count} branşta grup var",
+  "@svcSportsBranchCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "svcSportsPickerSemantics": "{field}: {value}. Değiştirmek için dokun",
+  "@svcSportsPickerSemantics": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  }
+}

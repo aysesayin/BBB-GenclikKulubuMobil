@@ -44,11 +44,11 @@ void main() {
   });
 
   group('SportsSchoolViewModel', () {
-    test('ilk dönem ve yaş grubu seçilir; branş grupları filtrelenir', () async {
+    test('en çok branşta grubu olan dönem ve tüm yaşlar seçilir; branş grupları filtrelenir', () async {
       final vm = SportsSchoolViewModel(repo);
       await vm.load();
       expect(vm.termId, 'guz');
-      expect(vm.ageGroupId, 'a6');
+      expect(vm.ageGroupId, isNull);
       final tiles = vm.branches;
       expect(tiles.map((t) => t.offer?.itemId), ['itm-y-1', 'itm-j-1']);
       expect(tiles.map((t) => t.level), [QuotaLevel.plenty, QuotaLevel.last]);
@@ -60,6 +60,64 @@ void main() {
       vm.selectTerm('kis');
       vm.selectAgeGroup('a10');
       expect(vm.branches.map((t) => t.level), [QuotaLevel.full, QuotaLevel.none]);
+    });
+
+    test('seçicide yalnız grubu olan dönemler, üst döneme göre gruplu; varsayılan en çok branşlı dönem', () async {
+      // Satranç paketi ve 5. Dönem aynı gün başlar: çok branşlı olan önce.
+      final sameDay = DateTime(2027, 1, 30);
+      when(() => repo.sportsCatalog()).thenAnswer(
+        (_) async => Success(
+          SportsCatalog(
+            terms: [
+              const SportTerm(id: 'ust', label: '2026-2027 Kış Spor Okulları'),
+              const SportTerm(id: 'd6', label: '6. Dönem', group: 'Kış Spor Okulları'),
+              const SportTerm(id: 'y5', label: '5. Dönem', group: 'Yetişkin Kış Sezonu'),
+              SportTerm(id: 'sat', label: 'Satranç Paketi', group: 'Kış Spor Okulları', start: sameDay),
+              SportTerm(id: 'd5', label: '5. Dönem', group: 'Kış Spor Okulları', start: sameDay),
+            ],
+            branches: const [
+              SportBranch(id: 'yuzme', name: 'Yüzme', offers: [
+                BranchOffer(termId: 'y5', ageGroupId: 'a', itemId: 'y1'),
+                BranchOffer(termId: 'd5', ageGroupId: 'a', itemId: 'y2'),
+              ]),
+              SportBranch(id: 'judo', name: 'Judo', offers: [BranchOffer(termId: 'd5', ageGroupId: 'a', itemId: 'j1')]),
+              SportBranch(id: 'satranc', name: 'Satranç', offers: [BranchOffer(termId: 'sat', ageGroupId: 'a', itemId: 's1')]),
+            ],
+          ),
+        ),
+      );
+      final vm = SportsSchoolViewModel(repo);
+      await vm.load();
+      expect(vm.terms.map((t) => t.id), ['y5', 'sat', 'd5']);
+      expect(vm.termId, 'd5');
+      expect(vm.branchCountOf('d5'), 2);
+      expect(vm.termGroups.map((g) => '${g.name}: ${g.terms.map((t) => t.id).join(',')}'), [
+        'Kış Spor Okulları: d5,sat',
+        'Yetişkin Kış Sezonu: y5',
+      ]);
+    });
+
+    test('grubu olan branşlar önce; tüm yaşlarda en çok yeri kalan grup', () async {
+      final vm = SportsSchoolViewModel(repo);
+      await vm.load();
+      vm.selectTerm('kis');
+      expect(vm.branches.map((t) => (t.branch.id, t.offer?.itemId)), [('yuzme', 'itm-y-2'), ('judo', null)]);
+      vm.selectTerm('guz');
+      vm.selectAgeGroup('a10');
+      expect(vm.branches.map((t) => t.level), [QuotaLevel.none, QuotaLevel.none]);
+      vm.selectAgeGroup(null);
+      expect(vm.branches.map((t) => t.offer?.itemId), ['itm-y-1', 'itm-j-1']);
+    });
+
+    test('dönemin yaş grupları; seçili yaş yeni dönemde yoksa tüm yaşlara dönülür', () async {
+      final vm = SportsSchoolViewModel(repo);
+      await vm.load();
+      expect(vm.termAgeGroups.map((a) => a.id), ['a6']);
+      vm.selectTerm('kis');
+      vm.selectAgeGroup('a10');
+      expect(vm.ageGroup?.label, '10–14');
+      vm.selectTerm('guz');
+      expect(vm.ageGroupId, isNull);
     });
 
     test('sekme değişimi', () async {

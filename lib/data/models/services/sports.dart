@@ -3,9 +3,16 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'sports.freezed.dart';
 part 'sports.g.dart';
 
+/// Dönem. [label] kısa ad ("5. Dönem"); [group] üst dönem ("2026-2027 Kış Spor Okulları"), seçicide başlık olur.
 @freezed
 abstract class SportTerm with _$SportTerm {
-  const factory SportTerm({required String id, required String label}) = _SportTerm;
+  const factory SportTerm({
+    required String id,
+    required String label,
+    @Default('') String group,
+    DateTime? start,
+    DateTime? end,
+  }) = _SportTerm;
 
   factory SportTerm.fromJson(Map<String, dynamic> json) => _$SportTermFromJson(json);
 }

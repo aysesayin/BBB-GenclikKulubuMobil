@@ -19,6 +19,7 @@ import '../../widgets/svc_format.dart';
 import '../../widgets/svc_navigation.dart';
 import '../view_model/sports_school_view_model.dart';
 import '../widgets/branch_card.dart';
+import '../widgets/sports_filter.dart';
 
 /// H4 · Spor Okulları ve Tenis (Keşfet sekmesi içinde). Havuz akışıyla aynı:
 /// branş → dönem → grup/seans → satın al.
@@ -44,6 +45,7 @@ class _Body extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final easy = context.easyMode;
+    final ages = vm.tab == 1 ? vm.ageGroups : vm.termAgeGroups;
     return Scaffold(
       backgroundColor: p.bg,
       body: Column(
@@ -59,41 +61,32 @@ class _Body extends StatelessWidget {
               state: vm.state,
               onRetry: vm.load,
               skeleton: (_) => const _Skeleton(),
-              builder: (context, _, {required offline}) => ListView(
-                padding: EdgeInsets.only(bottom: AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom),
+              builder: (context, _, {required offline}) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (offline) const OfflineBanner(),
-                  const SizedBox(height: 12),
-                  PillRow(children: [
-                    for (final t in vm.terms)
-                      FilterPill(label: t.label, selected: t.id == vm.termId, onTap: () => vm.selectTerm(t.id), fontSize: easy ? 14 : 13),
-                  ]),
-                  const SizedBox(height: 8),
-                  PillRow(children: [
-                    // Tasarımda yaş çipleri dönem çiplerinden küçük (36 px); Kolay Mod'da standart boy kalır.
-                    for (final a in vm.ageGroups)
-                      FilterPill(
-                        label: a.label,
-                        selected: a.id == vm.ageGroupId,
-                        onTap: () => vm.selectAgeGroup(a.id),
-                        height: easy ? 40 : 36,
-                        horizontalPadding: easy ? 14 : 12,
-                        fontSize: easy ? 14 : 13,
-                      ),
-                  ]),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                    child: vm.tab == 1
-                        ? TennisList(ageGroupId: vm.ageGroupId)
-                        : easy
-                            ? _BranchRows(tiles: vm.branches)
-                            : _BranchGrid(tiles: vm.branches),
-                  ),
-                  // Sekmenin konusuna ait SSS (boşsa çizilmez).
-                  FaqSection(
-                    key: ValueKey(vm.tab),
-                    category: vm.tab == 1 ? FaqCategory.tennis : FaqCategory.sportsSchool,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                  // Dönem + yaş seçicisi liste kaydırılınca da yerinde. Tenis'te dönem süzmez, yalnız yaş.
+                  SportsFilterBar(vm: vm, showTerm: vm.tab == 0, ages: ages.isEmpty ? null : ages),
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.only(bottom: AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom),
+                      children: [
+                        if (offline) const OfflineBanner(),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                          child: vm.tab == 1
+                              ? TennisList(ageGroupId: vm.ageGroupId)
+                              : easy
+                                  ? _BranchRows(tiles: vm.branches)
+                                  : _BranchGrid(tiles: vm.branches),
+                        ),
+                        // Sekmenin konusuna ait SSS (boşsa çizilmez).
+                        FaqSection(
+                          key: ValueKey(vm.tab),
+                          category: vm.tab == 1 ? FaqCategory.tennis : FaqCategory.sportsSchool,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -176,7 +169,7 @@ class _BranchRows extends StatelessWidget {
 class _Skeleton extends StatelessWidget {
   const _Skeleton();
 
-  // Dar / kısa ekranda iskelet taşmaz: hap kutuları daralır, alttan kırpılır (kaydırılmaz).
+  // Dar / kısa ekranda iskelet taşmaz: seçici kutuları daralır, alttan kırpılır (kaydırılmaz).
   @override
   Widget build(BuildContext context) => Shimmer(
         child: SingleChildScrollView(
@@ -186,12 +179,12 @@ class _Skeleton extends StatelessWidget {
             children: [
               const Row(
                 children: [
-                  Flexible(child: SkeletonBox(width: 150, height: 40, radius: 20)),
+                  Expanded(flex: 3, child: SkeletonBox(height: 56, radius: AppRadii.md)),
                   SizedBox(width: 8),
-                  Flexible(child: SkeletonBox(width: 150, height: 40, radius: 20)),
+                  Expanded(flex: 2, child: SkeletonBox(height: 56, radius: AppRadii.md)),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               for (var r = 0; r < 3; r++) ...[
                 const Row(children: [
                   Expanded(child: SkeletonBox(height: 120, radius: 22)),
