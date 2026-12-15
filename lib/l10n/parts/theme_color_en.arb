@@ -1,0 +1,13 @@
+{
+  "@@locale": "en",
+  "themeColorTitle": "Theme colour",
+  "themeColorAuto": "Automatic",
+  "themeColorAutoNote": "Uses the colour set on the Youth Club website.",
+  "themeColorOwnNote": "{name}: applies to this phone only.",
+  "themeColorTurquoise": "Turquoise",
+  "themeColorBlue": "Blue",
+  "themeColorPurple": "Purple",
+  "themeColorPink": "Pink",
+  "themeColorOrange": "Orange",
+  "themeColorGreen": "Green"
+}

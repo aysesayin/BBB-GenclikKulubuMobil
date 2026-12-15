@@ -5,6 +5,7 @@ import 'app_interaction.dart';
 import 'app_palette.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
+import 'brand_colors.dart';
 
 export 'app_interaction.dart';
 export 'app_palette.dart';
@@ -16,6 +17,14 @@ abstract final class AppTheme {
   // alan alan karşılaştırmak gereksiz.
   static final ThemeData light = _build(AppPalette.light);
   static final ThemeData dark = _build(AppPalette.dark);
+
+  /// Marka renkleri uygulanmış tema (tema rengi: `ThemeColorController`); renkler boşsa [light] / [dark]. Son kurulan
+  /// saklanır: renk değişmedikçe yeniden kurulmaz.
+  static ThemeData lightFor(BrandColors colors) => colors.isEmpty ? light : _lightMemo.of(colors, AppPalette.light);
+  static ThemeData darkFor(BrandColors colors) => colors.isEmpty ? dark : _darkMemo.of(colors, AppPalette.dark);
+
+  static final _lightMemo = _ThemeMemo();
+  static final _darkMemo = _ThemeMemo();
 
   static ThemeData _build(AppPalette p) {
     final brightness = p.isDark ? Brightness.dark : Brightness.light;
@@ -133,4 +142,17 @@ abstract final class AppTheme {
         borderRadius: BorderRadius.circular(AppRadii.md),
         borderSide: BorderSide(color: c, width: 2),
       );
+}
+
+/// Son kurulan markalı tema.
+final class _ThemeMemo {
+  BrandColors? _colors;
+  ThemeData? _theme;
+
+  ThemeData of(BrandColors colors, AppPalette base) {
+    final cached = _theme;
+    if (cached != null && colors == _colors) return cached;
+    _colors = colors;
+    return _theme = AppTheme._build(colors.applyTo(base));
+  }
 }

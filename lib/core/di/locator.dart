@@ -11,6 +11,7 @@ import '../../data/services/live/live_app_service.dart';
 import '../../data/services/live/live_device_service.dart';
 import '../base/base_view_model.dart';
 import '../network/api_endpoints.dart';
+import '../network/api_result.dart';
 import '../network/dio_client.dart';
 import '../network/interceptors/auth_interceptor.dart';
 import '../network/interceptors/error_interceptor.dart';
@@ -30,6 +31,7 @@ import '../session/session_controller.dart';
 import '../storage/cache_store.dart';
 import '../storage/secure_storage.dart';
 import '../theme/locale_controller.dart';
+import '../theme/theme_color_controller.dart';
 import '../theme/theme_controller.dart';
 import '../theme/ui_prefs_controller.dart';
 import 'modules/buan_module.dart';
@@ -64,6 +66,18 @@ Future<void> setupLocator() async {
       SecureStorage()..onError = (e, s) => unawaited(sl<CrashReporter>().record(e, s, reason: 'secure-storage')),
     )
     ..registerSingleton<ThemeController>(ThemeController(cache))
+    // Site teması (panel) canlıda AppService'ten okunur; ilk okuma GenclikApp açılışında.
+    ..registerSingleton<ThemeColorController>(
+      ThemeColorController(
+        cache,
+        fetchSite: ApiConfig.isLive
+            ? () async => switch (await sl<AppService>().siteTheme()) {
+                  Success(:final data) => data,
+                  Failure() => null,
+                }
+            : null,
+      ),
+    )
     ..registerSingleton<UiPrefsController>(UiPrefsController(cache))
     ..registerSingleton<LocaleController>(LocaleController(cache))
     ..registerSingleton<AnalyticsService>(DebugAnalyticsService())

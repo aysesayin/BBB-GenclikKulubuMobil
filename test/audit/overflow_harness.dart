@@ -18,6 +18,7 @@ import 'package:bbb_genclik_kulubu_app/core/services/connectivity_service.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/locale_controller.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/theme_color_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/theme_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
@@ -151,6 +152,7 @@ class AuditApp extends StatelessWidget {
         providers: [
           ChangeNotifierProvider<SessionController>.value(value: sl<SessionController>()),
           ChangeNotifierProvider<ThemeController>.value(value: sl<ThemeController>()),
+          ChangeNotifierProvider<ThemeColorController>.value(value: sl<ThemeColorController>()),
           ChangeNotifierProvider<UiPrefsController>.value(value: sl<UiPrefsController>()),
           ChangeNotifierProvider<LocaleController>.value(value: sl<LocaleController>()),
           // ignore: deprecated_member_use

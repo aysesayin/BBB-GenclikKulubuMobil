@@ -6,10 +6,11 @@ import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/profile_ui.dart';
+import '../../widgets/theme_color_picker.dart';
 import '../../widgets/theme_mode_selector.dart';
 import 'settings_rows.dart';
 
-/// Görünüm kartı: en üstte Kolay Mod anahtarı (+ ileri yaş için kısa açıklama), altında tema,
+/// Görünüm kartı: en üstte Kolay Mod anahtarı (+ ileri yaş için kısa açıklama), altında tema, tema rengi,
 /// dil segmenti ve yazı boyutu notu. [languageIndex] null ise dil segmenti gizlenir (misafir).
 class AppearanceCard extends StatelessWidget {
   const AppearanceCard({super.key, this.languageIndex, this.onLanguage});
@@ -32,6 +33,8 @@ class AppearanceCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const ThemeModeSelector(),
+              const SizedBox(height: 14),
+              const ThemeColorPicker(),
               if (lang != null && onLang != null) ...[
                 const SizedBox(height: 14),
                 LabeledSegment(

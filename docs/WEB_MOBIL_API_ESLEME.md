@@ -60,16 +60,16 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 
 | Küme | Uç | Mobilde bağlı | Eksik |
 |---|---|---|---|
-| **Web sitesinin kullandığı vatandaş uçları (§1)** | **121** | **121** | **0** |
+| **Web sitesinin kullandığı vatandaş uçları (§1)** | **122** | **122** | **0** |
 | Backend'de olup web'in kullanmadığı vatandaş uçları (§2) | 54 | 54 | 0 |
 | 14 Ara'da gelen vatandaş uçları (yukarıda, tablolarda yok) | 13 | 13 | 0 |
 | 15 Ara'da web main'e giren (yarışma 3, soru havuzu 1; sunucuda değil) | 4 | 4 | 0 |
-| Mobile gerekmeyen (yönetim, sunucu→sunucu, canlıda kapalı yerel kimlik, eğitmen, site'ye özgü) | 58 | — | — |
-| **Toplam yönetim dışı uç** | **250** | **192** | **0** |
+| Mobile gerekmeyen (yönetim, sunucu→sunucu, canlıda kapalı yerel kimlik, eğitmen, site'ye özgü) | 57 | — | — |
+| **Toplam yönetim dışı uç** | **250** | **193** | **0** |
 
 **Sonuç:** Mobile gereken bütün vatandaş uçları bağlı (7 Ara: 89/102). Ayrıntı ve tarihçe `MOBIL_EKSIKLER.md`'de.
 
-## 1. Web sitesinin kullandığı uçlar (121): 121 bağlı
+## 1. Web sitesinin kullandığı uçlar (122): 122 bağlı
 
 ### Api (Arama) — 1/1
 
@@ -175,7 +175,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | POST | `/firsatlar/okut` | ✅ bağlı | live_opportunity_service |
 | POST | `/firsatlar/{}/talep` | ✅ bağlı | live_opportunity_service |
 
-### Icerik — 7/7
+### Icerik — 8/8
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
@@ -186,6 +186,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | GET | `/icerik/popuplar` | ✅ bağlı | live_content_service |
 | GET | `/icerik/sayfa/{}` | ✅ bağlı | live_content_service, live_support_service |
 | GET | `/icerik/sss` | ✅ bağlı | live_content_service, live_support_service |
+| GET | `/tema` | ✅ bağlı | live_app_service: panel › Tema'daki ana / ikincil / vurgu rengi (`cssDegiskenleri`) uygulamanın tema rengine; kişinin Ayarlar'daki seçimi önceliklidir |
 
 ### Kayit — 18/18
 
@@ -373,7 +374,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | GET | `/tesisler` | ✅ bağlı | live_facility_service, live_games_service, live_home_service, live_map_service, live_place_service |
 | GET | `/tesisler/{}/hizmetler` | ✅ bağlı | live_place_service |
 
-## 3. Mobile gerekmeyen uçlar (58)
+## 3. Mobile gerekmeyen uçlar (57)
 
 | Yöntem | Yol | Neden |
 |---|---|---|
@@ -391,7 +392,6 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | PUT | `/profil/egitmen` | eğitmene özel |
 | GET | `/profil/yetkilerim` | personel yetki listesi; vatandaşta boş döner |
 | POST | `/buan/davet/ziyaret` | site davet çerezi |
-| GET | `/tema` | site teması; mobilin kendi tasarım sistemi var |
 | GET | `/aktif-dil` | site çalışma zamanı sözlüğü; mobil metinleri uygulamada (l10n) |
 | GET | `/aktif-dil/metin/{}` | site çalışma zamanı sözlüğü; mobil metinleri uygulamada (l10n) |
 | GET | `/aktif-dil/sozluk` | site çalışma zamanı sözlüğü; mobil metinleri uygulamada (l10n) |

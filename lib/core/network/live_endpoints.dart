@@ -60,6 +60,8 @@ class LiveEndpoints {
   // GET/POST; ?programId= o programın kurumunun metin setini okur/onaylar (proje kararı 0015; yoksa genel set)
   static const consents = '/profil/onaylar';
   static const consentTexts = '/onay-metinleri'; // ?programId= (kurum seti)
+  // GET (anonim) → TemaGorunumu {renkler, cssDegiskenleri {--c-primary, --c-secondary, --c-cta …}, logo …}; panel › Tema
+  static const siteTheme = '/tema';
   static const reportCard = '/karnem';
   static String loginLink(String id) => '/profil/giris-baglantilari/${Uri.encodeComponent(id)}'; // DELETE
 

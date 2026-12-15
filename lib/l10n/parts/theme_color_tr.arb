@@ -1,0 +1,20 @@
+{
+  "@@locale": "tr",
+  "themeColorTitle": "Tema rengi",
+  "themeColorAuto": "Otomatik",
+  "themeColorAutoNote": "Gençlik Kulübü web sitesindeki rengi kullanır.",
+  "themeColorOwnNote": "{name}: yalnız bu telefonda geçerli.",
+  "@themeColorOwnNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "themeColorTurquoise": "Turkuaz",
+  "themeColorBlue": "Mavi",
+  "themeColorPurple": "Mor",
+  "themeColorPink": "Pembe",
+  "themeColorOrange": "Turuncu",
+  "themeColorGreen": "Yeşil"
+}

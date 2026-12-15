@@ -9,6 +9,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/interceptors/logging_interceptor.dart';
+import '../../../core/theme/brand_colors.dart';
 import '../../models/app/app_config.dart';
 import '../app_service.dart';
 
@@ -100,6 +101,17 @@ class LiveAppService extends AppService {
       Success(:final data) => _pick(data, type),
       Failure(:final error) => Failure(error),
     };
+  }
+
+  /// Panel › Site içeriği › Tema (herkese açık `GET tema`). Sitenin uyguladığı `cssDegiskenleri`nden ana / ikincil /
+  /// vurgu dolguları (`--c-primary`, `--c-secondary`, `--c-cta`) okunur: sunucu bunları biçim ve kontrast için
+  /// doğrulamıştır. Panelde varsayılanda kalan renk yanıtta yoktur → uygulamanın kendi tonu.
+  @override
+  Future<ApiResult<BrandColors>> siteTheme() => _live.get(LiveEndpoints.siteTheme, parse: siteThemeFrom);
+
+  static BrandColors siteThemeFrom(Object? body) {
+    final vars = Json.map(Json.map(body)['cssDegiskenleri'] ?? const <String, dynamic>{});
+    return BrandColors.fromHex(primary: vars['--c-primary'], secondary: vars['--c-secondary'], accent: vars['--c-cta']);
   }
 
   static ApiResult<String> _pick(List<Map<String, dynamic>> texts, String type) {
