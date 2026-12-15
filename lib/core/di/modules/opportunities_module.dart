@@ -16,7 +16,7 @@ import '../../session/session_controller.dart';
 import '../locator.dart';
 
 /// Fırsatlar (C) + Kartım/QR (D) özelliklerinin service + repository kayıtları.
-// Not: Kartım için ayrı modül dosyası yok; entegratör isterse `card_module.dart`'a taşıyabilir.
+// Not: Kartım için ayrı modül dosyası yok; gerekirse `card_module.dart`'a taşınabilir.
 void registerOpportunitiesModule(GetIt sl) {
   sl
     ..registerLazySingleton<OpportunityService>(

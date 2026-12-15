@@ -1,7 +1,6 @@
 # Backend Ekibine Talep Listesi — Mobil Canlı API Entegrasyonu (15 Ara 2026)
 
-Paylaşılabilir sürüm (26 Kas, bu belgeden eski): https://claude.ai/artifact/P86ThXFYF2JLTR3LRkfye8 — uç bazlı eşleme:
-`WEB_MOBIL_API_ESLEME.md`, çağrı ayrıntısı: `CANLI_API_ESLEME.md`.
+Uç bazlı eşleme: `WEB_MOBIL_API_ESLEME.md`, çağrı ayrıntısı: `CANLI_API_ESLEME.md`.
 
 Mobil uygulama varsayılan olarak genclik.bursa.bel.tr'ye bağlanır; web sitesinin kullandığı vatandaş uçlarının hepsi
 mobilde bağlı. Aşağıda yalnız açık talepler var.

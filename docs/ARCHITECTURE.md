@@ -51,7 +51,7 @@ görev ekranları `memoKey` vermez. Ağ görseline `memCacheWidth: imageCacheWid
 - **Tüm URL'ler yalnız** `lib/core/network/api_endpoints.dart` içinde (canlı yollar aynı kütüphanenin `part`'ı
   `live_endpoints.dart`'ta); servislerde path dizesi yazılmaz.
   Önce mevcut sabitleri kullanın. Eksik varsa bu dosyaya **yalnız Edit aracıyla** (asla Write ile değil; başka
-  ajanlar da aynı anda ekliyor olabilir) ilgili bölümün sonuna satır ekleyin ve teslim notunda listeleyin.
+  ajanlar da aynı anda ekliyor olabilir) ilgili bölümün sonuna satır ekleyin.
 - Zarf yalnız mock'ta: `{ "success", "data", "message", "errors": [{field,message}], "meta": {page,pageSize,total} }`.
   Canlı API zarfsızdır (`DioClient(envelope: false)`); hatalar RFC 9457, `AppException.code` = `kod`.
 - Hatalar `sealed AppException` (NetworkException, ConflictException …). Kullanıcı mesajı: `errorMessageOf(context, e)`.
@@ -129,21 +129,26 @@ Başkasının yarım dosyası build_runner'da hata verebilir; yalnız kendi dosy
 ## Kalite
 
 - Dosya başına ≤ 300 satır. Widget'ları küçük tutun. (Sınırı aşan eski dosyalar: `docs/MOBIL_EKSIKLER.md` C5.)
-- `flutter analyze` kendi klasörlerinizde sıfır uyarı: `/c/flutter/bin/flutter analyze lib/features/<f> lib/data test/features/<f>`.
+- `flutter analyze` sıfır sorun: `/c/flutter/bin/flutter analyze` (tüm proje; ara denemede değişen klasörler yeter).
 - Her ViewModel için unit test: `test/features/<f>/…_view_model_test.dart`, `mocktail` ile sahte repository.
 - Erişilebilirlik: dokunma hedefi ≥ 44 px, ikon butonlarında `semanticLabel`, durumlar yalnız renkle değil metin/ikonla,
   `Semantics(header: true)` başlıklar, `context.reduceMotion` iken döngüsel animasyon yok.
 - Haptik: `Haptics.medium()` kazanımda, `Haptics.selection()` seçimde.
-- Belirsiz iş kuralı → varsayım yapın, `// TODO(varsayım): …` ile işaretleyin, teslim notunda listeleyin.
+- Belirsiz iş kuralı → varsayım yapın, `// TODO(varsayım): …` ile işaretleyin.
 - Kurumsal kişi adı / fotoğrafı, ödül, görev puanı, yasal metin kodda sabit OLMAZ — hepsi API (mock) verisi.
 
-## Dokunulmayacak dosyalar (yalnız entegratör değiştirir)
+## Paralel çalışma
 
-`lib/core/**` (kendi `lib/core/di/modules/<f>_module.dart` dosyanız ve `api_endpoints.dart`'a Edit ile satır ekleme hariç), `lib/app.dart`, `lib/main.dart`,
-`pubspec.yaml`, `analysis_options.yaml`, `tool/`, `android/`, `ios/`, `web/`,
-`lib/l10n/parts/core_*.arb`, `lib/l10n/arb/*`, `lib/l10n/generated/*`, başka özelliklerin klasörleri.
-Çekirdekte bir değişiklik gerekiyorsa yerel çözüm yapın ve teslim notunda önerin.
-`flutter run` / `flutter build` çalıştırmayın (görsel kontrol entegrasyonda yapılır).
+Aynı klasörde birden fazla oturum (kişi ya da ajan) aynı anda çalışabilir.
+
+- Başlamadan açık değişikliklere bakın (`git status`). Başkasının üzerinde çalıştığı dosyaya girmeden önce haber
+  verin; ortak dosyada (README, `api_endpoints.dart`, `.arb`) yalnız kendi satırlarınızı değiştirin.
+- Commit'e yalnız kendi değişikliklerinizi alın; aynı dosyadaki başkasının satırlarını dışarıda bırakın
+  (`git add -A` / `git commit -a` kullanmayın). Başkasının dosyasını silmeden ya da geri almadan önce sorun.
+- Çekirdek (`lib/core/**`, `lib/main.dart`, `lib/app.dart`, `pubspec.yaml`, `android/`, `ios/`) değiştirilebilir;
+  etkisi tüm uygulamaya yayıldığından tam `flutter analyze` ve ilgili testler çalıştırılır.
+- Üretilen dosyalar elle düzenlenmez (`lib/l10n/arb/*`, `lib/l10n/generated/*`, `*.g.dart`, `*.freezed.dart`):
+  `dart run tool/codegen.dart` üretir.
 
 ## Kolay Mod (ileri yaş / sade arayüz)
 
