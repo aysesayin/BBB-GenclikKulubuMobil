@@ -17,8 +17,10 @@ import '../../apply/widgets/apply_parts.dart';
 import '../../widgets/card_brands.dart';
 import '../../widgets/svc_format.dart';
 import '../card_rules.dart';
+import '../test_card.dart';
 import '../view_model/payment_view_model.dart';
 import '../widgets/bank_web_view.dart';
+import '../widgets/test_card_notice.dart';
 
 typedef BankViewBuilder =
     Widget Function(
@@ -111,6 +113,14 @@ class _BodyState extends State<_Body> {
     }
   }
 
+  /// Test sürümü: bankanın test kartını alanlara yazar (ad isteğe bağlı, dokunulmaz).
+  void _fillTestCard(PaymentViewModel vm) {
+    _number.text = TestCard.number;
+    _expiry.text = TestCard.expiry;
+    _cvv.text = TestCard.cvv;
+    vm.edited(_draft);
+  }
+
   Future<void> _submit(PaymentViewModel vm) async {
     FocusManager.instance.primaryFocus?.unfocus();
     final end = await vm.submit(_draft, onSent: _clearCard);
@@ -151,9 +161,15 @@ class _BodyState extends State<_Body> {
     if (leave ?? false) await _bankDone(vm.bankClosed);
   }
 
-  void _finish(PaymentEnd end) {
+  Future<void> _finish(PaymentEnd end) async {
     if (!mounted || _finished) return;
     _finished = true;
+    // Banka reddi: ekran kapanmadan kart bilgilerini kontrol etmesi söylenir (sunucu ret nedenini durum yanıtında
+    // vermiyor; ret neredeyse her zaman karttan: yanlış bilgi, 3D Secure'a kapalı kart, yetersiz bakiye).
+    if (end.reason == PaymentEndReason.declined) {
+      await _showCardDeclined();
+      if (!mounted) return;
+    }
     final l = context.l10n;
     final message = switch (end.reason) {
       PaymentEndReason.paid || PaymentEndReason.pending => null,
@@ -167,6 +183,30 @@ class _BodyState extends State<_Body> {
     Navigator.of(context)
       ..popUntil((r) => r == route)
       ..pop(PaymentResult(end.outcome, message: message, closed: end.outcome == PaymentOutcome.failed));
+  }
+
+  Future<void> _showCardDeclined() {
+    final l = context.l10n;
+    // Açık alt sayfa varsa (3D'den çıkış sorusu) önce o kapanır.
+    final route = ModalRoute.of(context);
+    Navigator.of(context).popUntil((r) => r == route);
+    Haptics.error();
+    return AppSheet.show<void>(
+      context,
+      builder: (ctx) {
+        final p = ctx.palette;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(header: true, child: Text(l.svcPayCardTitle, style: AppTypography.display(24, color: p.ink))),
+            const SizedBox(height: 10),
+            Text(l.svcPayCardBody, style: AppTypography.body(15, color: p.mut, height: 1.4)),
+            const SizedBox(height: 20),
+            AppButton(label: l.commonDone, onPressed: () => Navigator.of(ctx).pop()),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -211,7 +251,17 @@ class _BodyState extends State<_Body> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppBackHeader(title: l.svcCardTitle, titleSize: 28),
-              Expanded(child: _CardForm(vm: vm, number: _number, expiry: _expiry, cvv: _cvv, holder: _holder, onEdited: () => vm.edited(_draft))),
+              Expanded(
+                child: _CardForm(
+                  vm: vm,
+                  number: _number,
+                  expiry: _expiry,
+                  cvv: _cvv,
+                  holder: _holder,
+                  onEdited: () => vm.edited(_draft),
+                  onFillTestCard: TestCard.enabled ? () => _fillTestCard(vm) : null,
+                ),
+              ),
             ],
           ),
         },
@@ -229,11 +279,22 @@ class _BodyState extends State<_Body> {
 }
 
 class _CardForm extends StatelessWidget {
-  const _CardForm({required this.vm, required this.number, required this.expiry, required this.cvv, required this.holder, required this.onEdited});
+  const _CardForm({
+    required this.vm,
+    required this.number,
+    required this.expiry,
+    required this.cvv,
+    required this.holder,
+    required this.onEdited,
+    this.onFillTestCard,
+  });
 
   final PaymentViewModel vm;
   final TextEditingController number, expiry, cvv, holder;
   final VoidCallback onEdited;
+
+  /// Yalnız test sürümünde ([TestCard.enabled]); null → test kartı kutusu çizilmez.
+  final VoidCallback? onFillTestCard;
 
   String? _error(BuildContext context, CardField field) {
     final l = context.l10n;
@@ -267,6 +328,7 @@ class _CardForm extends StatelessWidget {
           if (vm.request.steps > 1) ApplyNotice(text: l.svcCardStepNote),
           if (notice != null) ApplyNotice(text: notice, tone: NoticeTone.warning),
           if (error != null) ApplyNotice(text: errorMessageOf(context, error), tone: NoticeTone.danger),
+          if (onFillTestCard != null) TestCardNotice(onFill: enabled ? onFillTestCard : null),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Column(

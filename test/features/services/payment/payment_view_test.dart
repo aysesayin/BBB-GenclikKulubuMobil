@@ -96,6 +96,20 @@ void main() {
 
   String text(WidgetTester tester, int i) => tester.widget<TextField>(find.byType(TextField).at(i)).controller!.text;
 
+  testWidgets('test sürümünde test kartı gösterilir; "Kartı doldur" alanları doldurur ve kart bankaya gider', (tester) async {
+    await open(tester);
+    expect(find.text('Test kartı · yalnız test sürümünde görünür'), findsOneWidget);
+
+    await tester.tap(find.text('Kartı doldur'));
+    await tester.pump();
+    expect((text(tester, 0), text(tester, 1), text(tester, 2)), ('4938 4101 5770 5591', '12/29', '453'));
+
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+    final (_, card) = repo.starts.single;
+    expect((card.number, card.expiryMonth, card.expiryYear, card.cvv), ('4938410157705591', 12, 2029, '453'));
+  });
+
   testWidgets('kart → 3D ara sayfası → dönüş → doğrulama → ödendi; ekran görüntüsü kilidi açılır ve kapanır', (tester) async {
     await open(tester);
     expect(find.text('Yüzme Kursu'), findsOneWidget);
@@ -199,15 +213,24 @@ void main() {
     expect(find.textContaining('Eşlik eden velinin kaydı ayrıca ödenir'), findsOneWidget);
   });
 
-  testWidgets('banka reddetti → ekran gerekçe ve "kayıt kapandı" ile kapanır', (tester) async {
+  testWidgets('banka reddetti → "Kart onaylanmadı" uyarısı, Tamam ile ekran gerekçe ve "kayıt kapandı" ile kapanır', (tester) async {
     await open(tester);
     await fill(tester);
     await tester.tap(find.text('120,00 ₺ öde'));
     await tester.pumpAndSettle();
     repo.statuses.add(const Success(PaymentStatus.failed));
     await tester.tap(find.text('bankadan dön'));
+    // Arkada doğrulama göstergesi döner (pumpAndSettle bitmez): uyarının açılması beklenir.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Kart onaylanmadı'), findsOneWidget);
+    expect(find.textContaining('Kart numarasını, son kullanma tarihini ve güvenlik kodunu kontrol et'), findsOneWidget);
+    expect(closed, false);
+    await tester.tap(find.text('Tamam'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Kart onaylanmadı'), findsNothing);
     expect((result?.outcome, result?.closed), (PaymentOutcome.failed, true));
     expect(result?.message, startsWith('Ödeme tamamlanamadı.'));
   });

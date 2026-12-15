@@ -203,7 +203,7 @@
   "svcNoSessionsMessage": "Sonraki haftaya göz atabilirsin.",
   "svcPurchaseTitle": "Satın al",
   "svcHoldActiveTitle": "Kontenjanın ayrıldı",
-  "svcHoldActiveSub": "Ödeme yapılmazsa yer serbest kalır.",
+  "svcHoldActiveSub": "Süre dolmadan işlemini tamamla.",
   "svcHoldLowTitle": "Acele et!",
   "svcHoldLowSub": "Kontenjanın kısa süre daha ayrılmış durumda.",
   "svcHoldExpiredTitle": "Süre doldu",
@@ -513,6 +513,8 @@
   "svcPurchaseWaitlistDone": "Bekleme listesine yazıldın.",
   "svcPayCancelled": "Ödemeyi tamamlamadın. Kaydın, ayrılan süre dolana kadar Başvurularım'da ödeme bekliyor.",
   "svcPayDeclined": "Ödeme tamamlanamadı. Kartından tahsilat yapılmadı ve ayrılan yerin bırakıldı; tekrar denemek için yeniden başvur.",
+  "svcPayCardTitle": "Kart onaylanmadı",
+  "svcPayCardBody": "Banka bu kartla ödemeyi onaylamadı, kartından tahsilat yapılmadı. Kart numarasını, son kullanma tarihini ve güvenlik kodunu kontrol et; kartının internet alışverişine ve 3D Secure'a açık olduğundan emin ol.",
   "svcPayRefunded": "Ödemen rezervasyon süresi dolduktan sonra ulaştı ve yer kalmadığı için kayıt oluşturulamadı. Tutar kartına iade edildi; bankana göre yansıması birkaç gün sürebilir.",
   "svcPayClosed": "Bu kayıt artık ödeme beklemiyor. Başvurularım'dan kontrol edebilirsin.",
   "svcCardTitle": "Kart bilgileri",
@@ -525,6 +527,25 @@
   "svcCardCvvHelp": "Kartın arkasındaki 3 hane (American Express'te önde 4 hane).",
   "svcCardHolder": "Kart üzerindeki ad",
   "svcCardHolderHelp": "İsteğe bağlı; kartta yazdığı gibi.",
+  "svcTestCardTitle": "Test kartı · yalnız test sürümünde görünür",
+  "svcTestCardDetails": "{number}\nSon kullanma {expiry} · CVV {cvv}\n3D Secure şifresi {otp}",
+  "@svcTestCardDetails": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "expiry": {
+        "type": "String"
+      },
+      "cvv": {
+        "type": "String"
+      },
+      "otp": {
+        "type": "String"
+      }
+    }
+  },
+  "svcTestCardFill": "Kartı doldur",
   "svcCardErrNumber": "Kart numarasını kontrol et.",
   "svcCardErrExpiry": "Son kullanma tarihi geçersiz ya da geçmiş.",
   "svcCardErrCvv": "Güvenlik kodu {digits} hane olmalı.",
