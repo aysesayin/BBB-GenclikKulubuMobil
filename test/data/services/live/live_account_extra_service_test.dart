@@ -135,7 +135,7 @@ void main() {
       type: 'sehit_yakini',
       detail: QualificationRules.detail(type: 'sehit_yakini', relationship: 'anne'),
       documents: const [
-        QualificationDocument(path: '/a/kimlik.png', mime: 'image/png', sizeBytes: 10, name: 'kimlik.png'),
+        QualificationDocument(path: '/a/kimlik.png', mime: 'image/png', sizeBytes: 10),
         QualificationDocument(path: '/a/rapor.jpg', mime: 'image/jpeg', sizeBytes: 10),
       ],
       key: 'anahtar-1234',

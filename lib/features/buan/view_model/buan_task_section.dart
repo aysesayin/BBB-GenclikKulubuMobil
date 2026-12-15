@@ -5,7 +5,7 @@ import '../../../data/models/buan/buan_task.dart';
 class BuanTaskSection {
   const BuanTaskSection({required this.id, this.group});
 
-  static const daily = 'daily', weekly = 'weekly', once = 'once', campaign = 'campaign';
+  static const daily = 'daily', weekly = 'weekly', once = 'once';
 
   final String id;
   final BuanTaskGroup? group;

@@ -24,12 +24,6 @@ class BuanCelebrationItem {
     required this.type,
     required this.title,
     this.amount = 0,
-    this.at,
-    this.taskType,
-    this.icon,
-    this.levelRank,
-    this.leagueMove,
-    this.leagueRank,
     this.streakDays,
   });
 
@@ -38,9 +32,7 @@ class BuanCelebrationItem {
   /// PUAN: görev adı · SEVIYE: seviye adı · ROZET: rozet adı · LIG: yeni kademe adı.
   final String title;
   final int amount;
-  final DateTime? at;
-  final String? taskType, icon, leagueMove;
-  final int? levelRank, leagueRank, streakDays;
+  final int? streakDays;
 }
 
 /// "Seri: 3/7 gün" ([target] seri bonusu kapalıysa null → "Seri: 3. gün").

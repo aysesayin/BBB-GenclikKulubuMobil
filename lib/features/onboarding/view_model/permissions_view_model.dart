@@ -53,7 +53,6 @@ class PermissionsViewModel extends BaseViewModel {
   int get granted => _results.values.where((v) => v).length;
 
   bool? flungRight(OnbPermission p) => _flungRight[p];
-  bool? result(OnbPermission p) => _results[p];
 
   Future<void> allow() async {
     if (done || _busy) return;

@@ -64,7 +64,6 @@ class LoginViewModel extends BaseViewModel {
   int get shakeTick => _shake;
 
   bool _biometricAvailable = false;
-  bool get biometricAvailable => _biometricAvailable;
 
   bool _forgotSent = false;
   bool get forgotSent => _forgotSent;

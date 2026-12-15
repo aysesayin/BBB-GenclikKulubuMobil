@@ -92,7 +92,6 @@ abstract final class ProfileMappers {
       id: _s(j['id']),
       requesterMaskedName: _opt(j['isteyenMaskeliAd']),
       childName: '$ad$soyadKisa'.trim(),
-      createdAt: _date(j['olusmaZamani']),
       expiresAt: _date(j['sonGecerlilik']),
     );
   }
@@ -191,7 +190,6 @@ abstract final class ProfileMappers {
     deviceName: j['cihazAdi'] as String?,
     ipAddress: j['ipAdresi'] as String?,
     lastUsed: _date(j['sonKullanim']),
-    expiresAt: _date(j['gecerlilikBitis']),
     isCurrent: _b(j['buCihazMi']),
   );
 
@@ -219,7 +217,6 @@ abstract final class ProfileMappers {
     final m = j['mevcut'];
     return RatingEligibility(
       allowed: _b(j['hakVar']),
-      reasonCode: j['hataKodu'] as String?,
       message: j['mesaj'] as String?,
       existing: m is Map
           ? (id: _s(m['id']), score: _i(m['puan']), comment: _s(m['yorum']), anonymous: _b(m['anonimMi']))

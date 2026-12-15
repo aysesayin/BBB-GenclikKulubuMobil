@@ -32,7 +32,6 @@ class MapViewModel extends BaseViewModel {
 
   String? _selectedId;
   MapBounds? _bounds;
-  MapBounds? get bounds => _bounds;
 
   LatLng? _userLocation;
   LatLng? get userLocation => _userLocation;

@@ -17,8 +17,8 @@ import 'helpers.dart';
 class _MockExtras extends Mock implements AccountExtrasRepository {}
 
 const _child = ChildProfile(id: 'c1', displayName: 'Deniz', age: 9);
-const _pending = Qualification(id: 'n1', type: 'engelli', status: QualificationStatus.pending, source: 'belge');
-const _approved = Qualification(id: 'n2', type: 'ogrenci', status: QualificationStatus.approved, source: 'ogrenim_servisi');
+const _pending = Qualification(id: 'n1', type: 'engelli', status: QualificationStatus.pending);
+const _approved = Qualification(id: 'n2', type: 'ogrenci', status: QualificationStatus.approved);
 const _list = QualificationList(items: [_pending, _approved], applicableTypes: ['gazi', 'engelli']);
 const _doc = QualificationDocument(path: '/a/b.jpg', mime: 'image/jpeg', sizeBytes: 1000);
 
@@ -47,8 +47,8 @@ void main() {
             delayMinutes: 0,
             permission: ReportCardPermission.normal,
             history: [
-              ReportCardEntry(id: 'a', event: 'KATILIM_VAR', change: 1, after: 40, at: DateTime(2026, 11)),
-              ReportCardEntry(id: 'b', event: 'KATILIM_YOK', change: -5, after: 39, at: DateTime(2026, 12)),
+              ReportCardEntry(id: 'a', event: 'KATILIM_VAR', change: 1, at: DateTime(2026, 11)),
+              ReportCardEntry(id: 'b', event: 'KATILIM_YOK', change: -5, at: DateTime(2026, 12)),
             ],
           ),
         ),

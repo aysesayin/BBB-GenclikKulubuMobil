@@ -18,7 +18,6 @@ class DocumentsViewModel extends LoadableViewModel<List<UserDocument>> {
   String? _type;
   PickedDocument? _picked;
   bool _uploading = false;
-  AppException? _error;
   bool _tooLarge = false;
 
   /// Belge sahibi seçenekleri: kişinin kendisi (null) ve çocukları.
@@ -29,7 +28,6 @@ class DocumentsViewModel extends LoadableViewModel<List<UserDocument>> {
   String? get type => _type;
   PickedDocument? get picked => _picked;
   bool get uploading => _uploading;
-  AppException? get error => _error;
   bool get tooLarge => _tooLarge;
   bool get canUpload => _picked != null && !_uploading && !_tooLarge;
 
@@ -57,7 +55,6 @@ class DocumentsViewModel extends LoadableViewModel<List<UserDocument>> {
   void pick(PickedDocument? doc) {
     _picked = doc;
     _tooLarge = doc?.tooLarge ?? false;
-    _error = null;
     notify();
   }
 
@@ -66,7 +63,6 @@ class DocumentsViewModel extends LoadableViewModel<List<UserDocument>> {
     final doc = _picked;
     if (doc == null || !canUpload) return null;
     _uploading = true;
-    _error = null;
     notify();
     final r = await _repo.uploadDocument(path: doc.path, fileName: doc.name, childId: _ownerId, type: _type);
     _uploading = false;
@@ -78,7 +74,6 @@ class DocumentsViewModel extends LoadableViewModel<List<UserDocument>> {
         await load();
         return null;
       case Failure(:final error):
-        _error = error;
         notify();
         return error;
     }

@@ -48,6 +48,4 @@ abstract final class PushConfig {
       _ => null,
     };
   }
-
-  static bool get isConfigured => options != null;
 }

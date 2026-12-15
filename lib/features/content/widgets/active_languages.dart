@@ -19,9 +19,6 @@ class ActiveLanguagesBuilder extends StatefulWidget {
       if (c == 'tr' || c == current || active.isEmpty || active.contains(c)) c,
   ];
 
-  /// Testler arası önbelleği sıfırlar.
-  static void resetForTest() => _active = null;
-
   @override
   State<ActiveLanguagesBuilder> createState() => _ActiveLanguagesBuilderState();
 }

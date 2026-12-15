@@ -19,7 +19,6 @@ class ApplyDocuments {
 
   /// Programın istediği belgeler (yoksa boş); önceki uygun kararla karşılananlarda yükleme alanı yok.
   List<RequiredDocument> get items => _items;
-  bool get loading => _loading;
 
   /// Liste yükleniyor ya da bir dosya gönderiliyor: başvuru gönderilemez.
   bool get busy => _loading || _uploading.isNotEmpty;

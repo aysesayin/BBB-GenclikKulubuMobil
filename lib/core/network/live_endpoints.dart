@@ -48,8 +48,6 @@ class LiveEndpoints {
   static const qualificationApplications = '/auth/bursa-hesap/nitelik-basvurulari';
   static String qualificationApplication(String id) => '/auth/bursa-hesap/nitelik-basvurulari/${Uri.encodeComponent(id)}';
   static const refreshToken = '/auth/token-yenile'; // {refreshToken} → TokenYaniti
-  static const logout = '/auth/cikis';
-  static const loginMethods = '/auth/giris-yontemleri';
 
   // Profil
   static const profile = '/profil'; // GET VatandasDto, PUT
@@ -60,22 +58,15 @@ class LiveEndpoints {
   static String session(String id) => '/profil/oturumlar/$id';
   static const closeOtherSessions = '/profil/oturumlar/digerlerini-kapat';
   static const loginLinks = '/profil/giris-baglantilari';
-  static const myPermissions = '/profil/yetkilerim';
   // GET/POST; ?programId= o programın kurumunun metin setini okur/onaylar (proje kararı 0015; yoksa genel set)
   static const consents = '/profil/onaylar';
   static const consentTexts = '/onay-metinleri'; // ?programId= (kurum seti)
   static const reportCard = '/karnem';
   static String loginLink(String id) => '/profil/giris-baglantilari/${Uri.encodeComponent(id)}'; // DELETE
-  static const studentRenew = '/profil/ogrencilik-yenile'; // POST
-  static String childStudentRenew(String childId) => '/profil/cocuk/${Uri.encodeComponent(childId)}/ogrencilik-yenile';
-  static const accountTransferRequest = '/hesap-devir/talep'; // POST
-  static String accountTransferApprove(String id) => '/hesap-devir/${Uri.encodeComponent(id)}/onayla';
-  static String accountTransferReject(String id) => '/hesap-devir/${Uri.encodeComponent(id)}/reddet';
 
   // Bildirim / destek / anket / değerlendirme
   static const notifications = '/bildirimlerim';
   static String notificationRead(String id) => '/bildirimlerim/$id/okundu'; // POST 204
-  static const notificationsRead = '/bildirimlerim/okundu'; // [backend'de yok] eski; yerine notificationsReadAll
   static const notificationsReadAll = '/bildirimlerim/tumunu-oku'; // POST → {guncellenen}
   static const notificationsUnreadCount = '/bildirimlerim/okunmamis-sayisi'; // GET → {sayi}
   static const notificationPrefs = '/bildirim-tercihlerim';
@@ -268,11 +259,5 @@ class LiveEndpoints {
   static const banners = '/icerik/bannerlar'; // ana sayfa bannerları
   static const popups = '/icerik/popuplar'; // ?yol=ekran:<ad>&platform=MOBIL&dil= (kitle/sıklık uygulamada)
   static const faq = '/icerik/sss'; // ?kategori=GENEL|HAVUZ|SPOR_OKULU|TENIS|ETKINLIK|TESIS|UYELIK|ODEME&dil=
-  static String menu(String location) => '/icerik/menu/$location';
-  static const theme = '/tema';
   static const languages = '/diller';
-  static const activeLanguage = '/aktif-dil';
-  static const dictionary = '/aktif-dil/sozluk';
-  static String text(String key) => '/aktif-dil/metin/$key';
-  static const captchaConfig = '/captcha/client-ayari';
 }

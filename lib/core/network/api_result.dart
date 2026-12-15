@@ -10,11 +10,6 @@ import 'app_exception.dart';
 sealed class ApiResult<T> {
   const ApiResult();
 
-  R when<R>({required R Function(T data) success, required R Function(AppException error) failure}) => switch (this) {
-    Success<T>(:final data) => success(data),
-    Failure<T>(:final error) => failure(error),
-  };
-
   T? get dataOrNull => switch (this) {
     Success<T>(:final data) => data,
     Failure<T>() => null,

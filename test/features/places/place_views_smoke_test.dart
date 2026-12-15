@@ -21,8 +21,8 @@ void main() {
     sl.registerSingleton<PlaceRepository>(repo);
     when(() => repo.services(any())).thenAnswer(
       (_) async => const Success([
-        PlaceOffering(id: 'h1', name: 'Sahne Sanatları Atölyesi', branchName: 'Tiyatro', link: AppLink(type: 'event', id: 'p1')),
-        PlaceOffering(id: 'h2', name: 'Kafeterya', description: 'Hafta içi 09:00–18:00'),
+        PlaceOffering(name: 'Sahne Sanatları Atölyesi', branchName: 'Tiyatro', link: AppLink(type: 'event', id: 'p1')),
+        PlaceOffering(name: 'Kafeterya', description: 'Hafta içi 09:00–18:00'),
       ]),
     );
     when(() => repo.detail(any())).thenAnswer(

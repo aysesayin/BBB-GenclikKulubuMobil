@@ -31,16 +31,14 @@ class MakeUpRequest {
   const MakeUpRequest({
     required this.id,
     required this.registrationId,
-    required this.lessonId,
     this.lessonDate,
     this.status = RequestStatus.unknown,
     this.makeUpDate,
-    this.createdAt,
     this.note,
   });
 
-  final String id, registrationId, lessonId;
-  final DateTime? lessonDate, makeUpDate, createdAt;
+  final String id, registrationId;
+  final DateTime? lessonDate, makeUpDate;
   final RequestStatus status;
   final String? note;
 
@@ -50,23 +48,21 @@ class MakeUpRequest {
 
 class RefundRequest {
   const RefundRequest({
-    required this.id,
     required this.registrationId,
     this.status = RequestStatus.unknown,
     this.requested = 0,
     this.approved,
     this.createdAt,
-    this.note,
     this.couponCode,
     this.balanceInstitution,
   });
 
-  final String id, registrationId;
+  final String registrationId;
   final RequestStatus status;
   final num requested;
   final num? approved;
   final DateTime? createdAt;
-  final String? note, couponCode;
+  final String? couponCode;
 
   /// Bakiyeye tamamlanan iadede kurum adı (`bakiyeKurumAdi`, karar 0007): "İaden {kurum} bakiyene eklendi".
   final String? balanceInstitution;
@@ -90,8 +86,6 @@ class RegistrationDocument {
     this.required = true,
     this.decision = DocumentDecision.unknown,
     this.note,
-    this.decidedAt,
-    this.uploadedAt,
     this.fromEarlier = false,
     this.fileName,
   });
@@ -102,7 +96,6 @@ class RegistrationDocument {
 
   /// Personelin vatandaşa yazdığı gerekçe (geri çevirmede zorunlu).
   final String? note;
-  final DateTime? decidedAt, uploadedAt;
 
   /// Daha önceki başvuruda uygun bulunan belgeden geldi (yeniden yüklenmedi).
   final bool fromEarlier;
@@ -135,10 +128,10 @@ class RequiredDocument {
 }
 
 class RemainingQuota {
-  const RemainingQuota({required this.name, this.limit = '', this.used = 0, this.total = 0, this.remaining = 0});
+  const RemainingQuota({required this.name, this.limit = '', this.total = 0, this.remaining = 0});
 
   final String name, limit;
-  final int used, total, remaining;
+  final int total, remaining;
 }
 
 class AcceptedConsent {

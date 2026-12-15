@@ -24,8 +24,6 @@ class FirstDayViewModel extends LoadableViewModel<List<FirstDayTask>> {
   /// Sekme kökleri `go` ile açılır (alt navigasyon), diğer yollar `push` ile üstte açılır.
   static const _tabRoots = {Routes.home, Routes.opportunities, Routes.card, Routes.buan, Routes.profile};
 
-  int _doneTick = 0;
-
   /// Canlı liste mi (başlık altı notu ve tutarsız kalemler buna göre).
   bool get live => _live != null;
 
@@ -38,9 +36,6 @@ class FirstDayViewModel extends LoadableViewModel<List<FirstDayTask>> {
   bool get allDone => tasks.isNotEmpty && doneCount == tasks.length;
 
   bool isDone(String id) => _live != null ? _liveDone.contains(id) : _auth.isFirstDayDone(id);
-
-  /// Görünüm yeniden çizimi için (cihaz kaydı senkron okunur).
-  int get doneTick => _doneTick;
 
   @override
   Future<ApiResult<List<FirstDayTask>>> fetch() async {
@@ -61,8 +56,7 @@ class FirstDayViewModel extends LoadableViewModel<List<FirstDayTask>> {
   Future<String> open(FirstDayTask task) async {
     if (_live == null) {
       await _auth.markFirstDayDone(task.id);
-      _doneTick++;
-      notify();
+      notify(); // görünüm yeniden çizilir (cihaz kaydı senkron okunur)
     }
     return task.route.isEmpty ? Routes.home : task.route;
   }

@@ -51,10 +51,9 @@ class MyRating {
 
 /// `GET degerlendirme/{tip}/{id}/hakkim`: puanlama hakkı ve varsa mevcut değerlendirme.
 class RatingEligibility {
-  const RatingEligibility({required this.allowed, this.reasonCode, this.message, this.existing});
+  const RatingEligibility({required this.allowed, this.message, this.existing});
 
   final bool allowed;
-  final String? reasonCode;
   final String? message;
   final ({String id, int score, String comment, bool anonymous})? existing;
 }

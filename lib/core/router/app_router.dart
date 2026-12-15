@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/models/games/game.dart';
@@ -121,6 +120,3 @@ String? gameRouteForTask(String location) {
 extension GoRouterStateX on GoRouterState {
   String param(String name) => pathParameters[name] ?? '';
 }
-
-/// Testlerde/özelliklerde yönlendiriciye erişim.
-GoRouter routerOf(BuildContext context) => GoRouter.of(context);

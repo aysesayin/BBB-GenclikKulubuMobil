@@ -1,7 +1,6 @@
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
-import '../../../core/network/app_exception.dart';
 import '../../../data/models/events/event_detail.dart';
 import '../../../data/models/services/registration_status.dart';
 import '../../../data/repositories/event_repository.dart';
@@ -16,13 +15,12 @@ enum EventCta { apply, applied, waitlist, waitlisted, full, closed, quotaBlocked
 enum EventApplyKind { applied, waitlisted, paymentPending, paymentProcessing, failed }
 
 class EventApplyOutcome {
-  const EventApplyOutcome(this.kind, {this.message, this.error});
+  const EventApplyOutcome(this.kind, {this.message});
 
   final EventApplyKind kind;
 
   /// Sunucu mesajı ("Başvurun alındı…").
   final String? message;
-  final AppException? error;
 }
 
 /// G2 · Etkinlik detayı. Başvuru, başvuru bilgileri ekranında (form, onay, beyan, bekleme onayı) yapılır;

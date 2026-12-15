@@ -10,18 +10,15 @@ class ConnectivityService {
 
   final Connectivity _c;
   final ValueNotifier<bool> online = ValueNotifier(true);
-  StreamSubscription<List<ConnectivityResult>>? _sub;
 
   Future<void> start() async {
     try {
       _apply(await _c.checkConnectivity());
-      _sub = _c.onConnectivityChanged.listen(_apply);
+      _c.onConnectivityChanged.listen(_apply);
     } on Object {
       online.value = true; // eklenti yoksa (test/web) çevrimiçi varsay
     }
   }
 
   void _apply(List<ConnectivityResult> r) => online.value = r.any((e) => e != ConnectivityResult.none);
-
-  Future<void> dispose() async => _sub?.cancel();
 }

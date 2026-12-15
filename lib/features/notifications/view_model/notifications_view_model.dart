@@ -34,8 +34,6 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
   bool _readingAll = false;
   bool get readingAll => _readingAll;
 
-  DateTime get now => _clock();
-
   @override
   Object? get memoKey => _category?.name ?? '';
 

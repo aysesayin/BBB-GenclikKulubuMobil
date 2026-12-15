@@ -190,10 +190,8 @@ void main() {
       expect(InterestCatalog.localized(lookupAppLocalizations(const Locale('en')), options).first.label, 'Sports');
     });
 
-    test('sunucu kodu ↔ katalog kimliği; bilinmeyen atlanır', () {
+    test('katalog kimliği → sunucu kodu; bilinmeyen atlanır', () {
       expect(LiveInterestsService.codesOf(['int-gonullu', 'int-spor', 'x']), ['GONULLULUK', 'SPOR']);
-      expect(LiveInterestsService.idsOf(['SPOR', 'yemek', 'YUZME', 3]), ['int-spor', 'int-yemek']);
-      expect(LiveInterestsService.idsOf(null), isEmpty);
     });
 
     test('kayıttan önceki seçim bellekte bekler; girişte bir kez hesaba yazılır ve bırakılır', () async {

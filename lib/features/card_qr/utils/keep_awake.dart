@@ -18,7 +18,6 @@ class KeepAwake {
 
   final KeepAwakeController _c;
   bool _held = false;
-  bool get active => _held;
 
   /// Parlaklık artırıldıysa true (UI "Parlaklık %100" çipi). Aynı sahipten ikinci çağrı yeni pay almaz.
   /// Açma sürerken bu sahip kapattıysa false (çip yanlışlıkla yanmasın).

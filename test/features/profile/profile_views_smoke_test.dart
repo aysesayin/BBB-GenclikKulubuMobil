@@ -147,7 +147,7 @@ void main() {
         SupportTicketDetail(
           ticket: SupportTicket(id: 't1', number: '24817', subject: 'Havuz soyunma dolabı', createdAt: DateTime(2026, 10, 12)),
           description: 'Kilit bozuk.',
-          messages: [SupportMessage(id: 'm1', author: SupportAuthor.staff, text: 'Değiştirilecek.', createdAt: DateTime(2026, 10, 12, 14))],
+          messages: [SupportMessage(author: SupportAuthor.staff, text: 'Değiştirilecek.', createdAt: DateTime(2026, 10, 12, 14))],
         ),
       ),
     );

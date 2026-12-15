@@ -181,7 +181,4 @@ abstract final class Routes {
     if (RegExp(r'^/firsat/[^/]+/yakalandi').hasMatch(location)) return true;
     return protectedPrefixes.any(location.startsWith);
   }
-
-  /// Giriş akışındaki yollar (oturum gerektirmez, alt navigasyon yok).
-  static const onboardingPaths = <String>[splash, onboarding, welcome, interests, register, login, summit, permissions, prePermission, firstDay];
 }

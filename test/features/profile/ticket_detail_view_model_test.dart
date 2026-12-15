@@ -17,7 +17,7 @@ void main() {
     description: 'Kilit bozuk',
     messages: [
       for (var i = 0; i < messages; i++)
-        SupportMessage(id: 'm$i', author: SupportAuthor.staff, text: 'Yanıt $i', createdAt: DateTime(2026, 12, 1, 12)),
+        SupportMessage(author: SupportAuthor.staff, text: 'Yanıt $i', createdAt: DateTime(2026, 12, 1, 12)),
     ],
   );
 

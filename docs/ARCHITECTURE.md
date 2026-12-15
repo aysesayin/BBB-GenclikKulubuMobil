@@ -95,7 +95,7 @@ Paylaşılan demo kimlikleri (özellikler arası tutarlılık için bu id'leri k
   Serbest çizimler (banner illüstrasyonu, harita süsü): `SvgArt('<svg viewBox=..>…</svg>')`, renkler palette'ten.
 - Bileşenler (`import '../../../core/widgets/widgets.dart';`):
   `AppButton` (cta / buan / outline / outlineInk / text; 56-48-40), `AppIconButton` (44 px, semanticLabel zorunlu),
-  `FilterPill`, `PillRow`, `StickerChip`, `SegmentedTabs`, `TagBadge`, `BuanCoin`, `BuanPointsBadge` (asla satır kırmaz),
+  `FilterPill`, `PillRow`, `SegmentedTabs`, `TagBadge`, `BuanCoin`, `BuanPointsBadge` (asla satır kırmaz),
   `BuanBalanceChip`, `StreakChip`, `CountUpText`, `AppCard`, `IconTile`, `SectionHeader`, `AppBackHeader`,
   `TabScreenHeader`, `StickyBottomBar`, `AppProgressBar`, `ProgressRing`, `DaysLeftLabel`, `CountdownText`,
   `Blob`/`BlobBackground`, `Mascot` (happy/celebrate/surprised/sleepy), `Shimmer` + `SkeletonBox`, `EmptyState`,

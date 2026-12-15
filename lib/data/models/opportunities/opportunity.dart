@@ -160,6 +160,5 @@ abstract class OpportunityDetail with _$OpportunityDetail {
 
   factory OpportunityDetail.fromJson(Map<String, dynamic> json) => _$OpportunityDetailFromJson(json);
 
-  String get id => summary.id;
   bool get soldOut => summary.stockTotal > 0 && summary.stockRemaining <= 0;
 }

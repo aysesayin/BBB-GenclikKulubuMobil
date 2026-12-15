@@ -8,7 +8,6 @@ class BrightnessBoost {
 
   final ScreenBrightness? _sb;
   bool _active = false;
-  bool get active => _active;
 
   ScreenBrightness get _api => _sb ?? ScreenBrightness.instance;
 

@@ -44,16 +44,14 @@ enum SupportAuthor { citizen, staff, system }
 /// Talep yazışmasındaki tek mesaj (iç notlar sunucuda süzülür).
 @immutable
 class SupportMessage {
-  const SupportMessage({required this.id, required this.author, required this.text, required this.createdAt});
+  const SupportMessage({required this.author, required this.text, required this.createdAt});
 
   factory SupportMessage.fromJson(Map<String, dynamic> j) => SupportMessage(
-    id: '${j['id'] ?? ''}',
     author: SupportAuthor.values.asNameMap()['${j['author']}'] ?? SupportAuthor.staff,
     text: '${j['text'] ?? ''}',
     createdAt: DateTime.tryParse('${j['createdAt']}') ?? DateTime.fromMillisecondsSinceEpoch(0),
   );
 
-  final String id;
   final SupportAuthor author;
   final String text;
   final DateTime createdAt;

@@ -15,11 +15,6 @@ class InterestsService {
         cacheKey: 'interestOptions',
       );
 
-  Future<ApiResult<List<String>>> mine() => _client.get(
-        ApiEndpoints.interests,
-        parse: (d) => ((Json.map(d)['ids'] as List?) ?? const []).cast<String>(),
-      );
-
   Future<ApiResult<void>> save(List<String> ids) =>
       _client.put(ApiEndpoints.interests, body: {'ids': ids}, parse: Json.ignore);
 }

@@ -95,14 +95,14 @@ class ChildApprovalResend {
 
 /// Veliye gelen bekleyen onay isteği (`MerkeziGelenOnayIstegi`). İsteyen maskeli; çocuk velinin kendi çocuğudur.
 class IncomingChildApproval {
-  const IncomingChildApproval({required this.id, this.requesterMaskedName, required this.childName, this.createdAt, this.expiresAt});
+  const IncomingChildApproval({required this.id, this.requesterMaskedName, required this.childName, this.expiresAt});
 
   final String id;
   final String? requesterMaskedName;
 
   /// KVKK: çocuk listesindeki gibi soyad baş harfe indirilmiş ("Deniz S.").
   final String childName;
-  final DateTime? createdAt, expiresAt;
+  final DateTime? expiresAt;
 }
 
 /// Veli onayı hata kodları (sunucu `kod`). Kalan diğerleri `cocuk_ekleme.*` ile ortak (`zaten_bagli`, `veli_siniri`,

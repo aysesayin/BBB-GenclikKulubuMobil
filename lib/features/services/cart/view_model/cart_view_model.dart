@@ -61,7 +61,6 @@ class CartViewModel extends LoadableViewModel<CartData> {
   String? get discountId => _discountId;
   bool get useCoupon => _useCoupon;
   String? get couponCode => _couponCode;
-  bool get checkingCoupon => _checkingCoupon;
   DateTime now() => _now();
 
   @override

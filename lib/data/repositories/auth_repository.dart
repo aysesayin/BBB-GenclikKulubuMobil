@@ -12,9 +12,6 @@ abstract interface class AuthRepository {
 
   /// Bursa Hesabı (hesap.bursa.bel.tr) ile giriş/kayıt; canlı modda tek yol.
   Future<ApiResult<AuthSession>> signInWithBursaHesap({bool register = false});
-
-  /// Çıkışta sunucu oturumunu kapatır (canlı: merkezin bu cihazdaki oturumu da silinir).
-  Future<void> signOutRemote();
   Future<ApiResult<AuthSession>> biometricLogin();
   Future<ApiResult<OtpChallenge>> sendOtp(String phone, {bool resend = false});
   Future<ApiResult<OtpVerification>> verifyOtp(String phone, String code);
@@ -52,9 +49,6 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<ApiResult<AuthSession>> signInWithBursaHesap({bool register = false}) => _service.bursaHesapLogin(register: register);
-
-  @override
-  Future<void> signOutRemote() => _service.signOutRemote();
 
   @override
   Future<ApiResult<AuthSession>> biometricLogin() => _service.biometricLogin();

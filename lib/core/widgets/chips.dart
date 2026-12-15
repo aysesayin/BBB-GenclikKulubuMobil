@@ -78,58 +78,6 @@ class PillRow extends StatelessWidget {
       );
 }
 
-/// Sticker çip: seçiliyken pastel dolgu, 2 px ink çerçeve, sert gölge ve −2° eğim
-/// (ilgi alanları, rozet seçimi).
-class StickerChip extends StatelessWidget {
-  const StickerChip({super.key, required this.label, required this.selected, required this.onTap, this.color, this.icon});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final Color? color;
-  final String? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.light();
-          onTap();
-        },
-        child: AnimatedRotation(
-          turns: selected ? -2 / 360 : 0,
-          duration: AppDurations.chip,
-          child: AnimatedContainer(
-            duration: AppDurations.chip,
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: selected ? (color ?? p.mint) : p.sf,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: selected ? p.onTile : p.mut, width: 2),
-              boxShadow: selected ? [BoxShadow(color: p.onTile, offset: const Offset(3, 3))] : null,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[AppIcon(icon!, size: 18, color: selected ? p.onTile : p.ink), const SizedBox(width: 6)],
-                Text(
-                  label,
-                  style: AppTypography.body(15, weight: selected ? FontWeight.w900 : FontWeight.w800, color: selected ? p.onTile : p.ink),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Segment sekmeleri (Kazan / Pazar / Lig): yüzey2 zemin, seçili beyaz kart.
 class SegmentedTabs extends StatelessWidget {
   const SegmentedTabs({super.key, required this.labels, required this.index, required this.onChanged});

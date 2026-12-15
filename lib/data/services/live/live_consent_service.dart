@@ -28,7 +28,6 @@ class LiveConsentService extends ConsentService {
       final j = Json.map(d);
       return ConsentApproveResult(
         newCount: (j['yeniOnaySayisi'] as num?)?.toInt() ?? 0,
-        missing: [for (final t in (j['eksikTipler'] as List?) ?? const []) type('$t')],
       );
     },
   );
@@ -60,10 +59,8 @@ class LiveConsentService extends ConsentService {
       type: type(ContentMappers.str(j['tip'])),
       current: j['guncelMi'] == true,
       textId: textId.isEmpty ? null : textId,
-      version: (j['surum'] as num?)?.toInt(),
       title: title.isEmpty ? null : title,
       content: content.isEmpty ? null : content,
-      approvedVersion: (j['onaylananSurum'] as num?)?.toInt(),
       approvedAt: DateTime.tryParse(ContentMappers.str(j['onayTarihi']))?.toLocal(),
     );
   }

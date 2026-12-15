@@ -22,7 +22,6 @@ class ApplicationAssist {
 
   /// Alanın değeri hâlâ önerilen değerse (kişi değiştirmediyse) true: ekran kaynağını söyler.
   bool isSuggested(String key, String value) => value.isNotEmpty && _suggested[key] == value;
-  bool get hasSuggestions => _suggested.isNotEmpty;
 
   /// Katılımcı için iki ucu birlikte çeker; [answers] boş alanlara öneriler yazılır. Daha yeni bir çağrı başladıysa
   /// (katılımcı yeniden değişti) false döner ve hiçbir şey uygulanmaz.

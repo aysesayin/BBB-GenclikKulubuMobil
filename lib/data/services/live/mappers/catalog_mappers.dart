@@ -14,7 +14,6 @@ abstract final class CatalogMappers {
   static PlaceOffering offering(Map<String, dynamic> j) {
     final path = _nullable(j['siteYolu']);
     return PlaceOffering(
-      id: ContentMappers.str(j['id']),
       name: ContentMappers.str(j['ad']),
       branchName: _nullable(j['sporDaliAdi']),
       description: _nullable(j['aciklama']),
@@ -77,7 +76,6 @@ abstract final class CatalogMappers {
   static TrainerProfile trainer(Map<String, dynamic> j) {
     final avatar = _nullable(j['avatarUrl']);
     return TrainerProfile(
-      id: ContentMappers.str(j['id']),
       title: _nullable(j['unvan']),
       bio: _nullable(j['biyografi']),
       avatarUrl: avatar == null ? null : PlaceMappers.imageUrl(avatar),

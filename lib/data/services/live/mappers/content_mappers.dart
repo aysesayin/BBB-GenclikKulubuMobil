@@ -3,7 +3,6 @@ import '../../../../core/utils/formatters.dart';
 import '../../../models/events/event_detail.dart';
 import '../../../models/events/event_item.dart';
 import '../../../models/home/home_items.dart';
-import '../../../models/search/search_result.dart';
 import 'registration_mappers.dart';
 
 /// Canlı Kayıt modülü DTO'ları (`ProgramOzetDto`, `ProgramDetayDto`, `KategoriDto`)
@@ -198,27 +197,6 @@ abstract final class ContentMappers {
   }
 
   // ---- Program → arama ---------------------------------------------------
-
-  static SearchResult programSearchResult(Map<String, dynamic> j) {
-    final starts = dateTime(j['baslangicTarihi'], j['baslangicSaati']);
-    final parts = [
-      if (starts != null) '${starts.day}.${starts.month.toString().padLeft(2, '0')}',
-      if (str(j['tesisAdi']).isNotEmpty) str(j['tesisAdi']),
-      if (j['ucretliMi'] != true) 'Ücretsiz',
-    ];
-    return SearchResult(id: str(j['id']), type: SearchResultType.event, title: str(j['ad']), subtitle: parts.join(' · '));
-  }
-
-  /// Etkinlik dışı program (kurs, havuz, kiralama…) → arama sonucu; alt satır kategori ve tesis. Kayda kapalıysa
-  /// sonda belirtilir (havuz ve okul ekranlarındaki gibi listede kalır, seans ekranı durumu gösterir).
-  static SearchResult serviceSearchResult(Map<String, dynamic> j) {
-    final parts = [
-      if (str(j['kategoriAdi']).isNotEmpty) str(j['kategoriAdi']),
-      if (str(j['tesisAdi']).isNotEmpty) str(j['tesisAdi']),
-      if (j['kayitAlinabilirMi'] == false) 'Kayıt kapalı',
-    ];
-    return SearchResult(id: str(j['id']), type: SearchResultType.program, title: str(j['ad']), subtitle: parts.join(' · '));
-  }
 
   /// Arama karşılaştırması için Türkçe küçük harf + kırpma.
   static String fold(String s) => trLower(s).trim();

@@ -7,7 +7,6 @@ import '../../../models/home/home_feed.dart';
 import '../../../models/home/home_items.dart';
 import '../../../models/map/map_pin.dart';
 import '../../../models/places/place.dart';
-import '../../../models/search/search_result.dart';
 import 'content_mappers.dart';
 
 /// Canlı Tesisler modülü (`TesisOzetDto`, `TesisDetayDto`) ve İçerik modülü
@@ -164,13 +163,6 @@ abstract final class PlaceMappers {
     if (digits.length == 10 && digits.startsWith('5')) return '90$digits';
     return digits;
   }
-
-  static SearchResult searchResult(Map<String, dynamic> j) => SearchResult(
-    id: id(j),
-    type: SearchResultType.place,
-    title: ContentMappers.str(j['ad']),
-    subtitle: [if (ContentMappers.str(j['adres']).isNotEmpty) ContentMappers.str(j['adres']), ..._branches(j)].join(' · '),
-  );
 
   /// "Yakınındaki Yerler" özeti + kalan tesis sayısı. Konum [at] ve koordinatlı tesis varsa en yakını ve mesafesi;
   /// yoksa ilk tesis, mesafesiz (etikette "0 m" yazmaz).
@@ -525,20 +517,6 @@ abstract final class HomeContentMappers {
       if (i > at) (at, found) = (i, d);
     }
     return found;
-  }
-
-  /// `IcerikOzeti` (duyuru/haber) → [HomeBanner].
-  /// Spor dalı (`SporDaliDto {id, ad, slug, ikon}`) → Keşfet kısayolu. Yüzme → havuzlar; diğerleri → spor okulları.
-  static HomeShortcut branchShortcut(Map<String, dynamic> j, {int tone = 1}) {
-    final slug = '${j['slug'] ?? ''}'.toLowerCase();
-    final pool = slug.startsWith('yuz');
-    return HomeShortcut(
-      id: slug.isEmpty ? '${j['id']}' : slug,
-      label: '${j['ad'] ?? ''}',
-      icon: pool ? 'pool' : (slug.startsWith('tenis') ? 'tennis' : 'ball'),
-      tone: tone,
-      link: AppLink(type: pool ? 'pools' : 'sportsSchools'),
-    );
   }
 
   /// `IcerikOzeti` (duyuru) → banner; sitedeki duyuru sayfasına (`/duyurular/{slug}`) açılır.

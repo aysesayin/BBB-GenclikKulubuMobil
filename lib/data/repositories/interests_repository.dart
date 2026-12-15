@@ -6,7 +6,6 @@ import '../services/interests_service.dart';
 /// kayıt başarılı olunca [saveHeld] ile `/users/me/interests`'e yazılır.
 abstract interface class InterestsRepository {
   Future<ApiResult<List<InterestOption>>> options();
-  Future<ApiResult<List<String>>> mine();
   Future<ApiResult<void>> save(Set<String> ids);
 
   Set<String> get held;
@@ -22,9 +21,6 @@ class InterestsRepositoryImpl implements InterestsRepository {
 
   @override
   Future<ApiResult<List<InterestOption>>> options() => _service.options();
-
-  @override
-  Future<ApiResult<List<String>>> mine() => _service.mine();
 
   @override
   Future<ApiResult<void>> save(Set<String> ids) => _service.save(ids.toList());

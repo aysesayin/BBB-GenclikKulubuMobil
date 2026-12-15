@@ -21,14 +21,6 @@ class SessionUser {
   final String id, firstName, lastName;
   final String? avatarUrl;
 
-  String get initials {
-    String first(String s) => s.isEmpty ? '' : s.characters.first;
-    return (first(firstName) + first(lastName)).toUpperCase();
-  }
-
-  /// KVKK: liderlik vb. herkese açık alanlarda "Ad S." biçimi.
-  String get shortName => lastName.isEmpty ? firstName : '$firstName ${lastName.characters.first}.';
-
   Map<String, dynamic> toJson() => {'id': id, 'firstName': firstName, 'lastName': lastName, 'avatarUrl': avatarUrl};
 }
 
@@ -114,12 +106,6 @@ class SessionController extends ChangeNotifier {
 
   void continueAsGuest() {
     _status = SessionStatus.guest;
-    notifyListeners();
-  }
-
-  Future<void> updateUser(SessionUser user) async {
-    _user = user;
-    await _cache.writeJson(_kUser, user.toJson());
     notifyListeners();
   }
 

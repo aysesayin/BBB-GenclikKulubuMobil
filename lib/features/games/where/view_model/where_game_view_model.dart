@@ -14,10 +14,9 @@ import '../where_scoring.dart';
 
 /// Bitmiş bir turun özeti.
 class WhereRoundResult {
-  const WhereRoundResult({required this.round, required this.guess, required this.meters, required this.score});
+  const WhereRoundResult({required this.round, required this.meters, required this.score});
 
   final WhereRound round;
-  final LatLng guess;
   final int meters;
   final int score;
 
@@ -189,7 +188,7 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
     final g = _guess;
     if (round == null || g == null || !canConfirm) return;
     final meters = PlaceMappers.distanceMeters(g.latitude, g.longitude, round.lat, round.lng);
-    _results.add(WhereRoundResult(round: round, guess: g, meters: meters, score: WhereScoring.roundScore(meters)));
+    _results.add(WhereRoundResult(round: round, meters: meters, score: WhereScoring.roundScore(meters)));
     _markSeen(round);
     notify();
   }

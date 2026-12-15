@@ -94,9 +94,9 @@ class NewsItem {
 
 /// İçerik kategorisi (`IcerikKategoriGorunumu`): haber süzgeci.
 class ContentCategory {
-  const ContentCategory({required this.id, required this.name, required this.slug});
+  const ContentCategory({required this.name, required this.slug});
 
-  final String id, name, slug;
+  final String name, slug;
 }
 
 /// Haber/duyuru türü: liste ucu (`icerik/haberler` · `icerik/duyurular`) ve kategori tipi.

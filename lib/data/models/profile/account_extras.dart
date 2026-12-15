@@ -44,19 +44,18 @@ class ReportCard {
 /// Karnedeki tek hareket (`PuanHareketiOzeti`). [event]: `KATILIM_VAR`, `KATILIM_YOK`, `KAYIT_BIRAKTI`,
 /// `KAYIT_TAMAMLADI`, `DONEM_TAMAMLADI`, `MANUEL_DUZELTME` (bilinmeyen kod olduğu gibi kalır).
 class ReportCardEntry {
-  const ReportCardEntry({required this.id, required this.event, required this.change, required this.after, this.note, this.at});
+  const ReportCardEntry({required this.id, required this.event, required this.change, this.note, this.at});
 
   factory ReportCardEntry.fromJson(Map<String, dynamic> j) => ReportCardEntry(
     id: (j['hareketId'] ?? '').toString(),
     event: (j['olayTipi'] ?? '').toString(),
     change: _num(j['puanDegisimi']),
-    after: _num(j['islemSonrasiPuan']),
     note: (j['aciklama'] as String?)?.trim().isEmpty ?? true ? null : (j['aciklama'] as String).trim(),
     at: parseServerTime(j['olusturmaAni']),
   );
 
   final String id, event;
-  final double change, after;
+  final double change;
   final String? note;
   final DateTime? at;
 }
@@ -71,7 +70,6 @@ class ReportCardRules {
     required this.dropped,
     required this.noShow,
     required this.max,
-    required this.delayFactor,
     required this.delayedNoticeThreshold,
     required this.restrictedThreshold,
   });
@@ -84,31 +82,28 @@ class ReportCardRules {
     dropped: _num(j['kayitBirakti']),
     noShow: _num(j['hicGelmedi']),
     max: _num(j['ustSinir']),
-    delayFactor: (j['gecikmeCarpani'] as num?)?.toInt() ?? 0,
     delayedNoticeThreshold: _num(j['gecikmeliBildirimEsigi']),
     restrictedThreshold: _num(j['kisitliKayitEsigi']),
   );
 
   final double attended, absent, termCompleted, perfectAttendanceBonus, dropped, noShow, max;
-  final int delayFactor;
   final double delayedNoticeThreshold, restrictedThreshold;
 }
 
 /// Bağlı dış giriş yöntemi (`GirisBaglantisiDto`). [displayName] sunucuda maskelenir.
 class LoginLink {
-  const LoginLink({required this.id, required this.method, this.displayName, this.linkedAt, this.lastUsed});
+  const LoginLink({required this.id, required this.method, this.displayName, this.linkedAt});
 
   factory LoginLink.fromJson(Map<String, dynamic> j) => LoginLink(
     id: (j['id'] ?? '').toString(),
     method: (j['yontemTipi'] ?? '').toString(),
     displayName: j['gorunenAd'] as String?,
     linkedAt: parseServerTime(j['baglanmaTarihi']),
-    lastUsed: parseServerTime(j['sonKullanim']),
   );
 
   final String id, method;
   final String? displayName;
-  final DateTime? linkedAt, lastUsed;
+  final DateTime? linkedAt;
 }
 
 /// Nitelik/başvuru durumu (merkez): `beklemede`, `onayli`, `reddedildi`, `suresi_doldu`.
@@ -120,13 +115,10 @@ class Qualification {
     required this.id,
     required this.type,
     required this.status,
-    required this.source,
     this.institution,
     this.rejectReason,
     this.validUntil,
     this.createdAt,
-    this.decidedAt,
-    this.documentCount = 0,
   });
 
   factory Qualification.fromJson(Map<String, dynamic> j) => Qualification(
@@ -139,20 +131,16 @@ class Qualification {
       'suresi_doldu' => QualificationStatus.expired,
       _ => QualificationStatus.unknown,
     },
-    source: (j['kaynak'] ?? '').toString(),
     institution: j['kurumAdi'] as String?,
     rejectReason: j['retGerekcesi'] as String?,
     validUntil: parseServerTime(j['gecerlilikBitis']),
     createdAt: parseServerTime(j['olusmaZamani']),
-    decidedAt: parseServerTime(j['kararZamani']),
-    documentCount: (j['belgeSayisi'] as num?)?.toInt() ?? 0,
   );
 
-  final String id, type, source;
+  final String id, type;
   final QualificationStatus status;
   final String? institution, rejectReason;
-  final DateTime? validUntil, createdAt, decidedAt;
-  final int documentCount;
+  final DateTime? validUntil, createdAt;
 
   /// Yalnız incelemedeki başvuru geri çekilebilir (merkez: `geri_cekilemez`).
   bool get withdrawable => status == QualificationStatus.pending;
@@ -176,9 +164,9 @@ class QualificationList {
 
 /// Başvuru belgesi: yerel dosya yolu ve kanonik MIME (`application/pdf`, `image/jpeg`, `image/png`).
 class QualificationDocument {
-  const QualificationDocument({required this.path, required this.mime, required this.sizeBytes, this.name = ''});
+  const QualificationDocument({required this.path, required this.mime, required this.sizeBytes});
 
-  final String path, mime, name;
+  final String path, mime;
   final int sizeBytes;
 
   /// Merkez kuralı: belge başına en çok 10 MB, en çok 3 belge.

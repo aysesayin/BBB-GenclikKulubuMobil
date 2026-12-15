@@ -80,9 +80,6 @@ class ApiConfig {
   static const mapTileUrlTemplate = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   static const mapUserAgentPackage = 'com.bbb.genclikkulubu';
 
-  /// Destek / yasal metinler için dış sayfa yoksa uygulama içi gösterilir.
-  static const supportPhone = 'tel:153';
-
   static const connectTimeout = Duration(seconds: 15);
   static const receiveTimeout = Duration(seconds: 20);
 
@@ -130,7 +127,6 @@ class ApiEndpoints {
 
   // İçerik
   static const home = '/home'; // banner, story, kısayollar, öneriler (tek çağrı)
-  static const stories = '/stories';
   static String storyDetail(String id) => '/stories/$id';
   static String storySeen(String id) => '/stories/$id/seen';
   static const search = '/search';
@@ -150,11 +146,9 @@ class ApiEndpoints {
   static const events = '/events';
   static String eventDetail(String id) => '/events/$id';
   static String applyEvent(String id) => '/events/$id/apply';
-  static const places = '/places';
   static const placesNearby = '/places/nearby';
   static String placeDetail(String id) => '/places/$id';
   static const mapPins = '/map/pins'; // ?layer=places|events|opportunities&bbox=
-  static const facilities = '/facilities'; // gençlik merkezleri + spor tesisleri
   /// Yol tarifi (url_launcher, harici uygulama). `{lat}` / `{lng}` yer tutucuları doldurulur.
   /// TODO(varsayım): Google Maps evrensel bağlantısı; kurum tercihi (Apple/Yandex) netleşince değişebilir.
   static const directionsUrlTemplate = 'https://www.google.com/maps/dir/?api=1&destination={lat},{lng}';
@@ -164,7 +158,6 @@ class ApiEndpoints {
       ApiConfig.isLive ? '${ApiConfig.liveSiteUrl}/etkinlikler' : '${ApiConfig.deepLinkBase}/etkinlik/$id';
 
   // Hizmetler (Havuz / Spor Okulu / Tenis)
-  static const serviceGroups = '/services/groups';
   static const pools = '/services/pools';
   static const sportsBranches = '/services/sports-branches';
   static const tennisProducts = '/services/tennis-products';
@@ -196,7 +189,6 @@ class ApiEndpoints {
   static String redeemReward(String id) => '/buan/rewards/$id/redeem';
   static const myGifts = '/buan/gifts'; // ?page= → MyGiftsPage (Hediyelerim)
   static const leaderboard = '/buan/leaderboard'; // ?scope=global|district|friends
-  static const leagueSummary = '/buan/leaderboard/me';
   static const badges = '/buan/badges';
   static const streak = '/buan/streak';
   static const dailySpin = '/buan/daily-spin';
@@ -214,7 +206,6 @@ class ApiEndpoints {
   static const surveys = '/surveys';
   static String survey(String id) => '/surveys/$id';
   static String submitSurvey(String id) => '/surveys/$id/answers';
-  static const ideas = '/ideas';
   static const photoReports = '/photo-reports';
   static const support = '/support/tickets';
   static String supportTicket(String id) => '/support/tickets/$id';
@@ -229,9 +220,7 @@ class ApiEndpoints {
 
   // Sistem
   static const appConfig = '/app/config'; // min sürüm, bakım modu, feature flag, metinler
-  static const legalTexts = '/app/legal';
   static String legalText(String key) => '/app/legal/$key';
-  static const deviceToken = '/devices/token';
   // TODO(varsayım): BİKO (Bursa İstihdam Koordinasyon Ofisi) dış sitesi; kurumsal adres netleşince değişebilir.
   static const bikoUrl = 'https://biko.bursa.bel.tr'; // BİKO ile Staj / İş görevi (url_launcher, dış tarayıcı)
 }

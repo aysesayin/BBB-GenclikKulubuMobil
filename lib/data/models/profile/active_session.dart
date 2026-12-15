@@ -6,7 +6,6 @@ class ActiveSession {
     this.deviceName,
     this.ipAddress,
     this.lastUsed,
-    this.expiresAt,
     this.isCurrent = false,
   });
 
@@ -15,7 +14,6 @@ class ActiveSession {
   final String? deviceName;
   final String? ipAddress;
   final DateTime? lastUsed;
-  final DateTime? expiresAt;
 
   /// Bu cihazın oturumu: kapatılamaz (çıkış ayrı).
   final bool isCurrent;

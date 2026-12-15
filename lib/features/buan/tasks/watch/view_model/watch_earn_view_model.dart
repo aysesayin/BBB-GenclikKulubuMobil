@@ -85,8 +85,6 @@ class WatchEarnViewModel extends LoadableViewModel<WatchVideo> {
   double get watchedSec => _watched;
   double get positionSec => _position;
   bool get playing => _playing;
-  bool get foreground => _foreground;
-  bool get completing => _completing;
   VideoCompleteResult? get completion => _completion;
   AppException? get error => _error;
   WatchSession? get session => _session;

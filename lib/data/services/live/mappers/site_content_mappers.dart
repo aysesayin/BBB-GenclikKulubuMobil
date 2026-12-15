@@ -164,7 +164,7 @@ abstract final class SiteContentMappers {
     final tip = _n(j['tip']);
     if (tip != null && tip != kind.code) return null;
     final slug = _s(j['slug']);
-    return slug.isEmpty ? null : ContentCategory(id: _s(j['kategoriId']), name: _s(j['ad']), slug: slug);
+    return slug.isEmpty ? null : ContentCategory(name: _s(j['ad']), slug: slug);
   }
 
   /// `SayfaGorunumu {baslik, ozet, icerik, kapakGorsel, kapakAlt, gorseller[{medyaId, alt}]}`.

@@ -118,7 +118,7 @@ class _Form extends StatelessWidget {
     final name = picked.name.toLowerCase();
     // Uzantıdan kanonik MIME (merkez PDF, JPEG, PNG kabul eder); kamera ve galeri JPEG verir.
     final mime = name.endsWith('.png') ? 'image/png' : (name.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
-    vm.addDocument(QualificationDocument(path: picked.path, mime: mime, sizeBytes: picked.sizeBytes, name: picked.name));
+    vm.addDocument(QualificationDocument(path: picked.path, mime: mime, sizeBytes: picked.sizeBytes));
   }
 
   Future<void> _submit(BuildContext context, QualificationApplyViewModel vm) async {

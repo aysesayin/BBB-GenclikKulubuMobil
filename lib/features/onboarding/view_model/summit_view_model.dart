@@ -39,12 +39,6 @@ class SummitViewModel extends BaseViewModel {
   /// "Arkadaşını Davet Et · +2.000 BUAN" — tutar yoksa yalnız başlık gösterilir.
   int get inviteReward => _card?.inviteReward ?? 0;
 
-  /// Tekrar oynat sayacı: görünüm animasyonu baştan başlatır.
-  int _replays = 0;
-  int get replays => _replays;
-
-  void replay() {
-    _replays++;
-    notify();
-  }
+  /// Tekrar oynat: görünüm animasyonu baştan başlatır.
+  void replay() => notify();
 }

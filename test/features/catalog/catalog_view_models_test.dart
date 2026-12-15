@@ -62,7 +62,7 @@ void main() {
 
   test('TrainerViewModel: eğitmen yüklenir', () async {
     final repo = _CatalogRepo();
-    when(() => repo.trainer('e1')).thenAnswer((_) async => const Success(TrainerProfile(id: 'e1', title: 'Antrenör', rating: 4.5)));
+    when(() => repo.trainer('e1')).thenAnswer((_) async => const Success(TrainerProfile(title: 'Antrenör', rating: 4.5)));
     final vm = TrainerViewModel(repo, 'e1');
     await vm.load();
     expect(vm.state.dataOrNull?.title, 'Antrenör');
@@ -114,7 +114,7 @@ void main() {
     expect(vm.state, isA<ViewEmpty<List<PlaceOffering>>>());
     expect(vm.items, isEmpty);
 
-    when(() => repo.services('dolu')).thenAnswer((_) async => const Success([PlaceOffering(id: 'h', name: 'Havuz')]));
+    when(() => repo.services('dolu')).thenAnswer((_) async => const Success([PlaceOffering(name: 'Havuz')]));
     final full = PlaceServicesViewModel(repo, 'dolu');
     await full.load();
     expect(full.items.single.name, 'Havuz');

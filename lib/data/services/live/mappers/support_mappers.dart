@@ -15,7 +15,6 @@ abstract final class SupportMappers {
           for (final m in (j['mesajlar'] as List?) ?? const [])
             if (m is Map)
               SupportMessage(
-                id: _s(m['mesajId']),
                 author: switch (_s(m['yazarTipi'])) {
                   'VATANDAS' => SupportAuthor.citizen,
                   'SISTEM' => SupportAuthor.system,

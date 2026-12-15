@@ -21,7 +21,7 @@ void main() {
 
   setUp(() {
     repo = _MockContentRepository();
-    when(() => repo.newsCategories(any())).thenAnswer((_) async => const Success([ContentCategory(id: 'k', name: 'Spor', slug: 'spor')]));
+    when(() => repo.newsCategories(any())).thenAnswer((_) async => const Success([ContentCategory(name: 'Spor', slug: 'spor')]));
   });
 
   group('FaqViewModel', () {

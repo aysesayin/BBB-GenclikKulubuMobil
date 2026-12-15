@@ -37,22 +37,18 @@ abstract final class ApplicationDetailMappers {
   static MakeUpRequest makeUp(Map<String, dynamic> j) => MakeUpRequest(
     id: LiveJson.str(j, 'id'),
     registrationId: LiveJson.str(j, 'kayitId'),
-    lessonId: LiveJson.str(j, 'kacirilanDersId'),
     lessonDate: LiveJson.date(j['kacirilanDersTarihi']),
     status: status(LiveJson.str(j, 'durum')),
     makeUpDate: LiveJson.date(j['telafiSeansTarihi']),
-    createdAt: LiveJson.date(j['talepTarihi']),
     note: j['aciklama'] as String?,
   );
 
   static RefundRequest refund(Map<String, dynamic> j) => RefundRequest(
-    id: LiveJson.str(j, 'id'),
     registrationId: LiveJson.str(j, 'kayitId'),
     status: status(LiveJson.str(j, 'durum')),
     requested: LiveJson.number(j, 'tutarTalep'),
     approved: j['tutarOnaylanan'] as num?,
     createdAt: LiveJson.date(j['talepTarihi']),
-    note: j['aciklama'] as String?,
     couponCode: j['kuponKodu'] as String?,
     balanceInstitution: switch (j['bakiyeKurumAdi']) {
       final String name when name.trim().isNotEmpty => name.trim(),
@@ -72,8 +68,6 @@ abstract final class ApplicationDetailMappers {
       _ => DocumentDecision.unknown,
     },
     note: _text(j['not']),
-    decidedAt: LiveJson.date(j['kararAni']),
-    uploadedAt: LiveJson.date(j['yuklemeAni']),
     fromEarlier: LiveJson.flag(j, 'oncekiKarardan'),
     fileName: _text(j['dosyaAdi']),
   );
@@ -98,7 +92,6 @@ abstract final class ApplicationDetailMappers {
   static RemainingQuota quota(Map<String, dynamic> j) => RemainingQuota(
     name: LiveJson.str(j, 'kuralAdi'),
     limit: LiveJson.str(j, 'limitMetni'),
-    used: LiveJson.integer(j, 'kullanilanHak'),
     total: LiveJson.integer(j, 'toplamHak'),
     remaining: LiveJson.integer(j, 'kalanHak'),
   );

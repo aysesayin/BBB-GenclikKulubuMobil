@@ -52,6 +52,9 @@ lib/l10n/generated/
 # Web paketleri
 build/
 .claude/launch.json
+# claude-flow aracının yerel durum klasörleri (projeye ait değil)
+.claude-flow/
+.swarm/
 backend/**/bin/
 backend/**/obj/
 backend/**/*.db

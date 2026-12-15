@@ -27,7 +27,6 @@ class ContactChangeViewModel extends BaseViewModel {
   AppException? get error => _error;
 
   ContactChallenge? _challenge;
-  ContactChallenge? get challenge => _challenge;
   int get codeLength => _challenge?.codeLength ?? 6;
 
   String _target = '';

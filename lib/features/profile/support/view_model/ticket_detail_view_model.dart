@@ -44,7 +44,7 @@ class TicketDetailViewModel extends LoadableViewModel<SupportTicketDetail> {
     }
     final now = _clock();
     state = ViewSuccess(
-      data.withMessage(SupportMessage(id: 'local-${now.microsecondsSinceEpoch}', author: SupportAuthor.citizen, text: body, createdAt: now)),
+      data.withMessage(SupportMessage(author: SupportAuthor.citizen, text: body, createdAt: now)),
     );
     unawaited(_refreshQuietly(data.messages.length + 1));
     return null;

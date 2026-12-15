@@ -51,26 +51,11 @@ class LiveInterestsService extends InterestsService {
   Future<ApiResult<List<InterestOption>>> options() async => const Success(catalog);
 
   @override
-  Future<ApiResult<List<String>>> mine() => _live.get(
-        LiveEndpoints.profileInterests,
-        parse: (d) => idsOf(Json.map(d)['kodlar']),
-      );
-
-  @override
   Future<ApiResult<void>> save(List<String> ids) => _live.put(
         LiveEndpoints.profileInterests,
         body: {'kodlar': codesOf(ids)},
         parse: Json.ignore,
       );
-
-  /// Sunucu kodları → katalog kimlikleri (bilinmeyen kod atlanır).
-  static List<String> idsOf(Object? raw) {
-    final byCode = {for (final e in codes.entries) e.value: e.key};
-    return [
-      if (raw is List)
-        for (final code in raw) ?byCode[code.toString().toUpperCase()],
-    ];
-  }
 
   /// Katalog kimlikleri → sunucu kodları (katalogda olmayan atlanır).
   static List<String> codesOf(Iterable<String> ids) => [

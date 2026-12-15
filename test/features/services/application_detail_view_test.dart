@@ -62,7 +62,7 @@ void main() {
 
   testWidgets('iade: "İade iste" yok (iade iptal talebiyle istenir); var olan iade talebi listelenir', (tester) async {
     when(() => repo.refundRequests()).thenAnswer(
-      (_) async => const Success([RefundRequest(id: 'i1', registrationId: 'k1', status: RequestStatus.pending, couponCode: 'K-77')]),
+      (_) async => const Success([RefundRequest(registrationId: 'k1', status: RequestStatus.pending, couponCode: 'K-77')]),
     );
     await pump(tester);
 

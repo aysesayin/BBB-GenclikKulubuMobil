@@ -21,8 +21,8 @@ void main() {
     );
     when(() => repo.makeUpRequests()).thenAnswer(
       (_) async => const Success([
-        MakeUpRequest(id: 't1', registrationId: 'k1', lessonId: 'd1', status: RequestStatus.pending),
-        MakeUpRequest(id: 't2', registrationId: 'baska', lessonId: 'x'),
+        MakeUpRequest(id: 't1', registrationId: 'k1', status: RequestStatus.pending),
+        MakeUpRequest(id: 't2', registrationId: 'baska'),
       ]),
     );
     when(() => repo.refundRequests()).thenAnswer((_) async => const Failure(NetworkException()));

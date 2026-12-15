@@ -3,9 +3,8 @@ import '../home/app_link.dart';
 /// Tesiste işaretli hizmet (`GET tesisler/{id}/hizmetler` → `TesisHizmetiDto`). [link] görünür programı yoksa null;
 /// tek programda o programın sayfası, birden çoğunda hizmete süzülmüş program listesi.
 class PlaceOffering {
-  const PlaceOffering({required this.id, required this.name, this.branchName, this.description, this.link});
+  const PlaceOffering({required this.name, this.branchName, this.description, this.link});
 
-  final String id;
   final String name;
   final String? branchName;
   final String? description;
@@ -36,9 +35,8 @@ class ProgramLesson {
 
 /// Public eğitmen profili (`GET egitmenler/{id}` → `PublicEgitmenDto`). Ad public yanıtta yok; unvan gösterilir.
 class TrainerProfile {
-  const TrainerProfile({required this.id, this.title, this.bio, this.avatarUrl, this.expertise, this.rating = 0});
+  const TrainerProfile({this.title, this.bio, this.avatarUrl, this.expertise, this.rating = 0});
 
-  final String id;
   final String? title;
   final String? bio;
   final String? avatarUrl;

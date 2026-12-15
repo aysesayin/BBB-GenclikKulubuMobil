@@ -48,7 +48,7 @@ void main() {
       ]),
     );
     when(() => repo.trainer('e1')).thenAnswer(
-      (_) async => const Success(TrainerProfile(id: 'e1', title: 'Yüzme Antrenörü', expertise: 'Çocuk yüzme', bio: 'Deneyimli.', rating: 4.6)),
+      (_) async => const Success(TrainerProfile(title: 'Yüzme Antrenörü', expertise: 'Çocuk yüzme', bio: 'Deneyimli.', rating: 4.6)),
     );
   });
 

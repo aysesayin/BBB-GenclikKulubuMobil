@@ -40,12 +40,6 @@ abstract final class BuanMappers {
               },
               title: s(o['baslik']) ?? '',
               amount: n(o['tutar']) ?? 0,
-              at: DateTime.tryParse(s(o['an']) ?? ''),
-              taskType: s(o['gorevTuru']),
-              icon: s(o['ikon']),
-              levelRank: n(o['seviyeSira']),
-              leagueMove: s(o['ligHareketi']),
-              leagueRank: n(o['ligSirasi']),
               streakDays: n(o['seriGun']),
             ),
       ],
@@ -411,9 +405,6 @@ abstract final class BuanMappers {
   static List<BuanBadge> badges(Object? data) => [for (final (i, j) in rows(data).indexed) badge(j, i)];
 
   static const leagueScopes = {BuanLeagueScope.global: 'GENEL', BuanLeagueScope.district: 'ILCE', BuanLeagueScope.friends: 'ARKADAS'};
-
-  /// Sitedeki "Bursa dışı" seçeneğinin kodu; adı ekranda yerelleştirilir.
-  static const outsideBursa = 'BURSA_DISI';
 
   static BuanLeagueEntry leagueEntry(Map<String, dynamic> j) => BuanLeagueEntry(
     rank: _int(j['sira']) ?? 0,
