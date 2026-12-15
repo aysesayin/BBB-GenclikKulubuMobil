@@ -18,8 +18,8 @@ enum DealArtLayout {
   /// Liste kartı (1050×360): sol üst indirim, sağ üst tip rozeti, sol altta logo karosu / BU'AN rozeti.
   card(.14, .25, Offset(16, 14), Offset(.42, .56), .68, 0),
 
-  /// Ana sayfa kartı (262×90): sağ altta 44 px logo karosu (sağdan 12): çıkartma onun solunda.
-  compact(.168, .30, Offset(66, 10), Offset(.42, .60), .64, 0),
+  /// Ana sayfa kartı (262×90): logo karosu yok; çıkartma en sağ altta (sağdan 12, sol üstteki rozetle simetrik).
+  compact(.168, .30, Offset(12, 10), Offset(.42, .60), .64, 0),
 
   /// Detay banner'ı (1400×800): üstte geri/paylaş/favori, altta 28 px sayfa örtüşmesi.
   banner(.112, .20, Offset(22, 44), Offset(.36, .62), .41, 28);

@@ -31,7 +31,7 @@ void main() {
     expect(dealMotif('').$2, DealFx.sparkle);
   });
 
-  test('çıkartma sağ altta ve küçük; ana sayfa kartında logo karosunun solunda kalır', () {
+  test('çıkartma sağ altta ve küçük; ana sayfa kartında en sağ altta, kupon çerçevesinin içinde', () {
     for (final MapEntry(key: layout, value: size) in sizes.entries) {
       final g = DealGeo(size, layout);
       final box = Rect.fromCircle(center: g.c, radius: g.r);
@@ -40,9 +40,11 @@ void main() {
       expect(g.c.dx, greaterThan(size.width * .6), reason: '$layout');
       expect(g.r * 2, lessThan(size.height * .35), reason: '$layout');
     }
-    // home_deals: 44 px logo karosu sağdan 12 px'te.
+    // home_deals: logo karosu yok; çıkartma sağ kenara yakın ama kesik çizgili çerçevenin (7·s) içinde.
     final home = DealGeo(const Size(262, 90), DealArtLayout.compact);
-    expect(home.c.dx + home.r, lessThanOrEqualTo(262 - 12 - 44 - 8));
+    expect(home.c.dx + home.r, greaterThanOrEqualTo(262 - 14));
+    expect(home.c.dx + home.r, lessThan(262 - 7 * home.s));
+    expect(home.c.dy + home.r, lessThan(90 - 7 * home.s));
   });
 
   test('kupon: iki kenarın ortasında bilet çentiği var, köşeler ve orta dolu', () {

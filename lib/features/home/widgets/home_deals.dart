@@ -66,31 +66,11 @@ class _DealCard extends StatelessWidget {
             SizedBox(
               height: 90,
               child: Stack(
-                clipBehavior: Clip.none,
                 children: [
                   Positioned.fill(
                     child: DealArt(tone: d.tone, category: d.categoryId, label: badge, seed: d.id, layout: DealArtLayout.compact),
                   ),
                   if (badge.isNotEmpty) Positioned(left: 12, top: 12, child: TagBadge(label: badge)),
-                  Positioned(
-                    right: 12,
-                    bottom: -18,
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: p.paper,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: p.line),
-                      ),
-                      child: Text(
-                        d.logo,
-                        maxLines: 1,
-                        style: AppTypography.body(11, weight: FontWeight.w900, color: p.onTile),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -104,14 +84,11 @@ class _DealCard extends StatelessWidget {
                     style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
                   ),
                   const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 40),
-                    child: Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink, height: 1.25),
-                    ),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink, height: 1.25),
                   ),
                   const SizedBox(height: 4),
                   if (d.daysLeft case final days?) DaysLeftLabel(days: days, color: p.pinkT) else const _NoEndLabel(),
