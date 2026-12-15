@@ -17,7 +17,8 @@ import '../view_model/home_view_model.dart';
 /// Seri çipi dar ekranda da çizilir (10 Ara 2026, tasarımdaki gibi); yalnız ad onunla sığmıyorsa başlıktan çekilir
 /// (11 Ara 2026: ad alt satıra inmesin diye). Kolay Modda seri çipi yok.
 /// Canlıda BUAN çipi BU'AN ekranının üstündeki puanı gösterir (hediye bakiyesi ya da `puanlarim` toplamı); ikisi de
-/// okunamazsa çip çizilmez. Seri çipi `buan/seri`'den ([HomeFeed.streak]); okunamazsa çizilmez.
+/// okunamazsa çip çizilmez. Seri çipi `buan/seri`'den ([HomeFeed.streak]); seri 0 iken de "0" ile çizilir, okunamazsa
+/// çizilmez.
 /// Selam ve ad avatarın yanında, tek satırda kalır (11 Ara 2026): yer darsa önce küçülür ([helloMinScale],
 /// [nameMinScale]), seri çipi çekilir, yine sığmazsa "…" ile kısalır. Kolay Modda sığmayan başlık (ya da normal modda
 /// yanında hiç yer kalmazsa) avatarın altına, kendi satırına iner; avatar, çip ve zil üst satırda yerinde kalır.
@@ -46,9 +47,11 @@ class HomeHeader extends StatelessWidget {
     final wallet = feed.wallet;
     final streakFits = !large;
     // Seri cüzdandan bağımsız: canlıda [HomeFeed.wallet] yalnız puanı taşır (seri 0); seri `buan/seri`'den
-    // ([HomeFeed.streak]) okunur. Okunamayan çip çizilmez.
-    final streak = feed.streak ?? wallet?.streak;
-    final showStreak = streak != null && streak > 0 && streakFits;
+    // ([HomeFeed.streak]) okunur. Okunan seri 0 olsa da çip çizilir ("0", 15 Ara 2026); okunamayan çip çizilmez.
+    // Cüzdandaki seri yalnız mock `/home` akışında dolu: orada 0, canlıdaki boş cüzdanla karışmasın diye sayılmaz.
+    final walletStreak = wallet?.streak ?? 0;
+    final streak = feed.streak ?? (walletStreak > 0 ? walletStreak : null);
+    final showStreak = streak != null && streakFits;
     final hello = switch (greeting) {
       HomeGreeting.morning => l.homeGreetingMorning,
       HomeGreeting.day => l.homeGreetingDay,

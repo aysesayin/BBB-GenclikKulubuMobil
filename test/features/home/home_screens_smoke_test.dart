@@ -286,6 +286,27 @@ void main() {
     }
   });
 
+  testWidgets('B1 Keşfet başlığı — canlı: seri 0 iken de ateş çipi "0" ile; seri okunamazsa cüzdanın 0 serisi çip açmaz', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    const user = HomeUser(firstName: 'Deniz');
+    for (final width in [360.0, 393.0]) {
+      tester.view.physicalSize = Size(width, 300);
+      await tester.pumpWidget(
+        _app(const HomeHeader(feed: HomeFeed(user: user, streak: 0, wallet: HomeWallet(balance: 120)), greeting: HomeGreeting.evening, topInset: 20), dark: false),
+      );
+      expect(find.byType(StreakChip), findsOneWidget, reason: '$width px');
+      expect(find.descendant(of: find.byType(StreakChip), matching: find.text('0')), findsOneWidget, reason: '$width px');
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _app(const HomeHeader(feed: HomeFeed(user: user, wallet: HomeWallet(balance: 120)), greeting: HomeGreeting.evening, topInset: 20), dark: false),
+      );
+      expect(find.byType(BuanBalanceChip), findsOneWidget);
+      expect(find.byType(StreakChip), findsNothing, reason: 'seri okunamadı ($width px)');
+    }
+  });
+
   testWidgets('B1 Keşfet — canlı Kolay Mod: tasarımdaki 4 kart; görevler canlı, görev yoksa bölüm yok; "Yakında" yok', (tester) async {
     final saved = ApiConfig.backend;
     ApiConfig.backend = ApiBackend.live;
