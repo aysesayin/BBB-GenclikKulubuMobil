@@ -91,6 +91,10 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
   /// Başvuruda gönderilen program kimliği: yüklenen detayınki (ekran CMS bağlantısından slug ile açılmış olabilir).
   String get programId => state.dataOrNull?.id ?? eventId;
 
+  /// Seans seçilerek satılan program (ör. kort kiralama; hikâye, bildirim ya da bağlantıyla bu ekrana gelmiş olabilir):
+  /// başvuru düğmesi başvuru formu yerine seans ekranını açar, tarih ve saat orada seçilir.
+  bool get opensSessions => state.dataOrNull?.sessionSale ?? false;
+
   @override
   Object? get memoKey => eventId;
 

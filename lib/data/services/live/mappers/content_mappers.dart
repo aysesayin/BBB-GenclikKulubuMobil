@@ -56,6 +56,15 @@ abstract final class ContentMappers {
     return t.isEmpty || t == eventCategoryType;
   }
 
+  /// Program seans seçilerek mi satılıyor (`kayitModeli: SEANS`, ör. kort kiralama, havuz günlük giriş)? Tarih ve
+  /// saat seans ekranında seçilir; seçimsiz başvuruyu sunucu `seans.gerekli` ile reddeder.
+  static bool sessionSale(Map<String, dynamic> j) => str(j['kayitModeli']).toUpperCase() == 'SEANS';
+
+  /// `GET programlar/slug/{slug}` yanıtı `{guncelSlug, redirectMi, detay: ProgramDetayDto}`; düz `ProgramDetayDto`
+  /// dönen eski sunucu da okunur.
+  static Map<String, dynamic> programBySlug(Map<String, dynamic> j) =>
+      j['detay'] is Map ? (j['detay'] as Map).cast<String, dynamic>() : j;
+
   static EventCategory category(Map<String, dynamic> j) => EventCategory(id: str(j['id']), label: str(j['ad']));
 
   /// Kategori kimliği: `kategoriId` geldiyse o; yoksa `kategoriAdi` üzerinden kategori listesinden, o da yoksa kod/ad.
@@ -164,6 +173,7 @@ abstract final class ContentMappers {
       coverUrl: coverUrl(j),
       registration: RegistrationMappers.status(j),
       seriesId: _nullable(j['seriId']),
+      sessionSale: sessionSale(j),
     );
   }
 

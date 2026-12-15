@@ -23,6 +23,7 @@ import '../../faq/widgets/faq_section.dart';
 import '../../ratings/widgets/ratings_section.dart';
 import '../../services/apply/view_model/application_form_view_model.dart';
 import '../../services/series/widgets/program_periods_section.dart';
+import '../../services/widgets/svc_navigation.dart';
 import '../view_model/event_detail_view_model.dart';
 import '../widgets/event_apply_bar.dart';
 import '../widgets/event_cover.dart';
@@ -47,9 +48,14 @@ class EventDetailView extends StatelessWidget {
 class _Body extends StatelessWidget {
   const _Body();
 
-  /// Başvuru bilgileri ekranını açar (form, onay, beyan, bekleme onayı); başarıda sonuçla döner.
+  /// Başvuru bilgileri ekranını açar (form, onay, beyan, bekleme onayı); başarıda sonuçla döner. Seans seçilerek
+  /// satılan programda (kort kiralama) önce tarih ve saat gerekir: seans ekranı açılır, başvuru oradan sürer.
   Future<void> _apply(BuildContext context, EventDetailViewModel vm) async {
     if (!vm.canApply) return;
+    if (vm.opensSessions) {
+      openSessions(context, vm.programId);
+      return;
+    }
     final l = context.l10n;
     final args = ApplicationFormArgs(programId: vm.programId, source: ApplySource.event, waitlistMode: vm.waitlistMode);
     vm.setApplying(value: true);

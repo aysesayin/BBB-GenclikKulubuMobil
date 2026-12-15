@@ -66,7 +66,7 @@ class LiveEventService extends EventService {
   Future<ApiResult<EventDetail>> detail(String id) async {
     final r = await _live.get(
       _guid.hasMatch(id) ? LiveEndpoints.program(id) : LiveEndpoints.programBySlug(id),
-      parse: (d) => ContentMappers.eventDetail(Json.map(d)),
+      parse: (d) => ContentMappers.eventDetail(ContentMappers.programBySlug(Json.map(d))),
       cacheKey: 'event.$id',
     );
     final d = r.dataOrNull;

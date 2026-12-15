@@ -149,4 +149,12 @@ void main() {
     await loadWith(_detail(count: 50));
     expect(vm.canApply, isFalse);
   });
+
+  test('seans seçilerek satılan program (kort kiralama) başvuruda seans ekranını açar', () async {
+    expect(vm.opensSessions, isFalse, reason: 'yüklenmeden önce');
+    await loadWith(_detail());
+    expect(vm.opensSessions, isFalse);
+    await loadWith(_detail().copyWith(sessionSale: true));
+    expect((vm.opensSessions, vm.canApply), (true, true));
+  });
 }

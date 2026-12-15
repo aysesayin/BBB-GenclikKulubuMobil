@@ -106,6 +106,16 @@ void main() {
       expect(d.quota, isNull);
       expect(d.coverUrl, isNull);
       expect(d.applyDeadline, isNull, reason: 'DTO\'da son başvuru tarihi yok');
+      expect(d.sessionSale, isFalse);
+    });
+
+    test('kayitModeli: SEANS (kort kiralama) → sessionSale; adres adı yanıtının detay sarmalı açılır', () {
+      final base = fixtureMap('program_detay');
+      expect(ContentMappers.eventDetail({...base, 'kayitModeli': 'SEANS'}).sessionSale, isTrue);
+      expect(ContentMappers.eventDetail({...base, 'kayitModeli': 'DONEMLIK'}).sessionSale, isFalse);
+      final bySlug = ContentMappers.programBySlug({'guncelSlug': 'x', 'redirectMi': false, 'detay': base});
+      expect(ContentMappers.eventDetail(bySlug).title, 'Uludağ Doğa Yürüyüşü');
+      expect(ContentMappers.programBySlug(base), same(base), reason: 'düz detay dönen eski sunucu');
     });
 
     test('kayitAlinabilirMi: false → closed (uydurma son başvuru tarihi yok); başvurulmuşsa / bayrak yoksa korunur', () {

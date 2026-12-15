@@ -130,8 +130,17 @@ void main() {
     });
 
     test('programIdForSlug: GUID olduğu gibi, slug programlar/slug ucundan', () async {
-      final server = _FakeServer({'GET /programlar/slug/yuzme-kursu': (_) => {'id': 'p-guid', 'ad': 'Yüzme'}});
+      final server = _FakeServer({
+        // Canlı yanıt: `{guncelSlug, redirectMi, detay}`; düz detay dönen eski sunucu da okunur.
+        'GET /programlar/slug/3-acik-kort-kiralama': (_) => {
+          'guncelSlug': '3-acik-kort-kiralama',
+          'redirectMi': false,
+          'detay': {'id': 'k-guid', 'ad': '3. Açık Kort Kiralama'},
+        },
+        'GET /programlar/slug/yuzme-kursu': (_) => {'id': 'p-guid', 'ad': 'Yüzme'},
+      });
       final s = LiveSearchService(await server.client());
+      expect(await s.programIdForSlug('3-acik-kort-kiralama'), 'k-guid');
       expect(await s.programIdForSlug('yuzme-kursu'), 'p-guid');
       expect(await s.programIdForSlug('0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b'), '0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b');
       expect(await s.programIdForSlug('yok'), isNull);

@@ -74,6 +74,10 @@ abstract class EventDetail with _$EventDetail {
 
     /// Program serisi: aynı kursun diğer dönemleri `programlar/{id}/seri`'den (null → seri yok).
     String? seriesId,
+
+    /// Seans seçilerek satılır (canlı `kayitModeli: SEANS`, ör. kort kiralama): başvuru seans ekranında yapılır,
+    /// çünkü tarih ve saat orada seçilir.
+    @Default(false) bool sessionSale,
   }) = _EventDetail;
 
   factory EventDetail.fromJson(Map<String, dynamic> json) => _$EventDetailFromJson(json);

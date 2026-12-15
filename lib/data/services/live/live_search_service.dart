@@ -66,11 +66,14 @@ class LiveSearchService extends SearchService {
     );
   }
 
-  /// `/programlar/{slug}` sonucu: seans ekranı için kimlik `programlar/slug/{slug}`'dan.
+  /// `/programlar/{slug}` sonucu: seans ekranı için kimlik `programlar/slug/{slug}`'dan (`detay.id`).
   @override
   Future<String?> programIdForSlug(String slug) async {
     if (_guid.hasMatch(slug)) return slug;
-    final r = await _live.get(LiveEndpoints.programBySlug(slug), parse: (d) => ContentMappers.str(Json.map(d)['id']));
+    final r = await _live.get(
+      LiveEndpoints.programBySlug(slug),
+      parse: (d) => ContentMappers.str(ContentMappers.programBySlug(Json.map(d))['id']),
+    );
     final id = r.dataOrNull;
     return id == null || id.isEmpty ? null : id;
   }
