@@ -22,6 +22,8 @@
   "homeHighlightsSemantics": "Highlights",
   "homeBannerPosition": "{current} / {total}",
   "@homeBannerPosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+  "homeHeroPoolSlot": "07:00 · Open swim",
+  "homeHeroSchoolSlot": "Mon · 17:00",
   "homeShortcutsSemantics": "Shortcuts",
   "homeDealsTitle": "Deals For You",
   "homeEventsTitle": "Events This Week",

@@ -401,10 +401,10 @@ void main() {
           final r = painted(p);
           expect(card.inflate(.5).contains(r.topLeft) && card.inflate(.5).contains(r.bottomRight), isTrue, reason: '$what kart dışında');
           if (p.text.toPlainText() == banner.title) {
-            // Başlık sığmazsa yazı boyu küçülür; sözcük kaybolmaz. Tasarım ölçüsünde (393 px, ölçek 1) 22 px kalır
-            // (fotoğraflı kartta 20 px).
+            // Başlık sığmazsa yazı boyu küçülür; sözcük kaybolmaz. Tasarım ölçüsünde (393 px, ölçek 1) slayt başlığı
+            // 27 px, tesis adı 22 px kalır.
             expect(p.didExceedMaxLines, isFalse, reason: '$what "…" ile kısalmış');
-            if (width == 393 && scale == 1) expect(p.text.style?.fontSize, banner.image == null ? 22 : 20, reason: what);
+            if (width == 393 && scale == 1) expect(p.text.style?.fontSize, banner.image == null ? 27 : 22, reason: what);
           }
         }
       }

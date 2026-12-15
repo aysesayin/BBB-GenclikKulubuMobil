@@ -397,7 +397,8 @@ abstract final class HomeContentMappers {
   /// - Üst etiket: kısa sekme adı (`sekme`, ör. "Havuzlar"); yoksa `ustBaslik`. Başlık: `baslik`.
   /// - CTA ve dokunma hedefi: en çok iki butondan ilki ([slideButton]); açılamayan buton atlanır. Üyelik butonu
   ///   misafirde kayda açılır, girişli kişide atlanır (sitede "Hesabım" olur; uygulamada Profil sekmesi zaten var).
-  /// - Ton: sahneden (`sahne`: kulüp pembe · havuz turkuaz · spor sarı · BU'AN mor), sahne yoksa `ton` (1–4) sırasıyla.
+  /// - Sahne ve ton: `sahne` (kulup · havuz · spor · buan); sahne yoksa `ton` (1–4) aynı sırayla sahneyi seçer. Ton
+  ///   sitedeki hero geçişidir: kulüp turkuaz-yeşil · havuz mavi · spor yeşil · BU'AN mor.
   static List<HomeBanner> slides(Map<String, dynamic> block, {bool signedIn = false}) {
     final content = block['icerik'];
     final list = content is Map ? content['slaytlar'] : null;
@@ -413,14 +414,18 @@ abstract final class HomeContentMappers {
       ].nonNulls;
       final cta = buttons.firstOrNull;
       final tab = ContentMappers.str(s['sekme']).trim();
+      final sahne = ContentMappers.str(s['sahne']).toLowerCase();
+      final scene = _sceneTones.containsKey(sahne)
+          ? sahne
+          : _sceneTones.keys.elementAt((ContentMappers.int_(s['ton'], 1) - 1).clamp(0, _sceneTones.length - 1));
       out.add(
         HomeBanner(
           id: 'slayt-${out.length + 1}',
           kicker: tab.isNotEmpty ? tab : ContentMappers.str(s['ustBaslik']).trim(),
           title: title,
           ctaLabel: cta?.$1,
-          tone: _sceneTones[ContentMappers.str(s['sahne']).toLowerCase()] ??
-              _sceneTones.values.elementAt((ContentMappers.int_(s['ton'], 1) - 1).clamp(0, _sceneTones.length - 1)),
+          tone: _sceneTones[scene]!,
+          scene: scene,
           link: cta?.$2 ?? const AppLink(type: 'announcement'),
         ),
       );
@@ -463,21 +468,23 @@ abstract final class HomeContentMappers {
   static const youthCenterKicker = 'Gençlik Merkezi', facilityKicker = 'Spor Tesisi', facilityCta = 'Tesisi gör';
 
   /// Öne çıkan tesis (`ONE_CIKAN_TESISLER` öğesi `{id, baslik, ozet: adres, gorsel, baglanti}`) → fotoğraflı banner.
-  /// Gençlik merkezi pembe (`opportunity`, sitedeki "kulüp" sahnesi), diğer tesisler sarı (`spin`, "spor" sahnesi).
+  /// Zemin sitedeki hero geçişlerinden: gençlik merkezi "kulüp" (`opportunity`), havuz "havuz" (`event`), diğer
+  /// tesisler "spor" (`spin`).
   /// Adres CTA'ya yazılmaz (sığmayıp okunmaz hâle geliyordu): kartta yalnız ilçesi ([district]) görünür.
   static HomeBanner facility(Map<String, dynamic> j) {
     final name = ContentMappers.str(j['baslik']).trim();
-    final youth = trLower(name).contains('gençlik merkez');
+    final icon = facilityIcon(name);
+    final youth = icon == 'building';
     return HomeBanner(
       id: ContentMappers.str(j['id']),
       kicker: youth ? youthCenterKicker : facilityKicker,
       title: name,
       ctaLabel: facilityCta,
-      tone: youth ? 'opportunity' : 'spin',
+      tone: youth ? 'opportunity' : (icon == 'pool' ? 'event' : 'spin'),
       link: linkFor(j['baglanti']),
       image: _mediaUrl(ContentMappers.str(j['gorsel'])),
       place: district(ContentMappers.str(j['ozet'])),
-      icon: facilityIcon(name),
+      icon: icon,
     );
   }
 
@@ -490,7 +497,7 @@ abstract final class HomeContentMappers {
     return null;
   }
 
-  /// Tesis adından rozet ikonu: gençlik merkezi → bina, okçuluk → hedef, havuz/yüzme → havuz, tenis → tenis, diğerleri → top.
+  /// Tesis adından çıkartma anahtarı: gençlik merkezi → bina, okçuluk → hedef, havuz/yüzme → havuz, tenis → tenis, diğerleri → top.
   static String facilityIcon(String name) {
     final n = trLower(name);
     if (n.contains('gençlik merkez')) return 'building';

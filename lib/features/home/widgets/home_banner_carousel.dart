@@ -12,10 +12,12 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
 import '../home_links.dart';
+import 'home_facility_sticker.dart';
+import 'home_hero_scene.dart';
 import 'home_icons.dart';
 
 /// Banner karuseli: oran 1.75 (yükseklik = (genişlik − 40) / 1.75), noktalar,
-/// otomatik ilerleme ("Hareketi azalt" açıkken kapalı). Her banner kendi `tone` vurgusunu taşır.
+/// otomatik ilerleme ("Hareketi azalt" açıkken kapalı). Her banner kendi `tone` zeminini ve `scene` çizimini taşır.
 class HomeBannerCarousel extends StatefulWidget {
   const HomeBannerCarousel({super.key, required this.banners});
 
@@ -131,20 +133,28 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
   }
 }
 
-/// Banner başlığı: tasarımda 22 px, en çok üç satır. Kart oranı sabit olduğundan dar ekranda ya da büyük yazıda üç
-/// satır kalan yüksekliğe sığmazsa yazı boyu, başlığın tamamı sığana dek adım adım küçülür (dikeyde kesilmez, sözcük
-/// kaybolmaz). En küçük boyda da sığmazsa "…" ile kısalır ve bütün olarak küçültülür. Sığdığında (ör. 393 px,
-/// ölçek 1) tasarımdaki boyutundadır.
+/// Banner başlığı: beyaz, hafif sağa eğik (sitedeki gibi `skewX(-4deg)`), en çok üç satır. Kart oranı sabit olduğundan
+/// dar ekranda ya da büyük yazıda üç satır kalan yüksekliğe sığmazsa yazı boyu, başlığın tamamı sığana dek adım adım
+/// küçülür (dikeyde kesilmez, sözcük kaybolmaz). En küçük boyda da sığmazsa "…" ile kısalır ve bütün olarak küçültülür.
+/// Sığdığında (ör. 393 px, ölçek 1) tasarımdaki boyutundadır.
 class _BannerTitle extends StatelessWidget {
-  const _BannerTitle(this.text, {required this.color, this.size = 22});
+  const _BannerTitle(this.text, {required this.size, required this.height, required this.letterSpacing});
 
   final String text;
-  final Color color;
 
-  /// Tasarımdaki boy: çizimli kartta 22, fotoğraflı (daha dar sütunlu) kartta 20.
+  /// Tasarımdaki boy: slaytta 27, tesis kartında (daha dar sütun, uzun ad) 22.
   final double size;
+  final double height, letterSpacing;
 
   static const _minSize = 14.0, _maxLines = 3;
+  static const _skew = -4 * math.pi / 180;
+  static const _shadow = [Shadow(color: Color(0x2E000000), offset: Offset(0, 4), blurRadius: 24)];
+
+  TextStyle _style(double size) => AppTypography.display(
+    size,
+    color: const Color(0xFFFFFFFF),
+    height: height,
+  ).copyWith(letterSpacing: letterSpacing, shadows: _shadow);
 
   @override
   Widget build(BuildContext context) {
@@ -155,7 +165,7 @@ class _BannerTitle extends StatelessWidget {
       builder: (context, c) {
         bool fits(double size) {
           final tp = TextPainter(
-            text: TextSpan(text: text, style: base.merge(AppTypography.display(size))),
+            text: TextSpan(text: text, style: base.merge(_style(size))),
             textDirection: dir,
             maxLines: _maxLines,
           )..layout(maxWidth: c.maxWidth);
@@ -173,12 +183,16 @@ class _BannerTitle extends StatelessWidget {
           alignment: Alignment.topLeft,
           child: SizedBox(
             width: c.maxWidth,
-            child: Text(
-              text,
-              maxLines: _maxLines,
-              overflow: TextOverflow.ellipsis,
-              textScaler: TextScaler.noScaling,
-              style: AppTypography.display(size, color: color),
+            child: Transform(
+              transform: Matrix4.skewX(_skew),
+              alignment: Alignment.center,
+              child: Text(
+                text,
+                maxLines: _maxLines,
+                overflow: TextOverflow.ellipsis,
+                textScaler: TextScaler.noScaling,
+                style: _style(size),
+              ),
             ),
           ),
         );
@@ -187,151 +201,234 @@ class _BannerTitle extends StatelessWidget {
   }
 }
 
-/// Ton renkleri: zemin · iki blob · metin · CTA zemin/metin. Fotoğraflı kartta ayrıca arkadaki ikinci çerçeve
-/// ([ghost]) ve rozet ikonu ([badge]).
-typedef _Tone = ({Color bg, Color b1, Color b2, Color fg, Color ctaBg, Color ctaFg, Color ghost, Color badge});
+/// Sitedeki hero zemini (`tokens.css` `--hero-1…4`): 135° geçiş ve vurgu rengi (etiket noktası, hale, yıldızlar).
+typedef _Hero = ({List<Color> colors, List<double> stops, Color accent});
 
-_Tone _toneOf(AppPalette p, String tone) => switch (tone) {
-  'spin' => (bg: p.cta, b1: p.ctaShadow, b2: p.yelS, fg: p.onCta, ctaBg: p.onCta, ctaFg: p.cta, ghost: p.yelS, badge: p.onCta),
-  'event' => (
-    bg: p.isDark ? p.tealS : p.teal, b1: p.grn, b2: p.tealB, fg: p.paper, ctaBg: p.cta, ctaFg: p.onCta, ghost: p.grn, badge: p.teal,
+const _heroes = <String, _Hero>{
+  // Kulüp: gençlik merkezleri ve fırsatlar.
+  'opportunity': (
+    colors: [Color(0xFF2BB3C0), Color(0xFF57C08A), Color(0xFF8CC63F)],
+    stops: [0, .52, 1],
+    accent: Color(0xFF3FE0DA),
   ),
-  'opportunity' => (
-    bg: p.isDark ? p.pinkS : p.pinkT, b1: p.pink, b2: p.cta, fg: p.paper, ctaBg: p.cta, ctaFg: p.onCta, ghost: p.pink, badge: p.pinkT,
+  // Havuz: havuzlar, kurslar.
+  'event': (
+    colors: [Color(0xFF0F6E8C), Color(0xFF1F9BB5), Color(0xFF4FD4E0)],
+    stops: [0, .46, 1],
+    accent: Color(0xFF8DF0FF),
   ),
-  _ => (bg: p.buanFill, b1: p.coinMark, b2: p.cta, fg: p.onBuan, ctaBg: p.cta, ctaFg: p.onCta, ghost: p.coinMark, badge: p.buanFill),
+  // Spor: spor okulları ve tesisleri.
+  'spin': (
+    colors: [Color(0xFF3D6B1F), Color(0xFF6EA52F), Color(0xFFA8D24A)],
+    stops: [0, .48, 1],
+    accent: Color(0xFFDCF96F),
+  ),
+  'buan': (
+    colors: [Color(0xFF4A0850), Color(0xFF7D1B86), Color(0xFFC45AA0)],
+    stops: [0, .46, 1],
+    accent: Color(0xFFFFB3E6),
+  ),
 };
 
-/// Banner kartı. Fotoğrafı olan (öne çıkan tesis) kart "fotoğraf + marka çerçevesi" düzenindedir: tonun zemini ve
-/// blobları üstünde sağda eğik, hafifçe süzülen çerçeveli fotoğraf ve köşesinde tür rozeti; solda ters renkli tür
-/// etiketi, ad, ilçe ve oklu CTA. Fotoğrafsız kart (site slaytı, duyuru, kurs) çizimle gelir.
-class _BannerCard extends StatelessWidget {
+_Hero _heroOf(String tone) => _heroes[tone] ?? _heroes['buan']!;
+
+/// Zemindeki üç yumuşak leke (sitedeki hero blob'ları) — 353×202 tasarım karesinde.
+String _blobs(Color accent) =>
+    '<svg viewBox="0 0 353 202"><ellipse cx="60" cy="10" rx="96" ry="72" fill="${accent.hex}" fill-opacity=".4"/>'
+    '<ellipse cx="330" cy="200" rx="110" ry="80" fill="#A8E6CF" fill-opacity=".45"/>'
+    '<circle cx="180" cy="190" r="50" fill="#7FB3C0" fill-opacity=".4"/></svg>';
+
+/// Tesis fotoğrafının arkasındaki hale: sahnelerdeki gibi saydam daire ve kesik çizgili halka.
+String _halo(Color accent) =>
+    '<svg viewBox="0 0 353 202"><circle cx="268" cy="100" r="80" fill="${accent.hex}" fill-opacity=".13"/>'
+    '<circle cx="268" cy="100" r="80" fill="none" stroke="${accent.hex}" stroke-opacity=".3" stroke-width="1.5" '
+    'stroke-dasharray="3 6"/></svg>';
+
+/// Metin okunsun diye zeminin üstündeki koyu örtü (sitede `rgba(8,6,20,.45)`).
+const _scrim = Color(0x73080614);
+
+/// Banner kartı, sitedeki hero'nun küçük hâli (S1): tonun geçişi, lekeler ve koyu örtü; solda noktalı üst etiket,
+/// eğik beyaz başlık ve gölgeli sarı CTA. Sağda slaytın sahnesi ([HomeHeroScene]; sahnesiz duyuru/kursta genel sahne).
+/// Fotoğraflı (öne çıkan tesis) kart T1 düzenindedir: halenin önünde beyaz çerçevede eğik fotoğraf, köşesinde türüne
+/// göre süzülen çıkartma ([HomeFacilitySticker]); başlığın altında ilçe. Hareketler tek saatten akar ve "Hareketi
+/// azalt" açıkken durur.
+class _BannerCard extends StatefulWidget {
   const _BannerCard({required this.banner, required this.position});
 
   final HomeBanner banner;
   final String position;
 
   @override
+  State<_BannerCard> createState() => _BannerCardState();
+}
+
+class _BannerCardState extends State<_BannerCard> with SingleTickerProviderStateMixin {
+  late final _clock = AnimationController(vsync: this, duration: HomeHeroScene.period);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (context.reduceMotion) {
+      _clock
+        ..stop()
+        ..value = 0;
+    } else if (!_clock.isAnimating) {
+      _clock.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    final t = _toneOf(p, banner.tone);
+    final l = context.l10n;
+    final banner = widget.banner;
+    final hero = _heroOf(banner.tone);
     final photo = banner.image;
-    final w = p.paper.hex;
-    final art = photo != null
-        ? '<svg viewBox="0 0 353 202" preserveAspectRatio="xMidYMid slice">'
-              '<path d="M220 -20c70 0 150 40 150 120s-60 130-140 120-100-60-90-130 10-110 80-110z" fill="${t.b1.hex}" '
-              'fill-opacity="${banner.tone == 'spin' ? .45 : 1}"/>'
-              '<path d="M290 120c30 0 60 20 55 50s-30 50-60 45-45-30-40-55 15-40 45-40z" fill="${t.b2.hex}"/>'
-              '<circle cx="190" cy="186" r="4" fill="$w" fill-opacity=".5"/>'
-              '<circle cx="342" cy="14" r="3" fill="$w" fill-opacity=".6"/></svg>'
-        : '<svg viewBox="0 0 353 202" preserveAspectRatio="xMidYMid slice">'
-              '<path d="M220 -20c70 0 150 40 150 120s-60 130-140 120-100-60-90-130 10-110 80-110z" fill="${t.b1.hex}"/>'
-              '<path d="M290 120c30 0 60 20 55 50s-30 50-60 45-45-30-40-55 15-40 45-40z" fill="${t.b2.hex}"/>'
-              '<circle cx="250" cy="70" r="38" fill="$w" fill-opacity=".18"/>'
-              '<path d="M200 150 L250 60 L300 150 Z" fill="${p.secondary.hex}" fill-opacity=".9"/>'
-              '<path d="M236 86 L250 60 L264 86 Z" fill="$w"/>'
-              '<path d="M150 40 L340 20" stroke="$w" stroke-width="2" stroke-opacity=".7"/>'
-              '<rect x="268" y="18" width="20" height="16" rx="4" fill="$w"/></svg>';
     final place = banner.place;
+    final cta = banner.ctaLabel;
     return Semantics(
       button: true,
-      label: [banner.title, ?place, position].join(', '),
+      label: [banner.title, ?place, widget.position].join(', '),
       excludeSemantics: true,
       child: GestureDetector(
         onTap: () => openLink(context, banner.link),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(26),
-          child: ColoredBox(
-            color: t.bg,
-            child: LayoutBuilder(
-              builder: (context, c) {
-                // Fotoğraf çerçevesi tasarımda 353×202 kartta 136×146, sağdan 26, üstten 24; kartla orantılı büyür/küçülür.
-                final frameH = c.maxHeight * .72, frameW = frameH * .93;
-                final frameRight = c.maxWidth * .074, frameTop = c.maxHeight * .12;
-                final textWidth = photo != null ? c.maxWidth - 18 - frameRight - frameW - 14 : c.maxWidth * .58;
-                final cta = banner.ctaLabel;
-                // Dar ekranda / büyük yazıda başlığa en az iki satır (14 px) kalsın: yer yetmezse önce ilçe satırı,
-                // sonra üst etiket çizilmez. Ad ve CTA her zaman görünür.
-                final scaler = MediaQuery.textScalerOf(context);
-                final room = c.maxHeight - 36 - 34 - 8 - 6 - 14 * 1.1 * 2;
-                final kickerH = banner.kicker.isEmpty ? 0.0 : scaler.scale(11) * 1.4 + 8;
-                final placeH = scaler.scale(13) * 1.4 + 4;
-                final showPlace = place != null && room - kickerH - placeH >= 0;
-                final showKicker = banner.kicker.isNotEmpty && room - kickerH - (showPlace ? placeH : 0) >= 0;
-                return Stack(
-                  children: [
-                    Positioned.fill(
-                      child: SvgArt(art, fit: BoxFit.cover, width: c.maxWidth, height: c.maxHeight),
-                    ),
-                    if (photo != null)
-                      Positioned(
-                        right: frameRight,
-                        top: frameTop,
-                        width: frameW,
-                        height: frameH,
-                        child: _PhotoFrame(url: photo, icon: banner.icon, tone: t),
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final w = c.maxWidth, h = c.maxHeight, s = w / 353;
+              // CSS'teki 135° geçiş: köşeler %0 ve %100'e denk gelir, çizgi 45° eğimlidir (kart kare olmasa da).
+              final k = .5 * (w + h);
+              final sticker = HomeFacilitySticker.designSize(banner.icon);
+              // Dar ekranda / büyük yazıda başlığa en az iki satır (14 px) kalsın: yer yetmezse önce ilçe satırı,
+              // sonra üst etiket çizilmez. Ad ve CTA her zaman görünür.
+              final scaler = MediaQuery.textScalerOf(context);
+              final room = h - 36 - 38 - 8 - 14 * 1.1 * 2;
+              final kickerH = banner.kicker.isEmpty ? 0.0 : scaler.scale(11) * 1.4 + 8 + 8;
+              final placeH = scaler.scale(13) * 1.4 + 8;
+              final showPlace = photo != null && place != null && room - kickerH - placeH >= 0;
+              final showKicker = banner.kicker.isNotEmpty && (photo == null || room - kickerH >= 0);
+              return Stack(
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment(-k / w, -k / h),
+                          end: Alignment(k / w, k / h),
+                          colors: hero.colors,
+                          stops: hero.stops,
+                        ),
                       ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: SvgArt(_blobs(hero.accent), fit: BoxFit.fill, width: w, height: h),
+                  ),
+                  const Positioned.fill(child: ColoredBox(color: _scrim)),
+                  if (photo == null)
                     Positioned(
-                      left: 18,
-                      top: 18,
-                      bottom: 18,
-                      width: textWidth,
-                      child: photo == null
-                          ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                if (banner.kicker.isNotEmpty)
-                                  _Kicker(banner.kicker, bg: p.paper.withValues(alpha: .18), fg: t.fg),
-                                Flexible(child: _BannerTitle(banner.title, color: t.fg)),
-                                if (cta != null) _Cta(cta, bg: t.ctaBg, fg: t.ctaFg),
-                              ],
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Flexible(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      // Ters renkli etiket: 11 px yazı yarı saydam zeminde okunmuyordu (pembe zeminde 3,9:1).
-                                      if (showKicker) ...[
-                                        _Kicker(banner.kicker, bg: t.fg, fg: t.bg),
-                                        const SizedBox(height: 6),
-                                      ],
-                                      Flexible(child: _BannerTitle(banner.title, color: t.fg, size: 20)),
-                                      if (showPlace) ...[
-                                        const SizedBox(height: 4),
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            AppIcon(AppIcons.pin, size: 14, color: t.fg),
-                                            const SizedBox(width: 4),
-                                            Flexible(
-                                              child: Text(
-                                                place,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: AppTypography.body(13, color: t.fg),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                if (cta != null) _Cta(cta, bg: t.ctaBg, fg: t.ctaFg, arrow: true),
-                              ],
-                            ),
+                      right: -4 * s,
+                      top: 4 * s,
+                      width: 186 * s,
+                      height: 200 * s,
+                      child: HomeHeroScene(
+                        scene: banner.scene,
+                        accent: hero.accent,
+                        clock: _clock,
+                        poolSlot: l.homeHeroPoolSlot,
+                        schoolSlot: l.homeHeroSchoolSlot,
+                      ),
+                    )
+                  else ...[
+                    Positioned.fill(
+                      child: SvgArt(_halo(hero.accent), fit: BoxFit.fill, width: w, height: h),
+                    ),
+                    Positioned(
+                      right: 22 * s,
+                      top: 20 * s,
+                      width: 132 * s,
+                      height: 150 * s,
+                      child: _Bob(
+                        clock: _clock,
+                        period: 6,
+                        lift: 4 * s,
+                        child: _Photo(url: photo, icon: banner.icon, hero: hero),
+                      ),
+                    ),
+                    // Çıkartma fotoğrafın sol alt köşesinde (tasarımda merkezi 206, 147).
+                    Positioned(
+                      left: (206 - sticker.width / 2) * s,
+                      top: (147 - sticker.height / 2) * s,
+                      child: _Bob(
+                        clock: _clock,
+                        period: 4.5,
+                        lift: 5 * s,
+                        child: HomeFacilitySticker(banner.icon, scale: s),
+                      ),
                     ),
                   ],
-                );
-              },
-            ),
+                  Positioned(
+                    left: 18,
+                    top: 18,
+                    bottom: 18,
+                    width: (photo == null ? 168 : 158) * s,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (showKicker) ...[
+                                _Kicker(banner.kicker, accent: hero.accent, clock: _clock),
+                                SizedBox(height: photo == null ? 10 : 8),
+                              ],
+                              Flexible(
+                                child: photo == null
+                                    ? _BannerTitle(banner.title, size: 27, height: .98, letterSpacing: -.5)
+                                    : _BannerTitle(banner.title, size: 22, height: 1, letterSpacing: -.3),
+                              ),
+                              if (showPlace) ...[
+                                const SizedBox(height: 8),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const AppIcon(AppIcons.pin, size: 14, color: Color(0xFFFFFFFF)),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        place,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.body(
+                                          13,
+                                          weight: FontWeight.w800,
+                                          color: const Color(0xFFFFFFFF),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        if (cta != null) _Cta(cta),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -339,177 +436,153 @@ class _BannerCard extends StatelessWidget {
   }
 }
 
+/// Saatten akan yavaş yükselip inme ([heroBob]); süzülen parça kendi katmanında, her karede yalnız konumu değişir.
+class _Bob extends StatelessWidget {
+  const _Bob({required this.clock, required this.period, required this.lift, required this.child});
+
+  final Animation<double> clock;
+
+  /// Bir iniş-çıkışın süresi (sn) ve en yüksek noktadaki kayma (px).
+  final double period, lift;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: clock,
+    child: RepaintBoundary(child: child),
+    builder: (context, child) => Transform.translate(
+      offset: Offset(0, -lift * heroBob(clock.value * HomeHeroScene.period.inMilliseconds / 1000, period)),
+      child: child,
+    ),
+  );
+}
+
+/// Üst etiket: koyu yarı saydam hap, solunda vurgu renginde yavaşça yanıp sönen nokta (sitedeki gibi).
 class _Kicker extends StatelessWidget {
-  const _Kicker(this.text, {required this.bg, required this.fg});
+  const _Kicker(this.text, {required this.accent, required this.clock});
 
   final String text;
-  final Color bg, fg;
+  final Color accent;
+  final Animation<double> clock;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-    child: Text(
-      trUpper(text),
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.ellipsis,
-      style: AppTypography.body(11, weight: FontWeight.w800, color: fg).copyWith(letterSpacing: .4),
+    padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+    decoration: BoxDecoration(color: const Color(0x4D000000), borderRadius: BorderRadius.circular(12)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedBuilder(
+          animation: clock,
+          child: SizedBox.square(
+            dimension: 7,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+            ),
+          ),
+          builder: (context, child) => Opacity(
+            opacity: 1 - .65 * heroBob(clock.value * HomeHeroScene.period.inMilliseconds / 1000, 1.8),
+            child: child,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            trUpper(text),
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.body(
+              11,
+              weight: FontWeight.w900,
+              color: const Color(0xFFFFFFFF),
+            ).copyWith(letterSpacing: .5),
+          ),
+        ),
+      ],
     ),
   );
 }
 
+/// Sarı CTA, altında koyu sarı "basılabilir" gölge (sitedeki buton).
 class _Cta extends StatelessWidget {
-  const _Cta(this.label, {required this.bg, required this.fg, this.arrow = false});
+  const _Cta(this.label);
 
   final String label;
-  final Color bg, fg;
-
-  /// Fotoğraflı kartta yazının ardında ok.
-  final bool arrow;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 34,
-    padding: EdgeInsets.only(left: 14, right: arrow ? 12 : 14),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(17)),
-    // Fiyat gibi bilgi taşır ("8.000 BUAN ile al"): sığmazsa "…" ile kesilmez, küçülür.
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, maxLines: 1, softWrap: false, style: AppTypography.body(13, weight: FontWeight.w900, color: fg)),
-          if (arrow) ...[
-            const SizedBox(width: 6),
-            AppIcon(HomeIcons.arrowRight, size: 16, color: fg, strokeWidth: 2.6),
-          ],
-        ],
-      ),
-    ),
-  );
-}
-
-/// Tesis fotoğrafı: beyaz çerçevede 5° eğik, arkasında −8° eğik tonlu ikinci çerçeve, sağ altta küçük tür rozeti.
-/// Çerçeve 6 sn'de bir 5 px yükselip hafifçe döner ("Hareketi azalt" açıkken durur). Fotoğraf yüklenemezse çerçevede
-/// tür ikonu görünür.
-class _PhotoFrame extends StatefulWidget {
-  const _PhotoFrame({required this.url, required this.icon, required this.tone});
-
-  final String url;
-  final String? icon;
-  final _Tone tone;
-
-  @override
-  State<_PhotoFrame> createState() => _PhotoFrameState();
-}
-
-class _PhotoFrameState extends State<_PhotoFrame> with SingleTickerProviderStateMixin {
-  late final _float = AnimationController(vsync: this, duration: const Duration(seconds: 6));
-
-  static const _deg = math.pi / 180;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (context.reduceMotion) {
-      _float
-        ..stop()
-        ..value = 0;
-    } else if (!_float.isAnimating) {
-      _float.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _float.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final t = widget.tone;
-    final icon = widget.icon;
-    return LayoutBuilder(
-      builder: (context, c) {
-        final fallback = ColoredBox(
-          color: t.ghost,
-          child: icon == null ? null : Center(child: AppIcon(HomeIcons.of(icon), size: 36, color: t.badge)),
-        );
-        final frame = Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: Transform.rotate(
-                angle: -8 * _deg,
-                child: DecoratedBox(decoration: BoxDecoration(color: t.ghost, borderRadius: BorderRadius.circular(18))),
-              ),
-            ),
-            Positioned.fill(
-              child: Transform.rotate(
-                angle: 5 * _deg,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: p.paper,
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: const [BoxShadow(color: Color(0x38141028), blurRadius: 20, offset: Offset(0, 10))],
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(13),
-                      child: CachedNetworkImage(
-                        imageUrl: widget.url,
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        height: double.infinity,
-                        memCacheWidth: imageCacheWidth(context, width: c.maxWidth, height: c.maxHeight),
-                        placeholder: (_, _) => ColoredBox(color: t.ghost),
-                        errorWidget: (_, _, _) => fallback,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (icon != null)
-              Positioned(
-                right: -10,
-                bottom: -12,
-                child: Transform.rotate(
-                  angle: -8 * _deg,
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: p.paper,
-                      shape: BoxShape.circle,
-                      boxShadow: const [BoxShadow(color: Color(0x33141028), blurRadius: 10, offset: Offset(0, 4))],
-                    ),
-                    child: AppIcon(HomeIcons.of(icon), size: 20, color: t.badge),
-                  ),
-                ),
-              ),
-          ],
-        );
-        return RepaintBoundary(
-          child: AnimatedBuilder(
-            animation: _float,
-            child: frame,
-            builder: (context, child) {
-              final s = (1 - math.cos(_float.value * 2 * math.pi)) / 2;
-              return Transform.translate(
-                offset: Offset(0, -5 * s),
-                child: Transform.rotate(angle: -1.5 * _deg * s, child: child),
-              );
-            },
-          ),
-        );
-      },
+    return Container(
+      height: 34,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: p.cta,
+        borderRadius: BorderRadius.circular(17),
+        boxShadow: [BoxShadow(color: p.ctaShadow, offset: const Offset(0, 4))],
+      ),
+      // Fiyat gibi bilgi taşır ("8.000 BUAN ile al"): sığmazsa "…" ile kesilmez, küçülür.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          style: AppTypography.body(13, weight: FontWeight.w900, color: p.onCta),
+        ),
+      ),
     );
   }
+}
+
+/// Tesis fotoğrafı (T1): beyaz çerçevede 5° sola eğik, gölgeli. Yüklenemezse vurgunun açık tonunda tür ikonu.
+class _Photo extends StatelessWidget {
+  const _Photo({required this.url, required this.icon, required this.hero});
+
+  final String url;
+  final String? icon;
+  final _Hero hero;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final s = c.maxWidth / 132;
+      final icon = this.icon;
+      final tint = Color.alphaBlend(hero.accent.withValues(alpha: .35), const Color(0xFFFFFFFF));
+      final fallback = ColoredBox(
+        color: tint,
+        child: icon == null
+            ? null
+            : Center(
+                child: AppIcon(HomeIcons.of(icon), size: 36 * s, color: hero.colors.first),
+              ),
+      );
+      return Transform.rotate(
+        angle: -5 * math.pi / 180,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFFFF),
+            borderRadius: BorderRadius.circular(16 * s),
+            boxShadow: [BoxShadow(color: const Color(0x47000000), blurRadius: 26 * s, offset: Offset(0, 12 * s))],
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(5 * s),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(11 * s),
+              child: CachedNetworkImage(
+                imageUrl: url,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+                memCacheWidth: imageCacheWidth(context, width: c.maxWidth, height: c.maxHeight),
+                placeholder: (_, _) => ColoredBox(color: tint),
+                errorWidget: (_, _, _) => fallback,
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }

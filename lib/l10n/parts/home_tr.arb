@@ -22,6 +22,8 @@
   "homeHighlightsSemantics": "Öne çıkanlar",
   "homeBannerPosition": "{current} / {total}",
   "@homeBannerPosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+  "homeHeroPoolSlot": "07:00 · Serbest",
+  "homeHeroSchoolSlot": "Pzt · 17:00",
   "homeShortcutsSemantics": "Kısayollar",
   "homeDealsTitle": "Sana Özel Fırsatlar",
   "homeEventsTitle": "Bu Hafta Etkinlikler",

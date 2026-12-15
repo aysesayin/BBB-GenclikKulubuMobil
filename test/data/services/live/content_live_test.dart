@@ -214,8 +214,11 @@ void main() {
       final (merkez, okculuk) = (tesis[0], tesis[1]);
       expect(merkez.link, const AppLink(type: 'place', id: 'gorukle-genclik-merkezi'));
       expect((merkez.kicker, merkez.tone, merkez.icon), ('Gençlik Merkezi', 'opportunity', 'building'),
-          reason: 'blok başlığı değil tesisin türü; gençlik merkezi pembe');
+          reason: 'blok başlığı değil tesisin türü; gençlik merkezi sitedeki kulüp zemininde');
       expect((okculuk.kicker, okculuk.tone, okculuk.icon), ('Spor Tesisi', 'spin', 'target'));
+      expect(tesis.map((b) => b.scene), everyElement(isNull), reason: 'tesis kartı sahne değil fotoğraf gösterir');
+      final havuz = HomeContentMappers.facility(const {'id': 't3', 'baslik': 'Atatürk Kapalı Yüzme Havuzu'});
+      expect((havuz.kicker, havuz.tone, havuz.icon), ('Spor Tesisi', 'event', 'pool'), reason: 'havuz sitedeki havuz zemininde');
       expect(tesis.map((b) => b.ctaLabel), everyElement(HomeContentMappers.facilityCta), reason: 'adres CTA olmaz');
       expect(tesis.map((b) => b.place), ['Nilüfer', 'Osmangazi'], reason: 'adresten ilçe; U+0307 temizlenir');
       expect(merkez.image, '${ApiConfig.liveSiteUrl}/api/v1/medya/m1/icerik?boy=800');
@@ -282,7 +285,8 @@ void main() {
       expect(guest.map((b) => b.title), ['ŞEHİR SENİN.', 'SUYA GİR.', 'SAHAYA ÇIK.', 'BİRİKTİR, HARCA.', 'Bay Günlük Giriş']);
       expect(guest.map((b) => b.kicker), ['Kulüp', 'Havuzlar', 'Spor Okulları', "BU'AN", 'Kayıt açık'],
           reason: 'uzun üst başlık değil, kısa sekme adı; kursta varsayılan etiket');
-      expect(guest.map((b) => b.tone), ['opportunity', 'event', 'spin', 'buan', 'event'], reason: 'tasarımdaki dört ton');
+      expect(guest.map((b) => b.tone), ['opportunity', 'event', 'spin', 'buan', 'event'], reason: 'sitedeki dört hero zemini');
+      expect(guest.map((b) => b.scene), ['kulup', 'havuz', 'spor', 'buan', null], reason: 'slaytın sahnesi; kursta genel sahne');
       expect(guest.map((b) => b.ctaLabel), ['Hemen Üye Ol', 'Havuz seç', 'Branşlara bak', "BU'AN'ı keşfet", 'Yerini ayırt']);
       expect(guest.map((b) => b.link), const [
         AppLink(type: 'register'),
@@ -309,6 +313,7 @@ void main() {
         },
       });
       expect(noSahne.map((b) => b.tone), ['buan', 'opportunity']);
+      expect(noSahne.map((b) => b.scene), ['buan', 'kulup'], reason: 'sahne yoksa ya da bilinmiyorsa `ton` sırasından');
       expect(noSahne.first.kicker, 'ÜST', reason: 'sekme yoksa üst başlık');
       expect(noSahne.first.ctaLabel, isNull);
       expect(noSahne.first.link, const AppLink(type: 'announcement'), reason: 'butonsuz slayt dokununca açılmaz');

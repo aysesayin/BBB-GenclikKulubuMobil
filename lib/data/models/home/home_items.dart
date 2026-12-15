@@ -53,17 +53,22 @@ abstract class HomeBanner with _$HomeBanner {
     required String title,
     String? ctaLabel,
 
-    /// Vurgu tonu: buan (mor) · spin (sarı/CTA) · event (turkuaz-yeşil) · opportunity (pembe).
+    /// Zemin tonu, sitedeki hero geçişleri: opportunity (kulüp turkuaz-yeşil) · event (havuz mavi) · spin (spor
+    /// yeşil) · buan (mor).
     @Default('buan') String tone,
     required AppLink link,
 
-    /// Fotoğraf adresi (öne çıkan tesis). Varsa kart, çizim yerine tonun zemininde çerçeveli fotoğraf gösterir.
+    /// Sitedeki slayt sahnesi (`sahne`: kulup · havuz · spor · buan): kartın sağındaki çizim. Yoksa (duyuru, kurs)
+    /// genel sahne çizilir.
+    String? scene,
+
+    /// Fotoğraf adresi (öne çıkan tesis). Varsa kart, sahne yerine çerçeveli fotoğraf gösterir.
     String? image,
 
     /// Başlığın altındaki konum satırı (tesisin ilçesi); yoksa çizilmez.
     String? place,
 
-    /// Fotoğraf köşesindeki rozetin ikon anahtarı (`HomeIcons.of`: building · pool · tennis · target · ball).
+    /// Fotoğrafın köşesindeki çıkartmanın anahtarı (`HomeFacilitySticker`: building · pool · tennis · target · ball).
     String? icon,
   }) = _HomeBanner;
 
