@@ -313,5 +313,18 @@
   "profileRateUpdate": "Update",
   "profileRateNotAllowed": "You can't rate this right now.",
   "profileCouponGeneralBalance": "General balance",
-  "profileCouponAccountsNote": "An institution balance can only be spent on that institution’s programmes and cannot be cashed out. General balance works everywhere."
+  "profileCouponAccountsNote": "An institution balance can only be spent on that institution’s programmes and cannot be cashed out. General balance works everywhere.",
+  "profileMenuInterests": "My interests",
+  "profileInterestsIntro": "We use your picks to put matching deals first in Deals. You can change them any time.",
+  "profileInterestsCount": "{count, plural, =0{You haven't picked any yet} =1{1 picked} other{{count} picked}}",
+  "@profileInterestsCount": {"placeholders": {"count": {"type": "int"}}},
+  "profileInterestsSaved": "Your interests are saved.",
+  "profileSectionPersonal": "PERSONAL DETAILS",
+  "profileFullName": "Full name",
+  "profileBirthDate": "Date of birth",
+  "profileGender": "Gender",
+  "profileGenderFemale": "Female",
+  "profileGenderMale": "Male",
+  "profileNotSpecified": "Not specified",
+  "profilePersonalNote": "Your name and date of birth come from the population register and can't be changed in the app."
 }

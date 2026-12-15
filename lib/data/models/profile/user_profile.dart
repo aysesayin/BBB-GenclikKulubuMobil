@@ -27,6 +27,12 @@ abstract class UserProfile with _$UserProfile {
     @Default(0) int buanBalance,
     @Default(0) int streak,
 
+    /// Nüfus kaydındaki doğum tarihi (yalnız gün); bilinmiyorsa null → Ayarlar'da satır yok.
+    DateTime? birthDate,
+
+    /// Cinsiyet; alan hiç gelmediyse null → satır yok, merkez bildirmediyse [Gender.unspecified].
+    @JsonKey(unknownEnumValue: Gender.unspecified) Gender? gender,
+
     /// Bursa Hesabı kullanıcı kodu (ortak karar 0056): saklanan biçim (ayraçsız, büyük harf, 8 karakter). Yalnız
     /// sahibine gösterilir; yoksa null (ekranda hiç çizilmez).
     String? userCode,
@@ -60,3 +66,6 @@ abstract class UserProfile with _$UserProfile {
     return RegExp(r'^\d{11}$').hasMatch(digits) ? Fmt.maskTckn(digits) : tcknMasked;
   }
 }
+
+/// Profildeki cinsiyet (canlı `Cinsiyet`: `ERKEK`, `KADIN`, merkezi kimlik bildirmediyse `BELIRTILMEMIS`).
+enum Gender { female, male, unspecified }

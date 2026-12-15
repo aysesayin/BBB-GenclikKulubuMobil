@@ -3,9 +3,13 @@ import '../models/auth/interest_option.dart';
 import '../services/interests_service.dart';
 
 /// İlgi alanları. Kayıttan önce seçilen alanlar bellekte bekletilir ([held]),
-/// kayıt başarılı olunca [saveHeld] ile `/users/me/interests`'e yazılır.
+/// kayıt başarılı olunca [saveHeld] ile `/users/me/interests`'e yazılır. Üye sonradan profildeki "İlgi alanlarım"dan
+/// [mine] ile okuyup [save] ile değiştirir.
 abstract interface class InterestsRepository {
   Future<ApiResult<List<InterestOption>>> options();
+
+  /// Hesaptaki seçim (katalog kimlikleri).
+  Future<ApiResult<Set<String>>> mine();
   Future<ApiResult<void>> save(Set<String> ids);
 
   Set<String> get held;
@@ -21,6 +25,9 @@ class InterestsRepositoryImpl implements InterestsRepository {
 
   @override
   Future<ApiResult<List<InterestOption>>> options() => _service.options();
+
+  @override
+  Future<ApiResult<Set<String>>> mine() => _service.mine();
 
   @override
   Future<ApiResult<void>> save(Set<String> ids) => _service.save(ids.toList());

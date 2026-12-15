@@ -9,7 +9,7 @@ import '../interests_service.dart';
 ///
 /// Fırsatların "Önerilen" sıralaması (Keşfet "Sana Özel Fırsatlar") seçilen alanların kategorilerini öne alır.
 ///
-/// - `GET profil/ilgi-alanlari` → `{kodlar, secenekler}`
+/// - `GET profil/ilgi-alanlari` → `{kodlar, secenekler}` (profil › İlgi alanlarım)
 /// - `PUT profil/ilgi-alanlari` `{kodlar}` → tam liste (boş liste temizler)
 ///
 /// Seçenekler uygulama kataloğundan ([catalog]: ikon ve karo rengi; ad l10n'dan). Sunucu kodu ↔ katalog kimliği
@@ -50,6 +50,15 @@ class LiveInterestsService extends InterestsService {
   @override
   Future<ApiResult<List<InterestOption>>> options() async => const Success(catalog);
 
+  /// `GET profil/ilgi-alanlari` → `kodlar` katalog kimliklerine çevrilir (karşılığı olmayan kod atlanır). Uç sunucuda
+  /// yokken (yayına çıkmadan) hata döner; profildeki satır o zaman çizilmez.
+  @override
+  Future<ApiResult<Set<String>>> mine() => _live.get(
+        LiveEndpoints.profileInterests,
+        parse: (d) => idsOf(((Json.map(d)['kodlar'] as List?) ?? const []).whereType<String>()),
+        cacheKey: 'interests.mine',
+      );
+
   @override
   Future<ApiResult<void>> save(List<String> ids) => _live.put(
         LiveEndpoints.profileInterests,
@@ -61,4 +70,10 @@ class LiveInterestsService extends InterestsService {
   static List<String> codesOf(Iterable<String> ids) => [
     for (final id in ids) ?codes[id],
   ];
+
+  /// Sunucu kodları → katalog kimlikleri (büyük/küçük harf duyarsız; katalogda olmayan atlanır).
+  static Set<String> idsOf(Iterable<String> serverCodes) {
+    final upper = {for (final c in serverCodes) c.trim().toUpperCase()};
+    return {for (final e in codes.entries) if (upper.contains(e.value)) e.key};
+  }
 }

@@ -24,7 +24,24 @@ abstract final class ProfileMappers {
     emailMasked: _s(j['epostaMaskeli']),
     avatarUrl: j['avatarUrl'] as String?,
     userCode: _opt(j['kullaniciKodu']),
+    birthDate: _day(j['dogumTarihi']),
+    gender: gender(j['cinsiyet']),
   );
+
+  /// `Cinsiyet` (metin ya da sayı): alan yoksa null; tanınmayan değer "belirtilmemiş".
+  static Gender? gender(Object? v) => switch (v) {
+    null => null,
+    'KADIN' || 2 => Gender.female,
+    'ERKEK' || 1 => Gender.male,
+    _ => Gender.unspecified,
+  };
+
+  /// `DateOnly` ("2006-04-12") → yerel gün; tarih saatli gelirse yalnız günü alınır. Okunamazsa null.
+  static DateTime? _day(Object? v) {
+    if (v is! String || v.length < 10) return null;
+    final d = DateTime.tryParse(v.substring(0, 10));
+    return d == null ? null : DateTime(d.year, d.month, d.day);
+  }
 
   /// Profil sayaçları: canlıda ayrı istatistik ucu yok; `VatandasDto.kayitSayisi` tek sayaçtır.
   // TODO(varsayım): `eventsAttended` ← `kayitSayisi` (program kayıtları); BUAN/rozet/sıralama 0 kalır (karo gizlenir).

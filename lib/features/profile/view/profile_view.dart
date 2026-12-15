@@ -12,10 +12,12 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/repositories/firm_repository.dart';
+import '../../../data/repositories/interests_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../faq/widgets/faq_section.dart';
 import '../../firm/view_model/firm_entry_view_model.dart';
+import '../interests/view_model/interests_entry_view_model.dart';
 import '../view_model/profile_view_model.dart';
 import '../widgets/confirm_sheet.dart';
 import '../widgets/document_picker.dart';
@@ -42,6 +44,7 @@ class ProfileView extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => ProfileViewModel(sl<ProfileRepository>())..load()),
         ChangeNotifierProvider(create: (_) => FirmEntryViewModel(sl<FirmRepository>())..load()),
+        ChangeNotifierProvider(create: (_) => InterestsEntryViewModel(sl<InterestsRepository>())..load()),
       ],
       child: const _MemberBody(),
     );
@@ -55,6 +58,7 @@ class _MemberBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<ProfileViewModel>();
     context.watch<FirmEntryViewModel>(); // "Firma paneli" satırı yetkililik okununca belirir
+    context.watch<InterestsEntryViewModel>(); // "İlgi alanlarım" satırı hesaptaki seçim okununca belirir
     final easy = context.easyMode;
     return Scaffold(
       body: ProfileBackdrop(
@@ -110,6 +114,7 @@ class _MemberBody extends StatelessWidget {
       ?_firm(context),
       _ratings(context),
       _surveys(context, data),
+      ?_interests(context),
       _support(context),
       _settings(context),
       _legal(context),
@@ -145,6 +150,7 @@ class _MemberBody extends StatelessWidget {
       ?_firm(context),
       _ratings(context),
       _surveys(context, data),
+      ?_interests(context),
       _legal(context),
     ];
   }
@@ -164,6 +170,17 @@ class _MemberBody extends StatelessWidget {
       onTap: _go(context, ApiConfig.isLive ? Routes.surveys : Routes.quiz),
     );
   }
+
+  /// Kayıtta seçilen ilgi alanları (görüntüle / değiştir); fırsatların "Önerilen" sırası bunlara göre. Seçim okunamazsa
+  /// (canlıda uç kurulmadan) satır yok.
+  ProfileMenuItem? _interests(BuildContext context) => context.read<InterestsEntryViewModel>().visible
+      ? ProfileMenuItem(
+          label: context.l10n.profileMenuInterests,
+          icon: AppIcons.heart,
+          tile: context.palette.tile6,
+          onTap: _go(context, Routes.myInterests),
+        )
+      : null;
 
   /// BU'AN görevleri ve program tamamlamadan kazanılan puanlar (bakiye Bursa Hesabı'nda).
   ProfileMenuItem _ratings(BuildContext context) => ProfileMenuItem(
@@ -234,7 +251,7 @@ class _MemberBody extends StatelessWidget {
       icon: ProfileIcons.document,
       tile: p.sf2,
       iconColor: p.ink,
-      onTap: _go(context, Routes.support),
+      onTap: _go(context, Routes.supportLegal),
     );
   }
 

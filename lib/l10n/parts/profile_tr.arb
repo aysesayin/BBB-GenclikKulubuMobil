@@ -345,5 +345,18 @@
   "profileRateUpdate": "Güncelle",
   "profileRateNotAllowed": "Bunu şu an değerlendiremezsin.",
   "profileCouponGeneralBalance": "Genel bakiye",
-  "profileCouponAccountsNote": "Kurum bakiyesi yalnız o kurumun programlarında harcanır, nakde çevrilmez. Genel bakiye her kurumda geçer."
+  "profileCouponAccountsNote": "Kurum bakiyesi yalnız o kurumun programlarında harcanır, nakde çevrilmez. Genel bakiye her kurumda geçer.",
+  "profileMenuInterests": "İlgi alanlarım",
+  "profileInterestsIntro": "Seçtiğin alanlar, Fırsatlar'da sana önerilenleri öne çıkarır. İstediğin zaman değiştirebilirsin.",
+  "profileInterestsCount": "{count, plural, =0{Henüz bir alan seçmedin} other{{count} alan seçili}}",
+  "@profileInterestsCount": {"placeholders": {"count": {"type": "int"}}},
+  "profileInterestsSaved": "İlgi alanların kaydedildi.",
+  "profileSectionPersonal": "KİŞİSEL BİLGİLER",
+  "profileFullName": "Ad soyad",
+  "profileBirthDate": "Doğum tarihi",
+  "profileGender": "Cinsiyet",
+  "profileGenderFemale": "Kadın",
+  "profileGenderMale": "Erkek",
+  "profileNotSpecified": "Belirtilmemiş",
+  "profilePersonalNote": "Ad, soyad ve doğum tarihi nüfus kaydından gelir; uygulamadan değiştirilemez."
 }

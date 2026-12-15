@@ -19,6 +19,8 @@ final _routes = <AuditRoute>[
   AuditRoute(Routes.survey('srv-yuzme-kursu')),
   const AuditRoute(Routes.deleteRequested),
   const AuditRoute(Routes.applications),
+  const AuditRoute(Routes.myInterests),
+  const AuditRoute(Routes.supportLegal),
 ];
 
 void main() {

@@ -11,6 +11,7 @@ import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/delete_request.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/firm_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/delete_requested/view/delete_requested_view.dart';
@@ -40,6 +41,8 @@ class _FakeSession extends SessionController {
   Future<void> signOut() async => signOuts++;
 }
 
+class _MockInterestsRepository extends Mock implements InterestsRepository {}
+
 /// Kolay Mod anahtarı (gerçek [UiPrefsController] + bellek içi [CacheStore]) ve KVKK silme akışı.
 void main() {
   late CacheStore cache;
@@ -50,8 +53,12 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('tr');
     repo = MockProfileRepository();
+    final interests = _MockInterestsRepository();
+    when(interests.mine).thenAnswer((_) async => const Success(<String>{}));
     sl
       ..registerSingleton<ProfileRepository>(repo)
+      // Profil menüsünün "İlgi alanlarım" satırı.
+      ..registerSingleton<InterestsRepository>(interests)
       // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
       ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });

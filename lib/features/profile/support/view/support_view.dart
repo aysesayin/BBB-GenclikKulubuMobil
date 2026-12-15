@@ -18,19 +18,24 @@ import '../view_model/support_view_model.dart';
 import '../widgets/support_form.dart';
 import '../widgets/support_lists.dart';
 
-/// I6 · Destek ve yasal metinler (tam ekran).
+/// I6 · Destek ve yasal metinler (tam ekran). [legal] → açılınca "Yasal metinler" bölümüne kayar (profil menüsündeki
+/// "Yasal metinler ve hesap silme" satırı, `?bolum=yasal`).
 class SupportView extends StatelessWidget {
-  const SupportView({super.key});
+  const SupportView({super.key, this.legal = false});
+
+  final bool legal;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (_) => SupportViewModel(sl<SupportRepository>(), sl<ProfileRepository>())..load(),
-    child: const _Body(),
+    child: _Body(legal: legal),
   );
 }
 
 class _Body extends StatelessWidget {
-  const _Body();
+  const _Body({required this.legal});
+
+  final bool legal;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +50,7 @@ class _Body extends StatelessWidget {
               state: vm.state,
               onRetry: vm.load,
               skeleton: (_) => const ProfileListSkeleton(blocks: [330, 130, 170]),
-              builder: (context, data, {required offline}) => _Content(data: data, offline: offline),
+              builder: (context, data, {required offline}) => _Content(data: data, offline: offline, legal: legal),
             ),
           ),
         ],
@@ -54,21 +59,62 @@ class _Body extends StatelessWidget {
   }
 }
 
-class _Content extends StatelessWidget {
-  const _Content({required this.data, required this.offline});
+class _Content extends StatefulWidget {
+  const _Content({required this.data, required this.offline, required this.legal});
 
   final SupportData data;
-  final bool offline;
+  final bool offline, legal;
+
+  @override
+  State<_Content> createState() => _ContentState();
+}
+
+class _ContentState extends State<_Content> {
+  final _scroll = ScrollController();
+  final _legalKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.legal) WidgetsBinding.instance.addPostFrameCallback((_) => _revealLegal());
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Yasal bölüm listenin sonunda: henüz kurulmadıysa sona atlanır, kurulunca başı görünür hâle getirilir.
+  Future<void> _revealLegal() async {
+    for (var i = 0; i < 6; i++) {
+      if (!mounted) return;
+      final target = _legalKey.currentContext;
+      if (target != null && target.mounted) {
+        final still = MediaQuery.disableAnimationsOf(target);
+        await Scrollable.ensureVisible(
+          target,
+          duration: still ? Duration.zero : const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+        );
+        return;
+      }
+      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final data = widget.data;
     final vm = context.watch<SupportViewModel>();
     final p = context.palette;
     final l = context.l10n;
     return ListView(
+      controller: _scroll,
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 32),
       children: [
-        if (offline) const OfflineBanner(),
+        if (widget.offline) const OfflineBanner(),
         const SupportForm(),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -98,6 +144,7 @@ class _Content extends StatelessWidget {
             ),
           ),
         Padding(
+          key: _legalKey,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

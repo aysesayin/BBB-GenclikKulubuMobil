@@ -13,7 +13,9 @@
     "avatarUrl": null,
     "passwordChangedAt": "2026-07-12T10:00:00+03:00",
     "buanBalance": 12450,
-    "streak": 7
+    "streak": 7,
+    "birthDate": "2006-04-12",
+    "gender": "female"
   },
   "message": "",
   "errors": []

@@ -29,6 +29,7 @@ import '../widgets/contact_change_sheet.dart';
 import '../widgets/live_contact_rows.dart';
 import '../widgets/login_links_section.dart';
 import '../widgets/password_change_sheet.dart';
+import '../widgets/personal_info_card.dart';
 import '../widgets/settings_rows.dart';
 
 /// I2 · Hesap ayarları (tam ekran). Kolay Mod'da dört sade bölüm (İletişim, Bildirimler,
@@ -165,7 +166,10 @@ class _Content extends StatelessWidget {
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 32),
       children: [
         if (offline) const OfflineBanner(),
-        section(easy ? l.profileSectionContactEasy : l.profileSectionContact, first: true),
+        // Nüfus kaydındaki bilgiler (yalnız okunur): site "Hesap bilgileri" ile aynı.
+        section(l.profileSectionPersonal, first: true),
+        PersonalInfoCard(user: data.user),
+        section(easy ? l.profileSectionContactEasy : l.profileSectionContact),
         // Canlı: telefon/e-posta GK API'si üzerinden (live_contact_rows.dart); giriş OIDC ile yapıldığından biyometrik
         // giriş satırı yoktur.
         DividedCard(

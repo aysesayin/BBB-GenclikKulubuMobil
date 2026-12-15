@@ -1,5 +1,6 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
@@ -7,7 +8,9 @@ import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/locale_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/theme_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
+import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/app/app_config.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/auth/interest_option.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_ops.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_profile.dart';
@@ -16,9 +19,11 @@ import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/profile_stats.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/support.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_document.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/user_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/support_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/firm_service.dart';
@@ -26,6 +31,7 @@ import 'package:bbb_genclik_kulubu_app/features/profile/children/view/children_v
 import 'package:bbb_genclik_kulubu_app/features/profile/coupons/view/coupons_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/discounts/view/discounts_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/documents/view/documents_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/profile/interests/view/my_interests_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/settings/view/settings_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/settings/widgets/settings_rows.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/support/view/support_view.dart';
@@ -43,6 +49,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers.dart';
 
 class _MockAppRepository extends Mock implements AppRepository {}
+
+class _MockInterestsRepository extends Mock implements InterestsRepository {}
 
 class _FakeSession extends SessionController {
   _FakeSession(CacheStore cache, {required this.guest}) : super(secure: SecureStorage(), cache: cache);
@@ -65,6 +73,17 @@ void main() {
     final coupons = MockCouponRepository();
     final support = MockSupportRepository();
     final app = _MockAppRepository();
+    final interests = _MockInterestsRepository();
+    registerFallbackValue(<String>{});
+    when(interests.options).thenAnswer(
+      (_) async => const Success([
+        InterestOption(id: 'int-spor', label: 'Spor', icon: 'ball', tile: 3),
+        InterestOption(id: 'int-muzik', label: 'Müzik', icon: 'music'),
+        InterestOption(id: 'int-gezi', label: 'Gezi', icon: 'travel', tile: 3),
+      ]),
+    );
+    when(interests.mine).thenAnswer((_) async => const Success({'int-spor', 'int-muzik'}));
+    when(() => interests.save(any())).thenAnswer((_) async => const Success(null));
     when(() => app.current).thenReturn(const AppConfig());
     when(() => app.legalText(any())).thenAnswer((_) async => const Success('Metin'));
     when(profile.me).thenAnswer((_) async => const Success(demoUser));
@@ -157,6 +176,7 @@ void main() {
       ..registerSingleton<CouponRepository>(coupons)
       ..registerSingleton<SupportRepository>(support)
       ..registerSingleton<AppRepository>(app)
+      ..registerSingleton<InterestsRepository>(interests)
       // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
       ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });
@@ -200,6 +220,7 @@ void main() {
     'destek': (const SupportView(), '#24817 · Havuz soyunma dolabı'),
     'talep': (const TicketDetailView(id: 't1'), 'Değiştirilecek.'),
     'belgeler': (const DocumentsView(), 'veli-izin.jpg'),
+    'ilgi alanlari': (const MyInterestsView(), '2 alan seçili'),
   };
 
   for (final MapEntry(key: name, value: (view, text)) in views.entries) {
@@ -282,6 +303,67 @@ void main() {
     expect(find.text('Fırsatlarım'), findsNothing);
     expect(find.text('14.'), findsOneWidget);
     expect(find.text('İlçe sıralaman'), findsOneWidget);
+  });
+
+  testWidgets('profil: İlgi alanlarım satırı seçim okununca var, okunamazsa yok', (tester) async {
+    final repo = sl<InterestsRepository>();
+    await pump(tester, const ProfileView());
+    expect(find.text('İlgi alanlarım'), findsOneWidget);
+
+    when(repo.mine).thenAnswer((_) async => const Failure(NotFoundException()));
+    addTearDown(() => when(repo.mine).thenAnswer((_) async => const Success({'int-spor', 'int-muzik'})));
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, const ProfileView());
+    expect(find.text('İlgi alanlarım'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ilgi alanlarım: değişmeden Kaydet pasif; seçilince tam liste yazılır', (tester) async {
+    final repo = sl<InterestsRepository>();
+    clearInteractions(repo);
+    await pump(tester, const MyInterestsView());
+    final save = find.widgetWithText(AppButton, 'Kaydet');
+    expect(tester.widget<AppButton>(save).onPressed, isNull);
+    await tester.tap(find.text('Gezi'));
+    await tester.pump();
+    expect(find.text('3 alan seçili'), findsOneWidget);
+    expect(tester.widget<AppButton>(save).onPressed, isNotNull);
+    await tester.tap(save);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    verify(() => repo.save({'int-spor', 'int-muzik', 'int-gezi'})).called(1);
+    expect(find.text('İlgi alanların kaydedildi.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ayarlar: kişisel bilgiler (ad soyad, doğum tarihi, cinsiyet) yalnız okunur', (tester) async {
+    final repo = sl<ProfileRepository>();
+    when(repo.me).thenAnswer((_) async => Success(demoUser.copyWith(birthDate: DateTime(2006, 4, 12), gender: Gender.female)));
+    addTearDown(() => when(repo.me).thenAnswer((_) async => const Success(demoUser)));
+    await pump(tester, const SettingsView());
+    expect(find.text('KİŞİSEL BİLGİLER'), findsOneWidget);
+    expect(find.text('Ayşe Su'), findsOneWidget);
+    expect(find.text('12 Nisan 2006'), findsOneWidget);
+    expect(find.text('Kadın'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ayarlar: doğum tarihi ve cinsiyet bilinmiyorsa satırları yok', (tester) async {
+    await pump(tester, const SettingsView());
+    expect(find.text('Ad soyad'), findsOneWidget);
+    expect(find.text('Doğum tarihi'), findsNothing);
+    expect(find.text('Cinsiyet'), findsNothing);
+  });
+
+  testWidgets('destek (yasal): açılınca yasal metinler bölümüne kayar', (tester) async {
+    await pump(tester, const SupportView(legal: true));
+    // Bölüm listenin sonunda: önce sona atlanır, sonraki karede başına kaydırılır (testte kare ancak pump ile ilerler).
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.text('YASAL METİNLER').hitTestable(), findsOneWidget);
+    expect(tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels, greaterThan(0));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('profil: çıkış onay sayfası', (tester) async {
