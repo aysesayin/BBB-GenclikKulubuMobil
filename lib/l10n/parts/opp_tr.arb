@@ -1,23 +1,6 @@
 {
   "@@locale": "tr",
   "oppSearchLabel": "Fırsat ara",
-  "oppWallet": "Cüzdan",
-  "oppWalletCount": "Cüzdan · {count}",
-  "@oppWalletCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "oppWalletSemantics": "Fırsatlarım, {count} aktif kod",
-  "@oppWalletSemantics": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "oppCategoriesLabel": "Kategoriler",
   "oppFilterNearby": "Yakınımda",
   "oppFilterNew": "Yeni",

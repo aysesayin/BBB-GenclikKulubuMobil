@@ -47,7 +47,7 @@ void main() {
   ];
 
   for (final dark in [false, true]) {
-    testWidgets('liste (${dark ? 'koyu' : 'açık'}): kartlar, cüzdan sayacı, favoriler boş durumu', (tester) async {
+    testWidgets('liste (${dark ? 'koyu' : 'açık'}): kartlar, başlıkta cüzdan yok, favoriler boş durumu', (tester) async {
       await pumpTestApp(
         tester,
         session: await testSession(member: true),
@@ -55,7 +55,7 @@ void main() {
         initial: Routes.opportunities,
         theme: dark ? AppTheme.dark : null,
       );
-      expect(find.text('Cüzdan · 2'), findsOneWidget);
+      expect(find.textContaining('Cüzdan'), findsNothing);
       expect(find.text('4 fırsat'), findsOneWidget);
       expect(find.text('Başlık opp-burulas'), findsOneWidget);
 

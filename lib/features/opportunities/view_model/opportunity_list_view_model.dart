@@ -6,7 +6,6 @@ import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
-import '../../../data/models/opportunities/claim.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 
@@ -14,12 +13,11 @@ import '../../../data/repositories/opportunity_repository.dart';
 ///
 /// Mock modu sorgu parametrelerini yok saydığı için filtreler istemcide de uygulanır.
 class OpportunityListViewModel extends BaseViewModel {
-  OpportunityListViewModel(this._repo, {required this.isMember, DateTime Function()? clock}) : _now = clock ?? DateTime.now {
+  OpportunityListViewModel(this._repo, {DateTime Function()? clock}) : _now = clock ?? DateTime.now {
     _sub = _repo.events.listen(_onEvent);
   }
 
   final OpportunityRepository _repo;
-  final bool isMember;
   final DateTime Function() _now;
   late final StreamSubscription<OpportunityEvent> _sub;
 
@@ -46,10 +44,6 @@ class OpportunityListViewModel extends BaseViewModel {
   bool _loadMoreFailed = false;
   bool get loadMoreFailed => _loadMoreFailed;
   int? _total;
-
-  /// Cüzdandaki aktif kod sayısı ("Cüzdan · 3"); misafirde null.
-  int? _walletCount;
-  int? get walletCount => _walletCount;
 
   /// Filtre uygulanmış, görünen liste.
   List<Opportunity> get visible {
@@ -105,7 +99,6 @@ class OpportunityListViewModel extends BaseViewModel {
     _loadMoreFailed = false;
     notify();
     if (_categories.isEmpty) unawaited(_loadCategories());
-    if (isMember) unawaited(refreshWallet());
     final r = await _repo.list(category: _category, filter: _filter, page: 1);
     if (isDisposed || gen != _gen) return;
     switch (r) {
@@ -179,16 +172,6 @@ class OpportunityListViewModel extends BaseViewModel {
     return null;
   }
 
-  Future<void> refreshWallet() async {
-    if (!isMember) return;
-    final r = await _repo.mine();
-    if (isDisposed) return;
-    if (r case Success(:final data)) {
-      _walletCount = data.where((w) => w.status == WalletStatus.active).length;
-      notify();
-    }
-  }
-
   Future<void> _loadCategories() async {
     final r = await _repo.categories();
     if (isDisposed) return;
@@ -200,12 +183,7 @@ class OpportunityListViewModel extends BaseViewModel {
   }
 
   void _onEvent(OpportunityEvent e) {
-    switch (e) {
-      case FavoriteChanged(:final id, :final isFavorite):
-        _setFavorite(id, isFavorite);
-      case OpportunityClaimed() || OpportunityRedeemed():
-        refreshWallet();
-    }
+    if (e case FavoriteChanged(:final id, :final isFavorite)) _setFavorite(id, isFavorite);
   }
 
   void _setFavorite(String id, bool value) {

@@ -21,10 +21,11 @@ class OpportunityListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Giriş/çıkışta model yeniden kurulur: favoriler hesaba göre yeniden okunur.
     final member = context.select<SessionController, bool>((s) => s.isAuthenticated);
     return ChangeNotifierProvider(
       key: ValueKey(member),
-      create: (_) => OpportunityListViewModel(sl<OpportunityRepository>(), isMember: member)..load(),
+      create: (_) => OpportunityListViewModel(sl<OpportunityRepository>())..load(),
       child: const _Body(),
     );
   }
@@ -55,7 +56,7 @@ class _Body extends StatelessWidget {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverToBoxAdapter(child: _Header(walletCount: vm.walletCount)),
+                const SliverToBoxAdapter(child: _Header()),
                 SliverToBoxAdapter(
                   child: CategoryStrip(categories: vm.categories, selected: vm.category, onSelect: vm.selectCategory),
                 ),
@@ -197,47 +198,19 @@ class _Footer extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.walletCount});
-
-  final int? walletCount;
+  const _Header();
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
-    final label = walletCount == null ? l.oppWallet : l.oppWalletCount(walletCount!);
     return TabScreenHeader(
       title: l.tabOpportunities,
       trailing: [
         AppIconButton(
           icon: AppIcons.search,
           semanticLabel: l.oppSearchLabel,
-          background: p.sf,
+          background: context.palette.sf,
           onPressed: () => context.push(Routes.search),
-        ),
-        Semantics(
-          button: true,
-          label: l.oppWalletSemantics(walletCount ?? 0),
-          excludeSemantics: true,
-          child: GestureDetector(
-            onTap: () => AuthGate.guard(context, () => context.push(Routes.myOpportunities)),
-            child: Container(
-              height: 44,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(22)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppIcon(AppIcons.wallet, size: 18, color: p.bg, strokeWidth: 2.4),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: AppTypography.body(14, weight: FontWeight.w900, color: p.bg),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ],
     );

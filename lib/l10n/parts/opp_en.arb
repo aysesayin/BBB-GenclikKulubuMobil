@@ -1,9 +1,6 @@
 {
   "@@locale": "en",
   "oppSearchLabel": "Search opportunities",
-  "oppWallet": "Wallet",
-  "oppWalletCount": "Wallet · {count}",
-  "oppWalletSemantics": "My opportunities, {count} active codes",
   "oppCategoriesLabel": "Categories",
   "oppFilterNearby": "Nearby",
   "oppFilterNew": "New",

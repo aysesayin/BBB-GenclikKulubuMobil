@@ -34,28 +34,26 @@ void main() {
   setUp(() {
     (repo, _) = mockRepo();
     when(() => repo.categories()).thenAnswer((_) async => const Success([OpportunityCategory(id: 'cat-ulasim', label: 'Ulaşım')]));
-    when(() => repo.mine()).thenAnswer((_) async => Success(walletItems));
     stubList(demoList);
   });
 
-  OpportunityListViewModel build({bool member = true}) => OpportunityListViewModel(repo, isMember: member, clock: () => testNow);
+  OpportunityListViewModel build() => OpportunityListViewModel(repo, clock: () => testNow);
 
-  test('yükleme: liste, kategoriler ve cüzdan sayacı gelir', () async {
+  test('yükleme: liste ve kategoriler gelir', () async {
     final vm = build();
     await vm.load();
     await Future<void>.delayed(Duration.zero);
     expect(vm.state, isA<ViewSuccess<List<Opportunity>>>());
     expect(vm.visible, hasLength(4));
     expect(vm.categories.single.id, 'cat-ulasim');
-    expect(vm.walletCount, 2);
     expect(vm.count, 4);
   });
 
-  test('misafirde cüzdan çağrılmaz', () async {
-    final vm = build(member: false);
+  test('liste ekranı cüzdanı (Fırsatlarım) okumaz', () async {
+    final vm = build();
     await vm.load();
+    await Future<void>.delayed(Duration.zero);
     verifyNever(() => repo.mine());
-    expect(vm.walletCount, isNull);
   });
 
   test('filtreler istemcide de uygulanır', () async {
@@ -133,7 +131,6 @@ void main() {
     final (r, events) = mockRepo();
     repo = r;
     when(() => repo.categories()).thenAnswer((_) async => const Success(<OpportunityCategory>[]));
-    when(() => repo.mine()).thenAnswer((_) async => Success(walletItems));
     stubList(demoList);
     final vm = build();
     await vm.load();
