@@ -11,17 +11,20 @@ import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/app/app_config.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/auth/interest_option.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_ops.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/favorite.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/profile_stats.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/support.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_document.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/favorite_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
@@ -31,6 +34,7 @@ import 'package:bbb_genclik_kulubu_app/features/profile/children/view/children_v
 import 'package:bbb_genclik_kulubu_app/features/profile/coupons/view/coupons_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/discounts/view/discounts_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/documents/view/documents_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/profile/favorites/view/favorites_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/interests/view/my_interests_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/settings/view/settings_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/settings/widgets/settings_rows.dart';
@@ -51,6 +55,8 @@ import 'helpers.dart';
 class _MockAppRepository extends Mock implements AppRepository {}
 
 class _MockInterestsRepository extends Mock implements InterestsRepository {}
+
+class _MockFavoriteRepository extends Mock implements FavoriteRepository {}
 
 class _FakeSession extends SessionController {
   _FakeSession(CacheStore cache, {required this.guest}) : super(secure: SecureStorage(), cache: cache);
@@ -84,6 +90,20 @@ void main() {
     );
     when(interests.mine).thenAnswer((_) async => const Success({'int-spor', 'int-muzik'}));
     when(() => interests.save(any())).thenAnswer((_) async => const Success(null));
+    final favorites = _MockFavoriteRepository();
+    when(favorites.mine).thenAnswer(
+      (_) async => Success([
+        FavoriteItem(
+          id: 'f1',
+          type: FavoriteType.facility,
+          targetId: 'g1',
+          name: 'Millet Gençlik Spor Merkezi',
+          createdAt: DateTime(2026, 12, 12),
+          link: const AppLink(type: 'place', id: 'millet-gsm'),
+        ),
+        FavoriteItem(id: 'f2', type: FavoriteType.program, targetId: 'g2', createdAt: DateTime(2026, 6, 2)),
+      ]),
+    );
     when(() => app.current).thenReturn(const AppConfig());
     when(() => app.legalText(any())).thenAnswer((_) async => const Success('Metin'));
     when(profile.me).thenAnswer((_) async => const Success(demoUser));
@@ -177,6 +197,7 @@ void main() {
       ..registerSingleton<SupportRepository>(support)
       ..registerSingleton<AppRepository>(app)
       ..registerSingleton<InterestsRepository>(interests)
+      ..registerSingleton<FavoriteRepository>(favorites)
       // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
       ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });
@@ -221,6 +242,7 @@ void main() {
     'talep': (const TicketDetailView(id: 't1'), 'Değiştirilecek.'),
     'belgeler': (const DocumentsView(), 'veli-izin.jpg'),
     'ilgi alanlari': (const MyInterestsView(), '2 alan seçili'),
+    'favoriler': (const FavoritesView(), 'Artık yayında değil'),
   };
 
   for (final MapEntry(key: name, value: (view, text)) in views.entries) {
@@ -232,6 +254,14 @@ void main() {
       });
     }
   }
+
+  testWidgets('profil menüsünde Favorilerim satırı (liste okununca)', (tester) async {
+    await pump(tester, const ProfileView());
+    final row = find.text('Favorilerim');
+    await tester.ensureVisible(row);
+    expect(row, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('misafir profil varyantı', (tester) async {
     await pump(tester, const ProfileView(), guest: true);

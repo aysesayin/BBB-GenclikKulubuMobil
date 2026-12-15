@@ -358,5 +358,22 @@
   "profileGenderFemale": "Kadın",
   "profileGenderMale": "Erkek",
   "profileNotSpecified": "Belirtilmemiş",
-  "profilePersonalNote": "Ad, soyad ve doğum tarihi nüfus kaydından gelir; uygulamadan değiştirilemez."
+  "profilePersonalNote": "Ad, soyad ve doğum tarihi nüfus kaydından gelir; uygulamadan değiştirilemez.",
+  "profileMenuFavorites": "Favorilerim",
+  "profileFavoritesEmptyTitle": "Henüz favorin yok",
+  "profileFavoritesEmptyMessage": "Tesis sayfalarındaki kalp düğmesiyle favorilerine ekleyebilirsin.",
+  "profileFavoritesEmptyCta": "Tesislere göz at",
+  "profileFavoritesUnavailable": "Artık yayında değil",
+  "profileFavoritesRemove": "Kaldır",
+  "profileFavoritesRemoveNamed": "{name} favorilerden çıkar",
+  "@profileFavoritesRemoveNamed": {"placeholders": {"name": {"type": "String"}}},
+  "profileFavoritesRemoveUnnamed": "Bu kaydı favorilerden çıkar",
+  "profileFavoritesRemoved": "{name} favorilerden çıkarıldı.",
+  "@profileFavoritesRemoved": {"placeholders": {"name": {"type": "String"}}},
+  "profileFavoritesRemovedUnnamed": "Favorilerden çıkarıldı.",
+  "profileFavoritesUndo": "Geri al",
+  "profileFavoriteTypeFacility": "Tesis",
+  "profileFavoriteTypeProgram": "Program",
+  "profileFavoriteTypeInstructor": "Eğitmen",
+  "profileFavoriteTypeSportBranch": "Branş"
 }

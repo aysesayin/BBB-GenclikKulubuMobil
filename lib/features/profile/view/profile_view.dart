@@ -11,12 +11,14 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
+import '../../../data/repositories/favorite_repository.dart';
 import '../../../data/repositories/firm_repository.dart';
 import '../../../data/repositories/interests_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../faq/widgets/faq_section.dart';
 import '../../firm/view_model/firm_entry_view_model.dart';
+import '../favorites/view_model/favorites_entry_view_model.dart';
 import '../interests/view_model/interests_entry_view_model.dart';
 import '../view_model/profile_view_model.dart';
 import '../widgets/confirm_sheet.dart';
@@ -45,6 +47,7 @@ class ProfileView extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ProfileViewModel(sl<ProfileRepository>())..load()),
         ChangeNotifierProvider(create: (_) => FirmEntryViewModel(sl<FirmRepository>())..load()),
         ChangeNotifierProvider(create: (_) => InterestsEntryViewModel(sl<InterestsRepository>())..load()),
+        ChangeNotifierProvider(create: (_) => FavoritesEntryViewModel(sl<FavoriteRepository>())..load()),
       ],
       child: const _MemberBody(),
     );
@@ -59,6 +62,7 @@ class _MemberBody extends StatelessWidget {
     final vm = context.watch<ProfileViewModel>();
     context.watch<FirmEntryViewModel>(); // "Firma paneli" satırı yetkililik okununca belirir
     context.watch<InterestsEntryViewModel>(); // "İlgi alanlarım" satırı hesaptaki seçim okununca belirir
+    context.watch<FavoritesEntryViewModel>(); // "Favorilerim" satırı liste okununca belirir
     final easy = context.easyMode;
     return Scaffold(
       body: ProfileBackdrop(
@@ -112,6 +116,7 @@ class _MemberBody extends StatelessWidget {
       _points(context),
       ..._accountExtras(context),
       ?_firm(context),
+      ?_favorites(context),
       _ratings(context),
       _surveys(context, data),
       ?_interests(context),
@@ -148,6 +153,7 @@ class _MemberBody extends StatelessWidget {
       _points(context),
       ..._accountExtras(context),
       ?_firm(context),
+      ?_favorites(context),
       _ratings(context),
       _surveys(context, data),
       ?_interests(context),
@@ -179,6 +185,16 @@ class _MemberBody extends StatelessWidget {
           icon: AppIcons.heart,
           tile: context.palette.tile6,
           onTap: _go(context, Routes.myInterests),
+        )
+      : null;
+
+  /// Favori tesis, program, eğitmen ve branşlar (web `hesabim/favoriler`). Liste okunamazsa satır yok.
+  ProfileMenuItem? _favorites(BuildContext context) => context.read<FavoritesEntryViewModel>().visible
+      ? ProfileMenuItem(
+          label: context.l10n.profileMenuFavorites,
+          icon: AppIcons.heart,
+          tile: context.palette.tile1,
+          onTap: _go(context, Routes.favorites),
         )
       : null;
 

@@ -110,6 +110,7 @@ class ApiEndpoints {
   static const preferences = '/users/me/preferences';
   static const interests = '/users/me/interests';
   static const interestOptions = '/interests';
+  static const favorites = '/users/me/favorites'; // Favorilerim (aç/kapa ucu yok, istemcide)
   static const discountTypes = '/discount-types';
   static const discounts = '/users/me/discounts';
   static String discountDocument(String id) => '/users/me/discounts/$id/document';

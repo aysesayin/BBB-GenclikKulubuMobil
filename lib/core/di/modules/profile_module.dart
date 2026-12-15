@@ -4,6 +4,7 @@ import '../../../data/repositories/account_extras_repository.dart';
 import '../../../data/repositories/consent_repository.dart';
 import '../../../data/repositories/contact_change_repository.dart';
 import '../../../data/repositories/coupon_repository.dart';
+import '../../../data/repositories/favorite_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../../../data/repositories/rating_repository.dart';
 import '../../../data/repositories/support_repository.dart';
@@ -11,10 +12,12 @@ import '../../../data/repositories/survey_repository.dart';
 import '../../../data/services/auth_service.dart';
 import '../../../data/services/consent_service.dart';
 import '../../../data/services/coupon_service.dart';
+import '../../../data/services/favorite_service.dart';
 import '../../../data/services/live/live_account_extra_service.dart';
 import '../../../data/services/live/live_consent_service.dart';
 import '../../../data/services/live/live_contact_change_service.dart';
 import '../../../data/services/live/live_coupon_service.dart';
+import '../../../data/services/live/live_favorite_service.dart';
 import '../../../data/services/live/live_profile_service.dart';
 import '../../../data/services/live/live_rating_service.dart';
 import '../../../data/services/live/live_support_service.dart';
@@ -60,6 +63,11 @@ void registerProfileModule(GetIt sl) {
       () => LiveFeatures.on(LiveDomain.ratings) ? LiveRatingService(sl<DioClient>(instanceName: liveInstance)) : const RatingService(),
     )
     ..registerLazySingleton<RatingRepository>(() => RatingRepositoryImpl(sl()))
+    // Favorilerim: canlıda `favorilerim` + `favori` aç/kapa; mock'ta liste fixture'dan, aç/kapa istemcide.
+    ..registerLazySingleton<FavoriteService>(
+      () => live ? LiveFavoriteService(sl<DioClient>(instanceName: liveInstance)) : FavoriteService(sl()),
+    )
+    ..registerLazySingleton<FavoriteRepository>(() => FavoriteRepositoryImpl(sl()))
     // Yalnız canlıda çözülür (ayarlar ekranının canlı telefon/e-posta sheet'leri); mock tasarım akışı ProfileRepository'de.
     ..registerLazySingleton<LiveContactChangeService>(
       () => LiveContactChangeService(sl<DioClient>(instanceName: liveInstance), refreshToken: () => sl<SecureStorage>().refreshToken),

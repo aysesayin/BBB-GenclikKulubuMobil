@@ -92,6 +92,7 @@ abstract final class Routes {
   static const supportLegal = '$support?bolum=yasal'; // Destek, "Yasal metinler ve hesap silme" bölümü açık
   static String supportTicket(String id) => '$support/$id'; // talep detayı ve yazışma
   static const myInterests = '/profil/ilgi-alanlarim'; // kayıtta seçilen ilgi alanları (görüntüle / değiştir)
+  static const favorites = '/profil/favorilerim'; // favori tesis, program, eğitmen, branş (web hesabim/favoriler)
   static const activeSessions = '/profil/oturumlar'; // Ayarlar › Açık oturumlar
   static const ratings = '/profil/degerlendirmelerim';
   static const consents = '/profil/onaylarim'; // Ayarlar › Onaylarım; ?donus=1: başvurudan, bitince true ile kapanır
@@ -167,6 +168,7 @@ abstract final class Routes {
     reportCard,
     qualifications,
     myInterests,
+    favorites,
     history,
     dailySpin,
     watchEarn,

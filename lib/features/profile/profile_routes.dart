@@ -8,6 +8,7 @@ import 'coupons/view/coupons_view.dart';
 import 'delete_requested/view/delete_requested_view.dart';
 import 'discounts/view/discounts_view.dart';
 import 'documents/view/documents_view.dart';
+import 'favorites/view/favorites_view.dart';
 import 'interests/view/my_interests_view.dart';
 import 'point_movements/view/point_movements_view.dart';
 import 'points/view/points_view.dart';
@@ -39,6 +40,7 @@ final List<RouteBase> profileBranchRoutes = [
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'degerlendirmelerim', builder: (_, _) => const RatingsView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'karnem', builder: (_, _) => const ReportCardView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'ilgi-alanlarim', builder: (_, _) => const MyInterestsView()),
+  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'favorilerim', builder: (_, _) => const FavoritesView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'niteliklerim', builder: (_, _) => const QualificationsView()),
   GoRoute(
     parentNavigatorKey: rootNavigatorKey,

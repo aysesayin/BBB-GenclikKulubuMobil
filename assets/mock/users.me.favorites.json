@@ -1,0 +1,47 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "fav-millet-gsm",
+      "type": "TESIS",
+      "targetId": "plc-millet-gsm",
+      "name": "Millet Gençlik Spor Merkezi",
+      "createdAt": "2026-12-12T09:30:00Z",
+      "link": {"type": "place", "id": "plc-millet-gsm"}
+    },
+    {
+      "id": "fav-mihrapli-kurs",
+      "type": "PROGRAM",
+      "targetId": "itm-mihrapli-kurs",
+      "name": "Yüzme Kursu · Güz 2026",
+      "createdAt": "2026-12-08T17:05:00Z",
+      "link": {"type": "sessions", "id": "itm-mihrapli-kurs"}
+    },
+    {
+      "id": "fav-uludag-yuruyus",
+      "type": "PROGRAM",
+      "targetId": "evt-uludag-yuruyus",
+      "name": "Uludağ Doğa Yürüyüşü",
+      "createdAt": "2026-11-29T12:00:00Z",
+      "link": {"type": "event", "id": "evt-uludag-yuruyus"}
+    },
+    {
+      "id": "fav-voleybol",
+      "type": "SPOR_DALI",
+      "targetId": "brn-voleybol",
+      "name": "Voleybol",
+      "createdAt": "2026-11-20T08:45:00Z",
+      "link": null
+    },
+    {
+      "id": "fav-yaz-kampi",
+      "type": "PROGRAM",
+      "targetId": "evt-yaz-kampi-2026",
+      "name": null,
+      "createdAt": "2026-06-02T10:15:00Z",
+      "link": null
+    }
+  ],
+  "message": "",
+  "errors": []
+}

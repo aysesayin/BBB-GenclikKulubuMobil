@@ -10,6 +10,8 @@ import 'package:bbb_genclik_kulubu_app/core/theme/theme_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/delete_request.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/favorite.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/favorite_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
@@ -43,6 +45,8 @@ class _FakeSession extends SessionController {
 
 class _MockInterestsRepository extends Mock implements InterestsRepository {}
 
+class _MockFavoriteRepository extends Mock implements FavoriteRepository {}
+
 /// Kolay Mod anahtarı (gerçek [UiPrefsController] + bellek içi [CacheStore]) ve KVKK silme akışı.
 void main() {
   late CacheStore cache;
@@ -55,10 +59,14 @@ void main() {
     repo = MockProfileRepository();
     final interests = _MockInterestsRepository();
     when(interests.mine).thenAnswer((_) async => const Success(<String>{}));
+    final favorites = _MockFavoriteRepository();
+    when(favorites.mine).thenAnswer((_) async => const Success(<FavoriteItem>[]));
     sl
       ..registerSingleton<ProfileRepository>(repo)
       // Profil menüsünün "İlgi alanlarım" satırı.
       ..registerSingleton<InterestsRepository>(interests)
+      // "Favorilerim" satırı: liste boş da olsa okunabiliyorsa görünür.
+      ..registerSingleton<FavoriteRepository>(favorites)
       // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
       ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });
@@ -167,6 +175,7 @@ void main() {
     await tapText(tester, 'Daha fazla');
     expect(find.text('İndirim Tanımla'), findsOneWidget);
     expect(find.text('Yasal metinler ve hesap silme'), findsOneWidget);
+    expect(find.text('Favorilerim'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

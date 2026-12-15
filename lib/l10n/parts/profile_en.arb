@@ -326,5 +326,22 @@
   "profileGenderFemale": "Female",
   "profileGenderMale": "Male",
   "profileNotSpecified": "Not specified",
-  "profilePersonalNote": "Your name and date of birth come from the population register and can't be changed in the app."
+  "profilePersonalNote": "Your name and date of birth come from the population register and can't be changed in the app.",
+  "profileMenuFavorites": "My favourites",
+  "profileFavoritesEmptyTitle": "You have no favourites yet",
+  "profileFavoritesEmptyMessage": "Use the heart button on facility pages to add favourites.",
+  "profileFavoritesEmptyCta": "Browse facilities",
+  "profileFavoritesUnavailable": "No longer available",
+  "profileFavoritesRemove": "Remove",
+  "profileFavoritesRemoveNamed": "Remove {name} from favourites",
+  "@profileFavoritesRemoveNamed": {"placeholders": {"name": {"type": "String"}}},
+  "profileFavoritesRemoveUnnamed": "Remove this item from favourites",
+  "profileFavoritesRemoved": "{name} removed from favourites.",
+  "@profileFavoritesRemoved": {"placeholders": {"name": {"type": "String"}}},
+  "profileFavoritesRemovedUnnamed": "Removed from favourites.",
+  "profileFavoritesUndo": "Undo",
+  "profileFavoriteTypeFacility": "Facility",
+  "profileFavoriteTypeProgram": "Programme",
+  "profileFavoriteTypeInstructor": "Instructor",
+  "profileFavoriteTypeSportBranch": "Sport"
 }
