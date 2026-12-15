@@ -65,7 +65,9 @@ görev ekranları `memoKey` vermez. Ağ görseline `memCacheWidth: imageCacheWid
 | `POST /opportunities/opp-1/claim` | `opportunities._.claim.post.json` (veya `.json`) |
 
 `_` herhangi bir id'yi karşılar; sorgu parametreleri yok sayılır (filtreleri **VM tarafında da** uygulayın ki demo çalışsın).
-Dosya içeriği tam zarftır. `"_status": 409` eklemek hata simülasyonu yapar. Alt klasör YOK (pubspec yalnız `assets/mock/` içerir).
+Dosya içeriği tam zarftır. `"_status": 409` eklemek hata simülasyonu yapar. Alt klasör YOK.
+Dosyalar asset değildir: `dart run tool/codegen.dart` onları `lib/core/network/interceptors/mock_data.g.dart`'a gömer
+(JSON'u değiştirince yeniden çalıştırın). Canlı release derlemesine (`BACKEND=live`) mock verisi hiç girmez.
 Mock içerik metinleri (fırsat başlıkları vb.) API içeriğidir; l10n'e girmez.
 
 Paylaşılan demo kimlikleri (özellikler arası tutarlılık için bu id'leri kullanın):

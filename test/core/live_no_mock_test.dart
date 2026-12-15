@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
@@ -15,7 +16,6 @@ import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/welcome_vi
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,17 +27,17 @@ void main() {
   setUp(() => backend = ApiConfig.backend);
   tearDown(() => ApiConfig.backend = backend);
 
-  Future<DioClient> mockClient(AssetBundle bundle) async {
+  Future<DioClient> mockClient(_OneFile files) async {
     SharedPreferences.setMockInitialValues({});
     final dio = Dio(BaseOptions(baseUrl: 'https://mock.test/api/v1'))
-      ..interceptors.addAll([MockInterceptor(bundle: bundle), ErrorInterceptor()]);
+      ..interceptors.addAll([MockInterceptor(files: files), ErrorInterceptor()]);
     return DioClient(dio: dio, cache: await CacheStore.create());
   }
 
   group('MockInterceptor canlı modda', () {
     test('mock dosyası olsa bile UnavailableException döner', () async {
       ApiConfig.backend = ApiBackend.live;
-      final bundle = _OneFileBundle('assets/mock/buan.wallet.json', {'success': true, 'data': {'balance': 12450}});
+      final bundle = _OneFile('assets/mock/buan.wallet.json', {'success': true, 'data': {'balance': 12450}});
       final r = await (await mockClient(bundle)).get('/buan/wallet', parse: Json.map);
       expect(r, isA<Failure<Map<String, dynamic>>>());
       expect((r as Failure).error, isA<UnavailableException>());
@@ -54,7 +54,7 @@ void main() {
         ApiConfig.useMock = useMock;
         ApiConfig.mockLatency = latency;
       });
-      final bundle = _OneFileBundle('assets/mock/buan.wallet.json', {'success': true, 'data': {'balance': 12450}});
+      final bundle = _OneFile('assets/mock/buan.wallet.json', {'success': true, 'data': {'balance': 12450}});
       final r = await (await mockClient(bundle)).get('/buan/wallet', parse: Json.map);
       expect(r.dataOrNull?['balance'], 12450);
     });
@@ -141,21 +141,15 @@ void main() {
 }
 
 /// Tek mock dosyası sunan asset paketi; kaç kez okunduğunu sayar.
-class _OneFileBundle extends CachingAssetBundle {
-  _OneFileBundle(this.path, this.json);
+/// Tek mock dosyası; içeriğin kaç kez okunduğunu sayar (varlık denetimi okuma sayılmaz).
+class _OneFile extends MapView<String, String> {
+  _OneFile(String path, Map<String, Object?> json) : super({path: jsonEncode(json)});
 
-  final String path;
-  final Map<String, Object?> json;
   int reads = 0;
 
   @override
-  Future<ByteData> load(String key) async {
-    if (key == 'AssetManifest.bin') {
-      final manifest = const StandardMessageCodec().encodeMessage(<String, Object>{path: <Object>[]})!;
-      return manifest;
-    }
+  String? operator [](Object? key) {
     reads++;
-    final bytes = utf8.encode(jsonEncode(json));
-    return ByteData.sublistView(bytes);
+    return super[key];
   }
 }

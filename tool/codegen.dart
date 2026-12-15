@@ -1,4 +1,4 @@
-// Kod üretimi: ARB parçalarını birleştirir, gen-l10n ve (istenirse) build_runner çalıştırır.
+// Kod üretimi: ARB parçalarını birleştirir, mock JSON'ları koda gömer, gen-l10n ve (istenirse) build_runner çalıştırır.
 //
 //   dart run tool/codegen.dart          → yalnız l10n
 //   dart run tool/codegen.dart --build  → l10n + freezed/json_serializable
@@ -16,6 +16,7 @@ Future<void> main(List<String> args) async {
   await _acquire();
   try {
     _merge();
+    _mockData();
     // l10n.yaml bilerek yok: o dosya varken her flutter run/build çıktıyı yeniden yazıyor ve
     // eşzamanlı komutlarda lib/l10n/generated boş kalabiliyordu. Ayarlar burada.
     await _run(_flutter, [
@@ -61,6 +62,33 @@ void _merge() {
     stdout.writeln('l10n: ${files.length} parça → ${out.path} (${owners.length} anahtar)');
   }
   _checkMissing();
+}
+
+/// assets/mock/*.json → lib/core/network/interceptors/mock_data.g.dart (yol → boşluksuz JSON metni). Mock yanıtlar
+/// uygulama paketine asset olarak girmez: MockInterceptor haritayı yalnız mock ya da geliştirme / test derlemesinde
+/// kullanır, canlı release derlemesinde derleyici haritayı hiç almaz. Bozuk JSON üretimi hatayla bitirir.
+void _mockData() {
+  final files = Directory('assets/mock').listSync().whereType<File>().where((f) => f.path.endsWith('.json')).toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+  String literal(String s) => jsonEncode(s).replaceAll(r'$', r'\$');
+  final out = StringBuffer()
+    ..writeln('// Üretildi: dart run tool/codegen.dart (kaynak assets/mock/*.json); elle düzenlemeyin.')
+    ..writeln('// ignore_for_file: type=lint')
+    ..writeln()
+    ..writeln('/// Mock yanıtları: `assets/mock/<dosya>` → JSON metni (bkz. MockInterceptor).')
+    ..writeln('const mockData = <String, String>{');
+  for (final f in files) {
+    final name = f.uri.pathSegments.last;
+    try {
+      out.writeln('  ${literal('assets/mock/$name')}: ${literal(jsonEncode(jsonDecode(f.readAsStringSync())))},');
+    } on FormatException catch (e) {
+      stderr.writeln('HATA: assets/mock/$name geçerli JSON değil: ${e.message}');
+      exitCode = 1;
+    }
+  }
+  out.writeln('};');
+  File('lib/core/network/interceptors/mock_data.g.dart').writeAsStringSync(out.toString());
+  stdout.writeln('mock: ${files.length} dosya → lib/core/network/interceptors/mock_data.g.dart');
 }
 
 void _checkMissing() {

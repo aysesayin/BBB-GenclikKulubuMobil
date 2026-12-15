@@ -2,13 +2,20 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 import '../api_endpoints.dart';
 import '../app_exception.dart';
+import 'mock_data.g.dart';
+
+/// Mock verisi bu derlemeye girer mi: geliştirme / profil / test derlemesinde ve mock arka uçlu (`BACKEND=mock`,
+/// eski `MOCK=true`) sürümde evet; canlı release derlemesinde hayır (koşul sabit, derleyici [mockData]'yı atar).
+const _bundled = !kReleaseMode || String.fromEnvironment('BACKEND') == 'mock' || bool.fromEnvironment('MOCK');
 
 /// `ApiConfig.useMock == true` iken istekleri `assets/mock/` altındaki JSON
 /// dosyalarından yanıtlar; backend hazır olmadan tüm uygulama demo edilebilir.
+///
+/// Dosyalar uygulama paketine asset olarak girmez: `dart run tool/codegen.dart` onları [mockData]'ya gömer (JSON
+/// değişince yeniden çalıştırın). Canlı sürüm paketinde ne dosyalar ne de içerikleri bulunur.
 ///
 /// Dosya adı kuralı (düz klasör, segmentler `.` ile birleşir):
 /// - `GET  /buan/wallet`                → `buan.wallet.json`
@@ -19,10 +26,15 @@ import '../app_exception.dart';
 /// Dosya bulunamazsa: GET → 404 zarfı, diğer metodlar → `{success:true,data:{}}`.
 /// Dosya içeriği standart zarftır; `"_status": 409` gibi bir alan hata simülasyonu yapar.
 class MockInterceptor extends Interceptor {
-  MockInterceptor({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
+  /// [files]: `assets/mock/<dosya>` → JSON metni; verilmezse gömülü [mockData] (canlı release derlemesinde boş).
+  MockInterceptor({Map<String, String>? files}) : _files = files ?? _embedded();
 
-  final AssetBundle _bundle;
-  Set<String>? _assets;
+  final Map<String, String> _files;
+
+  static Map<String, String> _embedded() {
+    if (_bundled) return mockData;
+    return const {};
+  }
 
   static const _dir = 'assets/mock/';
 
@@ -37,9 +49,8 @@ class MockInterceptor extends Interceptor {
     }
     if (!ApiConfig.useMock) return handler.next(options);
     await Future<void>.delayed(ApiConfig.mockLatency);
-    final assets = _assets ??= await _loadManifest();
     final method = options.method.toUpperCase();
-    final file = candidates(options.path, method).firstWhere(assets.contains, orElse: () => '');
+    final file = candidates(options.path, method).firstWhere(_files.containsKey, orElse: () => '');
 
     if (file.isEmpty) {
       if (kDebugMode) debugPrint('[mock] eşleşme yok: $method ${options.path}');
@@ -56,7 +67,7 @@ class MockInterceptor extends Interceptor {
       );
     }
 
-    final json = jsonDecode(await _bundle.loadString(file)) as Map<String, dynamic>;
+    final json = jsonDecode(_files[file]!) as Map<String, dynamic>;
     final status = (json.remove('_status') as num?)?.toInt() ?? 200;
     final response = Response<Object?>(requestOptions: options, statusCode: status, data: json);
     if (status >= 400) {
@@ -66,11 +77,6 @@ class MockInterceptor extends Interceptor {
       );
     }
     handler.resolve(response, true);
-  }
-
-  Future<Set<String>> _loadManifest() async {
-    final manifest = await AssetManifest.loadFromAssetBundle(_bundle);
-    return manifest.listAssets().where((a) => a.startsWith(_dir)).toSet();
   }
 
   /// Aday dosya yolları, en özelden en genele.

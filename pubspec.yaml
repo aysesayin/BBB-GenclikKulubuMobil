@@ -100,7 +100,7 @@ flutter:
   # üretim yalnız `dart run tool/codegen.dart` ile (ayarlar orada).
   generate: true
   assets:
-    - assets/mock/
+    # assets/mock/*.json asset değildir: tool/codegen.dart koda gömer, canlı release derlemesine girmez.
     - assets/images/
   fonts:
     - family: Nunito
