@@ -118,8 +118,11 @@ class OpportunityListViewModel extends BaseViewModel {
 
   Future<void> refresh() => load();
 
-  Future<void> loadMore() async {
-    if (!_hasMore || _loadingMore || _state is! ViewSuccess) return;
+  /// Liste sonuna yaklaşınca (kaydırma) ve "Tekrar dene"de ([retry]) çağrılır. Sayfa alınamadıysa kaydırma yeniden
+  /// istemez: her kaydırma karesi çevrimdışıyken art arda istek atar, liste her seferinde iki kez yeniden kurulurdu.
+  /// Kişi "Tekrar dene"ye basar ya da liste yenilenir.
+  Future<void> loadMore({bool retry = false}) async {
+    if (!_hasMore || _loadingMore || _state is! ViewSuccess || (_loadMoreFailed && !retry)) return;
     final gen = _gen;
     _loadingMore = true;
     _loadMoreFailed = false;

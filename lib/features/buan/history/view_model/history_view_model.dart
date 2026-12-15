@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/base/base_view_model.dart';
+import '../../../../core/base/more_backoff.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../data/models/buan/buan_transaction.dart';
@@ -31,6 +32,9 @@ class HistoryViewModel extends BaseViewModel {
   bool _loadingMore = false;
   bool get loadingMore => _loadingMore;
 
+  /// Başarısız sayfadan sonra kaydırma hemen yeniden istemez.
+  final _more = MoreBackoff();
+
   int _generation = 0;
 
   Future<void> load() async {
@@ -38,6 +42,7 @@ class HistoryViewModel extends BaseViewModel {
     _state = ViewLoading(previous: _state.dataOrNull);
     // Yarıda kalan sayfa isteği eski nesle ait; bayrağı burada bırakmazsak sonraki loadMore hiç çalışmaz.
     _loadingMore = false;
+    _more.reset();
     notify();
     final res = await _repo.transactions(filter: _filter);
     if (isDisposed || gen != _generation) return;
@@ -68,12 +73,14 @@ class HistoryViewModel extends BaseViewModel {
     final current = _state;
     final cursor = _cursor;
     if (_loadingMore || cursor == null || current is! ViewSuccess<List<BuanTransaction>>) return;
+    if (_more.blocked) return;
     final gen = _generation;
     _loadingMore = true;
     notify();
     final res = await _repo.transactions(filter: _filter, cursor: cursor);
     if (isDisposed || gen != _generation) return;
     _loadingMore = false;
+    _more.record(res);
     if (res case Success(:final data)) {
       _cursor = data.nextCursor == cursor ? null : data.nextCursor;
       final seen = current.data.map((t) => t.id).toSet();

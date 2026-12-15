@@ -37,6 +37,21 @@ void main() {
     verify(() => repo.points(page: 2)).called(1);
   });
 
+  test('sayfa alınamazsa kaydırma hemen yeniden istemez; yenileme sıfırlar', () async {
+    when(() => repo.points()).thenAnswer((_) async => Success(PointsPage(items: [_row('a')], nextPage: 2)));
+    when(() => repo.points(page: 2)).thenAnswer((_) async => const Failure(NetworkException()));
+    final vm = PointsViewModel(repo);
+    await vm.load();
+    await vm.loadMore();
+    await vm.loadMore();
+    await vm.loadMore();
+    verify(() => repo.points(page: 2)).called(1);
+
+    await vm.refresh();
+    await vm.loadMore();
+    verify(() => repo.points(page: 2)).called(1);
+  });
+
   test('sayfa yüklenirken yenileme: eski istek bayrağı kilitlemez, sonraki loadMore çalışır', () async {
     when(() => repo.points()).thenAnswer((_) async => Success(PointsPage(items: [_row('a')], nextPage: 2)));
     final slow = Completer<ApiResult<PointsPage>>();

@@ -103,6 +103,27 @@ void main() {
       expect((vm.state as ViewSuccess<List<BuanTransaction>>).data.map((t) => t.id), ['a', 'c']);
     });
 
+    test('sayfa alınamazsa kaydırma hemen yeniden istemez; yenileme sıfırlar', () async {
+      when(
+        () => repo.transactions(
+          filter: any(named: 'filter'),
+          cursor: any(named: 'cursor'),
+        ),
+      ).thenAnswer((inv) async => inv.namedArguments[#cursor] == null ? Success(page1) : const Failure(NetworkException()));
+      final vm = HistoryViewModel(repo);
+      await vm.load();
+      await vm.loadMore();
+      await vm.loadMore();
+      await vm.loadMore();
+      verify(() => repo.transactions(filter: BuanTxFilter.all, cursor: 'c2')).called(1);
+      expect(vm.loadingMore, isFalse);
+
+      stub();
+      await vm.refresh();
+      await vm.loadMore();
+      expect((vm.state as ViewSuccess<List<BuanTransaction>>).data.map((t) => t.id), ['a', 'b', 'c', 'd']);
+    });
+
     test('sayfa yüklenirken yenileme: eski istek bayrağı kilitlemez, sonraki loadMore çalışır', () async {
       final slow = Completer<ApiResult<BuanTransactionPage>>();
       var stalled = false;

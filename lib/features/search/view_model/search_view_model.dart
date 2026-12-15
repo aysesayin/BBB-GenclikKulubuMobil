@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../core/base/base_view_model.dart';
+import '../../../core/base/more_backoff.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/utils/formatters.dart';
@@ -54,6 +55,11 @@ class SearchViewModel extends BaseViewModel {
   bool _pageLoading = false;
   bool get pageLoading => _pageLoading;
 
+  /// Başarısız sayfadan sonra kaydırma hemen yeniden istemez; boş dönen sayfa sekmenin sonudur (sayaç
+  /// fazlasını gösterse bile her kaydırmada yeniden sorulmaz).
+  final _more = MoreBackoff();
+  bool _pageEnd = false;
+
   /// Son başarılı yanıtın başlıkları (öneri adayları için).
   List<SearchResult> _raw = const [];
 
@@ -77,7 +83,7 @@ class SearchViewModel extends BaseViewModel {
     return [SearchGroup(c, countFor(c), _page)];
   }
 
-  bool get canLoadMore => _category != null && !_pageLoading && _page.length < countFor(_category);
+  bool get canLoadMore => _category != null && !_pageLoading && !_pageEnd && _page.length < countFor(_category);
 
   Future<void> init() async {
     _recent = _repo.recentSearches();
@@ -155,21 +161,28 @@ class SearchViewModel extends BaseViewModel {
     if (value != null) await _loadPage(reset: true);
   }
 
-  Future<void> loadMore() => canLoadMore ? _loadPage(reset: false) : Future.value();
+  Future<void> loadMore() => canLoadMore && !_more.blocked ? _loadPage(reset: false) : Future.value();
 
   Future<void> _loadPage({required bool reset}) async {
     final c = _category;
     if (c == null) return;
     final seq = ++_pageSeq;
     _pageLoading = true;
+    if (reset) {
+      _more.reset();
+      _pageEnd = false;
+    }
     notify();
     final r = await _repo.grouped(_query.trim(), category: c, offset: reset ? 0 : _page.length);
     if (isDisposed || seq != _pageSeq || c != _category) return;
     _pageLoading = false;
+    _more.record(r);
     if (r case Success(:final data)) {
       final items = data.groups.where((g) => g.category == c).firstOrNull?.items ?? const <SearchResult>[];
       final seen = <String>{};
+      final before = reset ? 0 : _page.length;
       _page = [...(reset ? const <SearchResult>[] : _page), ...items].where((i) => seen.add('${i.type.name}:${i.id}')).toList();
+      _pageEnd = !reset && _page.length == before;
     }
     notify();
   }
@@ -178,6 +191,8 @@ class SearchViewModel extends BaseViewModel {
     final seq = ++_seq;
     _pageSeq++;
     _pageLoading = false;
+    _pageEnd = false;
+    _more.reset();
     _results = ViewLoading(previous: _results.dataOrNull);
     notify();
     final q = value.trim();

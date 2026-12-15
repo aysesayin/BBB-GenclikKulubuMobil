@@ -100,6 +100,30 @@ void main() {
     expect(vm.groups.length, 2);
   });
 
+  test('sekmede sayfa alınamazsa kaydırma hemen yeniden istemez; boş sayfa sekmenin sonudur', () async {
+    when(() => repo.grouped('teleferik', category: 'tesis', offset: 0)).thenAnswer(
+      (_) async => Success(SearchResponse(groups: [SearchGroupData(category: 'tesis', total: 9, items: [for (var i = 0; i < 4; i++) _p(i)])])),
+    );
+    when(() => repo.grouped('teleferik', category: 'tesis', offset: 4)).thenAnswer((_) async => const Failure(NetworkException()));
+    final vm = SearchViewModel(repo);
+    await vm.submit('teleferik');
+    await vm.selectCategory('tesis');
+    await vm.loadMore();
+    await vm.loadMore();
+    verify(() => repo.grouped('teleferik', category: 'tesis', offset: 4)).called(1);
+
+    // Sekmeyi yeniden açmak beklemeyi kaldırır; sunucu sayacı fazla gösterse de boş sayfadan sonra sorulmaz.
+    when(() => repo.grouped('teleferik', category: 'tesis', offset: 4)).thenAnswer(
+      (_) async => Success(SearchResponse(groups: [SearchGroupData(category: 'tesis', total: 9, items: [_p(3)])])),
+    );
+    await vm.selectCategory(null);
+    await vm.selectCategory('tesis');
+    await vm.loadMore();
+    expect(vm.canLoadMore, isFalse);
+    await vm.loadMore();
+    verify(() => repo.grouped('teleferik', category: 'tesis', offset: 4)).called(1);
+  });
+
   test('sonuca dokunma: yazarken gelen öneriden doğrudan → niyet SAYFA; sayılmış sorguda niyetsiz', () async {
     final vm = SearchViewModel(repo, debounce: Duration.zero);
     vm.onQueryChanged('tele');

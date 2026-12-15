@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view_model/my_gifts_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +27,22 @@ void main() {
     when(() => repo.myGifts()).thenAnswer((_) async => const Success(MyGiftsPage()));
     await vm.refresh();
     expect(vm.state, isA<ViewEmpty<List<MyGift>>>());
+  });
+
+  test('sayfa alınamazsa kaydırma hemen yeniden istemez; yenileme sıfırlar', () async {
+    final repo = MockBuanRepository();
+    when(() => repo.myGifts()).thenAnswer((_) async => Success(MyGiftsPage(items: [_gift('a')], nextPage: 2)));
+    when(() => repo.myGifts(page: 2)).thenAnswer((_) async => const Failure(NetworkException()));
+    final vm = MyGiftsViewModel(repo);
+    await vm.load();
+    await vm.loadMore();
+    await vm.loadMore();
+    verify(() => repo.myGifts(page: 2)).called(1);
+
+    when(() => repo.myGifts(page: 2)).thenAnswer((_) async => Success(MyGiftsPage(items: [_gift('b')])));
+    await vm.refresh();
+    await vm.loadMore();
+    expect((vm.state as ViewSuccess<List<MyGift>>).data.map((g) => g.id), ['a', 'b']);
   });
 
   test('sayfa yüklenirken yenileme: eski istek bayrağı kilitlemez, sonraki loadMore çalışır', () async {

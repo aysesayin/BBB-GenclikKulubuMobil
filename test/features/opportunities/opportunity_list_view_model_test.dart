@@ -159,6 +159,24 @@ void main() {
     ).called(1);
   });
 
+  test('sayfa alınamazsa kaydırma yeniden istemez; Tekrar dene ister', () async {
+    stubList(demoList.take(2).toList(), total: 4, pageSize: 2);
+    when(() => repo.list(category: any(named: 'category'), filter: any(named: 'filter'), page: 2))
+        .thenAnswer((_) async => const Failure(NetworkException()));
+    final vm = build();
+    await vm.load();
+    await vm.loadMore();
+    expect(vm.loadMoreFailed, isTrue);
+    await vm.loadMore();
+    await vm.loadMore();
+    verify(() => repo.list(category: any(named: 'category'), filter: any(named: 'filter'), page: 2)).called(1);
+
+    stubList(demoList.skip(2).toList(), page: 2, total: 4, pageSize: 2);
+    await vm.loadMore(retry: true);
+    expect(vm.loadMoreFailed, isFalse);
+    expect(vm.items, hasLength(4));
+  });
+
   test('sayfa yüklenirken yenileme: eski istek bayrağı kilitlemez, sonraki loadMore çalışır', () async {
     stubList(demoList.take(2).toList(), total: 4, pageSize: 2);
     final slow = Completer<ApiResult<List<Opportunity>>>();

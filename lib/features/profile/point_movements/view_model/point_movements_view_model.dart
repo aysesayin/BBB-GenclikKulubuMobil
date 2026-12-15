@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../../core/base/base_view_model.dart';
+import '../../../../core/base/more_backoff.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
@@ -44,12 +45,16 @@ class PointMovementsViewModel extends BaseViewModel {
   bool _loadingMore = false;
   bool get loadingMore => _loadingMore;
 
+  /// Başarısız sayfadan sonra kaydırma hemen yeniden istemez.
+  final _more = MoreBackoff();
+
   int _generation = 0;
 
   Future<void> load() async {
     final gen = ++_generation;
     _state = ViewLoading(previous: _state.dataOrNull);
     _loadingMore = false;
+    _more.reset();
     notify();
     unawaited(_loadBalance());
     final res = await _repo.pointMovements();
@@ -75,12 +80,14 @@ class PointMovementsViewModel extends BaseViewModel {
     final current = _state;
     final page = _nextPage;
     if (_loadingMore || page == null || current is! ViewSuccess<List<PointMovement>>) return;
+    if (_more.blocked) return;
     final gen = _generation;
     _loadingMore = true;
     notify();
     final res = await _repo.pointMovements(page: page);
     if (isDisposed || gen != _generation) return;
     _loadingMore = false;
+    _more.record(res);
     if (res case Success(:final data)) {
       _nextPage = data.nextPage == page ? null : data.nextPage;
       final seen = current.data.map((m) => m.id).toSet();

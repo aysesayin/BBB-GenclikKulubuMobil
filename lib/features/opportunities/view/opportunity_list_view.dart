@@ -190,7 +190,7 @@ class _Footer extends StatelessWidget {
     }
     if (vm.loadMoreFailed) {
       return Center(
-        child: AppButton.text(label: context.l10n.commonRetry, expand: false, onPressed: vm.loadMore),
+        child: AppButton.text(label: context.l10n.commonRetry, expand: false, onPressed: () => vm.loadMore(retry: true)),
       );
     }
     return const SizedBox(height: 16);

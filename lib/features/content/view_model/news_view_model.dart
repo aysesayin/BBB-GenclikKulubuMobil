@@ -1,4 +1,5 @@
 import '../../../core/base/base_view_model.dart';
+import '../../../core/base/more_backoff.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/content/site_content.dart';
@@ -27,11 +28,15 @@ class NewsViewModel extends BaseViewModel {
   bool get loadingMore => _loadingMore;
   bool get canLoadMore => _hasMore && !_loadingMore && _state is ViewSuccess;
 
+  /// Başarısız sayfadan sonra kaydırma hemen yeniden istemez.
+  final _more = MoreBackoff();
+
   int _seq = 0;
 
   Future<void> load() async {
     final seq = ++_seq;
     _state = ViewLoading(previous: _state.dataOrNull);
+    _more.reset();
     notify();
     final newsF = _repo.news(kind: kind, category: _category, limit: pageSize);
     final categoriesF = _categories.isEmpty ? _repo.newsCategories(kind) : null;
@@ -67,13 +72,14 @@ class NewsViewModel extends BaseViewModel {
 
   Future<void> loadMore() async {
     final current = _state.dataOrNull;
-    if (!canLoadMore || current == null) return;
+    if (!canLoadMore || current == null || _more.blocked) return;
     final seq = _seq;
     _loadingMore = true;
     notify();
     final r = await _repo.news(kind: kind, category: _category, offset: current.length, limit: pageSize);
     if (isDisposed || seq != _seq) return;
     _loadingMore = false;
+    _more.record(r);
     if (r case Success(:final data)) {
       final seen = {for (final n in current) n.id};
       _state = ViewSuccess([...current, ...data.where((n) => seen.add(n.id))]);
