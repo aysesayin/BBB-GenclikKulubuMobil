@@ -29,6 +29,10 @@ class FacilityService {
         parse: (d) => SessionWeek.fromJson(Json.map(d)),
       );
 
+  /// Kontenjan yoklaması: sözleşmede takvim ayrı bir uç değil, haftanın tamamından günler ve seanslar alınır.
+  Future<ApiResult<SessionCalendar>> sessionCalendar(String itemId, {required DateTime from, required DateTime to}) async =>
+      (await sessions(itemId, from: from, to: to)).map((w) => (days: w.days, slots: w.slots));
+
   /// Başvuru bilgileri: gruplar, form, onay maddeleri, kontenjan ve katılımcılar.
   Future<ApiResult<ProgramApplication>> programApplication(String programId) => _client.get(
         ApiEndpoints.programApplication(programId),

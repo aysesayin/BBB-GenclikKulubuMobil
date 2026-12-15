@@ -10,13 +10,12 @@ import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../apply/view_model/application_form_view_model.dart';
 import '../../registration_refresher.dart';
+import 'session_cells.dart';
 import 'session_poller.dart';
 import 'session_rules.dart';
 
+export 'session_cells.dart' show CellKind;
 export 'session_rules.dart';
-
-/// [notOnSale]: program kayda kapalı (takvim `programKayitKodu`; açılmadı, satış bitti…).
-enum CellKind { open, selected, full, ineligible, cancelled, maintenance, holiday, past, empty, notOnSale }
 
 /// H2 · Haftalık seans ızgarası: hafta gezinme, kimin için, seçim + kural uyarıları, dolu seans için bekleme
 /// listesi, uygun olmayan (yaş/cinsiyet) hücreler, Kolay Mod gün gezinme. Yer tutma başvuru bilgileri ekranındadır.
@@ -109,22 +108,9 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     return set.toList()..sort();
   }
 
-  /// Izgara her çizimde 7 × N hücre sorar: seanslar her taramada değil, veri değiştiğinde bir kez (gün, dakika)
-  /// dizinine konur (aynı hücrede birden çok seans varsa ilki).
-  SessionSlot? slotAt(DateTime day, int minuteOfDay) {
-    final week = state.dataOrNull;
-    if (!identical(week, _indexed)) {
-      _indexed = week;
-      _slotIndex.clear();
-      for (final s in week?.slots ?? const <SessionSlot>[]) {
-        _slotIndex.putIfAbsent((_day(s.start), s.start.hour * 60 + s.start.minute), () => s);
-      }
-    }
-    return _slotIndex[(_day(day), minuteOfDay)];
-  }
-
-  SessionWeek? _indexed;
-  final Map<(DateTime, int), SessionSlot> _slotIndex = {};
+  /// Hücredeki seans ([SlotIndex]: dizin hafta verisi değişince bir kez kurulur).
+  SessionSlot? slotAt(DateTime day, int minuteOfDay) => _slotIndex.at(state.dataOrNull, day, minuteOfDay);
+  final _slotIndex = SlotIndex();
 
   /// Bir günün seansları, saate göre sıralı (Kolay Mod tek gün görünümü).
   List<SessionSlot> slotsOn(DateTime day) =>
@@ -133,22 +119,8 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
 
   bool isToday(DateTime d) => _day(d) == _day(_now());
 
-  CellKind kindOf(SessionSlot? slot, SessionDay day) {
-    if (day.status == DayStatus.holiday) return CellKind.holiday;
-    if (slot == null) return day.status == DayStatus.maintenance ? CellKind.maintenance : CellKind.empty;
-    return switch (slot.status) {
-      SlotStatus.holiday => CellKind.holiday,
-      SlotStatus.maintenance => CellKind.maintenance,
-      SlotStatus.cancelled => CellKind.cancelled,
-      _ when day.status == DayStatus.maintenance || day.status == DayStatus.closed => CellKind.maintenance,
-      _ when !slot.start.isAfter(_now()) => CellKind.past,
-      _ when slot.notOnSale => CellKind.notOnSale,
-      _ when ineligibilityOf(slot) != null => CellKind.ineligible,
-      _ when slot.isFull => CellKind.full,
-      _ when slot.id == _selectedId => CellKind.selected,
-      _ => CellKind.open,
-    };
-  }
+  CellKind kindOf(SessionSlot? slot, SessionDay day) =>
+      cellKindOf(slot, day, now: _now(), selectedId: _selectedId, issueOf: ineligibilityOf);
 
   /// Seçili katılımcı (kendim → profil yaş/cinsiyetiyle) için engelleyici kural; yoksa null.
   RuleIssue? ineligibilityOf(SessionSlot slot) {
@@ -289,18 +261,20 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   /// Ekran en üstte mi: üstüne başvuru / sepet ekranı açılınca yoklama durur, dönünce süresi dolduysa hemen yenilenir.
   void setVisible(bool visible) => _poller?.visible = visible;
 
-  /// Kontenjan değişmediyse bildirim gitmez (ızgara yeniden çizilmez); değiştiyse seçim düzeltilip tek bildirim gider.
-  /// Yanıt gelene kadar hafta değiştiyse ya da ekran yeniden yükleniyorsa eski haftanın verisi yazılmaz.
+  /// Yalnız takvim istenir (program, katılımcılar, fiyat ilk yüklemede geldi; değişmez). Kontenjan değişmediyse
+  /// bildirim gitmez (ızgara yeniden çizilmez); değiştiyse seçim düzeltilip tek bildirim gider. Yanıt gelene kadar
+  /// hafta değiştiyse ya da ekran yeniden yükleniyorsa eski haftanın verisi yazılmaz.
   Future<void> _silentRefresh() async {
     if (state is! ViewSuccess<SessionWeek>) return;
     final week = _weekStart;
-    final r = await fetch();
+    final r = await _repo.sessionCalendar(itemId, from: _weekStart, to: weekEnd);
     final shown = state;
-    if (isDisposed || r is! Success<SessionWeek> || week != _weekStart || shown is! ViewSuccess<SessionWeek>) return;
-    if (shown.data == r.data && shown.fromCache == r.fromCache) return;
-    final s = r.data.slots.where((x) => x.id == _selectedId).firstOrNull;
+    if (isDisposed || r is! Success<SessionCalendar> || week != _weekStart || shown is! ViewSuccess<SessionWeek>) return;
+    final next = shown.data.copyWith(days: r.data.days, slots: r.data.slots);
+    if (next == shown.data && !shown.fromCache) return;
+    final s = next.slots.where((x) => x.id == _selectedId).firstOrNull;
     if (s == null || s.isFull || s.status != SlotStatus.open) _selectedId = null;
-    state = ViewSuccess(r.data, fromCache: r.fromCache);
+    state = ViewSuccess(next);
   }
 
   @override

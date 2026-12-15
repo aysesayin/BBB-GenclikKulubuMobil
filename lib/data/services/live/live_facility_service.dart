@@ -49,9 +49,8 @@ class LiveFacilityService extends FacilityService {
   /// program detayı (başlık, uygunluk) ve katılımcılar (profil + çocuklar) ayrı uçlardan eklenir.
   @override
   Future<ApiResult<SessionWeek>> sessions(String itemId, {required DateTime from, required DateTime to}) async {
-    final mid = from.add(Duration(days: (to.difference(from).inDays / 2).floor()));
     final results = await Future.wait<ApiResult<Object?>>([
-      _live.get(LiveEndpoints.programCalendar(itemId), query: {'tarih': LiveJson.ymd(mid)}, parse: (d) => d),
+      _calendar(itemId, from: from, to: to),
       _live.get(LiveEndpoints.program(itemId), parse: (d) => d),
       _live.get(LiveEndpoints.profile, parse: (d) => d),
       _live.get(LiveEndpoints.children, parse: (d) => d),
@@ -74,6 +73,24 @@ class LiveFacilityService extends FacilityService {
     } on Object catch (e) {
       return Failure(ParseException(e));
     }
+  }
+
+  /// Kontenjan yoklaması: yalnız takvim (`programlar/{id}/takvim`); program, profil, çocuklar ve fiyat istenmez.
+  @override
+  Future<ApiResult<SessionCalendar>> sessionCalendar(String itemId, {required DateTime from, required DateTime to}) async {
+    final r = await _calendar(itemId, from: from, to: to);
+    if (r case Failure(:final error)) return Failure(error);
+    try {
+      final week = SessionMappers.week(programId: itemId, takvim: LiveJson.maps(r.dataOrNull), from: from, to: to);
+      return Success((days: week.days, slots: week.slots));
+    } on Object catch (e) {
+      return Failure(ParseException(e));
+    }
+  }
+
+  Future<ApiResult<Object?>> _calendar(String itemId, {required DateTime from, required DateTime to}) {
+    final mid = from.add(Duration(days: (to.difference(from).inDays / 2).floor()));
+    return _live.get(LiveEndpoints.programCalendar(itemId), query: {'tarih': LiveJson.ymd(mid)}, parse: (d) => d);
   }
 
   /// Eksen bazlı fiyat (`POST fiyat/hesapla`, seçimsiz): tanım yoksa ya da hesap başarısızsa null → program/seans

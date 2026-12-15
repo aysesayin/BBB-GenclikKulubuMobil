@@ -121,6 +121,10 @@ abstract class SessionWeek with _$SessionWeek {
   factory SessionWeek.fromJson(Map<String, dynamic> json) => _$SessionWeekFromJson(json);
 }
 
+/// Haftanın yalnız takvimi (günler + seanslar). Canlı kontenjan yoklaması bunu ister; program ayrıntısı, katılımcılar
+/// ve fiyat her 30 sn'de yeniden okunmaz.
+typedef SessionCalendar = ({List<SessionDay> days, List<SessionSlot> slots});
+
 /// `POST /services/items/{id}/waitlist` yanıtı: bekleme listesindeki sıra.
 @freezed
 abstract class WaitlistResult with _$WaitlistResult {

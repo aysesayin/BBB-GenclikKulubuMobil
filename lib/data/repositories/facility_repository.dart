@@ -12,6 +12,9 @@ abstract interface class FacilityRepository {
   Future<ApiResult<PoolCatalog>> pools();
   Future<ApiResult<List<ServiceItem>>> items(String facilityId);
   Future<ApiResult<SessionWeek>> sessions(String itemId, {required DateTime from, required DateTime to});
+
+  /// [sessions]'ın yalnız takvim kısmı (kontenjan yoklaması).
+  Future<ApiResult<SessionCalendar>> sessionCalendar(String itemId, {required DateTime from, required DateTime to});
   Future<ApiResult<WaitlistResult>> joinWaitlist(String itemId, {required String sessionId});
   Future<ApiResult<ProgramApplication>> programApplication(String programId);
   Future<ApiResult<ProgramConditions>> programConditions(String programId, {required String participantId, bool child = false});
@@ -36,6 +39,10 @@ class FacilityRepositoryImpl implements FacilityRepository {
   @override
   Future<ApiResult<SessionWeek>> sessions(String itemId, {required DateTime from, required DateTime to}) =>
       _service.sessions(itemId, from: from, to: to);
+
+  @override
+  Future<ApiResult<SessionCalendar>> sessionCalendar(String itemId, {required DateTime from, required DateTime to}) =>
+      _service.sessionCalendar(itemId, from: from, to: to);
 
   @override
   Future<ApiResult<WaitlistResult>> joinWaitlist(String itemId, {required String sessionId}) =>

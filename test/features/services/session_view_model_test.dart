@@ -244,12 +244,16 @@ void main() {
     late SessionViewModel vm;
     var notified = 0;
 
-    void stubSessions(Future<ApiResult<SessionWeek>> Function() answer) => when(
-      () => repo.sessions(any(), from: any(named: 'from'), to: any(named: 'to')),
+    /// Yoklama yalnız takvimi ister ([FacilityRepository.sessionCalendar]); haftanın tamamı ilk yüklemede gelir.
+    void stubCalendar(Future<ApiResult<SessionCalendar>> Function() answer) => when(
+      () => repo.sessionCalendar(any(), from: any(named: 'from'), to: any(named: 'to')),
     ).thenAnswer((_) => answer());
+
+    ApiResult<SessionCalendar> calendarOf(SessionWeek w) => Success((days: w.days, slots: w.slots));
 
     setUp(() async {
       // Aralık uzun: gerçek sayaç testte hiç dolmaz; süre sahte saatle ilerletilir.
+      stubCalendar(() async => calendarOf(sessionWeek()));
       vm = SessionViewModel(repo, itemId: 'itm-fethiye-gunluk', now: clock.call, pollInterval: const Duration(hours: 1));
       await vm.load();
       notified = 0;
@@ -273,37 +277,41 @@ void main() {
       expect(vm.polling, isFalse);
       await returnAfter(const Duration(minutes: 10));
       expect(vm.polling, isTrue);
-      verifyNever(() => repo.sessions(any(), from: any(named: 'from'), to: any(named: 'to')));
+      verifyNever(() => repo.sessionCalendar(any(), from: any(named: 'from'), to: any(named: 'to')));
 
       await returnAfter(const Duration(hours: 2));
-      verify(() => repo.sessions('itm-fethiye-gunluk', from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 18))).called(1);
+      verify(() => repo.sessionCalendar('itm-fethiye-gunluk', from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 18))).called(1);
+      // Program, katılımcılar ve fiyat yeniden istenmez.
+      verifyNever(() => repo.sessions(any(), from: any(named: 'from'), to: any(named: 'to')));
     });
 
     test('değişmeyen hafta bildirim göndermez; seçili seans dolunca seçim düşer, tek bildirim', () async {
-      stubSessions(() async => Success(sessionWeek())); // her yanıt yeni ama eşit nesne
+      stubCalendar(() async => calendarOf(sessionWeek())); // her yanıt yeni ama eşit liste
       await returnAfter(const Duration(hours: 2));
       expect(notified, 0);
 
       final fri = vm.days[4];
       vm.select(vm.slotAt(fri.date, 1080)!, fri);
       notified = 0;
-      stubSessions(
-        () async => Success(sessionWeek(slots: [slot('s-fri-18-f', DateTime(2026, 10, 16, 18), gender: Gender.female, booked: 60)])),
+      final participants = vm.participants;
+      stubCalendar(
+        () async => calendarOf(sessionWeek(slots: [slot('s-fri-18-f', DateTime(2026, 10, 16, 18), gender: Gender.female, booked: 60)])),
       );
       await returnAfter(const Duration(hours: 2));
       expect(notified, 1);
+      expect(vm.participants, participants, reason: 'takvim dışındaki alanlar ilk yüklemeden kalır');
       expect(vm.selectedSlot, isNull);
       expect(vm.kindOf(vm.slotAt(fri.date, 1080), fri), CellKind.full); // hücre dizini yeni veriyle kuruldu
       expect(vm.slotAt(vm.days[5].date, 600), isNull);
     });
 
     test('yanıt gelmeden hafta değişirse eski haftanın verisi yazılmaz', () async {
-      final gate = Completer<ApiResult<SessionWeek>>();
-      var calls = 0;
-      stubSessions(() => ++calls == 1 ? gate.future : Future.value(Success(sessionWeek(slots: const []))));
+      final gate = Completer<ApiResult<SessionCalendar>>();
+      stubCalendar(() => gate.future);
+      stubWeek(sessionWeek(slots: const []));
       await returnAfter(const Duration(hours: 2)); // yoklama yanıtı bekliyor
       await vm.nextWeek();
-      gate.complete(Success(sessionWeek()));
+      gate.complete(calendarOf(sessionWeek()));
       await Future<void>.delayed(Duration.zero);
       expect(vm.weekStart, DateTime(2026, 10, 19));
       expect(vm.state.dataOrNull?.slots, isEmpty);
