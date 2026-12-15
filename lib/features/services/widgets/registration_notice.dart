@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/network/app_exception.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/services/registration_status.dart';
 import '../../../l10n/l10n.dart';
@@ -12,7 +12,7 @@ import '../registration_refresher.dart';
 
 String _date(BuildContext c, DateTime d) {
   final locale = Localizations.localeOf(c).toString();
-  return '${DateFormat.yMMMMd(locale).format(d)} ${DateFormat.Hm(locale).format(d)}';
+  return '${Fmt.pattern('yMMMMd', locale).format(d)} ${Fmt.pattern('Hm', locale).format(d)}';
 }
 
 /// Kapalı / dolu programın neden metni (site metinleriyle aynı); kayıt açık ve yer varsa null.
@@ -62,7 +62,7 @@ String? registrationBadge(BuildContext c, RegistrationStatus? s) {
   final start = s.salesStart;
   return switch (s.code) {
     RegistrationCode.notYetOpen when start != null =>
-      l.kytBadgeOpens(DateFormat('d MMM HH:mm', Localizations.localeOf(c).toString()).format(start)),
+      l.kytBadgeOpens(Fmt.pattern('d MMM HH:mm', Localizations.localeOf(c).toString()).format(start)),
     RegistrationCode.notYetOpen || RegistrationCode.salesEnded || RegistrationCode.programStarted || RegistrationCode.closed =>
       l.kytBadgeClosed,
     RegistrationCode.invited => l.kytBadgeInvited,

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/cached_qr.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../l10n/l10n.dart';
@@ -99,13 +99,7 @@ class ApplicationTicketView extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(color: p.paper, borderRadius: BorderRadius.circular(12)),
-                  child: QrImageView(
-                    data: ticket.qrToken,
-                    size: 96,
-                    padding: EdgeInsets.zero,
-                    eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile),
-                    dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile),
-                  ),
+                  child: CachedQr(data: ticket.qrToken, size: 96),
                 ),
               ),
               const SizedBox(width: 14),

@@ -84,9 +84,12 @@ class _LoopMotionState extends State<LoopMotion> with SingleTickerProviderStateM
     super.dispose();
   }
 
+  // Döngü ekran açık kaldıkça her karede çizilir (giriş, kayıt, karşılama, izin kartı). Ayrı katman: çevredeki gölgeli
+  // kart, metin ve düğmeler her karede yeniden çizilmez.
   @override
-  Widget build(BuildContext context) =>
-      AnimatedBuilder(animation: _c, child: widget.child, builder: (ctx, child) => widget.builder(ctx, _c.value, child));
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(animation: _c, child: widget.child, builder: (ctx, child) => widget.builder(ctx, _c.value, child)),
+  );
 }
 
 /// Organik, yavaşça biçim değiştiren blob (CSS border-radius morf karşılığı).

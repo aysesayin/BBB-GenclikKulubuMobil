@@ -128,8 +128,8 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     final vm = context.watch<MapViewModel>();
     final selected = vm.selectedPin;
-    final media = MediaQuery.of(context);
-    final bottomInset = math.max(media.padding.bottom, AppSpacing.tabBarHeight);
+    final padding = MediaQuery.paddingOf(context);
+    final bottomInset = math.max(padding.bottom, AppSpacing.tabBarHeight);
     return Scaffold(
       backgroundColor: p.mapLand,
       body: Stack(
@@ -148,7 +148,7 @@ class _BodyState extends State<_Body> {
             ),
           ),
           Positioned(
-            top: media.padding.top + 8,
+            top: padding.top + 8,
             left: 0,
             right: 0,
             child: Column(

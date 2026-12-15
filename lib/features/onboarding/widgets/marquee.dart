@@ -85,13 +85,16 @@ class _MarqueeState extends State<Marquee> with SingleTickerProviderStateMixin {
         alignment: Alignment.centerLeft,
         minWidth: 0,
         maxWidth: double.infinity,
-        child: AnimatedBuilder(
-          animation: _c,
-          child: Padding(padding: EdgeInsets.only(left: widget.leading), child: row),
-          builder: (_, child) {
-            final p = widget.reverse ? 1 - _c.value : _c.value;
-            return Transform.translate(offset: Offset(-p * _half, 0), child: child);
-          },
+        // Satır bir kez çizilip saklanır, her karede yalnız katman kayar; kayan şerit de çevresinden ayrı katmanda.
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _c,
+            child: RepaintBoundary(child: Padding(padding: EdgeInsets.only(left: widget.leading), child: row)),
+            builder: (_, child) {
+              final p = widget.reverse ? 1 - _c.value : _c.value;
+              return Transform.translate(offset: Offset(-p * _half, 0), child: child);
+            },
+          ),
         ),
       ),
     );

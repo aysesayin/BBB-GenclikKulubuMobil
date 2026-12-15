@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/utils/image_sizing.dart';
 import '../../../../../core/widgets/widgets.dart';
 import '../../../../../data/models/buan_tasks/photo_report.dart';
 import '../../../../../l10n/l10n.dart';
@@ -39,7 +39,8 @@ class PhotoStage extends StatelessWidget {
               Semantics(
                 image: true,
                 label: l.taskReportPhotoPreview,
-                child: Image.memory(photo!, fit: BoxFit.cover, gaplessPlayback: true),
+                // Çekilen fotoğraf (2048 px'e kadar) 220 px'lik kutu boyunda çözülür: bellekte ~12 MB yerine kutu kadar.
+                child: Image.memory(photo!, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: imageCacheWidth(context, height: 220)),
               )
             else ...[
               ColoredBox(color: issue ? p.tile3 : p.tile2),
@@ -169,7 +170,7 @@ class PhotoReportRow extends StatelessWidget {
         ? reportTopicLabel(l, topic)
         : (report.photo ? l.taskReportKindPhoto : l.taskReportKindIdea);
     final sub = [
-      DateFormat('d MMM', locale).format(report.createdAt.toLocal()),
+      Fmt.pattern('d MMM', locale).format(report.createdAt.toLocal()),
       if (kind.isNotEmpty) kind,
       if (note.isNotEmpty) report.status == ReportStatus.rejected ? l.taskReportRejectReason(note) : note,
     ].join(' · ');

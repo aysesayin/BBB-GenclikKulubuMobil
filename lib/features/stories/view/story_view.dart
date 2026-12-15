@@ -122,7 +122,7 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (slide != null) StoryBackdrop(key: ValueKey(slide.id), slide: slide),
+              if (slide != null) RepaintBoundary(child: StoryBackdrop(key: ValueKey(slide.id), slide: slide)),
               if (vm.state case ViewError(:final error))
                 ErrorStateView(error: error, onRetry: vm.refresh)
               else if (slide == null)

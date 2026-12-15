@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
+import '../../../../core/utils/formatters.dart';
 import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/program_extras.dart';
 import '../../../../l10n/l10n.dart';
@@ -19,7 +19,7 @@ class ApplyGroupRow extends StatelessWidget {
   final GroupAvailability? unavailable;
 
   static String _days(BuildContext context, List<int> days) {
-    final f = DateFormat.E(Localizations.localeOf(context).toString());
+    final f = Fmt.pattern('E', Localizations.localeOf(context).toString());
     // 2024-01-01 Pazartesi: gün numarası 1–7 → tarih.
     return days.map((d) => f.format(DateTime(2024, 1, d)).replaceAll('.', '')).join('-');
   }

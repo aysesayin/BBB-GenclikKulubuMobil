@@ -14,11 +14,22 @@ import '../view_model/home_site_content_view_model.dart';
 
 /// Panelden yönetilen ana sayfa bannerları (site `AppBanner` ile aynı uç): `UST_SERIT` ince duyuru şeridi, `GORSEL`
 /// geniş görsel kart. Boşken ya da uç düşünce hiçbir şey çizilmez; stok görsel yok (ortak karar 0048).
-class HomeSiteBanners extends StatelessWidget {
+class HomeSiteBanners extends StatefulWidget {
   const HomeSiteBanners({super.key});
 
   @override
+  State<HomeSiteBanners> createState() => _HomeSiteBannersState();
+}
+
+/// Ana sayfa listesi tembel: ekrandan çıkan bölüm atılır, geri kaydırınca yeniden kurulurdu (uç yeniden istenir,
+/// bölüm yanıt gelene dek boş kalıp içerik zıplar). Bölüm ve ViewModel'i liste yaşadıkça canlı tutulur.
+class _HomeSiteBannersState extends State<HomeSiteBanners> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final repo = optionalContentRepository();
     if (repo == null) return const SizedBox.shrink();
     return ChangeNotifierProvider(create: (_) => HomeBannersViewModel(repo)..load(), child: const _Body());

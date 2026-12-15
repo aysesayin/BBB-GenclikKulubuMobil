@@ -113,6 +113,27 @@ void main() {
       u.dispose();
     });
 
+    test('zil yeniden bağlanınca sayı tazeyse hemen sorulmaz, eskiyse sorulur', () async {
+      final u = UnreadNotifications(repo, session: session, interval: const Duration(milliseconds: 200), observeLifecycle: false);
+      void l() {}
+      u.addListener(l);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      verify(() => repo.unreadCount()).called(1);
+
+      // Ana sayfada geri kaydırma: zil düşüp yeniden bağlanır.
+      u.removeListener(l);
+      u.addListener(l);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      verifyNever(() => repo.unreadCount());
+
+      u.removeListener(l);
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      u.addListener(l);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      verify(() => repo.unreadCount()).called(1);
+      u.dispose();
+    });
+
     test('iyimser eksiltme / temizleme; oturum kapanınca 0 ve durur, hata son sayıyı korur', () async {
       final u = build();
       void l() {}

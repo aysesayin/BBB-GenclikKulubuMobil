@@ -54,6 +54,11 @@ abstract final class Fmt {
   static DateFormat _date(String pattern, String locale, DateFormat Function([String? locale]) make) =>
       _dateCache.putIfAbsent('$pattern|$locale', () => make(locale));
 
+  /// Serbest kalıplı tarih biçimleyicisi (ör. `'d MMM E'`), kalıp ve dil başına bir kez kurulur. Liste satırı, gün
+  /// şeridi ve seans hücresi gibi her çizimde çağrılan yerlerde `DateFormat(kalıp, dil)` yerine.
+  static DateFormat pattern(String pattern, [String? locale]) =>
+      _dateCache.putIfAbsent('p:$pattern|${locale ?? ''}', () => DateFormat(pattern, locale));
+
   /// 5 dk sayaç: 274 sn → "04:34".
   static String mmss(Duration d) {
     final s = d.inSeconds.clamp(0, 359999);

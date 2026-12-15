@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart';
 
-/// Etkinlik tarih biçimleri (yerel ayara göre; Türkçede "18 Eki Paz · 08:30").
+import '../../../core/utils/formatters.dart';
+
+/// Etkinlik tarih biçimleri (yerel ayara göre; Türkçede "18 Eki Paz · 08:30"). Biçimleyiciler [Fmt.pattern]'dan:
+/// kart ve gün şeridi her çizimde çağırır, DateFormat her seferinde baştan kurulmaz.
 abstract final class EventFormat {
   static String _loc(BuildContext context) => Localizations.localeOf(context).languageCode;
 
@@ -11,7 +13,7 @@ abstract final class EventFormat {
   static String cardWhen(BuildContext context, DateTime start, DateTime? end) {
     final l = _loc(context);
     if (end == null || _sameDay(start, end)) {
-      return '${DateFormat('d MMM E', l).format(start)} · ${DateFormat.Hm(l).format(start)}';
+      return '${Fmt.pattern('d MMM E', l).format(start)} · ${Fmt.pattern('Hm', l).format(start)}';
     }
     return _range(start, end, 'MMM', l);
   }
@@ -19,22 +21,22 @@ abstract final class EventFormat {
   /// Detay satırı: "18 Ekim Pazar · 08:30–14:00" ya da "24–26 Ekim".
   static String detailWhen(BuildContext context, DateTime start, DateTime? end) {
     final l = _loc(context);
-    if (end == null) return '${DateFormat('d MMMM EEEE', l).format(start)} · ${DateFormat.Hm(l).format(start)}';
+    if (end == null) return '${Fmt.pattern('d MMMM EEEE', l).format(start)} · ${Fmt.pattern('Hm', l).format(start)}';
     if (_sameDay(start, end)) {
-      return '${DateFormat('d MMMM EEEE', l).format(start)} · ${DateFormat.Hm(l).format(start)}–${DateFormat.Hm(l).format(end)}';
+      return '${Fmt.pattern('d MMMM EEEE', l).format(start)} · ${Fmt.pattern('Hm', l).format(start)}–${Fmt.pattern('Hm', l).format(end)}';
     }
     return _range(start, end, 'MMMM', l);
   }
 
   static String _range(DateTime start, DateTime end, String month, String l) {
     if (start.month == end.month && start.year == end.year) {
-      return '${start.day}–${DateFormat('d $month', l).format(end)}';
+      return '${start.day}–${Fmt.pattern('d $month', l).format(end)}';
     }
-    return '${DateFormat('d $month', l).format(start)} – ${DateFormat('d $month', l).format(end)}';
+    return '${Fmt.pattern('d $month', l).format(start)} – ${Fmt.pattern('d $month', l).format(end)}';
   }
 
-  static String dayMonth(BuildContext context, DateTime d) => DateFormat('d MMMM', _loc(context)).format(d);
-  static String monthYear(BuildContext context, DateTime d) => DateFormat.yMMMM(_loc(context)).format(d);
-  static String weekdayShort(BuildContext context, DateTime d) => DateFormat.E(_loc(context)).format(d);
-  static String fullDay(BuildContext context, DateTime d) => DateFormat('d MMMM EEEE', _loc(context)).format(d);
+  static String dayMonth(BuildContext context, DateTime d) => Fmt.pattern('d MMMM', _loc(context)).format(d);
+  static String monthYear(BuildContext context, DateTime d) => Fmt.pattern('yMMMM', _loc(context)).format(d);
+  static String weekdayShort(BuildContext context, DateTime d) => Fmt.pattern('E', _loc(context)).format(d);
+  static String fullDay(BuildContext context, DateTime d) => Fmt.pattern('d MMMM EEEE', _loc(context)).format(d);
 }

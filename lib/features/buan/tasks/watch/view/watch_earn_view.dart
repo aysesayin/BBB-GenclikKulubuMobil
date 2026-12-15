@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../../../../core/base/base_view.dart';
+import '../../../../../core/base/view_state.dart';
 import '../../../../../core/di/locator.dart';
 import '../../../../../core/router/routes.dart';
 import '../../../../../core/theme/app_theme.dart';
@@ -123,16 +124,20 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<WatchEarnViewModel>();
+    // Oynatıcı yarım saniyede bir konum bildirir ve VM her seferinde uyarır: sayfa (başlık, sıradaki videolar, kutlama)
+    // yalnız yükleme durumu değişince kurulur; konumu, oynatmayı ve ilerlemeyi yalnız video alanı ve ilerleme kartı dinler.
+    final vm = context.read<WatchEarnViewModel>();
+    final unavailable = context.select<WatchEarnViewModel, bool>((m) => m.unavailable);
+    final state = context.select<WatchEarnViewModel, ViewState<WatchVideo>>((m) => m.state);
     final l = context.l10n;
     return LeaveWhenUnavailable(
-      unavailable: vm.unavailable,
+      unavailable: unavailable,
       fallback: Routes.buan,
       child: Scaffold(
         body: Stack(
           children: [
             ViewStateBuilder<WatchVideo>(
-              state: vm.state,
+              state: state,
               onRetry: vm.load,
               skeleton: (_) => const _Skeleton(),
               builder: (context, v, {required offline}) => ListView(
@@ -145,23 +150,33 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                   if (offline) const OfflineBanner(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                    child: VideoStage(
-                      controller: _player,
-                      playing: vm.playing,
-                      positionSec: vm.positionSec,
-                      durationSec: v.durationSec,
-                      onToggle: () => _toggle(v),
+                    child: Selector<WatchEarnViewModel, (bool, double)>(
+                      selector: (_, m) => (m.playing, m.positionSec),
+                      builder: (_, s, _) => VideoStage(
+                        controller: _player,
+                        playing: s.$1,
+                        positionSec: s.$2,
+                        durationSec: v.durationSec,
+                        onToggle: () => _toggle(v),
+                      ),
                     ),
                   ),
                   _Info(source: v.source, title: v.title),
-                  Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 0), child: _progressCard(l, vm, v)),
-                  if (vm.completion case final c?)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                      child: c.pending
-                          ? WatchPendingBanner(title: l.taskWatchPendingTitle, body: l.taskWatchPendingBody)
-                          : WatchDoneBanner(label: l.taskWatchDoneBanner, amount: c.awarded),
+                  Consumer<WatchEarnViewModel>(
+                    builder: (context, vm, _) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 0), child: _progressCard(l, vm, v)),
+                        if (vm.completion case final c?)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                            child: c.pending
+                                ? WatchPendingBanner(title: l.taskWatchPendingTitle, body: l.taskWatchPendingBody)
+                                : WatchDoneBanner(label: l.taskWatchDoneBanner, amount: c.awarded),
+                          ),
+                      ],
                     ),
+                  ),
                   if (v.upNext.isNotEmpty) UpNextList(items: v.upNext, onOpen: _openNext),
                 ],
               ),

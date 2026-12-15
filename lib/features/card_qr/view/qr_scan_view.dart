@@ -114,7 +114,7 @@ class _BodyState extends State<_Body> {
     final vm = context.watch<QrScanViewModel>();
     final p = context.palette;
     final l = context.l10n;
-    final mq = MediaQuery.of(context);
+    final padding = MediaQuery.paddingOf(context);
     final glass = p.paper.withValues(alpha: .16);
     final demo = ApiConfig.useMock;
     return Scaffold(
@@ -128,7 +128,7 @@ class _BodyState extends State<_Body> {
             child: IgnorePointer(child: ColoredBox(color: p.night.withValues(alpha: .45))),
           ),
           Positioned(
-            top: mq.padding.top + 8,
+            top: padding.top + 8,
             left: 12,
             right: 12,
             child: Row(
@@ -162,7 +162,7 @@ class _BodyState extends State<_Body> {
           // Küçük ekranda / büyük yazıda yer yetmezse metin değil vizör küçülür.
           Positioned.fill(
             child: CustomSingleChildLayout(
-              delegate: _BetweenBars(top: mq.padding.top + 64, bottom: mq.padding.bottom + 88),
+              delegate: _BetweenBars(top: padding.top + 64, bottom: padding.bottom + 88),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -209,7 +209,7 @@ class _BodyState extends State<_Body> {
           Positioned(
             left: 24,
             right: 24,
-            bottom: mq.padding.bottom + 24,
+            bottom: padding.bottom + 24,
             child: Row(
               children: [
                 Expanded(

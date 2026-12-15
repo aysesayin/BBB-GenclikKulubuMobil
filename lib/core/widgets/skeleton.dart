@@ -39,7 +39,8 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => Semantics(
         label: context.l10n.commonLoading,
         liveRegion: true,
-        child: ExcludeSemantics(child: _ShimmerScope(animation: _c, child: widget.child)),
+        // Parıltı her karede çizilir: ayrı katman, sayfanın geri kalanı (başlık, sekme çubuğu) yeniden çizilmez.
+        child: ExcludeSemantics(child: RepaintBoundary(child: _ShimmerScope(animation: _c, child: widget.child))),
       );
 }
 

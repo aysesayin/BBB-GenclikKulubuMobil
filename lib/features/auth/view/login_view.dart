@@ -49,8 +49,10 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final mq = MediaQuery.of(context);
-    final keyboard = mq.viewInsets.bottom;
+    // Yalnız kullanılan ölçüler dinlenir (yazı ölçeği, erişilebilirlik vb. değişince sayfa yeniden kurulmaz).
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final padding = MediaQuery.paddingOf(context);
+    final height = MediaQuery.sizeOf(context).height;
     final reduce = context.reduceMotion;
     final easy = context.easyMode;
     void done() {
@@ -88,7 +90,7 @@ class _Body extends StatelessWidget {
               child: ColoredBox(color: p.night.withValues(alpha: p.isDark ? .42 : .4)),
             ),
             Positioned(
-              top: mq.padding.top + 4,
+              top: padding.top + 4,
               left: 8,
               child: AppIconButton(
                 icon: AppIcons.back,
@@ -102,7 +104,7 @@ class _Body extends StatelessWidget {
             Positioned(
               left: 24,
               right: 16,
-              top: mq.padding.top + 68,
+              top: padding.top + 68,
               child: easy
                   ? Semantics(
                       header: true,
@@ -127,14 +129,14 @@ class _Body extends StatelessWidget {
                   container: true,
                   label: l.authLoginForm,
                   child: Container(
-                    constraints: BoxConstraints(maxHeight: mq.size.height - keyboard - mq.padding.top - 56),
+                    constraints: BoxConstraints(maxHeight: height - keyboard - padding.top - 56),
                     decoration: BoxDecoration(
                       color: p.sf,
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
                       boxShadow: [BoxShadow(color: p.night.withValues(alpha: .18), blurRadius: 40, offset: const Offset(0, -12))],
                     ),
                     child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(24, 0, 24, 34 + (keyboard > 0 ? 0 : mq.padding.bottom)),
+                      padding: EdgeInsets.fromLTRB(24, 0, 24, 34 + (keyboard > 0 ? 0 : padding.bottom)),
                       // Canlı API: yalnız Bursa Hesabı; TC/parola formu gösterilmez.
                       child: ApiConfig.isLive ? BursaHesapPanel(onSuccess: done) : LoginForm(onSuccess: done),
                     ),

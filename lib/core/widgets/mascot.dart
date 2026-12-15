@@ -73,17 +73,21 @@ class _MascotState extends State<Mascot> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final art = SvgArt(_svg(context.palette), width: widget.size, height: widget.size);
+    // Süzülme / sallanma boş ve hata ekranlarında süresiz sürer. İç katman SVG çizimini saklar (her karede yalnız
+    // katman kayar), dış katman çevredeki ekranı (blob, metin, düğmeler) her karede yeniden çizilmekten korur.
     final animated = widget.motion == MascotMotion.none
         ? art
-        : AnimatedBuilder(
-            animation: _c,
-            child: art,
-            builder: (_, child) {
-              final t = Curves.easeInOut.transform(_c.value);
-              return widget.motion == MascotMotion.float
-                  ? Transform.translate(offset: Offset(0, -8 * t), child: child)
-                  : Transform.rotate(angle: (t * 2 - 1) * 0.07, child: child);
-            },
+        : RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _c,
+              child: RepaintBoundary(child: art),
+              builder: (_, child) {
+                final t = Curves.easeInOut.transform(_c.value);
+                return widget.motion == MascotMotion.float
+                    ? Transform.translate(offset: Offset(0, -8 * t), child: child)
+                    : Transform.rotate(angle: (t * 2 - 1) * 0.07, child: child);
+              },
+            ),
           );
     if (widget.semanticLabel == null) return animated;
     return Semantics(label: widget.semanticLabel ?? context.l10n.mascotName, image: true, child: animated);

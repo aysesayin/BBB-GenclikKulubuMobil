@@ -81,7 +81,8 @@ class _ScanViewfinderState extends State<ScanViewfinder> with TickerProviderStat
     return Semantics(
       label: widget.semanticLabel,
       button: widget.onTap != null,
-      child: GestureDetector(onTap: widget.onTap, behavior: HitTestBehavior.opaque, child: box),
+      // Vizör süresiz nefes alır ve tarar: ayrı katman, arkadaki kamera zemini ve bulanık görsel her karede çizilmez.
+      child: GestureDetector(onTap: widget.onTap, behavior: HitTestBehavior.opaque, child: RepaintBoundary(child: box)),
     );
   }
 }

@@ -21,7 +21,7 @@ class ShakePanel extends StatefulWidget {
   State<ShakePanel> createState() => _ShakePanelState();
 }
 
-class _ShakePanelState extends State<ShakePanel> with SingleTickerProviderStateMixin {
+class _ShakePanelState extends State<ShakePanel> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // TODO(varsayım): Eşik 14 m/s², 800 ms içinde 2 tepe — cihaz testinde ayarlanacak.
   static const _threshold = 14.0;
   static const _window = Duration(milliseconds: 800);
@@ -30,21 +30,62 @@ class _ShakePanelState extends State<ShakePanel> with SingleTickerProviderStateM
   StreamSubscription<UserAccelerometerEvent>? _sub;
   DateTime? _firstPeak;
 
+  /// Sensör yalnız sallama işe yarayacakken dinlenir: çevirme açık ([ShakePanel.enabled]), uygulama ön planda ve
+  /// ekran görünür (üstüne sayfa açılınca TickerMode kapanır). sensors_plus arka planda kendiliğinden durmaz; açık
+  /// kalan Şans ekranı ivmeölçeri saniyede ~15 kez okumayı sürdürürdü.
+  bool _foreground = true;
+  bool _visible = true;
+
+  /// Sensör hata verdi (yok / izin yok): yeniden denenmez, buton yolu kalır.
+  bool _unavailable = false;
+
   @override
   void initState() {
     super.initState();
-    try {
-      _sub = userAccelerometerEventStream(
-        samplingPeriod: SensorInterval.uiInterval,
-      ).listen(_onEvent, onError: (Object _) {}, cancelOnError: true);
-    } on Object {
-      _sub = null;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didUpdateWidget(ShakePanel old) {
+    super.didUpdateWidget(old);
+    if (old.enabled != widget.enabled) _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+    if (foreground == _foreground) return;
+    _foreground = foreground;
+    _sync();
+  }
+
+  void _sync() {
+    final want = widget.enabled && _foreground && _visible && !_unavailable;
+    if (want && _sub == null) {
+      try {
+        _sub = userAccelerometerEventStream(
+          samplingPeriod: SensorInterval.uiInterval,
+        ).listen(_onEvent, onError: (Object _) => _stop(unavailable: true), cancelOnError: true);
+      } on Object {
+        _stop(unavailable: true);
+      }
+    } else if (!want) {
+      _stop();
     }
+  }
+
+  void _stop({bool unavailable = false}) {
+    _sub?.cancel();
+    _sub = null;
+    _firstPeak = null;
+    if (unavailable) _unavailable = true;
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _visible = TickerMode.of(context);
+    _sync();
     if (context.reduceMotion) {
       _wiggle.stop();
     } else {
@@ -69,6 +110,7 @@ class _ShakePanelState extends State<ShakePanel> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _sub?.cancel();
     _wiggle.dispose();
     super.dispose();

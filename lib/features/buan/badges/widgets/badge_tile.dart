@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
@@ -69,7 +68,7 @@ class BadgeTile extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
     final earnedDetail = badge.description.isNotEmpty
         ? badge.description
-        : (badge.earnedAt != null ? DateFormat.yMMMM(locale).format(badge.earnedAt!.toLocal()) : '');
+        : (badge.earnedAt != null ? Fmt.pattern('yMMMM', locale).format(badge.earnedAt!.toLocal()) : '');
     final condition = badgeCondition(l, badge);
     final subtitle = badge.earned ? earnedDetail : l.buanBadgesLocked(condition);
     final icon = AppIcon(BuanIcons.byKey(badge.icon), size: 40, color: badge.earned ? p.onTile : p.mut, strokeWidth: 2);

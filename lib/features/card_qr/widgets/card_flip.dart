@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/cached_qr.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import '../../opportunities/widgets/ticket_parts.dart';
@@ -118,7 +118,7 @@ class CardBackFace extends StatelessWidget {
                   child: SizedBox.square(
                     dimension: qr,
                     child: token != null
-                        ? _CardQr(data: token!, size: qr)
+                        ? CachedQr(data: token!, size: qr, background: p.paper)
                         : Center(child: AppIcon(AppIcons.qr, size: 48, color: p.line, strokeWidth: 1.8)),
                   ),
                 ),
@@ -158,59 +158,6 @@ class CardBackFace extends StatelessWidget {
           },
         ),
       ),
-    );
-  }
-}
-
-/// Arka yüzdeki QR: token değişmedikçe yeniden kodlanmaz (`QrImageView(data:)` her kurulumda baştan kodlar) ve kendi
-/// katmanında çizilir (sayaç ya da çevirme onu yeniden boyamaz).
-class _CardQr extends StatefulWidget {
-  const _CardQr({required this.data, required this.size});
-
-  final String data;
-  final double size;
-
-  @override
-  State<_CardQr> createState() => _CardQrState();
-}
-
-class _CardQrState extends State<_CardQr> {
-  /// `QrImageView(data:)` ile aynı ayarlar (sürüm otomatik, hata düzeltme L); kodlanamazsa (çok uzun) null.
-  late QrCode? _code = _encode(widget.data);
-
-  static QrCode? _encode(String data) => QrValidator.validate(data: data).qrCode;
-
-  @override
-  void didUpdateWidget(_CardQr old) {
-    super.didUpdateWidget(old);
-    if (old.data != widget.data) _code = _encode(widget.data);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final eye = QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile);
-    final module = QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile);
-    final code = _code;
-    // Kodlanamazsa eskisi gibi QrImageView'in kendi (boş) hata kutusu.
-    return RepaintBoundary(
-      child: code != null
-          ? QrImageView.withQr(
-              qr: code,
-              size: widget.size,
-              padding: EdgeInsets.zero,
-              backgroundColor: p.paper,
-              eyeStyle: eye,
-              dataModuleStyle: module,
-            )
-          : QrImageView(
-              data: widget.data,
-              size: widget.size,
-              padding: EdgeInsets.zero,
-              backgroundColor: p.paper,
-              eyeStyle: eye,
-              dataModuleStyle: module,
-            ),
     );
   }
 }

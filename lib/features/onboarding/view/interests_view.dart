@@ -85,7 +85,7 @@ class _Body extends StatelessWidget {
                       child: Semantics(
                         container: true,
                         label: l.onbInterestsGroup,
-                        child: MediaQuery.of(context).accessibleNavigation
+                        child: MediaQuery.accessibleNavigationOf(context)
                             ? _AccessibleList(options: options)
                             : Padding(
                                 padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),

@@ -13,11 +13,22 @@ import '../view_model/home_site_content_view_model.dart';
 import 'news_row.dart';
 
 /// Ana sayfada son haberler + "Tümünü gör" (haber/duyuru listesi). Yüklenirken, boşken ve hatada çizilmez.
-class HomeNewsSection extends StatelessWidget {
+class HomeNewsSection extends StatefulWidget {
   const HomeNewsSection({super.key});
 
   @override
+  State<HomeNewsSection> createState() => _HomeNewsSectionState();
+}
+
+/// Ana sayfa listesi tembel: ekrandan çıkan bölüm atılır, geri kaydırınca yeniden kurulurdu (uç yeniden istenir,
+/// bölüm yanıt gelene dek boş kalıp içerik zıplar). Bölüm ve ViewModel'i liste yaşadıkça canlı tutulur.
+class _HomeNewsSectionState extends State<HomeNewsSection> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final repo = optionalContentRepository();
     if (repo == null) return const SizedBox.shrink();
     return ChangeNotifierProvider(create: (_) => HomeNewsViewModel(repo)..load(), child: const _Body());

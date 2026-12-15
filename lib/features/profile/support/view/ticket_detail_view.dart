@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/support.dart';
 import '../../../../data/repositories/support_repository.dart';
@@ -176,7 +176,7 @@ class _Bubble extends StatelessWidget {
       SupportAuthor.staff => l.profileTicketStaff,
       SupportAuthor.system => l.profileTicketSystem,
     };
-    final when = DateFormat('d MMM HH:mm', Localizations.localeOf(context).languageCode).format(time.toLocal()).replaceAll('.', '');
+    final when = Fmt.pattern('d MMM HH:mm', Localizations.localeOf(context).languageCode).format(time.toLocal()).replaceAll('.', '');
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(

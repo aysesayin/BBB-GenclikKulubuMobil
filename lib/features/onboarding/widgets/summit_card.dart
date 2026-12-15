@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/cached_qr.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import 'motion.dart';
@@ -197,14 +197,7 @@ class _Back extends StatelessWidget {
       child: Row(
         children: [
           if (qrData.isNotEmpty)
-            QrImageView(
-              data: qrData,
-              size: 150,
-              padding: EdgeInsets.zero,
-              backgroundColor: p.paper,
-              eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile),
-              dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile),
-            ),
+            CachedQr(data: qrData, size: 150, background: p.paper),
           const SizedBox(width: 16),
           // Kart boyutu sabit (300×190): büyük yazıda metin sütunu sığmazsa orantılı küçülür; kod tek satır kalır.
           Expanded(

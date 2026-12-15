@@ -39,6 +39,10 @@ class HomeNewsViewModel extends LoadableViewModel<List<NewsItem>> {
 
   static const limit = 3;
 
+  /// Ana sayfa yeniden kurulunca (giriş, sekme kabuğu) son haberler beklemeden çizilir.
+  @override
+  Object? get memoKey => '';
+
   @override
   Future<ApiResult<List<NewsItem>>> fetch() => _repo.news(limit: limit);
 

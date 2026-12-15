@@ -46,17 +46,20 @@ class ScanBackdrop extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         ColoredBox(color: p.night),
-        Opacity(
-          opacity: .55,
-          child: ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-            child: SvgArt(
-              '<svg viewBox="0 0 393 852" preserveAspectRatio="xMidYMid slice">'
-              '<rect x="40" y="180" width="160" height="300" rx="10" fill="${p.buanShadow.hex}"/>'
-              '<rect x="210" y="240" width="150" height="360" rx="10" fill="${p.mapWater.hex}"/>'
-              '<circle cx="120" cy="620" r="90" fill="${p.ctaShadow.hex}"/>'
-              '<rect x="0" y="700" width="393" height="152" fill="${p.night.hex}"/></svg>',
-              fit: BoxFit.cover,
+        // Durağan bulanık zemin kendi katmanında: üstündeki vizör animasyonu her karede bulanıklığı yeniden kaydetmez.
+        RepaintBoundary(
+          child: Opacity(
+            opacity: .55,
+            child: ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+              child: SvgArt(
+                '<svg viewBox="0 0 393 852" preserveAspectRatio="xMidYMid slice">'
+                '<rect x="40" y="180" width="160" height="300" rx="10" fill="${p.buanShadow.hex}"/>'
+                '<rect x="210" y="240" width="150" height="360" rx="10" fill="${p.mapWater.hex}"/>'
+                '<circle cx="120" cy="620" r="90" fill="${p.ctaShadow.hex}"/>'
+                '<rect x="0" y="700" width="393" height="152" fill="${p.night.hex}"/></svg>',
+                fit: BoxFit.cover,
+              ),
             ),
           ),
         ),

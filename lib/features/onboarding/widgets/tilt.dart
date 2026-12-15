@@ -18,19 +18,45 @@ class TiltBuilder extends StatefulWidget {
   State<TiltBuilder> createState() => _TiltBuilderState();
 }
 
-class _TiltBuilderState extends State<TiltBuilder> {
+class _TiltBuilderState extends State<TiltBuilder> with WidgetsBindingObserver {
   StreamSubscription<AccelerometerEvent>? _sub;
   Offset _tilt = Offset.zero;
+
+  /// sensors_plus arka planda ya da üstüne sayfa açılınca kendiliğinden durmaz: ivmeölçer yalnız uygulama önde,
+  /// sayfa görünür (TickerMode açık) ve hareketi azalt kapalıyken dinlenir.
+  bool _foreground = true;
+  bool _visible = true;
+  bool _reduceMotion = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (context.reduceMotion) {
+    _reduceMotion = context.reduceMotion;
+    _visible = TickerMode.of(context);
+    if (_reduceMotion) _tilt = Offset.zero;
+    _sync();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed;
+    if (foreground == _foreground) return;
+    _foreground = foreground;
+    _sync();
+  }
+
+  void _sync() {
+    if (_foreground && _visible && !_reduceMotion) {
+      _sub ??= _listen();
+    } else {
       _sub?.cancel();
       _sub = null;
-      _tilt = Offset.zero;
-    } else {
-      _sub ??= _listen();
     }
   }
 
@@ -52,6 +78,7 @@ class _TiltBuilderState extends State<TiltBuilder> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _sub?.cancel();
     super.dispose();
   }

@@ -64,13 +64,14 @@ class _Content extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.read<BuanViewModel>();
-    final mq = MediaQuery.of(context);
-    final bottom = AppSpacing.tabBarHeight + mq.padding.bottom;
+    // Yalnız kenar boşlukları dinlenir: sekme gizliyken de ağaçta durur, klavye açılırken her karede yeniden kurulmasın.
+    final padding = MediaQuery.paddingOf(context);
+    final bottom = AppSpacing.tabBarHeight + padding.bottom;
     final l = context.l10n;
     final st = data.streak;
     return RefreshIndicator(
       onRefresh: vm.refresh,
-      edgeOffset: mq.padding.top,
+      edgeOffset: padding.top,
       child: CustomScrollView(
         slivers: [
           // Tasarım E · BUAN: hero (puan + seviye) → seri kartı → Kazan / Pazar / Lig / Rozet → görev bölümleri.

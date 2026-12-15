@@ -10,8 +10,10 @@ export 'app_spacing.dart';
 export 'app_typography.dart';
 
 abstract final class AppTheme {
-  static ThemeData get light => _build(AppPalette.light);
-  static ThemeData get dark => _build(AppPalette.dark);
+  // Bir kez kurulur: MaterialApp tema ya da dil değişince yeniden çizilir; her seferinde iki tam ThemeData kurmak ve
+  // alan alan karşılaştırmak gereksiz.
+  static final ThemeData light = _build(AppPalette.light);
+  static final ThemeData dark = _build(AppPalette.dark);
 
   static ThemeData _build(AppPalette p) {
     final brightness = p.isDark ? Brightness.dark : Brightness.light;

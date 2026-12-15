@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_extras.dart';
 import '../../../../data/repositories/account_extras_repository.dart';
@@ -140,7 +140,7 @@ class _EntryRow extends StatelessWidget {
     };
     final at = entry.at;
     final locale = Localizations.localeOf(context).languageCode;
-    final subtitle = [if (at != null) DateFormat('d MMM y', locale).format(at.toLocal()), ?entry.note].join(' · ');
+    final subtitle = [if (at != null) Fmt.pattern('d MMM y', locale).format(at.toLocal()), ?entry.note].join(' · ');
     final positive = entry.change >= 0;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

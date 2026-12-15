@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
@@ -16,7 +15,7 @@ String historyDayLabel(BuildContext context, DateTime day, {DateTime? now}) {
   if (diff == 0) return trUpper(l.buanHistoryToday);
   if (diff == 1) return trUpper(l.buanHistoryYesterday);
   final locale = Localizations.localeOf(context).languageCode;
-  return trUpper(DateFormat.MMMMd(locale).format(day));
+  return trUpper(Fmt.pattern('MMMMd', locale).format(day));
 }
 
 /// Ay özeti: yeşil kazanç + mor harcama kartları.
@@ -29,7 +28,7 @@ class HistorySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final month = DateFormat.MMMM(Localizations.localeOf(context).languageCode).format(summary.month);
+    final month = Fmt.pattern('MMMM', Localizations.localeOf(context).languageCode).format(summary.month);
     return Row(
       children: [
         Expanded(

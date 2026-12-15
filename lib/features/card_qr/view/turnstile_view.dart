@@ -4,11 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/cached_qr.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/card_repository.dart';
 import '../../../l10n/l10n.dart';
@@ -76,11 +76,14 @@ class _BodyState extends State<_Body> {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<CardViewModel>();
+    // Görünüm VM'nin her saniyelik bildirimini dinlemez: QR, kod ve durum yalnız değişince; sayaç satırı [countdown]'la.
+    final vm = context.read<CardViewModel>();
+    final token = context.select<CardViewModel, String?>((v) => v.token?.token);
+    final pin = context.select<CardViewModel, String?>((v) => v.pin);
+    final tokenLoading = context.select<CardViewModel, bool>((v) => v.tokenLoading);
+    final offline = context.select<CardViewModel, bool>((v) => v.offline);
     final p = context.palette;
     final l = context.l10n;
-    final token = vm.token?.token;
-    final pin = vm.pin;
     return Scaffold(
       backgroundColor: p.onTile,
       // Sığdığında tasarımdaki gibi ortalanır; büyük yazıda / küçük ekranda sayfa kayar, QR ve kod küçülmez.
@@ -117,20 +120,13 @@ class _BodyState extends State<_Body> {
                                   label: l.cardQrSemantics,
                                   image: true,
                                   excludeSemantics: true,
-                                  child: QrImageView(
-                                    data: token,
-                                    size: size,
-                                    padding: EdgeInsets.zero,
-                                    backgroundColor: p.paper,
-                                    eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: p.onTile),
-                                    dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: p.onTile),
-                                  ),
+                                  child: CachedQr(data: token, size: size, background: p.paper),
                                 )
                               : Center(
-                                  child: vm.tokenLoading
+                                  child: tokenLoading
                                       ? CircularProgressIndicator(color: p.onTile)
                                       : Text(
-                                          vm.offline ? l.cardOfflineQr : l.cardTokenError,
+                                          offline ? l.cardOfflineQr : l.cardTokenError,
                                           textAlign: TextAlign.center,
                                           style: AppTypography.body(14, weight: FontWeight.w800, color: p.onTile),
                                         ),
@@ -148,20 +144,23 @@ class _BodyState extends State<_Body> {
                           ),
                         ),
                       const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          ProgressRing(value: vm.ringValue, color: p.cta, size: 32, stroke: 4, track: p.paper.withValues(alpha: .2)),
-                          const SizedBox(width: 10),
-                          Flexible(
-                            child: Text(
-                              l.cardRefreshIn(vm.secondsLeft),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body(14, weight: FontWeight.w800, color: p.paper),
+                      ValueListenableBuilder<int>(
+                        valueListenable: vm.countdown,
+                        builder: (_, secondsLeft, _) => Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ProgressRing(value: vm.ringValue, color: p.cta, size: 32, stroke: 4, track: p.paper.withValues(alpha: .2)),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                l.cardRefreshIn(secondsLeft),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.body(14, weight: FontWeight.w800, color: p.paper),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(

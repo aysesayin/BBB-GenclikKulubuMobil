@@ -32,6 +32,10 @@ class UnreadNotifications extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _timer;
   bool _inFlight = false;
 
+  /// Son başarılı okuma. Zil yeniden bağlanınca (ana sayfada geri kaydırma, sayfa değişimi) sayı [interval]'dan
+  /// tazeyse hemen yeniden sorulmaz; öne gelişte ve oturum değişince her zaman sorulur.
+  DateTime? _readAt;
+
   int? _count;
 
   /// Sunucudan okunmuş son sayı; henüz okunmadıysa null (çağıran kendi değerini gösterir).
@@ -46,7 +50,10 @@ class UnreadNotifications extends ChangeNotifier with WidgetsBindingObserver {
     _inFlight = false;
     if (_disposed || !_session.isAuthenticated) return;
     // Hata: son bilinen sayı kalır (rozet titremesin).
-    if (r case Success(:final data)) _set(data);
+    if (r case Success(:final data)) {
+      _readAt = DateTime.now();
+      _set(data);
+    }
   }
 
   /// Bildirim açıldı: sunucu yanıtını beklemeden bir eksilir.
@@ -66,7 +73,7 @@ class UnreadNotifications extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void addListener(VoidCallback listener) {
     super.addListener(listener);
-    _sync();
+    _sync(onlyIfStale: true);
   }
 
   @override
@@ -89,15 +96,19 @@ class UnreadNotifications extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _onSession() {
-    if (!_session.isAuthenticated) _set(0);
+    if (!_session.isAuthenticated) {
+      _readAt = null;
+      _set(0);
+    }
     _sync();
   }
 
-  void _sync() {
+  void _sync({bool onlyIfStale = false}) {
     final active = hasListeners && _foreground && _session.isAuthenticated;
     if (active && _timer == null) {
       _timer = Timer.periodic(interval, (_) => refresh());
-      unawaited(refresh());
+      final read = _readAt;
+      if (!onlyIfStale || read == null || DateTime.now().difference(read) >= interval) unawaited(refresh());
     } else if (!active) {
       _timer?.cancel();
       _timer = null;

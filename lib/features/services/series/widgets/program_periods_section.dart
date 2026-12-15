@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/di/locator.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/program_extras.dart';
 import '../../../../data/repositories/facility_repository.dart';
@@ -72,7 +72,7 @@ class _PeriodRow extends StatelessWidget {
   final ProgramPeriod period;
 
   String _dates(BuildContext context) {
-    final f = DateFormat('d MMM', Localizations.localeOf(context).toString());
+    final f = Fmt.pattern('d MMM', Localizations.localeOf(context).toString());
     final s = period.startsOn, e = period.endsOn;
     if (s == null) return '';
     return e == null || e == s ? f.format(s) : '${f.format(s)} – ${f.format(e)}';

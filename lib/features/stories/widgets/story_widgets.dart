@@ -83,32 +83,42 @@ class StorySegments extends StatelessWidget {
     final p = context.palette;
     return Semantics(
       label: context.l10n.storyProgress(index + 1, count),
+      // İlerleme çubuğu dilim boyunca her karede ilerler: ayrı katman, arkadaki tam ekran görsel yeniden çizilmez.
       child: ExcludeSemantics(
-        child: Row(
-          children: [
-            for (var k = 0; k < count; k++) ...[
-              if (k > 0) const SizedBox(width: 4),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: SizedBox(
-                    height: 4,
-                    child: ColoredBox(
-                      color: p.paper.withValues(alpha: .35),
-                      child: AnimatedBuilder(
-                        animation: progress,
-                        builder: (_, _) => FractionallySizedBox(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: k < index ? 1 : (k == index ? progress.value : 0),
-                          child: ColoredBox(color: p.paper),
-                        ),
+        child: RepaintBoundary(
+          child: Row(
+            children: [
+              for (var k = 0; k < count; k++) ...[
+                if (k > 0) const SizedBox(width: 4),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: SizedBox(
+                      height: 4,
+                      child: ColoredBox(
+                        color: p.paper.withValues(alpha: .35),
+                        // Yalnız süren dilim animasyonu dinler; öncekiler dolu, sonrakiler boş durur.
+                        child: k == index
+                            ? AnimatedBuilder(
+                                animation: progress,
+                                builder: (_, _) => FractionallySizedBox(
+                                  alignment: Alignment.centerLeft,
+                                  widthFactor: progress.value,
+                                  child: ColoredBox(color: p.paper),
+                                ),
+                              )
+                            : FractionallySizedBox(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: k < index ? 1 : 0,
+                                child: ColoredBox(color: p.paper),
+                              ),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

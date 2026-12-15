@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
@@ -185,9 +186,9 @@ void showProfileSnack(BuildContext context, String message) {
 
 /// Tarih biçimleri (tasarımdaki "30.06.2027", "12 Eki", "29 Ağu 2026").
 abstract final class ProfileFmt {
-  static String dmy(DateTime d) => DateFormat('dd.MM.yyyy').format(d.toLocal());
-  static String dayMonth(DateTime d, String locale) => DateFormat('d MMM', locale).format(d.toLocal()).replaceAll('.', '');
-  static String dayMonthYear(DateTime d, String locale) => DateFormat('d MMM y', locale).format(d.toLocal()).replaceAll('.', '');
+  static String dmy(DateTime d) => Fmt.pattern('dd.MM.yyyy').format(d.toLocal());
+  static String dayMonth(DateTime d, String locale) => Fmt.pattern('d MMM', locale).format(d.toLocal()).replaceAll('.', '');
+  static String dayMonthYear(DateTime d, String locale) => Fmt.pattern('d MMM y', locale).format(d.toLocal()).replaceAll('.', '');
 
   /// "30,00 ₺" — bakiye ve hareketler iki ondalıkla.
   static String money(num v, String locale) => NumberFormat.currency(locale: locale, symbol: '₺', decimalDigits: 2).format(v);
