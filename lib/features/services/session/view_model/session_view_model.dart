@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
-
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
@@ -12,6 +10,7 @@ import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../apply/view_model/application_form_view_model.dart';
 import '../../registration_refresher.dart';
+import 'session_poller.dart';
 import 'session_rules.dart';
 
 export 'session_rules.dart';
@@ -29,8 +28,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     // TODO(varsayım): Canlı kontenjan için WebSocket paketi yok; 30 sn'de bir sessiz yenileme yapılır.
     Duration? pollInterval = const Duration(seconds: 30),
     Future<void> Function(Duration)? delay,
-  })  : _now = now ?? DateTime.now,
-        _pollInterval = pollInterval {
+  })  : _now = now ?? DateTime.now {
     _weekStart = mondayOf(_now());
     _focusDay = _day(_now());
     registrationRefresher = RegistrationRefresher<SessionWeek>(
@@ -40,12 +38,12 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
       now: _now,
       delay: delay,
     );
+    _poller = pollInterval == null ? null : SessionPoller(every: pollInterval, now: _now, onTick: () => unawaited(_silentRefresh()));
   }
 
   final FacilityRepository _repo;
   final String itemId;
   final Clock _now;
-  final Duration? _pollInterval;
 
   late DateTime _weekStart;
   late DateTime _focusDay;
@@ -54,10 +52,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   String? _selectedId;
   bool _joiningWaitlist = false;
   AppException? _actionError;
-  Timer? _poll;
-  AppLifecycleListener? _lifecycle;
-  bool _foreground = true;
-  DateTime? _polledAt;
+  late final SessionPoller? _poller;
   @override
   late final RegistrationRefresher<SessionWeek> registrationRefresher;
 
@@ -91,7 +86,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
       _participantId = week.participants.isEmpty ? null : week.participants.first.id;
     }
     if (selectedSlot == null) _selectedId = null;
-    _startPolling();
+    _poller?.start();
     notify();
   }
 
@@ -114,12 +109,22 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     return set.toList()..sort();
   }
 
+  /// Izgara her çizimde 7 × N hücre sorar: seanslar her taramada değil, veri değiştiğinde bir kez (gün, dakika)
+  /// dizinine konur (aynı hücrede birden çok seans varsa ilki).
   SessionSlot? slotAt(DateTime day, int minuteOfDay) {
-    for (final s in state.dataOrNull?.slots ?? const <SessionSlot>[]) {
-      if (_day(s.start) == _day(day) && s.start.hour * 60 + s.start.minute == minuteOfDay) return s;
+    final week = state.dataOrNull;
+    if (!identical(week, _indexed)) {
+      _indexed = week;
+      _slotIndex.clear();
+      for (final s in week?.slots ?? const <SessionSlot>[]) {
+        _slotIndex.putIfAbsent((_day(s.start), s.start.hour * 60 + s.start.minute), () => s);
+      }
     }
-    return null;
+    return _slotIndex[(_day(day), minuteOfDay)];
   }
+
+  SessionWeek? _indexed;
+  final Map<(DateTime, int), SessionSlot> _slotIndex = {};
 
   /// Bir günün seansları, saate göre sıralı (Kolay Mod tek gün görünümü).
   List<SessionSlot> slotsOn(DateTime day) =>
@@ -204,8 +209,6 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     _ => true,
   };
 
-
-
   // ---- Hafta / gün gezinme ----
   Future<void> nextWeek() async {
     _weekStart = _weekStart.add(const Duration(days: 7));
@@ -280,58 +283,29 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   }
 
   // ---- Canlı kontenjan ----
-  // Uygulama ön planda (resumed) değilken 30 sn'lik ağ yenilemesi boşuna pil ve veri harcar: sayaç durur; öne
-  // gelince süresi dolduysa hemen bir kez yenilenir ve sayaç yeniden kurulur.
-  void _startPolling() {
-    final every = _pollInterval;
-    if (every == null) return;
-    _polledAt = _now();
-    if (_lifecycle != null) return;
-    final s = WidgetsBinding.instance.lifecycleState;
-    _foreground = s == null || s == AppLifecycleState.resumed;
-    _lifecycle = AppLifecycleListener(onStateChange: _onLifecycle);
-    if (_foreground) _schedulePoll(every);
-  }
+  /// 30 sn'lik sessiz yenileme sürüyor ([SessionPoller]: arka planda ve üstte başka ekran varken durur).
+  bool get polling => _poller?.running ?? false;
 
-  void _schedulePoll(Duration every) {
-    _poll?.cancel();
-    _poll = Timer.periodic(every, (_) {
-      _polledAt = _now();
-      unawaited(_silentRefresh());
-    });
-  }
+  /// Ekran en üstte mi: üstüne başvuru / sepet ekranı açılınca yoklama durur, dönünce süresi dolduysa hemen yenilenir.
+  void setVisible(bool visible) => _poller?.visible = visible;
 
-  void _onLifecycle(AppLifecycleState s) {
-    final every = _pollInterval;
-    final foreground = s == AppLifecycleState.resumed;
-    if (every == null || isDisposed || foreground == _foreground) return;
-    _foreground = foreground;
-    if (!foreground) {
-      _poll?.cancel();
-      _poll = null;
-      return;
-    }
-    if (_polledAt case final t? when _now().difference(t) >= every) {
-      _polledAt = _now();
-      unawaited(_silentRefresh());
-    }
-    _schedulePoll(every);
-  }
-
+  /// Kontenjan değişmediyse bildirim gitmez (ızgara yeniden çizilmez); değiştiyse seçim düzeltilip tek bildirim gider.
+  /// Yanıt gelene kadar hafta değiştiyse ya da ekran yeniden yükleniyorsa eski haftanın verisi yazılmaz.
   Future<void> _silentRefresh() async {
     if (state is! ViewSuccess<SessionWeek>) return;
+    final week = _weekStart;
     final r = await fetch();
-    if (isDisposed || r is! Success<SessionWeek>) return;
-    state = ViewSuccess(r.data, fromCache: r.fromCache);
-    final s = selectedSlot;
+    final shown = state;
+    if (isDisposed || r is! Success<SessionWeek> || week != _weekStart || shown is! ViewSuccess<SessionWeek>) return;
+    if (shown.data == r.data && shown.fromCache == r.fromCache) return;
+    final s = r.data.slots.where((x) => x.id == _selectedId).firstOrNull;
     if (s == null || s.isFull || s.status != SlotStatus.open) _selectedId = null;
-    notify();
+    state = ViewSuccess(r.data, fromCache: r.fromCache);
   }
 
   @override
   void dispose() {
-    _lifecycle?.dispose();
-    _poll?.cancel();
+    _poller?.dispose();
     super.dispose();
   }
 }

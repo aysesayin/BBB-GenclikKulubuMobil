@@ -18,10 +18,21 @@ const kCellH = 72.0;
 /// Tek seans hücresi. Açık → seçer; DOLU → bekleme listesi sayfası; uygun değil →
 /// %40 soluk + kilit ikonu, dokununca neden sayfası (uzun basınca tooltip).
 class SlotCell extends StatelessWidget {
-  const SlotCell({super.key, required this.vm, required this.day, required this.slot, required this.minute, this.width = kCellW});
+  const SlotCell({
+    super.key,
+    required this.vm,
+    required this.day,
+    required this.dayLabel,
+    required this.slot,
+    required this.minute,
+    this.width = kCellW,
+  });
 
   final SessionViewModel vm;
   final SessionDay day;
+
+  /// `SvcFmt.dayHeader` ("Pzt 12"); çağıran gün başına bir kez biçimler (hücre başına tarih biçimcisi kurulmaz).
+  final String dayLabel;
   final SessionSlot? slot;
   final int minute;
 
@@ -39,12 +50,14 @@ class SlotCell extends StatelessWidget {
     final price = s == null ? '' : SvcFmt.price(context, s.price);
     final label = s?.label ?? '';
     final waitPos = s == null ? null : vm.waitlistPositionOf(s.id);
+    // Uygun değil → %40 soluk: Opacity yerine renklerin kendisi (hücre başına ayrı katman çizilmez; görünüm eşdeğer).
+    Color faded(Color c) => c.withValues(alpha: .4);
     final (Color bg, Color fg, Color? border, String l1, String l2, String l3, String? icon) = switch (kind) {
       CellKind.holiday => (p.yelS, p.warningText, null, l.svcCellHoliday, '', l.svcCellClosed, AppIcons.calendar),
       CellKind.maintenance => (p.sf2, p.mut, null, label.isEmpty ? l.svcCellMaintenance : label, '', '', SvcIcons.wrench),
       CellKind.cancelled => (p.sf2, p.mut, null, label, l.svcCellCancelled, '', AppIcons.close),
       CellKind.full => (p.pinkS, p.pinkT, null, label, waitPos == null ? l.svcCellFull : l.svcCellWaitlisted('$waitPos'), cap, null),
-      CellKind.ineligible => (p.sf, p.ink, p.line, label, l.svcCellIneligible, '', AppIcons.lock),
+      CellKind.ineligible => (faded(p.sf), faded(p.ink), faded(p.line), label, l.svcCellIneligible, '', AppIcons.lock),
       CellKind.past => (p.sf2, p.mut, null, label, price, l.svcCellPast, null),
       CellKind.selected => (p.onTile, p.paper, null, label, price, cap, AppIcons.check),
       CellKind.notOnSale => (p.sf2, p.mut, null, label, registrationCellText(context, s?.closedBy ?? RegistrationCode.closed), '', AppIcons.lock),
@@ -90,7 +103,6 @@ class SlotCell extends StatelessWidget {
         ],
       ),
     );
-    if (kind == CellKind.ineligible) cell = Opacity(opacity: .4, child: cell);
     if (issue != null) cell = Tooltip(message: ruleIssueText(context, issue), child: cell);
     final status = [l2, l3, if (issue != null) ruleIssueText(context, issue)].where((e) => e.isNotEmpty).join(' ');
     return Semantics(
@@ -98,7 +110,7 @@ class SlotCell extends StatelessWidget {
       enabled: tappable,
       selected: kind == CellKind.selected,
       excludeSemantics: true,
-      label: l.svcCellSemantics(SvcFmt.dayHeader(context, day.date), SvcFmt.minuteLabel(minute), l1, status),
+      label: l.svcCellSemantics(dayLabel, SvcFmt.minuteLabel(minute), l1, status),
       child: GestureDetector(
         onTap: tappable
             ? () {

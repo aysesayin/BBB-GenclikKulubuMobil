@@ -168,7 +168,7 @@ class LiveFacilityService extends FacilityService {
 
   @override
   Future<ApiResult<SportsCatalog>> sportsCatalog() async {
-    final results = await Future.wait<ApiResult<Object?>>([
+    final all = await Future.wait<ApiResult<Object?>>([
       _live.get(LiveEndpoints.sportBranches, parse: (d) => d, cacheKey: 'live.spor-dallari'),
       _live.get(LiveEndpoints.terms, parse: (d) => d, cacheKey: 'live.donemler'),
       _live.get(LiveEndpoints.categories, parse: (d) => d, cacheKey: 'live.kategoriler'),
@@ -178,12 +178,14 @@ class LiveFacilityService extends FacilityService {
         parse: (d) => d,
         cacheKey: 'live.programlar.acik',
       ),
+      // Yaş grupları süzgeci diğerleriyle aynı anda istenir; isteğe bağlıdır: uç yoksa ya da hata verirse
+      // kategorilerden türetilir.
+      _live.get(LiveEndpoints.ageGroups, parse: (d) => d, cacheKey: 'live.yas-gruplari'),
     ]);
+    final results = all.take(4).toList(), ages = all[4];
     for (final r in results) {
       if (r case Failure(:final error)) return Failure(error);
     }
-    // Yaş grupları süzgeci: uç yoksa ya da hata verirse kategorilerden türetilir.
-    final ages = await _live.get(LiveEndpoints.ageGroups, parse: (d) => d, cacheKey: 'live.yas-gruplari');
     try {
       return Success(
         SportsMappers.catalog(

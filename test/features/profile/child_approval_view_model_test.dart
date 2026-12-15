@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -43,6 +45,9 @@ AppException _problem(String code, {Map<String, Object?> extras = const {}}) => 
 };
 
 void main() {
+  // Bekleme adımındaki yoklama uygulama yaşam döngüsünü dinler.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late MockProfileRepository repo;
 
   setUpAll(registerProfileFallbacks);
@@ -281,6 +286,81 @@ void main() {
       expect(vm.error, isA<RateLimitException>());
       expect(vm.resendIn(), 45);
       vm.dispose();
+    });
+
+    group('bekleme adımında yoklama', () {
+      // Her çağrıda yeni ama alanları aynı nesne (modelde değer eşitliği yok).
+      ChildApprovalRequest pending() =>
+          ChildApprovalRequest(id: 'req-2', status: ChildApprovalStatus.pending, expiresAt: DateTime(2026, 12, 15, 10));
+      late ChildApprovalViewModel vm;
+      var notified = 0;
+
+      void stubStatus(Future<ApiResult<ChildApprovalRequest>> Function() answer) =>
+          when(() => repo.childApprovalStatus('req-2')).thenAnswer((_) => answer());
+
+      setUp(() async {
+        vm = make()..select('sec-2');
+        stubRequest(Success(pending()));
+        await vm.requestApproval();
+        notified = 0;
+        vm.addListener(() => notified++);
+      });
+
+      tearDown(() => vm.dispose());
+
+      test('sessiz soru göstergesiz; durum değişmediyse ya da bağlantı yoksa bildirim yok; onaylanınca biter', () async {
+        expect(vm.step, ChildApprovalStep.waiting);
+        expect(vm.polling, isTrue);
+        stubStatus(() async => Success(pending())); // alanlar aynı: ekran yeniden çizilmez
+        final quiet = vm.checkStatus(quiet: true);
+        expect(vm.checking, isFalse);
+        expect(vm.anyBusy, isFalse);
+        await quiet;
+        expect(notified, 0);
+
+        stubStatus(() async => const Failure(NetworkException()));
+        await vm.checkStatus(quiet: true);
+        expect(notified, 0);
+        expect(vm.error, isNull);
+
+        stubStatus(() async => const Success(ChildApprovalRequest(id: 'req-2', status: ChildApprovalStatus.approved)));
+        await vm.checkStatus(quiet: true);
+        expect(notified, 1);
+        expect(vm.result?.outcome, ChildApprovalOutcome.approved);
+        expect(vm.polling, isFalse);
+      });
+
+      test('sessiz soru sürerken "Durumu yenile": gösterge yanar, aynı yanıt elle yenileme olarak işlenir', () async {
+        final gate = Completer<ApiResult<ChildApprovalRequest>>();
+        stubStatus(() => gate.future);
+        final quiet = vm.checkStatus(quiet: true);
+        final manual = vm.checkStatus();
+        expect(vm.checking, isTrue);
+        expect(vm.anyBusy, isTrue);
+        expect(notified, 1);
+        gate.complete(Success(pending()));
+        await Future.wait([quiet, manual]);
+        expect(vm.checking, isFalse);
+        expect(vm.note, ChildApprovalNote.stillPending);
+        verify(() => repo.childApprovalStatus('req-2')).called(1);
+      });
+
+      test('kod adımına geçince ve akış bitince yoklama durur', () async {
+        // Kod kanalı var ama kod gitmedi → bekleme adımı; "Kodu gir" yoklamayı durdurur.
+        stubRequest(const Success(ChildApprovalRequest(id: 'req-3', status: ChildApprovalStatus.pending, codeChannel: 'sms')));
+        final sms = make();
+        await sms.requestApproval();
+        expect(sms.step, ChildApprovalStep.waiting);
+        expect(sms.polling, isTrue);
+        sms.enterCode();
+        expect(sms.polling, isFalse);
+        sms.dispose();
+
+        expect(vm.polling, isTrue);
+        when(() => repo.cancelChildApproval('req-2')).thenAnswer((_) async => const Success(null));
+        await vm.cancel();
+        expect(vm.polling, isFalse);
+      });
     });
   });
 

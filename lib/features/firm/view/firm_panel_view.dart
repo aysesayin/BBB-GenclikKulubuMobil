@@ -39,16 +39,28 @@ class _Body extends StatefulWidget {
 
 class _BodyState extends State<_Body> with WidgetsBindingObserver {
   late final FirmPanelViewModel _vm = context.read<FirmPanelViewModel>();
+  bool _resumed = true;
+  bool _visible = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _vm.setActive(true);
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState s) => _vm.setActive(s == AppLifecycleState.resumed);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Üstte QR (ya da davet) ekranı açıkken yönlendirici bu sayfayı TickerMode(false) ile sarar: yoklama durur.
+    _visible = TickerMode.of(context);
+    _vm.setActive(_visible && _resumed);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    _resumed = s == AppLifecycleState.resumed;
+    _vm.setActive(_visible && _resumed);
+  }
 
   @override
   void dispose() {

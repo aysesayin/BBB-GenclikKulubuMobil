@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -105,6 +107,23 @@ void main() {
       expect(tester.takeException(), isNull);
       await close(tester);
     }
+  });
+
+  testWidgets('firma paneli: üstte QR sayfası açıkken kullanımlar yoklanmaz; dönünce hemen okunur', (tester) async {
+    await pump(tester, const FirmPanelView());
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => const SizedBox.shrink())));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1)); // geçiş bitti: panel TickerMode(false) altında
+    clearInteractions(firms);
+    await tester.pump(const Duration(seconds: 12));
+    verifyNever(() => firms.usages(any()));
+
+    nav.pop();
+    await tester.pump();
+    verify(() => firms.usages('f1')).called(1);
+    await tester.pump(const Duration(seconds: 1));
+    await close(tester);
   });
 
   testWidgets('firma yetkilisi değil → davet bağlantısı girişi', (tester) async {

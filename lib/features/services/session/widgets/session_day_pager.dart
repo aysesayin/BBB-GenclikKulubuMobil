@@ -22,6 +22,7 @@ class SessionDayPager extends StatelessWidget {
     final l = context.l10n;
     final day = vm.focusSessionDay;
     final slots = vm.slotsOn(day.date);
+    final dayLabel = SvcFmt.dayHeader(context, day.date);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -71,7 +72,7 @@ class SessionDayPager extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Expanded(child: SlotCell(vm: vm, day: day, slot: s, minute: minute, width: null)),
+                        Expanded(child: SlotCell(vm: vm, day: day, dayLabel: dayLabel, slot: s, minute: minute, width: null)),
                       ],
                     );
                   },

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
@@ -9,6 +11,9 @@ import 'package:mocktail/mocktail.dart';
 import 'svc_fixtures.dart';
 
 void main() {
+  // Canlı kontenjan yoklaması uygulama yaşam döngüsünü dinler.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late MockFacilityRepository repo;
   late FakeClock clock;
 
@@ -232,6 +237,76 @@ void main() {
       final args = vm.waitlistArgs(slot('s-dolu', DateTime(2026, 10, 16, 18), booked: 60));
       expect(args.waitlistMode, isTrue);
       expect(args.sessionId, 's-dolu');
+    });
+  });
+
+  group('canlı kontenjan yoklaması', () {
+    late SessionViewModel vm;
+    var notified = 0;
+
+    void stubSessions(Future<ApiResult<SessionWeek>> Function() answer) => when(
+      () => repo.sessions(any(), from: any(named: 'from'), to: any(named: 'to')),
+    ).thenAnswer((_) => answer());
+
+    setUp(() async {
+      // Aralık uzun: gerçek sayaç testte hiç dolmaz; süre sahte saatle ilerletilir.
+      vm = SessionViewModel(repo, itemId: 'itm-fethiye-gunluk', now: clock.call, pollInterval: const Duration(hours: 1));
+      await vm.load();
+      notified = 0;
+      vm.addListener(() => notified++);
+      clearInteractions(repo);
+    });
+
+    tearDown(() => vm.dispose());
+
+    /// Üstteki sayfa [away] sonra kapanır (seans ekranı yeniden en üstte).
+    Future<void> returnAfter(Duration away) async {
+      vm.setVisible(false);
+      clock.advance(away);
+      vm.setVisible(true);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('üstte başka sayfa varken durur; dönünce süre dolduysa hemen yenilenir, dolmadıysa beklenir', () async {
+      expect(vm.polling, isTrue);
+      vm.setVisible(false);
+      expect(vm.polling, isFalse);
+      await returnAfter(const Duration(minutes: 10));
+      expect(vm.polling, isTrue);
+      verifyNever(() => repo.sessions(any(), from: any(named: 'from'), to: any(named: 'to')));
+
+      await returnAfter(const Duration(hours: 2));
+      verify(() => repo.sessions('itm-fethiye-gunluk', from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 18))).called(1);
+    });
+
+    test('değişmeyen hafta bildirim göndermez; seçili seans dolunca seçim düşer, tek bildirim', () async {
+      stubSessions(() async => Success(sessionWeek())); // her yanıt yeni ama eşit nesne
+      await returnAfter(const Duration(hours: 2));
+      expect(notified, 0);
+
+      final fri = vm.days[4];
+      vm.select(vm.slotAt(fri.date, 1080)!, fri);
+      notified = 0;
+      stubSessions(
+        () async => Success(sessionWeek(slots: [slot('s-fri-18-f', DateTime(2026, 10, 16, 18), gender: Gender.female, booked: 60)])),
+      );
+      await returnAfter(const Duration(hours: 2));
+      expect(notified, 1);
+      expect(vm.selectedSlot, isNull);
+      expect(vm.kindOf(vm.slotAt(fri.date, 1080), fri), CellKind.full); // hücre dizini yeni veriyle kuruldu
+      expect(vm.slotAt(vm.days[5].date, 600), isNull);
+    });
+
+    test('yanıt gelmeden hafta değişirse eski haftanın verisi yazılmaz', () async {
+      final gate = Completer<ApiResult<SessionWeek>>();
+      var calls = 0;
+      stubSessions(() => ++calls == 1 ? gate.future : Future.value(Success(sessionWeek(slots: const []))));
+      await returnAfter(const Duration(hours: 2)); // yoklama yanıtı bekliyor
+      await vm.nextWeek();
+      gate.complete(Success(sessionWeek()));
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.weekStart, DateTime(2026, 10, 19));
+      expect(vm.state.dataOrNull?.slots, isEmpty);
     });
   });
 }

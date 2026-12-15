@@ -76,6 +76,44 @@ void main() {
     vm.dispose();
   });
 
+  test('kullanımlar değişmediyse bildirim gitmez; liste ya da hata durumu değişince gider', () async {
+    final vm = FirmPanelViewModel(repo, autoPoll: false);
+    await vm.load();
+    var notified = 0;
+    vm.addListener(() => notified++);
+    await vm.loadUsages(); // her yanıt yeni ama eşit liste
+    expect(notified, 0);
+
+    when(() => repo.usages('f1')).thenAnswer((_) async => const Failure(NetworkException()));
+    await vm.loadUsages();
+    await vm.loadUsages();
+    expect(notified, 1);
+
+    when(() => repo.usages('f1')).thenAnswer((_) async => Success([usage1]));
+    await vm.loadUsages();
+    expect(notified, 2);
+    expect(vm.usagesFailed, isFalse);
+
+    final usage2 = usage1.copyWith(requestId: 'r2');
+    when(() => repo.usages('f1')).thenAnswer((_) async => Success([usage2, usage1]));
+    await vm.loadUsages();
+    expect(notified, 3);
+    expect(vm.usages, [usage2, usage1]);
+    vm.dispose();
+  });
+
+  test('yeniden etkinleşince (QR ekranından dönüş) beklemeden okur; yükleme bitmeden etkinleşince okumaz', () async {
+    final vm = FirmPanelViewModel(repo, pollEvery: const Duration(hours: 1))..setActive(true);
+    verifyNever(() => repo.usages(any()));
+    await vm.load();
+    vm.setActive(false);
+    clearInteractions(repo);
+    vm.setActive(true);
+    await Future<void>.delayed(Duration.zero);
+    verify(() => repo.usages('f1')).called(1);
+    vm.dispose();
+  });
+
   test('Profil girişi yalnız yetkiliyken görünür ve liste değişince güncellenir', () async {
     when(repo.loadMemberships).thenAnswer((_) async {
       repo.membershipsNotifier.value = const [firmA];

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
@@ -89,7 +91,8 @@ class FirmPanelViewModel extends BaseViewModel {
     if (res is Success) await loadUsages();
   }
 
-  /// Günün kullanımlarını okur; hata eski listeyi silmez.
+  /// Günün kullanımlarını okur; hata eski listeyi silmez. Yoklamada hiçbir şey değişmediyse bildirim gitmez (liste
+  /// her yanıtta yeni nesne olduğundan ekran boşuna yeniden çizilirdi).
   Future<void> loadUsages() async {
     final id = _selectedId;
     if (id == null) return;
@@ -97,21 +100,26 @@ class FirmPanelViewModel extends BaseViewModel {
     if (isDisposed || id != _selectedId) return;
     switch (res) {
       case Success(:final data):
+        if (!_usagesFailed && listEquals(_usages, data)) return;
         _usages = data;
         _usagesFailed = false;
       case Failure():
+        if (_usagesFailed) return;
         _usagesFailed = true;
     }
     notify();
   }
 
-  /// Ekran görünürken kullanımları yoklar; arka planda durur.
+  /// Ekran görünürken (uygulama önde, üstünde QR ekranı yok) kullanımları yoklar; değilse durur. Yeniden görünür
+  /// olunca beklemeden bir kez okunur (QR'dan dönen yetkili yeni kullanımı hemen görür).
   void setActive(bool value) {
     if (value == _active) return;
     _active = value;
     _timer?.cancel();
     _timer = null;
-    if (value && autoPoll) _timer = Timer.periodic(pollEvery, (_) => loadUsages());
+    if (!value || !autoPoll) return;
+    if (_selectedId != null) unawaited(loadUsages());
+    _timer = Timer.periodic(pollEvery, (_) => loadUsages());
   }
 
   @override

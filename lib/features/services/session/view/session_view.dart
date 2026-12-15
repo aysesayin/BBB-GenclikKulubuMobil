@@ -28,8 +28,30 @@ class SessionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
         create: (_) => SessionViewModel(sl<FacilityRepository>(), itemId: itemId)..load(),
-        child: const _Body(),
+        child: const _PollWhileVisible(child: _Body()),
       );
+}
+
+/// Üstüne tam ekran bir sayfa (başvuru, sepet, giriş) açılınca yönlendirici bu sayfayı `TickerMode(false)` ile sarar:
+/// kontenjan yoklaması durur, sayfa yeniden en üste gelince sürer.
+class _PollWhileVisible extends StatefulWidget {
+  const _PollWhileVisible({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PollWhileVisible> createState() => _PollWhileVisibleState();
+}
+
+class _PollWhileVisibleState extends State<_PollWhileVisible> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    context.read<SessionViewModel>().setVisible(TickerMode.of(context));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Body extends StatelessWidget {

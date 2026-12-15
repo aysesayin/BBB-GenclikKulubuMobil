@@ -20,6 +20,8 @@ class SessionGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final days = vm.days;
     final rows = vm.rowMinutes;
+    // Gün adı ("Pzt 12") hücre başına değil gün başına bir kez biçimlenir (hücrenin erişilebilirlik etiketi).
+    final dayLabels = [for (final d in days) SvcFmt.dayHeader(context, d.date)];
     return Semantics(
       label: context.l10n.svcGridLabel,
       container: true,
@@ -42,9 +44,9 @@ class SessionGrid extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SessionTimeLabel(minute: m),
-                      for (final d in days) ...[
+                      for (final (i, d) in days.indexed) ...[
                         const SizedBox(width: _gap),
-                        SlotCell(vm: vm, day: d, slot: vm.slotAt(d.date, m), minute: m),
+                        SlotCell(vm: vm, day: d, dayLabel: dayLabels[i], slot: vm.slotAt(d.date, m), minute: m),
                       ],
                     ],
                   ),

@@ -6,6 +6,7 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../core/utils/uuid.dart';
 import '../../../../data/models/profile/child_approval.dart';
 import '../../../../data/repositories/profile_repository.dart';
+import 'child_approval_poller.dart';
 import 'child_approval_types.dart';
 import 'children_view_model.dart';
 
@@ -30,8 +31,9 @@ class ChildApprovalViewModel extends BaseViewModel {
   final String Function() _newKey;
   final DateTime Function() _now;
 
-  /// Velinin onayı beklenirken durum yoklama aralığı.
+  /// Velinin onayı beklenirken durum yoklama aralığı; [polling]: yoklama sürüyor (uygulama arka plandayken durur).
   final Duration pollEvery;
+  bool get polling => _poller.running;
 
   final List<ChildApprovalParent> parents;
 
@@ -49,14 +51,14 @@ class ChildApprovalViewModel extends BaseViewModel {
   bool _busy = false;
   bool get busy => _busy;
 
-  /// "Durumu yenile" (elle ya da yoklama).
-  bool _checking = false;
-  bool get checking => _checking;
+  /// "Durumu yenile" (elle). Sessiz yoklama sürerken düğmede gösterge yanmaz, düğmeler kilitlenmez.
+  bool _checking = false, _quietCheck = false;
+  bool get checking => _checking && !_quietCheck;
 
   bool _cancelling = false;
   bool get cancelling => _cancelling;
 
-  bool get anyBusy => _busy || _checking || _cancelling;
+  bool get anyBusy => _busy || checking || _cancelling;
 
   /// Formun genel uyarısı.
   AppException? _error;
@@ -94,7 +96,7 @@ class ChildApprovalViewModel extends BaseViewModel {
 
   // Yanıtı gelmemiş (ağ hatası) istek aynı seçimle tekrarlanırsa aynı anahtar gider; başka her durumda yenisi.
   String? _key, _keyFor;
-  Timer? _poll;
+  late final _poller = ChildApprovalPoller(every: pollEvery, onTick: () => unawaited(checkStatus(quiet: true)));
 
   void select(String selectionId) {
     if (anyBusy || _selectedId == selectionId) return;
@@ -179,25 +181,30 @@ class ChildApprovalViewModel extends BaseViewModel {
     notify();
   }
 
-  /// "Durumu yenile". [quiet]: yoklamadan; bağlantı hatası gösterilmez, istek bekliyorsa not düşülmez.
+  /// "Durumu yenile". [quiet] (yoklama): gösterge, ağ hatası ve "bekliyor" notu yok; durum değişmediyse bildirim gitmez.
   Future<void> checkStatus({bool quiet = false}) async {
     final request = _request;
-    if (request == null || _checking || _cancelling || _result != null || (quiet && _busy)) return;
+    if (request == null || _cancelling || _result != null || (quiet && _busy) || (_checking && (quiet || !_quietCheck))) return;
+    final inFlight = _checking; // sessiz yoklama sürüyorsa yeni istek gitmez, yanıtı elle yenileme sayılır
+    _quietCheck = quiet;
     _checking = true;
     if (!quiet) {
       _error = null;
       _note = null;
+      notify();
     }
-    notify();
+    if (inFlight) return;
     final r = await _repo.childApprovalStatus(request.id);
     _checking = false;
     if (isDisposed) return;
     switch (r) {
       case Success(:final data):
+        if (_quietCheck && sameChildApprovalRequest(_request, data)) return;
         _handleStatus(data);
-        if (!quiet && data.status == ChildApprovalStatus.pending) _note = ChildApprovalNote.stillPending;
+        if (!_quietCheck && data.status == ChildApprovalStatus.pending) _note = ChildApprovalNote.stillPending;
       case Failure(:final error):
-        if (!quiet || error is! NetworkException) _fail(error);
+        if (_quietCheck && error is NetworkException) return;
+        _fail(error);
     }
     notify();
   }
@@ -225,7 +232,7 @@ class ChildApprovalViewModel extends BaseViewModel {
   /// Bekleme adımından kod adımına (kod kanalı varsa).
   void enterCode() {
     if (codeChannel == null || _result != null) return;
-    _stopPolling();
+    _poller.stop();
     _step = ChildApprovalStep.code;
     _note = null;
     _error = null;
@@ -253,13 +260,7 @@ class ChildApprovalViewModel extends BaseViewModel {
 
   void _wait() {
     _step = ChildApprovalStep.waiting;
-    _stopPolling();
-    _poll = Timer.periodic(pollEvery, (_) => unawaited(checkStatus(quiet: true)));
-  }
-
-  void _stopPolling() {
-    _poll?.cancel();
-    _poll = null;
+    _poller.start();
   }
 
   void _handleStatus(ChildApprovalRequest r) {
@@ -268,7 +269,7 @@ class ChildApprovalViewModel extends BaseViewModel {
   }
 
   void _finish(ChildApprovalOutcome outcome) {
-    _stopPolling();
+    _poller.stop();
     _result = ChildApprovalResult(outcome, request: _request);
   }
 
@@ -279,9 +280,8 @@ class ChildApprovalViewModel extends BaseViewModel {
       case ChildApprovalCodes.codeInvalid || ChildApprovalCodes.codeRequired:
         _codeError = e;
       case ChildApprovalCodes.codeExpired || ChildApprovalCodes.triesExhausted:
-        // Yeni kod hemen istenebilir.
         _codeError = e;
-        _resendAt = null;
+        _resendAt = null; // yeni kod hemen istenebilir
       case ChildApprovalCodes.noCode:
         _wait();
         _note = ChildApprovalNote.noCode;
@@ -294,7 +294,7 @@ class ChildApprovalViewModel extends BaseViewModel {
 
   @override
   void dispose() {
-    _stopPolling();
+    _poller.dispose();
     super.dispose();
   }
 }

@@ -38,3 +38,19 @@ ChildApprovalOutcome? childApprovalEndOf(String? code) => switch (code) {
   ChildApprovalCodes.alreadyLinked => ChildApprovalOutcome.alreadyLinked,
   _ => null,
 };
+
+/// İki okuma aynı mı ([ChildApprovalRequest] değer eşitliği taşımaz): sessiz yoklama değişmeyen durumda ekranı
+/// yeniden çizmez. Çocuk listesi yalnız onaylanınca gelir; liste taşıyan okuma her zaman farklı sayılır.
+bool sameChildApprovalRequest(ChildApprovalRequest? a, ChildApprovalRequest b) =>
+    a != null &&
+    a.id == b.id &&
+    a.status == b.status &&
+    a.parentMaskedName == b.parentMaskedName &&
+    a.phoneEnding == b.phoneEnding &&
+    a.codeChannel == b.codeChannel &&
+    a.expiresAt == b.expiresAt &&
+    a.codeSent == b.codeSent &&
+    a.resendSeconds == b.resendSeconds &&
+    a.profileId == b.profileId &&
+    a.children == null &&
+    b.children == null;
