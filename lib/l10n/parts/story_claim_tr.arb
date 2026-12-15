@@ -1,0 +1,10 @@
+{
+  "@@locale": "tr",
+  "storyClaimLeft": "{count, plural, =0{Bugün bitiyor} =1{Yarın bitiyor} other{Son {count} gün}}",
+  "@storyClaimLeft": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "storyClaimUnused": "Henüz kullanmadın"
+}

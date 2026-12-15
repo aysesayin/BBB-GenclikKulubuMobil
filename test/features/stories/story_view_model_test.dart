@@ -6,6 +6,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/stories/story.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/story_repository.dart';
+import 'package:bbb_genclik_kulubu_app/features/stories/story_events.dart';
 import 'package:bbb_genclik_kulubu_app/features/stories/view_model/story_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -29,16 +30,51 @@ void main() {
   setUp(() {
     repo = _MockStoryRepository();
     when(() => repo.detail(any())).thenAnswer((_) async => Success(_story));
-    when(() => repo.markSeen(any())).thenAnswer((_) async => const Success<void>(null));
+    when(() => repo.markSeen(any(), any())).thenAnswer((_) async => const Success<void>(null));
   });
 
-  test('yükleme sonrası bir kez "görüldü" gönderilir', () async {
+  test('ekrana gelen her segment bir kez "görüldü" gönderilir', () async {
     final vm = StoryViewModel(repo, 'sto-genclik-kampi');
     await vm.load();
     await vm.load();
     expect(vm.count, 3);
     expect(vm.current?.id, 's1');
-    verify(() => repo.markSeen('sto-genclik-kampi')).called(1);
+    verify(() => repo.markSeen('sto-genclik-kampi', 's1')).called(1);
+    vm.next();
+    vm.previous();
+    vm.next();
+    verify(() => repo.markSeen('sto-genclik-kampi', 's2')).called(1);
+    verifyNever(() => repo.markSeen(any(), 's3'));
+  });
+
+  test('ekrana gelen segment Keşfet halkası için olay olarak da bildirilir', () async {
+    final events = <StorySlideViewed?>[];
+    void listener() => events.add(StoryEvents.viewed.value);
+    StoryEvents.viewed.addListener(listener);
+    addTearDown(() => StoryEvents.viewed.removeListener(listener));
+    final vm = StoryViewModel(repo, 'firsatlar');
+    await vm.load();
+    vm.next();
+    vm.next();
+    vm.previous();
+    expect(events, [(storyId: 'firsatlar', index: 0), (storyId: 'firsatlar', index: 1), (storyId: 'firsatlar', index: 2)]);
+  });
+
+  test('ilk görülmemiş segmentten başlar; hepsi görülmüşse baştan', () async {
+    StorySlide seen(StorySlide s) => s.copyWith(seen: true);
+    when(() => repo.detail(any())).thenAnswer(
+      (_) async => Success(_story.copyWith(slides: [seen(_story.slides[0]), _story.slides[1], _story.slides[2]])),
+    );
+    final vm = StoryViewModel(repo, 'firsatlar');
+    await vm.load();
+    expect(vm.index, 1);
+    verify(() => repo.markSeen('firsatlar', 's2')).called(1);
+    verifyNever(() => repo.markSeen(any(), 's1'));
+
+    when(() => repo.detail(any())).thenAnswer((_) async => Success(_story.copyWith(slides: _story.slides.map(seen).toList())));
+    final again = StoryViewModel(repo, 'firsatlar');
+    await again.load();
+    expect(again.index, 0);
   });
 
   test('ileri / geri gezinme sınırları ve bitiş', () async {
@@ -82,7 +118,7 @@ void main() {
     expect(vm.state, isA<ViewEmpty<Story>>());
     vm.next();
     expect(vm.finished, isFalse);
-    verifyNever(() => repo.markSeen(any()));
+    verifyNever(() => repo.markSeen(any(), any()));
   });
 
   test('hata → ViewError, görüldü gönderilmez', () async {
@@ -90,7 +126,7 @@ void main() {
     final vm = StoryViewModel(repo, 'x');
     await vm.load();
     expect(vm.state, isA<ViewError<Story>>());
-    verifyNever(() => repo.markSeen(any()));
+    verifyNever(() => repo.markSeen(any(), any()));
   });
 
   test('yaş hesabı', () async {
@@ -99,6 +135,19 @@ void main() {
     await vm.load();
     expect(vm.ageAt(DateTime(2026, 10, 16, 10)), const Duration(hours: 2));
     expect(vm.ageAt(DateTime(2026, 10, 16, 7)), Duration.zero);
+  });
+
+  test('yaş: segmentin kendi yayın anı önce gelir', () async {
+    when(() => repo.detail(any())).thenAnswer(
+      (_) async => Success(
+        _story.copyWith(slides: [_story.slides[0].copyWith(publishedAt: DateTime(2026, 10, 16, 9)), _story.slides[1]]),
+      ),
+    );
+    final vm = StoryViewModel(repo, 'x');
+    await vm.load();
+    expect(vm.ageAt(DateTime(2026, 10, 16, 10)), const Duration(hours: 1));
+    vm.next();
+    expect(vm.ageAt(DateTime(2026, 10, 16, 10)), const Duration(hours: 2), reason: 'segmentte yok → hikâyeninki');
   });
 
   test('mock stories._.json modele çözülür', () {

@@ -8,11 +8,10 @@
     "unreadCount": 3,
     "blocks": ["stories", "tasks", "banners", "shortcuts", "deals", "events", "nearby", "league"],
     "stories": [
-      { "id": "sto-yeni-firsat", "label": "Yeni Fırsat", "icon": "tag", "tone": 1, "seen": false },
-      { "id": "sto-genclik-kampi", "label": "Gençlik Kampı", "icon": "tent", "tone": 2, "seen": false },
-      { "id": "sto-konser", "label": "Konser", "icon": "music", "tone": 6, "seen": false },
-      { "id": "sto-duyuru", "label": "Duyuru", "icon": "megaphone", "tone": 3, "seen": true },
-      { "id": "sto-uludag", "label": "Uludağ", "icon": "mountain", "tone": 4, "seen": true }
+      { "id": "firsatlar", "label": "firsatlar", "kind": "opportunity", "icon": "tag", "slidesSeen": [false, true], "seen": false },
+      { "id": "etkinlikler", "label": "etkinlikler", "kind": "event", "icon": "calendar", "badge": "18", "slidesSeen": [false, true], "seen": false },
+      { "id": "haberler", "label": "haberler", "kind": "news", "icon": "book", "slidesSeen": [false], "seen": false },
+      { "id": "duyurular", "label": "duyurular", "kind": "announcement", "icon": "megaphone", "slidesSeen": [true], "seen": true }
     ],
     "tasks": [
       { "id": "tsk-steps", "title": "Bir Adım At", "subtitle": "6.240 / 8.000 adım", "points": 750, "progress": 0.78, "icon": "steps", "accent": "green", "link": { "type": "steps" } },

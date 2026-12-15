@@ -27,7 +27,18 @@ Map<String, Object?> _deal(String id, String brand) => {
   'isOrtagi': {'ad': brand},
 };
 
-/// Sahte canlı sunucu: yol → gövde; tanımsız yol 404.
+Map<String, Object?> _program(String id, String place, String branch, {String opened = '2026-11-29T21:00:00Z', String kod = 'ACIK', String doluluk = 'YER_VAR'}) => {
+  'id': id,
+  'ad': '$place – $branch – 5. Dönem',
+  'tesisAdi': place,
+  'baslangicTarihi': '2027-01-30',
+  'bitisTarihi': '2027-02-21',
+  'kayitDurumu': {'kod': kod, 'satisBaslangici': opened},
+  'doluluk': doluluk,
+};
+
+/// Sahte canlı sunucu: yol → gövde; tanımsız yol 404. Kaydı açık program sorgusu (`sadeceKayitAcik`) ayrı anahtarla
+/// (`GET /programlar?kayit`): etkinliklerle aynı uçtur.
 Future<(DioClient, CacheStore, List<RequestOptions>)> _server(Map<String, Object? Function()> routes) async {
   SharedPreferences.setMockInitialValues({});
   final cache = await CacheStore.create();
@@ -37,7 +48,8 @@ Future<(DioClient, CacheStore, List<RequestOptions>)> _server(Map<String, Object
       InterceptorsWrapper(
         onRequest: (o, h) {
           calls.add(o);
-          final route = routes['${o.method} ${o.path}'];
+          final open = o.queryParameters['sadeceKayitAcik'] == true;
+          final route = routes['${o.method} ${o.path}${open ? '?kayit' : ''}'];
           if (route == null) {
             return h.reject(
               DioException(
@@ -68,47 +80,214 @@ void main() {
     return (LiveStoryService(client, cache: cache, now: () => DateTime(2026, 10, 16)), cache, calls);
   }
 
-  test('halkalar: fırsat, etkinlik, duyuru sırayla harmanlanır; hikâye ilgili ekrana açılır', () async {
+  test('kaynak başına bir halka: fırsatlar, etkinlikler, duyurular; segmentler ilgili ekrana açılır', () async {
     final (svc, _, calls) = await service({
       'GET /firsatlar': () => _page([_deal('o1', 'Kahve Durağı'), _deal('o2', 'Kitapçı')]),
       'GET /programlar': () => _fixture('programlar'),
       'GET /icerik/duyurular': () => _fixture('duyurular'),
     });
     final ring = await svc.ring();
-    expect(ring.map((s) => s.id).take(3), ['firsat-o1', startsWith('etkinlik-'), 'ann-havuz-bakimi']);
-    expect(ring.first.label, 'Kahve Durağı');
-    expect(ring.first.icon, 'tag');
-    expect(ring.length, lessThanOrEqualTo(LiveStoryService.maxStories));
+    // Haberler 404 → halka yok.
+    expect(ring.map((s) => (s.id, s.kind)), [
+      (LiveStoryService.opportunities, 'opportunity'),
+      (LiveStoryService.events, 'event'),
+      (LiveStoryService.announcements, 'announcement'),
+    ]);
+    final deals = ring.first;
+    expect(deals.slidesSeen, [false, false]);
+    expect((deals.icon, deals.seen, deals.unseen), ('tag', false, 2));
+    final events = ring[1];
+    expect(events.segments, inInclusiveRange(1, LiveStoryService.perSource));
+    expect(events.badge, '18', reason: 'en yakın etkinlik 18 Ekim');
     expect(calls.firstWhere((c) => c.path == '/firsatlar').queryParameters['siralama'], 'YENI');
 
-    final deal = ((await svc.detail('firsat-o1')) as Success<Story>).data;
+    final deal = ((await svc.detail(LiveStoryService.opportunities)) as Success<Story>).data;
     expect(deal.author, 'app.club');
     expect(deal.publishedAt.isAfter(DateTime.now()), isTrue, reason: 'tarihsiz: yaş yazılmaz');
-    final slide = deal.slides.single;
+    expect(deal.slides.map((s) => s.id), ['firsat-o1', 'firsat-o2']);
+    final slide = deal.slides.first;
     expect((slide.tag, slide.title, slide.body), ('app.opportunity', 'Kahve Durağı indirimi', 'Kahve Durağı · %20'));
     expect(routeForLink(slide.link!), routeForLink(const AppLink(type: 'opportunity', id: 'o1')));
 
-    final ann = ((await svc.detail('ann-havuz-bakimi')) as Success<Story>).data;
-    expect(ann.publishedAt, DateTime(2026, 11, 20, 9));
+    final ann = ((await svc.detail(LiveStoryService.announcements)) as Success<Story>).data;
+    expect(ann.publishedAt, DateTime(2026, 11, 20, 9), reason: 'en yeni segmentin yayın anı');
+    expect(ann.slides.single.publishedAt, DateTime(2026, 11, 20, 9));
     expect(ann.slides.single.link, const AppLink(type: 'content', id: 'havuz-bakimi'));
     expect(ann.slides.single.body, 'Fethiye kapalı havuz');
+
+    // Önceki tek hikâye bağlantısı yalnız o segmenti açar.
+    final old = ((await svc.detail('firsat-o2')) as Success<Story>).data;
+    expect(old.id, 'firsat-o2');
+    expect(old.slides.map((s) => s.id), ['firsat-o2']);
   });
 
   test('okunamayan kaynak atlanır; hiçbiri yoksa halka yok, hikâye bulunamaz', () async {
     final (svc, _, _) = await service({});
     expect(await svc.ring(), isEmpty);
+    expect((await svc.detail(LiveStoryService.opportunities)).errorOrNull, isA<NotFoundException>());
     expect((await svc.detail('firsat-o1')).errorOrNull, isA<NotFoundException>());
   });
 
-  test('görülen hikâye cihazda tutulur ve sona geçer; bağlantıyla doğrudan açılan hikâye de bulunur', () async {
+  test('görülen segment cihazda tutulur; tamamı görülen halka sona geçer', () async {
     final (svc, cache, _) = await service({
       'GET /firsatlar': () => _page([_deal('o1', 'Kahve Durağı'), _deal('o2', 'Kitapçı')]),
+      'GET /icerik/duyurular': () => _fixture('duyurular'),
     });
     // Keşfet açılmadan gelen bağlantı: detay halkaları kendisi kurar.
-    expect((await svc.detail('firsat-o2')).dataOrNull?.id, 'firsat-o2');
-    await svc.markSeen('firsat-o1');
+    expect((await svc.detail(LiveStoryService.opportunities)).dataOrNull?.slides.length, 2);
+
+    // Önceki sürümde görülen hikâye kimliği = segment kimliği: görülmüş kalır.
+    await svc.markSeen(LiveStoryService.opportunities, 'firsat-o1');
     expect(cache.readList(LiveStoryService.seenKey), ['firsat-o1']);
+    var ring = await svc.ring();
+    expect(ring.map((s) => s.id), [LiveStoryService.opportunities, LiveStoryService.announcements]);
+    expect(ring.map((s) => s.slidesSeen), [
+      [true, false],
+      [false],
+    ]);
+    final detail = ((await svc.detail(LiveStoryService.opportunities)) as Success<Story>).data;
+    expect(detail.slides.map((s) => s.seen), [true, false]);
+
+    await svc.markSeen(LiveStoryService.opportunities, 'firsat-o2');
+    ring = await svc.ring();
+    expect(ring.map((s) => (s.id, s.seen)), [
+      (LiveStoryService.announcements, false),
+      (LiveStoryService.opportunities, true),
+    ]);
+  });
+
+  test('kaydı açık programlar: en yeni açılan önce, her tesisten biri; tesis halkası yok', () async {
+    final (svc, _, calls) = await service({
+      'GET /firsatlar': () => _page([_deal('o1', 'Kahve Durağı')]),
+      'GET /programlar?kayit': () => _page([
+        _program('ace1', 'Acemler BUSKİ', 'Cimnastik'),
+        _program('ace2', 'Acemler BUSKİ', 'Güreş', opened: '2026-11-29T20:00:00Z'),
+        {..._program('hud', 'Hüdavendigar', 'Kort Kiralama', opened: '2026-12-01T08:00:00Z'), 'kayitModeli': 'SEANS'},
+        _program('dolu', 'Fethiye', 'Yüzme', doluluk: 'DOLU'),
+        _program('davet', 'Gürsu', 'Yüzme', kod: 'DAVETLI'),
+        _program('fet', 'Fethiye', 'Voleybol', opened: '2026-11-10T21:00:00Z'),
+      ]),
+    });
     final ring = await svc.ring();
-    expect(ring.map((s) => (s.id, s.seen)), [('firsat-o2', false), ('firsat-o1', true)]);
+    // Etkinlik, haber ve duyuru yok → iki halka; boş sütunlar tesislerle doldurulmaz (15 Ara 2026).
+    expect(ring.map((s) => (s.id, s.kind)), [
+      (LiveStoryService.opportunities, 'opportunity'),
+      (LiveStoryService.registrations, 'registration'),
+    ]);
+    expect(calls.where((c) => c.path == '/tesisler'), isEmpty);
+    expect(calls.firstWhere((c) => c.queryParameters['sadeceKayitAcik'] == true).path, '/programlar');
+
+    // En yeni açılan önce, her tesisten biri; dolu ve davetli program gelmez.
+    final open = ((await svc.detail(LiveStoryService.registrations)) as Success<Story>).data;
+    expect(open.slides.map((s) => s.id), ['kayit-hud', 'kayit-ace1', 'kayit-fet']);
+    final first = open.slides[1];
+    expect((first.tag, first.title, first.body, first.ctaLabel), (
+      'app.registration',
+      'Cimnastik – 5. Dönem',
+      'Acemler BUSKİ · 30 Ocak – 21 Şubat',
+      'app.register',
+    ));
+    expect(first.link, const AppLink(type: 'event', id: 'ace1'));
+    // Seans seçilerek satılan kort kiralama seans ekranına açılır (tarih ve saat orada seçilir).
+    expect(open.slides.first.link, const AppLink(type: 'sessions', id: 'hud'));
+
+  });
+
+  test('etkinlik olan program kayıt halkasında tekrar etmez', () async {
+    final event = ((_fixture('programlar')! as Map)['kayitlar'] as List).first as Map;
+    final (svc, _, _) = await service({
+      'GET /firsatlar': () => _page([_deal('o1', 'Kahve Durağı')]),
+      'GET /programlar': () => _fixture('programlar'),
+      'GET /programlar?kayit': () => _page([
+        {..._program(event['id'] as String, 'Sarıalan', 'Doğa Yürüyüşü'), 'ad': event['ad']},
+        _program('hud', 'Hüdavendigar', 'Kort Kiralama'),
+      ]),
+      'GET /icerik/duyurular': () => _fixture('duyurular'),
+    });
+    final ring = await svc.ring();
+    expect(ring.map((s) => s.id), [
+      LiveStoryService.opportunities,
+      LiveStoryService.events,
+      LiveStoryService.registrations,
+      LiveStoryService.announcements,
+    ]);
+    final open = ((await svc.detail(LiveStoryService.registrations)) as Success<Story>).data;
+    expect(open.slides.map((s) => s.id), ['kayit-hud']);
+  });
+
+  test('segment görseli ve kartı: yüklenmiş görsel, kategori, spor dalı, ders günleri ve saati', () async {
+    final (svc, _, _) = await service({
+      'GET /firsatlar': () => _page([
+        {
+          ..._deal('o1', 'Kahve Durağı'),
+          'gorselUrl': '/api/v1/medya/gorsel-o1/icerik',
+          'isOrtagi': {'ad': 'Kahve Durağı', 'logoMetni': 'KD'},
+          'kullanimModeli': 'KASADA_QR',
+          'bitisAni': '2027-06-30T20:59:00Z',
+        },
+        _deal('o2', 'Kitap Evi'),
+      ]),
+      'GET /programlar?kayit': () => _page([
+        {
+          ..._program('yuz', 'Fethiye', 'Yüzme'),
+          'sporDaliSlug': 'yuzme',
+          'kategoriAdi': 'Yüzme Spor Okulu',
+          'kapakMedyaId': 'kapak-yuz',
+          'minYas': 6,
+          'maksYas': 13,
+          'seansGunleri': [4, 2],
+          'seansSaatleri': [
+            {'gun': 2, 'baslangic': '08:00:00', 'bitis': '10:00:00'},
+            {'gun': 4, 'baslangic': '16:00:00', 'bitis': '18:00:00'},
+          ],
+        },
+        {
+          ..._program('gur', 'Acemler', 'Güreş', opened: '2026-11-28T21:00:00Z'),
+          'sporDaliSlug': 'gures',
+          'dersGunleri': [6],
+          'baslangicSaati': '09:30:00',
+        },
+      ]),
+    });
+    await svc.ring();
+    Future<List<StorySlide>> slides(String id) async => ((await svc.detail(id)) as Success<Story>).data.slides;
+
+    final deals = await slides(LiveStoryService.opportunities);
+    expect((deals[0].art, deals[0].motif, deals[0].stamp), ('deal', 'YEMEK', '%20'));
+    // Fırsat kartı: iş ortağı ve logosu, kategori ikonu, kullanım ve son gün.
+    expect((deals[0].label, deals[0].logo, deals[0].icon, deals[0].usage), ('Kahve Durağı', 'KD', 'food', 'qr'));
+    expect(deals[0].endsAt, DateTime.utc(2027, 6, 30, 20, 59));
+    expect((deals[1].usage, deals[1].endsAt), ('code', null));
+    expect(deals[0].tone, inInclusiveRange(1, 6));
+    expect(deals[0].imageUrl, endsWith('/api/v1/medya/gorsel-o1/icerik'));
+    expect(deals[1].imageUrl, isNull);
+
+    final courses = await slides(LiveStoryService.registrations);
+    // Ders kartı: dal, ilk seansın saati, ders günleri (1 Pzt … 7 Paz), kurs adı ve yaş aralığı.
+    // İki ayrı saatte grup: en erken başlangıç–en geç bitiş, "arası" işaretli; seans listesi yoksa programın saati.
+    expect([for (final c in courses) (c.art, c.motif, c.stamp, c.manySlots, c.label, c.minAge, c.maxAge)], [
+      ('registration', 'yuzme', '08:00–18:00', true, 'Yüzme Spor Okulu', 6, 13),
+      ('registration', 'gures', '09:30', false, '', null, null),
+    ]);
+    expect([for (final c in courses) c.weekdays], [
+      [2, 4],
+      [6],
+    ]);
+    expect(courses[0].imageUrl, contains('/medya/kapak-yuz/icerik'));
+    expect(courses[1].imageUrl, isNull);
+  });
+
+  test('etkinlik takviminde günü, haber ve duyuru kendi sahnesini alır', () async {
+    final (svc, _, _) = await service({
+      'GET /programlar': () => _fixture('programlar'),
+      'GET /icerik/duyurular': () => _fixture('duyurular'),
+    });
+    final ring = await svc.ring();
+    final events = ((await svc.detail(LiveStoryService.events)) as Success<Story>).data.slides;
+    expect(events.map((e) => e.art).toSet(), {'event'});
+    expect(events.first.stamp, ring.firstWhere((s) => s.id == LiveStoryService.events).badge);
+    expect(events.first.startsAt?.day, int.parse(events.first.stamp));
+    final notices = ((await svc.detail(LiveStoryService.announcements)) as Success<Story>).data.slides;
+    expect(notices.map((e) => e.art).toSet(), {'announcement'});
   });
 }

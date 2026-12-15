@@ -63,7 +63,12 @@ void registerHomeModule(GetIt sl) {
     ..registerLazySingleton<UnreadNotifications>(() => UnreadNotifications(sl(), session: sl()), dispose: (u) => u.dispose())
     ..registerLazySingleton<StoryService>(
       () => LiveFeatures.on(LiveDomain.content)
-          ? LiveStoryService(sl<DioClient>(instanceName: liveInstance), cache: sl(), language: () => sl<LocaleController>().code)
+          ? LiveStoryService(
+              sl<DioClient>(instanceName: liveInstance),
+              cache: sl(),
+              language: () => sl<LocaleController>().code,
+              signedIn: () => !sl<SessionController>().isGuest,
+            )
           : StoryService(sl()),
     )
     ..registerLazySingleton<StoryRepository>(() => StoryRepositoryImpl(sl()));

@@ -6,8 +6,14 @@ part 'home_items.freezed.dart';
 part 'home_items.g.dart';
 
 /// Hikâye halkası (Keşfet üst şeridi).
+///
+/// Canlıda halkalar kaynağa göre gruplanır (15 Ara 2026, tasarım A): [kind] `opportunity` · `event` · `news` ·
+/// `announcement`. Halka, kaynaktaki hikâye sayısı kadar dilime bölünür. [slidesSeen] dilimlerin görülme durumunu
+/// sırayla taşır. [kind] boşsa eski tek hikâye halkasıdır: [icon] ve [tone] ile çizilir, tek dilimi [seen].
 @freezed
 abstract class HomeStory with _$HomeStory {
+  const HomeStory._();
+
   const factory HomeStory({
     required String id,
     required String label,
@@ -17,10 +23,39 @@ abstract class HomeStory with _$HomeStory {
 
     /// Pastel karo tonu 1–6 (`palette.tile1..6`).
     @Default(1) int tone,
+
+    /// Tüm dilimler görüldü mü?
     @Default(false) bool seen,
+
+    /// Kaynak türü (boş: tek hikâye).
+    @Default('') String kind,
+
+    /// Dilimlerin görülme durumu, hikâyedeki sırayla. Boşsa tek dilim ([seen]).
+    @Default(<bool>[]) List<bool> slidesSeen,
+
+    /// Çizimdeki kısa yazı: etkinlik halkasında en yakın etkinliğin ayın günü ("18").
+    @Default('') String badge,
   }) = _HomeStory;
 
   factory HomeStory.fromJson(Map<String, dynamic> json) => _$HomeStoryFromJson(json);
+
+  /// Dilim sayısı (en az 1).
+  int get segments => slidesSeen.isEmpty ? 1 : slidesSeen.length;
+
+  /// [i]. dilim görüldü mü?
+  bool segmentSeen(int i) => slidesSeen.isEmpty ? seen : slidesSeen[i];
+
+  /// Görülmemiş dilim sayısı.
+  int get unseen => slidesSeen.isEmpty ? (seen ? 0 : 1) : slidesSeen.where((s) => !s).length;
+
+  /// Görüntüleyicide ekrana gelen segmentler ([viewed], hikâyedeki sırayla) görülmüş sayılır; akış yenilenmeden
+  /// dönüşte halka doğru dilimleri gri çizer.
+  HomeStory withViewed(Set<int> viewed) {
+    if (viewed.isEmpty) return this;
+    if (slidesSeen.isEmpty) return copyWith(seen: true);
+    final flags = [for (final (i, s) in slidesSeen.indexed) s || viewed.contains(i)];
+    return copyWith(slidesSeen: flags, seen: !flags.contains(false));
+  }
 }
 
 /// "Bugünün Görevleri" kartı.

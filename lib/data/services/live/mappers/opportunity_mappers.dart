@@ -53,6 +53,9 @@ abstract final class OpportunityMappers {
   };
 
   static String categoryLabel(String id) => _categories[id]?.$1 ?? id;
+
+  /// Kategorinin ikon anahtarı (`OppIcons.byKey`); bilinmeyen kategori → boş.
+  static String categoryIcon(String id) => _categories[id]?.$2 ?? '';
   static int _tone(String category) => _categories[category]?.$3 ?? ContentMappers.toneIndex(category);
 
   /// `[{kategori, firsatSayisi}]`: fırsatı olmayan kategori gösterilmez; en çok fırsatı olan önce (eşitlikte site sırası).

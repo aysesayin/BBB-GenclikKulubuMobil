@@ -7,126 +7,232 @@ import '../../../core/storage/cache_store.dart';
 import '../../../core/utils/formatters.dart';
 import '../../models/home/app_link.dart';
 import '../../models/home/home_items.dart';
+import '../../models/opportunities/opportunity.dart';
 import '../../models/stories/story.dart';
 import '../story_service.dart';
 import 'mappers/content_mappers.dart';
 import 'mappers/opportunity_mappers.dart';
+import 'mappers/registration_mappers.dart';
 import 'mappers/site_content_mappers.dart';
 
+part 'stories/free_stories.dart';
+part 'stories/lesson_stories.dart';
+part 'stories/waitlist_stories.dart';
+part 'stories/claim_stories.dart';
+
+/// Bir kaynağın segmentleri ve halka çizimindeki kısa yazı.
+typedef _Source = ({List<StorySlide> slides, String badge});
+
 /// Keşfet hikâyeleri. Sunucuda hikâye ucu yok (`icerik/hikayeler` 404): halkalar canlı içerikten üretilir.
-/// - yeni fırsatlar: `firsatlar?siralama=YENI` → fırsat ekranı
-/// - yaklaşan etkinlikler: `programlar?tip=ETKINLIK`, bitmemiş olanlar, en yakın önce → etkinlik ekranı
-/// - haberler (`icerik/haberler`) ve duyurular (`icerik/duyurular`) → içerik sayfası
 ///
-/// Kaynaklar sırayla harmanlanır (her birinden en çok [perSource], toplam en çok [maxStories]); her öğe tek
-/// segmentlik bir hikâyedir. Görülenler cihazda tutulur ([seenKey]); görülmemiş halkalar önce gelir. Okunamayan kaynak
-/// atlanır; hiçbiri gelmezse halka listesi boştur (blok çizilmez). Yazar, etiket ve CTA `app.*` anahtarlarıdır, ekranda
-/// yerelleştirilir (bkz. `storyText`). Tarihi olmayan hikâyenin yayın anı [undated]: yaş etiketi gösterilmez.
+/// Kaynak başına bir halka (15 Ara 2026, tasarım A); kaynağın her öğesi o halkanın bir segmentidir:
+/// - [opportunities]: yeni fırsatlar, `firsatlar?siralama=YENI` → fırsat ekranı
+/// - [events]: yaklaşan etkinlikler, `programlar?tip=ETKINLIK`, bitmemiş olanlar, en yakın önce → etkinlik ekranı.
+///   Halkanın takviminde en yakın etkinliğin günü yazar ([HomeStory.badge]).
+/// - [registrations]: kaydı açık programlar (`programlar?sadeceKayitAcik=true`, kod ACIK ve yer var), en yeni açılan
+///   önce, önce farklı tesislerden → program ekranı. Etkinlik halkasındaki program burada tekrar edilmez. Keşfet'teki
+///   "aktif kurslar" kartları buraya taşındı (15 Ara 2026).
+/// - [news] (`icerik/haberler`) ve [announcements] (`icerik/duyurular`) → içerik sayfası
+///
+/// Her kaynaktan en çok [perSource] segment. Görülen segmentler cihazda tutulur ([seenKey], segment kimliğiyle);
+/// görülmemiş segmenti olan halkalar önce gelir, aralarında kaynak sırası korunur. Okunamayan kaynak atlanır; hiçbiri
+/// gelmezse halka listesi boştur (blok çizilmez). Yazar, etiket ve CTA `app.*` anahtarlarıdır, ekranda yerelleştirilir
+/// (bkz. `storyText`). Haber ve duyuru segmenti kendi yayın anını taşır; tarihi olmayanın yaşı yazılmaz ([undated]).
+///
+/// Segment kimliği önceki tek hikâye kimliğiyle aynıdır (`firsat-<id>`, `etkinlik-<id>`, `news-<slug>`,
+/// `ann-<slug>`): önceden görülenler görülmüş kalır, bu kimlikle gelen bağlantı yalnız o segmenti açar.
 class LiveStoryService extends StoryService {
-  LiveStoryService(super.live, {required CacheStore cache, String Function()? language, DateTime Function()? now})
-    : _live = live,
-      _cache = cache,
-      _language = language ?? _tr,
-      _now = now ?? DateTime.now;
+  LiveStoryService(
+    super.live, {
+    required CacheStore cache,
+    String Function()? language,
+    DateTime Function()? now,
+    bool Function()? signedIn,
+  }) : _live = live,
+       _cache = cache,
+       _language = language ?? _tr,
+       _now = now ?? DateTime.now,
+       _signedIn = signedIn ?? _guest;
 
   static String _tr() => 'tr';
+  static bool _guest() => false;
 
   final DioClient _live;
   final CacheStore _cache;
   final String Function() _language;
   final DateTime Function() _now;
 
+  /// Oturum açık mı? Kişiye özel kaynaklar ([lesson], [waitlist], [claims]) yalnız oturum açıkken istenir.
+  final bool Function() _signedIn;
+
   static const seenKey = 'stories.seenIds';
-  static const perSource = 3, maxStories = 8, maxSeen = 200;
+  static const perSource = 3, maxSeen = 200;
+
+  /// Halka (hikâye) kimlikleri, kaynak sırasıyla.
+  static const opportunities = 'firsatlar',
+      events = 'etkinlikler',
+      registrations = 'kayitlar',
+      news = 'haberler',
+      announcements = 'duyurular',
+      freeCourses = 'ucretsiz',
+      lesson = 'dersim',
+      waitlist = 'siran',
+      claims = 'kuponlarim';
 
   /// Tarihsiz hikâyenin yayın anı (gelecekte: görüntüleyici yaş yazmaz).
   static final undated = DateTime.utc(9999);
 
-  /// Son [ring] çağrısındaki hikâyeler (kimliğe göre); [detail] buradan döner.
+  static const _empty = (slides: <StorySlide>[], badge: '');
+
+  /// Son [ring] çağrısındaki halka hikâyeleri (kimliğe göre); [detail] buradan döner.
   final Map<String, Story> _stories = {};
 
-  /// Keşfet'teki halkalar: görülmemiş önce, sonra kaynak sırası.
+  /// Keşfet'teki halkalar: görülmemiş segmenti olan önce, sonra kaynak sırası.
   Future<List<HomeStory>> ring() async {
     final lang = _language();
-    final (deals, events, news, announcements) = await (
+    // Kişiye özel kaynaklar yalnız oturum açıkken istenir (misafirde hiç gidilmez).
+    final signedIn = _signedIn();
+    Future<_Source> mine(Future<_Source> Function() source) => signedIn ? _safe(source) : Future.value(_empty);
+    final (deals, upcoming, open, newsItems, notices, freeItems, lessonItems, offerItems, claimItems) = await (
       _safe(_deals),
       _safe(() => _events(lang)),
-      _safe(() => _news(LiveEndpoints.news, kind: 'news', tag: 'app.news', theme: 'fresh', icon: 'book')),
-      _safe(() => _news(LiveEndpoints.announcements, kind: 'ann', tag: 'app.announcement', theme: 'buan', icon: 'megaphone')),
+      _safe(() => _registrations(lang)),
+      _safe(() => _news(LiveEndpoints.news, kind: 'news', tag: 'app.news', theme: 'fresh')),
+      _safe(() => _news(LiveEndpoints.announcements, kind: 'ann', tag: 'app.announcement', theme: 'buan')),
+      _safe(() => _freeCourses(lang)),
+      mine(() => _nextLesson(lang)),
+      mine(() => _waitlistOffers(lang)),
+      mine(() => _expiringClaims(lang)),
     ).wait;
-    final sources = [deals, events, news, announcements];
-    final mixed = <(HomeStory, Story)>[
-      for (var i = 0; i < perSource; i++)
-        for (final s in sources)
-          if (i < s.length) s[i],
-    ].take(maxStories).toList();
-    _stories
-      ..clear()
-      ..addEntries(mixed.map((e) => MapEntry(e.$2.id, e.$2)));
-    final seen = _cache.readList(seenKey).toSet();
-    final ring = [for (final (h, _) in mixed) h.copyWith(seen: seen.contains(h.id))];
+    // Aynı program iki halkada görünmez; ilk gösteren halka alır: Etkinlikler, Kayıt açık, Ücretsiz. Kayıt açık ve
+    // Ücretsiz yedek aday getirdiğinden boşalan yer dolar.
+    final shown = {for (final s in upcoming.slides) s.link?.id};
+    final registrationSlides = open.slides.where((s) => !shown.contains(s.link?.id)).take(perSource).toList();
+    shown.addAll([for (final s in registrationSlides) s.link?.id]);
+    final freeSlides = freeItems.slides.where((s) => !shown.contains(s.link?.id)).take(perSource).toList();
+    // Sıra: kişiye özel ve süreli olanlar önce, sonra genel kaynaklar.
+    final sources = [
+      (waitlist, 'waitlist', 'bell', offerItems),
+      (lesson, 'lesson', 'clock', lessonItems),
+      (claims, 'claim', 'qr', claimItems),
+      (opportunities, 'opportunity', 'tag', deals),
+      (events, 'event', 'calendar', upcoming),
+      (registrations, 'registration', 'ticket', (slides: registrationSlides, badge: '')),
+      (freeCourses, 'free', 'gift', (slides: freeSlides, badge: freeItems.badge)),
+      (news, 'news', 'book', newsItems),
+      (announcements, 'announcement', 'megaphone', notices),
+    ].where((s) => s.$4.slides.isNotEmpty).toList();
+    final seen = _seen();
+    _stories.clear();
+    final ring = <HomeStory>[];
+    for (final (id, kind, icon, source) in sources) {
+      final slides = _withSeen(source.slides, seen);
+      final dated = [for (final s in slides) ?s.publishedAt]..sort();
+      _stories[id] = Story(
+        id: id,
+        author: 'app.club',
+        authorInitials: 'GK',
+        publishedAt: dated.lastOrNull ?? undated,
+        slides: slides,
+      );
+      final flags = [for (final s in slides) s.seen];
+      ring.add(
+        HomeStory(
+          id: id,
+          label: id,
+          kind: kind,
+          icon: icon,
+          slidesSeen: flags,
+          seen: !flags.contains(false),
+          badge: source.badge,
+        ),
+      );
+    }
     return [...ring.where((h) => !h.seen), ...ring.where((h) => h.seen)];
   }
 
   @override
   Future<ApiResult<Story>> detail(String id) async {
-    if (!_stories.containsKey(id)) await ring(); // Keşfet açılmadan gelen bağlantı
-    final story = _stories[id];
-    return story == null ? const Failure(NotFoundException()) : Success(story);
+    if (_find(id) == null) await ring(); // Keşfet açılmadan gelen bağlantı
+    final story = _find(id);
+    return story == null ? const Failure(NotFoundException()) : Success(story.copyWith(slides: _withSeen(story.slides, _seen())));
   }
 
-  /// Sunucuda görüldü ucu yok → cihazda (en son [maxSeen] kimlik).
+  /// Halka hikâyesi; segment kimliği (önceki tek hikâye bağlantısı) yalnız o segmenti taşıyan hikâyeyi bulur.
+  Story? _find(String id) {
+    if (_stories[id] case final story?) return story;
+    for (final story in _stories.values) {
+      for (final s in story.slides) {
+        if (s.id == id) return story.copyWith(id: id, publishedAt: s.publishedAt ?? undated, slides: [s]);
+      }
+    }
+    return null;
+  }
+
+  /// Sunucuda görüldü ucu yok → cihazda, segment kimliğiyle (en son [maxSeen] kimlik).
   @override
-  Future<ApiResult<void>> markSeen(String id) async {
-    final ids = [..._cache.readList(seenKey).where((s) => s != id), id];
+  Future<ApiResult<void>> markSeen(String storyId, String slideId) async {
+    final ids = [..._cache.readList(seenKey).where((s) => s != slideId), slideId];
     await _cache.writeList(seenKey, ids.length > maxSeen ? ids.sublist(ids.length - maxSeen) : ids);
     return const Success(null);
   }
 
+  Set<String> _seen() => _cache.readList(seenKey).toSet();
+
+  static List<StorySlide> _withSeen(List<StorySlide> slides, Set<String> seen) => [
+    for (final s in slides) s.copyWith(seen: seen.contains(s.id)),
+  ];
+
   /// Bir kaynağın beklenmedik hatası (ör. eşleme) diğerlerini düşürmez: o kaynak boş sayılır.
-  static Future<List<(HomeStory, Story)>> _safe(Future<List<(HomeStory, Story)>> Function() source) async {
+  static Future<_Source> _safe(Future<_Source> Function() source) async {
     try {
       return await source();
     } on Object {
-      return const [];
+      return _empty;
     }
   }
 
-  static Story _story(String id, {required DateTime publishedAt, required StorySlide slide}) =>
-      Story(id: id, author: 'app.club', authorInitials: 'GK', publishedAt: publishedAt, slides: [slide]);
-
-  Future<List<(HomeStory, Story)>> _deals() async {
-    if (!LiveFeatures.on(LiveDomain.opportunities)) return const [];
+  Future<_Source> _deals() async {
+    if (!LiveFeatures.on(LiveDomain.opportunities)) return _empty;
     final r = await _live.get(
       LiveEndpoints.opportunities,
       query: const {'siralama': 'YENI', 'sayfa': 1, 'boyut': perSource},
-      parse: (d) => Json.list(d, OpportunityMappers.homeDeal),
+      // Fırsatın kendi görseli (`gorselUrl`) varsa hikâyede o, yoksa fırsat kartı (iş ortağı, indirim, son gün).
+      parse: (d) => Json.list(d, OpportunityMappers.summary),
       cacheKey: 'stories.deals',
     );
-    return [
-      for (final d in r.dataOrNull ?? const <HomeDeal>[])
-        if (d.id.isNotEmpty && d.title.isNotEmpty)
-          (
-            HomeStory(id: 'firsat-${d.id}', label: d.brand.isEmpty ? d.title : d.brand, icon: 'tag', tone: d.tone.clamp(1, 6)),
-            _story(
-              'firsat-${d.id}',
-              publishedAt: undated,
-              slide: StorySlide(
-                id: 'firsat-${d.id}',
-                tag: 'app.opportunity',
-                title: d.title,
-                body: [d.brand, d.badge].where((s) => s.trim().isNotEmpty).join(' · '),
-                ctaLabel: 'app.openOpportunity',
-                link: AppLink(type: 'opportunity', id: d.id),
-                theme: 'teal',
-              ),
-            ),
-          ),
+    final deals = [
+      for (final o in r.dataOrNull ?? const <Opportunity>[])
+        if (o.id.isNotEmpty && o.title.isNotEmpty) o,
     ].take(perSource).toList();
+    final slides = [
+      for (final o in deals)
+        StorySlide(
+          id: 'firsat-${o.id}',
+          tag: 'app.opportunity',
+          title: o.title,
+          body: [o.brand, o.discountLabel].where((s) => s.trim().isNotEmpty).join(' · '),
+          ctaLabel: 'app.openOpportunity',
+          link: AppLink(type: 'opportunity', id: o.id),
+          theme: 'teal',
+          imageUrl: o.imageUrl,
+          art: 'deal',
+          motif: o.categoryId,
+          stamp: o.discountLabel,
+          tone: o.tone,
+          label: o.brand,
+          logo: o.logoText,
+          logoUrl: o.logoUrl,
+          icon: OpportunityMappers.categoryIcon(o.categoryId),
+          usage: o.claimType == ClaimType.qr ? 'qr' : 'code',
+          endsAt: o.endsAt,
+        ),
+    ];
+    return (slides: slides, badge: '');
   }
 
   /// Keşfet'teki etkinlik bloğuyla aynı süzgeç: bitiş günü (`bitisTarihi`, yoksa başlangıç) geçmemiş olanlar.
-  Future<List<(HomeStory, Story)>> _events(String lang) async {
+  Future<_Source> _events(String lang) async {
     final now = _now();
     final today = DateTime(now.year, now.month, now.day);
     bool upcoming(Map<String, dynamic> j) {
@@ -137,66 +243,177 @@ class LiveStoryService extends StoryService {
     final r = await _live.get(
       LiveEndpoints.programs,
       query: const {'tip': ContentMappers.eventCategoryType, 'sayfa': 1, 'boyut': 20},
-      parse: (d) => Json.list(d, (j) => j).where(ContentMappers.isEventProgram).where(upcoming).map(ContentMappers.homeEvent).toList(),
+      parse: (d) => [
+        for (final j in Json.list(d, (j) => j).where(ContentMappers.isEventProgram).where(upcoming)) (event: ContentMappers.homeEvent(j), json: j),
+      ],
       cacheKey: 'stories.events',
     );
-    final events = [...?r.dataOrNull]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
-    return [
-      for (final e in events.where((e) => e.id.isNotEmpty && e.title.isNotEmpty).take(perSource))
-        (
-          HomeStory(id: 'etkinlik-${e.id}', label: e.title, icon: 'calendar', tone: e.tone.clamp(1, 6)),
-          _story(
-            'etkinlik-${e.id}',
-            publishedAt: undated,
-            slide: StorySlide(
-              id: 'etkinlik-${e.id}',
-              tag: 'app.event',
-              title: e.title,
-              body: [
-                '${Fmt.dayMonth(e.startsAt, lang)}, ${Fmt.time(e.startsAt, lang)}',
-                if (e.place.trim().isNotEmpty) e.place.trim(),
-              ].join(' · '),
-              ctaLabel: 'app.openEvent',
-              link: AppLink(type: 'event', id: e.id),
-              theme: 'fresh',
-            ),
-          ),
-        ),
-    ];
+    final events = ([...?r.dataOrNull]..sort((a, b) => a.event.startsAt.compareTo(b.event.startsAt)))
+        .where((e) => e.event.id.isNotEmpty && e.event.title.isNotEmpty)
+        .take(perSource)
+        .toList();
+    return (
+      slides: [for (final e in events) _eventSlide(e.json, lang)],
+      badge: events.isEmpty ? '' : '${events.first.event.startsAt.day}',
+    );
+  }
+
+  /// Kaydı açık programlar: en yeni açılan önce, önce her tesisten biri (aynı tesisin dört branşı halkayı doldurmasın).
+  /// Etkinlikle çakışan çıkarılabilsin diye [perSource]'un iki katı aday döner. Başlıkta tesis adı tekrarlanmaz
+  /// ("Acemler BUSKİ Spor Tesisleri – Güreş Spor Okulu – 5. Dönem" → "Güreş Spor Okulu – 5. Dönem"); tesis ve tarih
+  /// aralığı gövdede. Program ekranı (`event` bağlantısı) kaydı ve kontenjanı gösterir; seans seçilerek satılan
+  /// program (`kayitModeli: SEANS`, ör. kort kiralama) seans ekranına (`sessions`) açılır: tarih ve saat orada seçilir.
+  Future<_Source> _registrations(String lang) async {
+    final r = await _live.get(
+      LiveEndpoints.programs,
+      query: const {'sadeceKayitAcik': true, 'sayfa': 1, 'boyut': 100},
+      parse: (d) => Json.list(d, (j) => j).where((j) => RegistrationMappers.status(j).canApply).toList(),
+      cacheKey: 'stories.registrations',
+    );
+    DateTime opened(Map<String, dynamic> j) => RegistrationMappers.status(j).salesStart ?? DateTime(0);
+    final rows = [...?r.dataOrNull]..sort((a, b) => opened(b).compareTo(opened(a)));
+    final firstPerPlace = <Map<String, dynamic>>[], rest = <Map<String, dynamic>>[], placesSeen = <String>{};
+    for (final j in rows) {
+      if (ContentMappers.str(j['id']).isEmpty || ContentMappers.str(j['ad']).isEmpty) continue;
+      (placesSeen.add(ContentMappers.str(j['tesisAdi'])) ? firstPerPlace : rest).add(j);
+    }
+    return (
+      slides: [for (final j in [...firstPerPlace, ...rest].take(perSource * 2)) _registrationSlide(j, lang)],
+      badge: '',
+    );
+  }
+
+  /// Kaydı açık programın segmenti (Kayıt açık ve Ücretsiz halkaları): ders kartı (dal, günler, saat, yaş),
+  /// program ekranına (seansla satılan kort kiralamada seans ekranına) açılır. [free] kartta "Ücretsiz" rozeti.
+  static StorySlide _registrationSlide(
+    Map<String, dynamic> j,
+    String lang, {
+    String idPrefix = 'kayit-',
+    String tag = 'app.registration',
+    bool free = false,
+  }) {
+    final (:time, :many) = _lessonTime(j);
+    final from = DateTime.tryParse(ContentMappers.str(j['baslangicTarihi']));
+    final to = DateTime.tryParse(ContentMappers.str(j['bitisTarihi']));
+    final range = from == null
+        ? ''
+        : (to == null || to == from ? Fmt.dayMonth(from, lang) : '${Fmt.dayMonth(from, lang)} – ${Fmt.dayMonth(to, lang)}');
+    return StorySlide(
+      id: '$idPrefix${ContentMappers.str(j['id'])}',
+      tag: tag,
+      title: _withoutPlace(ContentMappers.str(j['ad']), ContentMappers.str(j['tesisAdi'])),
+      body: [ContentMappers.str(j['tesisAdi']), range].where((s) => s.isNotEmpty).join(' · '),
+      ctaLabel: 'app.register',
+      link: AppLink(type: ContentMappers.sessionSale(j) ? 'sessions' : 'event', id: ContentMappers.str(j['id'])),
+      theme: 'teal',
+      imageUrl: ContentMappers.coverUrl(j),
+      art: 'registration',
+      motif: ContentMappers.str(j['sporDaliSlug']),
+      stamp: time,
+      manySlots: many,
+      label: ContentMappers.str(j['kategoriAdi']),
+      weekdays: _weekdays(j),
+      minAge: _age(j['minYas']),
+      maxAge: _age(j['maksYas']),
+      free: free,
+      place: ContentMappers.str(j['tesisAdi']),
+    );
+  }
+
+  /// Etkinlik programının (`programlar?tip=ETKINLIK` kaydı) segmenti: bilet (gün, ay, kategori, saat) → etkinlik ekranı.
+  static StorySlide _eventSlide(Map<String, dynamic> j, String lang) {
+    final e = ContentMappers.homeEvent(j);
+    return StorySlide(
+      id: 'etkinlik-${e.id}',
+      tag: 'app.event',
+      title: e.title,
+      body: [
+        '${Fmt.dayMonth(e.startsAt, lang)}, ${Fmt.time(e.startsAt, lang)}',
+        if (e.place.trim().isNotEmpty) e.place.trim(),
+      ].join(' · '),
+      ctaLabel: 'app.openEvent',
+      link: AppLink(type: 'event', id: e.id),
+      theme: 'fresh',
+      imageUrl: ContentMappers.coverUrl(j),
+      art: 'event',
+      motif: ContentMappers.str(j['kategoriKodu']),
+      stamp: '${e.startsAt.day}',
+      label: ContentMappers.str(j['kategoriAdi']),
+      startsAt: e.startsAt,
+      place: e.place.trim(),
+    );
+  }
+
+  /// Ders saati. Tek seans saati varsa o aralık ("15:00–17:00"); farklı saatlerde gruplar varsa (ya da saat saat satılan
+  /// kort) en erken başlangıç ile en geç bitiş, `many` ile (kartta "09:00–18:00 arası"); seans listesi yoksa programın
+  /// başlangıç ve bitiş saati; saat yoksa boş.
+  static ({String time, bool many}) _lessonTime(Map<String, dynamic> j) {
+    String hm(Object? v) {
+      final t = ContentMappers.str(v);
+      return t.length >= 5 ? t.substring(0, 5) : '';
+    }
+
+    String range(String from, String to) => from.isEmpty ? '' : (to.isEmpty ? from : '$from–$to');
+    final sessions = j['seansSaatleri'];
+    final slots = {
+      if (sessions is List)
+        for (final s in sessions.whereType<Map>())
+          if (hm(s['baslangic']) case final from when from.isNotEmpty) (from: from, to: hm(s['bitis'])),
+    };
+    if (slots.isEmpty) return (time: range(hm(j['baslangicSaati']), hm(j['bitisSaati'])), many: false);
+    // "HH:mm" metin olarak sıralanır.
+    final from = (slots.map((s) => s.from).toList()..sort()).first;
+    final to = (slots.map((s) => s.to).where((t) => t.isNotEmpty).toList()..sort()).lastOrNull ?? '';
+    return (time: range(from, to), many: slots.length > 1);
+  }
+
+  /// Ders günleri (`seansGunleri`, yoksa `dersGunleri`): 1 Pazartesi … 7 Pazar, sıralı.
+  static List<int> _weekdays(Map<String, dynamic> j) {
+    final raw = j['seansGunleri'] is List && (j['seansGunleri'] as List).isNotEmpty ? j['seansGunleri'] : j['dersGunleri'];
+    final days = {for (final d in raw is List ? raw : const []) int.tryParse(ContentMappers.str(d)) ?? 0};
+    return [for (final d in days) if (d >= 1 && d <= 7) d]..sort();
+  }
+
+  static int? _age(Object? v) => switch (int.tryParse(ContentMappers.str(v))) {
+    final age? when age > 0 => age,
+    _ => null,
+  };
+
+  /// "Tesis – Branş – Dönem" → "Branş – Dönem".
+  static String _withoutPlace(String name, String place) {
+    for (final sep in [' – ', ' - ']) {
+      final prefix = '$place$sep';
+      if (place.isNotEmpty && name.startsWith(prefix) && name.length > prefix.length) return name.substring(prefix.length);
+    }
+    return name;
   }
 
   /// Haber ya da duyuru listesi (aynı `IcerikOzeti` biçimi); içerik sayfası slug ile açılır.
-  Future<List<(HomeStory, Story)>> _news(
-    String endpoint, {
-    required String kind,
-    required String tag,
-    required String theme,
-    required String icon,
-  }) async {
+  Future<_Source> _news(String endpoint, {required String kind, required String tag, required String theme}) async {
     final r = await _live.get(
       endpoint,
       query: const {'limit': perSource},
       parse: (d) => [for (final j in Json.list(d, (j) => j)) ?SiteContentMappers.news(j)],
       cacheKey: 'stories.$kind',
     );
-    return [
-      for (final n in (r.dataOrNull ?? const []).where((n) => n.title.isNotEmpty).take(perSource))
-        (
-          HomeStory(id: '$kind-${n.slug}', label: n.title, icon: icon, tone: ContentMappers.toneIndex(n.slug)),
-          _story(
-            '$kind-${n.slug}',
-            publishedAt: n.publishedAt ?? undated,
-            slide: StorySlide(
-              id: '$kind-${n.slug}',
-              tag: tag,
-              title: n.title,
-              body: n.summary?.trim() ?? '',
-              ctaLabel: 'app.read',
-              link: AppLink(type: 'content', id: n.slug),
-              theme: theme,
-            ),
+    final items = (r.dataOrNull ?? const []).where((n) => n.title.isNotEmpty).take(perSource).toList();
+    return (
+      slides: [
+        for (final n in items)
+          StorySlide(
+            id: '$kind-${n.slug}',
+            tag: tag,
+            title: n.title,
+            body: n.summary?.trim() ?? '',
+            ctaLabel: 'app.read',
+            link: AppLink(type: 'content', id: n.slug),
+            theme: theme,
+            publishedAt: n.publishedAt,
+            imageUrl: n.imageUrl,
+            art: kind == 'news' ? 'news' : 'announcement',
           ),
-        ),
-    ];
+      ],
+      badge: '',
+    );
   }
 }

@@ -1,0 +1,10 @@
+{
+  "@@locale": "en",
+  "storyClaimLeft": "{count, plural, =0{Ends today} =1{Ends tomorrow} other{Last {count} days}}",
+  "@storyClaimLeft": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "storyClaimUnused": "Not used yet"
+}

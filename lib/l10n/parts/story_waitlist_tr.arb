@@ -1,0 +1,14 @@
+{
+  "@@locale": "tr",
+  "storyWaitlistHeadline": "Sana yer açıldı",
+  "storyWaitlistDaysLeft": "{count, plural, other{gün kaldı}}",
+  "@storyWaitlistDaysLeft": {"placeholders": {"count": {"type": "int"}}},
+  "storyWaitlistHoursLeft": "{count, plural, other{saat kaldı}}",
+  "@storyWaitlistHoursLeft": {"placeholders": {"count": {"type": "int"}}},
+  "storyWaitlistMinutesLeft": "{count, plural, other{dakika kaldı}}",
+  "@storyWaitlistMinutesLeft": {"placeholders": {"count": {"type": "int"}}},
+  "storyWaitlistConfirmBy": "Son onay: {day} {time}",
+  "@storyWaitlistConfirmBy": {"placeholders": {"day": {"type": "String"}, "time": {"type": "String"}}},
+  "storyWaitlistToday": "bugün",
+  "storyWaitlistTomorrow": "yarın"
+}

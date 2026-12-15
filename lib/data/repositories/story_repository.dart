@@ -4,7 +4,9 @@ import '../services/story_service.dart';
 
 abstract interface class StoryRepository {
   Future<ApiResult<Story>> detail(String id);
-  Future<ApiResult<void>> markSeen(String id);
+
+  /// [slideId] segmenti görüldü ([storyId] hikâyesinde).
+  Future<ApiResult<void>> markSeen(String storyId, String slideId);
 }
 
 class StoryRepositoryImpl implements StoryRepository {
@@ -16,5 +18,5 @@ class StoryRepositoryImpl implements StoryRepository {
   Future<ApiResult<Story>> detail(String id) => _service.detail(id);
 
   @override
-  Future<ApiResult<void>> markSeen(String id) => _service.markSeen(id);
+  Future<ApiResult<void>> markSeen(String storyId, String slideId) => _service.markSeen(storyId, slideId);
 }

@@ -31,10 +31,13 @@ import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_content.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_easy_content.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_empty_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_header.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_shortcuts.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_skeleton.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_stories.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_story_ring.dart';
 import 'package:bbb_genclik_kulubu_app/features/notifications/view/notifications_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/search/view/search_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/stories/story_events.dart';
 import 'package:bbb_genclik_kulubu_app/features/stories/view/story_view.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -140,7 +143,7 @@ void main() {
     when(search.recentSearches).thenReturn(['Yüzme kursu', 'Kitap indirimi']);
     when(() => search.addRecent(any())).thenAnswer((_) async => ['Teleferik']);
     when(() => story.detail(any())).thenAnswer((_) async => Success(Story.fromJson(_data('stories._.json'))));
-    when(() => story.markSeen(any())).thenAnswer((_) async => const Success<void>(null));
+    when(() => story.markSeen(any(), any())).thenAnswer((_) async => const Success<void>(null));
     sl
       ..registerSingleton<HomeRepository>(home)
       ..registerSingleton<NotificationRepository>(notif)
@@ -219,8 +222,8 @@ void main() {
     final live = HomeFeed(
       user: const HomeUser(firstName: 'Deniz'),
       stories: const [
-        HomeStory(id: 'firsat-o2', label: 'Kahve Durağı', icon: 'tag'),
-        HomeStory(id: 'etkinlik-e1', label: 'Gençlik Kampı', icon: 'calendar', seen: true),
+        HomeStory(id: 'firsatlar', label: 'firsatlar', kind: 'opportunity', icon: 'tag', slidesSeen: [false, false]),
+        HomeStory(id: 'etkinlikler', label: 'etkinlikler', kind: 'event', icon: 'calendar', badge: '18', slidesSeen: [true], seen: true),
       ],
       shortcuts: LiveHomeService.shortcuts(const []),
       tasks: const [
@@ -244,13 +247,18 @@ void main() {
       expect(find.textContaining('akında'), findsNothing);
       expect(find.byType(HomeStories), findsOneWidget);
       expect(find.text('Hikâyeler'), findsNothing, reason: 'tasarımda hikâye şeridinin başlığı yok');
-      for (final s in ['Kahve Durağı', 'Gençlik Kampı', 'Bugünün Görevleri', 'Sana Özel Fırsatlar', 'Kütüphanede kitap oku',
+      // Kaynak halkaları: ad, görülmemiş sayısı ya da "İzlendi"; etkinlik takviminde en yakın günün sayısı.
+      for (final s in ['Fırsatlar', '2 yeni', 'Etkinlikler', 'İzlendi', '18']) {
+        expect(find.descendant(of: find.byType(HomeStories), matching: find.text(s)), findsOneWidget, reason: s);
+      }
+      for (final s in ['Bugünün Görevleri', 'Sana Özel Fırsatlar', 'Kütüphanede kitap oku',
         'Kahve %20 indirim', 'Süresiz']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
       expect(find.text('Haftalık Lig'), findsNothing, reason: 'lig okunamadı → kart yok');
       for (final s in ['Harita', 'Etkinlikler', 'Havuzlar', 'Spor Okulları', 'Tenis', 'Gençlik Merkezleri', 'Oyunlar', 'Anketler']) {
-        expect(find.text(s), findsOneWidget, reason: s);
+        // "Etkinlikler" hikâye halkasının da adı.
+        expect(find.descendant(of: find.byType(HomeShortcuts), matching: find.text(s)), findsOneWidget, reason: s);
       }
       Finder card(String text) => find.ancestor(of: find.text(text), matching: find.byType(AppCard));
       expect(tester.getSize(card('Kütüphanede kitap oku')).width, 158, reason: 'tasarımdaki görev kartı');
@@ -350,12 +358,18 @@ void main() {
   });
 
   // Taşma denetimi (test/audit) bulguları: dar ekranda ve büyük yazıda banner başlığı ve CTA kesilmez, hikâye adları
-  // komşusunun üstüne binmez. 393 px ve ölçek 1'de tasarım aynı: adlar tek satır, halkalar 20 px'ten 82 px arayla.
+  // komşusunun üstüne binmez. Kaynak halkaları (tasarım A) dört eşit sütunda: ad ve çip kendi sütununda kalır; 393 px
+  // ve ölçek 1'de halkalar 80 px, adlar tek satır. Eski tek hikâye akışı (beşten fazla halka) yatay kayar.
   testWidgets('B1 Keşfet — dar ekran ve büyük yazı: banner metni kesilmez, hikâye adları üst üste binmez', (tester) async {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    // Uzun bir sunucu adı da (iki satıra iner) komşusuna taşmamalı.
-    final stories = [...feed.stories, const HomeStory(id: 'uzun', label: 'Uluslararası Gençlik Festivali', icon: 'music')];
+    final stories = feed.stories;
+    expect(stories.map((s) => s.kind), ['opportunity', 'event', 'news', 'announcement'], reason: 'mock: dört kaynak');
+    // Eski tek hikâye akışı: uzun bir sunucu adı da (iki satıra iner) komşusuna taşmamalı.
+    final legacy = [
+      for (final s in stories) HomeStory(id: s.id, label: s.id, icon: s.icon),
+      const HomeStory(id: 'uzun', label: 'Uluslararası Gençlik Festivali', icon: 'music'),
+    ];
     Iterable<RenderParagraph> texts(Type of) =>
         tester.renderObjectList<RenderParagraph>(find.descendant(of: find.byType(of), matching: find.byType(RichText)));
     // Boyanan alan: kutudan taşan metin dahil (FittedBox ölçeği de).
@@ -408,25 +422,85 @@ void main() {
           }
         }
       }
+      // Kaynak halkaları: her yazı (ad, "N yeni" çipi, "İzlendi") kendi sütununda.
+      final pitch = (width - 2 * HomeStories.side) / HomeStories.columns;
+      final badges = texts(HomeStoryRing).toSet(); // takvimdeki gün
+      expect(badges.map((p) => p.text.toPlainText()), ['18']);
+      final groupTexts = texts(HomeStories).where((p) => !badges.contains(p)).toList();
+      expect(groupTexts, hasLength(2 * stories.length), reason: 'ad + çip ($at)');
+      for (final p in groupTexts) {
+        final r = painted(p);
+        final column = ((r.center.dx - HomeStories.side) / pitch).floor();
+        final what = '"${p.text.toPlainText()}" ($at)';
+        expect(r.left, greaterThanOrEqualTo(HomeStories.side + pitch * column - .5), reason: '$what soldaki sütuna biniyor');
+        expect(r.right, lessThanOrEqualTo(HomeStories.side + pitch * (column + 1) + .5), reason: '$what sağdaki sütuna biniyor');
+        if (width == 393 && scale == 1) expect(p.textSize.height, lessThan(24), reason: '$what tasarımda tek satır');
+      }
+      if (width == 393 && scale == 1) {
+        final rings = tester.widgetList<HomeStoryRing>(find.byType(HomeStoryRing)).map((w) => tester.getRect(find.byWidget(w)));
+        for (final (i, r) in rings.indexed) {
+          expect(r.size, const Size(80, 80));
+          expect(r.center.dx, closeTo(HomeStories.side + pitch * (i + .5), .01));
+        }
+      }
+
+      await tester.pumpWidget(
+        _app(
+          HomeContent(
+            feed: feed.copyWith(stories: legacy),
+            greeting: HomeGreeting.day,
+            offline: false,
+            onRefresh: () async {},
+          ),
+          dark: false,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
       final labels = texts(HomeStories).map(painted).toList()..sort((a, b) => a.left.compareTo(b.left));
-      expect(labels, hasLength(stories.length));
+      expect(labels, hasLength(legacy.length));
       for (var i = 1; i < labels.length; i++) {
         expect(labels[i - 1].right, lessThanOrEqualTo(labels[i].left), reason: '$i. hikâye adı komşusuna biniyor ($at)');
       }
-      if (width == 393 && scale == 1) {
-        final rings = find.descendant(
-          of: find.byType(HomeStories),
-          matching: find.byWidgetPredicate((w) => w is Container && w.constraints == BoxConstraints.tight(const Size(68, 68))),
-        );
-        expect(
-          [for (final e in rings.evaluate()) tester.getRect(find.byWidget(e.widget)).left],
-          [for (var i = 0; i < stories.length; i++) 20.0 + 82 * i],
-        );
-        for (final p in texts(HomeStories).where((p) => p.text.toPlainText() != 'Uluslararası Gençlik Festivali')) {
-          expect(p.textSize.height, lessThan(24), reason: '"${p.text.toPlainText()}" tasarımda tek satır');
-        }
+    }
+  });
+
+  // Kaydı açık programlar halkası (15 Ara 2026), açık ve koyu temada; Merkezler halkası kaldırıldı.
+  testWidgets('B1 Keşfet — hikâyeler: Kayıt açık halkası', (tester) async {
+    const stories = [
+      HomeStory(id: 'firsatlar', label: 'firsatlar', kind: 'opportunity', slidesSeen: [false]),
+      HomeStory(id: 'etkinlikler', label: 'etkinlikler', kind: 'event', badge: '19', slidesSeen: [true], seen: true),
+      HomeStory(id: 'kayitlar', label: 'kayitlar', kind: 'registration', slidesSeen: [false, false, true]),
+    ];
+    for (final dark in [false, true]) {
+      await tester.pumpWidget(_app(const HomeStories(stories: stories), dark: dark));
+      await tester.pump();
+      expect(find.byType(HomeStoryRing), findsNWidgets(3));
+      for (final s in ['Kayıt açık', '2 yeni', 'İzlendi']) {
+        expect(find.text(s), findsOneWidget, reason: s);
       }
     }
+  });
+
+  // Görüntüleyicide izlenen dilimler dönüşte gri (15 Ara 2026): yalnız ilk dilim değil, ekrana gelen her dilim.
+  testWidgets('B1 Keşfet — hikâyeler: görüntüleyicide izlenen dilimler dönüşte gri; yeni akış kendi durumunu taşır', (tester) async {
+    const group = HomeStory(
+      id: 'firsatlar',
+      label: 'firsatlar',
+      kind: 'opportunity',
+      slidesSeen: [false, false, false],
+    );
+    await tester.pumpWidget(_app(const HomeStories(stories: [group]), dark: false));
+    expect(find.text('3 yeni'), findsOneWidget);
+    StoryEvents.slideViewed('firsatlar', 0);
+    StoryEvents.slideViewed('firsatlar', 1);
+    StoryEvents.slideViewed('etkinlikler', 2);
+    await tester.pump();
+    expect(find.text('1 yeni'), findsOneWidget);
+    StoryEvents.slideViewed('firsatlar', 2);
+    await tester.pump();
+    expect(find.text('İzlendi'), findsOneWidget, reason: 'sonuna kadar izlenen halka');
+    await tester.pumpWidget(_app(HomeStories(stories: [group.copyWith(icon: 'gift')]), dark: false));
+    expect(find.text('3 yeni'), findsOneWidget);
   });
 
   // Başlıkta selam ve ad avatarın yanında tek satırda kalır (11 Ara 2026): yer darsa küçülür, en dar ekranda "…" ile

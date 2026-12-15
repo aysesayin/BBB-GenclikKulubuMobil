@@ -5,10 +5,15 @@ import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/stories/story.dart';
 import '../../../data/repositories/story_repository.dart';
+import '../story_events.dart';
 
 /// B4 · Hikâye görüntüleyici: segment gezinmesi + görüldü bildirimi.
 /// Zamanlama (6 sn/segment, basılı tut = duraklat) görünümdeki AnimationController'dadır;
 /// VM yalnız konum ve durum tutar.
+///
+/// Keşfet'te bir halka birkaç segment taşır (kaynağa göre gruplu halkalar): görüntüleyici ilk görülmemiş segmentten
+/// başlar (hepsi görülmüşse baştan) ve ekrana gelen her segment bir kez "görüldü" bildirilir; Keşfet halkası için
+/// [StoryEvents] de ateşlenir.
 class StoryViewModel extends LoadableViewModel<Story> {
   StoryViewModel(this._repo, this.storyId);
 
@@ -35,7 +40,10 @@ class StoryViewModel extends LoadableViewModel<Story> {
   // TODO(varsayım): Son segmentten sonra sıradaki hikâyeye geçilmez, görüntüleyici kapanır.
   bool get finished => _finished;
 
-  bool _seenSent = false;
+  bool _started = false;
+
+  /// "Görüldü" bildirilen segmentler (her biri bir kez).
+  final _seen = <String>{};
 
   @override
   Future<ApiResult<Story>> fetch() => _repo.detail(storyId);
@@ -46,10 +54,18 @@ class StoryViewModel extends LoadableViewModel<Story> {
   @override
   Future<void> load() async {
     await super.load();
-    if (state is ViewSuccess<Story> && !_seenSent) {
-      _seenSent = true;
-      unawaited(_repo.markSeen(storyId));
-    }
+    if (state is! ViewSuccess<Story> || _started) return;
+    _started = true;
+    final firstUnseen = slides.indexWhere((s) => !s.seen);
+    _index = firstUnseen < 0 ? 0 : firstUnseen;
+    _markCurrent();
+  }
+
+  void _markCurrent() {
+    final slide = current;
+    if (slide == null || !_seen.add(slide.id)) return;
+    unawaited(_repo.markSeen(storyId, slide.id));
+    StoryEvents.slideViewed(storyId, _index);
   }
 
   List<StorySlide> get slides => state.dataOrNull?.slides ?? const [];
@@ -60,6 +76,7 @@ class StoryViewModel extends LoadableViewModel<Story> {
     if (_finished || count == 0) return;
     if (_index < count - 1) {
       _index++;
+      _markCurrent();
     } else {
       _finished = true;
     }
@@ -80,9 +97,12 @@ class StoryViewModel extends LoadableViewModel<Story> {
     notify();
   }
 
+  /// Görünen segmentin yayın anı (segmentte yoksa hikâyeninki).
+  DateTime? get publishedAt => current?.publishedAt ?? state.dataOrNull?.publishedAt;
+
   /// "2 sa" gibi yaş etiketi için.
   Duration ageAt(DateTime now) {
-    final published = state.dataOrNull?.publishedAt;
+    final published = publishedAt;
     if (published == null) return Duration.zero;
     final d = now.difference(published);
     return d.isNegative ? Duration.zero : d;

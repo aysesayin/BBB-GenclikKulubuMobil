@@ -8,9 +8,9 @@
     "authorInitials": "GK",
     "publishedAt": "2026-10-16T08:00:00",
     "slides": [
-      { "id": "sld-kamp", "tag": "Kamp", "title": "Gençlik Kampı kayıtları açıldı!", "body": "Orhaneli Göknükbelen’de 3 gün doğa, ateş başı sohbet ve oryantiring. Kontenjan 60 kişi.", "ctaLabel": "Detaya git", "link": { "type": "event", "id": "evt-genclik-kampi" }, "theme": "teal" },
-      { "id": "sld-kitap", "tag": "Yeni fırsat", "title": "Kitaplarda %20 öğrenci indirimi", "body": "Kitap Durağı’nın tüm şubelerinde, kasada QR kodunu göster yeter.", "ctaLabel": "Fırsatı yakala", "link": { "type": "opportunity", "id": "opp-kitapduragi" }, "theme": "buan" },
-      { "id": "sld-atolye", "tag": "Duyuru", "title": "Kış dönemi atölyeleri başlıyor", "body": "Kodlama, dil, müzik ve tasarım atölyeleri 20 gençlik merkezinde.", "ctaLabel": "Etkinliklere bak", "link": { "type": "events" }, "theme": "fresh" }
+      { "id": "sld-kamp", "tag": "Kamp", "title": "Gençlik Kampı kayıtları açıldı!", "body": "Orhaneli Göknükbelen’de 3 gün doğa, ateş başı sohbet ve oryantiring. Kontenjan 60 kişi.", "ctaLabel": "Detaya git", "link": { "type": "event", "id": "evt-genclik-kampi" }, "theme": "teal", "art": "event", "motif": "KAMP", "stamp": "18", "label": "Gençlik Kampı", "startsAt": "2026-10-18T09:00:00" },
+      { "id": "sld-kitap", "tag": "Yeni fırsat", "title": "Kitaplarda %20 öğrenci indirimi", "body": "Kitap Durağı’nın tüm şubelerinde, kasada QR kodunu göster yeter.", "ctaLabel": "Fırsatı yakala", "link": { "type": "opportunity", "id": "opp-kitapduragi" }, "theme": "buan", "art": "deal", "motif": "KITAP", "stamp": "%20", "tone": 4, "label": "Kitap Durağı", "logo": "KD", "icon": "book", "usage": "qr", "endsAt": "2026-11-30T23:59:00" },
+      { "id": "sld-atolye", "tag": "Duyuru", "title": "Kış dönemi atölyeleri başlıyor", "body": "Kodlama, dil, müzik ve tasarım atölyeleri 20 gençlik merkezinde.", "ctaLabel": "Etkinliklere bak", "link": { "type": "events" }, "theme": "fresh", "art": "announcement", "publishedAt": "2026-10-15T10:00:00" }
     ]
   }
 }

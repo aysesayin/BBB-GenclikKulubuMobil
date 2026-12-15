@@ -192,8 +192,10 @@ class _Header extends StatelessWidget {
     final l = context.l10n;
     final story = vm.state.dataOrNull;
     final now = DateTime.now();
-    // Tarihsiz hikâye (canlıda fırsat / etkinlik): yayın anı gelecekte → yaş yazılmaz.
-    final dated = story != null && !story.publishedAt.isAfter(now);
+    // Tarihsiz hikâye (canlıda fırsat / etkinlik): yayın anı gelecekte → yaş yazılmaz. Haber ve duyuru segmenti
+    // kendi yayın anını taşır.
+    final published = vm.publishedAt;
+    final dated = published != null && !published.isAfter(now);
     final age = vm.ageAt(now);
     final ago = age.inHours < 1
         ? l.storyAgoMinutes(age.inMinutes)

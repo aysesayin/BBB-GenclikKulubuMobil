@@ -1,0 +1,9 @@
+{
+  "@@locale": "en",
+  "storyLessonToday": "Today",
+  "storyLessonTomorrow": "Tomorrow",
+  "storyLessonNow": "Now",
+  "storyLessonInMinutes": "in {count} min",
+  "storyLessonInHours": "in {count} h",
+  "storyLessonInDays": "{count, plural, =1{in 1 day} other{in {count} days}}"
+}

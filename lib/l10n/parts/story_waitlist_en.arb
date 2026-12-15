@@ -1,0 +1,14 @@
+{
+  "@@locale": "en",
+  "storyWaitlistHeadline": "A spot opened for you",
+  "storyWaitlistDaysLeft": "{count, plural, =1{day left} other{days left}}",
+  "@storyWaitlistDaysLeft": {"placeholders": {"count": {"type": "int"}}},
+  "storyWaitlistHoursLeft": "{count, plural, =1{hour left} other{hours left}}",
+  "@storyWaitlistHoursLeft": {"placeholders": {"count": {"type": "int"}}},
+  "storyWaitlistMinutesLeft": "{count, plural, =1{minute left} other{minutes left}}",
+  "@storyWaitlistMinutesLeft": {"placeholders": {"count": {"type": "int"}}},
+  "storyWaitlistConfirmBy": "Confirm by {day}, {time}",
+  "@storyWaitlistConfirmBy": {"placeholders": {"day": {"type": "String"}, "time": {"type": "String"}}},
+  "storyWaitlistToday": "today",
+  "storyWaitlistTomorrow": "tomorrow"
+}

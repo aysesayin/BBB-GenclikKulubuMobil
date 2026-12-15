@@ -1,0 +1,12 @@
+{
+  "@@locale": "tr",
+  "storyLessonToday": "Bugün",
+  "storyLessonTomorrow": "Yarın",
+  "storyLessonNow": "Şimdi",
+  "storyLessonInMinutes": "{count} dk sonra",
+  "@storyLessonInMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "storyLessonInHours": "{count} sa sonra",
+  "@storyLessonInHours": {"placeholders": {"count": {"type": "int"}}},
+  "storyLessonInDays": "{count, plural, other{{count} gün sonra}}",
+  "@storyLessonInDays": {"placeholders": {"count": {"type": "int"}}}
+}

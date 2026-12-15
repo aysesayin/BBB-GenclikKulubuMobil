@@ -16,6 +16,8 @@ String? routeForLink(AppLink link) {
   return switch (link.type) {
     'opportunity' => hasId ? Routes.opportunity(id) : Routes.opportunities,
     'opportunities' => Routes.opportunities,
+    // Yakalanan fırsatın kodu (hikâyede "Kodu göster"); kimliksiz → Fırsatlarım.
+    'claim' => hasId ? Routes.opportunityClaimed(id) : Routes.myOpportunities,
     'event' => hasId ? Routes.event(id) : Routes.events,
     'events' => Routes.events,
     'place' => hasId ? Routes.place(id) : Routes.map,

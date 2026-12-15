@@ -5,6 +5,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/stories/story.dart';
 import '../../../l10n/l10n.dart';
 import '../../home/widgets/home_icons.dart';
+import 'story_art.dart';
 
 /// Hikâye metni: `app.*` anahtarı (canlıda içerikten üretilen hikâyenin yazar / etiket / CTA'sı) yerelleştirilir,
 /// diğer metin olduğu gibi döner.
@@ -14,9 +15,18 @@ String storyText(AppLocalizations l, String raw) => switch (raw) {
   'app.event' => l.storyTagEvent,
   'app.news' => l.storyTagNews,
   'app.announcement' => l.storyTagAnnouncement,
+  'app.registration' => l.storyTagRegistration,
+  'app.free' => l.storyTagFree,
+  'app.lesson' => l.storyTagLesson,
+  'app.waitlist' => l.storyTagWaitlist,
+  'app.claim' => l.storyTagClaim,
   'app.openOpportunity' => l.storyCtaOpportunity,
   'app.openEvent' => l.storyCtaEvent,
   'app.read' => l.storyCtaRead,
+  'app.register' => l.storyCtaRegister,
+  'app.openLesson' => l.storyCtaLesson,
+  'app.confirmSpot' => l.storyCtaWaitlist,
+  'app.showCode' => l.storyCtaClaim,
   _ => raw,
 };
 
@@ -27,7 +37,8 @@ String storyText(AppLocalizations l, String raw) => switch (raw) {
   _ => (p.teal, p.primary, p.grnT, p.secondary, p.tile2),
 };
 
-/// Tam ekran illüstrasyon + okunabilirlik karartması.
+/// Tam ekran görsel + okunabilirlik karartması. Türü olan segment kendi sahnesini ya da yüklenmiş görselini
+/// ([StoryArt]), türsüz (eski / örnek) segment tema zemininde dağ çizimini alır.
 class StoryBackdrop extends StatelessWidget {
   const StoryBackdrop({super.key, required this.slide});
 
@@ -47,10 +58,14 @@ class StoryBackdrop extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ColoredBox(color: bg),
-        LayoutBuilder(
-          builder: (_, c) => SvgArt(art, fit: BoxFit.cover, width: c.maxWidth, height: c.maxHeight),
-        ),
+        if (StoryArt.covers(slide))
+          StoryArt(slide: slide)
+        else ...[
+          ColoredBox(color: bg),
+          LayoutBuilder(
+            builder: (_, c) => SvgArt(art, fit: BoxFit.cover, width: c.maxWidth, height: c.maxHeight),
+          ),
+        ],
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
