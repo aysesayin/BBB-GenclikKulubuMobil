@@ -1,19 +1,15 @@
-# Backend Ekibine Talep Listesi — Mobil Canlı API Entegrasyonu (26 Kas 2026)
+# Backend Ekibine Talep Listesi — Mobil Canlı API Entegrasyonu (15 Ara 2026)
 
-Paylaşılabilir sürüm: https://claude.ai/artifact/P86ThXFYF2JLTR3LRkfye8 — uç bazlı eşleme: `CANLI_API_ESLEME.md`.
+Paylaşılabilir sürüm (26 Kas, bu belgeden eski): https://claude.ai/artifact/P86ThXFYF2JLTR3LRkfye8 — uç bazlı eşleme:
+`WEB_MOBIL_API_ESLEME.md`, çağrı ayrıntısı: `CANLI_API_ESLEME.md`.
 
-Mobil uygulama `BACKEND=live` ile genclik.bursa.bel.tr'ye bağlandı; kod tamam, cihazda uçtan uca deneme 1. öncelik
-maddeleri gelmeden yapılamıyor.
+Mobil uygulama varsayılan olarak genclik.bursa.bel.tr'ye bağlanır; web sitesinin kullandığı vatandaş uçlarının hepsi
+mobilde bağlı. Aşağıda yalnız açık talepler var.
 
-## Canlıya geçiş — acil (son kontrol 1 Ara 2026, backend v0.41.5)
+## Canlıya geçiş — acil (canlı sayımlar 1 Ara 2026)
 
-Mobil uygulama canlıya hazır; aşağıdakiler olmadan **kimse giriş yapamaz** ya da uygulama **boş** görünür.
-
-### A. App Link dosyaları — artık gerekmiyor (8 Ara 2026)
-`assetlinks.json` ve `apple-app-site-association` yayını **istenmiyor**. Mobil uygulama Bursa Hesabı girişini uygulama
-içi pencerede (WebView) açar; pencere dönüş adresine (`/uygulama/giris-donus` ya da `/giris/donus`) gidişi sayfa
-yüklenmeden yakalar, `code`/`state`'i okur ve callback'i kendisi gönderir. Site dönüş sayfası hiç açılmaz; App Link /
-Universal Link kullanılmaz. Hazır şablonlar mobil depodan kaldırıldı (git geçmişinde).
+Mobil uygulama canlıya hazır; aşağıdakiler olmadan uygulama **boş** görünür, zorunlu güncelleme çalışmaz ve BU'AN
+adım / uygulama girişi görevleri açılmaz.
 
 ### A2. Mobil sürüm dosyası (zorunlu güncelleme ve bakım) — hazır dosya ekte
 | Hazır dosya (mobil depo) | Web deposunda yeri | Yayın adresi |
@@ -33,10 +29,6 @@ Universal Link kullanılmaz. Hazır şablonlar mobil depodan kaldırıldı (git 
 | Tesisler (adres + koordinat), dönemler, programlar (kurs + ETKİNLİK) | 3 tesis, 1 program; kayda açık program 0 | Havuz, spor okulu, etkinlik, arama, Keşfet |
 | Duyurular / anasayfa blokları | 0 | Keşfet üst alanı |
 
-### B2. Canlıya alınacak uç
-- `POST kartim/kod` (dijital üye kartı QR'ı + kısa kod): kaynakta var (`KartimController`, v0.41.5 sonrası), canlıda **404**.
-  Mobil hazır: uç yokken Kartım "Çok yakında" gösterir, uç yayınlanınca uygulama güncellemesi gerekmeden açılır.
-
 ### C. Teyit
 - `MerkeziKimlik:RedirectUri` = `https://genclik.bursa.bel.tr/giris/donus` (mobil kanal kapalıyken giriş bu adrese
   döner; uygulama penceresi gidişi yakalar, sayfa açılmaz).
@@ -47,20 +39,13 @@ Universal Link kullanılmaz. Hazır şablonlar mobil depodan kaldırıldı (git 
   uygulama sitenin kanalıyla giriş yapar (oturum açılır, BU'AN mobil uçları 403).
 - Üretim alanı `genclik.bursa.bel.tr` mi kalacak? Değişecekse mobil derleme ayarı (`LIVE_SITE`) ve sunucu
   yönlendirme adresleri birlikte değişir.
-- Not: v0.32 dönemindeki yerel çalışma kopyasında duran `rezervasyonBitis` / `DELETE rezervasyon` /
-  `tesisler/yakinimda` / `basvuruDurumu` değişiklikleri v0.41.5'te yok; aşağıdaki Öncelik 2 maddeleri hâlâ açık. Mobil
-  hepsine hazır, uçlar gelmezse eski davranışla çalışıyor.
 
-## Mobil entegrasyonda kaynakta görülen sorunlar (2 Ara 2026)
+## Mobil entegrasyonda kaynakta görülen sorunlar (2 Ara; 15 Ara'da web main `bfc56eea7` ile yeniden okundu)
 
 Sunucu kaynağı (bbbgenclikklulubu-web, ana dal) okunarak bulundu; **denenmedi**. Doğrulanıp gerekirse düzeltilmeli.
 
 | # | Konu | Bulgu | Etki |
 |---|---|---|---|
-| K1 | Kupon / bakiye ve ödeme tutarı | Kupon ve bakiye yalnız `rezervasyon/onayla` içinde düşülüyor. `odeme/baslat` tutarı `program.Ucret`ten alıyor (`KayitKoprusu.RezervasyonGetir`), yalnız indirim kurallarını uyguluyor (`OdemeServisi.Baslat`); Odeme modülü Kupon / Bakiye'ye hiç başvurmuyor | Kupon ya da bakiye ücretin bir kısmını karşıladığında sanal POS tam ücreti çekebilir |
-| K2 | Bekleme listesi teklifi kabulü | `bekleme-teklifleri/{id}/kabul` kaydı doğrudan ONAYLANDI yapıyor; `odemeDurumu` YOK kalıyor. `odeme/baslat` BEKLEMEDE kayıt istediği için bu kayıt için 404 döner | Ücretli programda ödeme alınmadan kayıt onaylanıyor; sitedeki "Ücretliyse ödemeyi kayıttan tamamla" mesajı sunucu davranışıyla uyuşmuyor |
-| K3 | Program belge gereksinimi | `programlar/{id}` yanıtında istenen belge türleri yok; eksik belge yer tutmada yalnız 422 `sepet.uygunsuz` (panel metni) ile anlaşılıyor | Mobil ve site belgeyi ancak hata sonrası istetebiliyor. Talep: program detayına istenen `belgeTipi` listesi |
-| K4 | Kategoriye bağlı kupon önizlemesi | `kupon/dogrula` kategori kuponu için `kategoriId` istiyor; `programlar/{id}` (ProgramDetayDto) `kategoriId` vermiyor | Kategori kuponu önizlemede geçersiz görünür (site de aynı) |
 | K5 | Çocuk eşitleme | `auth/bursa-hesap/cocuklar/yenile` geçici `merkezi_kimlik.ulasilamiyor` hatasında da saklı Bursa Hesabı jetonunu siliyor | Sonraki tüm denemeler `yeniden_giris` döner; kullanıcı yeniden giriş yapana dek eşitleme olmaz |
 | K6 | Anket gönderimi | Şablondaki `GonderimGecikmesiSaat` uygulanmıyor; anket oluşunca bildirim oluşturulmuyor | Anket program bitişinden sonraki ilk saatlik çalışmada çıkar; kişi haberdar edilmez (mobil profil rozetiyle gösteriyor) |
 | K7 | Bildirim tercihi | `hatirlatmaSaat` hiçbir gönderimde kullanılmıyor | Ayar etkisiz (mobil bu yüzden göstermiyor) |
@@ -70,43 +55,28 @@ Sunucu kaynağı (bbbgenclikklulubu-web, ana dal) okunarak bulundu; **denenmedi*
 
 | # | Talep | Neden | Mobildeki geçici durum |
 |---|---|---|---|
-| 1.1 | ~~`assetlinks.json` / `apple-app-site-association` yayını~~ | Gerekmiyor (8 Ara 2026): giriş uygulama içi pencerede, dönüş pencerede yakalanır | Kaldırıldı |
-| 1.2 | ~~Özel şemalı ikinci `redirect_uri`~~ | Gerekmiyor (aynı neden) | Kaldırıldı |
 | 1.3 | Kartlı ödemenin mobil teyidi: `Odeme:DonusKokenleri` site kökünü içermeli (mobil `redirectUri` = `{site}/odeme/donus`); PCI DSS SAQ D kapsamına mobil uygulama da girer (kart verisi uygulamadan API'ye gider) | Kart formu uygulamada (site `OdemeKartFormu` ile aynı sözleşme); 3D Secure sitenin `/odeme/3d/{no}` ara sayfasıyla uygulama içi web görünümünde, banka dönüşü sitenin `/odeme/donus/{no}` rotasından API'ye | Tek çekim (`taksitSayisi: 1`), sonuç `odeme/{id}/durum` yoklaması; ekran görüntüsü engelli |
 | 1.4 | Test ortamına demo veri (koordinatlı tesis, ETKİNLİK + kurs programı, dönem, duyuru, anasayfa blokları, vatandaş test hesabı) | Listeler 0 kayıt | Boş durum ekranları |
 | 1.5 | Test ortamında CORS (localhost, GitHub Pages) | Web test sürümü bağlanamıyor | Yalnız cihaz |
-
-Mobil ekipten gidecekler: Android paket adı + imza SHA-256, iOS Team ID + bundle id, test cihazları.
 
 ## Öncelik 2 — küçük uç ve alan eklemeleri
 
 | # | Modül | Talep | Geçici çözüm |
 |---|---|---|---|
-| 2.1 | Bildirim | okundu uçları (tekil + toplu); `BildirimOzeti`'ne `hedefTipi/hedefId` | okundu cihazda; hedef yok |
-| 2.2 | Bildirim | `POST/DELETE cihazlar/token {platform, token, uygulamaSurumu}` (FCM HTTP v1); push `data`'sı `{bildirimId, kategori, hedefTipi, hedefId}`, `channel_id` `islem/hatirlatma/buan/duyuru` (sözleşme: [PUSH_BILDIRIM.md](PUSH_BILDIRIM.md)) | mobil hazır; uç yokken push gitmiyor |
-| 2.3 | Kayıt | `SepetDto`'ya `rezervasyonBitis`, `sunucuZamani` | bitiş tahmini |
-| 2.4 | Kayıt | ~~`POST rezervasyon` gövdesinde `seansId`~~ **Karşılandı:** backend'de var (SEANS modelinde zorunlu, diğerlerinde 400); mobil SEANS programda yer-tut ve ön denetimde gönderiyor | — |
-| 2.5 | Kayıt | `DELETE rezervasyon` | kalem kalem silme |
-| 2.6 | Kayıt | bekleme listesine katılma ucu ya da `beklemeSirasi` ile yetinildiğinin teyidi | `joinWaitlist` kapalı |
-| 2.7 | Kayıt | `ProgramOzetDto`: `kategoriId`, `kategoriTipi`, `sporDaliSlug`; `KayitDto`: iade tutarı; `programlar/{id}`: `basvuruDurumu` | ada göre eşleme; ayrı iade çağrısı |
-| 2.8 | Tesisler | `enlem/boylam`, çalışma saatleri, ilçe, açık/kapalı; `tesisler/yakinimda` | istemci haversine |
-| 2.9 | İçerik | medya URL sözleşmesi (`/depo/`); birleşik arama; popüler aramalar | kapak boş; iki uç birleştirme |
-| 2.10 | Ödeme | `GET indirim/tanimlar`; belge bağının (`varlikId=hakId`) panelde görünürlüğü | ilk başvuru mobilden yapılamıyor |
-| 2.11 | Kimlik | profil sayaçları; Bursa Hesabı derin bağlantıları | yalnız `kayitSayisi` |
-| 2.12 | Destek | ticket türü alanı / sabit kategori kodları; SSS ucu | tür addan tahmin |
+| 2.2 | Bildirim | push gönderiminin yayını ve `.env` FCM ayarı (`cihazlar/token` backend'de var, mobil bağlı); `data` `{bildirimId, olayKodu, hedefBaglanti}`, sözleşme backend `docs/entegrasyon/mobil-bildirim.md` §7. FCM ayarı boşken PUSH kopyaları "provider yok" ile düşebilir | push gitmiyor |
+| 2.3 | Kayıt | `SepetDto`'ya `rezervasyonBitis`, `sunucuZamani` | bitiş yer-tut yanıtından, saat HTTP `Date` başlığından |
+| 2.7 | Kayıt | `ProgramOzetDto`: `kategoriId`, `kategoriTipi` | ada göre eşleme |
+| 2.8 | Tesisler | çalışma saatleri, ilçe, açık/kapalı | ilçe adresten; saat yok |
+| 2.10 | Ödeme | indirim belgesi bağının (`varlikId=hakId`) panelde görünürlüğü | — |
+| 2.12 | Destek | ticket türü alanı / sabit kategori kodları | tür addan tahmin |
 | 2.13 | Ayarlar | rezervasyon süresi ve takvim penceresi vatandaşa açık ayar ucunda | 5 dk, ±3 gün sabit |
 
 ## Öncelik 3 — yeni modüller
 
 | # | Modül | Öneri |
 |---|---|---|
-| 3.1 | BUAN / puan | **Kısmen karşılandı (3 Ara 2026):** görevler (`buan/gorevler`, `buan/gorevler/{kod}/tamamla`, `buan/gorevlerim`) mobilde bağlı. Eksik: cüzdan bakiyesi ve hareketleri (hesap.bursa.bel.tr puan API'sine mobil erişim ya da vekil `buan/cuzdan`), seviye / seri, Pazar (ödül listesi + takas), Lig, Rozetler; İzle / Adım / Cevapla / Davet / Çek Kazan görev türleri (şu an yalnız BEYAN ve SANS); BU'AN bildirimleri (puan yüklendi, beyan onaylandı / reddedildi). Üretimde puan yazımının açık olduğu (`buan.puan_kapali` dönmediği) teyit edilmeli |
-| 3.2 | Fırsatlar | **Karşılandı (3 Ara 2026):** `firsatlar`, `firsatlar/kategoriler`, `firsatlar/{id}`, `firsatlar/{id}/talep`, `firsatlarim` mobilde bağlı. Eksik: fırsat favorisi (mobil cihazda tutuyor), `FirsatOzeti`'nde en yakın şubenin `enlem/boylam`'ı (harita fırsat katmanı), `arama=` parametresi (mobil ilk sayfayı süzüyor), fırsat bildirimleri (yeni fırsat, kodun süresi doluyor) |
-| 3.3 | Üye kartı | `GET profil/kart`, `GET profil/kart/token` (30 sn dönen QR + günlük PIN) + doğrulama ucu |
-| 3.4 | Harita | `GET harita/pinler?katman&bbox` |
-| 3.5 | Hikâyeler | CMS hikâye tipi + `icerik/hikayeler`, `goruldu` |
-| 3.6 | Fotoğraf raporu | `POST raporlar` (multipart), `GET raporlar/benim` |
-| 3.7 | Anket / fikir | canlı uçlar var; mobil ekran ekler |
+| 3.1 | BUAN / puan | Kalan: cüzdan bakiyesi ve hareketleri için ayrı uç (bugün pazar açıkken `hediye-bakiyem` + `puan-hareketlerim`); üretimde puan yazımının açık olduğunun teyidi (`buan.puan_kapali` dönmemeli); Cevapla / Fikrin ile / Çek Kazan uçlarının (web main `016e02d53`) sunucuya kurulması. Seviye, seri, Pazar, Lig, Rozetler, İzle / Adım / Davet ve BU'AN bildirimleri karşılandı |
+| 3.2 | Fırsatlar | Kalan: fırsat favorisi (mobil cihazda tutuyor), `FirsatOzeti`'nde şube `enlem/boylam`'ı (harita fırsat katmanı bugün her fırsat için ayrı istek), fırsat bildirimleri (yeni fırsat, kodun süresi doluyor). Arama `arama` içindeki `firsat` grubuyla çözüldü |
 
 ## Teyit edilecek varsayımlar
 
@@ -114,12 +84,13 @@ Havuz = branşı "yüz" içeren tesis; tenis = `sporDali=tenis`; yüzme beyanı 
 rezervasyon 5 dk, takvim ±3 gün; onayla yanıtı `TAMAMLANDI`/`KONTENJAN_DOLDU` yorumu; `odeme/baslat` → `yonlendirme` (FORM/HTML: site ara sayfası, YONLENDIR: `redirectUrl`);
 etkinlik = `ETKINLIK` kategorili program, başvuru = rezervasyon + onay (beyan, form yanıtı ve onay metni kabulleri yer tutmada gider; bakiye ve kupon kullanılmaz);
 tesis kimliği slug; bildirim kategorisi `olayKodu`'ndan; tercihler kanal ↔ kategori; belge `varlikTipi/varlikId`;
-destek türü kategori adından; çocuklar girişte eşitlenir; `kayitSayisi` = katılım; token 15 dk, 45 sn önce yenileme.
+destek türü kategori adından; indirim belgesi `varlikId=hakId` ile bağlanır; çocuklar girişte eşitlenir; `kayitSayisi`
+= katılım; hesap silme destek kaydıyla istenir; token 15 dk, 45 sn önce yenileme.
 
 ## Teslim sırası
 
-1. 1.1 + 1.4 (backend) ← mobil paket/imza bilgileri.
-2. Ortak cihaz testi: giriş → profil → katalog → sepet → ödeme (test POS) → başvurular → bildirim → destek.
+1. A2, C (mobil kanal) ve 1.3 (backend).
+2. Ortak cihaz testi: giriş → profil → katalog → Satın al → ödeme (test POS) → başvurular → bildirim → destek.
 3. 2. grup uçları CHANGELOG ile çıktıkça mobil geçici çözümü kaldırır, fikstürleri gerçek yanıtla günceller.
 4. Varsayım listesi işaretlenir.
-5. 3. grup için tasarım toplantısı; BUAN puan kaynağı kararı ilk.
+5. Kalan 3. grup (cüzdan, fırsat favorisi ve şube koordinatı) için tasarım toplantısı.

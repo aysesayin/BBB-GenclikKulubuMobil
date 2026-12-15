@@ -50,7 +50,7 @@ void registerProfileModule(GetIt sl) {
       () => LiveFeatures.on(LiveDomain.surveys) ? LiveSurveyService(sl<DioClient>(instanceName: liveInstance)) : SurveyService(sl()),
     )
     ..registerLazySingleton<SurveyRepository>(() => SurveyRepositoryImpl(sl()))
-    // Onaylarım + belge bağlantısı; mock'ta uç yok (ekranlar "Çok yakında", başvuru kapısı atlanır).
+    // Onaylarım + belge bağlantısı; mock'ta uç yok (ekranlar genel hata gösterir, başvuru kapısı atlanır).
     ..registerLazySingleton<ConsentService>(
       () => live ? LiveConsentService(sl<DioClient>(instanceName: liveInstance)) : const ConsentService(),
     )

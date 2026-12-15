@@ -21,7 +21,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   const env = String.fromEnvironment('ENV', defaultValue: 'dev');
   ApiConfig.env = AppEnv.values.firstWhere((e) => e.name == env, orElse: () => AppEnv.dev);
-  // Canlı modda karşılığı olmayan alanlar mock'a DÜŞMEZ; ekran "Çok yakında" / boş durum gösterir.
+  // Canlı modda karşılığı olmayan alanlar mock'a DÜŞMEZ; bölüm çizilmez ya da boş durum gösterilir.
   const backend = String.fromEnvironment('BACKEND');
   ApiConfig.backend = switch (backend) {
     'live' => ApiBackend.live,

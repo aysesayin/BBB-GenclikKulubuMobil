@@ -3,8 +3,8 @@ import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
 import '../models/catalog/catalog.dart';
 
-/// Katalog: program dersleri, eğitmen profili, genel takvim. Mock sözleşmesinde karşılığı yok → "Çok yakında"
-/// (`live.yok`); canlı uyarlayıcı `LiveCatalogService`.
+/// Katalog: program dersleri, eğitmen profili, genel takvim. Mock sözleşmesinde karşılığı yok → `live.yok`
+/// (genel hata ekranı); canlı uyarlayıcı `LiveCatalogService`.
 class CatalogService {
   // ignore: avoid_unused_constructor_parameters
   CatalogService(DioClient client);

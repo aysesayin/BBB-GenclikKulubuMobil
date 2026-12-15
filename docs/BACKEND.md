@@ -1,9 +1,13 @@
 # Backend — Gençlik Kulübü API (.NET 10 Minimal API + EF Core)
 
+> Yerel prototip: 23 Eki 2026'dan beri güncellenmiyor; mock sözleşmeleri sonra değişti. Asıl sunucu
+> genclik.bursa.bel.tr (ayrı depo), eşleme: `CANLI_API_ESLEME.md`.
+
 `backend/src/GenclikKulubu.Api`. Geliştirmede SQLite (`genclik.db`, otomatik oluşur), üretimde SQL Server
-(`Database:Provider=sqlserver` + `ConnectionStrings:Default`). Mobil uygulama `--dart-define=MOCK=false` ile
-`ApiConfig.baseUrl` üzerinden buraya bağlanır; **istek/yanıt şekilleri `assets/mock/*.json` ile birebir aynı olmalı**
-(mobil modeller oradan türetildi). Zarf: `{ success, data, message, errors:[{field,message}], meta:{page,pageSize,total} }`.
+(`Database:Provider=sqlserver` + `ConnectionStrings:Default`). Mobil uygulama `--dart-define=BACKEND=local
+--dart-define=API_BASE=http://localhost:5180/api/v1` ile buraya bağlanır (Android emülatöründe
+`http://10.0.2.2:5180/api/v1`). İstek/yanıt şekilleri `assets/mock/*.json`'dan türetildi; 23 Eki sonrası mock
+değişiklikleri buraya işlenmedi. Zarf: `{ success, data, message, errors:[{field,message}], meta:{page,pageSize,total} }`.
 
 Çalıştırma (bu makinede dotnet 10 kurulu):
 
@@ -11,7 +15,7 @@
 cd backend/src/GenclikKulubu.Api && dotnet run --urls http://localhost:5180
 ```
 
-Swagger: http://localhost:5180/swagger · Demo giriş: TCKN `10000000146` / şifre `demo1234` · OTP `481926`.
+Testler: `cd backend && dotnet test` (53 test). Swagger: http://localhost:5180/swagger · Demo giriş: TCKN `10000000146` / şifre `demo1234` · OTP `481926`.
 
 ## Modül düzeni (her domain kendi klasöründe, çekirdeğe dokunmadan)
 
@@ -24,8 +28,7 @@ Features/<Domain>/
 Data/AppDb.<Domain>.cs    partial AppDb: DbSet'ler
 ```
 
-Kayıt: `Program.cs`'e `builder.Services.AddSingleton<IDomainSeeder, XSeeder>();` satırı (yalnız bu satır eklenir;
-Edit ile, Write ile değil) ve `api.MapXEndpoints()` zaten var (Features/<Domain>/<X>Endpoints.cs yer tutucusunu doldurun).
+Kayıt: `Program.cs`'te modülün seeder'ı (`AddSingleton<IDomainSeeder, XSeeder>()`) ve `api.MapXEndpoints()` satırı.
 
 ## Kurallar
 

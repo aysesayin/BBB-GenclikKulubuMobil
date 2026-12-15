@@ -20,7 +20,7 @@ class LiveCardService extends CardService {
   Future<ApiResult<DigitalCard>> card() =>
       _live.get(LiveEndpoints.profile, parse: (d) => MemberCardMappers.card(Json.map(d)), cacheKey: 'live.card');
 
-  /// `kartim/kod` canlıda henüz yoksa (404) [UnavailableException]: Kartım "Çok yakında" gösterir; uç yayınlanınca
+  /// `kartim/kod` kapalıysa (404) [UnavailableException]: Kartım genel hata ve "Tekrar dene" gösterir; uç açılınca
   /// uygulama güncellemesi gerekmeden (bir sonraki açılışta) çalışır.
   @override
   Future<ApiResult<CardToken>> token() async {

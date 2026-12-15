@@ -1,24 +1,24 @@
 # Canlıya Geçiş Kontrol Listesi — Gençlik Kulübü Mobil
 
-Son kontrol: 1 Ara 2026 · Backend v0.41.5 · Mobil sürüm `1.0.0` (derleme numarası CI'dan)
+Son güncelleme: 15 Ara 2026 · Mobil sürüm `1.0.0` (derleme numarası CI'dan) · Canlı veri sayımları 1 Ara 2026
 Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 
 ## 1. Mobil uygulama (kod) — mobil ekip
 | | İş | Durum |
 |---|---|---|
-| ✅ | Varsayılan veri kaynağı canlı sistem; canlıda mock veri yok ("Çok yakında" / boş durum tasarımları) | Tamam |
-| ✅ | Canlıda karşılığı olmayan bölümler (Fırsatlar, BUAN, harita, oyunlar, hikâyeler) "Çok yakında" | Tamam |
-| ✅ | Ayarlar: iletişim / parola / hesap silme Bursa Hesabı'na yönlenir; biyometrik giriş kaldırıldı | Tamam |
-| ✅ | Tesis favorisi canlı uca (`favori`, `favorilerim`) bağlı; arama fırsat ucuna hazır | Tamam |
+| ✅ | Varsayılan veri kaynağı canlı sistem; canlıda mock veri yok (boş durum tasarımları) | Tamam |
+| ✅ | Fırsatlar, BU'AN (görevler, adım: Health Connect / Apple Sağlık), Kartım, harita, oyunlar ve hikâyeler canlıya bağlı | Tamam |
+| ✅ | Ayarlar: telefon / e-posta değişikliği uygulamada doğrulama koduyla; parola ve biyometrik satırı canlıda yok | Tamam |
+| ✅ | Tesis favorisi canlı uca (`favori`, `favorilerim`) bağlı; fırsat favorisi cihazda | Tamam |
 | ✅ | Kayıt akışı: başvuru formu, grup, onay ve beyan gönderimi; açık onaylı bekleme listesi; Başvurularım'dan ödeme | Tamam |
-| ✅ | Kartım `kartim/kod` ucuna bağlı; uç canlıda yokken (1 Ara: 404) "Çok yakında" gösterir, uç yayınlanınca güncelleme gerekmeden açılır | Tamam · uç bekleniyor |
+| ✅ | Kartım `kartim/kod` ucuna bağlı (uç 2 Ara 2026'dan beri canlıda); uç hata verirse genel hata ekranı ("Tekrar dene") | Tamam |
 | ✅ | Sürüm derlemesi canlıya bağlı (CI: `staging`/`prod` canlı, `dev` demo) | Tamam |
 | ✅ | Google Play için App Bundle (`.aab`) CI'da üretiliyor (`prod`) | Tamam |
 | ✅ | Sürüm kodu her CI çalıştırmasında artar (`--build-number=${{ github.run_number }}`) | Tamam |
 | ✅ | Android sürüm imzası `android/key.properties` ile; yükleme anahtarı oluşturuldu | Tamam |
 | ✅ | Android yedekleme kapalı (`allowBackup=false` + `data_extraction_rules.xml`); oturum anahtarı yedekten bozuk gelmez | Tamam |
 | ✅ | Bursa Hesabı girişi uygulama içi pencerede (WebView); dönüş pencerede yakalanır, App Link / Universal Link yok (8 Ara 2026); sanal POS dönüşü 3D web görünümünde biter | Tamam · e-Devlet yönlendirmesi gerçek cihazda denenmeli |
-| ✅ | Kullanılmayan izinler sürüm derlemesinden kaldırıldı (adım sayar, biyometrik) | Tamam |
+| ✅ | Kullanılmayan izinler sürüm derlemesinden kaldırıldı (pedometer `ACTIVITY_RECOGNITION`, biyometrik); adım görevi Health Connect `READ_STEPS` / Apple Sağlık ile (Play'de Health Connect beyanı gerekir) | Tamam |
 | ✅ | Uygulama simgesi ve açılış ekranı; kaynak `assets/branding/logo_mark.svg` (README → Marka görselleri) | Tamam · kurum onayı ❓ |
 | ✅ | iOS yalnız iPhone (`TARGETED_DEVICE_FAMILY = 1`); ihracat uyumu beyanı (`ITSAppUsesNonExemptEncryption = false`) | Tamam |
 | ✅ | Zorunlu güncelleme ve bakım modu: açılışta `mobil/surum.json` okunur; dosya yoksa uygulama engellenmez | Tamam |
@@ -30,9 +30,8 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 | ✅ | Dil seçimi (TR / EN) bağlı; arayüz cihazda saklanan dille açılır, sunucuya `profil/dil` yazılır | Tamam |
 | ✅ | Hesap silme: KVKK talebi uygulama içinden destek kaydı olarak (site ile aynı yol) | Tamam |
 | ✅ | "Takvime ekle" (`add_2_calendar`): Android izinsiz, iOS 17+ izinsiz, iOS 15–16 takvim izni (Info.plist metinleri eklendi) | Tamam · cihazda denenecek |
-| ⏳ | Giriş penceresi uygulama içinde (iOS ASWebAuthenticationSession, Android Custom Tabs): Bursa Hesabı'nda özel şemalı ikinci dönüş adresi gerekiyor (sunucu talebi 1.2); bugün dış tarayıcı | Sunucu + karar bekliyor |
+| ⏳ | Push (FCM) mobilde hazır (`--dart-define-from-file=push.prod.json`); APNs anahtarı ve sunucu yayını bekleniyor (ayrıntı `../PUSH_BILDIRIM.md`, yalnız yerelde) | Hesap + sunucu bekliyor |
 | ⏳ | Çökme raporu: hata yakalayıcılar hazır (`CrashReporter`); servis (Crashlytics ya da Sentry) ve hesabı | Karar bekliyor |
-| ⏳ | Değişiklikler commit'lenip GitHub'a gönderilecek | Bekliyor |
 | ⏳ | GitHub depo sırları: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Bekliyor |
 | ⏳ | Yükleme anahtarı + parolası kurumun güvenli alanında yedeklenecek | Bekliyor |
 
@@ -42,12 +41,12 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 ```
 
 ## 2. Sunucu / web ekibi — ayrıntı `../BACKEND_EKIBI_TALEPLER.md` ("Canlıya geçiş — acil")
-| | İş | Durum (1 Ara 2026) |
+| | İş | Durum |
 |---|---|---|
-| ⏳ | Onay metinleri: KVKK, aydınlatma, gizlilik, kayıt şartları, sağlık beyanı | Canlıda 0 |
-| ⏳ | Tesis, dönem, program, etkinlik, duyuru verisi | 3 tesis, 1 program (kayda açık 0), duyuru 0 |
-| ⏳ | `kartim/kod` ucunun canlıya alınması (kaynakta var, canlıda 404) | Bekliyor |
-| ⏳ | `mobil/surum.json` yayını (hazır dosya: `mobil/surum.json`; `magaza.ios` App Store adresi belli olunca) | Canlıda 404 |
+| ⏳ | Onay metinleri: KVKK, aydınlatma, gizlilik, kayıt şartları, sağlık beyanı | Canlıda 0 (1 Ara) |
+| ⏳ | Tesis, dönem, program, etkinlik, duyuru verisi | 3 tesis, 1 program (kayda açık 0), duyuru 0 (1 Ara) |
+| ⏳ | `mobil/surum.json` yayını (hazır dosya: `mobil/surum.json`; `magaza.ios` App Store adresi belli olunca) | Canlıda 404 (1 Ara) |
+| ⏳ | Push: sunucu kodu backend `main`'de (25bbd7127, yayımlanmamış) → yayın + `.env` `FCM_SERVICE_ACCOUNT_JSON` | Bekliyor |
 | ⏳ | İnceleme için test vatandaş hesabı (App Review / Play) | Bekliyor |
 | ❓ | `MerkeziKimlik:RedirectUri` = `https://genclik.bursa.bel.tr/giris/donus` | Teyit |
 | ⏳ | Mobil kanal: `HESAP_MOBIL_GIRIS_ENABLED=true` (`MerkeziKimlik:MobilRedirectUri` = `https://genclik.bursa.bel.tr/uygulama/giris-donus`) + hesap client'ında aynı `redirect_uri` (BU'AN adım / uygulama girişi bunu ister; yokken uygulama sitenin kanalıyla girer) | Bekliyor |
@@ -57,27 +56,33 @@ Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
 | | İş | Durum |
 |---|---|---|
 | ❓ | Google Play Console'da uygulama (`com.bbb.genclikkulubu`) | Teyit |
-| ❓ | Apple Developer: App ID `com.bbb.genclikkulubu` (HealthKit açık) | Teyit |
+| ❓ | Apple Developer: App ID `com.bbb.genclikkulubu` (HealthKit ve Push Notifications açık) | Teyit |
 | ⏳ | Apple Team ID (developer.apple.com → Membership, 10 karakter) → Xcode → Signing & Capabilities → Team | Bekliyor |
-| ⏳ | Gizlilik politikası adresi: `https://genclik.bursa.bel.tr/yasal/gizlilik-politikasi` | GIZLILIK metni yayınlanınca açılır (bugün 404) |
+| ⏳ | Gizlilik politikası adresi: `https://genclik.bursa.bel.tr/yasal/gizlilik-politikasi` | GIZLILIK metni yayınlanınca açılır (1 Ara'da 404) |
 | ✅ | Destek adresi (App Store): `https://genclik.bursa.bel.tr/iletisim` | Canlıda açık |
 | ⏳ | Destek e-postası (Play zorunlu) | Kurumdan |
 | ⏳ | Hesap silme adresi (Play zorunlu) — Bursa Hesabı'nın hesap silme sayfası | Teyit |
-| ⏳ | Mağaza metinleri ve veri güvenliği formu — taslak: `magaza-metinleri.md` | Taslak hazır |
-| ✅ | Play simgesi (512) ve öne çıkan görsel (1024×500): `assets/branding/` | Hazır · kurum onayı ❓ |
+| ⏳ | Mağaza metinleri ve veri güvenliği formu — taslak: `magaza-metinleri.md` | Taslak hazır · ödeme ve veri satırları teyit |
+| ✅ | Play simgesi (512), öne çıkan görsel (1024×500) ve 6 telefon ekran görüntüsü (`play_screenshots/`): `assets/branding/` | Hazır · kurum onayı ❓ |
 
 ## 4. Derleme ve test
 1. Depo sırları eklenince CI `prod` işi imzalı `app-release.aab` üretir (Actions → çalıştırma → Artifacts → `aab-prod`).
+   CI paketinde push kapalıdır (`push.prod.json` verilmiyor); push'lu paket yerelde
+   `--dart-define-from-file=push.prod.json` ile derlenir.
 2. Play Console → **İç test** kanalına yükle; iPhone için Mac'te Xcode ile arşivleyip **TestFlight**'a yükle.
 3. Gerçek cihazda dene:
    - [ ] Bursa Hesabı ile giriş → uygulamaya dönüş
    - [ ] Havuz / spor okulu seçimi → başvuru bilgileri → ödeme → uygulamaya dönüş
    - [ ] Başvurularım: liste, iptal, ödeme, giriş QR'ı
-   - [ ] Kartım: QR ve kısa kod (uç canlıya alındıktan sonra)
+   - [ ] Kartım: QR ve kısa kod
+   - [ ] Fırsatlar: kod alma, kasada QR
+   - [ ] BU'AN: görevler, adım izni (Health Connect / Apple Sağlık)
+   - [ ] Harita ve konum izni
    - [ ] Bildirimler, destek talebi, indirim belgesi yükleme (kamera + galeri)
+   - [ ] Push (sunucu yayını ve APNs'ten sonra): bildirime dokununca doğru ekran
    - [ ] Yasal metinlerin açılması
    - [ ] Tesis favorisi (giriş yapmışken)
-   - [ ] Ayarlar → Bursa Hesabı bağlantıları
+   - [ ] Ayarlar → telefon / e-posta değişikliği (doğrulama kodu)
    - [ ] Uygulama simgesi ve açılış ekranı (açık / koyu tema)
 4. Sorun yoksa üretim kanalına gönder.
 

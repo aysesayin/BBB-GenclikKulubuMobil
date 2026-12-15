@@ -1,30 +1,28 @@
-# Mobil Uygulama — Eksikler Listesi (14 Ara 2026)
+# Mobil Uygulama — Eksikler Listesi (15 Ara 2026)
 
-Karşılaştırma: mobil `main` (`e514b3c`) ↔ web backend `bbb-bbbgenclikkulubu` **main `13548004`** (14 Ara 2026). Kaynak: controller kodu,
+Karşılaştırma: mobil `main` (`17e729a`) ↔ web backend `bbb-bbbgenclikkulubu` **main `bfc56eea7`** (15 Ara 2026). Kaynak: controller kodu,
 DTO kayıtları, `LiveEndpoints`, `lib/data/services/live/**` ve web sitesinin (`panel/site`) çağrıları. İlk sürüm
 30 Kas 2026'da v0.41.5 ile çıkarıldı; numaralar o listeyle aynı.
 
-**Özet:** Web sitesinin kullandığı 102 vatandaş ucunun 89'u mobilde bağlı (30 Kas: 41/74). A listesinin tamamı ve
-B listesinin çoğu kapandı; BU'AN, Puanlarım, hediye pazarı, Fırsatlar, merkeze geliş ve uygulamadan çocuk ekleme de
-canlıya bağlandı. 7 Ara'daki ikinci taramada web'in kullandığı 8 uç daha bulundu (B19–B23). Uç bazında ayrıntı
-`WEB_MOBIL_API_ESLEME.md`'de.
+**Özet:** Mobile gereken bütün vatandaş uçları bağlı (30 Kas: 41/74, 7 Ara: 89/102; 11 Ara'dan beri eksik yok). B
+listesi kapandı, A'da yalnız A5 kısmen; BU'AN, Puanlarım, hediye pazarı, Fırsatlar, merkeze geliş ve uygulamadan
+çocuk ekleme de canlıya bağlı. Uç bazında ayrıntı `WEB_MOBIL_API_ESLEME.md`'de.
 
-**14 Ara 2026:** Backend'in 877 rotası mobilin çağırdığı yollarla yeniden karşılaştırıldı: bağlanmamış vatandaş ucu
+**14 Ara 2026:** Backend rotaları mobilin çağırdığı yollarla yeniden karşılaştırıldı: bağlanmamış vatandaş ucu
 yok (eşleşmeyenlerin hepsi yönetim, rapor, eğitmen ya da sunucu uçları). Web'in 120 commit'lik güncellemesindeki 13 yeni
 vatandaş ucu ve değişen sözleşmeler bağlandı: iptal talebi ve geri çekme (proje kararı 0014; iade uçları kalktı), kayıtta istenen belgeler
 (karar 0013), kuruma göre onay metinleri (`?programId=`, karar 0015), çocuk eklemede veli onayı (hesap 0005 / ortak
 0057), profilde kullanıcı kodu, puan kampanyası hareketleri (ortak 0058), `KAYIT_BELGE_*` ve iptal talebi bildirimleri.
-Ayrıntı `WEB_MOBIL_API_ESLEME.md` "14 Ara güncellemesi". `13548004`'ten sonraki üç web commit'i (`a20fe2044`,
-`0718a3aca`, `953a71bf2`) yalnız siteyi değiştiriyor; mobilde karşılığı gerekmiyor (`953a71bf2`'deki "Ödeme durumu
-alınamadı" hatası mobilde oluşmaz: ödeme izi cihaza yazılmaz, çıkışta API önbelleği silinir). Aynı gün kapatılanlar:
-belge seçicide dosyalardan PDF seçimi ve sunucunun 10 MB sınırı (Niteliklerim, indirim belgesi, iptal talebi, kayıt
-belgeleri; profil fotoğrafı yalnız görsel), etkinlikte "başvurdun" durumu `kayitlarim`'dan (D6), tenis slug'ının
-doğrulanması (C6) ve bu dönemde büyüyen beş dosyanın bölünmesi (C5).
+Ayrıntı `WEB_MOBIL_API_ESLEME.md` "14 Ara güncellemesi".
 
-**11 Ara 2026:** Web sitesinin kullandığı 122 vatandaş ucunun hepsi mobilde bağlı, web'in kullanmadığı 52 vatandaş
-ucunun hepsi bağlı; mobile gerekmeyen 56 uç gerekçesiyle `WEB_MOBIL_API_ESLEME.md` §3'te. B listesi kapandı (B12 ve B18
-canlıda kapalı uçlar). İzle-kazan da 11 Ara'da bağlandı; Cevapla / Fikrin ile / Çek Kazan uçları web'de `gk-buan-kazan` dalında, yayın bekliyor.
-Backend'de olmayan üç çağrı (`tesisler/yakinimda`, `DELETE rezervasyon`, `bildirimlerim/okundu`) kaldırıldı.
+**15 Ara 2026:** Web main'e (`bfc56eea7`, GitHub'a gönderildi) BU'AN Kazan (`016e02d53`) ve ilgi alanları
+(`e3899b40f`) birleşti; ikisi de mobilde bağlı, sunucuya kurulmadı. Öteki web commit'leri (`a20fe2044`, `0718a3aca`,
+`953a71bf2`, edge WAF `a1e15903b`, `c7a536d00`) yalnız site ve sunucu ayarı; mobilde karşılığı gerekmiyor
+(`953a71bf2`'deki "Ödeme durumu alınamadı" hatası mobilde oluşmaz: ödeme izi cihaza yazılmaz, çıkışta API önbelleği
+silinir).
+
+**11 Ara 2026:** Tablolardaki bütün vatandaş uçları bağlandı; mobile gerekmeyen 56 uç gerekçesiyle
+`WEB_MOBIL_API_ESLEME.md` §3'te. B listesi kapandı (B12 ve B18 canlıda kapalı uçlar).
 
 **10 Ara 2026:** Uygulama Bursa Hesabı'na (hesap.bursa.bel.tr) yalnız giriş ve üyelik için gider. Telefon ve e-posta
 değişimi, çocuk ekleme ve kaldırma Gençlik Kulübü API'siyle uygulamanın içinde yapılır (B13, B24); Ayarlar, Çocuk
@@ -68,7 +66,7 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 | B15 | Karne (`karnem`) | ✅ Profil › Karnem: puan, kayda etkisi, geçmiş, kurallar |
 | B16 | CMS sayfaları ve haberler | ✅ `icerik/haberler` + `icerik/duyurular` + `icerik/kategoriler` (Keşfet bölümü, `/haberler`), `icerik/sayfa/{slug}` (`/icerik/:slug`), SSS `icerik/sss` (Destek ve ekran başına kategori), popup `icerik/popuplar`. `icerik/menu/{konum}` site menüsü, mobile gerekmez |
 | B17 | Fiyat hesaplama (`fiyat/hesapla`) | ✅ seans başlığında liste fiyatı |
-| B18 | Hesap devri (`hesap-devir/*`) | ✅ gerekmez: denetleyici `[YerelVatandasKimligi]`, canlıda kapalı (yollar `LiveEndpoints`'te) |
+| B18 | Hesap devri (`hesap-devir/*`) | ✅ gerekmez: denetleyici `[YerelVatandasKimligi]`, canlıda kapalı |
 | B19 | Grup uygunluğu (`programlar/{id}/gruplar/uygunluk`) | ✅ başvuru formunda uygun olmayan grup soluk, nedeniyle, seçilemez |
 | B20 | "Diğer dönemler" (`programlar/{id}/seri`) | ✅ etkinlik detayında bölüm, seans ekranında alt sayfa |
 | B21 | Başvuru formu önerileri (`rezervasyon/basvuru-onerileri`: okul, veli adı, veli telefonu) | ✅ form ön doldurması (sitedeki kural) |
@@ -91,8 +89,6 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 
 **Mobile gerekmeyen** (gerekçeleri `WEB_MOBIL_API_ESLEME.md` §3): `tema`, `icerik/menu/{konum}`, `aktif-dil/*`, `captcha/*`,
 `profil/yetkilerim` (vatandaşta boş), `auth/giris-yontemleri`, `auth/cikis`, yönetim ve sunucu→sunucu uçları.
-`programlar/slug/{slug}`, `programlar/{id}/dersler`, `tesisler/{id}/hizmetler`, `egitmenler/{id}`, `takvim`,
-`icerik/kategoriler`, `diller`, `profil/giris-baglantilari` bağlandı.
 
 ## BU'AN ve diğer yeni modüller (v0.41.5'ten sonra)
 
@@ -107,32 +103,29 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 | Fırsatlar (`firsatlar*`, `firsatlarim`) ve dijital kart kodu (`kartim/kod`) | ✅ |
 | BU'AN seviye, seri, rozetler ve haftalık lig (`buan/seviye`, `buan/seri`, `buan/rozetler`, `buan/lig`, `buan/lig/katilim`) | ✅ 10 Ara 2026; çocuk ligi (`buan/lig/cocuklar*`, veli) 11 Ara'da bağlandı (B33) |
 | BU'AN izle-kazan (`buan/gorevler/{kod}/izleme`, `…/izleme/tamamla`) | ✅ 11 Ara 2026 (VIDEO_IZLE) |
-| BU'AN Cevapla Kazan (`…/yarisma*`), Fikrin ile Kazan ve Çek Kazan (`FIKIR`/`FOTOGRAF`, `BUAN_FOTOGRAF` belgesi), anket kazanımı (`buanKazanim`) | ⚠️ mobilde bağlı (11 Ara, commit `e514b3c`); uçlar web `gk-buan-kazan` dalında (`2d8c52be`), 15 Ara'da web main'e birleşti (`016e02d53`), yayın bekliyor. Belge tipi metin olarak gider; main'de `BUAN_FOTOGRAF` 8 oldu (7 `IPTAL_TALEBI`), mobil etkilenmez. Görev yokken ya da uç kapalıyken kart çizilmez, sayfa Kazan'a döner |
-| İlgi alanları (`profil/ilgi-alanlari`: GET seçenekler + kodlar, PUT tam liste) | ⚠️ mobilde bağlı (`e514b3c`); uç 14 Ara'da web main'e birleştirildi (`e3899b40f`, `gk-ilgi-alanlari`), gönderilmedi; `VatandasIlgiAlanlari` göçü hiçbir veritabanına uygulanmadı. Yayına çıkana kadar mobilde seçim hesaba yazılamaz |
+| BU'AN Cevapla Kazan (`…/yarisma*`), Fikrin ile Kazan ve Çek Kazan (`FIKIR`/`FOTOGRAF`, `BUAN_FOTOGRAF` belgesi), anket kazanımı (`buanKazanim`) | ⚠️ mobilde bağlı (`e514b3c`); uçlar web main'de (`016e02d53`, 15 Ara GitHub'a gönderildi), sunucuya kurulmadı. Belge tipi metin olarak gider; main'de `BUAN_FOTOGRAF` 8 oldu (7 `IPTAL_TALEBI`), mobil etkilenmez. Görev yokken ya da uç kapalıyken kart çizilmez, sayfa Kazan'a döner |
+| İlgi alanları (`profil/ilgi-alanlari`: GET seçenekler + kodlar, PUT tam liste) | ⚠️ mobilde bağlı (`e514b3c`); uç web main'de (`e3899b40f`, 15 Ara GitHub'a gönderildi), sunucuya kurulmadı; `VatandasIlgiAlanlari` göçü hiçbir veritabanına uygulanmadı. Yayına çıkana kadar mobilde seçim hesaba yazılamaz |
 | Puan kampanyası (ortak 0058: `puan-hareketlerim` satırında `kaynak=kampanya` / `kampanya_iptal`) | ✅ 14 Ara: puan hareketlerinde "Puan kampanyası" ve "Kampanya geri alındı" |
-| BU'AN cüzdanı (bakiye) | ◻️ backend'de vatandaş ucu yok (puan Bursa Hesabı cüzdanına yazılır); mobilde bölüm gizli |
-| Hikâyeler | ◻️ backend'de yok, canlıda gizli |
-| Oyunlar (Günün Kelimesi, Nerede Bu?, Bursa Bilgi Yarışması, Hafıza Kartları) | ✅ cihazda oynanır (`LiveGamesService`); Bilgi Yarışması soruları `icerik/bilgi-yarismasi/sorular` havuzundan (yayında değilken uygulamadaki bankayla); Nerede Bu? turları `tesisler`'den. **Puan web değişmeden:** panelde BU'AN › Görevler'de kodu `oyun-gunun-kelimesi`, `oyun-nerede-bu`, `oyun-bursa-bilgi`, `oyun-hafiza` olan **BEYAN** görevi (onay gerekmez, metin gerekmez, yüzey UYGULAMA, ör. günde 1) açılınca oyun kartında tutar görünür, oyun başarıyla bitince `buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır; görev yoksa oyun puansız. Sonuç sunucuda doğrulanmaz, kötüye kullanım görevin dönem hakkı/tavanıyla sınırlı. Turnuva yok |
+| BU'AN cüzdanı (bakiye) | ✅ gerekmez: vatandaş ucu yok (puan Bursa Hesabı cüzdanında); BU'AN'daki sayı `hediye-bakiyem`'den (pazar açıkken), yoksa `puanlarim` toplamından |
+| Hikâyeler | ✅ hikâye ucu yok; halkalar `firsatlar`, `programlar?tip=ETKINLIK`, `icerik/haberler` ve `icerik/duyurular`'dan üretilir (`LiveStoryService`) |
+| Oyunlar (Günün Kelimesi, Nerede Bu?, Bursa Bilgi Yarışması, Hafıza Kartları) | ✅ cihazda oynanır (`LiveGamesService`); Bilgi Yarışması uygulamadaki bankayla oynanır (`icerik/bilgi-yarismasi/sorular` doğru şıkkı döndürmez, karar D3); Nerede Bu? turları `tesisler`'den. **Puan web değişmeden:** panelde BU'AN › Görevler'de kodu `oyun-gunun-kelimesi`, `oyun-nerede-bu`, `oyun-bursa-bilgi`, `oyun-hafiza` olan **BEYAN** görevi (onay gerekmez, metin gerekmez, yüzey UYGULAMA, ör. günde 1) açılınca oyun kartında tutar görünür, oyun başarıyla bitince `buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır; görev yoksa oyun puansız. Sonuç sunucuda doğrulanmaz, kötüye kullanım görevin dönem hakkı/tavanıyla sınırlı. Turnuva yok |
 
 ## C. Altyapı eksikleri — mobilde
 
 | # | Eksik | Durum |
 |---|---|---|
-| C1 | Push bildirimi | 🟡 Mobilde kurulu: FCM, token kaydı, dokununca ilgili ekran, uygulama öndeyken şerit, izin kartı, Android kanalları (bkz. [PUSH_BILDIRIM.md](PUSH_BILDIRIM.md)). Firebase projesi `bbb-genclik-kulubu` kuruldu (Android ve iOS ayarı hazır); APNs ve backend'in yayını (kod yazıldı, `PUSH_BACKEND_DEVIR.md`) bekleniyor |
-| C2 | Alt sekmelerin çoğu "Çok yakında" | ✅ Fırsatlar, Kart ve BU'AN canlı; yalnız backend'de karşılığı olmayan alt ekranlar gizli |
+| C1 | Push bildirimi | ⚠️ Mobilde kurulu: FCM, token kaydı, dokununca ilgili ekran, uygulama öndeyken şerit, izin kartı, Android kanalları (bkz. [PUSH_BILDIRIM.md](PUSH_BILDIRIM.md)). Firebase projesi `bbb-genclik-kulubu` kuruldu (Android ve iOS ayarı hazır); APNs ve backend'in canlı ayarı bekleniyor (FCM gönderimi web main'de, `25bbd7127`, 13 Ara) |
+| C2 | Alt sekmelerin çoğu "Çok yakında" | ✅ 14 Ara (`e514b3c`): uygulamada "Yakında" yok; ucu olmayan ya da hata veren bölüm çizilmez |
 | C3 | Analytics ve çökme raporu bağlı değil | ◻️ `analytics_service.dart` ve `crash_reporter.dart` `TODO(varsayım)`: servis seçilmedi (Firebase Analytics / Crashlytics / Sentry; veri yurt dışına çıkacaksa KVKK), yayın öncesi karar gerekiyor |
 | C4 | `live_endpoints.dart` başlığı v0.32.2'ye göre | ✅ 14 Ara: backend main `13548004` ile doğrulandı; uç bazında liste `WEB_MOBIL_API_ESLEME.md` |
-| C5 | 300 satır sınırını aşan dosyalar | ⚠️ 14 Ara: 29 dosyadan 5'i bölündü, 24 kaldı (üretilen dosyalar hariç). Bölünenler: başvuru formu view model'i (524 → 299; modeller, istenen belgeler, uygunluk, kurallar ve etkinlik ödemesi ayrı dosyada), başvuru ayrıntısı (415 → 249), başvuru formu (355 → 225), çocuk onayı view model'i (341 → 300), `live_cart_service.dart` (320 → 293; yer tutma gövdesi `CartMappers.holdBody`'de). En büyük kalanlar `buan_mappers.dart` (728), `live_buan_tasks_service.dart` (645), `place_mappers.dart` (551), `card_usage.dart` (488), `live_profile_service.dart` (487), `payment_view.dart` (483), `home_header.dart` (478) |
+| C5 | 300 satır sınırını aşan dosyalar | ⚠️ 14 Ara'da 29 dosyadan 5'i bölündü. 15 Ara (`17e729a`): 25 dosya 300 satırı aşıyor (üretilen dosyalar hariç); yeni gelenler `deal_art_painter.dart` (585) ve `home_banner_carousel.dart` (515). En büyükleri `buan_mappers.dart` (719), `live_buan_tasks_service.dart` (645), `place_mappers.dart` (592), `deal_art_painter.dart` (585), `home_banner_carousel.dart` (515), `card_usage.dart` (488), `live_profile_service.dart` (487), `payment_view.dart` (483) |
 | C6 | Tenis akışı web'den ayrıştı | ◻️ web 13 Ara'da tenisi ayrı, sekmesiz bir akışa çevirdi (`/tenis/[tesis]/[program]`, seçilen saat doğrudan kayda); mobilde tenis Spor Okulları içinde sekme. Çalışıyor, görünüm farklı. Tenis kataloğu `sporDali=tenis` slug'ıyla çekiliyor; slug 14 Ara'da web tohumundan (`HizmetBolumleriSeed`) ve sitenin `TENIS_SLUG`'ından doğrulandı. Açık olan yalnız görünüm kararı |
 
 ## D. Backend'i bekleyen — mobil hazır, uç gelince kendiliğinden çalışır
 
 | # | Eksik | Mobilde şu anki davranış |
 |---|---|---|
-| D1 | ~~`POST bildirimlerim/{id}/okundu`, `POST bildirimlerim/okundu`~~ | ✅ 11 Ara: tek bildirim `…/{id}/okundu`, toplu `…/tumunu-oku`; sayaç `…/okunmamis-sayisi` (eski sunucu 404'ünde yerel yedek) |
-| D2 | ~~`POST/DELETE cihazlar/token`~~ | ✅ backend'de var (FCM, 11 Ara); mobil kayıt ve çıkışta silme bağlı |
 | D3 | ~~`BildirimOzeti.hedefTipi` / `hedefId`~~ | ✅ backend `BildirimOzeti.HedefBaglanti` (site içi yol) veriyor; mobil onu ekrana çeviriyor, yoksa eski `hedefTipi/hedefId`, o da yoksa olay kodu (`KAYIT_BELGE_*`, `IPTAL_TALEBI_*` → Başvurularım) |
-| D4 | `GET tesisler/yakinimda` | İstenmiyor (11 Ara: çağrı kaldırıldı); mesafe telefonda hesaplanıyor (`TesisOzetDto` `enlem`/`boylam`) |
 | D5 | `DELETE rezervasyon`; `SepetDto.rezervasyonBitis` / `sunucuZamani` | `DELETE rezervasyon` istenmiyor (11 Ara: çağrı kaldırıldı); kalemler tek tek siliniyor (404 = eşlik grubuyla birlikte silinmiş); bitiş yer-tut yanıtından, sunucu saati HTTP `Date` başlığından |
 | D6 | ~~`ProgramDetayDto.basvuruDurumu`~~ | ✅ 14 Ara: alan backend'de hâlâ yok; mobil durumu `kayitlarim`'dan türetiyor (onaylı, ödeme bekleyen ya da belge incelemede → "başvurdun"; yedek listede → "bekleme listesinde"; iptal sayılmaz). Misafirde istek atılmaz; alan gelirse sunucunun değeri kullanılır |
 | D7 | Mobil giriş kanalı (yalnız BU'AN adım / uygulama girişi için): `HESAP_MOBIL_GIRIS_ENABLED=true` (`MerkeziKimlik:MobilRedirectUri`), hesap client'ına `…/uygulama/giris-donus` `redirect_uri`'si. AASA / assetlinks gerekmez (giriş uygulama içi pencerede, 8 Ara 2026) | Mobil, `mobil_kapali` alınca site kanalına düşüyor; bu durumda BU'AN adım ve uygulama girişi 403 verir. Ayrıntı `BACKEND_EKIBI_TALEPLER.md` |
@@ -146,7 +139,7 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 - **Play Console:** Health Connect adım okuma beyanı (manifest'te izin ve gerekçe ekranı hazır; `minSdk` 26).
 - **Canlı sınama yapılmadı:** ödeme (banka test ortamı backend'de bekliyor), mobil giriş kanalı (D7), adım, QR ile
   merkeze geliş, hediye alımı, iptal talebi, istenen belgeler ve veli onayı gerçek sunucuda ve cihazda denenmedi. iOS
-  derlemesi alınmadı; Android debug APK derlendi.
+  derlemesi alınmadı; Android release APK test telefonunda açıldı (14 Ara).
 
 ## Önerilen iş sırası (mobil)
 
@@ -157,9 +150,9 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
    talebi ve geri çekme, istenen belgeler (formda yükleme, detayda yeniden yükleme), başvuru düzeltme, takvim, çocuk
    ligi, çocuk eklemede veli onayı, puan hareketleri (kampanya satırları), firma paneli (dönen QR ve davet), izle-kazan.
    Hepsi yalnız birim/duman testleriyle sınandı.
-4. Web main'e birleşen `gk-buan-kazan` (`016e02d53`) yayınlanınca Cevapla / Fikrin ile / Çek Kazan'ı; ilgi alanları (web main
-   `e3899b40f`) yayınlanınca ilgi alanı kaydını canlıda dene (mobil tarafı hazır).
+4. Web main'deki BU'AN Kazan (`016e02d53`) sunucuya kurulunca Cevapla / Fikrin ile / Çek Kazan'ı; ilgi alanları
+   (`e3899b40f`) kurulunca ilgi alanı kaydını canlıda dene (mobil tarafı hazır).
 5. **C1** push: APNs anahtarı ve backend FCM ayarı. **C3** analytics ve çökme raporu kararı.
 6. **C6** tenis: web'deki sekmesiz akışa geçilecekse tasarım kararı.
-7. **C5** kalan 24 büyük dosya; her biri kendi alanıyla birlikte ele alınmalı (BU'AN, mekân, kart, ödeme, ana sayfa).
+7. **C5** kalan 25 büyük dosya; her biri kendi alanıyla birlikte ele alınmalı (BU'AN, mekân, kart, ödeme, ana sayfa).
 8. Belge seçicide PDF ve dosyalardan seçimi cihazda dene (Android `content://` kopyası, iOS Dosyalar).

@@ -4,8 +4,7 @@ part of 'api_endpoints.dart';
 /// Sayfalama `?sayfa=&boyut=` → `{kayitlar, sayfa, boyut, toplamKayit, …}`.
 /// Kaynak: bbb-bbbgenclikkulubu `src/Modules/*/…Api/Controllers` (main `13548004`, 14 Ara 2026 ile doğrulandı; uç bazında eşleme
 /// `docs/WEB_MOBIL_API_ESLEME.md`).
-/// Burada olmayan yol KULLANILMAZ. `[yayında değil]` işaretli uçlar backend'de henüz yok; uyarlayıcı 404'te eski
-/// davranışa döner.
+/// Burada olmayan yol KULLANILMAZ.
 class LiveEndpoints {
   LiveEndpoints._();
 
@@ -116,7 +115,7 @@ class LiveEndpoints {
   static const searchClick = '/arama/tiklama'; // POST {sorgu, kategori, dil?, niyet?} → 204
 
   // Rezervasyon (sepet) / kayıtlar / bekleme / telafi / iade
-  static const cart = '/rezervasyon'; // GET SepetDto (rezervasyonBitis, sunucuZamani), POST yer tut, DELETE boşalt (204) [rezervasyonBitis/sunucuZamani/DELETE yayında değil]
+  static const cart = '/rezervasyon'; // GET SepetDto, POST yer tut (bitiş yer-tut yanıtında; sunucu saati `Date` başlığından)
   static const cartPrecheck = '/rezervasyon/on-denetim';
   static String cartItem(String id) => '/rezervasyon/kalem/$id';
   static String cartItemApplication(String id) => '/rezervasyon/kalem/$id/basvuru';
@@ -179,7 +178,7 @@ class LiveEndpoints {
   static const myFiles = '/dosya/belgelerim';
 
   // Dijital üye kartı
-  static const cardCode = '/kartim/kod'; // POST → {kod, kisaKod, gecerlilik, sunucuZamani} [yayında değil]
+  static const cardCode = '/kartim/kod'; // POST → {kod, kisaKod, gecerlilik, sunucuZamani}
 
   /// Herkese açık medya (`medya/{id}/icerik`, oturumsuz): süreli imzalı adrese 302 verir. Görsel bileşenleri Dio'dan
   /// geçmediği için tam adres döner.
@@ -206,7 +205,7 @@ class LiveEndpoints {
   static String firmLegacyCodeVerify(String partnerId) => '/firma/${Uri.encodeComponent(partnerId)}/eski-kod/dogrula';
   static String firmLegacyCodeUse(String partnerId) => '/firma/${Uri.encodeComponent(partnerId)}/eski-kod/kullan';
 
-  // BU'AN görevleri (puan Bursa Hesabı cüzdanına yazılır; bakiye, pazar, lig ve rozet bu API'de yok)
+  // BU'AN görevleri (puan Bursa Hesabı cüzdanına yazılır; bakiye ucu bu API'de yok)
   static const buanTasks = '/buan/gorevler'; // → [BuanGorevGorunumu] (oturumla kişi durumu dolar)
   static String buanTaskComplete(String code) => '/buan/gorevler/$code/tamamla'; // POST {metin?} → GorevTamamlamaSonucu
   static const buanInviteLink = '/buan/davet-baglantim'; // → DavetBaglantisi {kod, baglanti, eslesen, tamamlanan, kazanilanPuan}

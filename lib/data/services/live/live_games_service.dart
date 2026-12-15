@@ -106,8 +106,9 @@ class LiveGamesService extends GamesService {
     return r.status == BuanTaskStatus.done ? GameScoreResult(awarded: r.awarded ?? 0) : const GameScoreResult(pending: true);
   }
 
-  /// Bilgi yarışması: `GET icerik/bilgi-yarismasi/sorular?adet=&dil=` yayındaki havuzdan rastgele soru döner (anonim,
-  /// doğru şık dahil; puan BU'AN beyan göreviyle). Bozuk soru atlanır; cache yok, her oyun yeni sorular.
+  /// Bilgi yarışması: `GET icerik/bilgi-yarismasi/sorular?adet=&dil=` yayındaki havuzdan rastgele soru döner (anonim;
+  /// puan BU'AN beyan göreviyle). Uç doğru şıkkı ve açıklamayı döndürmez (karar D3): böyle soru atlanır, oyun
+  /// uygulamadaki bankaya döner; cache yok, her oyun yeni sorular.
   @override
   Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language}) => _live.get(
     LiveEndpoints.quizQuestions,

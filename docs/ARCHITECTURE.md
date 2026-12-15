@@ -18,6 +18,7 @@ View (Widget)  →  ViewModel (ChangeNotifier)  →  Repository (abstract + Impl
 | ViewModel | `lib/features/<f>/view_model/` | `BaseViewModel` veya `LoadableViewModel<T>`'den türer. UI durumu `ViewState<T>`. |
 | Repository | `lib/data/repositories/<f>_repository.dart` | `abstract interface class XRepository` + `XRepositoryImpl`. `Future<ApiResult<T>>` döner. |
 | Service | `lib/data/services/<f>_service.dart` | `DioClient` ile uç nokta çağrısı + JSON → model. |
+| Canlı service | `lib/data/services/live/live_<f>_service.dart` | Aynı service'i ezer (eşleyiciler `live/mappers/`). DI'da `LiveFeatures.on(LiveDomain.x)` ile seçilir; istemci `sl<DioClient>(instanceName: liveInstance)`. Ayrıntı: `docs/CANLI_API_ESLEME.md` › Mimari. |
 | Model | `lib/data/models/<f>/` | `freezed` + `json_serializable` (örnek: `lib/data/models/app/app_config.dart`). |
 | DI | `lib/core/di/modules/<f>_module.dart` | Yalnız service + repository kaydı (`registerLazySingleton`). VM kaydedilmez. |
 | Rotalar | `lib/features/<f>/<f>_routes.dart` | Özellik kendi `List<RouteBase>` listelerini yayınlar; `app_router.dart` bunları bağlar. |
@@ -47,14 +48,16 @@ görev ekranları `memoKey` vermez. Ağ görseline `memCacheWidth: imageCacheWid
 
 ## Ağ
 
-- **Tüm URL'ler yalnız** `lib/core/network/api_endpoints.dart` içinde; servislerde path dizesi yazılmaz.
+- **Tüm URL'ler yalnız** `lib/core/network/api_endpoints.dart` içinde (canlı yollar aynı kütüphanenin `part`'ı
+  `live_endpoints.dart`'ta); servislerde path dizesi yazılmaz.
   Önce mevcut sabitleri kullanın. Eksik varsa bu dosyaya **yalnız Edit aracıyla** (asla Write ile değil; başka
   ajanlar da aynı anda ekliyor olabilir) ilgili bölümün sonuna satır ekleyin ve teslim notunda listeleyin.
-- Standart zarf: `{ "success", "data", "message", "errors": [{field,message}], "meta": {page,pageSize,total} }`.
+- Zarf yalnız mock ve yerel backend'de: `{ "success", "data", "message", "errors": [{field,message}], "meta": {page,pageSize,total} }`.
+  Canlı API zarfsızdır (`DioClient(envelope: false)`); hatalar RFC 9457, `AppException.code` = `kod`.
 - Hatalar `sealed AppException` (NetworkException, ConflictException …). Kullanıcı mesajı: `errorMessageOf(context, e)`.
 - POST'larda idempotency gerekiyorsa `headers: {'Idempotency-Key': ...}`.
 
-### Mock modu (`ApiConfig.useMock`, varsayılan açık)
+### Mock modu (`ApiConfig.useMock`; varsayılan kapalı, `--dart-define=BACKEND=mock` ile açılır)
 
 `MockInterceptor` istekleri `assets/mock/` altındaki **düz** dosya adlarından yanıtlar:
 
@@ -125,7 +128,7 @@ Başkasının yarım dosyası build_runner'da hata verebilir; yalnız kendi dosy
 
 ## Kalite
 
-- Dosya başına ≤ 300 satır. Widget'ları küçük tutun.
+- Dosya başına ≤ 300 satır. Widget'ları küçük tutun. (Sınırı aşan eski dosyalar: `docs/MOBIL_EKSIKLER.md` C5.)
 - `flutter analyze` kendi klasörlerinizde sıfır uyarı: `/c/flutter/bin/flutter analyze lib/features/<f> lib/data test/features/<f>`.
 - Her ViewModel için unit test: `test/features/<f>/…_view_model_test.dart`, `mocktail` ile sahte repository.
 - Erişilebilirlik: dokunma hedefi ≥ 44 px, ikon butonlarında `semanticLabel`, durumlar yalnız renkle değil metin/ikonla,

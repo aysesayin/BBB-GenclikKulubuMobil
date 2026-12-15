@@ -1,4 +1,4 @@
-# Web ↔ Mobil API Eşlemesi (11 Ara 2026)
+# Web ↔ Mobil API Eşlemesi (11 Ara 2026; 14–15 Ara güncellemeleri)
 
 Karşılaştırılan sürümler: backend `bbb-bbbgenclikkulubu` **main `051d8f2e`** (v0.44.0 sonrası; controller kodu), web vatandaş
 sitesi `panel/site` (`api.get/post/put/del` çağrıları) ve mobil `main` çalışma ağacı (`LiveEndpoints.*` kullanımları).
@@ -6,7 +6,17 @@ Eşleme yöntem + yol üzerinden yapıldı. Panelin `/yonetim/**` uçları (465)
 Önceki sürümler: 30 Kas (v0.41.5), 7 Ara (v0.44.0). Tablolar betikle üretildi: controller'lar taranır, her yolun mobilde
 hangi dosyada kullanıldığı yazılır.
 
-**Mobil:** ✅ bağlı (bir servis çağırıyor) · ◻️ `LiveEndpoints`'te tanımlı ama çağrılmıyor · ❌ mobilde hiç yok
+**Mobil:** ✅ bağlı (bir servis çağırıyor)
+
+§1 ile §2 ayrımı betiğin gördüğü site çağrılarına göredir. Site bazı uçları generic (`api.get<T>(…)`) ya da
+sabitle çağırdığı için §2'deki bazı uçları da kullanıyor; ayrım kesin değil, mobilde ikisi de bağlı.
+
+## 15 Ara güncellemesi (main `bfc56eea7`)
+
+BU'AN Cevapla Kazan (`buan/gorevler/{kod}/yarisma`, `…/yarisma/cevap`, `…/yarisma/tamamla`) ve soru havuzu
+(`icerik/bilgi-yarismasi/sorular`) `016e02d53` ile, ilgi alanları (`profil/ilgi-alanlari` GET/PUT) `e3899b40f` ile web
+main'e birleşti; 15 Ara'da GitHub'a gönderildi, sunucuya kurulmadı. Hepsi mobilde bağlı. Soru havuzu doğru şıkkı
+döndürmez (karar D3); Bilgi Yarışması oyunu uygulamadaki bankayla oynanır. Öteki commit'ler site ve sunucu ayarı.
 
 ## 14 Ara güncellemesi (main `13548004`)
 
@@ -50,42 +60,16 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 
 | Küme | Uç | Mobilde bağlı | Eksik |
 |---|---|---|---|
-| **Web sitesinin kullandığı vatandaş uçları** | **122** | **122** | **0** |
-| Backend'de olup web'in kullanmadığı vatandaş uçları | 52 | 52 | 0 |
-| Mobile gerekmeyen (yönetim, sunucu→sunucu, canlıda kapalı yerel kimlik, eğitmen, site'ye özgü) | 56 | — | — |
-| **Toplam yönetim dışı uç** | **230** | **174** | **0** |
+| **Web sitesinin kullandığı vatandaş uçları (§1)** | **121** | **121** | **0** |
+| Backend'de olup web'in kullanmadığı vatandaş uçları (§2) | 54 | 54 | 0 |
+| 14 Ara'da gelen vatandaş uçları (yukarıda, tablolarda yok) | 13 | 13 | 0 |
+| 15 Ara'da web main'e giren (yarışma 3, soru havuzu 1; sunucuda değil) | 4 | 4 | 0 |
+| Mobile gerekmeyen (yönetim, sunucu→sunucu, canlıda kapalı yerel kimlik, eğitmen, site'ye özgü) | 58 | — | — |
+| **Toplam yönetim dışı uç** | **250** | **192** | **0** |
 
-**Sonuç (11 Ara):** Web sitesinin kullandığı 122 ucun hepsi mobilde bağlı (7 Ara: 89/102). İzle-kazanın iki ucu
-(`buan/gorevler/{kod}/izleme`, `…/izleme/tamamla`) de aynı gün bağlandı. Cevapla Kazan uçları (`…/yarisma`,
-`…/yarisma/cevap`, `…/yarisma/tamamla`) mobilde bağlı; web'de `gk-buan-kazan` dalında, yayında değil.
+**Sonuç:** Mobile gereken bütün vatandaş uçları bağlı (7 Ara: 89/102). Ayrıntı ve tarihçe `MOBIL_EKSIKLER.md`'de.
 
-### 11 Ara'da bağlananlar
-
-- **Arama:** `arama` (sekmeler ve rozetler sunucunun gruplarından, `niyet=SAYFA` sayımı), `arama/populer`, `arama/tiklama`.
-  Sonuç `yol`u uygulama ekranına, karşılığı yoksa siteye açılır.
-- **İçerik:** `icerik/sss` (Destek GENEL; etkinlik, tesis, havuz, spor okulu/tenis, ödeme, profil ekranlarında kategori SSS'si;
-  `/sss` sayfası), `icerik/popuplar` (Keşfet ve BU'AN; kitle, sıklık, tetikleyici, biçim), `icerik/bannerlar`,
-  `icerik/haberler` + `icerik/kategoriler` (Keşfet bölümü, `/haberler`, `/icerik/:slug`), `diller` (dil seçicide yalnız aktif diller).
-- **Bildirim:** `bildirimlerim/okunmamis-sayisi` (zil rozeti, önde 60 sn), `bildirimlerim/tumunu-oku` (backend'de olmayan
-  `bildirimlerim/okundu` çağrısı kalktı), `duyuruAcik` tercihi, `/hesabim/puan` hedefi.
-- **Anket ve değerlendirme:** genel anketler (`anketler/genel`, `…/{sablonId}/yanit`), başkalarının değerlendirmeleri
-  (`degerlendirme/{tip}/{id}`), `…/begen`, `…/bildir` (etkinlik ve tesis detayında bölüm).
-- **Hesap:** `profil/onaylar` (Ayarlar › Onaylarım; başvuru öncesi onay kapısı), `dosya/{id}?goruntule=true` (Belgelerim'de
-  belge açma), `karnem` (Profil › Karnem), `profil/giris-baglantilari` (+ silme), Niteliklerim
-  (`auth/bursa-hesap/nitelik-basvurulari` GET/POST/DELETE), `auth/bursa-hesap/scope-reddi` (girişte `invalid_scope` kurtarması).
-- **Program ve kayıt:** `kayitDurumu` / `doluluk` / `acilisaKalanSaniye` / takvimde `programKayitKodu` (CTA, sebep, geri sayım;
-  422 `program.kayit_kapali` + `ayrinti`), `programlar/{id}/gruplar/uygunluk`, `programlar/{id}/seri` ("Diğer dönemler"),
-  `rezervasyon/basvuru-onerileri`, `kayitlarim/{id}/iptal-onizleme`, `fiyat/hesapla`, `kayitlarim/{id}/basvuru` (görme ve
-  düzeltme), `rezervasyon/kalem/{id}/basvuru|onaylar`, `yas-gruplari`.
-- **Katalog:** `tesis-kategorileri` (harita çipleri), `tesisler/{id}/hizmetler`, `programlar/{id}/dersler`, `egitmenler/{id}`,
-  `takvim` (yeni `/takvim` ekranı).
-- **BU'AN ve firma:** çocuk ligi (`buan/lig/cocuklar`, `…/{id}/katilim` POST/DELETE), `puan-hareketlerim`
-  (`/profil/puan-hareketleri`), firma paneli (`firma/*` 9 uç: `/firma`, dönen QR, günün kullanımları, eski kod, davet; davet
-  bağlantısı QR okutucudan da açılır).
-- **Backend'de olmayan çağrılar kaldırıldı:** `GET tesisler/yakinimda` (mesafe telefonda), `DELETE rezervasyon` (kalemler tek
-  tek), `POST bildirimlerim/okundu` (→ `tumunu-oku`). `cihazlar/token` artık backend'de var (FCM, 11 Ara) ve bağlı.
-
-## 1. Web sitesinin kullandığı uçlar (122): 122 bağlı
+## 1. Web sitesinin kullandığı uçlar (121): 121 bağlı
 
 ### Api (Arama) — 1/1
 
@@ -123,7 +107,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | GET | `/buan/davet-baglantim` | ✅ bağlı | live_buan_tasks_service |
 | GET | `/buan/gorevler` | ✅ bağlı | live_buan_service, live_buan_tasks_service, live_games_service, live_home_service |
 | POST | `/buan/gorevler/{}/tamamla` | ✅ bağlı | live_buan_service, live_buan_tasks_service, live_games_service |
-| GET | `/buan/gorevlerim` | ✅ bağlı | live_buan_service |
+| GET | `/buan/gorevlerim` | ✅ bağlı | live_buan_service, live_buan_tasks_service |
 | GET | `/buan/kutlamalar` | ✅ bağlı | live_buan_tasks_service |
 | POST | `/buan/kutlamalar/goruldu` | ✅ bağlı | live_buan_tasks_service |
 | GET | `/buan/lig` | ✅ bağlı | live_buan_service, live_home_service, live_profile_service |
@@ -173,7 +157,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 |---|---|---|---|
 | GET | `/dosya/belgelerim` | ✅ bağlı | live_profile_service |
 | POST | `/dosya/yukle` | ✅ bağlı | live_document_uploader |
-| GET | `/dosya/{}` | ✅ bağlı | live_consent_service |
+| GET | `/dosya/{}` | ✅ bağlı | live_buan_tasks_service, live_consent_service |
 | POST | `/dosya/{}/tamamla` | ✅ bağlı | live_document_uploader |
 
 ### Firsatlar — 10/10
@@ -210,7 +194,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | GET | `/bekleme-teklifleri` | ✅ bağlı | live_application_service |
 | GET | `/donemler` | ✅ bağlı | live_facility_service |
 | GET | `/kategoriler` | ✅ bağlı | live_event_service, live_facility_service |
-| GET | `/kayitlarim` | ✅ bağlı | live_application_service, live_profile_service |
+| GET | `/kayitlarim` | ✅ bağlı | live_application_service, live_event_service, live_profile_service |
 | POST | `/kayitlarim/{}/iptal` | ✅ bağlı | live_application_service |
 | GET | `/kayitlarim/{}/iptal-onizleme` | ✅ bağlı | live_application_service |
 | GET | `/kayitlarim/{}/katilimlarim` | ✅ bağlı | live_application_service |
@@ -226,7 +210,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | POST | `/telafi/talep` | ✅ bağlı | live_application_service |
 | GET | `/telafi/taleplerim` | ✅ bağlı | live_application_service |
 
-### Kimlik — 21/21
+### Kimlik — 22/22
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
@@ -244,6 +228,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | POST | `/auth/bursa-hesap/profil/telefon/degisim` | ✅ bağlı | live_contact_change_service |
 | POST | `/auth/bursa-hesap/profil/telefon/degisim/tamamla` | ✅ bağlı | live_contact_change_service |
 | POST | `/auth/bursa-hesap/scope-reddi` | ✅ bağlı | live_auth_service |
+| POST | `/auth/token-yenile` | ✅ bağlı | live_dio, token_refresher |
 | GET | `/onay-metinleri` | ✅ bağlı | live_app_service |
 | GET | `/profil` | ✅ bağlı | live_account_extra_service, live_auth_service, live_card_service, live_cart_service, live_contact_change_service, live_event_service, live_facility_service, live_profile_service |
 | GET | `/profil/cocuklar` | ✅ bağlı | live_facility_service, live_profile_service |
@@ -252,13 +237,11 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | POST | `/profil/oturumlar/digerlerini-kapat` | ✅ bağlı | live_profile_service |
 | DELETE | `/profil/oturumlar/{}` | ✅ bağlı | live_profile_service |
 
-### Odeme — 9/9
+### Odeme — 7/7
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
 | POST | `/fiyat/hesapla` | ✅ bağlı | live_facility_service |
-| GET | `/iade/hesapla/{}` | 14 Ara'da backend'den kalktı | — |
-| POST | `/iade/talep` | 14 Ara'da backend'den kalktı | — |
 | GET | `/iade/taleplerim` | ✅ bağlı | live_application_service |
 | GET | `/indirim/tanimlar` | ✅ bağlı | live_profile_service |
 | GET | `/indirimlerim` | ✅ bağlı | live_cart_service, live_profile_service |
@@ -274,7 +257,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | POST | `/tesis-girisi` | ✅ bağlı | live_card_service |
 | GET | `/tesisler/{}` | ✅ bağlı | live_place_service, live_rating_service |
 
-## 2. Web'in kullanmadığı vatandaş uçları (52): 52 bağlı
+## 2. Web'in kullanmadığı vatandaş uçları (54): 54 bağlı
 
 ### Api (Arama) — 1/1
 
@@ -321,7 +304,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
-| GET | `/firsatlar` | ✅ bağlı | live_home_service, live_map_service, live_opportunity_service |
+| GET | `/firsatlar` | ✅ bağlı | live_home_service, live_map_service, live_opportunity_service, live_story_service |
 | GET | `/firsatlar/kategoriler` | ✅ bağlı | live_opportunity_service |
 | GET | `/firsatlar/{}` | ✅ bağlı | live_map_service, live_opportunity_service |
 | GET | `/firsatlarim` | ✅ bağlı | live_opportunity_service, live_profile_service |
@@ -330,8 +313,8 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
-| GET | `/icerik/duyurular` | ✅ bağlı | live_content_service, live_home_service |
-| GET | `/icerik/haberler` | ✅ bağlı | live_content_service |
+| GET | `/icerik/duyurular` | ✅ bağlı | live_content_service, live_home_service, live_story_service |
+| GET | `/icerik/haberler` | ✅ bağlı | live_content_service, live_story_service |
 
 ### Kayit — 18/18
 
@@ -344,7 +327,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | GET | `/kayitlarim/{}/basvuru` | ✅ bağlı | live_application_service |
 | PUT | `/kayitlarim/{}/basvuru` | ✅ bağlı | live_application_service |
 | GET | `/kayitlarim/{}/onaylar` | ✅ bağlı | live_application_service |
-| GET | `/programlar` | ✅ bağlı | live_event_service, live_facility_service, live_home_service, live_map_service, live_place_service |
+| GET | `/programlar` | ✅ bağlı | live_event_service, live_facility_service, live_home_service, live_map_service, live_place_service, live_story_service |
 | GET | `/programlar/slug/{}` | ✅ bağlı | live_event_service, live_search_service |
 | GET | `/programlar/{}/dersler` | ✅ bağlı | live_catalog_service |
 | GET | `/rezervasyon` | ✅ bağlı | live_cart_service, live_event_service |
@@ -356,7 +339,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | POST | `/telafi/{}/iptal` | ✅ bağlı | live_application_service |
 | GET | `/yas-gruplari` | ✅ bağlı | live_facility_service |
 
-### Kimlik — 12/12
+### Kimlik — 14/14
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
@@ -369,8 +352,8 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | GET | `/karnem` | ✅ bağlı | live_account_extra_service |
 | PUT | `/profil` | ✅ bağlı | live_account_extra_service, live_auth_service, live_card_service, live_cart_service, live_contact_change_service, live_event_service, live_facility_service, live_profile_service |
 | PUT | `/profil/dil` | ✅ bağlı | live_profile_service |
-| GET | `/profil/ilgi-alanlari` | ✅ bağlı (backend dalı `gk-ilgi-alanlari`, 14 Ara; yayında değil) | live_interests_service |
-| PUT | `/profil/ilgi-alanlari` | ✅ bağlı (girişten sonra; backend dalı `gk-ilgi-alanlari`) | live_interests_service |
+| GET | `/profil/ilgi-alanlari` | ✅ bağlı (web main `e3899b40f`; sunucuda değil) | live_interests_service |
+| PUT | `/profil/ilgi-alanlari` | ✅ bağlı (girişten sonra; web main `e3899b40f`) | live_interests_service |
 | GET | `/profil/giris-baglantilari` | ✅ bağlı | live_account_extra_service |
 | DELETE | `/profil/giris-baglantilari/{}` | ✅ bağlı | live_account_extra_service |
 | POST | `/profil/onaylar` | ✅ bağlı | live_consent_service |
@@ -390,10 +373,12 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | GET | `/tesisler` | ✅ bağlı | live_facility_service, live_games_service, live_home_service, live_map_service, live_place_service |
 | GET | `/tesisler/{}/hizmetler` | ✅ bağlı | live_place_service |
 
-## 3. Mobile gerekmeyen uçlar (56)
+## 3. Mobile gerekmeyen uçlar (58)
 
 | Yöntem | Yol | Neden |
 |---|---|---|
+| POST | `/auth/cikis` | giriş yalnız Bursa Hesabı; çıkış `auth/bursa-hesap/cikis` |
+| GET | `/auth/giris-yontemleri` | giriş yalnız Bursa Hesabı |
 | POST | `/profil/cocuk` | canlıda kapalı (yalnız Bursa Hesabı) |
 | POST | `/profil/parola` | canlıda kapalı (yalnız Bursa Hesabı) |
 | POST | `/hesap-devir/talep` | canlıda kapalı: `[YerelVatandasKimligi]` (yalnız yerel kimlik) |
@@ -455,7 +440,4 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 
 | Taraf | Yöntem | Yol | Durum |
 |---|---|---|---|
-| Web | GET | `/me/card`, `/me/card/token` | `OZELLIKLER` bayrağıyla kapalı (dijital kart) |
-| Mobil | GET | `/icerik/bilgi-yarismasi/sorular` | web reposunda `gk-buan-kazan` dalında; doğru şıkkı döndürmediği için oyun uygulamadaki soru bankasıyla oynanır |
-| Mobil | POST | `/buan/gorevler/{}/yarisma`, `…/yarisma/cevap`, `…/yarisma/tamamla` | BU'AN Cevapla Kazan; web reposunda `gk-buan-kazan` dalında, yayında değil |
 | Mobil | — | `/odeme/3d/{no}`, `/odeme?deneme=` | sitenin 3D ara sayfası ve dönüş yolu (API değil, bilerek) |

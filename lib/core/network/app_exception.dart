@@ -134,8 +134,8 @@ final class ServerException extends AppException {
   final int? statusCode;
 }
 
-/// Canlı sistemde karşılığı olmayan özellik (BUAN, Fırsatlar, Kartım…). Canlı modda mock'a düşülmez;
-/// ekran bunun yerine "Çok yakında" durumunu gösterir (`ErrorStateView`).
+/// Canlı sistemde karşılığı olmayan uç (`live.yok`). Canlı modda mock'a düşülmez; ekran bölümü çizmez ya da
+/// geri döner (`LeaveWhenUnavailable`), tam sayfada genel hata ve "Tekrar dene" (`ErrorStateView`).
 final class UnavailableException extends AppException {
   const UnavailableException() : super(code: liveUnavailableCode);
 

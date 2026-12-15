@@ -3,8 +3,8 @@
 Flutter (MVVM + Repository) ile yeniden tasarlanan Gençlik Kulübü uygulaması. Tasarım kaynağı:
 Claude Design canvas'ı (B · Keşfet, C · Fırsatlar, D · Kartım, E · BUAN, F · Oyunlar, G · Etkinlik, H · Hizmetler, I · Profil, S · Durumlar, A · Giriş akışı).
 
-- Android paket adı: `com.bbb.genclikkulubu` (minSdk 24) · iOS 15+ (yalnız iPhone)
-- Arayüz Türkçe, i18n altyapısı İngilizceye hazır (`lib/l10n`)
+- Android paket adı: `com.bbb.genclikkulubu` (debug `….dev`; minSdk 26, Health Connect için) · iOS 15+ (yalnız iPhone)
+- Arayüz Türkçe; İngilizce Ayarlar'dan seçilir (sunucuda etkin diller, `LocaleController`; `lib/l10n`)
 - Açık / koyu tema (P1 · Bursa Klasik token'ları), dinamik yazı boyutu, "hareketi azalt" desteği
 - Varsayılan veri kaynağı **canlı sistem** (genclik.bursa.bel.tr); mock (`assets/mock/*.json`) yalnız açıkça istenirse
 
@@ -36,15 +36,15 @@ Kayıt akışında SMS kodu `481926`.
 
 ## Web test sürümü
 
-- Herkese açık adres: https://aysesayin.github.io/BBB-GenclikKulubuMobil/ (`gh-pages` dalı, demo veri).
+- Herkese açık adres: https://aysesayin.github.io/BBB-GenclikKulubuMobil/ (`gh-pages` dalı, demo veri; son yayın
+  20 Eki 2026, güncel uygulamayı yansıtmaz).
 - Yeniden yayınlamak için:
 
 ```bash
-flutter build web --release --dart-define=MOCK=true --no-web-resources-cdn --pwa-strategy=none --base-href /BBB-GenclikKulubuMobil/ -o build/web_pages
+flutter build web --release --dart-define=BACKEND=mock --no-web-resources-cdn --pwa-strategy=none --base-href /BBB-GenclikKulubuMobil/ -o build/web_pages
 ```
 
   Sonra `build/web_pages` içeriğini (`.nojekyll` dahil, `canvaskit/skwasm*` hariç) `gh-pages` dalına gönderin.
-- Belediye ağı `*.netlify.app` adreslerini engelliyor; GitHub Pages ağ içinden de açılıyor.
 
 ## Kalite
 
@@ -56,8 +56,8 @@ flutter analyze
 flutter test
 ```
 
-- `flutter analyze`: 0 sorun · `flutter test`: 661 test (her ViewModel için unit test; kayıt, fırsat yakala,
-  ödül takası ve sepet akışları için widget testleri; ekran duman testleri 393 / 360 px, açık / koyu)
+- `flutter analyze` 0 sorun vermeli. `flutter test`: her ViewModel için unit test; kayıt, fırsat yakala, ödül takası
+  ve sepet akışları için widget testleri; ekran duman testleri 393 / 360 px, açık / koyu.
 - CI: `.github/workflows/ci.yml` (analyze + test + dev/staging/prod APK + imzasız iOS)
 
 ## Klasörler
@@ -68,18 +68,20 @@ lib/
   data/       freezed modeller, servisler (uzak veri), repository'ler (soyut + uygulama)
   features/   splash · onboarding · auth · home · search · notifications · stories · opportunities · card_qr
               buan (cüzdan, pazar, lig, rozet, geçmiş) · buan/tasks (şans, izle, adım, quiz, davet, çek) · games
-              events · map · places · services (havuz, spor okulu, tenis, sepet, başvurular) · profile
+              events · map · places · services (havuz, spor okulu, tenis, sepet, ödeme, başvurular) · profile
+              catalog (takvim) · content (haber, sayfa) · faq · firm (firma paneli) · ratings
   l10n/       parts/*.arb (özellik başına) → arb/ (birleşik) → generated/
 assets/mock/  API sözleşme örnekleri (düz dosya adları, bkz. docs/ARCHITECTURE.md)
-tool/         codegen.dart (l10n + build_runner), gen_openapi.py
-docs/         ARCHITECTURE.md (kurallar), CANLI_API_ESLEME.md (canlı API), canliya-gecis/ (yayın listesi),
-              openapi.yaml (yerel backend taslağı)
+tool/         codegen.dart (l10n + build_runner), live_proxy.dart (web'de canlı), branding/ (simge ve mağaza
+              görselleri), gen_openapi.py
+docs/         ARCHITECTURE.md (kurallar), CANLI_API_ESLEME.md (canlı API), WEB_MOBIL_API_ESLEME.md (site ↔ mobil),
+              MOBIL_EKSIKLER.md (açık işler), BACKEND_EKIBI_TALEPLER.md, canliya-gecis/ (yayın listesi),
+              BACKEND.md + openapi.yaml (yerel backend prototipi)
 ```
 
 ## Canlı API (genclik.bursa.bel.tr) — `BACKEND=live`
 
-Uygulama üç veri kaynağıyla çalışır: `--dart-define=BACKEND=live|mock|local` (varsayılan **live**).
-Canlı mod, belediyenin gerçek sistemine (`https://genclik.bursa.bel.tr/api/v1`, zarfsız Türkçe uçlar, RFC 9457
+Canlı mod (varsayılan), belediyenin gerçek sistemine (`https://genclik.bursa.bel.tr/api/v1`, zarfsız Türkçe uçlar, RFC 9457
 hatalar) `lib/data/services/live/*` uyarlayıcılarıyla bağlanır; ekranlar ve modeller değişmez. Giriş yalnız
 **Bursa Hesabı** (hesap.bursa.bel.tr, OIDC) ile yapılır; dönüş adresi mobil kanalda
 `https://genclik.bursa.bel.tr/uygulama/giris-donus`, mobil kanal kapalıysa `…/giris/donus`. Giriş sayfası uygulama
@@ -90,8 +92,6 @@ yok). Kişi pencereyi kapatırsa giriş iptal olur; çıkışta pencere çerezle
 ```bash
 flutter run -d <android-cihaz> --dart-define=BACKEND=live
 ```
-
-Bayrak verilmezse uygulama **canlı** sisteme bağlanır. Mock ile denemek için `--dart-define=BACKEND=mock`.
 
 **Web'de canlı mod:** canlı sunucu CORS'a izin vermediğinden tarayıcı doğrudan bağlanamaz. Yerel proxy
 (`tool/live_proxy.dart`) yalnız `localhost`'ta dinler, `/api/v1/**` isteklerini canlı sunucuya iletir ve CORS
@@ -106,16 +106,19 @@ flutter run -d web-server --web-port 8691 --dart-define=BACKEND=live --dart-defi
 ```
 
 Web'de yalnız herkese açık uçlar (Keşfet, etkinlikler, havuz/spor okulu listeleri, arama) denenebilir; Bursa Hesabı
-girişi uygulama içi pencerede (WebView) açıldığından web'de tamamlanamaz. Test sunucusunda `programlar` / `tesisler` şimdilik boş: bu sayfalar canlıya bağlıyken boş görünür.
+girişi uygulama içi pencerede (WebView) açıldığından web'de tamamlanamaz.
 
 ## Mağaza (sürüm) derlemesi
 
 Sürüm derlemesi **canlı** sisteme bağlanır (varsayılan `BACKEND=live`):
 
 ```bash
-flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/<sürüm> --dart-define=ENV=prod
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/<sürüm> --dart-define=ENV=prod --dart-define-from-file=push.prod.json
 ```
 
+- **Push (FCM):** ayarlar git dışındaki `push.<ortam>.json`'dan gelir (`--dart-define-from-file`); verilmezse push
+  kapalıdır, uygulama yine çalışır. CI bu dosyayı vermediği için CI paketlerinde push kapalı. Ayrıntı:
+  `docs/PUSH_BILDIRIM.md` (yalnız yerelde).
 - **Karartma (obfuscate):** Dart sınıf ve işlev adları pakette okunmaz; tersine mühendislik zorlaşır, paket küçülür.
   `build/symbols/<sürüm>` klasörü git dışıdır ama **silinmemeli**: o sürümün çökme yığınları yalnız onunla çözülür
   (`flutter symbolize -i yigin.txt -d build/symbols/<sürüm>/app.android-arm64.symbols`). CI sembolleri paketle
@@ -127,12 +130,13 @@ flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/<
   numarasından verir (`--build-number=${{ github.run_number }}`). Elle derlenen paket yüklenecekse
   `--build-number=<n>` ile son yüklenenden büyük bir numara verin; verilmezse pubspec'teki `+1` kullanılır.
 - **Alan adı:** test dönemi `genclik.bursa.bel.tr`. Üretim alanı değişirse uygulama
-  `--dart-define=LIVE_SITE=https://…` ile derlenir (App Link alanı artık yok).
+  `--dart-define=LIVE_SITE=https://…` ile derlenir.
 - **Bursa Hesabı dönüşü:** App Link / Universal Link yok; sunucuda `assetlinks.json` / `apple-app-site-association`
   gerekmez. Dönüş uygulama içi pencerede yakalanır. Sanal POS dönüşü (`/odeme/donus`) de uygulama içi web görünümünde
   biter, banka sonucu sitenin dönüş rotasından API'ye gider.
-- **İzinler:** sürüm derlemesinde adım sayar (`ACTIVITY_RECOGNITION`) ve biyometrik giriş izinleri kaldırılır
-  (`android/app/src/release/AndroidManifest.xml`); bu özellikler canlıya gelince oradan silinmeli.
+- **İzinler:** sürüm derlemesinde `pedometer`'ın `ACTIVITY_RECOGNITION` izni ve `local_auth`'un biyometrik izinleri
+  kaldırılır (`android/app/src/release/AndroidManifest.xml`). Canlı adım görevi Health Connect / HealthKit
+  (`READ_STEPS`) ile çalışır; pedometer ve biyometrik giriş yalnız demo (mock) modunda.
 - CI: `dev` = demo (mock) APK, `staging` / `prod` = canlı.
 - **Zorunlu güncelleme / bakım:** canlıda açılışta `{LIVE_SITE}/mobil/surum.json` okunur (sözleşme:
   `docs/canliya-gecis/mobil/surum.json`). En düşük sürümün altındaki kurulumlar güncelleme ekranında kalır; dosya
@@ -143,34 +147,23 @@ flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/<
 
 ## Backend (.NET 10 Minimal API, `backend/`)
 
-Mock sözleşmelerini birebir uygulayan gerçek API: EF Core (SQLite geliştirme / SQL Server üretim), JWT, zarf, demo seed.
-Kurallar ve modül düzeni: `docs/BACKEND.md`. Çalıştırma ve uygulamayı gerçek API'ye bağlama:
-
-```bash
-cd backend/src/GenclikKulubu.Api && dotnet run --urls http://localhost:5180
-```
-
-```bash
-flutter run --dart-define=MOCK=false --dart-define=API_BASE=http://localhost:5180/api/v1
-```
-
-(Android emülatöründe `http://10.0.2.2:5180/api/v1`.) Testler: `cd backend && dotnet test` (53 test).
-Demo giriş: TCKN `10000000146` / şifre `demo1234`, OTP `481926`.
+Mock sözleşmelerinden türetilmiş yerel prototip (`BACKEND=local`): EF Core, JWT, zarf, demo seed. 23 Eki 2026'dan
+beri güncellenmiyor; asıl sunucu genclik.bursa.bel.tr (ayrı depo). Çalıştırma, demo giriş ve kurallar:
+`docs/BACKEND.md`. `docs/openapi.yaml` bu prototipin taslağıdır (`python tool/gen_openapi.py`).
 
 ## Backend ekibi için
 
-- `docs/openapi.yaml` — `python tool/gen_openapi.py` ile mock sözleşmelerinden üretilen OpenAPI 3.1 taslağı
-  (117 yol, örnek yanıtlarla). Standart zarf: `{ success, data, message, errors[], meta{page,pageSize,total} }`.
+- İstenenler: `docs/BACKEND_EKIBI_TALEPLER.md`; uç eşlemesi: `docs/CANLI_API_ESLEME.md`, `docs/WEB_MOBIL_API_ESLEME.md`.
 - Puan, kota, yaş ve stok kuralları sunucu tarafındadır; uygulama yalnız ilerleme bildirir ve sunucu sonucunu gösterir.
 
 ## Bilinen eksikler
 
-- Push bildirimi ve analitik bağlı değil (Firebase yok; `AnalyticsService` debug uygulaması). Çökme raporu için hata
-  yakalayıcılar hazır (`lib/core/services/crash_reporter.dart`); servis (Crashlytics ya da Sentry) seçilince
-  `DebugCrashReporter` yerine bağlanır.
+Ürün tarafındaki açık işler: `docs/MOBIL_EKSIKLER.md`. Derleme ve ortam notları:
+
+- Analitik ve çökme raporu bağlı değil (`DebugAnalyticsService`, `DebugCrashReporter`; servis kararı bekliyor). Push
+  (FCM) mobilde kurulu; APNs anahtarı ve sunucu yayını bekleniyor.
 - Canlı kontenjan WebSocket yerine 30 sn yenileme.
-- Cüzdana ekle (Apple / Google Wallet), HealthKit / Health Connect, Android SMS Retriever, PDF belge yükleme (`file_picker`),
-  dil değiştirme (LocaleController) ve oyun motoru (Flame) henüz yok — ayrıntı: kodda `TODO(varsayım)` işaretleri.
+- Cüzdana ekle (Apple / Google Wallet) yok, düğme çizilmez. Android SMS Retriever yok (SMS kodu yalnız demo kayıt akışında).
 - `permission_handler` iOS'ta Podfile makroları gerektirir (ilk `pod install` sonrası `PERMISSION_SENSORS=1`).
 - `permission_handler` bilerek `^12.0.1`'de sabit: 13.x'in Android tarafı (14.x) AGP 9 + Kotlin 2.3 + Gradle 9 ister;
   proje AGP 8.11 / Kotlin 2.2 / Gradle 8.14 kullanıyor. Android araç zinciri AGP 9'a geçince yükseltin.

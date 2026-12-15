@@ -7,10 +7,10 @@ part 'live_endpoints.dart';
 enum AppEnv { dev, staging, prod }
 
 /// Veri kaynagi: `--dart-define=BACKEND=mock|local|live`.
-/// - mock  -> assets/mock/*.json (varsayilan)
-/// - local -> depo ici .NET backend (mock sozlesmesi birebir), `API_BASE` ile adres
-/// - live  -> genclik.bursa.bel.tr (zarfsiz, Turkce uclar; bkz. [LiveEndpoints]).
-///   Eslenmemis alanlar (BUAN, Firsatlar...) canli modda da mock'tan surer.
+/// - mock  -> assets/mock/*.json
+/// - local -> depo ici .NET backend (mock sozlesmesinden turetilmis prototip), `API_BASE` ile adres
+/// - live  -> genclik.bursa.bel.tr (zarfsiz, Turkce uclar; bkz. [LiveEndpoints]). Uygulamanin varsayilani (main.dart);
+///   canli modda mock'a dusulmez.
 enum ApiBackend { mock, local, live }
 
 class ApiConfig {
