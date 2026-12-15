@@ -36,9 +36,9 @@
       { "id": "sc-anket", "label": "Anketler", "icon": "poll", "tone": 2, "link": { "type": "quiz" } }
     ],
     "deals": [
-      { "id": "opp-burulas", "brand": "Burulaş", "logo": "BRL", "badge": "%25", "title": "BursaKart öğrenci aylık abonmanda indirim", "daysLeft": 12, "tone": 3 },
-      { "id": "opp-extrempark", "brand": "Extrempark", "logo": "EXT", "badge": "1+1", "title": "Tırmanma duvarında 1 alana 1 bedava", "daysLeft": 5, "tone": 1 },
-      { "id": "opp-kitapduragi", "brand": "Kitap Durağı", "logo": "KD", "badge": "%20", "title": "Tüm kitaplarda öğrenci indirimi", "daysLeft": 31, "tone": 6 }
+      { "id": "opp-burulas", "brand": "Burulaş", "logo": "BRL", "badge": "%25", "title": "BursaKart öğrenci aylık abonmanda indirim", "daysLeft": 12, "tone": 3, "categoryId": "cat-ulasim" },
+      { "id": "opp-extrempark", "brand": "Extrempark", "logo": "EXT", "badge": "1+1", "title": "Tırmanma duvarında 1 alana 1 bedava", "daysLeft": 5, "tone": 1, "categoryId": "cat-eglence" },
+      { "id": "opp-kitapduragi", "brand": "Kitap Durağı", "logo": "KD", "badge": "%20", "title": "Tüm kitaplarda öğrenci indirimi", "daysLeft": 31, "tone": 6, "categoryId": "cat-kitap" }
     ],
     "events": [
       { "id": "evt-uludag-yuruyus", "title": "Uludağ Doğa Yürüyüşü", "startsAt": "2026-10-18T08:30:00", "place": "Sarıalan", "capacity": 50, "filled": 34, "tone": 2 },

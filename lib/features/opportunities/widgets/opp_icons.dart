@@ -16,7 +16,7 @@ abstract final class OppIcons {
   static const star = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z';
 
   /// Alışveriş kategorisi: alışveriş çantası.
-  static const bag = 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0';
+  static const bag = AppIcons.bag;
 
   /// Kategori ikon anahtarı (API `icon`) → yol.
   static String byKey(String key) => switch (key) {

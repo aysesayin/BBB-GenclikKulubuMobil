@@ -201,6 +201,7 @@ abstract final class OpportunityMappers {
       title: o.title,
       daysLeft: o.daysLeft(now ?? DateTime.now()),
       tone: o.tone,
+      categoryId: o.categoryId,
     );
   }
 

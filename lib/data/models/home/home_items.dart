@@ -99,6 +99,9 @@ abstract class HomeDeal with _$HomeDeal {
     /// Bitişi olmayan fırsatta null ("Süresiz").
     int? daysLeft,
     @Default(3) int tone,
+
+    /// Fırsat kategorisi (`ULASIM` …): kart görselindeki canlı sahneyi seçer.
+    @Default('') String categoryId,
   }) = _HomeDeal;
 
   factory HomeDeal.fromJson(Map<String, dynamic> json) => _$HomeDealFromJson(json);

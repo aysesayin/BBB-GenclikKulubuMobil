@@ -5,20 +5,10 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../l10n/l10n.dart';
 
-/// Fırsat kartlarında ortak görsel kurallar (ton, vurgu, stok metni).
+/// Fırsat kartlarında ortak görsel kurallar (ton, stok metni). Görsel sahnesi: `DealArt`.
 extension OppTone on AppPalette {
   /// API `tone` 1–6 → pastel karo.
   Color tone(int t) => tiles[(t - 1).clamp(0, 5)];
-
-  /// Görsel alanındaki vurgu dairesi (tasarımdaki `acc`).
-  Color toneAccent(int t) => switch (t) {
-    1 => hotFill,
-    2 => secondary,
-    3 => primary,
-    4 => buanFill,
-    5 => secondary,
-    _ => cta,
-  };
 }
 
 extension OppTexts on AppLocalizations {

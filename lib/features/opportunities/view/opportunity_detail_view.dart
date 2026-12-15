@@ -127,6 +127,9 @@ class _Content extends StatelessWidget {
           DetailBanner(
             tone: s.tone,
             imageUrl: detail.bannerUrl,
+            category: s.categoryId,
+            label: s.discountLabel,
+            seed: s.id,
             isFavorite: vm.isFavorite,
             onFavorite: () => _favorite(context),
             onShare: () => _share(context),

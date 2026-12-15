@@ -6,9 +6,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
-import '../home_links.dart';
 
-/// "Sana Özel Fırsatlar": 262 px yatay kartlar.
+/// "Sana Özel Fırsatlar": 262 px yatay kartlar; üstte kategoriye göre canlı sahne ([DealArt]).
 class HomeDeals extends StatelessWidget {
   const HomeDeals({super.key, required this.deals});
 
@@ -51,9 +50,6 @@ class _DealCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final d = deal;
-    final blob =
-        '<svg viewBox="0 0 262 90"><path d="M160 -10c50 0 110 20 105 60s-50 50-95 45-55-30-50-60 5-45 40-45z" '
-        'fill="${p.paper.hex}" fill-opacity=".35"/></svg>';
     final badge = d.badge;
     final brand = d.brand;
     final title = d.title;
@@ -72,8 +68,9 @@ class _DealCard extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Positioned.fill(child: ColoredBox(color: toneColor(p, d.tone))),
-                  Positioned.fill(child: SvgArt(blob, fit: BoxFit.cover)),
+                  Positioned.fill(
+                    child: DealArt(tone: d.tone, category: d.categoryId, label: badge, seed: d.id, layout: DealArtLayout.compact),
+                  ),
                   if (badge.isNotEmpty) Positioned(left: 12, top: 12, child: TagBadge(label: badge)),
                   Positioned(
                     right: 12,

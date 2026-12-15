@@ -66,6 +66,8 @@ abstract final class AppIcons {
   static const bus =
       'M8 6v6M16 6v6M2 12h20M7 18h.01M17 18h.01M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM6 18v3M18 18v3';
   static const food = 'M3 2v7a3 3 0 0 0 6 0V2M6 2v20M18 15V2a5 5 0 0 0-3 5v6a2 2 0 0 0 2 2zM18 15v7';
+  /// Alışveriş çantası (alışveriş kategorisi).
+  static const bag = 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0';
   static const book = 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM20 17v5H6.5A2.5 2.5 0 0 1 4 19.5';
   static const cap = 'M22 10 12 5 2 10l10 5zM6 12v5c3 2 9 2 12 0v-5';
   static const phone = 'M5 2h14v20H5zM12 18h.01';

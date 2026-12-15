@@ -10,6 +10,7 @@ import 'opp_icons.dart';
 import 'opp_style.dart';
 
 /// C2 banner'ı (1400×800 → yükseklik = genişlik / 1,75) + geri / paylaş / favori butonları.
+/// Banner görseli yoksa (ya da yüklenene dek) kategoriye göre canlı sahne ([DealArt]).
 class DetailBanner extends StatelessWidget {
   const DetailBanner({
     super.key,
@@ -18,10 +19,16 @@ class DetailBanner extends StatelessWidget {
     required this.onFavorite,
     required this.onShare,
     this.imageUrl,
+    this.category = '',
+    this.label = '',
+    this.seed = '',
   });
 
   final int tone;
   final String? imageUrl;
+
+  /// Sahne için: kategori kimliği, indirim metni ve fırsat kimliği (bkz. [DealArt]).
+  final String category, label, seed;
   final bool isFavorite;
   final VoidCallback onFavorite, onShare;
 
@@ -30,19 +37,23 @@ class DetailBanner extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final glass = p.paper.withValues(alpha: .92);
-    final art = SvgArt(_art(p), fit: BoxFit.cover);
+    final art = DealArt(tone: tone, category: category, label: label, seed: seed, layout: DealArtLayout.banner);
     return LayoutBuilder(
       builder: (context, c) => SizedBox(
         height: (c.maxWidth / 1.75).roundToDouble(),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ColoredBox(color: p.tone(tone)),
+            ClipPath(
+              clipper: const DealTicketClipper(DealArtLayout.banner),
+              child: ColoredBox(color: p.tone(tone)),
+            ),
             if (imageUrl case final url?)
               CachedNetworkImage(
                 imageUrl: url,
                 fit: BoxFit.cover,
                 memCacheWidth: imageCacheWidth(context, width: c.maxWidth),
+                placeholder: (_, _) => art,
                 errorWidget: (_, _, _) => art,
               )
             else
@@ -78,16 +89,5 @@ class DetailBanner extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// Tasarımdaki tırmanma duvarı illüstrasyonu (renkler palette'ten).
-  String _art(AppPalette p) {
-    String dot(int x, int y, Color c) => '<circle cx="$x" cy="$y" r="7" fill="${c.hex}"/>';
-    return '<svg viewBox="0 0 393 225" preserveAspectRatio="xMidYMid slice">'
-        '<path d="M240 -30c90 0 170 50 160 140s-80 120-160 110-110-60-100-130 20-120 100-120z" fill="${p.hotFill.hex}" fill-opacity=".55"/>'
-        '<rect x="70" y="40" width="120" height="190" rx="10" fill="${p.buanFill.hex}" fill-opacity=".85"/>'
-        '${dot(95, 70, p.cta)}${dot(140, 95, p.coinMark)}${dot(110, 130, p.secondary)}'
-        '${dot(160, 150, p.cta)}${dot(100, 180, p.coinMark)}${dot(150, 205, p.hotFill)}'
-        '<path d="M300 180 Q320 120 290 80" stroke="${p.onTile.hex}" stroke-width="3" fill="none"/></svg>';
   }
 }

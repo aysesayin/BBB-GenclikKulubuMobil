@@ -136,7 +136,7 @@ class DealCard extends StatelessWidget {
   }
 }
 
-/// Kartın 1050×360 görsel alanı (görsel yoksa ton + blob illüstrasyonu).
+/// Kartın 1050×360 görsel alanı. İş ortağı görseli yoksa (ya da yüklenene dek) kategoriye göre canlı sahne.
 class DealImage extends StatelessWidget {
   const DealImage({super.key, required this.deal});
 
@@ -145,24 +145,24 @@ class DealImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final art = SvgArt(
-      '<svg viewBox="0 0 353 121" preserveAspectRatio="xMidYMid slice">'
-      '<path d="M210 -20c70 0 150 30 145 90s-70 70-130 62-80-40-72-85 0-67 57-67z" fill="${p.paper.hex}" fill-opacity=".35"/>'
-      '<circle cx="70" cy="100" r="46" fill="${p.toneAccent(deal.tone).hex}" fill-opacity=".45"/></svg>',
-      fit: BoxFit.cover,
-    );
+    final art = DealArt(tone: deal.tone, category: deal.categoryId, label: deal.discountLabel, seed: deal.id);
     return AspectRatio(
       aspectRatio: 1050 / 360,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(color: p.tone(deal.tone)),
+          // Afiş yüklenene dek ton zemini; sahnenin bilet çentiklerinden görünmesin diye aynı biçimde kesilir.
+          ClipPath(
+            clipper: const DealTicketClipper(DealArtLayout.card),
+            child: ColoredBox(color: p.tone(deal.tone)),
+          ),
           // Afiş tam genişlik; kaynak çözünürlüğünde değil ekran genişliğinde çözülsün (bellek/jank).
           if (deal.imageUrl case final url?)
             CachedNetworkImage(
               imageUrl: url,
               fit: BoxFit.cover,
               memCacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round(),
+              placeholder: (_, _) => art,
               errorWidget: (_, _, _) => art,
             )
           else
