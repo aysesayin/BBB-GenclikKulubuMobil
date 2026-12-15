@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import 'app_button.dart';
 import 'app_icon.dart';
 import 'app_icons.dart';
+import 'pressable.dart';
 
 /// İçeriği bulunduğu genişlikte dizer; yüksekliğe sığmazsa (dar ekran, büyük yazı) orantılı küçültür.
 /// Normal boyutta içerik olduğu gibi çizilir. Sabit boyutlu görsel kutularda (kart yüzü, baloncuk) taşma yerine.
@@ -49,19 +50,14 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final br = BorderRadius.circular(radius);
-    Widget body = Padding(padding: padding, child: child);
-    if (onTap != null) {
-      body = Material(type: MaterialType.transparency, child: InkWell(onTap: onTap, borderRadius: br, child: body));
-    }
-    return Semantics(
-      button: onTap != null,
-      label: semanticLabel,
-      container: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: color ?? p.sf, borderRadius: br, boxShadow: p.cardShadow),
-        child: clip ? ClipRRect(borderRadius: br, child: body) : body,
-      ),
+    final body = Padding(padding: padding, child: child);
+    final card = DecoratedBox(
+      decoration: BoxDecoration(color: color ?? p.sf, borderRadius: br, boxShadow: p.cardShadow),
+      child: clip ? ClipRRect(borderRadius: br, child: body) : body,
     );
+    if (onTap == null) return Semantics(label: semanticLabel, container: true, child: card);
+    // Dokunulabilir kart temadaki gibi basılınca küçülür, örtü alır, klavyeyle odak halkası gösterir.
+    return Pressable(onTap: onTap, borderRadius: br, semanticLabel: semanticLabel, child: card);
   }
 }
 

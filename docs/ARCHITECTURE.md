@@ -95,12 +95,17 @@ Paylaşılan demo kimlikleri (özellikler arası tutarlılık için bu id'leri k
 - Tipografi: `AppTypography.display(size)` (Baloo 2), `.body(size, weight:)` (Nunito), `.number(size)` (tabular).
   Kısayollar: `screenTitle` (30), `pageTitle` (26), `sectionTitle` (21), `cardTitle`, `caption`, `label`, `buttonL`.
 - Boşluk/köşe/süre: `AppSpacing`, `AppRadii`, `AppDurations`.
+- Etkileşim (basılı / fare üzerinde / odakta / pasif): kurallar `context.interaction` (lib/core/theme/app_interaction.dart).
+  Material bileşenleri (TextButton, IconButton, Checkbox, Switch, InkWell) temadan alır. Kendi çizdiğiniz dokunulabilir
+  öğeyi `GestureDetector`/`InkWell` yerine `Pressable` ile sarın: basınca küçülür (`PressScale.regular` kart/düğme,
+  `.small` çip/ikon), örtü ve klavye odak halkası çizer, Enter/Boşluk ile çalışır, haptik verir (`PressHaptic`),
+  `context.reduceMotion`'da küçülmez. Duruma göre görünüm: `Pressable(builder: (context, states) => …)`.
 - İkonlar: `AppIcon(AppIcons.x)` — tasarımdaki SVG `d` yolu birebir. Özelliğe özgü ikon yollarını
   `lib/features/<f>/widgets/<f>_icons.dart` içinde tutun. `<circle>/<rect>` öğelerini path'e çevirin.
   Serbest çizimler (banner illüstrasyonu, harita süsü): `SvgArt('<svg viewBox=..>…</svg>')`, renkler palette'ten.
 - Bileşenler (`import '../../../core/widgets/widgets.dart';`):
   `AppButton` (cta / buan / outline / outlineInk / text; 56-48-40), `AppIconButton` (44 px, semanticLabel zorunlu),
-  `FilterPill`, `PillRow`, `SegmentedTabs`, `TagBadge`, `BuanCoin`, `BuanPointsBadge` (asla satır kırmaz),
+  `Pressable`, `FilterPill`, `PillRow`, `SegmentedTabs`, `TagBadge`, `BuanCoin`, `BuanPointsBadge` (asla satır kırmaz),
   `BuanBalanceChip`, `StreakChip`, `CountUpText`, `AppCard`, `IconTile`, `SectionHeader`, `AppBackHeader`,
   `TabScreenHeader`, `StickyBottomBar`, `AppProgressBar`, `ProgressRing`, `DaysLeftLabel`, `CountdownText`,
   `Blob`/`BlobBackground`, `Mascot` (happy/celebrate/surprised/sleepy), `Shimmer` + `SkeletonBox`, `EmptyState`,

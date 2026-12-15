@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import '../utils/haptics.dart';
 import 'app_icon.dart';
+import 'pressable.dart';
 
 /// Filtre çipi (40 px): seçili → ink dolgu, değil → yüzey + 1.5 px çizgi.
 class FilterPill extends StatelessWidget {
@@ -29,33 +29,32 @@ class FilterPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final fg = selected ? p.bg : p.ink;
-    return Semantics(
-      button: true,
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.light,
+      scale: PressScale.small,
       selected: selected,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.light();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: AppDurations.chip,
-          height: height,
-          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          decoration: BoxDecoration(
-            color: selected ? p.ink : p.sf,
-            borderRadius: BorderRadius.circular(height / 2),
-            border: selected ? null : Border.all(color: p.line, width: 1.5),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[AppIcon(icon!, size: 16, color: fg, strokeWidth: 2.4), const SizedBox(width: 6)],
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 220),
-                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(fontSize, weight: FontWeight.w900, color: fg)),
-              ),
-            ],
-          ),
+      borderRadius: BorderRadius.circular(height / 2),
+      // Seçili çip ink dolgulu: örtü zemin renginde ki basış görünsün.
+      overlayColor: selected ? p.bg : null,
+      child: AnimatedContainer(
+        duration: AppDurations.chip,
+        height: height,
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        decoration: BoxDecoration(
+          color: selected ? p.ink : p.sf,
+          borderRadius: BorderRadius.circular(height / 2),
+          border: selected ? null : Border.all(color: p.line, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[AppIcon(icon!, size: 16, color: fg, strokeWidth: 2.4), const SizedBox(width: 6)],
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 220),
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(fontSize, weight: FontWeight.w900, color: fg)),
+            ),
+          ],
         ),
       ),
     );
@@ -96,18 +95,16 @@ class SegmentedTabs extends StatelessWidget {
         children: [
           for (var i = 0; i < labels.length; i++)
             Expanded(
-              child: Semantics(
-                button: true,
-                selected: i == index,
-                child: GestureDetector(
-                  onTap: () {
-                    Haptics.selection();
-                    onChanged(i);
-                  },
+              child: Padding(
+                padding: EdgeInsets.only(left: i == 0 ? 0 : 2, right: i == labels.length - 1 ? 0 : 2),
+                child: Pressable(
+                  onTap: () => onChanged(i),
+                  haptic: PressHaptic.selection,
+                  selected: i == index,
+                  borderRadius: BorderRadius.circular(14),
                   child: AnimatedContainer(
                     duration: AppDurations.fast,
                     height: 40,
-                    margin: EdgeInsets.only(left: i == 0 ? 0 : 2, right: i == labels.length - 1 ? 0 : 2),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: i == index ? p.sf : Colors.transparent,

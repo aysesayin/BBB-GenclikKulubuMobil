@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import '../utils/haptics.dart';
 import 'app_icon.dart';
+import 'pressable.dart';
 
 enum AppButtonVariant {
   /// Sarı CTA, ink metin, altta 4 px "kabartma" gölge — "Fırsatı Yakala".
@@ -28,7 +28,7 @@ enum AppButtonSize { large, medium, small }
 
 /// Tasarım sistemi butonu: 56 / 48 / 40 px, tam yuvarlak.
 /// [onPressed] null → pasif ("Kontenjan dolu").
-class AppButton extends StatefulWidget {
+class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
     required this.label,
@@ -67,14 +67,7 @@ class AppButton extends StatefulWidget {
   /// Metin boyutu (varsayılan 56 px → 17, diğerleri → 15). Yan yana iki buton için 15–16.
   final double? fontSize;
 
-  @override
-  State<AppButton> createState() => _AppButtonState();
-}
-
-class _AppButtonState extends State<AppButton> {
-  bool _down = false;
-
-  double get _height => switch (widget.size) {
+  double get _height => switch (size) {
         AppButtonSize.large => 56,
         AppButtonSize.medium => 48,
         AppButtonSize.small => 40,
@@ -83,9 +76,9 @@ class _AppButtonState extends State<AppButton> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final enabled = widget.onPressed != null && !widget.busy;
-    final disabled = widget.onPressed == null;
-    final (Color bg, Color fg, Color? shadow, Color? border) = switch (widget.variant) {
+    final enabled = onPressed != null && !busy;
+    final disabled = onPressed == null;
+    final (Color bg, Color fg, Color? shadow, Color? border) = switch (variant) {
       _ when disabled => (p.sf2, p.mut, null, null),
       AppButtonVariant.cta => (p.cta, p.onCta, p.ctaShadow, null),
       AppButtonVariant.buan => (p.buanFill, p.onBuan, p.buanShadow, null),
@@ -94,45 +87,40 @@ class _AppButtonState extends State<AppButton> {
       AppButtonVariant.outlineLine => (Colors.transparent, p.ink, null, p.line),
       AppButtonVariant.text => (Colors.transparent, p.teal, null, null),
     };
-    final base = widget.size == AppButtonSize.large ? AppTypography.buttonL : AppTypography.buttonM;
-    final style = widget.fontSize == null ? base : base.copyWith(fontSize: widget.fontSize);
-    final lift = shadow != null && !_down ? 4.0 : (shadow != null ? 2.0 : 0.0);
+    final base = size == AppButtonSize.large ? AppTypography.buttonL : AppTypography.buttonM;
+    final style = fontSize == null ? base : base.copyWith(fontSize: fontSize);
 
     final content = Row(
-      mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (widget.busy)
+        if (busy)
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: fg)),
           )
-        else if (widget.icon != null)
-          Padding(padding: const EdgeInsets.only(right: 8), child: AppIcon(widget.icon!, size: 20, color: fg, strokeWidth: 2.4)),
+        else if (icon != null)
+          Padding(padding: const EdgeInsets.only(right: 8), child: AppIcon(icon!, size: 20, color: fg, strokeWidth: 2.4)),
         Flexible(
-          child: Text(widget.label, style: style.copyWith(color: fg), maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: Text(label, style: style.copyWith(color: fg), maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
-        if (widget.trailingIcon != null && !widget.busy)
-          Padding(padding: const EdgeInsets.only(left: 8), child: AppIcon(widget.trailingIcon!, size: 20, color: fg, strokeWidth: 2.4)),
+        if (trailingIcon != null && !busy)
+          Padding(padding: const EdgeInsets.only(left: 8), child: AppIcon(trailingIcon!, size: 20, color: fg, strokeWidth: 2.4)),
       ],
     );
 
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: enabled
-            ? () {
-                Haptics.light();
-                widget.onPressed!();
-              }
-            : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 90),
+    // Kabartmalı (cta / buan) buton basılınca gölgesine iner; çerçeveli / metin buton temadaki gibi küçülür ve örtü alır.
+    return Pressable(
+      onTap: enabled ? onPressed : null,
+      haptic: PressHaptic.light,
+      scale: shadow == null ? PressScale.regular : PressScale.none,
+      overlay: shadow == null,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      semanticLabel: semanticLabel,
+      builder: (context, states) {
+        final lift = shadow == null ? 0.0 : (states.contains(WidgetState.pressed) ? 2.0 : 4.0);
+        return AnimatedContainer(
+          duration: context.interaction.pressIn,
           height: _height,
           margin: EdgeInsets.only(top: shadow == null ? 0 : 4 - lift, bottom: lift),
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -143,8 +131,8 @@ class _AppButtonState extends State<AppButton> {
             boxShadow: shadow == null ? null : [BoxShadow(color: shadow, offset: Offset(0, lift))],
           ),
           child: content,
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -177,43 +165,38 @@ class AppIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkResponse(
-          onTap: onPressed,
-          radius: size / 2,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: background,
-              shape: BoxShape.circle,
-              boxShadow: shadow ? p.cardShadow : null,
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                AppIcon(icon, size: iconSize, color: color ?? p.ink, strokeWidth: 2.3),
-                if (badge)
-                  Positioned(
-                    top: 9,
-                    right: 10,
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: p.hotFill,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: background ?? p.sf, width: 2),
-                      ),
-                    ),
+    return Pressable(
+      onTap: onPressed,
+      scale: PressScale.small,
+      circle: true,
+      semanticLabel: semanticLabel,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: background,
+          shape: BoxShape.circle,
+          boxShadow: shadow ? p.cardShadow : null,
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AppIcon(icon, size: iconSize, color: color ?? p.ink, strokeWidth: 2.3),
+            if (badge)
+              Positioned(
+                top: 9,
+                right: 10,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: p.hotFill,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: background ?? p.sf, width: 2),
                   ),
-              ],
-            ),
-          ),
+                ),
+              ),
+          ],
         ),
       ),
     );

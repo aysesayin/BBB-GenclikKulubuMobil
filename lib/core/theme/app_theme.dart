@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'app_interaction.dart';
 import 'app_palette.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
+export 'app_interaction.dart';
 export 'app_palette.dart';
 export 'app_spacing.dart';
 export 'app_typography.dart';
@@ -36,6 +38,9 @@ abstract final class AppTheme {
       scrim: p.scrim,
     );
     final text = AppTypography.textTheme(p.ink, p.mut);
+    final ix = AppInteraction.of(p);
+    final inkOverlay = ix.overlayFor(p.ink);
+    final tealOverlay = ix.overlayFor(p.teal);
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -43,8 +48,27 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: p.bg,
       fontFamily: AppFonts.body,
       textTheme: text,
-      extensions: [p],
+      extensions: [p, ix],
+      // Etkileşim durumları (app_interaction.dart): InkWell / ListTile vb. bu renkleri, düğmeler aşağıdaki
+      // `overlayColor`'ı kullanır; kendi bileşenlerimiz `Pressable` ile aynısını uygular.
       splashFactory: InkSparkle.splashFactory,
+      splashColor: p.ink.withValues(alpha: ix.pressedOpacity),
+      highlightColor: p.ink.withValues(alpha: ix.pressedOpacity / 2),
+      focusColor: p.ink.withValues(alpha: ix.focusOpacity),
+      hoverColor: p.ink.withValues(alpha: ix.hoverOpacity),
+      textButtonTheme: TextButtonThemeData(style: ButtonStyle(overlayColor: tealOverlay)),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(overlayColor: tealOverlay)),
+      iconButtonTheme: IconButtonThemeData(style: ButtonStyle(overlayColor: inkOverlay)),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: p.teal,
+        selectionColor: p.teal.withValues(alpha: .28),
+        selectionHandleColor: p.teal,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(color: p.chip, borderRadius: BorderRadius.circular(AppRadii.sm)),
+        textStyle: AppTypography.body(13, weight: FontWeight.w800, color: p.onChip),
+        waitDuration: const Duration(milliseconds: 400),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
@@ -74,6 +98,7 @@ abstract final class AppTheme {
         border: WidgetStateInputBorder.resolveWith((states) {
           if (states.contains(WidgetState.error)) return _border(p.errorText);
           if (states.contains(WidgetState.focused)) return _border(p.teal);
+          if (states.contains(WidgetState.hovered)) return _border(p.borderStrong);
           return _border(p.line);
         }),
         errorStyle: AppTypography.body(12, weight: FontWeight.w800, color: p.errorText),
@@ -82,8 +107,10 @@ abstract final class AppTheme {
         thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.paper : p.borderStrong),
         trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.teal : p.sf2),
         trackOutlineColor: WidgetStatePropertyAll(p.line),
+        overlayColor: tealOverlay,
       ),
       checkboxTheme: CheckboxThemeData(
+        overlayColor: tealOverlay,
         fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.teal : Colors.transparent),
         side: BorderSide(color: p.borderStrong, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
