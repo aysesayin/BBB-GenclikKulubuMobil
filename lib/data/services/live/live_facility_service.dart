@@ -23,7 +23,8 @@ class LiveFacilityService extends FacilityService {
   /// Sayfalı uçlarda tek seferde en çok 100 kayıt (sunucu üst sınırı).
   static const _pageSize = 100;
 
-  /// TODO(varsayım): tenis katalogu = `sporDali=tenis` branş slug'ı; canlı veride slug doğrulanmalı.
+  /// Tenis katalogu = `sporDali=tenis` branş slug'ı: backend tohumu `HizmetBolumleriSeed` ("tenis") ve sitenin
+  /// `TENIS_SLUG`'ı ile aynı (14 Ara 2026'da doğrulandı).
   static const _tennisBranch = 'tenis';
 
   static const _missing = NotFoundException(code: 'live.yok');

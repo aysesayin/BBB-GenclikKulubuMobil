@@ -4,6 +4,7 @@ import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/events/event_detail.dart';
 import '../../models/events/event_item.dart';
+import '../../models/services/application.dart';
 import '../../models/services/program_application.dart';
 import '../event_service.dart';
 import 'mappers/cart_mappers.dart';
@@ -12,12 +13,17 @@ import 'mappers/services_mappers.dart';
 
 /// Canlı API etkinlikler: etkinlik = `tip == ETKINLIK` kategorili program (`kategoriTipi` geldiyse istemcide de süzülür,
 /// kategori kimliği `kategoriId`'den; eski sunucuda ad eşlemesi). Liste `GET programlar?tip=ETKINLIK(&kategoriId)`,
-/// detay `GET programlar/{id}` (`basvuruDurumu` → applicationStatus),
-/// başvuru = sepete yer tut + onayla (`POST rezervasyon`, `POST rezervasyon/onayla`).
+/// detay `GET programlar/{id}` (`basvuruDurumu` → applicationStatus; alan sunucuda yoksa oturum açıkken
+/// `kayitlarim`'daki etkin kayıttan), başvuru = sepete yer tut + onayla (`POST rezervasyon`, `POST rezervasyon/onayla`).
 class LiveEventService extends EventService {
-  LiveEventService(super.live) : _live = live;
+  LiveEventService(super.live, {bool Function()? isAuthenticated})
+    : _live = live,
+      _isAuthenticated = isAuthenticated ?? _no;
 
   final DioClient _live;
+  final bool Function() _isAuthenticated;
+
+  static bool _no() => false;
 
   /// Tek sayfada en çok kayıt (sunucu üst sınırı 100).
   static const pageSize = 100;
@@ -55,11 +61,40 @@ class LiveEventService extends EventService {
 
   /// [id] program kimliği (GUID) ya da CMS bağlantısından gelen adres adı (`/programlar/{slug}` → `programlar/slug/{slug}`).
   @override
-  Future<ApiResult<EventDetail>> detail(String id) => _live.get(
-    _guid.hasMatch(id) ? LiveEndpoints.program(id) : LiveEndpoints.programBySlug(id),
-    parse: (d) => ContentMappers.eventDetail(Json.map(d)),
-    cacheKey: 'event.$id',
-  );
+  Future<ApiResult<EventDetail>> detail(String id) async {
+    final r = await _live.get(
+      _guid.hasMatch(id) ? LiveEndpoints.program(id) : LiveEndpoints.programBySlug(id),
+      parse: (d) => ContentMappers.eventDetail(Json.map(d)),
+      cacheKey: 'event.$id',
+    );
+    final d = r.dataOrNull;
+    if (d == null || d.hasApplied || d.isWaitlisted || !_isAuthenticated()) return r;
+    final mine = await _myStatus(d.id);
+    return mine == null ? r : Success(d.copyWith(applicationStatus: mine));
+  }
+
+  /// `ProgramDetayDto`'da başvuru durumu yok (MOBIL_EKSIKLER D6): kullanıcının bu programdaki etkin kaydı
+  /// `kayitlarim`'dan okunur (Başvurularım ve profil sayaçlarıyla aynı önbellek). Bekleme listesi → `waitlisted`,
+  /// onaylı / ödeme bekleyen / belge incelemede → `applied`; liste alınamazsa sunucunun verdiği durum kalır.
+  Future<String?> _myStatus(String programId) async {
+    final regs = await _live.get(
+      LiveEndpoints.registrations,
+      parse: (d) => LiveJson.maps(d is Map ? d['kayitlar'] : d),
+      cacheKey: 'live.kayitlarim',
+    );
+    String? found;
+    for (final j in regs.dataOrNull ?? const <Map<String, dynamic>>[]) {
+      if (LiveJson.str(j, 'programId') != programId) continue;
+      switch (ApplicationMappers.status(LiveJson.str(j, 'durum'), LiveJson.str(j, 'odemeDurumu'))) {
+        case ApplicationStatus.approved || ApplicationStatus.pendingPayment || ApplicationStatus.documentReview:
+          return 'applied';
+        case ApplicationStatus.waitlist:
+          found = 'waitlisted';
+        default:
+      }
+    }
+    return found;
+  }
 
   static final _guid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
 

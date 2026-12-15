@@ -20,7 +20,7 @@ enum LiveDomain {
   /// Fırsatlar (`firsatlar`, `firsatlarim`); favoriler cihazda.
   opportunities,
 
-  /// BU'AN görevleri (`buan/gorevler`, `buan/gorevlerim`). Cüzdan, market, lig, rozet uçları henüz yok.
+  /// BU'AN: görevler, seviye, seri, lig, rozet, hediye pazarı. Puan cüzdanı Bursa Hesabı'nda (bu API'de ucu yok).
   buan,
 }
 

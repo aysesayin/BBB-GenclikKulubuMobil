@@ -21,7 +21,12 @@ import '../locator.dart';
 void registerEventsModule(GetIt sl) {
   sl
     ..registerLazySingleton<EventService>(
-      () => LiveFeatures.on(LiveDomain.events) ? LiveEventService(sl<DioClient>(instanceName: liveInstance)) : EventService(sl()),
+      () => LiveFeatures.on(LiveDomain.events)
+          ? LiveEventService(
+              sl<DioClient>(instanceName: liveInstance),
+              isAuthenticated: () => sl<SessionController>().isAuthenticated,
+            )
+          : EventService(sl()),
     )
     ..registerLazySingleton<EventRepository>(() => EventRepositoryImpl(sl()))
     ..registerLazySingleton<MapService>(
