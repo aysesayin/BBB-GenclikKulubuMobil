@@ -17,7 +17,7 @@ import 'home_icons.dart';
 import 'home_nearby_league.dart';
 import 'home_shortcuts.dart';
 
-/// Kolay Mod Keşfet: büyük selam · arama · 4 büyük kısayol kartı · görevler (dikey, en çok 3)
+/// Kolay Mod Keşfet: büyük selam · arama · 5 büyük kısayol kartı · görevler (dikey, en çok 3)
 /// · "Daha fazla" altında kalan bloklar. Hikâye, banner karuseli ve harita gösterilmez.
 class HomeEasyContent extends StatefulWidget {
   const HomeEasyContent({super.key, required this.feed, required this.greeting, required this.offline, required this.onRefresh});
@@ -101,7 +101,7 @@ class _HomeEasyContentState extends State<HomeEasyContent> {
   }
 }
 
-/// Kolay Mod ana eylemleri: Fırsatlar · Kartım · Etkinlikler · Havuzlar (72 px, 20 px etiket). Canlıda karşılığı
+/// Kolay Mod ana eylemleri, bu sırayla: Havuzlar · Spor Okulları · Tenis · Etkinlikler · Fırsatlar (72 px, 20 px etiket). Canlıda karşılığı
 /// olmayan ekrana giden eylem çizilmez.
 class HomeEasyShortcuts extends StatelessWidget {
   const HomeEasyShortcuts({super.key});
@@ -111,10 +111,11 @@ class HomeEasyShortcuts extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final items = [
-      (l.homeEasyDeals, AppIcons.tag, p.tile1, Routes.opportunities),
-      (l.homeEasyCard, AppIcons.wallet, p.tile2, Routes.card),
-      (l.homeEasyEvents, AppIcons.calendar, p.tile3, Routes.events),
       (l.homeEasyPools, AppIcons.pool, p.tile4, Routes.pools),
+      (l.homeShortcutSportsSchools, AppIcons.ball, p.tile6, Routes.sportsSchools),
+      (l.homeShortcutTennis, AppIcons.tennis, p.tile5, Routes.tennis),
+      (l.homeEasyEvents, AppIcons.calendar, p.tile3, Routes.events),
+      (l.homeEasyDeals, AppIcons.tag, p.tile1, Routes.opportunities),
     ].where((i) => !isHiddenRoute(i.$4));
     return Semantics(
       container: true,

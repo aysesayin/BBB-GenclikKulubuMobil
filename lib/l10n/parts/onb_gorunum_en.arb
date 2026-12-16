@@ -12,7 +12,7 @@
   "onbLookNormalPoint2": "Every section on Explore",
   "onbLookNormalPoint3": "Live transitions and animations",
   "onbLookEasyPoint1": "Larger text",
-  "onbLookEasyPoint2": "4 big shortcuts, a simple screen",
+  "onbLookEasyPoint2": "Big shortcuts, a simple screen",
   "onbLookEasyPoint3": "No motion or animation",
   "onbLookChangeTitle": "Want to change it later?",
   "onbLookRowTitle": "Screen style",
@@ -24,6 +24,5 @@
       }
     }
   },
-  "onbLookPreviewHello": "Hello",
-  "onbLookPreviewEvents": "Events"
+  "onbLookPreviewHello": "Hello"
 }

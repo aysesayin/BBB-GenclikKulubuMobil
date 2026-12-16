@@ -12,7 +12,7 @@
   "onbLookNormalPoint2": "Keşfet’te tüm bölümler",
   "onbLookNormalPoint3": "Canlı geçişler ve animasyonlar",
   "onbLookEasyPoint1": "Yazılar daha büyük",
-  "onbLookEasyPoint2": "4 büyük kısayol, sade ekran",
+  "onbLookEasyPoint2": "Büyük kısayollar, sade ekran",
   "onbLookEasyPoint3": "Kıpırtı ve animasyon yok",
   "onbLookChangeTitle": "Sonra değiştirmek istersen",
   "onbLookRowTitle": "Ekran görünümü",
@@ -24,6 +24,5 @@
       }
     }
   },
-  "onbLookPreviewHello": "Merhaba",
-  "onbLookPreviewEvents": "Etkinlikler"
+  "onbLookPreviewHello": "Merhaba"
 }

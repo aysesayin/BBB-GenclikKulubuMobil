@@ -256,7 +256,7 @@ class _Ring extends StatelessWidget {
       );
 }
 
-/// Kolay görünüm: büyük selam, 4 büyük kısayol, kıpırtı yok. Yalnız dokunuş ipucu (parmak halkası) oynar.
+/// Kolay görünüm: büyük selam, Keşfet'teki 5 büyük kısayol (aynı sıra ve renk), kıpırtı yok. Yalnız dokunuş ipucu (parmak halkası) oynar.
 class EasyLookPhone extends StatelessWidget {
   const EasyLookPhone({super.key, required this.t});
 
@@ -287,10 +287,11 @@ class EasyLookPhone extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final rows = [
-      (AppIcons.tag, l.tabOpportunities, p.tile6),
-      (AppIcons.calendar, l.onbLookPreviewEvents, p.tile5),
-      (AppIcons.wallet, l.tabCard, p.tile4),
-      (AppIcons.buanTab, l.tabBuan, p.tile2),
+      (AppIcons.pool, l.homeEasyPools, p.tile4),
+      (AppIcons.ball, l.homeShortcutSportsSchools, p.tile6),
+      (AppIcons.tennis, l.homeShortcutTennis, p.tile5),
+      (AppIcons.calendar, l.homeEasyEvents, p.tile3),
+      (AppIcons.tag, l.homeEasyDeals, p.tile1),
     ];
     return _Frame(
       padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
@@ -305,18 +306,30 @@ class EasyLookPhone extends StatelessWidget {
               Text(l.onbLookPreviewHello, maxLines: 1, style: AppTypography.display(17, color: p.teal, height: 1.15)),
               const SizedBox(height: 8),
               for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) const SizedBox(height: 6),
+                if (i > 0) const SizedBox(height: 5),
                 Transform.scale(
                   scale: i == 2 ? pressScale(phase) : 1,
                   child: Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    height: 30,
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
                     decoration: BoxDecoration(color: rows[i].$3, borderRadius: BorderRadius.circular(10)),
                     child: Row(
                       children: [
-                        AppIcon(rows[i].$1, size: 18, color: p.onTile, strokeWidth: 2.4),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(rows[i].$2, maxLines: 1, style: AppTypography.body(13, weight: FontWeight.w900, color: p.onTile))),
+                        AppIcon(rows[i].$1, size: 16, color: p.onTile, strokeWidth: 2.4),
+                        const SizedBox(width: 7),
+                        // Dar telefonda uzun ad ("Spor Okulları") bölünmez, biraz küçülür.
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              rows[i].$2,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: AppTypography.body(12, weight: FontWeight.w900, color: p.onTile),
+                            ),
+                          ),
+                        ),
                         if (i == 2)
                           Opacity(
                             opacity: op,

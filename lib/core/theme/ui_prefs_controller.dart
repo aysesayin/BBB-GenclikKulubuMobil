@@ -5,7 +5,7 @@ import '../storage/cache_store.dart';
 
 /// "Kolay Mod": ileri yaş / düşük teknoloji okuryazarlığı için sadeleştirilmiş arayüz.
 /// Açıkken: yazı %20 büyük, animasyonlar kapalı, dokunma hedefleri 56 px,
-/// Keşfet'te yalnız 4 büyük kısayol, hikâye/karusel gizli, menüler kısaltılmış.
+/// Keşfet'te yalnız 5 büyük kısayol, hikâye/karusel gizli, menüler kısaltılmış.
 /// Ayarlar → Görünüm'den açılır; cihazda saklanır.
 class UiPrefsController extends ChangeNotifier {
   UiPrefsController(this._cache) : _easy = _cache.readBool(_key) ?? false;

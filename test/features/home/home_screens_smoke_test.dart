@@ -326,7 +326,7 @@ void main() {
     }
   });
 
-  testWidgets('B1 Keşfet — canlı Kolay Mod: tasarımdaki 4 kart; görevler canlı, görev yoksa bölüm yok; "Yakında" yok', (tester) async {
+  testWidgets('B1 Keşfet — canlı Kolay Mod: 5 büyük kısayol; görevler canlı, görev yoksa bölüm yok; "Yakında" yok', (tester) async {
     final saved = ApiConfig.backend;
     ApiConfig.backend = ApiBackend.live;
     addTearDown(() => ApiConfig.backend = saved);
@@ -345,7 +345,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.byType(HomeEasyContent), findsOneWidget);
-        for (final s in ['Fırsatlar', 'Kartım', 'Etkinlikler', 'Havuzlar']) {
+        for (final s in ['Havuzlar', 'Spor Okulları', 'Tenis', 'Etkinlikler', 'Fırsatlar']) {
           expect(find.text(s), findsOneWidget, reason: s);
         }
         expect(find.text('Kütüphanede kitap oku'), live.tasks.isEmpty ? findsNothing : findsOneWidget);
@@ -614,7 +614,7 @@ void main() {
     }
   });
 
-  testWidgets('B1 Keşfet — Kolay Mod (393 ve 360): 4 büyük kısayol, dikey görevler, "Daha fazla"', (tester) async {
+  testWidgets('B1 Keşfet — Kolay Mod (393 ve 360): 5 büyük kısayol, dikey görevler, "Daha fazla"', (tester) async {
     await _forEachVariant(tester, (dark) async {
       tester.view.physicalSize = Size(tester.view.physicalSize.width, 2400);
       await tester.pumpWidget(
@@ -622,7 +622,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(HomeEasyContent), findsOneWidget);
-      for (final s in ['Fırsatlar', 'Kartım', 'Etkinlikler', 'Havuzlar']) {
+      for (final s in ['Havuzlar', 'Spor Okulları', 'Tenis', 'Etkinlikler', 'Fırsatlar']) {
         expect(find.text(s), findsOneWidget);
       }
       expect(find.byType(HomeEasyTaskRow), findsNWidgets(3));

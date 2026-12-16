@@ -63,7 +63,6 @@
   "homeLeaguePromotion": "{amount} BUAN to the promotion zone",
   "@homeLeaguePromotion": {"placeholders": {"amount": {"type": "String"}}},
   "homeEasyDeals": "Deals",
-  "homeEasyCard": "My Card",
   "homeEasyEvents": "Events",
   "homeEasyPools": "Pools",
   "homeEasyMore": "More",

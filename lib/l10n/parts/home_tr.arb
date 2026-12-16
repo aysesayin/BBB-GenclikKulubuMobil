@@ -63,7 +63,6 @@
   "homeLeaguePromotion": "Yükselme bölgesine {amount} BUAN kaldı",
   "@homeLeaguePromotion": {"placeholders": {"amount": {"type": "String"}}},
   "homeEasyDeals": "Fırsatlar",
-  "homeEasyCard": "Kartım",
   "homeEasyEvents": "Etkinlikler",
   "homeEasyPools": "Havuzlar",
   "homeEasyMore": "Daha fazla",
