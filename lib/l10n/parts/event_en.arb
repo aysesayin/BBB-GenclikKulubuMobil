@@ -11,7 +11,7 @@
   "eventEmptyTitle": "No events for this selection",
   "eventEmptyMessage": "Try another day or category; new events are added every week.",
   "eventEmptyCta": "Clear filters",
-  "eventCheckInBadge": "+{amount} at check-in",
+  "eventCheckInBadge": "+{amount} for QR scan",
   "@eventCheckInBadge": {"placeholders": {"amount": {"type": "String"}}},
   "eventApplyDeadline": "Apply by: {date}",
   "@eventApplyDeadline": {"placeholders": {"date": {"type": "String"}}},
@@ -42,6 +42,6 @@
   "@eventOpenPlace": {"placeholders": {"name": {"type": "String"}}},
   "eventStripPrevWeek": "Previous week",
   "eventStripNextWeek": "Next week",
-  "eventCheckInTag": "Check-in +{amount} BUAN",
+  "eventCheckInTag": "Scan QR +{amount} BUAN",
   "@eventCheckInTag": {"placeholders": {"amount": {"type": "String"}}}
 }

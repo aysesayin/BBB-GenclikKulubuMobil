@@ -12,7 +12,7 @@
     {
       "id": "fd-qr-scan",
       "title": "QR okut",
-      "subtitle": "Bir gençlik merkezinde kartını okut, check-in yap.",
+      "subtitle": "Bir gençlik merkezine uğra, oradaki QR’ı okut.",
       "reward": 100,
       "icon": "qr",
       "route": "/qr-okut"

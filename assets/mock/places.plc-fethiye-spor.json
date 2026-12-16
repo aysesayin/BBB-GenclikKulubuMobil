@@ -16,7 +16,7 @@
     "hours": [{"days": "Pazartesi – Cumartesi", "hours": "07:00 – 23:00"}, {"days": "Pazar", "hours": "09:00 – 20:00"}],
     "amenities": ["Kapalı havuz", "Tenis kortu", "Soyunma odası", "Otopark"],
     "actions": [
-      {"type": "checkin", "title": "Havuz girişinde check-in yap", "buan": 150},
+      {"type": "checkin", "title": "Havuz girişinde QR okut", "buan": 150},
       {"type": "task", "title": "Bu ay 4 kez yüz", "buan": 400}
     ],
     "checkInEnabled": true,

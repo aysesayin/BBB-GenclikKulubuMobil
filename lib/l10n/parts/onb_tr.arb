@@ -148,7 +148,7 @@
       }
     }
   },
-  "onbSummitCheckIn": "Check-in kodu",
+  "onbSummitCheckIn": "QR okutma kodu",
   "onbSummitRefresh": "30 sn’de yenilenir",
   "onbSummitOnboarding": "Onboarding {amount}",
   "@onbSummitOnboarding": {
@@ -210,7 +210,7 @@
   "onbFirstDayDealTitle": "İlk fırsatını yakala",
   "onbFirstDayDealSub": "Sana özel indirimlerden birini cüzdanına ekle.",
   "onbFirstDayQrTitle": "QR okut",
-  "onbFirstDayQrSub": "Bir gençlik merkezindeki QR’ı okut, check-in yap.",
+  "onbFirstDayQrSub": "Bir gençlik merkezine uğra, oradaki QR’ı okut.",
   "onbFirstDayInviteTitle": "Bir arkadaş davet et",
   "onbFirstDayInviteSub": "Davet bağlantını paylaş, arkadaşın da katılsın.",
   "onbFirstDayDone": "Tamamlandı",

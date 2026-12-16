@@ -42,7 +42,7 @@
       }
     }
   },
-  "cardQrSemantics": "Check-in QR kodu",
+  "cardQrSemantics": "Okutulacak QR kodu",
   "cardPinHint": "Okutamıyorsan görevliye bu kodu söyle",
   "cardPinSemantics": "Kart kodu {code}",
   "@cardPinSemantics": {
@@ -58,7 +58,7 @@
   "cardTokenError": "Kod şu an alınamadı",
   "cardScanCta": "QR Oku",
   "cardGuestTitle": "Dijital kartın seni bekliyor",
-  "cardGuestMessage": "Kayıt olunca kartın burada; merkezlerde QR’ını okut, etkinliklerde check-in yap, BUAN kazan.",
+  "cardGuestMessage": "Kayıt olunca kartın burada; merkezlerde ve etkinliklerde QR okut, BUAN kazan.",
   "cardGuestCta": "Kartımı oluştur",
   "cardGuestName": "Senin adın",
   "cardGuestMemberNo": "•••• ••••",
@@ -69,12 +69,12 @@
   "cardViewfinder": "Vizör — QR kodu çerçeveye hizala",
   "cardViewfinderDemo": "Vizör — demo modunda dokununca okutulur",
   "cardScanHint": "Mekândaki QR kodu çerçeveye hizala",
-  "cardScanDesc": "Gençlik merkezi, seminer ve etkinliklerde check-in yap, BUAN kazan.",
+  "cardScanDesc": "Gençlik merkezi, seminer ve etkinliklerde QR okut, BUAN kazan.",
   "cardScanDemoHint": "Demo: taramayı simüle etmek için çerçeveye dokun",
   "cardFromGallery": "Galeriden",
   "cardScanNoQr": "Görselde QR kod bulunamadı.",
-  "cardScanSending": "Check-in gönderiliyor",
-  "cardScanSuccessTitle": "{place} · check-in tamam!",
+  "cardScanSending": "QR okutuluyor",
+  "cardScanSuccessTitle": "{place} · QR okutuldu!",
   "@cardScanSuccessTitle": {
     "placeholders": {
       "place": {
@@ -83,7 +83,7 @@
     }
   },
   "cardScanDone": "Harika!",
-  "cardScanFailTitle": "Check-in olmadı",
+  "cardScanFailTitle": "QR okutulamadı",
   "cardScanAgain": "Yeniden okut",
   "cardGeoDenied": "Merkeze geldiğini doğrulamak için konumuna bakmamız gerekiyor. Konum iznini verip tekrar dene.",
   "cardGeoDeniedForever": "Konum izni kapalı. Ayarlardan bu uygulamaya konum izni ver, sonra tekrar dene.",
@@ -125,7 +125,7 @@
   "cardFlipFront": "ön yüz",
   "cardFlipBack": "arka yüz, QR ve kod",
   "cardFlipHint": "QR için kartı çevir",
-  "cardBackTitle": "Check-in QR",
+  "cardBackTitle": "QR Okut",
   "@cardFlipSemantics": {
     "placeholders": {
       "side": {

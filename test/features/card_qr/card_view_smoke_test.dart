@@ -83,7 +83,7 @@ void main() {
   Finder pin(String code) => find.byWidgetPredicate((w) => w is PinBoxes && w.parts.join() == code);
 
   Future<void> flip(WidgetTester tester, String target) async {
-    await tester.tap(find.byType(HoloCard).evaluate().isNotEmpty && target != 'Check-in QR' ? onCard(target) : find.text(target));
+    await tester.tap(find.byType(HoloCard).evaluate().isNotEmpty && target != 'QR Okut' ? onCard(target) : find.text(target));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
   }
@@ -93,13 +93,13 @@ void main() {
     expect(onCard('Ayşe Su'), findsOneWidget);
     expect(onCard('Sv 3 · Kâşif'), findsOneWidget);
     expect(find.text('QR için kartı çevir'), findsOneWidget);
-    expect(find.text('Check-in QR'), findsNothing);
+    expect(find.text('QR Okut'), findsNothing);
     expect(pin('8315'), findsNothing);
     await flip(tester, 'Ayşe Su');
-    expect(find.text('Check-in QR'), findsOneWidget);
+    expect(find.text('QR Okut'), findsOneWidget);
     expect(pin('8315'), findsOneWidget);
     expect(onCard('Ayşe Su'), findsNothing);
-    await flip(tester, 'Check-in QR');
+    await flip(tester, 'QR Okut');
     expect(onCard('Ayşe Su'), findsOneWidget);
     await disposeApp(tester);
   });

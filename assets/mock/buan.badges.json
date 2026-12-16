@@ -28,7 +28,7 @@
         "icon": "museum",
         "tile": 4,
         "earned": true,
-        "description": "3 müzeye check-in",
+        "description": "3 müzede QR okut",
         "condition": ""
       },
       {

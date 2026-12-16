@@ -48,7 +48,7 @@ void main() {
           ],
           amenities: ['Engelli erişimi', 'Kafeterya', 'Vestiyer', 'Otopark'],
           actions: [
-            PlaceAction(type: PlaceActionType.checkin, title: 'Oyun girişinde check-in yap', buan: 300),
+            PlaceAction(type: PlaceActionType.checkin, title: 'Oyun girişinde QR okut', buan: 300),
             PlaceAction(type: PlaceActionType.opportunity, title: 'Öğrenci biletinde indirim', targetId: 'opp-1'),
           ],
           contacts: [
@@ -76,7 +76,7 @@ void main() {
       expect(find.text('Kapalı'), findsOneWidget);
       expect(find.text('+300'), findsOneWidget);
       expect(find.text('Yol tarifi al'), findsOneWidget);
-      expect(find.text('Check-in yap'), findsOneWidget);
+      expect(find.text('QR Okut'), findsOneWidget);
       // İletişim: etiket yoksa tür adı; faks bağlantısız (düz metin).
       expect(find.text('İletişim'), findsOneWidget);
       expect(find.text('Gişe'), findsOneWidget);

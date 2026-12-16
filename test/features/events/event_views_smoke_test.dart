@@ -137,7 +137,7 @@ void main() {
       expect(find.text('Uludağ Doğa Yürüyüşü'), findsOneWidget);
       expect(find.text('34/50'), findsOneWidget);
       expect(find.text('DOLU'), findsOneWidget);
-      expect(find.text('Check-in +300 BUAN'), findsOneWidget);
+      expect(find.text('QR okut +300 BUAN'), findsOneWidget);
       // Tasarımdaki şeritte hafta oku yok (yalnız Kolay Mod'da).
       expect(find.bySemanticsLabel('Sonraki hafta'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -169,7 +169,7 @@ void main() {
         dark: dark,
       );
       expect(find.text('Uludağ Doğa Yürüyüşü'), findsOneWidget);
-      expect(find.text('Check-in’de +300'), findsOneWidget);
+      expect(find.text('QR okutunca +300'), findsOneWidget);
       expect(find.text('16–30 yaş'), findsOneWidget);
       expect(find.text('34 / 50'), findsOneWidget);
       expect(find.text('Başvur'), findsOneWidget);

@@ -16,7 +16,7 @@
     "hours": [{"days": "Her gün", "hours": "08:00 – 23:00"}],
     "amenities": ["Spor salonu", "Fitness", "Soyunma odası", "Otopark", "Engelli erişimi"],
     "actions": [
-      {"type": "checkin", "title": "Salona girişte check-in yap", "buan": 150},
+      {"type": "checkin", "title": "Salona girişte QR okut", "buan": 150},
       {"type": "event", "title": "Kariyer Atölyesi: İlk CV’n · 21 Eki", "targetId": "evt-kariyer-cv"},
       {"type": "opportunity", "title": "Extrempark’ta %25 gençlik indirimi", "targetId": "opp-extrempark"}
     ],

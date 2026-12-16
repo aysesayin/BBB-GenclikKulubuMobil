@@ -11,7 +11,7 @@
       { "id": "ntf-4", "category": "reservation", "title": "Fethiye Havuzu rezervasyonun onaylandı", "body": "Cmt 10:00 · Bay Günlük Giriş · QR biletin hazır.", "createdAt": "2026-10-15T18:45:00", "unread": false, "icon": "ticket", "tone": 3, "link": { "type": "applications" } },
       { "id": "ntf-5", "category": "event", "title": "Uludağ Doğa Yürüyüşü’ne kabul edildin", "body": "18 Ekim 08:30, Sarıalan buluşma noktası.", "createdAt": "2026-10-15T14:20:00", "unread": false, "icon": "calendar", "tone": 2, "link": { "type": "event", "id": "evt-uludag-yuruyus" } },
       { "id": "ntf-6", "category": "announcement", "title": "Gençlik merkezlerinde kış dönemi kayıtları", "body": "Kodlama, dil ve müzik atölyeleri açıldı.", "createdAt": "2026-10-12T11:00:00", "unread": false, "icon": "megaphone", "tone": 5, "link": { "type": "story", "id": "sto-duyuru" } },
-      { "id": "ntf-7", "category": "earn", "title": "Yeni rozet: Kültür Avcısı", "body": "3 farklı müzeye check-in yaptın.", "createdAt": "2026-10-12T10:00:00", "unread": false, "icon": "coin", "tone": 4, "link": { "type": "badges" } }
+      { "id": "ntf-7", "category": "earn", "title": "Yeni rozet: Kültür Avcısı", "body": "3 farklı müzede QR okuttun.", "createdAt": "2026-10-12T10:00:00", "unread": false, "icon": "coin", "tone": 4, "link": { "type": "badges" } }
     ]
   }
 }

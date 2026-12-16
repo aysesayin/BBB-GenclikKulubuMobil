@@ -3,10 +3,10 @@
   "data": {
     "placeId": "plc-asik-veysel-gm",
     "placeName": "Aşık Veysel Gençlik Merkezi",
-    "headline": "Aşık Veysel Gençlik Merkezi’ne check-in yaptın!",
+    "headline": "Aşık Veysel Gençlik Merkezi’nde QR okuttun!",
     "buan": 300,
     "badgeHint": "“Gençlik Merkezi Fatihi” rozetine 3 merkez kaldı."
   },
-  "message": "Check-in tamam",
+  "message": "QR okutuldu",
   "errors": []
 }

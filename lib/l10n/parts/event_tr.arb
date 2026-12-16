@@ -11,7 +11,7 @@
   "eventEmptyTitle": "Bu seçimde etkinlik yok",
   "eventEmptyMessage": "Başka bir gün ya da kategori seçmeyi dene; yeni etkinlikler her hafta ekleniyor.",
   "eventEmptyCta": "Filtreleri temizle",
-  "eventCheckInBadge": "Check-in’de +{amount}",
+  "eventCheckInBadge": "QR okutunca +{amount}",
   "@eventCheckInBadge": {"placeholders": {"amount": {"type": "String"}}},
   "eventApplyDeadline": "Başvuru son gün: {date}",
   "@eventApplyDeadline": {"placeholders": {"date": {"type": "String"}}},
@@ -42,6 +42,6 @@
   "@eventOpenPlace": {"placeholders": {"name": {"type": "String"}}},
   "eventStripPrevWeek": "Önceki hafta",
   "eventStripNextWeek": "Sonraki hafta",
-  "eventCheckInTag": "Check-in +{amount} BUAN",
+  "eventCheckInTag": "QR okut +{amount} BUAN",
   "@eventCheckInTag": {"placeholders": {"amount": {"type": "String"}}}
 }

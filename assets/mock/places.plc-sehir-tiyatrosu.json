@@ -16,7 +16,7 @@
     "hours": [{"days": "Salı – Pazar", "hours": "10:00 – 21:00"}, {"days": "Pazartesi", "closed": true}],
     "amenities": ["Engelli erişimi", "Kafeterya", "Vestiyer", "Otopark"],
     "actions": [
-      {"type": "checkin", "title": "Oyun girişinde check-in yap", "buan": 300},
+      {"type": "checkin", "title": "Oyun girişinde QR okut", "buan": 300},
       {"type": "opportunity", "title": "Öğrenci biletinde [indirim oranı]", "targetId": "opp-kitapduragi"},
       {"type": "event", "title": "Gençlere prova ziyareti · 23 Eki", "targetId": "evt-zumba"}
     ],
