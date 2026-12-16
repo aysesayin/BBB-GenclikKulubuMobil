@@ -160,7 +160,7 @@ class _ChildRowState extends State<_ChildRow> {
           ),
           const SizedBox(height: 4),
           MergeSemantics(
-            child: InkWell(
+            child: Pressable(
               onTap: locked ? null : () => setState(() => _consent = !_consent),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

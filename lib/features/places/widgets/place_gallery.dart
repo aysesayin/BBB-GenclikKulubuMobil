@@ -33,7 +33,6 @@ class _PlaceGalleryState extends State<PlaceGallery> {
   }
 
   void _go(int i) {
-    Haptics.selection();
     if (context.reduceMotion) {
       _controller.jumpToPage(i);
     } else {
@@ -68,25 +67,26 @@ class _PlaceGalleryState extends State<PlaceGallery> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   for (var i = 0; i < images.length; i++)
-                    Semantics(
-                      button: true,
+                    Pressable(
+                      onTap: () => _go(i),
+                      haptic: PressHaptic.selection,
+                      scale: PressScale.small,
                       selected: i == widget.index,
-                      label: l.placeGalleryImage(i + 1),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _go(i),
-                        child: SizedBox(
-                          width: 28 + 6,
-                          height: 44,
-                          child: Center(
-                            child: AnimatedContainer(
-                              duration: AppDurations.fast,
-                              width: i == widget.index ? 22 : 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: p.paper.withValues(alpha: i == widget.index ? 1 : .6),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
+                      semanticLabel: l.placeGalleryImage(i + 1),
+                      borderRadius: BorderRadius.circular(17),
+                      // Fotoğraf üstünde: örtü nokta renginde (açık) ki basış görünsün.
+                      overlayColor: p.paper,
+                      child: SizedBox(
+                        width: 28 + 6,
+                        height: 44,
+                        child: Center(
+                          child: AnimatedContainer(
+                            duration: AppDurations.fast,
+                            width: i == widget.index ? 22 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: p.paper.withValues(alpha: i == widget.index ? 1 : .6),
+                              borderRadius: BorderRadius.circular(4),
                             ),
                           ),
                         ),

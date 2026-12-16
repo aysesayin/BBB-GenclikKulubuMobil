@@ -146,15 +146,15 @@ class _GiftRow extends StatelessWidget {
           ],
           if (code != null && !cancelled) ...[
             const SizedBox(height: 8),
-            Semantics(
-              button: true,
-              label: l.buanRedeemCodeSemantics(code),
-              excludeSemantics: true,
-              child: GestureDetector(
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: code));
-                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(l.commonCopied)));
-                },
+            Pressable(
+              onTap: () {
+                Clipboard.setData(ClipboardData(text: code));
+                ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(l.commonCopied)));
+              },
+              scale: PressScale.small,
+              borderRadius: BorderRadius.circular(12),
+              semanticLabel: l.buanRedeemCodeSemantics(code),
+              child: ExcludeSemantics(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(12)),

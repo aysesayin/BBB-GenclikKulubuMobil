@@ -65,43 +65,41 @@ class _ServiceRow extends StatelessWidget {
     final p = context.palette;
     final link = item.link;
     final subtitle = [?item.branchName, ?item.description].where((s) => s != item.name).join(' · ');
-    return Semantics(
-      button: link != null,
-      label: link == null ? null : context.l10n.ktlServiceOpen(item.name),
-      child: Material(
-        color: p.sf2,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: link == null ? null : () => openLink(context, link),
-          borderRadius: BorderRadius.circular(20),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: context.touchTarget),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(item.name, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
-                        if (subtitle.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(subtitle, style: AppTypography.body(13, weight: FontWeight.w600, height: 1.4, color: p.mut)),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (link != null) ...[
-                    const SizedBox(width: 8),
-                    ExcludeSemantics(child: AppIcon(AppIcons.chevronRight, size: 18, color: p.ink, strokeWidth: 2.4)),
+    final row = DecoratedBox(
+      decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(20)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: context.touchTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.name, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(subtitle, style: AppTypography.body(13, weight: FontWeight.w600, height: 1.4, color: p.mut)),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
+              if (link != null) ...[
+                const SizedBox(width: 8),
+                ExcludeSemantics(child: AppIcon(AppIcons.chevronRight, size: 18, color: p.ink, strokeWidth: 2.4)),
+              ],
+            ],
           ),
         ),
       ),
+    );
+    if (link == null) return row;
+    return Pressable(
+      onTap: () => openLink(context, link),
+      borderRadius: BorderRadius.circular(20),
+      semanticLabel: context.l10n.ktlServiceOpen(item.name),
+      child: row,
     );
   }
 }

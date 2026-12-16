@@ -14,7 +14,7 @@ import 'mappers/place_mappers.dart';
 /// Canlı Oyunlar. Canlı API'de oyun ucu yok: oyunlar cihazda oynanır, katalog uygulamayla gelir.
 ///
 /// Puan, web tarafı değişmeden BU'AN beyan görevlerinden gelir: panelde kodu `oyun-<ad>` olan **BEYAN** görevi
-/// (onay gerekmez, metin gerekmez, yüzey UYGULAMA, ör. günde 1) tanımlanınca oyun kartında tutarı ve hakkı görünür;
+/// (onay gerekmez, metin gerekmez, yüzey UYGULAMA; karar 15 Ara: haftada 1) tanımlanınca oyun kartında tutarı ve hakkı görünür;
 /// oyun başarıyla bitince `POST buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır. Görev yoksa oyun puansız oynanır.
 /// Sonuç sunucuda doğrulanamaz; kötüye kullanım görevin dönem hakkı ve tavanlarıyla sınırlıdır (her beyan görevi gibi).
 class LiveGamesService extends GamesService {
@@ -64,8 +64,24 @@ class LiveGamesService extends GamesService {
     final quota = (j['donemHakki'] as num?)?.toInt() ?? 1;
     final used = (j['donemdeTamamlanan'] as num?)?.toInt() ?? 0;
     final left = t.status == BuanTaskStatus.available ? math.max(0, quota - used) : 0;
-    return g.copyWith(reward: t.points, playsPerDay: quota, playsLeft: left, nextAvailableAt: t.availableAt);
+    return g.copyWith(
+      reward: t.points,
+      playsPerDay: quota,
+      playsLeft: left,
+      period: periodOf(j['siklikTuru'], (j['siklikDegeri'] as num?)?.toInt() ?? 1),
+      nextAvailableAt: t.availableAt,
+    );
   }
+
+  /// Görev sıklığı → kartın dönemi: "Günde 1" gün, "Haftada N" ve "Haftada 1" hafta, "Ayda N" ay; "3 günde 1",
+  /// "2 haftada 1", "1 kez" ya da bilinmeyen [GamePeriod.other] (kartta dönemsiz "1/1 hak").
+  static GamePeriod periodOf(Object? kind, int n) => switch ('${kind ?? ''}'.toUpperCase()) {
+    'N_GUNDE_BIR' when n <= 1 => GamePeriod.day,
+    'HAFTADA_N' => GamePeriod.week,
+    'N_HAFTADA_BIR' when n <= 1 => GamePeriod.week,
+    'AYDA_N' => GamePeriod.month,
+    _ => GamePeriod.other,
+  };
 
   /// Canlıda turnuva yok.
   @override

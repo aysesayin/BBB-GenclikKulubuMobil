@@ -32,19 +32,16 @@ class BranchCard extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final (quota, color) = quotaOf(context, tile);
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
-      excludeSemantics: true,
-      label: l.svcBranchSemantics(tile.branch.name, quota),
-      child: Opacity(
-        opacity: onTap == null ? .6 : 1,
-        child: Material(
-          color: p.sf,
-          borderRadius: BorderRadius.circular(AppRadii.lg),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(AppRadii.lg),
+    final br = BorderRadius.circular(AppRadii.lg);
+    return Opacity(
+      opacity: onTap == null ? .6 : 1,
+      child: Pressable(
+        onTap: onTap,
+        borderRadius: br,
+        semanticLabel: l.svcBranchSemantics(tile.branch.name, quota),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: p.sf, borderRadius: br),
+          child: ExcludeSemantics(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(6, 14, 6, 12),
               child: Column(

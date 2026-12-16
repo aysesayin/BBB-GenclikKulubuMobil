@@ -120,28 +120,27 @@ class ProfileAvatar extends StatelessWidget {
             Positioned(
               right: -4,
               bottom: 0,
-              child: Semantics(
-                button: true,
-                label: context.l10n.profileEditAvatar,
-                child: GestureDetector(
-                  onTap: busy ? null : onEdit,
+              child: Pressable(
+                onTap: busy ? null : onEdit,
+                scale: PressScale.small,
+                circle: true,
+                semanticLabel: context.l10n.profileEditAvatar,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
                   child: Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: p.buanFill,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: p.bg, width: 3),
-                      ),
-                      alignment: Alignment.center,
-                      child: busy
-                          ? SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onBuan))
-                          : AppIcon(ProfileIcons.pencil, size: 18, color: p.onBuan, strokeWidth: 2.4),
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: p.buanFill,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: p.bg, width: 3),
                     ),
+                    alignment: Alignment.center,
+                    child: busy
+                        ? SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.onBuan))
+                        : AppIcon(ProfileIcons.pencil, size: 18, color: p.onBuan, strokeWidth: 2.4),
                   ),
                 ),
               ),

@@ -7,6 +7,7 @@ import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
@@ -17,10 +18,12 @@ import '../../../l10n/l10n.dart';
 import '../../catalog/widgets/place_services_section.dart';
 import '../../events/widgets/event_cover.dart';
 import '../../faq/widgets/faq_section.dart';
+import '../../map/utils/map_art.dart';
 import '../../ratings/widgets/ratings_section.dart';
 import '../utils/directions.dart';
 import '../view_model/place_detail_view_model.dart';
 import '../widgets/place_gallery.dart';
+import '../widgets/place_location_card.dart';
 import '../widgets/place_sections.dart';
 
 /// G4 · Yer / tesis detayı (tam ekran). Gençlik merkezleri ve spor tesisleri de bu ekranı kullanır.
@@ -181,6 +184,27 @@ class _Content extends StatelessWidget {
                   if (place.description.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Text(place.description, style: AppTypography.body(14, weight: FontWeight.w600, height: 1.55, color: p.mut)),
+                  ],
+                  // Konum: küçük harita + adres; dokununca yol tarifi (alt düğmeyle aynı).
+                  if ((place.address ?? '').trim().isNotEmpty || (place.lat != null && place.lng != null)) ...[
+                    const SizedBox(height: 20),
+                    PlaceSection(
+                      title: l.placeLocationTitle,
+                      gap: 10,
+                      child: PlaceLocationCard(
+                        name: place.name,
+                        lat: place.lat,
+                        lng: place.lng,
+                        address: place.address,
+                        district: place.district,
+                        // Gençlik merkezi haritadaki gibi bina (spor merkezi ise bina + top); diğerleri adından.
+                        art: MapArt.place(trLower(place.name).contains('gençlik') ? 'youth' : 'pin', place.name),
+                        color: p.teal,
+                        onDirections: vm.directions == null
+                            ? null
+                            : () => openDirections(context, vm.directions, failureMessage: l.placeDirectionsFailed),
+                      ),
+                    ),
                   ],
                   if (place.actions.isNotEmpty) ...[
                     const SizedBox(height: 16),

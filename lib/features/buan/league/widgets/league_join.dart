@@ -123,25 +123,24 @@ class LeagueDistrictField extends StatelessWidget {
     final l = context.l10n;
     final current = districts.where((d) => d.id == selected).firstOrNull;
     final label = current == null ? l.buanLeagueDistrictPick : leagueDistrictName(l, current);
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: '${l.buanLeagueDistrictLabel}: $label',
-      excludeSemantics: true,
-      child: Material(
-        color: p.bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
-          side: BorderSide(color: p.line, width: 1.5),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.md),
-          onTap: !enabled
-              ? null
-              : () async {
-                  final id = await pickLeagueDistrict(context, districts, selected);
-                  if (id != null) onPicked(id);
-                },
+    return Pressable(
+      onTap: !enabled
+          ? null
+          : () async {
+              final id = await pickLeagueDistrict(context, districts, selected);
+              if (id != null) onPicked(id);
+            },
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      semanticLabel: '${l.buanLeagueDistrictLabel}: $label',
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: p.bg,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadii.md),
+              side: BorderSide(color: p.line, width: 1.5),
+            ),
+          ),
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -214,7 +213,7 @@ class _LeagueJoinCardState extends State<LeagueJoinCard> {
         _Note(l.buanLeagueDistrictHint),
         const SizedBox(height: 8),
         MergeSemantics(
-          child: InkWell(
+          child: Pressable(
             onTap: () => setState(() {
               _consent = !_consent;
               _error = null;

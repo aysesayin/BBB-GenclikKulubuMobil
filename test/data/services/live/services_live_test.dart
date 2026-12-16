@@ -472,6 +472,19 @@ void main() {
       expect((w as Failure).error, isA<NotFoundException>().having((e) => e.code, 'code', 'live.yok'));
     });
 
+    test('katalog ve tenis: diskteki son yanıt ağa çıkmadan okunur (ekran iskelet yerine bunu çizer)', () async {
+      final s = LiveFacilityService(await client());
+      expect(s.cachedSportsCatalog(), isNull);
+      expect(s.cachedTennisProducts(), isNull);
+      await s.sportsCatalog();
+      await s.tennisProducts();
+      await pumpEventQueue(); // önbelleğe yazma beklenmez
+      calls.clear();
+      expect(s.cachedSportsCatalog()?.branches.length, 2);
+      expect(s.cachedTennisProducts()?.map((t) => t.name), contains('Tenis Yetişkin Kursu'));
+      expect(calls, isEmpty);
+    });
+
     test('sepet: yer tut (kendisi → cocukId yok, beyan) → cart rezerv bitişi → sil → onayla+ödeme', () async {
       final s = LiveCartService(await client(), now: () => DateTime(2026, 10, 16, 18));
       final hold = await s.hold(const ApplicationSubmission(programId: program, participantId: self, sessionId: 'ses', swimConfirmed: true));

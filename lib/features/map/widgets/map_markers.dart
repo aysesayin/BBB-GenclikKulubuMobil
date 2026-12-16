@@ -7,24 +7,33 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 
-/// Pin işaretçisinin kutusu: en büyük (seçili, 52 px) damlanın köşegeni sığar.
+/// Pin işaretçisinin kutusu: en büyük (seçili) iğne ve gölgesi sığar.
 const double kPinBox = 76;
 
-/// Tasarımdaki damla pin: köşeleri 50%/50%/50%/8px kare, −45° döndürülmüş, 3 px beyaz çerçeve.
-/// Uç (sol-alt köşe) kutunun alt ortasına denk gelir → `Marker(alignment: Alignment.topCenter)`.
+/// Harita iğnesi: beyaz daire içinde kategorinin renkli çizimi ([CategoryArt]), kategori renginde halka ve aşağı
+/// bakan uç. Seçili iğne büyür (42 → 54 px). Uç kutunun alt ortasına denk gelir → `Marker(alignment: Alignment.topCenter)`.
+/// Çizim yerine çizgi ikon da alabilir ("Nerede?" oyununun tahmin/cevap iğnesi): ikon halka renginde çizilir.
 class TeardropPin extends StatelessWidget {
-  const TeardropPin({super.key, required this.color, required this.icon, required this.label, required this.selected, required this.onTap});
+  const TeardropPin({super.key, required this.color, this.art, this.icon, required this.label, required this.selected, required this.onTap})
+    : assert((art == null) != (icon == null), 'art ya da icon');
 
+  /// Halka ve uç rengi (kategorinin rengi).
   final Color color;
-  final String icon, label;
+
+  /// [CategoryArt] anahtarı.
+  final String? art;
+
+  /// [art] yerine çizgi ikon yolu.
+  final String? icon;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  static const _size = 54.0, _ring = 4.0, _tip = 14.0, _smallScale = 42 / 54;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final s = selected ? 52.0 : 42.0;
-    final duration = context.reduceMotion ? Duration.zero : AppDurations.fast;
     return Semantics(
       button: true,
       selected: selected,
@@ -38,32 +47,40 @@ class TeardropPin extends StatelessWidget {
         },
         child: Align(
           alignment: Alignment.bottomCenter,
-          child: AnimatedContainer(
-            duration: duration,
+          child: AnimatedScale(
+            scale: selected ? 1 : _smallScale,
+            alignment: Alignment.bottomCenter,
+            duration: context.reduceMotion ? Duration.zero : AppDurations.fast,
             curve: Curves.easeOutBack,
-            width: s * math.sqrt2,
-            height: s * math.sqrt2,
-            alignment: Alignment.center,
-            child: Transform.rotate(
-              angle: -math.pi / 4,
-              child: AnimatedContainer(
-                duration: duration,
-                curve: Curves.easeOutBack,
-                width: s,
-                height: s,
-                decoration: BoxDecoration(
-                  color: color,
-                  border: Border.all(color: p.paper, width: 3),
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(s / 2),
-                    topRight: Radius.circular(s / 2),
-                    bottomRight: Radius.circular(s / 2),
-                    bottomLeft: const Radius.circular(8),
+            child: SizedBox(
+              width: _size,
+              height: _size + _tip * math.sqrt1_2 - 2,
+              child: Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  Positioned(
+                    top: _size - _tip / 2 - 2,
+                    child: Transform.rotate(
+                      angle: math.pi / 4,
+                      child: Container(width: _tip, height: _tip, color: color),
+                    ),
                   ),
-                  boxShadow: [BoxShadow(color: p.shadowColor, blurRadius: 14, offset: const Offset(0, 6))],
-                ),
-                alignment: Alignment.center,
-                child: Transform.rotate(angle: math.pi / 4, child: AppIcon(icon, size: 18, color: p.paper, strokeWidth: 2.4)),
+                  Container(
+                    width: _size,
+                    height: _size,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: color, width: _ring),
+                      boxShadow: [BoxShadow(color: p.shadowColor, blurRadius: 14, offset: const Offset(0, 6))],
+                    ),
+                    child: switch (art) {
+                      final art? => CategoryArt(art, size: 32),
+                      _ => AppIcon(icon!, size: 26, color: color, strokeWidth: 2.6),
+                    },
+                  ),
+                ],
               ),
             ),
           ),

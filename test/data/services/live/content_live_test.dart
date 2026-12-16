@@ -182,19 +182,14 @@ void main() {
       expect(p.hours, isEmpty);
     });
 
-    test('anasayfa blokları → banner (slider/duyuru/haber/kurs/öne çıkan tesis/cta; HTML atlanır)', () {
+    test('anasayfa blokları → banner (slider/duyuru/haber/öne çıkan tesis/cta; HTML ve aktif kurslar atlanır)', () {
       final b = HomeContentMappers.bannersFromPage(fixtureMap('anasayfa'));
-      expect(b.length, 2);
+      expect(b.length, 1, reason: 'AKTIF_KURSLAR karusele girmez; kurslar hikâyelerde');
       expect(b[0].kicker, 'DUYURU');
       expect(b[0].title, 'Gençlik Kampı kayıtları açıldı');
       expect(b[0].ctaLabel, 'Yerini ayırt');
       // `/sayfa/genclik-kampi`: CMS sayfası uygulama içi içerik sayfasında (`icerik/sayfa/{slug}`)
       expect(b[0].link, const AppLink(type: 'content', id: 'genclik-kampi'));
-      expect(b[1].tone, 'event');
-      expect(b[1].link.type, 'event');
-      expect(b[1].link.id, '0193a000-0000-7000-8000-000000000001');
-      expect(b[1].kicker, 'Kayıt açık');
-      expect(b[1].ctaLabel, HomeContentMappers.reserveCta, reason: 'kursun özeti buton yazısı olmaz');
 
       // Canlı `ONE_CIKAN_TESISLER` öğesi (15 Ara 2026): `ozet` adres, `gorsel` site içi medya yolu.
       final tesis = HomeContentMappers.bannersFromPage({
@@ -248,6 +243,32 @@ void main() {
       expect(HomeContentMappers.facilityIcon('Acemler Tenis Kortları'), 'tennis');
     });
 
+    test('Yakınındaki Yerler çizimi: adından, sonra kategorisinden (Gençlik + Spor ayrı), sonra branşından', () {
+      Map<String, Object?> tesis(String ad, List<String> cats, [List<String> branslar = const []]) => {
+        'ad': ad,
+        'kategoriler': [for (final c in cats) {'slug': c, 'ad': c}],
+        'branslar': branslar,
+      };
+      expect(PlaceMappers.homeKind({'ad': 'Atıcılar Okçuluk Tesisi'}), 'target');
+      expect(PlaceMappers.homeKind({'ad': 'Aşık Veysel Gençlik Merkezi'}), 'building');
+      expect(PlaceMappers.homeKind(tesis('Millet Gençlik ve Spor Merkezi', ['genclik', 'spor'], ['Güreş'])), 'complex');
+      expect(PlaceMappers.homeKind(tesis('Yenibağlar Gençlik Ve Spor Merkezi', ['genclik'])), 'complex');
+      expect(PlaceMappers.homeKind(tesis('Orhaneli Göynükbelen Kampı', ['genclik'], ['Kamp'])), 'camp');
+      expect(PlaceMappers.homeKind(tesis('Hüdavendigar Spor Tesisleri', ['spor'], ['Kort Tenisi', 'Tenis'])), 'tennis');
+      expect(PlaceMappers.homeKind(tesis('Şahin Başol Spor Kompleksi', ['spor'], ['Basketbol', 'Yüzme'])), 'pool');
+      expect(PlaceMappers.homeKind(tesis('Vakıf Bera Spor Tesisleri', ['spor'], ['Güreş', 'Kamp'])), 'ball');
+      expect(PlaceMappers.homeKind(tesis('Bursa Şehir Tiyatrosu', ['tiyatro'])), 'theatre');
+      expect(
+        PlaceMappers.homeKind({
+          'ad': 'Acemler BUSKİ Spor Tesisleri',
+          'kategoriler': [
+            {'slug': 'spor', 'ad': 'Spor'},
+          ],
+        }),
+        'ball',
+      );
+    });
+
     test('SLIDER slaytları (sitedeki hero) → etiketli, CTA\'lı, tonlu banner; üyelik butonu yalnız misafirde', () {
       Map<String, Object?> slide(String sekme, String baslik, String sahne, int ton, List<Map<String, Object?>> butonlar) => {
         'sekme': sekme,
@@ -261,7 +282,8 @@ void main() {
       };
       const uyelik = {'hedef': {'tur': 'UYELIK'}, 'metin': 'Hemen Üye Ol'};
       Map<String, Object?> liste(String deger, String metin) => {'hedef': {'tur': 'LISTE', 'deger': deger}, 'metin': metin};
-      // Canlı `icerik/anasayfa` (9 Ara 2026) biçimi: slaytlar `icerik`te, `ogeler` boş; ardından aktif kurslar bloğu.
+      // Canlı `icerik/anasayfa` (9 Ara 2026) biçimi: slaytlar `icerik`te, `ogeler` boş; ardından aktif kurslar bloğu
+      // (karusele girmez).
       final page = {
         'bloklar': [
           {
@@ -292,20 +314,20 @@ void main() {
       };
 
       final guest = HomeContentMappers.bannersFromPage(page);
-      expect(guest.map((b) => b.title), ['ŞEHİR SENİN.', 'SUYA GİR.', 'SAHAYA ÇIK.', 'BİRİKTİR, HARCA.', 'Bay Günlük Giriş']);
-      expect(guest.map((b) => b.kicker), ['Kulüp', 'Havuzlar', 'Spor Okulları', "BU'AN", 'Kayıt açık'],
-          reason: 'uzun üst başlık değil, kısa sekme adı; kursta varsayılan etiket');
-      expect(guest.map((b) => b.tone), ['opportunity', 'event', 'spin', 'buan', 'event'], reason: 'sitedeki dört hero zemini');
-      expect(guest.map((b) => b.scene), ['kulup', 'havuz', 'spor', 'buan', null], reason: 'slaytın sahnesi; kursta genel sahne');
-      expect(guest.map((b) => b.ctaLabel), ['Hemen Üye Ol', 'Havuz seç', 'Branşlara bak', "BU'AN'ı keşfet", 'Yerini ayırt']);
+      expect(guest.map((b) => b.title), ['ŞEHİR SENİN.', 'SUYA GİR.', 'SAHAYA ÇIK.', 'BİRİKTİR, HARCA.'],
+          reason: 'aktif kurs (Bay Günlük Giriş) karusele girmez');
+      expect(guest.map((b) => b.kicker), ['Kulüp', 'Havuzlar', 'Spor Okulları', "BU'AN"],
+          reason: 'uzun üst başlık değil, kısa sekme adı');
+      expect(guest.map((b) => b.tone), ['opportunity', 'event', 'spin', 'buan'], reason: 'sitedeki dört hero zemini');
+      expect(guest.map((b) => b.scene), ['kulup', 'havuz', 'spor', 'buan'], reason: 'slaytın sahnesi');
+      expect(guest.map((b) => b.ctaLabel), ['Hemen Üye Ol', 'Havuz seç', 'Branşlara bak', "BU'AN'ı keşfet"]);
       expect(guest.map((b) => b.link), const [
         AppLink(type: 'register'),
         AppLink(type: 'pools'),
         AppLink(type: 'sportsSchools'),
         AppLink(type: 'buan'),
-        AppLink(type: 'event', id: 'p1'),
       ]);
-      expect(guest.map((b) => b.id).toSet(), hasLength(5), reason: 'slayt kimlikleri ayrı');
+      expect(guest.map((b) => b.id).toSet(), hasLength(4), reason: 'slayt kimlikleri ayrı');
 
       // Girişli kişi: üyelik butonu atlanır, sonraki buton CTA olur.
       final member = HomeContentMappers.bannersFromPage(page, signedIn: true);
@@ -345,6 +367,9 @@ void main() {
       expect(button(null, adres: '/buan')?.$2, const AppLink(type: 'buan'), reason: 'eski düz adres');
       expect(button(null), isNull);
       expect(routeForLink(const AppLink(type: 'register')), Routes.interests);
+      // Tenis kısayolu Spor Okulları'nın Tenis sekmesini açar.
+      expect(routeForLink(const AppLink(type: 'tennis')), Routes.tennis);
+      expect(routeForLink(const AppLink(type: 'sportsSchools')), Routes.sportsSchools);
     });
 
     test('CMS bağlantısı → uygulama ekranı; karşılığı olmayan site sayfası ve dış https adres tarayıcıda', () {
@@ -355,7 +380,7 @@ void main() {
       expect(link('/tesisler'), const AppLink(type: 'map'));
       expect(link('/etkinlikler'), const AppLink(type: 'events'));
       expect(link('/havuzlar/fethiye'), const AppLink(type: 'pools'));
-      expect(link('/tenis'), const AppLink(type: 'sportsSchools'));
+      expect(link('/tenis'), const AppLink(type: 'tennis'));
       expect(link('/hesabim/kart'), const AppLink(type: 'card'));
       expect(link('/hesabim/basvurular'), const AppLink(type: 'applications'));
       expect(link('/firsatlar'), const AppLink(type: 'opportunities'));
@@ -686,36 +711,40 @@ void main() {
       expect(feed.unreadCount, 2);
 
       // Canlı bloklar
-      expect(feed.banners.map((b) => b.title), ['Gençlik Kampı kayıtları açıldı', 'Uludağ Doğa Yürüyüşü']);
+      expect(feed.banners.map((b) => b.title), ['Gençlik Kampı kayıtları açıldı'], reason: 'aktif kurslar karusele girmez');
       expect(feed.events.map((e) => e.title), ['Uludağ Doğa Yürüyüşü', 'Arduino ile ilk robotun', 'Gençlik Kampı - Göknükbelen']);
-      expect(feed.nearby?.placeId, 'fethiye-spor-kompleksi');
-      expect(feed.nearby?.distanceMeters, isNull, reason: 'konum yok → mesafe yazılmaz');
-      expect(feed.nearby?.moreCount, 3);
+      expect(feed.nearby?.places.map((p) => p.id), ['fethiye-spor-kompleksi', 'millet-gsm', 'koordinatsiz-salon'],
+          reason: 'konum yok → listenin ilk üç tesisi');
+      expect(feed.nearby?.located, isFalse, reason: 'konum yok → mesafe yazılmaz');
+      expect(feed.nearby?.moreCount, 1);
+      expect(feed.nearby?.total, 4);
       expect(live.call('/programlar').queryParameters['tip'], 'ETKINLIK');
       expect(live.call('/programlar').queryParameters.containsKey('sadeceKayitAcik'), isFalse,
           reason: 'sitedeki vitrin gibi: kaydı kapanmış ama süren etkinlik de görünür');
       expect(live.call('/tesisler').queryParameters['boyut'], LiveHomeService.facilityPageSize);
       expect(live.calls.where((c) => c.path == '/spor-dallari'), isEmpty);
 
-      // Tasarımdaki 8 kısayol; "Gençlik Merkezleri" adı eşleşen tesise açılır
+      // Tasarımdaki 8 kısayol; "Gençlik Merkezleri" tek bir tesise değil, gençlik merkezleri listesine açılır
       expect(feed.shortcuts.map((s) => s.id), [
         'app.map', 'app.events', 'app.pools', 'app.sportsSchools', 'app.tennis', 'app.youthCenters', 'app.games', 'app.surveys',
       ]);
-      expect(feed.shortcuts.map((s) => s.link.type), ['map', 'events', 'pools', 'sportsSchools', 'sportsSchools', 'place', 'games', 'surveys']);
-      expect(feed.shortcuts[5].link.id, 'gorukle-genclik-merkezi');
+      expect(feed.shortcuts.map((s) => s.link.type), ['map', 'events', 'pools', 'sportsSchools', 'tennis', 'youthCenters', 'games', 'surveys']);
+      expect(feed.shortcuts[5].link.id, isNull);
     });
 
     test('konum izni önceden verilmişse en yakın koordinatlı tesis ve mesafesi; konum hatası akışı bozmaz', () async {
       final live = _FakeServer({'GET /tesisler': (_) => fixture('tesisler')});
       final client = await live.client();
       final near = ((await LiveHomeService(client, location: () async => (40.2238, 29.0052)).home()) as Success).data;
-      expect(near.nearby?.placeId, 'millet-gsm');
-      expect(near.nearby?.distanceMeters, 0);
-      expect(near.nearby?.moreCount, 2);
+      expect(near.nearby?.places.map((p) => p.id), ['millet-gsm', 'fethiye-spor-kompleksi'], reason: 'koordinatsız tesis haritada yok');
+      expect(near.nearby?.places.first.distanceMeters, 0);
+      expect(near.nearby?.places.first.lat, 40.2238);
+      expect(near.nearby?.located, isTrue);
+      expect(near.nearby?.moreCount, 1);
 
       final broken = ((await LiveHomeService(client, location: () async => throw StateError('konum')).home()) as Success).data;
-      expect(broken.nearby?.placeId, 'fethiye-spor-kompleksi');
-      expect(broken.nearby?.distanceMeters, isNull);
+      expect(broken.nearby?.places.first.id, 'fethiye-spor-kompleksi');
+      expect(broken.nearby?.located, isFalse);
     });
 
     test('etkinlikler: bitiş günü geçmiş olan elenir, süren (kaydı kapalı) etkinlik kalır', () async {
@@ -756,7 +785,7 @@ void main() {
       expect(feed.events, isEmpty);
       expect(feed.nearby, isNull);
       expect(feed.shortcuts, hasLength(8), reason: 'tasarım kısayolları tesis yokken de var');
-      expect(feed.shortcuts[5].link, const AppLink(type: 'map'), reason: 'gençlik merkezi yok → harita');
+      expect(feed.shortcuts[5].link, const AppLink(type: 'youthCenters'), reason: 'tesis yokken de liste (boşsa liste söyler)');
     });
 
     test('hiçbir canlı çağrı yanıt vermezse hata döner (demo akışına düşülmez)', () async {
@@ -811,11 +840,48 @@ void main() {
       final data = ((await LiveMapService(await live.client()).pins(layer: MapLayer.places)) as Success<MapPinsData>).data;
       expect(data.categories.map((c) => (c.id, c.label)), [('tiyatro', 'Tiyatro'), ('spor', 'Spor'), ('genclik', 'Gençlik'), ('kafeterya', 'Kafeterya')]);
       final gm = data.pins.firstWhere((p) => p.id == 'gm');
-      expect((gm.icon, gm.color, gm.tone, gm.categoryId, gm.categoryIds.join(',')), ('youth', 'teal', 'tile3', 'genclik', 'genclik,spor'));
+      expect((gm.icon, gm.color, gm.tone, gm.categoryId, gm.categoryIds.join(',')), ('complex', 'teal', 'tile3', 'genclik', 'genclik,spor'));
       expect(gm.subtitle, 'Gençlik · Spor');
       expect(data.pins.firstWhere((p) => p.id == 'sahne').icon, 'theatre');
       final kafe = data.pins.firstWhere((p) => p.id == 'kafe');
       expect((kafe.icon, kafe.color), ('pin', null)); // renk çipten
+    });
+
+    test('Yerler katmanı: branştan çipler (Yüzme, Tenis, Okçuluk, Kamp) sonda; iğne çizimi branştan', () async {
+      Map<String, Object?> tesis(String id, String ad, String kategori, List<String> branslar) => {
+        'id': id,
+        'ad': ad,
+        'enlem': 40.2,
+        'boylam': 29.0,
+        'branslar': branslar,
+        'kategoriler': [
+          {'slug': kategori, 'ad': kategori == 'spor' ? 'Spor' : 'Gençlik'},
+        ],
+      };
+      final live = _FakeServer({
+        'GET /tesisler': (_) => {
+          'kayitlar': [
+            tesis('kamp', 'Orhaneli Göynükbelen Kampı', 'genclik', ['Kamp']),
+            tesis('kort', 'Hüdavendigar Spor Tesisleri', 'spor', ['Kort Tenisi', 'Satranç', 'Tenis']),
+            tesis('masa', 'Acemler Spor Tesisleri', 'spor', ['Güreş', 'Masa Tenisi']),
+            tesis('havuz', 'Gürsu Yüzme Havuzu', 'spor', []),
+            tesis('ok', 'Atıcılar Okçuluk Tesisi', 'spor', ['Okçuluk']),
+          ],
+        },
+      });
+      final data = ((await LiveMapService(await live.client()).pins(layer: MapLayer.places)) as Success<MapPinsData>).data;
+      expect(data.categories.map((c) => (c.id, c.label)), [
+        ('spor', 'Spor'),
+        ('genclik', 'Gençlik'),
+        ('brans-yuzme', 'Yüzme'),
+        ('brans-tenis', 'Tenis'),
+        ('brans-okculuk', 'Okçuluk'),
+        ('brans-kamp', 'Kamp'),
+      ]);
+      String icon(String id) => data.pins.firstWhere((p) => p.id == id).icon;
+      expect([for (final id in ['kamp', 'kort', 'masa', 'havuz', 'ok']) icon(id)], ['camp', 'tennis', 'ball', 'pool', 'target']);
+      expect(data.pins.firstWhere((p) => p.id == 'kort').categoryIds, ['spor', 'brans-tenis']);
+      expect(data.pins.firstWhere((p) => p.id == 'masa').categoryIds, ['spor'], reason: 'masa tenisi kort sayılmaz');
     });
 
     test('Fırsatlar katmanı: koordinatlı şube → iğne; çevrimiçi fırsat ve açılamayan detay atlanır', () async {

@@ -5,7 +5,7 @@
   "svcSportsTermPick": "Dönem seç",
   "svcSportsAgePick": "Yaş grubu seç",
   "svcSportsAllAges": "Tüm yaşlar",
-  "svcSportsBranchCount": "{count} branşta grup var",
+  "svcSportsBranchCount": "{count} branşta seans var",
   "@svcSportsBranchCount": {
     "placeholders": {
       "count": {
@@ -20,6 +20,14 @@
         "type": "String"
       },
       "value": {
+        "type": "String"
+      }
+    }
+  },
+  "svcSportsProgramCount": "{count} seçenek",
+  "@svcSportsProgramCount": {
+    "placeholders": {
+      "count": {
         "type": "String"
       }
     }

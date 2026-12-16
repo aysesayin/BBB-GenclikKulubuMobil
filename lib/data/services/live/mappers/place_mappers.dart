@@ -30,8 +30,17 @@ abstract final class PlaceMappers {
     categoryLabel: _label(j),
     tone: _look(j)?.$3 ?? 'tile5',
     icon: _look(j)?.$1 ?? 'pin',
+    district: HomeContentMappers.district(ContentMappers.str(j['adres'])) ?? '',
+    imageUrl: _cover(j['kapak']),
     distanceMeters: distanceMeters,
   );
+
+  /// Liste kapağı `kapak: {medyaId}` → medya adresi. Sunucu yalnız 800 ve 1600 boyu kabul eder (başkası 400 döner);
+  /// küçük kare için 800 istenir, cihazda kutu kadar çözülür.
+  static String? _cover(Object? kapak) {
+    final medyaId = kapak is Map ? ContentMappers.str(kapak['medyaId']) : '';
+    return medyaId.isEmpty ? null : '${LiveEndpoints.mediaUrl(medyaId)}?boy=800';
+  }
 
   /// Tesis kategorisi (`TesisOzetDto.kategoriler[].slug`, panelde tanımlı: Gençlik, Spor, Tiyatro…) → harita görünümü
   /// (ikon anahtarı, pin rengi, önizleme karosu). Sıra tasarımdaki çip sırasıdır; `genclik-merkezi` gibi uzun slug ön
@@ -87,14 +96,16 @@ abstract final class PlaceMappers {
           .toList()
         ..sort((a, b) => (a.distanceMeters ?? 0).compareTo(b.distanceMeters ?? 0));
 
-  /// `TesisDetayDto` → [PlaceDetail]. Canlıda çalışma saati, ilçe, açık/kapalı
-  /// durumu ve check-in yok → model varsayılanları.
+  /// `TesisDetayDto` → [PlaceDetail]. Canlıda çalışma saati, açık/kapalı durumu ve check-in yok → model varsayılanları.
+  /// İlçe adresten; üst satır hizmetlerin branşları, branşı olmayan tesiste (gençlik merkezi) kategori adları.
   static PlaceDetail detail(Map<String, dynamic> j) {
     final services = _services(j);
+    final branches = services.map((s) => ContentMappers.str(s['sporDaliAdi'])).where((s) => s.isNotEmpty).toSet();
     return PlaceDetail(
       id: id(j),
       name: ContentMappers.str(j['ad']),
-      categoryLabel: services.map((s) => ContentMappers.str(s['sporDaliAdi'])).where((s) => s.isNotEmpty).toSet().join(' · '),
+      categoryLabel: (branches.isNotEmpty ? branches : facilityCategories(j).map((c) => c.$2)).join(' · '),
+      district: HomeContentMappers.district(ContentMappers.str(j['adres'])) ?? '',
       kind: 'facility',
       description: ContentMappers.str(j['aciklama']),
       address: _nullable(j['adres']),
@@ -164,28 +175,105 @@ abstract final class PlaceMappers {
     return digits;
   }
 
-  /// "Yakınındaki Yerler" özeti + kalan tesis sayısı. Konum [at] ve koordinatlı tesis varsa en yakını ve mesafesi;
-  /// yoksa ilk tesis, mesafesiz (etikette "0 m" yazmaz).
+  /// "Yakınındaki Yerler" mini haritasındaki yer sayısı.
+  static const nearbyCount = 3;
+
+  /// "Yakınındaki Yerler": en çok [nearbyCount] yer + kalan tesis sayısı. Konum [at] ve koordinatlı tesis varsa en
+  /// yakınlar, mesafeleriyle; yoksa listenin ilk tesisleri, mesafesiz (etikette "0 m" yazmaz).
   static HomeNearby? nearby(List<Map<String, dynamic>> facilities, {(double, double)? at}) {
     if (facilities.isEmpty) return null;
-    final more = facilities.length - 1;
-    if (at case (final lat, final lng)) {
-      final nearest = nearbyByHaversine(facilities, lat: lat, lng: lng).firstOrNull;
-      if (nearest != null) {
-        return HomeNearby(placeId: nearest.id, label: nearest.name, distanceMeters: nearest.distanceMeters, moreCount: more);
-      }
-    }
-    final first = facilities.first;
-    return HomeNearby(placeId: id(first), label: ContentMappers.str(first['ad']), moreCount: more);
+    final byDistance = switch (at) {
+      (final lat, final lng) => [
+        for (final f in facilities.where(hasCoordinates))
+          (f, distanceMeters(lat, lng, (f['enlem'] as num).toDouble(), (f['boylam'] as num).toDouble())),
+      ]..sort((a, b) => a.$2.compareTo(b.$2)),
+      null => const <(Map<String, dynamic>, int)>[],
+    };
+    final places = byDistance.isNotEmpty
+        ? [for (final (f, m) in byDistance.take(nearbyCount)) homePlace(f, distanceMeters: m)]
+        : [for (final f in facilities.take(nearbyCount)) homePlace(f)];
+    return HomeNearby(places: places, moreCount: facilities.length - places.length);
   }
 
+  /// `TesisOzetDto` → mini haritadaki yer.
+  static HomeNearbyPlace homePlace(Map<String, dynamic> j, {int? distanceMeters}) => HomeNearbyPlace(
+    id: id(j),
+    name: ContentMappers.str(j['ad']),
+    kind: homeKind(j),
+    distanceMeters: distanceMeters,
+    lat: ContentMappers.dbl(j['enlem']),
+    lng: ContentMappers.dbl(j['boylam']),
+  );
+
+  /// Mini harita çizimi: haritadaki iğneyle aynı ([facilityArt]).
+  static String homeKind(Map<String, dynamic> j) => facilityArt(j);
+
+  /// Tesisin renkli çizimi (`CategoryArt` anahtarı); haritadaki iğne, Keşfet'teki hap ve listeler aynı çizimi alır.
+  /// Önce adı (okçuluk, kamp, havuz/yüzme, tenis), sonra kategorisi: Gençlik + Spor → `complex`, Gençlik → `building`;
+  /// spor tesisinde branşı (Okçuluk → hedef, Tenis/Kort Tenisi → tenis topu, Yüzme/Su Topu → can simidi), yoksa `ball`.
+  /// Diğer kategoriler kendi çizimi (tiyatro, müze …), tanınmazsa `pin`.
+  static String facilityArt(Map<String, dynamic> j) {
+    final name = trLower(ContentMappers.str(j['ad']));
+    bool named(List<String> words) => words.any(name.contains);
+    if (named(['okçuluk'])) return 'target';
+    if (named(['kamp'])) return 'camp';
+    if (named(['havuz', 'yüzme'])) return 'pool';
+    if (named(['tenis'])) return 'tennis';
+    final kinds = [for (final (slug, _) in facilityCategories(j)) ?_kindKey(slug)];
+    final youth = kinds.contains('genclik') || name.contains('gençlik');
+    final sport = kinds.contains('spor') || (youth && name.contains('spor'));
+    if (youth) return sport ? 'complex' : 'building';
+    final groups = branchGroups(j);
+    for (final g in const ['okculuk', 'tenis', 'yuzme']) {
+      if (groups.contains(g)) return _branchArt[g]!;
+    }
+    if (sport) return 'ball';
+    return switch (kinds.firstOrNull) {
+      'tiyatro' => 'theatre',
+      'sosyal' => 'social',
+      'kultur' || 'muze' => 'museum',
+      'galeri' || 'sanat' => 'gallery',
+      _ => 'pin',
+    };
+  }
+
+  /// Haritada branştan türeyen çipler (panelde yalnız Gençlik ve Spor kategorisi var): kimlik, yedek ad, renk.
+  /// Ad sunucudaki branş adıdır (en kısası: "Kort Tenisi" ile "Tenis" → Tenis); branşı yoksa adından tanınan tesiste
+  /// yedek ad yazılır.
+  static const _branchChips = <String, (String label, String color)>{
+    'yuzme': ('Yüzme', 'primary'),
+    'tenis': ('Tenis', 'cta'),
+    'okculuk': ('Okçuluk', 'hotFill'),
+    'kamp': ('Kamp', 'buanFill'),
+  };
+  static const _branchArt = {'yuzme': 'pool', 'tenis': 'tennis', 'okculuk': 'target', 'kamp': 'camp'};
+  static const branchChipPrefix = 'brans-';
+
+  /// Branş adı → çip grubu ("Masa Tenisi" tenis kortu sayılmaz).
+  static String? _branchGroup(String branch) {
+    final b = trLower(branch);
+    if (b.contains('yüzme') || b.contains('su topu') || b.contains('havuz')) return 'yuzme';
+    if (b.contains('masa tenisi')) return null;
+    if (b.contains('tenis')) return 'tenis';
+    if (b.contains('okçuluk')) return 'okculuk';
+    if (b.contains('kamp')) return 'kamp';
+    return null;
+  }
+
+  /// Tesisin branş çip grupları: branşlarından ve adından (Gürsu Yüzme Havuzu → yuzme).
+  static Set<String> branchGroups(Map<String, dynamic> j) => {
+    for (final b in [..._branches(j), ContentMappers.str(j['ad'])]) ?_branchGroup(b),
+  };
+
   /// `TesisOzetDto` → harita iğnesi ("Yerler" katmanı); koordinatsız tesis haritada gösterilmez → null.
-  /// İkon, renk ve karo tesisin kategorisinden ([facilityKinds]); tanınmayan kategoride renk çipten gelir.
+  /// Renk ve karo tesisin kategorisinden ([facilityKinds]; tanınmayan kategoride renk çipten gelir), çizim
+  /// [facilityArt]'tan; `categoryIds` branş çiplerini de taşır (`brans-yuzme` …).
   static MapPin? mapPin(Map<String, dynamic> j) {
     if (!hasCoordinates(j)) return null;
     final label = _label(j);
     final cats = [for (final (slug, _) in facilityCategories(j)) slug];
     final look = _look(j);
+    final branches = [for (final g in branchGroups(j)) '$branchChipPrefix$g'];
     return MapPin(
       id: id(j),
       layer: MapLayer.places,
@@ -193,26 +281,37 @@ abstract final class PlaceMappers {
       lat: (j['enlem'] as num).toDouble(),
       lng: (j['boylam'] as num).toDouble(),
       categoryId: cats.firstOrNull ?? '',
-      categoryIds: cats,
+      categoryIds: [...cats, ...branches],
       subtitle: label.isNotEmpty ? label : ContentMappers.str(j['adres']),
       color: look?.$2,
       tone: look?.$3 ?? 'tile4',
-      icon: look?.$1 ?? 'pin',
+      icon: facilityArt(j),
       targetId: id(j),
     );
   }
 
   /// "Yerler" katmanı: koordinatlı tesislerin iğneleri + kategori çipleri. Çipler yalnız haritada iğnesi olan
-  /// kategorilerden; tanınanlar tasarım sırasıyla (Tiyatro, Sosyal, Spor…), diğerleri ilk görülüş sırasıyla sonda.
+  /// kategorilerden; tanınanlar tasarım sırasıyla (Tiyatro, Sosyal, Spor…), diğerleri ilk görülüş sırasıyla; en sonda
+  /// branştan türeyen çipler (Yüzme, Tenis, Okçuluk, Kamp — [branchGroups]).
   static MapPinsData facilityPins(List<Map<String, dynamic>> facilities) {
     final pins = <MapPin>[];
     final labels = <String, String>{};
+    final branchLabels = <String, String>{};
     for (final j in facilities) {
       final pin = mapPin(j);
       if (pin == null) continue;
       pins.add(pin);
       for (final (slug, ad) in facilityCategories(j)) {
         labels.putIfAbsent(slug, () => ad);
+      }
+      for (final b in _branches(j)) {
+        final g = _branchGroup(b);
+        if (g == null) continue;
+        final current = branchLabels[g];
+        if (current == null || b.length < current.length) branchLabels[g] = b;
+      }
+      for (final g in branchGroups(j)) {
+        branchLabels.putIfAbsent(g, () => _branchChips[g]!.$1);
       }
     }
     final order = facilityKinds.keys.toList();
@@ -238,6 +337,8 @@ abstract final class PlaceMappers {
               null => _eventColors[other++ % _eventColors.length],
             },
           ),
+        for (final MapEntry(key: g, value: (_, color)) in _branchChips.entries)
+          if (branchLabels[g] case final label?) MapCategory(id: '$branchChipPrefix$g', label: label, color: color),
       ],
     );
   }
@@ -365,8 +466,10 @@ abstract final class PlaceMappers {
 
 /// İçerik modülü → ana sayfa banner'ları.
 abstract final class HomeContentMappers {
-  /// Banner'a dönüştürülen blok tipleri (`BlokTipi`): SLIDER, DUYURULAR, HABERLER, AKTIF_KURSLAR, ONE_CIKAN_TESISLER, CTA.
-  static const bannerBlockTypes = {'SLIDER', 'DUYURULAR', 'HABERLER', 'AKTIF_KURSLAR', 'ONE_CIKAN_TESISLER', 'CTA'};
+  /// Banner'a dönüştürülen blok tipleri (`BlokTipi`): SLIDER, DUYURULAR, HABERLER, ONE_CIKAN_TESISLER, CTA.
+  /// `AKTIF_KURSLAR` (kaydı açık programlar) karusele girmez: uzun program adları kartı dolduruyordu; kurslar
+  /// hikâyelerde gösterilir (15 Ara 2026 kararı).
+  static const bannerBlockTypes = {'SLIDER', 'DUYURULAR', 'HABERLER', 'ONE_CIKAN_TESISLER', 'CTA'};
 
   /// `SayfaGorunumu.bloklar[]` → [HomeBanner] listesi (blok sırası korunur). `SLIDER` bloğunun slaytları
   /// (`icerik.slaytlar`, sitedeki hero) [slides] ile banner olur; slayt yoksa ya da başka blokta `ogeler` tek tek.
@@ -386,7 +489,7 @@ abstract final class HomeContentMappers {
       for (final o in (b['ogeler'] as List?) ?? const []) {
         if (o is! Map) continue;
         final j = o.cast<String, dynamic>();
-        out.add(tip == 'ONE_CIKAN_TESISLER' ? facility(j) : _banner(j, kicker: kicker, blockType: tip));
+        out.add(tip == 'ONE_CIKAN_TESISLER' ? facility(j) : _banner(j, kicker: kicker));
       }
     }
     return out;
@@ -460,10 +563,6 @@ abstract final class HomeContentMappers {
 
   static final _slug = RegExp(r'^[a-z0-9][a-z0-9-]*$');
 
-  /// Aktif kurslar bloğunun başlığı yoksa banner üst etiketi ve CTA'sı (tasarımdaki etkinlik banner'ı gibi). İçerik
-  /// panelden Türkçe geldiğinden etiket de Türkçe (duyurudaki "DUYURU" gibi).
-  static const openRegistrationKicker = 'Kayıt açık', reserveCta = 'Yerini ayırt';
-
   /// Öne çıkan tesis kartının üst etiketi ve CTA'sı (içerik Türkçe geldiğinden Türkçe; etiket kartta büyük harfle).
   static const youthCenterKicker = 'Gençlik Merkezi', facilityKicker = 'Spor Tesisi', facilityCta = 'Tesisi gör';
 
@@ -529,22 +628,17 @@ abstract final class HomeContentMappers {
   /// `IcerikOzeti` (duyuru) → banner; sitedeki duyuru sayfasına (`/duyurular/{slug}`) açılır.
   static HomeBanner announcement(Map<String, dynamic> j) {
     final slug = ContentMappers.str(j['slug']);
-    return _banner({...j, 'baglanti': slug.isEmpty ? null : '/duyurular/$slug'}, kicker: 'DUYURU', blockType: 'DUYURULAR');
+    return _banner({...j, 'baglanti': slug.isEmpty ? null : '/duyurular/$slug'}, kicker: 'DUYURU');
   }
 
-  static HomeBanner _banner(Map<String, dynamic> j, {required String kicker, required String blockType}) {
-    final id = ContentMappers.str(j['id']);
-    final isEvent = blockType == 'AKTIF_KURSLAR';
-    return HomeBanner(
-      id: id,
-      kicker: isEvent && kicker.trim().isEmpty ? openRegistrationKicker : kicker,
-      title: ContentMappers.str(j['baslik']),
-      // Kurs öğesinde `ozet` programın özetidir (buton yazısı değil) → kayıt CTA'sı.
-      ctaLabel: isEvent ? reserveCta : _nullable(j['ozet']),
-      tone: isEvent || blockType == 'ONE_CIKAN_TESISLER' ? 'event' : 'buan',
-      link: isEvent && id.isNotEmpty ? AppLink(type: 'event', id: id) : linkFor(j['baglanti']),
-    );
-  }
+  static HomeBanner _banner(Map<String, dynamic> j, {required String kicker}) => HomeBanner(
+    id: ContentMappers.str(j['id']),
+    kicker: kicker,
+    title: ContentMappers.str(j['baslik']),
+    ctaLabel: _nullable(j['ozet']),
+    tone: 'buan',
+    link: linkFor(j['baglanti']),
+  );
 
   /// CMS bağlantısı (`baglanti`) → uygulama hedefi. Site yolları karşılık gelen ekrana açılır; karşılığı olmayan site
   /// sayfası (duyuru, haber, sayfa…) ve dış `https://` adres tarayıcıda (`web`). Bağlantı yoksa dokunulunca açılmaz.
@@ -579,7 +673,8 @@ abstract final class HomeContentMappers {
       'duyurular' => const AppLink(type: 'announcements'),
       // `/sss#soru-{id}`: SSS ekranında o soru açık.
       'sss' => AppLink(type: 'faq', id: uri.fragment.startsWith('soru-') ? uri.fragment.substring(5) : null),
-      'spor-okullari' || 'tenis' => const AppLink(type: 'sportsSchools'),
+      'spor-okullari' => const AppLink(type: 'sportsSchools'),
+      'tenis' => const AppLink(type: 'tennis'),
       'firsatlar' => const AppLink(type: 'opportunities'),
       'buan' => const AppLink(type: 'buan'),
       'hesabim' when second == 'kart' => const AppLink(type: 'card'),

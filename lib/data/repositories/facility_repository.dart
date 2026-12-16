@@ -20,6 +20,10 @@ abstract interface class FacilityRepository {
   Future<ApiResult<ProgramConditions>> programConditions(String programId, {required String participantId, bool child = false});
   Future<ApiResult<SportsCatalog>> sportsCatalog();
   Future<ApiResult<List<TennisProduct>>> tennisProducts();
+
+  /// [sportsCatalog] / [tennisProducts]'ın diskte saklı son yanıtı (ağa çıkmaz); yoksa null.
+  SportsCatalog? cachedSportsCatalog();
+  List<TennisProduct>? cachedTennisProducts();
   Future<ApiResult<List<GroupAvailability>>> groupAvailability(String programId, {String? childId});
   Future<ApiResult<List<ProgramPeriod>>> programSeries(String programId);
   Future<ApiResult<Map<String, String>>> applicationSuggestions({String? childId});
@@ -60,6 +64,12 @@ class FacilityRepositoryImpl implements FacilityRepository {
 
   @override
   Future<ApiResult<List<TennisProduct>>> tennisProducts() => _service.tennisProducts();
+
+  @override
+  SportsCatalog? cachedSportsCatalog() => _service.cachedSportsCatalog();
+
+  @override
+  List<TennisProduct>? cachedTennisProducts() => _service.cachedTennisProducts();
 
   @override
   Future<ApiResult<List<GroupAvailability>>> groupAvailability(String programId, {String? childId}) =>

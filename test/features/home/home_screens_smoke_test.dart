@@ -31,10 +31,13 @@ import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_content.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_easy_content.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_empty_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_header.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_nearby_league.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_nearby_map.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_shortcuts.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_skeleton.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_stories.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_story_ring.dart';
+import 'package:bbb_genclik_kulubu_app/features/map/location/location_provider.dart';
 import 'package:bbb_genclik_kulubu_app/features/notifications/view/notifications_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/search/view/search_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/stories/story_events.dart';
@@ -46,6 +49,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -167,7 +171,12 @@ void main() {
       expect(find.byType(HomeEasyContent), findsNothing);
       expect(find.text('Bugünün Görevleri'), findsOneWidget);
       expect(find.text('Haftalık Lig · Gümüş'), findsOneWidget);
-      expect(find.text('Aşık Veysel GM · 650 m'), findsOneWidget);
+      // Yakınındaki Yerler (A1d): en yakın üç yer kategorisi yazılı hapla, en yakının mesafesi ve yol tarifi.
+      for (final s in ['Gençlik merkezi', 'Spor tesisi', 'Okçuluk', '+5 yer', '650 m uzakta']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.byType(HomeNearbyIcon), findsNWidgets(3));
+      expect(find.bySemanticsLabel('Yol tarifi al'), findsOneWidget);
       expect(find.text('14. sıradasın · sezon 2g 14s sonra biter'), findsOneWidget);
     });
   });
@@ -190,8 +199,8 @@ void main() {
     addTearDown(() => ApiConfig.backend = saved);
     final live = HomeFeed(
       user: const HomeUser(firstName: 'Deniz'),
-      shortcuts: LiveHomeService.shortcuts(const []),
-      nearby: const HomeNearby(placeId: 'fethiye', label: 'Fethiye Spor Tesisleri', moreCount: 2),
+      shortcuts: LiveHomeService.shortcuts(),
+      nearby: const HomeNearby(places: [HomeNearbyPlace(id: 'fethiye', name: 'Fethiye Spor Tesisleri')], moreCount: 2),
     );
     await _forEachVariant(tester, (dark) async {
       tester.view.physicalSize = Size(tester.view.physicalSize.width, 2600);
@@ -210,7 +219,8 @@ void main() {
       for (final s in ['Harita', 'Etkinlikler', 'Havuzlar', 'Spor Okulları', 'Tenis', 'Gençlik Merkezleri', 'Oyunlar']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }
-      expect(find.text('Fethiye Spor Tesisleri'), findsOneWidget);
+      expect(find.text('Konumu aç'), findsOneWidget, reason: 'konum yok → en yakın yer yerine izin düğmesi');
+      expect(find.text('3 yer'), findsOneWidget);
       expect(find.text('Fırsat, etkinlik, yer ara…'), findsOneWidget);
     });
   });
@@ -225,7 +235,7 @@ void main() {
         HomeStory(id: 'firsatlar', label: 'firsatlar', kind: 'opportunity', icon: 'tag', slidesSeen: [false, false]),
         HomeStory(id: 'etkinlikler', label: 'etkinlikler', kind: 'event', icon: 'calendar', badge: '18', slidesSeen: [true], seen: true),
       ],
-      shortcuts: LiveHomeService.shortcuts(const []),
+      shortcuts: LiveHomeService.shortcuts(),
       tasks: const [
         HomeTask(
           id: 'HAFTALIK_KITAP',
@@ -236,7 +246,7 @@ void main() {
         ),
       ],
       deals: const [HomeDeal(id: 'o1', brand: 'Kafe Gençlik', logo: 'KG', badge: '%20', title: 'Kahve %20 indirim')],
-      nearby: const HomeNearby(placeId: 'fethiye', label: 'Fethiye Spor Tesisleri', moreCount: 2),
+      nearby: const HomeNearby(places: [HomeNearbyPlace(id: 'fethiye', name: 'Fethiye Spor Tesisleri')], moreCount: 2),
     );
     await _forEachVariant(tester, (dark) async {
       tester.view.physicalSize = Size(tester.view.physicalSize.width, 2600);
@@ -263,9 +273,10 @@ void main() {
       Finder card(String text) => find.ancestor(of: find.text(text), matching: find.byType(AppCard));
       expect(tester.getSize(card('Kütüphanede kitap oku')).width, 158, reason: 'tasarımdaki görev kartı');
       expect(tester.getSize(card('Kahve %20 indirim')).width, 262, reason: 'tasarımdaki fırsat kartı');
-      Finder shortcut(String label) => find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first;
+      Finder shortcut(String label) => find.ancestor(of: find.text(label), matching: find.byType(Pressable)).first;
       expect(tester.getSize(shortcut('Oyunlar')).height, tester.getSize(shortcut('Tenis')).height);
-      expect(find.text('Fethiye Spor Tesisleri'), findsOneWidget, reason: 'mesafe bilinmiyor → "0 m" yazılmaz');
+      expect(find.text('Spor tesisi'), findsOneWidget);
+      expect(find.textContaining(' m'), findsNothing, reason: 'mesafe bilinmiyor → "0 m" yazılmaz');
       expect(find.text('Haritada aç'), findsOneWidget);
       expect(find.text('Fırsat, etkinlik, yer ara…'), findsOneWidget);
       expect(find.byType(HomeEmptyCard), findsNothing);
@@ -321,7 +332,7 @@ void main() {
     addTearDown(() => ApiConfig.backend = saved);
     final withTask = HomeFeed(
       user: const HomeUser(firstName: 'Deniz'),
-      shortcuts: LiveHomeService.shortcuts(const []),
+      shortcuts: LiveHomeService.shortcuts(),
       tasks: const [
         HomeTask(id: 'HAFTALIK_KITAP', title: 'Kütüphanede kitap oku', points: 50, link: AppLink(type: 'task', id: 'HAFTALIK_KITAP')),
       ],
@@ -569,6 +580,40 @@ void main() {
     }
   });
 
+  testWidgets('B1 Yakınındaki Yerler — konum kapalı: "Konumu aç" izin ister; verilirse akış yenilenir, kalıcı retten sonra ayarlar', (tester) async {
+    const nearby = HomeNearby(
+      places: [
+        HomeNearbyPlace(id: 'a', name: 'Aşık Veysel Gençlik Merkezi', kind: 'building'),
+        HomeNearbyPlace(id: 'b', name: 'Acemler Spor Tesisleri'),
+        HomeNearbyPlace(id: 'c', name: 'Atıcılar Okçuluk Tesisi', kind: 'target'),
+      ],
+      moreCount: 21,
+    );
+    for (final (status, refreshes, settings) in [
+      (LocationStatus.ok, 1, 0),
+      (LocationStatus.deniedForever, 0, 1),
+      (LocationStatus.denied, 0, 0),
+    ]) {
+      var refreshed = 0;
+      final location = _FakeLocation(LocationResult(status, status == LocationStatus.ok ? const LatLng(40.2, 29.0) : null));
+      await tester.pumpWidget(
+        _app(
+          SingleChildScrollView(
+            child: HomeNearbyCard(nearby: nearby, onLocated: () async => refreshed++, location: location),
+          ),
+          dark: false,
+        ),
+      );
+      expect(find.text('24 yer'), findsOneWidget);
+      expect(find.text('Konumun kapalı'), findsOneWidget);
+      expect(find.text('Aşık Veysel Gençlik Merkezi'), findsNothing, reason: 'konum yokken en yakın yer bilinmez');
+      await tester.tap(find.text('Konumu aç'));
+      await tester.pump();
+      expect((location.asked, refreshed, location.settings), (1, refreshes, settings), reason: '$status');
+      expect(find.text('Konum alınamadı. Konum servisini ve izni kontrol et.'), status == LocationStatus.denied ? findsOneWidget : findsNothing);
+    }
+  });
+
   testWidgets('B1 Keşfet — Kolay Mod (393 ve 360): 4 büyük kısayol, dikey görevler, "Daha fazla"', (tester) async {
     await _forEachVariant(tester, (dark) async {
       tester.view.physicalSize = Size(tester.view.physicalSize.width, 2400);
@@ -583,7 +628,7 @@ void main() {
       expect(find.byType(HomeEasyTaskRow), findsNWidgets(3));
       expect(find.byType(StreakChip), findsNothing);
       expect(find.text('Haftalık Lig · Gümüş'), findsNothing, reason: '"Daha fazla" altında');
-      expect(find.text('Aşık Veysel GM · 650 m'), findsNothing, reason: 'Kolay Modda harita yok');
+      expect(find.byType(HomeNearbyMap), findsNothing, reason: 'Kolay Modda harita yok');
       await tester.tap(find.text('Daha fazla'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Daha az'), findsOneWidget);
@@ -651,4 +696,23 @@ void main() {
       expect(find.text('Kitaplarda %20 öğrenci indirimi'), findsOneWidget);
     });
   });
+}
+
+class _FakeLocation implements LocationProvider {
+  _FakeLocation(this.result);
+
+  final LocationResult result;
+  int asked = 0, settings = 0;
+
+  @override
+  Future<LocationResult> current() async {
+    asked++;
+    return result;
+  }
+
+  @override
+  Future<bool> openSettings() async {
+    settings++;
+    return true;
+  }
 }

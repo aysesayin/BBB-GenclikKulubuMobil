@@ -54,27 +54,32 @@ class Blob extends StatelessWidget {
   }
 }
 
+/// Sekme sayfalarında (Keşfet, Fırsatlar, Profil) blob saydamlığı: renkler yumuşak, içerik önde kalsın.
+const double tabBlobOpacity = .2;
+
 /// Sık kullanılan arka plan: sağ üstte nane, solda pembe blob (Keşfet düzeni).
-/// [child] üstte çizilir.
+/// [child] üstte çizilir. [blobOpacity] blobların saydamlığı (1 = tam renk).
 class BlobBackground extends StatelessWidget {
-  const BlobBackground({super.key, required this.child, this.variant = BlobLayout.explore});
+  const BlobBackground({super.key, required this.child, this.variant = BlobLayout.explore, this.blobOpacity = 1});
 
   final Widget child;
   final BlobLayout variant;
+  final double blobOpacity;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final o = blobOpacity;
     return Stack(
       children: [
         Positioned.fill(child: ColoredBox(color: p.bg)),
         ...switch (variant) {
           BlobLayout.explore => [
-              Positioned(top: -90, right: -110, child: Blob(shape: BlobShape.a, color: p.mint)),
-              Positioned(top: 40, left: -120, child: Blob(shape: BlobShape.b, color: p.blob)),
+              Positioned(top: -90, right: -110, child: Blob(shape: BlobShape.a, color: p.mint, opacity: o)),
+              Positioned(top: 40, left: -120, child: Blob(shape: BlobShape.b, color: p.blob, opacity: o)),
             ],
-          BlobLayout.cornerPink => [Positioned(top: -110, right: -90, child: Blob(shape: BlobShape.c, color: p.blob))],
-          BlobLayout.cornerMint => [Positioned(top: -110, right: -90, child: Blob(shape: BlobShape.c, color: p.mint))],
+          BlobLayout.cornerPink => [Positioned(top: -110, right: -90, child: Blob(shape: BlobShape.c, color: p.blob, opacity: o))],
+          BlobLayout.cornerMint => [Positioned(top: -110, right: -90, child: Blob(shape: BlobShape.c, color: p.mint, opacity: o))],
           BlobLayout.none => const <Widget>[],
         },
         Positioned.fill(child: child),

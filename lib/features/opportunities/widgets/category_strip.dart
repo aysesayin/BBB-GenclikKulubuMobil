@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
-import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../l10n/l10n.dart';
@@ -68,10 +67,7 @@ class CategoryStrip extends StatelessWidget {
                 icon: AppIcons.grid,
                 color: p.tile6,
                 selected: all,
-                onTap: () {
-                  Haptics.selection();
-                  onSelect(null);
-                },
+                onTap: () => onSelect(null),
               );
             }
             final c = categories[i - 1];
@@ -83,10 +79,7 @@ class CategoryStrip extends StatelessWidget {
               icon: OppIcons.byKey(c.icon),
               color: p.tone(c.tone),
               selected: isSelected,
-              onTap: () {
-                Haptics.selection();
-                onSelect(c.id);
-              },
+              onTap: () => onSelect(c.id),
             );
           },
         ),
@@ -113,14 +106,14 @@ class _CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      scale: PressScale.small,
       selected: selected,
-      label: semanticLabel,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
+      semanticLabel: semanticLabel,
+      borderRadius: BorderRadius.circular(AppRadii.tile),
+      child: ExcludeSemantics(
         child: SizedBox(
           width: 72,
           child: Column(

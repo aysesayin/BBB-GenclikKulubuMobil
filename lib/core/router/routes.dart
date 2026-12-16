@@ -69,6 +69,7 @@ abstract final class Routes {
   // G · Etkinlik & Keşif
   static const events = '/kesfet/etkinlikler'; // sekme içinde
   static const map = '/kesfet/harita'; // sekme içinde
+  static const youthCenters = '/kesfet/genclik-merkezleri'; // sekme içinde, yakından uzağa liste
   static String event(String id) => '/etkinlik/$id';
   static String place(String id) => '/yer/$id';
   static const calendar = '/takvim'; // genel takvim (`GET takvim`), tam ekran
@@ -76,6 +77,7 @@ abstract final class Routes {
   // H · Hizmetler
   static const pools = '/kesfet/havuzlar'; // sekme içinde
   static const sportsSchools = '/kesfet/spor-okullari'; // sekme içinde
+  static const tennis = '$sportsSchools?sekme=tenis'; // aynı ekran, Tenis sekmesi açık
   static String sessions(String itemId) => '/seans/$itemId';
   static const purchase = '/satin-al'; // tek kayıt: rezerv sayacı + ödeme özeti
   static const payment = '/odeme'; // kart bilgileri + 3D Secure (extra: PaymentRequest)

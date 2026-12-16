@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 
 import '../session/session_controller.dart';
@@ -26,7 +29,15 @@ Dio createLiveDio({
 }) {
   Dio bare() {
     final d = Dio(DioClient.baseOptions().copyWith(baseUrl: baseUrl));
-    if (adapter != null) d.httpClientAdapter = adapter;
+    if (adapter != null) {
+      d.httpClientAdapter = adapter;
+    } else if (!kIsWeb) {
+      // Dio'nun varsayılanı boştaki bağlantıyı 3 sn'de kapatır: ekranlar arası geçişte çoğu istek yeniden TCP + TLS el
+      // sıkışması öderdi. Sunucu (openresty) boştaki bağlantıyı en az 45 sn açık tutuyor (15 Ara 2026 ölçümü).
+      d.httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () => HttpClient()..idleTimeout = const Duration(seconds: 25),
+      );
+    }
     return d;
   }
 

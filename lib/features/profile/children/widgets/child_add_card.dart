@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_ops.dart';
 import '../../../../data/models/profile/child_approval.dart';
@@ -132,20 +131,14 @@ class _DeclarationRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          checked: value,
-          enabled: change != null,
-          excludeSemantics: true,
-          label: l.profileChildDeclaration,
+        Pressable(
           onTap: change == null ? null : () => change(!value),
-          child: InkWell(
-            onTap: change == null
-                ? null
-                : () {
-                    Haptics.selection();
-                    change(!value);
-                  },
-            borderRadius: BorderRadius.circular(12),
+          haptic: PressHaptic.selection,
+          borderRadius: BorderRadius.circular(12),
+          semanticLabel: l.profileChildDeclaration,
+          child: Semantics(
+            checked: value,
+            excludeSemantics: true,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Row(

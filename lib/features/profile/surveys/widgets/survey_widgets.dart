@@ -288,18 +288,16 @@ class _ChoiceBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final radius = BorderRadius.circular(16);
-    return Semantics(
-      button: true,
+    return Pressable(
+      onTap: enabled ? onTap : null,
       selected: selected,
-      enabled: enabled,
-      inMutuallyExclusiveGroup: true,
-      label: semanticLabel,
-      excludeSemantics: semanticLabel != null,
-      child: Material(
-        color: selected ? p.tealS : p.bg,
-        borderRadius: radius,
-        child: InkWell(
-          onTap: enabled ? onTap : null,
+      semanticLabel: semanticLabel,
+      borderRadius: radius,
+      child: Semantics(
+        inMutuallyExclusiveGroup: true,
+        excludeSemantics: semanticLabel != null,
+        child: Material(
+          color: selected ? p.tealS : p.bg,
           borderRadius: radius,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),

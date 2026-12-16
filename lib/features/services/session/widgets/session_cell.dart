@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/session.dart';
@@ -105,21 +104,15 @@ class SlotCell extends StatelessWidget {
     );
     if (issue != null) cell = Tooltip(message: ruleIssueText(context, issue), child: cell);
     final status = [l2, l3, if (issue != null) ruleIssueText(context, issue)].where((e) => e.isNotEmpty).join(' ');
-    return Semantics(
-      button: true,
-      enabled: tappable,
+    return Pressable(
+      onTap: tappable ? () => handleCellTap(context, vm, slot: s, day: day, kind: kind) : null,
+      haptic: PressHaptic.selection,
+      borderRadius: BorderRadius.circular(14),
+      // Seçili hücre koyu dolgulu: örtü açık renkte ki basış görünsün.
+      overlayColor: kind == CellKind.selected ? p.paper : null,
       selected: kind == CellKind.selected,
-      excludeSemantics: true,
-      label: l.svcCellSemantics(dayLabel, SvcFmt.minuteLabel(minute), l1, status),
-      child: GestureDetector(
-        onTap: tappable
-            ? () {
-                Haptics.selection();
-                handleCellTap(context, vm, slot: s, day: day, kind: kind);
-              }
-            : null,
-        child: cell,
-      ),
+      semanticLabel: l.svcCellSemantics(dayLabel, SvcFmt.minuteLabel(minute), l1, status),
+      child: ExcludeSemantics(child: cell),
     );
   }
 }

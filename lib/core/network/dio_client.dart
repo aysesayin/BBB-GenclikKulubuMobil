@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:dio/dio.dart';
 
@@ -116,7 +118,8 @@ class DioClient {
       final body = res.data;
       if (!envelope) {
         final data = body is String && body.isEmpty ? null : body;
-        if (cacheKey != null) await _cache.writeApi(cacheKey, jsonEncode(data));
+        // Önbelleğe yazma beklenmez: ekran yanıtı hemen alır (bkz. CacheStore.putApi).
+        if (cacheKey != null) unawaited(_cache.putApi(cacheKey, data));
         return Success(parse(data), meta: data is Map<String, dynamic> ? PageMeta.fromLive(data) : null);
       }
       final env = body is Map<String, dynamic> ? body : <String, dynamic>{'success': true, 'data': body};
@@ -125,12 +128,12 @@ class DioClient {
       }
       final data = env['data'];
       final meta = env['meta'];
-      if (cacheKey != null) await _cache.writeApi(cacheKey, jsonEncode(data));
+      if (cacheKey != null) unawaited(_cache.putApi(cacheKey, data));
       return Success(parse(data), meta: meta is Map<String, dynamic> ? PageMeta.fromJson(meta) : null);
     } on DioException catch (e) {
       final error = AppException.fromDio(e);
       if (error is NetworkException && cacheKey != null) {
-        final cached = _readCache<T>(cacheKey, parse);
+        final cached = await _readCacheAsync<T>(cacheKey, parse);
         if (cached != null) return Success(cached, fromCache: true);
       }
       return Failure(error);
@@ -155,6 +158,23 @@ class DioClient {
       return null;
     }
   }
+
+  /// Ağ hatasında saklı yanıt: diskten eşzamansız okunur, büyükse ayrı isolate'te çözülür.
+  Future<T?> _readCacheAsync<T>(String key, JsonParser<T> parse) async {
+    final raw = await _cache.readApiAsync(key);
+    if (raw == null) return null;
+    try {
+      return parse(raw.length >= _isolateChars ? await _decodeOff(raw) : jsonDecode(raw));
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Dio'nun kendi eşiğiyle aynı (50 KB üstü yanıtı ayrı isolate'te çözer).
+  static const _isolateChars = 50 * 1024;
+
+  // Statik: kapanış `this`'i (Dio, HttpClient) yakalayıp isolate'e gönderilemez hale gelmesin.
+  static Future<Object?> _decodeOff(String raw) => Isolate.run(() => jsonDecode(raw));
 
   String _key(String base, Map<String, dynamic>? query) {
     if (query == null || query.isEmpty) return 'api.$base';

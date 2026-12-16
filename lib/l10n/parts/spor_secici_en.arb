@@ -5,8 +5,9 @@
   "svcSportsTermPick": "Choose a term",
   "svcSportsAgePick": "Choose an age group",
   "svcSportsAllAges": "All ages",
-  "svcSportsBranchCount": "Groups in {count} sports",
+  "svcSportsBranchCount": "Sessions in {count} sports",
   "svcSportsPickerSemantics": "{field}: {value}. Tap to change",
+  "svcSportsProgramCount": "{count} options",
   "svcSportsAgeRange": "Ages {min}–{max}",
   "svcSportsAgeFrom": "Ages {min}+",
   "svcSportsAgeUpTo": "Ages {max} and under"

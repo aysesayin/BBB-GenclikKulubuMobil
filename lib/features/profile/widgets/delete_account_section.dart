@@ -54,32 +54,25 @@ class _DeleteAccountSectionState extends State<DeleteAccountSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
-          enabled: !_busy,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: _busy ? null : _start,
+        Pressable(
+          onTap: _busy ? null : _start,
+          borderRadius: BorderRadius.circular(26),
+          // En az 52 px; büyük yazıda etiket iki satıra inerse düğme uzar (kırpılmaz).
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(26),
-              // En az 52 px; büyük yazıda etiket iki satıra inerse düğme uzar (kırpılmaz).
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 52),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: p.pinkT, width: 2),
-                ),
-                child: _busy
-                    ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: p.pinkT))
-                    : Text(
-                        l.profileDeleteCta,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.body(15, weight: FontWeight.w900, color: p.pinkT),
-                      ),
-              ),
+              border: Border.all(color: p.pinkT, width: 2),
             ),
+            child: _busy
+                ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: p.pinkT))
+                : Text(
+                    l.profileDeleteCta,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.body(15, weight: FontWeight.w900, color: p.pinkT),
+                  ),
           ),
         ),
         const SizedBox(height: 8),

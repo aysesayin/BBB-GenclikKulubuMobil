@@ -122,10 +122,9 @@ class _DocumentRow extends StatelessWidget {
     );
     // Canlıda taramadan geçmiş belge açılabilir (`dosya/{id}`); taranan/reddedilen belgenin adresi istenmez.
     if (!ApiConfig.isLive || doc.state != DocumentState.active) return row;
-    return Semantics(
-      button: true,
-      hint: l.hspDocumentOpen,
-      child: InkWell(onTap: () => openUserDocument(context, doc.id), child: row),
+    return Pressable(
+      onTap: () => openUserDocument(context, doc.id),
+      child: Semantics(hint: l.hspDocumentOpen, child: row),
     );
   }
 }

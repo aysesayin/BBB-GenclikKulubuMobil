@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import '../view_model/search_view_model.dart';
@@ -77,19 +76,16 @@ class _RecentRow extends StatelessWidget {
           AppIcon(AppIcons.clock, size: 20, color: p.mut),
           const SizedBox(width: 12),
           Expanded(
-            child: Semantics(
-              button: true,
-              child: InkWell(
-                onTap: onTap,
-                child: Container(
-                  height: 48,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    query,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.body(16, color: p.ink),
-                  ),
+            child: Pressable(
+              onTap: onTap,
+              child: Container(
+                height: 48,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  query,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.body(16, color: p.ink),
                 ),
               ),
             ),
@@ -122,17 +118,15 @@ class SearchTagChip extends StatelessWidget {
     final p = context.palette;
     final tones = [p.tile2, p.tile1, p.tile6, p.tile3, p.tile4, p.tile5];
     final text = context.l10n.searchTag(label);
-    return Semantics(
-      button: true,
-      label: text,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
-        child: Transform.rotate(
-          angle: _tilt[index % _tilt.length] * 3.1415926535 / 180,
+    return Transform.rotate(
+      angle: _tilt[index % _tilt.length] * 3.1415926535 / 180,
+      child: Pressable(
+        onTap: onTap,
+        haptic: PressHaptic.selection,
+        scale: PressScale.small,
+        borderRadius: BorderRadius.circular(14),
+        semanticLabel: text,
+        child: ExcludeSemantics(
           child: Container(
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 14),

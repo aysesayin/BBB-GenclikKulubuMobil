@@ -45,13 +45,14 @@ abstract final class SvcIcons {
         'yuzme' => swim,
         'taekwondo' => fighter,
         'karate' => karate,
-        'basketbol' => basketball,
-        'masa-tenisi' => tableTennis,
-        'jimnastik' => gymnastics,
-        'satranc' => chess,
-        'gures' => wrestling,
+        // Spor dalının slug'ı ya da sunucunun `ikon` adı (`basketball`, `wrestling` …).
+        'basketbol' || 'basketball' => basketball,
+        'masa-tenisi' || 'tableTennis' => tableTennis,
+        'jimnastik' || 'cimnastik' || 'gymnastics' => gymnastics,
+        'satranc' || 'chess' => chess,
+        'gures' || 'wrestling' => wrestling,
         'judo' => judo,
-        'okculuk' => archery,
+        'okculuk' || 'archery' || 'aticilik' => archery,
         _ => AppIcons.ball,
       };
 }

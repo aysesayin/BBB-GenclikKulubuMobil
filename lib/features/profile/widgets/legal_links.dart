@@ -46,7 +46,7 @@ class LegalLinksCard extends StatelessWidget {
       lineColor: p.sf2,
       children: [
         for (final doc in LegalDoc.values)
-          InkWell(
+          Pressable(
             onTap: () => showLegalSheet(context, doc),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 52),

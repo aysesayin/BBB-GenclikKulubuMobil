@@ -1,0 +1,6 @@
+{
+  "@@locale": "en",
+  "coverSportName": "{sport, select, basketbol{Basketball} voleybol{Volleyball} yuzme{Swimming} tenis{Tennis} kort_tenisi{Tennis} masa_tenisi{Table Tennis} gures{Wrestling} judo{Judo} karate{Karate} taekwondo{Taekwondo} cimnastik{Gymnastics} satranc{Chess} okculuk{Archery} aticilik{Shooting} other{}}",
+  "coverFacility": "Facility",
+  "coverFacilitySemantics": "Facility: {name}. Tap to open the facility page"
+}

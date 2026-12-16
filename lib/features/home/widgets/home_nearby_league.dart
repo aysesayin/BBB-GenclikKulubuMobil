@@ -1,8 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
@@ -11,37 +8,29 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
 import '../../../l10n/l10n.dart';
+import '../../map/location/location_provider.dart';
+import '../../places/utils/directions.dart';
 import '../view_model/home_view_model.dart';
+import 'home_nearby_map.dart';
 
-/// "Yakınındaki Yerler": mini harita illüstrasyonu → Harita; başlıkta "Haritada aç".
-/// Mesafe bilinmiyorsa (konum ya da tesis koordinatı yok) etikette yalnız yer adı yazar.
+/// "Yakınındaki Yerler" (tasarım A1d): mini harita ([HomeNearbyMap]) ve altında şerit. Konum biliniyorsa şeritte en
+/// yakın yer, mesafesi ve yol tarifi düğmesi; bilinmiyorsa "Konumu aç" (izin ister, verilirse [onLocated] akışı
+/// yeniler). Haritaya dokununca canlıda en yakın tesis, konum yokken ya da mock'ta harita açılır.
 class HomeNearbyCard extends StatelessWidget {
-  const HomeNearbyCard({super.key, required this.nearby});
+  const HomeNearbyCard({super.key, required this.nearby, this.onLocated, this.location = const GeolocatorLocationProvider()});
 
   final HomeNearby nearby;
 
+  /// Konum izni yeni verildi: akışı yeniden yükler.
+  final Future<void> Function()? onLocated;
+
+  final LocationProvider location;
+
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
-    final m = nearby.distanceMeters;
-    final distance = switch (m) {
-      null => null,
-      < 1000 => l.homeDistanceMeters(m),
-      _ => l.homeDistanceKm(
-        NumberFormat.decimalPatternDigits(locale: Localizations.localeOf(context).languageCode, decimalDigits: 1).format(m / 1000),
-      ),
-    };
-    final road = p.sf.hex;
-    final art =
-        '<svg viewBox="0 0 353 150" preserveAspectRatio="xMidYMid slice">'
-        '<path d="M-10 110 C80 90 120 130 200 100 S320 60 370 80" stroke="$road" stroke-width="10" fill="none"/>'
-        '<path d="M60 -10 L110 160" stroke="$road" stroke-width="7"/>'
-        '<path d="M240 -10 L210 160" stroke="$road" stroke-width="6"/>'
-        '<path d="M20 40 C60 50 140 30 360 45" stroke="$road" stroke-width="4" fill="none"/>'
-        '<path d="M270 100c20-8 50 0 60 20s-10 35-40 33-40-45-20-53z" fill="${p.mint.hex}"/></svg>';
-    // Canlıda kart tesisin kendisini açar (haritada koordinatı olmayan tesis görünmez); harita başlıktaki bağlantıda.
-    void open() => context.push(ApiConfig.isLive ? Routes.place(nearby.placeId) : Routes.map);
+    final nearest = nearby.located ? nearby.places.first : null;
+    void open() => context.push(ApiConfig.isLive && nearest != null ? Routes.place(nearest.id) : Routes.map);
     return Padding(
       padding: const EdgeInsets.only(top: 22),
       child: Column(
@@ -50,78 +39,21 @@ class HomeNearbyCard extends StatelessWidget {
           SectionHeader(title: l.homeNearbyTitle, actionLabel: l.homeNearbyOpenMap, onAction: () => context.push(Routes.map)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Semantics(
-              button: true,
-              label: l.homeNearbySemantics,
-              child: GestureDetector(
-                onTap: open,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadii.lg),
-                  child: SizedBox(
-                    height: 150,
-                    child: ColoredBox(
-                      color: p.sky,
-                      child: LayoutBuilder(
-                        builder: (context, c) {
-                          final sx = c.maxWidth / 353;
-                          return Stack(
-                            children: [
-                              Positioned.fill(
-                                child: SvgArt(art, fit: BoxFit.cover, width: c.maxWidth, height: 150),
-                              ),
-                              Positioned(
-                                left: 92 * sx,
-                                top: 46,
-                                child: _Pin(color: p.secondary),
-                              ),
-                              Positioned(
-                                left: 196 * sx,
-                                top: 70,
-                                child: _Pin(color: p.hotFill),
-                              ),
-                              Positioned(
-                                left: 262 * sx,
-                                top: 30,
-                                child: Container(
-                                  width: 34,
-                                  height: 34,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: p.buanFill,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: p.paper, width: 3),
-                                  ),
-                                  child: Text(
-                                    l.homeMoreCount(nearby.moreCount),
-                                    style: AppTypography.body(12, weight: FontWeight.w900, color: p.onBuan),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                left: 12,
-                                bottom: 12,
-                                right: 12,
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                    decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(14)),
-                                    child: Text(
-                                      distance == null ? nearby.label : l.homeNearbyLabel(nearby.label, distance),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTypography.body(12, weight: FontWeight.w800, color: p.ink),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
+            child: AppCard(
+              padding: EdgeInsets.zero,
+              clip: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Harita önizlemesi yalnız çizim (kaydırılmaz): kartın üst parçası gibi basılır.
+                  Pressable(
+                    onTap: open,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadii.lg)),
+                    semanticLabel: l.homeNearbySemantics,
+                    child: HomeNearbyMap(nearby: nearby),
                   ),
-                ),
+                  if (nearest != null) _NearestStrip(place: nearest, onOpen: open) else _LocationOffStrip(onLocate: () => _locate(context)),
+                ],
               ),
             ),
           ),
@@ -129,32 +61,135 @@ class HomeNearbyCard extends StatelessWidget {
       ),
     );
   }
+
+  /// İzni ister; verilirse akışı yeniler. Kalıcı retten sonra uygulama ayarları açılır, diğer hatada bilgi verilir.
+  Future<void> _locate(BuildContext context) async {
+    final r = await location.current();
+    if (!context.mounted) return;
+    if (r.isOk) {
+      await onLocated?.call();
+    } else if (r.status == LocationStatus.deniedForever) {
+      await location.openSettings();
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(context.l10n.homeNearbyLocationFailed)));
+    }
+  }
 }
 
-/// Damla biçimli harita iğnesi (r 17·17·17·4, −45°).
-class _Pin extends StatelessWidget {
-  const _Pin({required this.color});
+/// En yakın yerin adı, mesafesi ve yol tarifi düğmesi (koordinatı yoksa düğme çizilmez).
+class _NearestStrip extends StatelessWidget {
+  const _NearestStrip({required this.place, required this.onOpen});
 
-  final Color color;
+  final HomeNearbyPlace place;
+  final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) => Transform.rotate(
-    angle: -math.pi / 4,
-    child: Container(
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: color,
-        border: Border.all(color: context.palette.paper, width: 3),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(17),
-          topRight: Radius.circular(17),
-          bottomRight: Radius.circular(17),
-          bottomLeft: Radius.circular(4),
-        ),
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final m = place.distanceMeters;
+    final directions = directionsUri(place.lat, place.lng);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Pressable(
+              onTap: onOpen,
+              borderRadius: BorderRadius.circular(AppRadii.sm),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      place.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
+                    ),
+                    Text(
+                      m == null ? nearbyKindLabel(l, place.kind) : l.homeNearbyAway(formatDistance(context, m)),
+                      style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (directions != null) ...[
+            const SizedBox(width: 12),
+            Pressable(
+              onTap: () => openDirections(context, directions, failureMessage: l.homeNearbyDirectionsFailed),
+              scale: PressScale.small,
+              circle: true,
+              semanticLabel: l.homeNearbyDirections,
+              child: Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: p.cta, shape: BoxShape.circle),
+                child: AppIcon(_directions, size: 24, color: p.onCta, strokeWidth: 2),
+              ),
+            ),
+          ],
+        ],
       ),
-    ),
-  );
+    );
+  }
+
+  /// Yol tarifi: baklava levhada sağa dönüş oku (harita uygulamalarındaki gibi).
+  static const _directions = 'M12 2.8 21.2 12 12 21.2 2.8 12zM9.5 15v-2.5a1.5 1.5 0 0 1 1.5-1.5h4.5M13.5 8.5 16 11l-2.5 2.5';
+}
+
+/// Konum bilinmiyor: "Konumun kapalı" ve "Konumu aç" düğmesi.
+class _LocationOffStrip extends StatelessWidget {
+  const _LocationOffStrip({required this.onLocate});
+
+  final VoidCallback onLocate;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l.homeNearbyLocationOff, style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink)),
+                Text(l.homeNearbyLocationHint, style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Pressable(
+            onTap: onLocate,
+            borderRadius: BorderRadius.circular(22),
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(color: p.cta, borderRadius: BorderRadius.circular(22)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppIcon(AppIcons.pin, size: 16, color: p.onCta, strokeWidth: 2.4),
+                  const SizedBox(width: 6),
+                  Text(l.homeNearbyLocationCta, style: AppTypography.body(13, weight: FontWeight.w900, color: p.onCta)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Haftalık lig kartı → Lig.

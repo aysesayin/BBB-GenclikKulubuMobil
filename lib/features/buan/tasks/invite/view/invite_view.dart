@@ -137,16 +137,16 @@ class _CodeCard extends StatelessWidget {
             children: [
               Expanded(child: DashedCodeBox(code: referral.code)),
               const SizedBox(width: 10),
-              Semantics(
-                button: true,
-                label: l.taskInviteCopy,
-                excludeSemantics: true,
-                child: Material(
-                  color: p.ink,
-                  borderRadius: BorderRadius.circular(16),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => _copy(context),
+              Pressable(
+                onTap: () => _copy(context),
+                scale: PressScale.small,
+                borderRadius: BorderRadius.circular(16),
+                // Ink dolgulu düğme: örtü zemin renginde ki basış görünsün.
+                overlayColor: p.bg,
+                semanticLabel: l.taskInviteCopy,
+                child: ExcludeSemantics(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(16)),
                     child: SizedBox.square(
                       dimension: 56,
                       child: Center(child: AppIcon(vm.copied ? AppIcons.check : TaskIcons.copy, size: 22, color: p.sf, strokeWidth: 2.4)),
@@ -164,12 +164,11 @@ class _CodeCard extends StatelessWidget {
               for (var i = 0; i < share.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
                 Expanded(
-                  child: Material(
-                    color: share[i].$2,
+                  child: Pressable(
+                    onTap: () => _share(context, whatsapp: share[i].$4),
                     borderRadius: BorderRadius.circular(18),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () => _share(context, whatsapp: share[i].$4),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: share[i].$2, borderRadius: BorderRadius.circular(18)),
                       child: SizedBox(
                         height: 72,
                         child: Column(

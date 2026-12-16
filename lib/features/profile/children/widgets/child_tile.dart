@@ -22,20 +22,16 @@ class ChildTile extends StatelessWidget {
     final initial = child.initial.isNotEmpty ? child.initial : (child.displayName.isEmpty ? '?' : child.displayName.characters.first);
     final sub = [l.profileChildAge(child.age), if (child.note.isNotEmpty) child.note].join(' · ');
     final radius = BorderRadius.circular(AppRadii.lg);
+    final tap = onTap;
+    final card = Material(
+      color: p.sf,
+      borderRadius: radius,
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: _row(context, initial, sub)),
+    );
     return MergeSemantics(
-      child: Semantics(
-        button: onTap != null,
-        onTapHint: onTap == null ? null : l.childrenRemoveHint,
-        child: Material(
-          color: p.sf,
-          borderRadius: radius,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: radius,
-            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: _row(context, initial, sub)),
-          ),
-        ),
-      ),
+      child: tap == null
+          ? card
+          : Pressable(onTap: tap, borderRadius: radius, child: Semantics(onTapHint: l.childrenRemoveHint, child: card)),
     );
   }
 

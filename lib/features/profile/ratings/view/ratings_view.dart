@@ -81,67 +81,67 @@ class _RatingTile extends StatelessWidget {
       RatingVisibility.hidden => l.profileRatingHidden,
       RatingVisibility.reported => l.profileRatingReported,
     };
-    return Material(
+    final card = Material(
       color: p.sf,
       borderRadius: BorderRadius.circular(AppRadii.tile),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadii.tile),
-        onTap: target == null
-            ? null
-            : () async {
-                final vm = context.read<RatingsViewModel>();
-                final ok = await showRateSheet(
-                  context,
-                  target: target,
-                  targetId: rating.targetId,
-                  lessonId: rating.lessonId,
-                  title: rating.targetName,
-                );
-                if (ok) await vm.refresh();
-              },
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                [kind, ?rating.targetName].where((s) => s.isNotEmpty).join(' · '),
-                style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
-              ),
-              const SizedBox(height: 4),
-              Semantics(
-                label: l.profileRateStars(rating.score),
-                excludeSemantics: true,
-                child: Row(
-                  children: [
-                    for (var i = 1; i <= 5; i++)
-                      Icon(i <= rating.score ? Icons.star_rounded : Icons.star_outline_rounded, size: 18, color: p.yel),
-                    if (rating.createdAt case final d?) ...[
-                      const SizedBox(width: 8),
-                      Text(Fmt.fullDate(d.toLocal(), locale), style: AppTypography.body(12, color: p.mut)),
-                    ],
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [kind, ?rating.targetName].where((s) => s.isNotEmpty).join(' · '),
+              style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
+            ),
+            const SizedBox(height: 4),
+            Semantics(
+              label: l.profileRateStars(rating.score),
+              excludeSemantics: true,
+              child: Row(
+                children: [
+                  for (var i = 1; i <= 5; i++)
+                    Icon(i <= rating.score ? Icons.star_rounded : Icons.star_outline_rounded, size: 18, color: p.yel),
+                  if (rating.createdAt case final d?) ...[
+                    const SizedBox(width: 8),
+                    Text(Fmt.fullDate(d.toLocal(), locale), style: AppTypography.body(12, color: p.mut)),
                   ],
-                ),
+                ],
               ),
-              if (rating.comment.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(rating.comment, style: AppTypography.body(13, color: p.ink)),
-              ],
-              if (status != null || rating.anonymous || rating.helpfulCount > 0) ...[
-                const SizedBox(height: 6),
-                Text(
-                  [
-                    ?status,
-                    if (rating.anonymous) l.profileRateAnonymous,
-                    if (rating.helpfulCount > 0) l.profileRatingHelpful(rating.helpfulCount),
-                  ].join(' · '),
-                  style: AppTypography.body(12, color: p.mut),
-                ),
-              ],
+            ),
+            if (rating.comment.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(rating.comment, style: AppTypography.body(13, color: p.ink)),
             ],
-          ),
+            if (status != null || rating.anonymous || rating.helpfulCount > 0) ...[
+              const SizedBox(height: 6),
+              Text(
+                [
+                  ?status,
+                  if (rating.anonymous) l.profileRateAnonymous,
+                  if (rating.helpfulCount > 0) l.profileRatingHelpful(rating.helpfulCount),
+                ].join(' · '),
+                style: AppTypography.body(12, color: p.mut),
+              ),
+            ],
+          ],
         ),
       ),
+    );
+    if (target == null) return card.withBottomGap();
+    return Pressable(
+      borderRadius: BorderRadius.circular(AppRadii.tile),
+      onTap: () async {
+        final vm = context.read<RatingsViewModel>();
+        final ok = await showRateSheet(
+          context,
+          target: target,
+          targetId: rating.targetId,
+          lessonId: rating.lessonId,
+          title: rating.targetName,
+        );
+        if (ok) await vm.refresh();
+      },
+      child: card,
     ).withBottomGap();
   }
 }

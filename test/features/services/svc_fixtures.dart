@@ -18,6 +18,8 @@ class MockFacilityRepository extends Mock implements FacilityRepository {
     when(() => groupAvailability(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success(<GroupAvailability>[]));
     when(() => programSeries(any())).thenAnswer((_) async => const Success(<ProgramPeriod>[]));
     when(() => applicationSuggestions(childId: any(named: 'childId'))).thenAnswer((_) async => const Success(<String, String>{}));
+    when(cachedSportsCatalog).thenReturn(null);
+    when(cachedTennisProducts).thenReturn(null);
   }
 }
 

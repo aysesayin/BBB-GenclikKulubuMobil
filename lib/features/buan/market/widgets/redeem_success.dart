@@ -117,12 +117,11 @@ class _RedeemSuccessState extends State<RedeemSuccess> with SingleTickerProvider
                           ),
                           const SizedBox(height: 14),
                           if (widget.result.code.isNotEmpty)
-                            Semantics(
-                              button: true,
-                              label: l.buanRedeemCodeSemantics(widget.result.code),
-                              excludeSemantics: true,
-                              child: GestureDetector(
-                                onTap: _copy,
+                            Pressable(
+                              onTap: _copy,
+                              borderRadius: BorderRadius.circular(18),
+                              semanticLabel: l.buanRedeemCodeSemantics(widget.result.code),
+                              child: ExcludeSemantics(
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                                   decoration: BoxDecoration(color: p.paper, borderRadius: BorderRadius.circular(18)),

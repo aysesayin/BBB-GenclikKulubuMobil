@@ -157,32 +157,26 @@ class _AttachButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          child: Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: p.line, width: 2),
+          border: Border.all(color: p.line, width: 2),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppIcon(ProfileIcons.paperclip, size: 18, color: p.ink, strokeWidth: 2.4),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: AppTypography.body(14, weight: FontWeight.w900, color: p.ink),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppIcon(ProfileIcons.paperclip, size: 18, color: p.ink, strokeWidth: 2.4),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: AppTypography.body(14, weight: FontWeight.w900, color: p.ink),
-                ),
-              ],
-            ),
-          ),
+          ],
         ),
       ),
     );

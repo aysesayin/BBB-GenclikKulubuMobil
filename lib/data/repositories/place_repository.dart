@@ -10,6 +10,9 @@ abstract interface class PlaceRepository {
   Future<ApiResult<bool>> toggleFavorite(String id, {required bool current});
   Future<ApiResult<List<PlaceSummary>>> nearby({required double lat, required double lng});
 
+  /// Tesisin küçük kart fotoğrafı (program sayfasının üst görseli); fotoğrafı yoksa null.
+  Future<ApiResult<String?>> photo(String id);
+
   /// Tesisin hizmetleri (detay yüklendikten sonra; mock'ta boş).
   Future<ApiResult<List<PlaceOffering>>> services(String id);
 }
@@ -28,6 +31,9 @@ class PlaceRepositoryImpl implements PlaceRepository {
   @override
   Future<ApiResult<List<PlaceSummary>>> nearby({required double lat, required double lng}) =>
       _service.nearby(lat: lat, lng: lng);
+
+  @override
+  Future<ApiResult<String?>> photo(String id) => _service.photo(id);
 
   @override
   Future<ApiResult<List<PlaceOffering>>> services(String id) => _service.services(id);

@@ -209,12 +209,7 @@ class LiveFacilityService extends FacilityService {
       _live.get(LiveEndpoints.sportBranches, parse: (d) => d, cacheKey: 'live.spor-dallari'),
       _live.get(LiveEndpoints.terms, parse: (d) => d, cacheKey: 'live.donemler'),
       _live.get(LiveEndpoints.categories, parse: (d) => d, cacheKey: 'live.kategoriler'),
-      _live.get(
-        LiveEndpoints.programs,
-        query: const {'sadeceKayitAcik': true, 'sayfa': 1, 'boyut': _pageSize},
-        parse: (d) => d,
-        cacheKey: 'live.programlar.acik',
-      ),
+      _live.get(LiveEndpoints.programs, query: _openPrograms, parse: (d) => d, cacheKey: 'live.programlar.acik'),
       // Yaş grupları süzgeci diğerleriyle aynı anda istenir; isteğe bağlıdır: uç yoksa ya da hata verirse
       // kategorilerden türetilir.
       _live.get(LiveEndpoints.ageGroups, parse: (d) => d, cacheKey: 'live.yas-gruplari'),
@@ -239,13 +234,41 @@ class LiveFacilityService extends FacilityService {
     }
   }
 
+  static const _openPrograms = {'sadeceKayitAcik': true, 'sayfa': 1, 'boyut': _pageSize};
+  static const _tennisPrograms = {'sporDali': _tennisBranch, 'sayfa': 1, 'boyut': _pageSize};
+
+  /// [sportsCatalog]'un diskte saklı son yanıtlarından katalog (ağa çıkmaz); zorunlu dört yanıttan biri yoksa null.
+  @override
+  SportsCatalog? cachedSportsCatalog() {
+    Object? saved(String key, [Map<String, dynamic>? query]) => _live.cached<Object?>(key, query: query, parse: (d) => d);
+    final branches = saved('live.spor-dallari'), terms = saved('live.donemler'), categories = saved('live.kategoriler');
+    final programs = saved('live.programlar.acik', _openPrograms);
+    if (branches == null || terms == null || categories == null || programs == null) return null;
+    try {
+      return SportsMappers.catalog(
+        sporDallari: _rows(branches),
+        donemler: _rows(terms),
+        kategoriler: _rows(categories),
+        programlar: _rows(programs),
+        yasGruplari: _rows(saved('live.yas-gruplari')),
+      );
+    } on Object {
+      return null;
+    }
+  }
+
   @override
   Future<ApiResult<List<TennisProduct>>> tennisProducts() => _live.get(
     LiveEndpoints.programs,
-    query: const {'sporDali': _tennisBranch, 'sayfa': 1, 'boyut': _pageSize},
-    parse: (d) => _rows(d).map(FacilityMappers.tennisProduct).toList(),
+    query: _tennisPrograms,
+    parse: _tennisProducts,
     cacheKey: 'live.programlar.tenis',
   );
+
+  @override
+  List<TennisProduct>? cachedTennisProducts() => _live.cached('live.programlar.tenis', query: _tennisPrograms, parse: _tennisProducts);
+
+  static List<TennisProduct> _tennisProducts(Object? d) => _rows(d).map(FacilityMappers.tennisProduct).toList();
 
   /// Düz dizi ya da sayfalı `{kayitlar:[…]}`.
   static List<Map<String, dynamic>> _rows(Object? d) => LiveJson.maps(d is Map ? d['kayitlar'] : d);

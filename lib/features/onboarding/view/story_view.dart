@@ -35,6 +35,9 @@ class _Body extends StatefulWidget {
 }
 
 class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
+  /// Sahnenin tam eğimdeki paralaks kayması.
+  static const _parallax = Offset(8, 6);
+
   late final AnimationController _progress = AnimationController(vsync: this, duration: StoryViewModel.segment);
   late final StoryViewModel _vm = context.read<StoryViewModel>();
   int _shown = -1;
@@ -102,14 +105,15 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
       body: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         decoration: BoxDecoration(color: i == 0 ? p.bg : null, gradient: i == 1 ? p.buanGradient : null),
-        child: TiltBuilder(
-          builder: (context, tilt, _) => Stack(
+        // Eğim yalnız paralaks katmanlarını kaydırır (TiltShift); sayfa sensör örneğiyle yeniden kurulmaz.
+        child: TiltScope(
+          child: Stack(
             children: [
               Positioned(
                 right: -120,
                 top: 120,
-                child: Transform.translate(
-                  offset: Offset(tilt.dx * -14, tilt.dy * -10),
+                child: TiltShift(
+                  by: const Offset(-14, -10),
                   child: MorphBlob(size: 320, color: blobA, opacity: .55),
                 ),
               ),
@@ -153,7 +157,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                   onPause: (v) => vm.setPaused(value: v),
                 ),
               ),
-              Positioned(left: 0, right: 0, top: top + 388, bottom: 0, child: _scene(vm, Offset(tilt.dx * 8, tilt.dy * 6))),
+              Positioned(left: 0, right: 0, top: top + 388, bottom: 0, child: _scene(vm)),
             ],
           ),
         ),
@@ -161,7 +165,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _scene(StoryViewModel vm, Offset parallax) {
+  Widget _scene(StoryViewModel vm) {
     final l = context.l10n;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return switch (vm.index) {
@@ -176,7 +180,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                 child: SizedBox(
                   width: c.maxWidth - 40,
                   height: 330,
-                  child: Transform.translate(offset: parallax, child: StoryCityScene(bonusPin: vm.bonus, live: vm.live)),
+                  child: TiltShift(by: _parallax, child: StoryCityScene(bonusPin: vm.bonus, live: vm.live)),
                 ),
               ),
             ),
@@ -194,7 +198,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
               child: StoryCoinScene(
                 popped: vm.coinPopped,
                 bonus: vm.bonus,
-                parallax: parallax,
+                parallax: _parallax,
                 onPop: () {
                   Haptics.medium();
                   vm.popCoin();

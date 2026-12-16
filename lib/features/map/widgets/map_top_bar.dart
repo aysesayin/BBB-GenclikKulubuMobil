@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
-import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/map/map_pin.dart';
 import '../../../l10n/l10n.dart';
 import '../../events/widgets/discover_palette.dart';
+import '../utils/map_art.dart';
 
 /// G3 üst katman: geri + "Yakınımdaki yerler" + katman segmenti + kategori çipleri.
 class MapTopBar extends StatelessWidget {
@@ -64,6 +64,7 @@ class MapTopBar extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) => _CategoryChip(
                 category: categories[i],
+                art: MapArt.ofCategory(layer, categories[i]),
                 selected: categories[i].id == categoryId,
                 onTap: () => onCategory(categories[i].id),
               ),
@@ -87,33 +88,28 @@ class _NearbyPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final label = easy ? context.l10n.mapEasyNearbyCta : context.l10n.mapNearbyPlaces;
-    return Semantics(
-      button: true,
-      child: Material(
-        color: easy ? p.onTile : p.sf,
-        borderRadius: BorderRadius.circular(28),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(28),
-          child: Container(
-            height: easy ? 56 : 48,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), boxShadow: p.cardShadow),
-            child: Row(
-              children: [
-                AppIcon(easy ? AppIcons.pin : AppIcons.search, size: easy ? 24 : 20, color: easy ? p.paper : p.mut),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: easy ? AppTypography.body(17, weight: FontWeight.w900, color: p.paper) : AppTypography.body(15, color: p.mut),
-                  ),
-                ),
-              ],
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(28),
+      // Kolay Modda koyu dolgulu: örtü açık renkte ki basış görünsün.
+      overlayColor: easy ? p.paper : null,
+      child: Container(
+        height: easy ? 56 : 48,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(color: easy ? p.onTile : p.sf, borderRadius: BorderRadius.circular(28), boxShadow: p.cardShadow),
+        child: Row(
+          children: [
+            AppIcon(easy ? AppIcons.pin : AppIcons.search, size: easy ? 24 : 20, color: easy ? p.paper : p.mut),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: easy ? AppTypography.body(17, weight: FontWeight.w900, color: p.paper) : AppTypography.body(15, color: p.mut),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -146,35 +142,33 @@ class _LayerSegment extends StatelessWidget {
             for (final entry in labels.entries) ...[
               if (entry.key != MapLayer.places) const SizedBox(width: 4),
               Expanded(
-                child: Semantics(
-                  button: true,
+                child: Pressable(
+                  onTap: () => onChanged(entry.key),
+                  haptic: PressHaptic.selection,
                   selected: entry.key == layer,
-                  child: GestureDetector(
-                    onTap: () {
-                      Haptics.selection();
-                      onChanged(entry.key);
-                    },
-                    child: AnimatedContainer(
-                      duration: AppDurations.fast,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: entry.key == layer ? p.onTile : Colors.transparent,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              entry.value,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body(14, weight: FontWeight.w900, color: entry.key == layer ? p.paper : p.ink),
-                            ),
+                  borderRadius: BorderRadius.circular(14),
+                  // Seçili sekme koyu dolgulu: örtü açık renkte ki basış görünsün.
+                  overlayColor: entry.key == layer ? p.paper : null,
+                  child: AnimatedContainer(
+                    duration: AppDurations.fast,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: entry.key == layer ? p.onTile : Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            entry.value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.body(14, weight: FontWeight.w900, color: entry.key == layer ? p.paper : p.ink),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -188,44 +182,52 @@ class _LayerSegment extends StatelessWidget {
 }
 
 class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({required this.category, required this.selected, required this.onTap});
+  const _CategoryChip({required this.category, required this.art, required this.selected, required this.onTap});
 
   final MapCategory category;
+
+  /// Kategorinin renkli çizimi; halkası iğnelerdeki gibi kategorinin renginde.
+  final String art;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      scale: PressScale.small,
       selected: selected,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: AppDurations.chip,
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: selected ? p.onTile : p.sf,
-            borderRadius: BorderRadius.circular(19),
-            boxShadow: p.cardShadow,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(color: paletteColor(p, category.color, fallback: p.primary), shape: BoxShape.circle),
+      borderRadius: BorderRadius.circular(19),
+      // Seçili çip koyu dolgulu: örtü açık renkte ki basış görünsün.
+      overlayColor: selected ? p.paper : null,
+      child: AnimatedContainer(
+        duration: AppDurations.chip,
+        height: 38,
+        padding: const EdgeInsets.fromLTRB(5, 0, 12, 0),
+        decoration: BoxDecoration(
+          color: selected ? p.onTile : p.sf,
+          borderRadius: BorderRadius.circular(19),
+          boxShadow: p.cardShadow,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: paletteColor(p, category.color, fallback: p.primary), width: 2),
               ),
-              const SizedBox(width: 6),
-              Text(category.label, style: AppTypography.body(13, weight: FontWeight.w900, color: selected ? p.paper : p.ink)),
-            ],
-          ),
+              child: CategoryArt(art, size: 18),
+            ),
+            const SizedBox(width: 7),
+            Text(category.label, style: AppTypography.body(13, weight: FontWeight.w900, color: selected ? p.paper : p.ink)),
+          ],
         ),
       ),
     );

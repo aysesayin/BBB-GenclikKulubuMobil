@@ -101,6 +101,28 @@ class LivePlaceService extends PlaceService {
     cacheKey: 'places.all',
   );
 
+  /// Tüm tesis listesindeki kapak (`kapak.medyaId`, 800 px): Yakınımdaki ile aynı istek ve önbellek. Liste bir kez
+  /// saklandıysa ağa çıkılmaz (tesis fotoğrafı seyrek değişir). [id] slug ya da GUID.
+  @override
+  Future<ApiResult<String?>> photo(String id) async {
+    const query = {'sayfa': 1, 'boyut': pageSize};
+    final saved = _live.cached('places.all', parse: (d) => Json.list(d, (j) => j), query: query);
+    if (saved != null) return Success(_photoIn(saved, id));
+    return _live.get(
+      LiveEndpoints.facilities,
+      query: query,
+      parse: (d) => _photoIn(Json.list(d, (j) => j), id),
+      cacheKey: 'places.all',
+    );
+  }
+
+  static String? _photoIn(List<Map<String, dynamic>> rows, String id) {
+    for (final j in rows) {
+      if (PlaceMappers.id(j) == id || '${j['id']}' == id) return PlaceMappers.summary(j).imageUrl;
+    }
+    return null;
+  }
+
   /// Tesisin hizmetleri (detay açıldıktan sonra çağrılır; GUID detaydan). GUID bilinmiyorsa boş liste.
   @override
   Future<ApiResult<List<PlaceOffering>>> services(String id) async {

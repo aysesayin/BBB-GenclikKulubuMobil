@@ -90,16 +90,14 @@ class _Key extends StatelessWidget {
     };
     const radius = 10.0;
     final ic = icon;
-    return Semantics(
-      button: true,
-      label: semantic,
-      excludeSemantics: true,
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(radius),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(radius),
-          onTap: onTap,
+    return Pressable(
+      onTap: onTap,
+      scale: PressScale.small,
+      borderRadius: BorderRadius.circular(radius),
+      semanticLabel: semantic,
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(radius)),
           child: WordStateDecoration(
             state: s,
             radius: radius,

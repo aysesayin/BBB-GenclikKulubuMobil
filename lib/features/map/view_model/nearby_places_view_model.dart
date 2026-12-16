@@ -2,6 +2,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/base/base_view_model.dart';
 import '../../../core/network/api_result.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../data/models/places/place.dart';
 import '../../../data/repositories/place_repository.dart';
 import '../location/location_provider.dart';
@@ -16,13 +17,20 @@ class NearbyPlace {
 }
 
 /// "Yakınımdaki yerler" sayfası. Konum izni yoksa / alınamazsa Bursa merkezine göre sıralar
-/// (zarif geri dönüş) ve [locationStatus] ile kullanıcıya nedenini söyler.
+/// (zarif geri dönüş) ve [locationStatus] ile kullanıcıya nedenini söyler. [only] verilirse yalnız ona uyan yerler
+/// listelenir (ör. Gençlik Merkezleri listesi: [isYouthCenter]).
 class NearbyPlacesViewModel extends LoadableViewModel<List<NearbyPlace>> {
-  NearbyPlacesViewModel(this._repo, this._location, {LatLng? knownLocation}) : _known = knownLocation;
+  NearbyPlacesViewModel(this._repo, this._location, {LatLng? knownLocation, bool Function(PlaceSummary)? only})
+    : _known = knownLocation,
+      _only = only;
 
   final PlaceRepository _repo;
   final LocationProvider _location;
+  final bool Function(PlaceSummary)? _only;
   LatLng? _known;
+
+  /// Gençlik merkezi mi: kategorisi gençlik (`youth` ikonu; canlıda `genclik` kategorisi) ya da adında "gençlik" geçer.
+  static bool isYouthCenter(PlaceSummary p) => p.icon == 'youth' || trLower(p.name).contains('gençlik');
 
   LocationStatus? _status;
   LocationStatus? get locationStatus => _status;
@@ -51,6 +59,7 @@ class NearbyPlacesViewModel extends LoadableViewModel<List<NearbyPlace>> {
   }
 
   List<NearbyPlace> _sorted(List<PlaceSummary> places) => places
+      .where(_only ?? (_) => true)
       .map((p) => NearbyPlace(p, _distance.as(LengthUnit.Meter, _origin, LatLng(p.lat, p.lng)).round()))
       .toList()
     ..sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));

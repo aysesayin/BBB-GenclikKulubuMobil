@@ -63,12 +63,14 @@ jobs:
       # --obfuscate: Dart sınıf / işlev adları pakette okunmaz (tersine mühendislik zorlaşır, paket küçülür). Çökme
       # yığınlarını çözmek için gereken semboller --split-debug-info klasörüne yazılır ve paketle birlikte saklanır:
       # `flutter symbolize -i <yığın.txt> -d <symbols>/app.android-arm64.symbols`.
+      # --split-per-abi: her işlemci mimarisine ayrı APK (tek dosyalık APK'nın üçte biri). Telefonlara
+      # app-arm64-v8a-release.apk kurulur; app-armeabi-v7a yalnız eski 32 bit cihazlar, x86_64 emülatör içindir.
       - name: APK (${{ matrix.env }})
-        run: flutter build apk --release --obfuscate --split-debug-info=build/symbols/apk-${{ matrix.env }} --build-number=${{ github.run_number }} --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }}
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols/apk-${{ matrix.env }} --build-number=${{ github.run_number }} --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }}
       - uses: actions/upload-artifact@v4
         with:
           name: apk-${{ matrix.env }}
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/app-*-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: symbols-apk-${{ matrix.env }}

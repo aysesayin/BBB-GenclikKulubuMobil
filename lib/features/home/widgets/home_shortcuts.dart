@@ -57,13 +57,11 @@ class _ShortcutItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final label = shortcutLabel(context.l10n, item);
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadii.tile),
-        onTap: () => openLink(context, item.link),
+    return Pressable(
+      onTap: () => openLink(context, item.link),
+      borderRadius: BorderRadius.circular(AppRadii.tile),
+      semanticLabel: label,
+      child: ExcludeSemantics(
         child: Column(
           children: [
             IconTile(icon: HomeIcons.of(item.icon), color: toneColor(p, item.tone)),

@@ -34,6 +34,25 @@ void main() {
       expect((parent.label, parent.group, parent.start), ('2026-2027 Kış Spor Okulları', '', null));
     });
 
+    test('spor okulu (DONEMLIK) programı takvimde açılmaz; tesis, yaş, gün ve saat listede', () {
+      final o = SportsMappers.offer({
+        'id': 'p1',
+        'kalanKontenjan': 72,
+        'kayitModeli': 'DONEMLIK',
+        'tesisAdi': 'Şahin Başol Spor Kompleksi',
+        'minYas': 7,
+        'maksYas': 15,
+        'dersGunleri': [6, 7],
+        'baslangicSaati': '12:00:00',
+        'bitisSaati': '15:00:00',
+      }, termId: 'd5', ageGroupId: 'a');
+      expect(o.sessionSale, isFalse);
+      expect((o.facility, o.minAge, o.maxAge, o.start, o.end), ('Şahin Başol Spor Kompleksi', 7, 15, '12:00', '15:00'));
+      expect(o.days, [6, 7]);
+      expect(SportsMappers.offer({'id': 'k', 'kayitModeli': 'SEANS'}, termId: 't', ageGroupId: 'a').sessionSale, isTrue);
+      expect(SportsMappers.offer({'id': 'x'}, termId: 't', ageGroupId: 'a').sessionSale, isFalse, reason: 'alan yok → dönemlik');
+    });
+
     test('program dönemi donemId ile, yoksa donemAdi ile eşlenir', () {
       final c = SportsMappers.catalog(
         sporDallari: [

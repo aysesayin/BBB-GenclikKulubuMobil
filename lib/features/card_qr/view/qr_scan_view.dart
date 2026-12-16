@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -52,9 +53,25 @@ class _BodyState extends State<_Body> {
   static const _demoToken = 'GKQR.plc-asik-veysel-gm.demo';
 
   final _camera = MobileScannerController(formats: const [BarcodeFormat.qrCode], detectionSpeed: DetectionSpeed.noDuplicates);
+  late final QrScanViewModel _vm = context.read<QrScanViewModel>();
+
+  @override
+  void initState() {
+    super.initState();
+    _vm.addListener(_onPhase);
+  }
+
+  /// Kod okununca (gönderim, sonuç ya da hata sayfası) kamera ve ML Kit analizi durur: kareler zaten yok sayılıyordu,
+  /// ama kamera, çözümleme ve konum + ağ isteği aynı anda işlemciyi paylaşıyordu. Yeniden okutma kamerayı
+  /// [_scanAgain] başlatır.
+  void _onPhase() {
+    if (_vm.phase == ScanPhase.scanning || (kIsWeb && ApiConfig.useMock)) return;
+    unawaited(_camera.pause().catchError((Object _) {}));
+  }
 
   @override
   void dispose() {
+    _vm.removeListener(_onPhase);
     _camera.dispose();
     super.dispose();
   }
@@ -296,16 +313,15 @@ class _GlassButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: p.paper.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(28),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(28),
-          onTap: onTap,
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(28),
+      // Kamera üstünde koyu cam düğme: örtü açık renkte ki basış görünsün.
+      overlayColor: p.paper,
+      semanticLabel: label,
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: p.paper.withValues(alpha: .14), borderRadius: BorderRadius.circular(28)),
           child: SizedBox(
             height: 56,
             child: Row(

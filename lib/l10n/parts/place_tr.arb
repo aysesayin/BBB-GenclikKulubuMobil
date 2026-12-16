@@ -22,5 +22,6 @@
   "placeContactWeb": "Web sitesi",
   "placeContactWhatsapp": "WhatsApp",
   "placeContactOther": "Diğer",
-  "placeContactOpenFailed": "Bağlantı açılamadı."
+  "placeContactOpenFailed": "Bağlantı açılamadı.",
+  "placeLocationTitle": "Konum"
 }

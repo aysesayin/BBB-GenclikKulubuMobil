@@ -35,6 +35,7 @@ class GeolocatorLocationProvider implements LocationProvider {
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 10)),
       );
+      _remember(pos.latitude, pos.longitude);
       return LocationResult(LocationStatus.ok, LatLng(pos.latitude, pos.longitude));
     } on Object {
       final last = await _lastKnown();
@@ -54,14 +55,35 @@ class GeolocatorLocationProvider implements LocationProvider {
   @override
   Future<bool> openSettings() => Geolocator.openAppSettings();
 
-  /// İzin önceden verilmişse son bilinen konum; izin istemez ve beklemez (Keşfet'teki "Yakınındaki Yerler" için).
-  /// İzin yok, konum yok ya da platform desteklemiyor (web) → null.
+  /// Son bulunan konum ve zamanı: harita ya da "Konumu aç" konumu bulunca Keşfet yenilemesi beklemeden kullanır.
+  static (DateTime, double, double)? _recent;
+  static const recentTtl = Duration(minutes: 5);
+
+  /// Son bilinen konum yoksa anlık konum için en çok bu kadar beklenir (Keşfet akışı konumu 2 sn bekler).
+  static const quickFixLimit = Duration(milliseconds: 1800);
+
+  static void _remember(double lat, double lng) => _recent = (DateTime.now(), lat, lng);
+
+  /// İzin önceden verilmişse cihaz konumu; izin istemez (Keşfet'teki "Yakınındaki Yerler", fırsat mesafeleri).
+  /// Sıra: son [recentTtl] içinde bulunan konum → son bilinen konum → düşük doğrulukla anlık konum (en çok
+  /// [quickFixLimit]). Son bilinen konum Android'de çoğu zaman boştur, web'de hiç yoktur; yalnız ona bakmak konumu
+  /// açık kişiyi "konumun kapalı" gösteriyordu. İzin yok, servis kapalı ya da konum alınamadı → null.
   static Future<(double, double)?> grantedLastKnown() async {
+    if (_recent case (final at, final lat, final lng) when DateTime.now().difference(at) < recentTtl) return (lat, lng);
     try {
       final permission = await Geolocator.checkPermission();
       if (permission != LocationPermission.always && permission != LocationPermission.whileInUse) return null;
-      final p = await Geolocator.getLastKnownPosition();
-      return p == null ? null : (p.latitude, p.longitude);
+      Position? p;
+      try {
+        p = await Geolocator.getLastKnownPosition();
+      } on Object {
+        p = null; // web: desteklenmez
+      }
+      p ??= await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: quickFixLimit),
+      );
+      _remember(p.latitude, p.longitude);
+      return (p.latitude, p.longitude);
     } on Object {
       return null;
     }

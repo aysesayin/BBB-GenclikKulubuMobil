@@ -14,16 +14,15 @@ class DashedDropZone extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      label: title,
-      hint: hint,
-      excludeSemantics: true,
-      child: Material(
-        color: p.bg,
-        borderRadius: BorderRadius.circular(AppRadii.tile),
-        child: InkWell(
-          onTap: onTap,
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.tile),
+      semanticLabel: title,
+      child: Semantics(
+        hint: hint,
+        excludeSemantics: true,
+        child: Material(
+          color: p.bg,
           borderRadius: BorderRadius.circular(AppRadii.tile),
           child: CustomPaint(
             painter: _DashedBorder(color: p.line),

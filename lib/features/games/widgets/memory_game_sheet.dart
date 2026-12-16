@@ -65,10 +65,7 @@ class _MemoryBody extends StatelessWidget {
                 icon: GameIcons.symbols[vm.deck[i] % GameIcons.symbols.length],
                 color: tiles[vm.deck[i] % tiles.length],
                 label: vm.isFaceUp(i) ? names[vm.deck[i] % names.length] : l.gameMemoryCardHidden(i + 1),
-                onTap: () {
-                  Haptics.selection();
-                  vm.flip(i);
-                },
+                onTap: () => vm.flip(i),
               ),
           ],
         ),
@@ -116,12 +113,13 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: !up,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
+    // Açık kart dokunulmaz (pasif): basınca küçülmez, titremez.
+    return Pressable(
+      onTap: up ? null : onTap,
+      haptic: PressHaptic.selection,
+      borderRadius: BorderRadius.circular(16),
+      semanticLabel: label,
+      child: ExcludeSemantics(
         child: AnimatedContainer(
           duration: context.reduceMotion ? Duration.zero : AppDurations.fast,
           decoration: BoxDecoration(

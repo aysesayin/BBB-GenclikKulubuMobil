@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import 'marquee.dart';
 import 'motion.dart';
@@ -49,21 +48,21 @@ class WelcomeMarquee extends StatelessWidget {
               children: [
                 for (var r = 0; r < 4; r++) ...[
                   if (r > 0) const SizedBox(height: 14),
-                  Opacity(
-                    opacity: 1 - r * .12,
-                    child: Marquee(
-                      height: 60,
-                      duration: Duration(seconds: 26 + r * 6),
-                      reverse: r.isOdd,
-                      children: [
-                        for (var k = 0; k < tags.length; k++)
-                          _Tag(
-                            label: tags[(k + r * 3) % tags.length],
-                            colors: colors[((k + r * 3) % tags.length) % colors.length],
-                            tilt: tilt[(k + r) % 6],
-                          ),
-                      ],
-                    ),
+                  // Alt şeritler soluk: renkler zeminle önceden karıştırılır (zemin düz p.bg). Şeridi Opacity ile
+                  // sarmak sonsuz kayan her şerit için her karede ayrı bir ekran dışı katman çizdirirdi.
+                  Marquee(
+                    height: 60,
+                    duration: Duration(seconds: 26 + r * 6),
+                    reverse: r.isOdd,
+                    children: [
+                      for (var k = 0; k < tags.length; k++)
+                        _Tag(
+                          label: tags[(k + r * 3) % tags.length],
+                          colors: colors[((k + r * 3) % tags.length) % colors.length],
+                          tilt: tilt[(k + r) % 6],
+                          fade: 1 - r * .12,
+                        ),
+                    ],
                   ),
                 ],
               ],
@@ -76,15 +75,20 @@ class WelcomeMarquee extends StatelessWidget {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag({required this.label, required this.colors, required this.tilt});
+  const _Tag({required this.label, required this.colors, required this.tilt, this.fade = 1});
 
   final String label;
   final (Color, Color) colors;
   final double tilt;
 
+  /// Görünürlük (1 = tam); renkler zemin rengiyle karıştırılarak uygulanır.
+  final double fade;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    Color f(Color c) => fade >= 1 ? c : Color.alphaBlend(c.withValues(alpha: c.a * fade), p.bg);
+    final ink = f(p.onTile);
     return Transform.rotate(
       angle: tilt * math.pi / 180,
       child: Container(
@@ -92,12 +96,12 @@ class _Tag extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: colors.$1,
+          color: f(colors.$1),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: p.onTile, width: 3),
-          boxShadow: [BoxShadow(color: p.onTile, offset: const Offset(4, 4))],
+          border: Border.all(color: ink, width: 3),
+          boxShadow: [BoxShadow(color: ink, offset: const Offset(4, 4))],
         ),
-        child: Text(label, maxLines: 1, style: AppTypography.display(20, height: 1, color: colors.$2)),
+        child: Text(label, maxLines: 1, style: AppTypography.display(20, height: 1, color: f(colors.$2))),
       ),
     );
   }
@@ -173,15 +177,12 @@ class BreathingCta extends StatelessWidget {
         ],
       ),
     );
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.light();
-          onPressed();
-        },
+    return Pressable(
+      onTap: onPressed,
+      haptic: PressHaptic.light,
+      borderRadius: BorderRadius.circular(32),
+      semanticLabel: label,
+      child: ExcludeSemantics(
         child: LoopMotion(
           duration: const Duration(seconds: 12),
           reverse: false,

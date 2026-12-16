@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/services_icons.dart';
@@ -75,23 +74,22 @@ class ApplyCheckRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Semantics(
-            checked: value,
-            excludeSemantics: true,
-            label: label,
-            child: InkWell(
-              onTap: () {
-                Haptics.selection();
-                onChanged(!value);
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: Row(
-                  children: [
-                    Checkbox(value: value, onChanged: (v) => onChanged(v ?? false)),
-                    Expanded(child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink, height: 1.3))),
-                  ],
+          child: Pressable(
+            onTap: () => onChanged(!value),
+            haptic: PressHaptic.selection,
+            borderRadius: BorderRadius.circular(12),
+            semanticLabel: label,
+            child: Semantics(
+              checked: value,
+              child: ExcludeSemantics(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(
+                    children: [
+                      Checkbox(value: value, onChanged: (v) => onChanged(v ?? false)),
+                      Expanded(child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink, height: 1.3))),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -115,48 +113,49 @@ class ApplyRadioRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      button: true,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: AppDurations.chip,
-          margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: p.sf,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: selected ? p.teal : Colors.transparent, width: 2),
-          ),
-          child: Row(
-            children: [
-              AnimatedContainer(
-                duration: AppDurations.chip,
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? p.teal : p.borderStrong, width: 2)),
-                alignment: Alignment.center,
-                child: selected ? Container(width: 12, height: 12, decoration: BoxDecoration(color: p.teal, shape: BoxShape.circle)) : null,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
-                    if (subtitle.isNotEmpty) Text(subtitle, style: AppTypography.body(12, color: p.mut)),
-                    // Kalan yer alt satırda: uzun "Dolu · bekleme listesi açık" dar ekranda taşmasın.
-                    if (trailing case final t?) Text(t, style: AppTypography.body(12, weight: FontWeight.w900, color: p.ink)),
-                  ],
+    // Dış boşluk Pressable'ın dışında: örtü ve odak halkası yalnız kartın üstüne çizilsin.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Pressable(
+        onTap: onTap,
+        haptic: PressHaptic.selection,
+        borderRadius: BorderRadius.circular(18),
+        child: Semantics(
+          inMutuallyExclusiveGroup: true,
+          checked: selected,
+          child: AnimatedContainer(
+            duration: AppDurations.chip,
+            constraints: const BoxConstraints(minHeight: 56),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: p.sf,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: selected ? p.teal : Colors.transparent, width: 2),
+            ),
+            child: Row(
+              children: [
+                AnimatedContainer(
+                  duration: AppDurations.chip,
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? p.teal : p.borderStrong, width: 2)),
+                  alignment: Alignment.center,
+                  child: selected ? Container(width: 12, height: 12, decoration: BoxDecoration(color: p.teal, shape: BoxShape.circle)) : null,
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                      if (subtitle.isNotEmpty) Text(subtitle, style: AppTypography.body(12, color: p.mut)),
+                      // Kalan yer alt satırda: uzun "Dolu · bekleme listesi açık" dar ekranda taşmasın.
+                      if (trailing case final t?) Text(t, style: AppTypography.body(12, weight: FontWeight.w900, color: p.ink)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

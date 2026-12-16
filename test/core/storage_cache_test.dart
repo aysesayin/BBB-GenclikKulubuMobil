@@ -100,6 +100,17 @@ void main() {
       verify(() => storage.read(key: 'auth.accessExpiry')).called(1);
     });
 
+    test('misafirde (jeton yok) erişim jetonu her istekte depodan okunmaz; girişte kaydedilen hemen görülür', () async {
+      when(() => storage.read(key: any(named: 'key'))).thenAnswer((_) async => null);
+      for (var i = 0; i < 5; i++) {
+        expect(await secure.accessToken, isNull);
+      }
+      verify(() => storage.read(key: 'auth.accessToken')).called(1);
+      await secure.saveTokens(access: 'a', refresh: 'r');
+      expect(await secure.accessToken, 'a');
+      verifyNever(() => storage.read(key: 'auth.accessToken'));
+    });
+
     test('yenilemede yazılan bitiş hemen görülür; çıkışta unutulur', () async {
       when(() => storage.read(key: any(named: 'key'))).thenAnswer((_) async => null);
       expect(await secure.accessExpiry, isNull);

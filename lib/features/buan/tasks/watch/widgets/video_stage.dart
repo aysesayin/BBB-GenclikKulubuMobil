@@ -66,11 +66,12 @@ class VideoStage extends StatelessWidget {
                   child: YoutubePlayer(controller: c, backgroundColor: p.primary, enableFullScreenOnVerticalDrag: false),
                 ),
               Center(
-                child: Semantics(
-                  button: true,
-                  label: playing ? l.taskWatchPause : l.taskWatchPlay,
-                  excludeSemantics: true,
-                  child: GestureDetector(onTap: onToggle, child: button),
+                child: Pressable(
+                  onTap: onToggle,
+                  scale: PressScale.small,
+                  circle: true,
+                  semanticLabel: playing ? l.taskWatchPause : l.taskWatchPlay,
+                  child: ExcludeSemantics(child: button),
                 ),
               ),
               Positioned(

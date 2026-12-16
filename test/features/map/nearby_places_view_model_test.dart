@@ -66,6 +66,26 @@ void main() {
     expect(vm.state.dataOrNull!.first.place.id, 'gemlik');
   });
 
+  test('Gençlik Merkezleri: yalnız gençlik kategorisi ya da adında "gençlik" geçenler, yakından uzağa', () async {
+    when(
+      () => repo.nearby(
+        lat: any(named: 'lat'),
+        lng: any(named: 'lng'),
+      ),
+    ).thenAnswer(
+      (_) async => const Success([
+        PlaceSummary(id: 'gemlik', name: 'Gemlik Gençlik Merkezi', lat: 40.4318, lng: 29.1563, icon: 'youth'),
+        PlaceSummary(id: 'kozahan', name: 'Kozahan', lat: 40.1838, lng: 29.0641, icon: 'museum'),
+        PlaceSummary(id: 'kamp', name: 'Göynükbelen Kampı', lat: 39.9664, lng: 29.0263, icon: 'youth'),
+        PlaceSummary(id: 'millet', name: 'Millet GENÇLİK ve Spor Merkezi', lat: 40.2238, lng: 29.0052, icon: 'sport'),
+      ]),
+    );
+    final vm = NearbyPlacesViewModel(repo, location, knownLocation: bursaCenter, only: NearbyPlacesViewModel.isYouthCenter);
+    await vm.load();
+    // Bursa merkezinden: Millet ~4 km, Göynükbelen ~25 km, Gemlik ~28 km; Kozahan (müze) listede yok.
+    expect(vm.state.dataOrNull!.map((e) => e.place.id), ['millet', 'kamp', 'gemlik']);
+  });
+
   test('boş liste → ViewEmpty', () async {
     when(
       () => repo.nearby(

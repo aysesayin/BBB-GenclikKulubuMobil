@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 
@@ -28,19 +27,14 @@ class NewsRow extends StatelessWidget {
       iconSize: 26,
     );
     final date = item.publishedAt == null ? null : Fmt.fullDate(item.publishedAt!, locale);
-    return Semantics(
-      button: true,
-      label: [item.title, ?date].join(', '),
-      excludeSemantics: true,
-      child: Material(
-        color: p.sf,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () {
-            Haptics.selection();
-            context.push(Routes.content(item.slug));
-          },
+    return Pressable(
+      onTap: () => context.push(Routes.content(item.slug)),
+      haptic: PressHaptic.selection,
+      borderRadius: BorderRadius.circular(18),
+      semanticLabel: [item.title, ?date].join(', '),
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(

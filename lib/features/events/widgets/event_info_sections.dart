@@ -46,11 +46,7 @@ class EventInfoRow extends StatelessWidget {
       ],
     );
     if (onTap == null) return row;
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(14), child: row),
-    );
+    return Pressable(onTap: onTap, borderRadius: BorderRadius.circular(14), semanticLabel: semanticLabel, child: row);
   }
 }
 

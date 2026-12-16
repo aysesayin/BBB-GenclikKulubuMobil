@@ -125,16 +125,14 @@ class _DistrictButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    return Semantics(
-      button: true,
-      label: '${l.buanLeagueDistrictPick}: ${vm.districtName ?? ''}',
-      excludeSemantics: true,
-      child: Material(
-        color: p.sf,
-        shape: StadiumBorder(side: BorderSide(color: p.line, width: 1.5)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: () => _pick(context),
+    return Pressable(
+      onTap: () => _pick(context),
+      scale: PressScale.small,
+      borderRadius: BorderRadius.circular(22),
+      semanticLabel: '${l.buanLeagueDistrictPick}: ${vm.districtName ?? ''}',
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: ShapeDecoration(color: p.sf, shape: StadiumBorder(side: BorderSide(color: p.line, width: 1.5))),
           child: Container(
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: 14),

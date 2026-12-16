@@ -30,16 +30,14 @@ class MarketHero extends StatelessWidget {
         '<path d="M200 210 C220 160 240 150 260 170 C280 140 300 140 320 170 L360 210 Z" fill="${p.pinkT.hex}" opacity=".6"/>'
         '<ellipse cx="250" cy="70" rx="16" ry="20" fill="${p.paper.hex}"/><path d="M244 88 L256 88 L253 100 L247 100 Z" fill="${p.buanFill.hex}"/>'
         '<ellipse cx="300" cy="105" rx="10" ry="13" fill="${p.coinMark.hex}"/><path d="M296 117 L304 117 L302 125 L298 125 Z" fill="${p.buanFill.hex}"/></svg>';
-    return Semantics(
-      button: true,
-      label: [badge, title, ?counter, l.buanAmount(Fmt.number(reward.price))].join(', '),
-      excludeSemantics: true,
-      child: Material(
-        color: p.cta,
-        borderRadius: BorderRadius.circular(AppRadii.xl),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.xl),
+      semanticLabel: [badge, title, ?counter, l.buanAmount(Fmt.number(reward.price))].join(', '),
+      child: ExcludeSemantics(
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: p.cta, borderRadius: BorderRadius.circular(AppRadii.xl)),
           // Tasarımdaki 210 px en az yükseklik; büyük yazıda (1.35 / Kolay Mod) kart içeriğe göre uzar.
           child: Stack(
             children: [

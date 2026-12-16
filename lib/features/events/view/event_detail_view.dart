@@ -24,8 +24,10 @@ import '../../faq/widgets/faq_section.dart';
 import '../../ratings/widgets/ratings_section.dart';
 import '../../services/apply/view_model/application_form_view_model.dart';
 import '../../services/series/widgets/program_periods_section.dart';
+import '../../services/widgets/services_icons.dart';
 import '../../services/widgets/svc_navigation.dart';
 import '../view_model/event_detail_view_model.dart';
+import '../widgets/cover_overlay.dart';
 import '../widgets/event_apply_bar.dart';
 import '../widgets/event_cover.dart';
 import '../widgets/event_facts.dart';
@@ -33,6 +35,7 @@ import '../widgets/event_format.dart';
 import '../widgets/event_info_sections.dart';
 import '../widgets/event_registration_box.dart';
 import '../widgets/events_icons.dart';
+import '../widgets/sport_photos.dart';
 
 /// G2 · Etkinlik detayı (tam ekran). iOS 393 ve Android 360 düzenleri aynı esnek yerleşimle çalışır.
 class EventDetailView extends StatelessWidget {
@@ -279,11 +282,29 @@ class _Content extends StatelessWidget {
     final e = event;
     final deadline = _deadline();
     final placeId = e.placeId;
+    final photo = SportPhotos.of(sport: e.sport, icon: e.icon, cover: e.cover);
+    final drawn = e.coverUrl == null && photo == null;
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          EventCover(cover: e.cover, icon: e.icon, tone: e.tone, url: e.coverUrl),
+          EventCover(
+            cover: e.cover,
+            icon: e.icon,
+            tone: e.tone,
+            url: e.coverUrl,
+            iconPath: e.sport.isEmpty ? null : SvcIcons.of(e.sport),
+            photo: photo,
+            overlay: drawn
+                ? null
+                : CoverOverlay(
+                    sport: e.sport,
+                    placeName: e.placeName,
+                    placeId: placeId,
+                    onPlace: placeId == null ? null : () => context.push(Routes.place(placeId)),
+                  ),
+            height: drawn ? 230 : 250,
+          ),
           Transform.translate(
             offset: const Offset(0, -28),
             child: Container(

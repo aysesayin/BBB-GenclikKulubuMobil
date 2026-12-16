@@ -65,6 +65,11 @@ class FacilityService {
         cacheKey: 'svc.tennis',
       );
 
+  /// [sportsCatalog] ve [tennisProducts]'ın diskte saklı son yanıtı (ağa çıkmaz): ekran beklerken iskelet yerine
+  /// bunu çizer. Yoksa ya da çözülemezse null.
+  SportsCatalog? cachedSportsCatalog() => _client.cached('svc.sports', parse: (d) => SportsCatalog.fromJson(Json.map(d)));
+  List<TennisProduct>? cachedTennisProducts() => _client.cached('svc.tennis', parse: (d) => Json.list(d, TennisProduct.fromJson));
+
   // Program yan uçları (canlıda `LiveFacilityService`); mock sözleşmesinde yok → boş.
   /// Gruplar katılımcıya uygun mu (`gruplar/uygunluk`); boş → kısıt bilinmiyor.
   Future<ApiResult<List<GroupAvailability>>> groupAvailability(String programId, {String? childId}) async => const Success([]);

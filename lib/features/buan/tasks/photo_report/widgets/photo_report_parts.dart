@@ -104,12 +104,11 @@ class LocationConsentRow extends StatelessWidget {
       LocationStatus.none => l.taskPhotoLocationSwitchHint,
     };
     return MergeSemantics(
-      child: Material(
-        color: p.sf,
+      child: Pressable(
+        onTap: change == null || busy ? null : () => change(!value),
         borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: change == null || busy ? null : () => change(!value),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
             child: Row(

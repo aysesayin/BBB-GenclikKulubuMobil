@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 
 /// Şartlar / Geçerlilik / Yaş sınırı akordeonu (tek bölüm açık).
@@ -29,14 +28,11 @@ class DetailAccordion extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Semantics(
-                    button: true,
-                    expanded: expanded == i,
-                    child: InkWell(
-                      onTap: () {
-                        Haptics.selection();
-                        onToggle(i);
-                      },
+                  Pressable(
+                    onTap: () => onToggle(i),
+                    haptic: PressHaptic.selection,
+                    child: Semantics(
+                      expanded: expanded == i,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 56),
                         child: Row(

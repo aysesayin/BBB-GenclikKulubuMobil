@@ -22,16 +22,13 @@ class NotificationTile extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final semantics = [if (item.unread) l.commonUnread, item.title, item.body, meta].where((s) => s.isNotEmpty).join(', ');
-    return Semantics(
-      button: true,
-      label: semantics,
-      excludeSemantics: true,
-      child: Material(
-        color: item.unread ? p.yelS : p.sf,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      semanticLabel: semantics,
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: item.unread ? p.yelS : p.sf, borderRadius: BorderRadius.circular(20)),
           child: Container(
             constraints: BoxConstraints(minHeight: context.easyMode ? 56 : 0),
             padding: const EdgeInsets.all(12),

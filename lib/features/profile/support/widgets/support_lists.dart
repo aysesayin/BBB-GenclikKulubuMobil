@@ -42,29 +42,27 @@ class TicketTile extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final date = ProfileFmt.dayMonth(ticket.createdAt, Localizations.localeOf(context).languageCode);
-    return MergeSemantics(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-        constraints: const BoxConstraints(minHeight: 60),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
-        child: Row(
-          children: [
-            Expanded(
-              child: TitleSubtitle(
-                title: l.profileTicketTitle(ticket.number, ticket.subject),
-                subtitle: l.profileTicketMeta(supportTypeLabel(l, ticket.type), date),
-                titleSize: 14,
-              ),
+    final tile = Container(
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
+      child: Row(
+        children: [
+          Expanded(
+            child: TitleSubtitle(
+              title: l.profileTicketTitle(ticket.number, ticket.subject),
+              subtitle: l.profileTicketMeta(supportTypeLabel(l, ticket.type), date),
+              titleSize: 14,
             ),
-            const SizedBox(width: 12),
-            TicketStatusPill(status: ticket.status),
-          ],
-        ),
-        ),
+          ),
+          const SizedBox(width: 12),
+          TicketStatusPill(status: ticket.status),
+        ],
       ),
+    );
+    final tap = onTap;
+    return MergeSemantics(
+      child: tap == null ? tile : Pressable(onTap: tap, borderRadius: BorderRadius.circular(18), child: tile),
     );
   }
 }
@@ -91,14 +89,11 @@ class FaqList extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(
-                button: true,
-                expanded: i == openIndex,
-                child: InkWell(
-                  onTap: () {
-                    Haptics.selection();
-                    onToggle(i);
-                  },
+              Pressable(
+                onTap: () => onToggle(i),
+                haptic: PressHaptic.selection,
+                child: Semantics(
+                  expanded: i == openIndex,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 54),
                     child: Row(

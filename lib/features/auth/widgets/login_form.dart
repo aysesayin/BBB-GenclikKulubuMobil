@@ -220,12 +220,14 @@ class _FaceIdButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      label: context.l10n.authBiometric,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
+    return Pressable(
+      onTap: onTap,
+      scale: PressScale.small,
+      circle: true,
+      // Mor dolgulu düğme: örtü açık renkte ki basış görünsün.
+      overlayColor: p.paper,
+      semanticLabel: context.l10n.authBiometric,
+      child: ExcludeSemantics(
         child: Container(
           width: 72,
           height: 72,

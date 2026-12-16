@@ -10,9 +10,12 @@ import 'map_icons.dart';
 /// G3 pin önizleme paneli (alt navigasyonun hemen üstünde): 64 px karo + ad/alt satır/durum,
 /// "Detay" ve "Yol tarifi al". Aşağı sürükleyince kapanır.
 class MapPreviewPanel extends StatelessWidget {
-  const MapPreviewPanel({super.key, required this.pin, required this.onDetail, required this.onDirections, required this.onClose});
+  const MapPreviewPanel({super.key, required this.pin, required this.art, required this.onDetail, required this.onDirections, required this.onClose});
 
   final MapPin pin;
+
+  /// İğnedekiyle aynı renkli çizim ([CategoryArt] anahtarı).
+  final String art;
   final VoidCallback? onDetail;
   final VoidCallback onDirections;
   final VoidCallback onClose;
@@ -45,7 +48,7 @@ class MapPreviewPanel extends StatelessWidget {
               liveRegion: true,
               child: Row(
                 children: [
-                  IconTile(icon: MapIcons.forKey(pin.icon), color: paletteColor(p, pin.tone), size: 64, radius: 18, iconSize: 30),
+                  CategoryArtTile(art, color: paletteColor(p, pin.tone), size: 64, radius: 18),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

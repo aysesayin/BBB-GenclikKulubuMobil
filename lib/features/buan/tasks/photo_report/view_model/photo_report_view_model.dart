@@ -141,9 +141,11 @@ class PhotoReportViewModel extends LoadableViewModel<List<PhotoReportType>> {
     notify();
   }
 
+  /// Her tuşta bildirmez: form yalnız "Gönder"in durumu değişince yeniden kurulur (sayaç alanın denetleyicisini dinler).
   void setNote(String v) {
+    final was = canSubmit;
     _note = v;
-    notify();
+    if (was != canSubmit) notify();
   }
 
   /// Seçilen fotoğraf ([mime]: `image/jpeg` | `image/png` | `image/webp`). Konum kendiliğinden eklenmez.

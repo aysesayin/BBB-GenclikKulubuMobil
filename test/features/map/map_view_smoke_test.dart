@@ -1,11 +1,13 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/widgets/category_art.dart';
+import 'package:bbb_genclik_kulubu_app/core/widgets/pressable.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/map/map_pin.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/map_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/map/view/map_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/map/widgets/map_markers.dart';
+import 'package:bbb_genclik_kulubu_app/features/map/widgets/map_preview_panel.dart';
 import 'package:bbb_genclik_kulubu_app/features/map/widgets/nearest_strip.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -69,6 +71,8 @@ void main() {
       await tester.tap(find.text('Yerler'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Tiyatro'), findsOneWidget);
+      // Çipte, iğnede ve en yakın yerler şeridinde renkli çizim.
+      expect(find.byType(CategoryArt), findsWidgets);
       expect(find.text('En yakın yerler'), findsOneWidget);
       expect(find.byType(NearestStrip), findsOneWidget);
       expect(find.byType(TeardropPin).evaluate().length + find.byType(ClusterBubble).evaluate().length, greaterThan(0));
@@ -77,6 +81,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Detay'), findsOneWidget);
       expect(find.text('Yol tarifi al'), findsOneWidget);
+      final theatre = tester.widget<TeardropPin>(find.byWidgetPredicate((w) => w is TeardropPin && w.label == 'Bursa Şehir Tiyatrosu'));
+      expect((theatre.art, theatre.selected), ('theatre', true));
+      expect(find.descendant(of: find.byType(MapPreviewPanel), matching: find.byType(CategoryArtTile)), findsOneWidget);
     });
   }
 
@@ -84,7 +91,7 @@ void main() {
     await pumpDiscoverScreen(tester, const MapView());
     await tester.pump(const Duration(milliseconds: 600));
     // Yatay liste tembel çizer; ilk (en yakın) kart her zaman görünür.
-    final card = find.descendant(of: find.byType(NearestStrip), matching: find.byType(InkWell)).first;
+    final card = find.descendant(of: find.byType(NearestStrip), matching: find.byType(Pressable)).first;
     expect(card, findsOneWidget);
     final label = tester.getSemantics(card).label;
     expect(label, endsWith('Haritada göstermek için dokun'));
@@ -94,6 +101,20 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Detay'), findsOneWidget);
     expect(find.text(name), findsWidgets);
+  });
+
+  testWidgets('boş etkinlik ve fırsat katmanı nedenini söyler ve listeye götürür', (tester) async {
+    await pumpDiscoverScreen(tester, const MapView());
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Listeye git'), findsNothing);
+    await tester.tap(find.text('Etkinlikler'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Şu an haritada gösterilecek etkinlik yok.'), findsOneWidget);
+    expect(find.text('Listeye git'), findsOneWidget);
+    await tester.tap(find.text('Fırsatlar'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Konumu girilmiş fırsat yok; tüm fırsatlar listede.'), findsOneWidget);
+    expect(find.text('Bu bölgede gösterilecek nokta yok.'), findsNothing);
   });
 
   testWidgets('Kolay Mod: çipler hiç görünmez, büyük liste düğmesi', (tester) async {

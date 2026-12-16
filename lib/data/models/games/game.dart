@@ -17,6 +17,19 @@ enum GameKind {
   other,
 }
 
+/// Puan hakkının yenilendiği dönem (canlıda BU'AN görevinin sıklığı): kartta "Bugün / Bu hafta / Bu ay 1/1 hak".
+/// [other]: "3 günde 1", "2 haftada 1", "1 kez" gibi takvime oturmayan dönem; kartta yalnız "1/1 hak".
+enum GamePeriod {
+  @JsonValue('day')
+  day,
+  @JsonValue('week')
+  week,
+  @JsonValue('month')
+  month,
+  @JsonValue('other')
+  other,
+}
+
 /// Bilinen oyunların kimlikleri (mock `games.json` ve canlıdaki cihaz içi katalog aynı kimlikleri kullanır).
 /// Canlıda puan, kodu `oyun-<kimliğin game- sonrası>` olan BU'AN beyan görevinden gelir ([taskCodeOf]).
 abstract final class GameIds {
@@ -44,9 +57,12 @@ abstract class Game with _$Game {
     /// Kazanılabilecek BU'AN (0 → puansız oyun).
     @Default(0) int reward,
 
-    /// Günlük hak (null → sınırsız pratik).
+    /// Dönem başına puan hakkı (null → sınırsız pratik). Adı eski: dönem [period]'dur, canlıda haftalık da olabilir.
     int? playsPerDay,
     @Default(0) int playsLeft,
+
+    /// [playsPerDay] hakkının yenilendiği dönem.
+    @Default(GamePeriod.day) GamePeriod period,
 
     /// Hak dolduysa yenileneceği an (canlıda BU'AN görevinin `sonrakiZaman`ı).
     DateTime? nextAvailableAt,

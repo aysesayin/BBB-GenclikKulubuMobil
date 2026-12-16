@@ -6,10 +6,12 @@ import '../../../core/utils/formatters.dart';
 /// API'deki 1–6 karo indeksini palette rengine çevirir.
 Color buanTile(AppPalette p, int? index) => p.tiles[((index ?? 1) - 1).clamp(0, 5)];
 
+final _spaces = RegExp(r'\s+');
+
 /// KVKK: herkese açık listelerde "Ad S." biçimi. Sunucu zaten kısaltsa da
 /// istemci tam ad sızmasına karşı yeniden kısaltır.
 String kvkkShortName(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+  final parts = name.trim().split(_spaces).where((s) => s.isNotEmpty).toList();
   if (parts.length < 2) return parts.isEmpty ? '' : parts.first;
   final last = parts.last;
   final initial = last.endsWith('.') && last.characters.length <= 2 ? last : '${last.characters.first}.';
@@ -18,7 +20,7 @@ String kvkkShortName(String name) {
 
 /// Ad → iki harfli baş harf (Türkçe büyük harf).
 String initialsOf(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+  final parts = name.trim().split(_spaces).where((s) => s.isNotEmpty).toList();
   final letters = parts.take(2).map((s) => s.characters.first).join();
   return trUpper(letters);
 }

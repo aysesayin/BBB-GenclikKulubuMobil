@@ -24,9 +24,9 @@
       }
     }
   },
-  "pdGroupsTitle": "Gruplar",
-  "pdGroupsHint": "Her grup ayrı gün ve saatte ders yapar. Başvurmak için birine dokun.",
-  "pdGroupsCount": "{count} grup",
+  "pdGroupsTitle": "Seanslar",
+  "pdGroupsHint": "Her seans ayrı gün ve saatte ders yapar. Başvurmak için birine dokun.",
+  "pdGroupsCount": "{count} seans",
   "@pdGroupsCount": {
     "placeholders": {
       "count": {
@@ -34,7 +34,7 @@
       }
     }
   },
-  "pdGroupApply": "{group}. Bu grupla başvur",
+  "pdGroupApply": "{group}. Bu seansa başvur",
   "@pdGroupApply": {
     "placeholders": {
       "group": {
@@ -51,7 +51,7 @@
       }
     }
   },
-  "pdSelectedGroup": "Seçilen grup: {group}",
+  "pdSelectedGroup": "Seçilen seans: {group}",
   "@pdSelectedGroup": {
     "placeholders": {
       "group": {
@@ -70,9 +70,9 @@
       }
     }
   },
-  "pdGroupHintSingle": "Tüm dersler bu grubun gün ve saatinde yapılır.",
-  "pdGroupStep": "Grubunu seç",
-  "pdGroupStepHint": "Gruplar aynı programın farklı gün ve saatleridir. Dönem boyunca yalnız seçtiğin grubun derslerine katılırsın.",
+  "pdGroupHintSingle": "Tüm dersler bu seansın gün ve saatinde yapılır.",
+  "pdGroupStep": "Seansını seç",
+  "pdGroupStepHint": "Seanslar aynı programın farklı gün ve saatleridir. Dönem boyunca yalnız seçtiğin seansın derslerine katılırsın.",
   "pdPerWeek": "Haftada {count} gün",
   "@pdPerWeek": {
     "placeholders": {
@@ -81,7 +81,7 @@
       }
     }
   },
-  "pdGroupLessons": "Bu grubun {count} dersi",
+  "pdGroupLessons": "Bu seansın {count} dersi",
   "@pdGroupLessons": {
     "placeholders": {
       "count": {
@@ -107,8 +107,8 @@
   },
   "pdAnd": "ve",
   "pdOr": "ya da",
-  "pdTimeByGroup": "Saat gruba göre",
-  "pdLessonCountRange": "Gruba göre {min}–{max} ders",
+  "pdTimeByGroup": "Saat seansa göre",
+  "pdLessonCountRange": "Seansa göre {min}–{max} ders",
   "@pdLessonCountRange": {
     "placeholders": {
       "min": {
@@ -119,8 +119,8 @@
       }
     }
   },
-  "pdLessonsByGroupNote": "Ders saati seçtiğin gruba göre değişir.",
-  "pdLessonDayGroups": "{days} grupları",
+  "pdLessonsByGroupNote": "Ders saati seçtiğin seansa göre değişir.",
+  "pdLessonDayGroups": "{days} seansları",
   "@pdLessonDayGroups": {
     "placeholders": {
       "days": {

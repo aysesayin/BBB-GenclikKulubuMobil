@@ -1,0 +1,21 @@
+{
+  "@@locale": "tr",
+  "coverSportName": "{sport, select, basketbol{Basketbol} voleybol{Voleybol} yuzme{Yüzme} tenis{Tenis} kort_tenisi{Kort Tenisi} masa_tenisi{Masa Tenisi} gures{Güreş} judo{Judo} karate{Karate} taekwondo{Taekwondo} cimnastik{Cimnastik} satranc{Satranç} okculuk{Okçuluk} aticilik{Atıcılık} other{}}",
+  "@coverSportName": {
+    "description": "Program sayfasının üst görselindeki branş etiketi; anahtar spor dalı slug'ı (- yerine _). Tanınmazsa boş: etiket çizilmez.",
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      }
+    }
+  },
+  "coverFacility": "Tesis",
+  "coverFacilitySemantics": "Tesis: {name}. Tesis sayfasını açmak için dokun",
+  "@coverFacilitySemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

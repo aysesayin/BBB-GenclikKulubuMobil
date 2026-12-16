@@ -5,7 +5,8 @@ import '../../../core/utils/formatters.dart';
 import '../../../data/models/games/game.dart';
 import '../../../l10n/l10n.dart';
 
-/// Oyun sonundaki puan satırı (tüm oyunlar ortak): kazanılan BUAN, onay, bugünkü puan alındı ya da giriş çağrısı.
+/// Oyun sonundaki puan satırı (tüm oyunlar ortak): kazanılan BUAN, onay, dönemin (gün/hafta) puanı alındı ya da giriş
+/// çağrısı.
 /// Puansız oyunda (görev tanımlı değil) hiçbir şey çizmez.
 class GameRewardNote extends StatelessWidget {
   const GameRewardNote({super.key, required this.result});

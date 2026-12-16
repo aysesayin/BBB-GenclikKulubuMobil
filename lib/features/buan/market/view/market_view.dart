@@ -201,13 +201,13 @@ class _AffordableSwitch extends StatelessWidget {
             change(!value);
           };
 
+    // Titreşim [toggle]'da: satıra da anahtara da dokununca aynı.
     return MergeSemantics(
-      child: Material(
-        color: p.sf,
+      child: Pressable(
+        onTap: toggle,
         borderRadius: BorderRadius.circular(AppRadii.md),
-        child: InkWell(
-          onTap: toggle,
-          borderRadius: BorderRadius.circular(AppRadii.md),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.md)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(

@@ -7,12 +7,18 @@ enum QuotaLevel { plenty, last, full, none }
 
 /// Branş kartında gösterilecek grup + kontenjan seviyesi.
 class BranchTile {
-  const BranchTile(this.branch, this.offer);
+  const BranchTile(this.branch, this.offer, [this.programs = const []]);
 
   final SportBranch branch;
 
-  /// Seçili dönem + yaş grubundaki grup; yoksa null.
+  /// Seçili dönem + yaş grubundaki en çok yeri kalan program (kartta kontenjanı gösterilir); yoksa null.
   final BranchOffer? offer;
+
+  /// Seçili dönem + yaş grubundaki programlar, her biri bir kez (farklı tesis / saat); boşsa [offer].
+  final List<BranchOffer> programs;
+
+  /// Karta dokununca açılacak programlar.
+  List<BranchOffer> get choices => programs.isNotEmpty ? programs : [?offer];
 
   QuotaLevel get level => quotaLevelOf(offer?.left);
 }
@@ -35,11 +41,11 @@ typedef TermGroup = ({String name, List<SportTerm> terms});
 /// Seçicide yalnız grubu olan dönemler var (canlıda üst dönemler ve kaydı açılmamış dönemler de gelir); açılışta en
 /// çok branşta grubu olan dönem ve tüm yaşlar seçilidir.
 class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
-  SportsSchoolViewModel(this._repo);
+  SportsSchoolViewModel(this._repo, {int initialTab = 0}) : _tab = initialTab;
 
   final FacilityRepository _repo;
 
-  int _tab = 0;
+  int _tab;
   String? _termId;
   String? _ageGroupId;
 
@@ -113,6 +119,13 @@ class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
     return ageGroups.where((a) => ids.contains(a.id)).toList();
   }
 
+  /// Ekran yeniden açılınca son katalog hemen çizilir; uygulama yeniden açıldıysa diskteki son yanıt.
+  @override
+  Object? get memoKey => '';
+
+  @override
+  SportsCatalog? savedData() => _repo.cachedSportsCatalog();
+
   @override
   Future<ApiResult<SportsCatalog>> fetch() => _repo.sportsCatalog();
 
@@ -135,18 +148,24 @@ class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
     notify();
   }
 
-  /// Dönemdeki (ve yaş seçiliyse o yaştaki) en çok yeri kalan grup; grubu olan branşlar önce.
+  /// Dönemdeki (ve yaş seçiliyse o yaştaki) programlar: kartta en çok yeri kalanın kontenjanı; grubu olan branşlar önce.
+  /// Bir program birden çok yaş grubuna düşebilir, listede bir kez yer alır (yeri olanlar önce, sonra tesis adı).
   List<BranchTile> get branches {
     final term = termId, age = ageGroupId;
-    final tiles = [
-      for (final b in _allBranches)
-        BranchTile(
-          b,
-          b.offers
-              .where((o) => o.termId == term && (age == null || o.ageGroupId == age))
-              .fold<BranchOffer?>(null, (best, o) => best == null || o.left > best.left ? o : best),
-        ),
-    ];
+    final tiles = <BranchTile>[];
+    for (final b in _allBranches) {
+      final byItem = <String, BranchOffer>{};
+      for (final o in b.offers) {
+        if (o.termId == term && (age == null || o.ageGroupId == age)) byItem.putIfAbsent(o.itemId, () => o);
+      }
+      final programs = byItem.values.toList()
+        ..sort((x, y) {
+          final open = (y.left > 0 ? 1 : 0).compareTo(x.left > 0 ? 1 : 0);
+          return open != 0 ? open : x.facility.compareTo(y.facility);
+        });
+      final best = programs.fold<BranchOffer?>(null, (m, o) => m == null || o.left > m.left ? o : m);
+      tiles.add(BranchTile(b, best, programs));
+    }
     return [...tiles.where((t) => t.offer != null), ...tiles.where((t) => t.offer == null)];
   }
 }

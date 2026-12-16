@@ -102,29 +102,31 @@ class _InterestBubbleState extends State<InterestBubble> with SingleTickerProvid
         );
       },
     );
-    return Semantics(
-      button: true,
-      toggled: on,
-      label: o.label,
-      excludeSemantics: true,
-      onTap: widget.onTap,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.light();
-          widget.onTap();
-        },
-        child: AnimatedScale(
-          scale: on ? 1.12 : 1,
-          duration: const Duration(milliseconds: 350),
-          curve: onbCurve,
-          child: AnimatedBuilder(
-            animation: _w,
-            child: body,
-            builder: (_, child) {
-              if (!_w.isAnimating) return child!;
-              final (s, r) = _wobble(_w.value);
-              return Transform.rotate(angle: r * math.pi / 180, child: Transform.scale(scale: s / 1.12, child: child));
-            },
+    // Seçim büyümesi ve wobble baloncuğun kendi basış yanıtı: Pressable küçültmez (yaylanma onlarla çakışırdı),
+    // yalnız örtü / odak halkası / klavye verir. Büyümenin içinde ki örtü baloncukla birlikte ölçeklensin; wobble'ın
+    // dışında ki wobble başlarken yeniden kurulmasın (klavye odağı kaybolmasın).
+    return AnimatedScale(
+      scale: on ? 1.12 : 1,
+      duration: const Duration(milliseconds: 350),
+      curve: onbCurve,
+      child: Pressable(
+        onTap: widget.onTap,
+        scale: PressScale.none,
+        haptic: PressHaptic.light,
+        circle: true,
+        semanticLabel: o.label,
+        child: Semantics(
+          toggled: on,
+          child: ExcludeSemantics(
+            child: AnimatedBuilder(
+              animation: _w,
+              child: body,
+              builder: (_, child) {
+                if (!_w.isAnimating) return child!;
+                final (s, r) = _wobble(_w.value);
+                return Transform.rotate(angle: r * math.pi / 180, child: Transform.scale(scale: s / 1.12, child: child));
+              },
+            ),
           ),
         ),
       ),
@@ -145,10 +147,13 @@ class _DashedCircle extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final n = (2 * math.pi * r / 9).floor();
+    final rect = Rect.fromCircle(center: c, radius: r);
+    // Tüm kesikler tek yol, tek çizim çağrısı (baloncuk başına ~45 ayrı yay yerine).
+    final dashes = Path();
     for (var i = 0; i < n; i++) {
-      final a = i * 2 * math.pi / n;
-      canvas.drawArc(Rect.fromCircle(center: c, radius: r), a, (2 * math.pi / n) * .55, false, paint);
+      dashes.addArc(rect, i * 2 * math.pi / n, (2 * math.pi / n) * .55);
     }
+    canvas.drawPath(dashes, paint);
   }
 
   @override

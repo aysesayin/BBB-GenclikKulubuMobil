@@ -291,12 +291,13 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
     final photo = banner.image;
     final place = banner.place;
     final cta = banner.ctaLabel;
-    return Semantics(
-      button: true,
-      label: [banner.title, ?place, widget.position].join(', '),
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () => openLink(context, banner.link),
+    return Pressable(
+      onTap: () => openLink(context, banner.link),
+      borderRadius: BorderRadius.circular(26),
+      // Koyu sahne / fotoğraf zemin: örtü açık renkte ki basış görünsün.
+      overlayColor: const Color(0xFFFFFFFF),
+      semanticLabel: [banner.title, ?place, widget.position].join(', '),
+      child: ExcludeSemantics(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(26),
           child: LayoutBuilder(

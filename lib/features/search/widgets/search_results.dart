@@ -218,16 +218,14 @@ class _ResultRow extends StatelessWidget {
     final p = context.palette;
     final (icon, tone) = _look(p);
     final tile = IconTile(icon: icon, color: tone, size: 48, radius: 14, iconSize: 22);
-    return Semantics(
-      button: true,
-      label: item.subtitle.isEmpty ? item.title : '${item.title}, ${item.subtitle}',
-      excludeSemantics: true,
-      child: Material(
-        color: p.sf,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
+    return Pressable(
+      onTap: () => _open(context),
+      borderRadius: BorderRadius.circular(18),
+      semanticLabel: item.subtitle.isEmpty ? item.title : '${item.title}, ${item.subtitle}',
+      child: ExcludeSemantics(
+        child: Material(
+          color: p.sf,
           borderRadius: BorderRadius.circular(18),
-          onTap: () => _open(context),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(

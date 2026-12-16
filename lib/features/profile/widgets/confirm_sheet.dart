@@ -53,19 +53,19 @@ class _DestructiveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
+    final fg = p.isDark ? p.bg : p.paper;
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(28),
+      // Koyu pembe dolgu: örtü yazı renginde ki basış görünsün.
+      overlayColor: fg,
       child: Material(
         color: p.pinkT,
         borderRadius: BorderRadius.circular(28),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(28),
-          child: SizedBox(
-            height: 56,
-            child: Center(
-              child: Text(label, style: AppTypography.buttonL.copyWith(color: p.isDark ? p.bg : p.paper)),
-            ),
+        child: SizedBox(
+          height: 56,
+          child: Center(
+            child: Text(label, style: AppTypography.buttonL.copyWith(color: fg)),
           ),
         ),
       ),

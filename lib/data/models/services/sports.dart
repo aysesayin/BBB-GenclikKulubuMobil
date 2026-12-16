@@ -24,7 +24,7 @@ abstract class AgeGroup with _$AgeGroup {
   factory AgeGroup.fromJson(Map<String, dynamic> json) => _$AgeGroupFromJson(json);
 }
 
-/// Branşın belirli dönem + yaş grubundaki grubu; [itemId] seans ekranına gider.
+/// Branşın belirli dönem + yaş grubundaki programı ([itemId]).
 @freezed
 abstract class BranchOffer with _$BranchOffer {
   const factory BranchOffer({
@@ -32,6 +32,18 @@ abstract class BranchOffer with _$BranchOffer {
     required String ageGroupId,
     required String itemId,
     @Default(0) int left,
+
+    /// Seans seçilerek satılır: takvim (seans) ekranı açılır. Canlıda yalnız `kayitModeli: SEANS` (ör. kort kiralama);
+    /// dönemlik programda (spor okulu) takvimde seans yoktur, program sayfası açılır ve grup başvuruda seçilir.
+    @Default(true) bool sessionSale,
+
+    /// Branşta birden çok program varsa seçim listesinde: tesis, yaş aralığı, ders günleri (1 = Pazartesi) ve saat.
+    @Default('') String facility,
+    int? minAge,
+    int? maxAge,
+    @Default(<int>[]) List<int> days,
+    @Default('') String start,
+    @Default('') String end,
   }) = _BranchOffer;
 
   factory BranchOffer.fromJson(Map<String, dynamic> json) => _$BranchOfferFromJson(json);

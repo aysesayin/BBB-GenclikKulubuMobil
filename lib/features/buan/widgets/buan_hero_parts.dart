@@ -37,16 +37,16 @@ class HeroTopRow extends StatelessWidget {
             child: Text(l.buanHomeTitle, maxLines: 1, style: AppTypography.display(22, color: p.onBuan)),
           ),
         ),
-        Semantics(
-          button: true,
-          label: l.buanHomeHistorySemantics,
-          excludeSemantics: true,
-          child: Material(
-            color: p.paper.withValues(alpha: .16),
-            borderRadius: BorderRadius.circular(20),
-            child: InkWell(
-              onTap: onHistory,
-              borderRadius: BorderRadius.circular(20),
+        Pressable(
+          onTap: onHistory,
+          scale: PressScale.small,
+          borderRadius: BorderRadius.circular(20),
+          // Mor degrade zeminde yarı saydam çip: örtü açık renkte ki basış görünsün.
+          overlayColor: p.paper,
+          semanticLabel: l.buanHomeHistorySemantics,
+          child: ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: p.paper.withValues(alpha: .16), borderRadius: BorderRadius.circular(20)),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
                 padding: const EdgeInsets.symmetric(horizontal: 14),

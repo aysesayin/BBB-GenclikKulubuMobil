@@ -31,17 +31,18 @@ class SecureStorage {
   // Keystore okuması platform kanalından geçer ve şifre çözer; açılışta aynı anda giden onlarca istek bunu tekrarlardı.
   // Depoya yalnız bu sınıf yazar; her yazma ve silme önbelleği de günceller. [_generation] her silmede artar: silmeden
   // önce başlayıp sonra biten okuma (çıkış anında süren istek) eski jetonu önbelleğe geri yazmaz.
-  String? _accessCache;
+  // Kayıt (tek öğeli) "yok" bilgisini de tutar: misafirde her istek depoya gitmez.
+  (String?,)? _accessCache;
   (DateTime?,)? _expiryCache;
   (String?,)? _deviceIdCache;
   int _generation = 0;
 
   Future<String?> get accessToken async {
-    if (_accessCache case final cached?) return cached;
+    if (_accessCache case (final cached,)) return cached;
     final generation = _generation;
     final token = await _read(_access);
-    if (generation == _generation) _accessCache ??= token;
-    return _accessCache;
+    if (generation != _generation) return _accessCache?.$1;
+    return (_accessCache ??= (token,)).$1;
   }
 
   Future<String?> get refreshToken => _read(_refresh);
@@ -49,7 +50,7 @@ class SecureStorage {
   /// Yazma hatasında (ör. çözülemeyen anahtar) depo temizlenip bir kez daha denenir; ikinci hata çağırana gider.
   Future<void> saveTokens({required String access, required String refresh, DateTime? accessExpiry, String? sessionId}) async {
     Future<void> write() async {
-      _accessCache = access;
+      _accessCache = (access,);
       await _s.write(key: _access, value: access);
       await _s.write(key: _refresh, value: refresh);
       if (accessExpiry != null) {

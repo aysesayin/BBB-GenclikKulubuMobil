@@ -26,6 +26,13 @@ class PlaceService {
         parse: (d) => Json.list(d, PlaceSummary.fromJson),
       );
 
+  /// Tesisin küçük kart fotoğrafı (program sayfasının üst görselindeki tesis kartı); fotoğrafı yoksa null.
+  /// Mock'ta detayın ilk galeri görseli.
+  Future<ApiResult<String?>> photo(String id) async => switch (await detail(id)) {
+        Success(:final data) => Success(data.gallery.map((g) => g.url).nonNulls.firstOrNull),
+        Failure(:final error) => Failure(error),
+      };
+
   /// Mock sözleşmesinde hizmet ucu yok: bölüm çizilmez (detaydaki `amenities` kalır).
   Future<ApiResult<List<PlaceOffering>>> services(String id) async => const Success(<PlaceOffering>[]);
 }

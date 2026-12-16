@@ -32,16 +32,15 @@ class ServiceRowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final easy = context.easyMode;
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      excludeSemantics: semanticLabel != null,
-      child: Material(
-        color: p.sf,
-        borderRadius: BorderRadius.circular(AppRadii.tile),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadii.tile),
+    final br = BorderRadius.circular(AppRadii.tile);
+    return Pressable(
+      onTap: onTap,
+      borderRadius: br,
+      semanticLabel: semanticLabel,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: p.sf, borderRadius: br),
+        child: ExcludeSemantics(
+          excluding: semanticLabel != null,
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(

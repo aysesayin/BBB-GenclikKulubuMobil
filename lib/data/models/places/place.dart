@@ -107,6 +107,12 @@ abstract class PlaceSummary with _$PlaceSummary {
     @Default('tile4') String tone,
     @Default('pin') String icon,
 
+    /// İlçe (adresten; ör. "Yıldırım"). Liste satırının alt yazısı.
+    @Default('') String district,
+
+    /// Kapak fotoğrafı (küçük boy); yoksa kategori çizimi gösterilir.
+    String? imageUrl,
+
     /// Sunucunun hesapladığı mesafe (m). Konum biliniyorsa istemci yeniden hesaplar.
     int? distanceMeters,
   }) = _PlaceSummary;

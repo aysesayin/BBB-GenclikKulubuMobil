@@ -124,12 +124,12 @@ class _SearchBar extends StatelessWidget {
                     ),
                   ),
                   if (hasQuery)
-                    Semantics(
-                      button: true,
-                      label: l.searchClearField,
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                        onTap: onClear,
+                    Pressable(
+                      onTap: onClear,
+                      scale: PressScale.small,
+                      circle: true,
+                      semanticLabel: l.searchClearField,
+                      child: ExcludeSemantics(
                         child: SizedBox.square(
                           dimension: 44,
                           child: Center(

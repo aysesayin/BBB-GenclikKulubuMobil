@@ -131,10 +131,13 @@ class _ShakePanelState extends State<ShakePanel> with SingleTickerProviderStateM
       padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
       child: Column(
         children: [
-          AnimatedBuilder(
-            animation: _wiggle,
-            child: phone,
-            builder: (_, child) => Transform.rotate(angle: (_wiggle.value * 2 - 1) * 8 * math.pi / 180, child: child),
+          // Sonsuz sallanma kendi katmanında: sayfanın geri kalanı her karede yeniden çizilmez.
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _wiggle,
+              child: phone,
+              builder: (_, child) => Transform.rotate(angle: (_wiggle.value * 2 - 1) * 8 * math.pi / 180, child: child),
+            ),
           ),
           const SizedBox(height: 22),
           Semantics(

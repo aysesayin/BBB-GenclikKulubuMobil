@@ -102,5 +102,14 @@ void main() {
       expect(gameNextPlayText(l, empty.copyWith(playsPerDay: null, nextAvailableAt: at), now: now), isNull, reason: 'sınırsız');
       expect(gameNextPlayText(l, empty.copyWith(nextAvailableAt: DateTime(2026, 12, 7, 9)), now: now), isNull, reason: 'geçmiş');
     });
+
+    test('hak satırı görevin dönemini söyler: bugün, bu hafta, bu ay; takvime oturmayanda dönemsiz', () {
+      expect(l.gamePlaysLeft(1, 1, GamePeriod.day.name), 'Bugün 1/1 hak');
+      expect(l.gamePlaysLeft(0, 1, GamePeriod.week.name), 'Bu hafta 0/1 hak');
+      expect(l.gamePlaysLeft(2, 4, GamePeriod.month.name), 'Bu ay 2/4 hak');
+      expect(l.gamePlaysLeft(1, 1, GamePeriod.other.name), '1/1 hak');
+      final en = lookupAppLocalizations(const Locale('en'));
+      expect(en.gamePlaysLeft(0, 1, GamePeriod.week.name), '0/1 plays this week');
+    });
   });
 }

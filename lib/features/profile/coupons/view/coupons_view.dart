@@ -54,6 +54,8 @@ class _Content extends StatelessWidget {
   final CouponsData data;
   final bool offline;
 
+  static const _side = EdgeInsets.symmetric(horizontal: 20);
+
   @override
   Widget build(BuildContext context) {
     final vm = context.read<CouponsViewModel>();
@@ -68,33 +70,18 @@ class _Content extends StatelessWidget {
           if (offline) const OfflineBanner(),
           CouponBalanceCard(balance: data.wallet.balance, accounts: data.wallet.accounts),
           const CouponCodeForm(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CapsLabel(l.profileCouponsSection),
-                const SizedBox(height: 10),
-                if (data.wallet.items.isEmpty) Text(l.profileCouponsEmpty, style: empty),
-                for (var i = 0; i < data.wallet.items.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 10),
-                  CouponTile(coupon: data.wallet.items[i]),
-                ],
-              ],
+          // Kuponlar ve hareketler listenin kendi öğeleri (bir Column'da değil): yalnız ekrana gelenler kurulur.
+          Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 10), child: CapsLabel(l.profileCouponsSection)),
+          if (data.wallet.items.isEmpty) Padding(padding: _side, child: Text(l.profileCouponsEmpty, style: empty)),
+          for (var i = 0; i < data.wallet.items.length; i++)
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, i > 0 ? 10 : 0, 20, 0),
+              child: CouponTile(coupon: data.wallet.items[i]),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CapsLabel(l.profileMovementsSection),
-                const SizedBox(height: 6),
-                if (data.movements.isEmpty) Text(l.profileMovementsEmpty, style: empty),
-                for (final m in data.movements) CouponMovementRow(movement: m),
-              ],
-            ),
-          ),
+          Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 6), child: CapsLabel(l.profileMovementsSection)),
+          if (data.movements.isEmpty) Padding(padding: _side, child: Text(l.profileMovementsEmpty, style: empty)),
+          for (final m in data.movements) Padding(padding: _side, child: CouponMovementRow(movement: m)),
+          const SizedBox(height: 24),
         ],
       ),
     );

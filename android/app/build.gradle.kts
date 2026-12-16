@@ -15,6 +15,13 @@ val keystoreProperties = Properties().apply {
 }
 val hasReleaseKey = keystoreProperties.getProperty("storeFile")?.isNotBlank() == true
 
+// Sürüm APK'sında yerel kütüphaneler (.so: Flutter motoru, uygulama kodu, QR okuyucu) paketin içinde sıkıştırılır:
+// APK dosyası yaklaşık %40 küçülür, sistem kurulumda bir kez açar (çalışma hızı değişmez). App Bundle (Play) ve debug
+// derlemesi etkilenmez: Play indirmeyi kendisi sıkıştırır ve sıkıştırılmamış .so cihazda ikinci kopya bırakmaz.
+val compressNativeLibs = gradle.startParameter.taskNames.any {
+    it.contains("assemble", ignoreCase = true) && it.contains("Release", ignoreCase = true)
+}
+
 android {
     namespace = "com.bbb_genclik_kulubu_app"
     compileSdk = flutter.compileSdkVersion
@@ -39,6 +46,23 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         resValue("string", "app_name", "Gençlik Kulübü")
+    }
+
+    // Uygulama yalnız Türkçe ve İngilizce: kütüphanelerin (AndroidX, Play Hizmetleri, Firebase) öteki dillerdeki
+    // metinleri pakete girmez.
+    androidResources {
+        localeFilters += listOf("tr", "en")
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = compressNativeLibs
+        }
+    }
+
+    // APK'ya şifreli bağımlılık listesi eklenmez (yalnız Play Console okur; App Bundle'da kalır).
+    dependenciesInfo {
+        includeInApk = false
     }
 
     signingConfigs {

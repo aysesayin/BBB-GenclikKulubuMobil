@@ -115,6 +115,23 @@ Sürüm derlemesi **canlı** sisteme bağlanır (varsayılan `BACKEND=live`):
 flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/<sürüm> --dart-define=ENV=prod --dart-define-from-file=push.prod.json
 ```
 
+APK (mağaza dışı dağıtım, test cihazı) mimari başına ayrı derlenir; tek APK üç mimarinin kodunu birden taşırdı:
+
+```bash
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols/<sürüm> --dart-define=ENV=prod --dart-define-from-file=push.prod.json
+```
+
+- **Paket boyutu (Aralık 2026):** tek APK 87 MB → mimari başına 31,5 MB → bugün arm64 15,2 MB, armeabi-v7a 14,6 MB.
+  APK derlemesinde yerel kütüphaneler sıkıştırılır (`useLegacyPackaging`, yalnız `assemble…Release`; App Bundle'a
+  dokunmaz, Play kendi böler), yalnız `tr` / `en` kaynakları pakete girer (`localeFilters`). QR okuyucunun ML Kit
+  modeli bilerek pakette (Play Hizmetleri olmayan telefonda da çevrimdışı çalışır).
+- **Fontlar alt kümelenmiş:** `assets/fonts/*.ttf` yalnız Latin + Türkçe harfler, noktalama, para / ok / şekil
+  sembollerini taşır (2,8 MB → 0,9 MB). Yeni font ya da ağırlık eklenince aynısı yapılmalı (fonttools):
+
+  ```bash
+  pyftsubset Font.ttf --output-file=Font.ttf --layout-features='*' --unicodes="U+0000-017F,U+0186-0192,U+0218-021B,U+0237,U+0259,U+02B0-02FF,U+0300-036F,U+0394,U+03A9,U+03BC,U+03C0,U+1E9E,U+2000-209F,U+20A0-20CF,U+2100-21FF,U+2200-23FF,U+2500-25FF,U+2600-27BF,U+2B00-2BFF,U+FB00-FB06,U+FEFF,U+FFFC-FFFD"
+  ```
+
 - **Push (FCM):** ayarlar git dışındaki `push.<ortam>.json`'dan gelir (`--dart-define-from-file`); verilmezse push
   kapalıdır, uygulama yine çalışır. CI bu dosyayı vermediği için CI paketlerinde push kapalı. Ayrıntı:
   `docs/PUSH_BILDIRIM.md` (yalnız yerelde).

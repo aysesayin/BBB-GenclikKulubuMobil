@@ -69,7 +69,7 @@
   "cardViewfinder": "Vizör — QR kodu çerçeveye hizala",
   "cardViewfinderDemo": "Vizör — demo modunda dokununca okutulur",
   "cardScanHint": "Mekândaki QR kodu çerçeveye hizala",
-  "cardScanDesc": "Gençlik merkezi, millet kıraathanesi, seminer ve etkinliklerde check-in yap, BUAN kazan.",
+  "cardScanDesc": "Gençlik merkezi, seminer ve etkinliklerde check-in yap, BUAN kazan.",
   "cardScanDemoHint": "Demo: taramayı simüle etmek için çerçeveye dokun",
   "cardFromGallery": "Galeriden",
   "cardScanNoQr": "Görselde QR kod bulunamadı.",

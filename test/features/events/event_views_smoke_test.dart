@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/events/event_detail.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/events/event_item.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/catalog_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/event_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/place_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/view/event_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/view/event_list_view.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,8 @@ import 'discover_test_app.dart';
 class _MockRepo extends Mock implements EventRepository {}
 
 class _MockCatalog extends Mock implements CatalogRepository {}
+
+class _MockPlaces extends Mock implements PlaceRepository {}
 
 void main() {
   setUpAll(() => registerFallbackValue(DateTime(2000)));
@@ -29,6 +32,10 @@ void main() {
     sl.registerSingleton<EventRepository>(repo);
     final catalog = _MockCatalog();
     sl.registerSingleton<CatalogRepository>(catalog);
+    // Üst görseldeki tesis kartı: fotoğraf yok → tesis ikonu.
+    final places = _MockPlaces();
+    sl.registerSingleton<PlaceRepository>(places);
+    when(() => places.photo(any())).thenAnswer((_) async => const Success<String?>(null));
     when(() => catalog.lessons(any())).thenAnswer(
       (_) async => Success([
         ProgramLesson(id: 'd1', startsAt: day(1, 10), endsAt: day(1, 11), trainerId: 'e1', note: 'Salon B'),

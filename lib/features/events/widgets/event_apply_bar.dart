@@ -29,22 +29,17 @@ class EventApplyBar extends StatelessWidget {
           if (leading case final w?)
             w
           else
-          Semantics(
-            button: true,
-            label: l.eventAddToCalendar,
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: onCalendar,
-                customBorder: const CircleBorder(),
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: p.line, width: 2)),
-                  alignment: Alignment.center,
-                  child: AppIcon(EventIcons.calendarPlus, size: 22, color: p.ink),
-                ),
-              ),
+          Pressable(
+            onTap: onCalendar,
+            scale: PressScale.small,
+            circle: true,
+            semanticLabel: l.eventAddToCalendar,
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: p.line, width: 2)),
+              alignment: Alignment.center,
+              child: AppIcon(EventIcons.calendarPlus, size: 22, color: p.ink),
             ),
           ),
           SizedBox(width: leading == null ? 10 : 16),

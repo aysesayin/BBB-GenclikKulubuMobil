@@ -152,16 +152,15 @@ class _CodeBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        Semantics(
-          button: true,
-          label: copied ? l.commonCopied : l.oppCopyCode,
-          excludeSemantics: true,
-          child: Material(
-            color: p.ink,
-            borderRadius: BorderRadius.circular(24),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(24),
-              onTap: onCopy,
+        Pressable(
+          onTap: onCopy,
+          borderRadius: BorderRadius.circular(24),
+          // Ink dolgulu düğme: örtü zemin renginde ki basış görünsün.
+          overlayColor: p.bg,
+          semanticLabel: copied ? l.commonCopied : l.oppCopyCode,
+          child: ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(24)),
               child: Container(
                 height: 48,
                 padding: const EdgeInsets.symmetric(horizontal: 22),

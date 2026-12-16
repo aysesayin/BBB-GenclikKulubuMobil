@@ -121,36 +121,34 @@ class _ImageCard extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final label = banner.imageAlt ?? banner.text ?? banner.linkLabel;
+    final link = banner.link;
+    final image = Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(AppRadii.card)),
+      child: AspectRatio(
+        aspectRatio: 16 / 7,
+        child: CachedNetworkImage(
+          imageUrl: banner.imageUrl!,
+          fit: BoxFit.cover,
+          memCacheWidth: imageCacheWidth(context),
+          errorWidget: (_, _, _) => const SizedBox.shrink(),
+        ),
+      ),
+    );
     return Stack(
       children: [
-        Semantics(
-          button: banner.link != null,
-          image: true,
-          label: label,
-          excludeSemantics: true,
-          child: Material(
-            color: p.sf2,
+        if (link == null)
+          Semantics(image: true, label: label, excludeSemantics: true, child: image)
+        else
+          Pressable(
+            onTap: () => openLink(context, link),
+            haptic: PressHaptic.selection,
             borderRadius: BorderRadius.circular(AppRadii.card),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: banner.link == null
-                  ? null
-                  : () {
-                      Haptics.selection();
-                      openLink(context, banner.link);
-                    },
-              child: AspectRatio(
-                aspectRatio: 16 / 7,
-                child: CachedNetworkImage(
-                  imageUrl: banner.imageUrl!,
-                  fit: BoxFit.cover,
-                  memCacheWidth: imageCacheWidth(context),
-                  errorWidget: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
-            ),
+            // Fotoğraf üstünde örtü açık renkte ki basış görünsün.
+            overlayColor: p.paper,
+            semanticLabel: label,
+            child: Semantics(image: true, excludeSemantics: true, child: image),
           ),
-        ),
         if (banner.dismissible)
           PositionedDirectional(
             top: 4,

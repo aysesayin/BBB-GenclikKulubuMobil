@@ -13,8 +13,8 @@ import '../../../l10n/l10n.dart';
 import '../../events/widgets/discover_palette.dart';
 import '../../places/utils/directions.dart';
 import '../location/location_provider.dart';
+import '../utils/map_art.dart';
 import '../view_model/nearby_places_view_model.dart';
-import 'map_icons.dart';
 
 /// "Yakınımdaki yerler" alt sayfası. Konum izni yoksa Bursa merkezine göre sıralar ve nedenini söyler.
 abstract final class NearbyPlacesSheet {
@@ -43,7 +43,7 @@ class _SheetBody extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(header: true, child: Text(l.mapNearbyPlaces, style: AppTypography.display(24, color: p.ink))),
-          if (vm.usingFallback) ...[const SizedBox(height: 10), _FallbackNote(status: vm.locationStatus!, onSettings: vm.openLocationSettings)],
+          if (vm.usingFallback) ...[const SizedBox(height: 10), NearbyFallbackNote(status: vm.locationStatus!, onSettings: vm.openLocationSettings)],
           const SizedBox(height: 8),
           Expanded(
             child: ViewStateBuilder<List<NearbyPlace>>(
@@ -88,7 +88,7 @@ class _NearbyTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
-              IconTile(icon: MapIcons.forKey(place.icon), color: paletteColor(p, place.tone), size: 48, radius: 14, iconSize: 22),
+              CategoryArtTile(MapArt.place(place.icon, place.name), color: paletteColor(p, place.tone), size: 48, radius: 14),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -114,8 +114,9 @@ class _NearbyTile extends StatelessWidget {
   }
 }
 
-class _FallbackNote extends StatelessWidget {
-  const _FallbackNote({required this.status, required this.onSettings});
+/// Konum yokken: neden Bursa merkezine göre sıralandığı (gerekirse Ayarlar düğmesiyle).
+class NearbyFallbackNote extends StatelessWidget {
+  const NearbyFallbackNote({super.key, required this.status, required this.onSettings});
 
   final LocationStatus status;
   final Future<bool> Function() onSettings;

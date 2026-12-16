@@ -60,11 +60,9 @@ class AgreementsStep extends StatelessWidget {
                     children: [
                       Expanded(
                         child: MergeSemantics(
-                          child: InkWell(
-                            onTap: () {
-                              Haptics.selection();
-                              vm.toggleConsent(d);
-                            },
+                          child: Pressable(
+                            onTap: () => vm.toggleConsent(d),
+                            haptic: PressHaptic.selection,
                             child: Row(
                               children: [
                                 Checkbox(value: vm.isAccepted(d), onChanged: (_) => vm.toggleConsent(d), activeColor: p.teal),

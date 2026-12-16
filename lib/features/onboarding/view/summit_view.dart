@@ -79,84 +79,87 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
     final pad = MediaQuery.paddingOf(context);
     return Scaffold(
       backgroundColor: p.night,
-      body: TiltBuilder(
-        builder: (context, tilt, _) => AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final s = _c.value * _len;
-            final spot = summitSeg(s, .5, 1.3);
-            final fall = summitSeg(s, .5, 1.55);
-            final flip = summitSeg(s, 2.0, 2.9);
-            final settle = summitSeg(s, 3.1, 3.8);
-            final rain = s >= 3.1;
-            final title = summitSeg(s, .5, 1.1);
-            final rotZ = (-28 + 24 * fall) * (1 - flip) * 3.1416 / 180;
-            return Stack(
-              children: [
+      body: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final s = _c.value * _len;
+          final spot = summitSeg(s, .5, 1.3);
+          final fall = summitSeg(s, .5, 1.55);
+          final flip = summitSeg(s, 2.0, 2.9);
+          final settle = summitSeg(s, 3.1, 3.8);
+          final rain = s >= 3.1;
+          final title = summitSeg(s, .5, 1.1);
+          final rotZ = (-28 + 24 * fall) * (1 - flip) * 3.1416 / 180;
+          return Stack(
+            children: [
+              Positioned(
+                left: -100,
+                right: -100,
+                top: 40,
+                height: 520,
+                child: Opacity(
+                  opacity: spot,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(0, -.2),
+                        radius: .62,
+                        colors: [p.buanFill.withValues(alpha: .53), p.night.withValues(alpha: 0)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (rain) const Positioned.fill(child: CoinRain()),
+              Positioned(
+                top: pad.top + 4,
+                right: 12,
+                child: AppIconButton(
+                  icon: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
+                  semanticLabel: l.onbSummitReplay,
+                  background: p.onNight.withValues(alpha: .1),
+                  color: p.onNight,
+                  iconSize: 20,
+                  onPressed: () {
+                    vm.replay();
+                    _play();
+                  },
+                ),
+              ),
+              if (s >= .5)
                 Positioned(
-                  left: -100,
-                  right: -100,
-                  top: 40,
-                  height: 520,
+                  left: 16,
+                  right: 16,
+                  top: pad.top + 48,
                   child: Opacity(
-                    opacity: spot,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          center: const Alignment(0, -.2),
-                          radius: .62,
-                          colors: [p.buanFill.withValues(alpha: .53), p.night.withValues(alpha: 0)],
-                        ),
+                    opacity: title,
+                    child: Transform.translate(
+                      offset: Offset(0, 30 * (1 - title)),
+                      child: Transform.scale(
+                        scale: .9 + .1 * title,
+                        child: PosterTitle(lines: [l.onbSummitTitle], size: 64, color: p.glow, align: CrossAxisAlignment.center, animate: false),
                       ),
                     ),
                   ),
                 ),
-                if (rain) const Positioned.fill(child: CoinRain()),
-                Positioned(
-                  top: pad.top + 4,
-                  right: 12,
-                  child: AppIconButton(
-                    icon: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
-                    semanticLabel: l.onbSummitReplay,
-                    background: p.onNight.withValues(alpha: .1),
-                    color: p.onNight,
-                    iconSize: 20,
-                    onPressed: () {
-                      vm.replay();
-                      _play();
-                    },
-                  ),
-                ),
-                if (s >= .5)
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    top: pad.top + 48,
-                    child: Opacity(
-                      opacity: title,
-                      child: Transform.translate(
-                        offset: Offset(0, 30 * (1 - title)),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: pad.top + 202 - 70 * settle,
+                child: Center(
+                  child: Opacity(
+                    opacity: summitSeg(s, .5, 1.0),
+                    child: Transform.translate(
+                      offset: Offset(0, -720 * (1 - fall)),
+                      child: Transform.rotate(
+                        angle: rotZ,
                         child: Transform.scale(
-                          scale: .9 + .1 * title,
-                          child: PosterTitle(lines: [l.onbSummitTitle], size: 64, color: p.glow, align: CrossAxisAlignment.center, animate: false),
-                        ),
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: pad.top + 202 - 70 * settle,
-                  child: Center(
-                    child: Opacity(
-                      opacity: summitSeg(s, .5, 1.0),
-                      child: Transform.translate(
-                        offset: Offset(0, -720 * (1 - fall)),
-                        child: Transform.rotate(
-                          angle: rotZ,
-                          child: Transform.scale(
-                            scale: 1 - .1 * settle,
-                            child: SummitCard(
+                          scale: 1 - .1 * settle,
+                          // Eğim yalnız kartın ön yüzünü döndürür: sensör örneği yalnız kartı yeniden kurar; kart arka
+                          // yüze dönünce sensör kapanır.
+                          child: TiltBuilder(
+                            enabled: flip < 1,
+                            builder: (context, tilt, _) => SummitCard(
                               flip: flip,
                               tilt: tilt.dx,
                               name: vm.fullName,
@@ -171,14 +174,15 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                     ),
                   ),
                 ),
-                if (rain) ...[
-                  Positioned(left: 24, right: 24, top: pad.top + 338, child: _Total(vm: vm, t: summitSeg(s, 3.1, 4.5, Curves.easeOutExpo), fade: settle)),
-                  Positioned(left: 24, right: 24, bottom: 36 + pad.bottom, child: Opacity(opacity: summitSeg(s, 3.5, 4.0), child: _Ctas(vm: vm))),
-                ],
+              ),
+              if (rain) ...[
+                Positioned(left: 24, right: 24, top: pad.top + 338, child: _Total(vm: vm, t: summitSeg(s, 3.1, 4.5, Curves.easeOutExpo), fade: settle)),
+                Positioned(left: 24, right: 24, bottom: 36 + pad.bottom, child: Opacity(opacity: summitSeg(s, 3.5, 4.0), child: _Ctas(vm: vm))),
               ],
-            );
-          },
-        ),
+            ],
+          );
+
+        },
       ),
     );
   }

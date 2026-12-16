@@ -52,11 +52,16 @@ abstract class LoadableViewModel<T> extends BaseViewModel {
   @protected
   bool isEmpty(T data) => false;
 
+  /// Bellek kaydı yokken hemen çizilecek son başarılı yanıt (diskteki API önbelleği; ağa çıkmaz): uygulama yeniden
+  /// açılınca da ekran iskelet yerine bununla açılır, taze yanıt gelince yerini alır. null (varsayılan) → iskelet.
+  @protected
+  T? savedData() => null;
+
   Future<void> load() async {
     final shown = _state.dataOrPrevious;
-    final memo = shown == null ? _recall() : null;
+    final memo = shown == null ? (_recall() ?? savedData()) : null;
     // Yükleme sürerken yeniden çağrılırsa eski içerik (ViewLoading.previous) korunur; yoksa iskelet yanıp söner.
-    // Ekran bu açılışta daha önce yüklendiyse son verisi hemen çizilir (iskelet yok).
+    // Ekran bu açılışta daha önce yüklendiyse (ya da diskte son yanıtı varsa) son verisi hemen çizilir (iskelet yok).
     state = memo != null ? ViewSuccess(memo) : ViewLoading(previous: shown);
     final result = await fetch();
     if (isDisposed) return;

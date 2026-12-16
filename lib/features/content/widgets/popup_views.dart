@@ -119,28 +119,31 @@ class _ImagePopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final link = popup.primaryLink;
+    final label = popup.imageAlt ?? popup.title;
+    final image = ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.xl),
+      child: CachedNetworkImage(
+        imageUrl: popup.imageUrl!,
+        fit: BoxFit.contain,
+        memCacheWidth: imageCacheWidth(context),
+        errorWidget: (_, _, _) => const SizedBox.shrink(),
+      ),
+    );
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: 440, maxHeight: MediaQuery.sizeOf(context).height * .8),
       child: Stack(
         children: [
-          Semantics(
-            button: link != null,
-            image: true,
-            label: popup.imageAlt ?? popup.title,
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: link == null ? null : () => onLink(link),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadii.xl),
-                child: CachedNetworkImage(
-                  imageUrl: popup.imageUrl!,
-                  fit: BoxFit.contain,
-                  memCacheWidth: imageCacheWidth(context),
-                  errorWidget: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
+          if (link == null)
+            Semantics(image: true, label: label, excludeSemantics: true, child: image)
+          else
+            Pressable(
+              onTap: () => onLink(link),
+              borderRadius: BorderRadius.circular(AppRadii.xl),
+              // Fotoğraf üstünde örtü açık renkte ki basış görünsün.
+              overlayColor: context.palette.paper,
+              semanticLabel: label,
+              child: Semantics(image: true, excludeSemantics: true, child: image),
             ),
-          ),
           PositionedDirectional(top: 6, end: 6, child: _CloseButton(onClose: onClose, onImage: true)),
         ],
       ),

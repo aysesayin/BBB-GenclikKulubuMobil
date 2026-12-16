@@ -51,6 +51,7 @@ class ApplicationCard extends StatelessWidget {
       ?_cancelRequestNote(context),
     ];
     final actions = _actions(context);
+    final header = ApplicationHeader(app: app, hoursLeft: vm.hoursLeft(app), icon: SvcIcons.of(app.icon));
     return Container(
       decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.card), boxShadow: p.cardShadow),
       clipBehavior: Clip.antiAlias,
@@ -58,17 +59,14 @@ class ApplicationCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Tasarımdaki kartta ayrı bir "Ayrıntılar" düğmesi yok: başvuru ayrıntısı kart başlığına dokununca açılır.
-          Semantics(
-            button: app.id.isNotEmpty,
-            hint: app.id.isEmpty ? null : l.svcActDetails,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: app.id.isEmpty ? null : () => context.push('${Routes.applications}/${app.id}', extra: app),
-                child: ApplicationHeader(app: app, hoursLeft: vm.hoursLeft(app), icon: SvcIcons.of(app.icon)),
-              ),
+          if (app.id.isEmpty)
+            header
+          else
+            Pressable(
+              onTap: () => context.push('${Routes.applications}/${app.id}', extra: app),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadii.card)),
+              child: Semantics(hint: l.svcActDetails, child: header),
             ),
-          ),
           for (final n in notes) ApplicationNote(n),
           // Tasarım: başlıktan sonra bilet ve düğmeler 12 px aşağıda; notun kendi 8 px alt boşluğu sayılır.
           if (open) Padding(padding: EdgeInsets.only(top: notes.isEmpty ? 8 : 0), child: ApplicationTicketView(ticket: ticket)),

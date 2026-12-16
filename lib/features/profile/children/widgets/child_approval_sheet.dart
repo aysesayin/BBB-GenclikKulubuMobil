@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/child_approval.dart';
 import '../../../../data/repositories/profile_repository.dart';
@@ -267,20 +266,15 @@ class _ParentOption extends StatelessWidget {
     };
     final radius = BorderRadius.circular(AppRadii.lg);
     final tap = onTap;
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      button: true,
-      child: Material(
-        color: selected ? p.tealS : p.sf2,
-        borderRadius: radius,
-        child: InkWell(
-          onTap: tap == null
-              ? null
-              : () {
-                  Haptics.selection();
-                  tap();
-                },
+    return Pressable(
+      onTap: tap,
+      haptic: PressHaptic.selection,
+      borderRadius: radius,
+      child: Semantics(
+        inMutuallyExclusiveGroup: true,
+        checked: selected,
+        child: Material(
+          color: selected ? p.tealS : p.sf2,
           borderRadius: radius,
           child: Container(
             constraints: const BoxConstraints(minHeight: 56),

@@ -23,7 +23,7 @@ class ProfileBackdrop extends StatelessWidget {
             left: -20,
             child: SvgArt(
               '<svg viewBox="0 0 420 360"><path d="M220 20c110 0 190 70 180 170s-90 170-200 160S10 270 30 170 110 20 220 20z" '
-              'fill="${p.mint.hex}"/></svg>',
+              'fill="${p.mint.hex}" fill-opacity="$tabBlobOpacity"/></svg>',
               width: 420,
               height: 360,
             ),

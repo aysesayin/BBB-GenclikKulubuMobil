@@ -308,7 +308,10 @@ class _Form extends StatelessWidget {
                 child: min > 0 ? Text(l.taskReportTextLimits(min, max), style: AppTypography.body(12, color: p.mut)) : const SizedBox.shrink(),
               ),
               const SizedBox(width: 12),
-              Text('${vm.note.length}/$max', style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
+              ValueListenableBuilder(
+                valueListenable: note,
+                builder: (_, v, _) => Text('${v.text.length}/$max', style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
+              ),
             ],
           ),
         ),

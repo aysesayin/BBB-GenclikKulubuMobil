@@ -89,14 +89,11 @@ class _Row extends StatelessWidget {
       ),
     );
     if (!open) return row;
-    return Semantics(
-      button: true,
-      label: l.taskWatchUpNextOpen(item.title, l.buanAmount(Fmt.number(item.reward))),
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(borderRadius: BorderRadius.circular(18), onTap: () => onOpen!(item), child: row),
-      ),
+    return Pressable(
+      onTap: () => onOpen!(item),
+      borderRadius: BorderRadius.circular(18),
+      semanticLabel: l.taskWatchUpNextOpen(item.title, l.buanAmount(Fmt.number(item.reward))),
+      child: ExcludeSemantics(child: row),
     );
   }
 }

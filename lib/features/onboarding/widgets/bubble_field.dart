@@ -39,6 +39,9 @@ class _BubbleFieldState extends State<BubbleField> with SingleTickerProviderStat
 
   late final Ticker _ticker = createTicker(_tick);
   final _bodies = <String, _Body>{};
+
+  /// Her fizik adımında artar; [_BubbleFlow] dinler ve yalnız yeniden boyar (baloncuklar yeniden kurulmaz).
+  final _moved = ValueNotifier<int>(0);
   Size _area = Size.zero;
   Duration _lastTick = Duration.zero;
 
@@ -55,6 +58,7 @@ class _BubbleFieldState extends State<BubbleField> with SingleTickerProviderStat
   @override
   void dispose() {
     _ticker.dispose();
+    _moved.dispose();
     super.dispose();
   }
 
@@ -121,7 +125,8 @@ class _BubbleFieldState extends State<BubbleField> with SingleTickerProviderStat
       b.pos += b.vel * dt;
     }
     _collide();
-    setState(() {});
+    // Yeniden kurulum yok: konumlar yalnız boyama aşamasında taşınır (bkz. [_BubbleFlow]).
+    _moved.value++;
   }
 
   @override
@@ -134,16 +139,16 @@ class _BubbleFieldState extends State<BubbleField> with SingleTickerProviderStat
               _collide();
             }
           }
-          return Stack(
-            clipBehavior: Clip.none,
-            children: [
-              for (final o in widget.options)
-                if (_bodies[o.id] case final b?)
-                  Positioned(
-                    left: b.pos.dx - b.size / 2,
-                    top: b.pos.dy - b.size / 2,
-                    width: b.size,
-                    height: b.size,
+          final shown = [for (final o in widget.options) if (_bodies.containsKey(o.id)) o];
+          // Süzülme her karede yalnız katman konumlarını değiştirir: alan ve her baloncuk kendi katmanında, baloncuk
+          // içeriği (simge, yazı, kesikli çember) yalnız seçim değişince yeniden çizilir; ekranın geri kalanı hiç.
+          return RepaintBoundary(
+            child: Flow(
+              clipBehavior: Clip.none,
+              delegate: _BubbleFlow([for (final o in shown) _bodies[o.id]!], repaint: _moved),
+              children: [
+                for (final o in shown)
+                  RepaintBoundary(
                     child: InterestBubble(
                       option: o,
                       selected: widget.selected.contains(o.id),
@@ -151,8 +156,39 @@ class _BubbleFieldState extends State<BubbleField> with SingleTickerProviderStat
                       onTap: () => widget.onToggle(o.id),
                     ),
                   ),
-            ],
+              ],
+            ),
           );
         },
       );
+}
+
+/// Baloncukları fizik konumlarına boyama sırasında taşır: konum değişimi yerleşim ve kurulum gerektirmez.
+class _BubbleFlow extends FlowDelegate {
+  _BubbleFlow(this.bodies, {required Listenable repaint}) : super(repaint: repaint);
+
+  final List<_Body> bodies;
+
+  @override
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) => BoxConstraints.tight(Size.square(bodies[i].size));
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    for (var i = 0; i < context.childCount; i++) {
+      final b = bodies[i];
+      context.paintChild(i, transform: Matrix4.translationValues(b.pos.dx - b.size / 2, b.pos.dy - b.size / 2, 0));
+    }
+  }
+
+  @override
+  bool shouldRelayout(_BubbleFlow old) {
+    if (old.bodies.length != bodies.length) return true;
+    for (var i = 0; i < bodies.length; i++) {
+      if (old.bodies[i].size != bodies[i].size) return true;
+    }
+    return false;
+  }
+
+  @override
+  bool shouldRepaint(_BubbleFlow old) => true;
 }

@@ -139,16 +139,16 @@ class _DayButton extends StatelessWidget {
     final fg = selected ? p.bg : p.ink;
     final full = EventFormat.fullDay(context, day);
     final big = width >= 72;
-    return Semantics(
-      button: true,
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      scale: PressScale.small,
       selected: selected,
-      label: dot ? context.l10n.eventDayHasEvents(full) : full,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
+      semanticLabel: dot ? context.l10n.eventDayHasEvents(full) : full,
+      borderRadius: BorderRadius.circular(18),
+      // Seçili gün ink dolgulu: örtü zemin renginde ki basış görünsün.
+      overlayColor: selected ? p.bg : null,
+      child: ExcludeSemantics(
         child: AnimatedContainer(
           duration: AppDurations.chip,
           width: width,

@@ -95,14 +95,11 @@ class _StatTile extends StatelessWidget {
       ),
     );
     if (onTap == null) return MergeSemantics(child: tile);
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      excludeSemantics: semanticLabel != null,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(AppRadii.tile), child: tile),
-      ),
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.tile),
+      semanticLabel: semanticLabel,
+      child: semanticLabel != null ? ExcludeSemantics(child: tile) : tile,
     );
   }
 }
@@ -177,25 +174,24 @@ class _BadgeSticker extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final tone = p.tiles[(badge.tone - 1).clamp(0, 5)];
-    return Semantics(
-      button: true,
-      label: badge.name,
-      child: GestureDetector(
+    return Transform.rotate(
+      angle: tilt * math.pi / 180,
+      child: Pressable(
         onTap: onTap,
-        child: Transform.rotate(
-          angle: tilt * math.pi / 180,
-          child: Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: tone,
-              borderRadius: BorderRadius.circular(AppRadii.tile),
-              border: Border.all(color: p.onTile, width: 3),
-              boxShadow: [BoxShadow(color: p.onTile, offset: const Offset(3, 3))],
-            ),
-            alignment: Alignment.center,
-            child: AppIcon(ProfileIcons.badge(badge.icon), size: 30, color: p.onTile, strokeWidth: 2),
+        scale: PressScale.small,
+        borderRadius: BorderRadius.circular(AppRadii.tile),
+        semanticLabel: badge.name,
+        child: Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: tone,
+            borderRadius: BorderRadius.circular(AppRadii.tile),
+            border: Border.all(color: p.onTile, width: 3),
+            boxShadow: [BoxShadow(color: p.onTile, offset: const Offset(3, 3))],
           ),
+          alignment: Alignment.center,
+          child: AppIcon(ProfileIcons.badge(badge.icon), size: 30, color: p.onTile, strokeWidth: 2),
         ),
       ),
     );

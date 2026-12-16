@@ -6,7 +6,6 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/map/map_pin.dart';
 import '../utils/pin_clustering.dart';
-import 'map_icons.dart';
 import 'map_markers.dart';
 
 /// flutter_map + OSM karoları + kümelenmiş pinler + kullanıcı konumu.
@@ -19,6 +18,7 @@ class MapCanvas extends StatelessWidget {
     required this.selectedId,
     required this.userLocation,
     required this.colorOf,
+    required this.artOf,
     required this.onPin,
     required this.onBackgroundTap,
     required this.onCameraChanged,
@@ -31,6 +31,9 @@ class MapCanvas extends StatelessWidget {
   final String? selectedId;
   final LatLng? userLocation;
   final Color Function(MapPin) colorOf;
+
+  /// İğnedeki renkli çizimin [CategoryArt] anahtarı.
+  final String Function(MapPin) artOf;
   final ValueChanged<MapPin> onPin;
   final VoidCallback onBackgroundTap;
   final ValueChanged<MapCamera> onCameraChanged;
@@ -40,6 +43,7 @@ class MapCanvas extends StatelessWidget {
   static const _maxZoom = 18.0;
 
   /// Koyu mod: renkleri ters çevirip tonu 180° döndürür (flutter_map `darkModeTileBuilder` matrisi).
+  static const darkTileMatrix = _darkMatrix;
   static const _darkMatrix = <double>[
     0.574, -1.43, -0.144, 0, 255, //
     -0.426, -0.43, -0.144, 0, 255, //
@@ -75,18 +79,26 @@ class MapCanvas extends StatelessWidget {
         IgnorePointer(child: ColoredBox(color: p.mapLand.withValues(alpha: p.isDark ? .35 : .12), child: const SizedBox.expand())),
         if (userLocation != null)
           MarkerLayer(markers: [Marker(point: userLocation!, width: 44, height: 44, child: const Center(child: UserLocationDot()))]),
-        _ClusteredPins(pins: pins, selectedId: selectedId, colorOf: colorOf, onPin: onPin, controller: controller),
+        _ClusteredPins(pins: pins, selectedId: selectedId, colorOf: colorOf, artOf: artOf, onPin: onPin, controller: controller),
       ],
     );
   }
 }
 
 class _ClusteredPins extends StatefulWidget {
-  const _ClusteredPins({required this.pins, required this.selectedId, required this.colorOf, required this.onPin, required this.controller});
+  const _ClusteredPins({
+    required this.pins,
+    required this.selectedId,
+    required this.colorOf,
+    required this.artOf,
+    required this.onPin,
+    required this.controller,
+  });
 
   final List<MapPin> pins;
   final String? selectedId;
   final Color Function(MapPin) colorOf;
+  final String Function(MapPin) artOf;
   final ValueChanged<MapPin> onPin;
   final MapController controller;
 
@@ -129,7 +141,9 @@ class _ClusteredPinsState extends State<_ClusteredPins> {
     final selectedId = widget.selectedId;
     final selected = widget.pins.where((p) => p.id == selectedId).toList();
     final others = widget.pins.where((p) => p.id != selectedId);
-    final clusters = clusterByGrid(others, position: _pos, zoom: zoom);
+    // Hücre iğne genişliğine yakın: yalnız üst üste binecek iğneler birleşir (64 px'te şehir ölçeğinde tesislerin çoğu
+    // "+N" balonunda kalıyor, harita boş görünüyordu).
+    final clusters = clusterByGrid(others, position: _pos, zoom: zoom, cellSize: 44);
     final markers = <Marker>[
       for (final c in clusters)
         if (c.isCluster)
@@ -156,7 +170,7 @@ class _ClusteredPinsState extends State<_ClusteredPins> {
         alignment: Alignment.topCenter,
         child: TeardropPin(
           color: widget.colorOf(pin),
-          icon: MapIcons.forKey(pin.icon),
+          art: widget.artOf(pin),
           label: pin.name,
           selected: selected,
           onTap: () => widget.onPin(pin),

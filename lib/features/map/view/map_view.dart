@@ -19,6 +19,7 @@ import '../../../l10n/l10n.dart';
 import '../../events/widgets/discover_palette.dart';
 import '../../places/utils/directions.dart';
 import '../location/location_provider.dart';
+import '../utils/map_art.dart';
 import '../view_model/map_view_model.dart';
 import '../widgets/map_canvas.dart';
 import '../widgets/map_icons.dart';
@@ -55,6 +56,10 @@ class _BodyState extends State<_Body> {
   final _map = MapController();
   Timer? _debounce;
 
+  /// Kameranın iğnelere sığdırıldığı katman; kişi haritayı kendi yönetince (konumuma git, iğneye odaklan) yapılmaz.
+  MapLayer? _fitted;
+  bool _ready = false, _steered = false;
+
   MapViewModel get _vm => context.read<MapViewModel>();
 
   @override
@@ -81,6 +86,7 @@ class _BodyState extends State<_Body> {
     final r = await _vm.locate();
     if (!mounted) return;
     if (r.isOk) {
+      _steered = true;
       _map.move(r.position!, math.max(_map.camera.zoom, 14));
       return;
     }
@@ -108,6 +114,7 @@ class _BodyState extends State<_Body> {
   }
 
   void _focus(MapPin pin) {
+    _steered = true;
     _vm.focusPin(pin);
     _map.move(LatLng(pin.lat, pin.lng), math.max(_map.camera.zoom, 15));
   }
@@ -119,7 +126,30 @@ class _BodyState extends State<_Body> {
       MapLayer.events => p.primary,
       MapLayer.opportunities => p.hotFill,
     };
-    return paletteColor(p, pin.color ?? _vm.categoryOf(pin)?.color, fallback: fallback);
+    // Fırsat iğnesinin kendi rengi her fırsatta aynı (pembe): kategorinin rengi öne geçer, çipteki noktayla eşleşir.
+    final color = pin.layer == MapLayer.opportunities
+        ? _vm.categoryOf(pin)?.color ?? pin.color
+        : pin.color ?? _vm.categoryOf(pin)?.color;
+    return paletteColor(p, color, fallback: fallback);
+  }
+
+  String _artOf(MapPin pin) => MapArt.ofPin(pin, categoryLabel: _vm.categoryOf(pin)?.label);
+
+  /// Açılışta ve katman değişince bir kez: kamera katmanın bütün iğnelerini gösterecek kadar uzaklaşır. Canlıda tesisler
+  /// Gemlik'ten Orhaneli'ye yayılır; Bursa merkezindeki açılış görünümünde çoğu ekran dışında kalıyordu. Üst çubuk ve
+  /// alttaki şerit/önizleme kadar kenar boşluğu bırakılır; yakın iğnelerde sokak ölçeğinden öteye yaklaşılmaz.
+  void _fitPins(MapViewModel vm, EdgeInsets safe, double bottomInset) {
+    if (!_ready || _steered || _fitted == vm.layer) return;
+    final pins = vm.visiblePins;
+    if (pins.isEmpty) return;
+    _fitted = vm.layer;
+    final points = [for (final p in pins) LatLng(p.lat, p.lng)];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _steered) return;
+      _map.fitCamera(
+        CameraFit.coordinates(coordinates: points, padding: EdgeInsets.fromLTRB(36, safe.top + 180, 36, bottomInset + 170), maxZoom: 14),
+      );
+    });
   }
 
   @override
@@ -130,6 +160,7 @@ class _BodyState extends State<_Body> {
     final selected = vm.selectedPin;
     final padding = MediaQuery.paddingOf(context);
     final bottomInset = math.max(padding.bottom, AppSpacing.tabBarHeight);
+    _fitPins(vm, padding, bottomInset);
     return Scaffold(
       backgroundColor: p.mapLand,
       body: Stack(
@@ -141,10 +172,14 @@ class _BodyState extends State<_Body> {
               selectedId: selected?.id,
               userLocation: vm.userLocation,
               colorOf: _colorOf,
+              artOf: _artOf,
               onPin: (pin) => vm.selectPin(pin.id),
               onBackgroundTap: () => vm.selectPin(null),
               onCameraChanged: _onCamera,
-              onReady: () => vm.updateBounds(_boundsOf(_map.camera)),
+              onReady: () {
+                _ready = true;
+                vm.updateBounds(_boundsOf(_map.camera));
+              },
             ),
           ),
           Positioned(
@@ -210,6 +245,7 @@ class _BodyState extends State<_Body> {
                       : MapPreviewPanel(
                           key: ValueKey(selected.id),
                           pin: selected,
+                          art: _artOf(selected),
                           onDetail: selected.targetId == null ? null : () => _openDetail(selected),
                           onDirections: () => openDirections(context, directionsUri(selected.lat, selected.lng), failureMessage: l.mapDirectionsFailed),
                           onClose: () => vm.selectPin(null),
@@ -244,6 +280,23 @@ class _StatusPill extends StatelessWidget {
           ],
         ),
       ViewError() => const OfflineBanner(margin: EdgeInsets.zero),
+      // Etkinlik ve fırsat katmanı bölgeden değil veriden boş kalır (etkinlik yok / fırsatlara şube konumu girilmemiş):
+      // mesaj bunu söyler ve listeye götürür.
+      ViewSuccess() when vm.visiblePins.isEmpty && vm.categoryId == null && vm.layer != MapLayer.places => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                vm.layer == MapLayer.events ? l.mapLayerEmptyEvents : l.mapLayerEmptyOpportunities,
+                style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink),
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.go(vm.layer == MapLayer.events ? Routes.events : Routes.opportunities),
+              child: Text(l.mapLayerOpenList, style: AppTypography.body(13, weight: FontWeight.w900, color: p.teal)),
+            ),
+          ],
+        ),
       ViewSuccess() when vm.visiblePins.isEmpty => Text(l.mapLayerEmpty, style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink)),
       ViewLoading(:final previous) when previous == null => SizedBox.square(
           dimension: 20,

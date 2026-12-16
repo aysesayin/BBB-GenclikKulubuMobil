@@ -168,7 +168,7 @@ class _ConsentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return MergeSemantics(
-      child: InkWell(
+      child: Pressable(
         onTap: () => onChanged(!value),
         borderRadius: BorderRadius.circular(12),
         child: Row(

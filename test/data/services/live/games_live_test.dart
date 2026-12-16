@@ -79,6 +79,25 @@ void main() {
     expect((await s.tournament()).dataOrNull, isNull);
   });
 
+  test('görevin sıklığı kartın dönemi olur: haftada 1 → hafta (karar 15 Ara), günde 1 → gün', () async {
+    final s = await service({
+      'GET /buan/gorevler': (_) => [
+        {...gorev('oyun-gunun-kelimesi', tutar: 15), 'siklikTuru': 'HAFTADA_N', 'siklikDegeri': 1},
+        gorev('oyun-nerede-bu'),
+      ],
+    });
+    final games = {for (final g in (await s.games()).dataOrNull!) g.id: g};
+    final word = games[GameIds.dailyWord]!;
+    expect((word.reward, word.playsPerDay, word.period), (15, 1, GamePeriod.week));
+    expect(games[GameIds.whereIsIt]!.period, GamePeriod.day);
+    expect(LiveGamesService.periodOf('N_HAFTADA_BIR', 1), GamePeriod.week);
+    expect(LiveGamesService.periodOf('n_haftada_bir', 2), GamePeriod.other, reason: '2 haftada 1 takvim haftası değil');
+    expect(LiveGamesService.periodOf('N_GUNDE_BIR', 3), GamePeriod.other);
+    expect(LiveGamesService.periodOf('AYDA_N', 4), GamePeriod.month);
+    expect(LiveGamesService.periodOf('BIR_KEZ', 1), GamePeriod.other);
+    expect(LiveGamesService.periodOf(null, 1), GamePeriod.other);
+  });
+
   test('uygunluk kilidi (yaş) ya da otomatik görev → oyun puansız pratik; "+100 · 0/1 hak" yazmaz', () async {
     final s = await service({
       'GET /buan/gorevler': (_) => [

@@ -29,11 +29,20 @@ class ViewStateBuilder<T> extends StatelessWidget {
   final String? errorSecondaryLabel;
   final VoidCallback? onErrorSecondary;
 
+  /// Geçiş yalnız görünüm değişince olur: içerik → yenileniyor → içerik aynı ağaçta kalır (kaydırma konumu ve alt
+  /// durumlar korunur; yenilemede ekran iki kopya çizilip baştan kurulmaz).
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
         duration: const Duration(milliseconds: 150),
-        child: KeyedSubtree(key: ValueKey(state.runtimeType), child: _body(context)),
+        child: KeyedSubtree(key: ValueKey(_look), child: _body(context)),
       );
+
+  _Look get _look => switch (state) {
+        ViewIdle<T>() || ViewLoading<T>(previous: null) => _Look.skeleton,
+        ViewEmpty<T>() => _Look.empty,
+        ViewError<T>(cached: null) => _Look.error,
+        _ => _Look.content,
+      };
 
   Widget _body(BuildContext context) => switch (state) {
         ViewIdle<T>() => skeleton(context),
@@ -45,3 +54,5 @@ class ViewStateBuilder<T> extends StatelessWidget {
             : ErrorStateView(error: error, onRetry: onRetry, secondaryLabel: errorSecondaryLabel, onSecondary: onErrorSecondary),
       };
 }
+
+enum _Look { skeleton, content, empty, error }

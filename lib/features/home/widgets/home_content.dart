@@ -35,7 +35,7 @@ class HomeContent extends StatelessWidget {
     HomeBlock.shortcuts => HomeShortcuts(items: feed.shortcuts),
     HomeBlock.deals => HomeDeals(deals: feed.deals),
     HomeBlock.events => HomeEvents(events: feed.events),
-    HomeBlock.nearby => HomeNearbyCard(nearby: feed.nearby!),
+    HomeBlock.nearby => HomeNearbyCard(nearby: feed.nearby!, onLocated: onRefresh),
     HomeBlock.league => HomeLeagueCard(league: feed.league!),
   };
 
@@ -44,6 +44,7 @@ class HomeContent extends StatelessWidget {
     if (context.easyMode) return HomeEasyContent(feed: feed, greeting: greeting, offline: offline, onRefresh: onRefresh);
     final pad = MediaQuery.paddingOf(context);
     return BlobBackground(
+      blobOpacity: tabBlobOpacity,
       child: RefreshIndicator(
         onRefresh: onRefresh,
         color: context.palette.teal,

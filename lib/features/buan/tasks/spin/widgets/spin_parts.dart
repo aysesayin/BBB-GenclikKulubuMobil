@@ -25,23 +25,21 @@ class SpinModeTabs extends StatelessWidget {
           for (var i = 0; i < labels.length; i++) ...[
             if (i > 0) const SizedBox(width: 4),
             Expanded(
-              child: Semantics(
-                button: true,
+              child: Pressable(
+                onTap: () => onChanged(i),
+                haptic: PressHaptic.selection,
                 selected: i == index,
-                child: GestureDetector(
-                  onTap: () {
-                    Haptics.selection();
-                    onChanged(i);
-                  },
-                  child: AnimatedContainer(
-                    duration: AppDurations.fast,
-                    height: 42,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: i == index ? p.paper : Colors.transparent, borderRadius: BorderRadius.circular(14)),
-                    child: Text(
-                      labels[i],
-                      style: AppTypography.body(14, weight: FontWeight.w900, color: i == index ? p.onTile : p.paper),
-                    ),
+                borderRadius: BorderRadius.circular(14),
+                // Seçili olmayan sekme koyu zeminde: örtü açık renkte ki basış görünsün.
+                overlayColor: i == index ? null : p.paper,
+                child: AnimatedContainer(
+                  duration: AppDurations.fast,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: i == index ? p.paper : Colors.transparent, borderRadius: BorderRadius.circular(14)),
+                  child: Text(
+                    labels[i],
+                    style: AppTypography.body(14, weight: FontWeight.w900, color: i == index ? p.onTile : p.paper),
                   ),
                 ),
               ),

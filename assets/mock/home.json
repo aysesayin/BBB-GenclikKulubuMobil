@@ -29,8 +29,8 @@
       { "id": "sc-etkinlik", "label": "Etkinlikler", "icon": "calendar", "tone": 1, "link": { "type": "events" } },
       { "id": "sc-havuz", "label": "Havuzlar", "icon": "pool", "tone": 3, "link": { "type": "pools" } },
       { "id": "sc-spor", "label": "Spor Okulları", "icon": "ball", "tone": 6, "link": { "type": "sportsSchools" } },
-      { "id": "sc-tenis", "label": "Tenis", "icon": "tennis", "tone": 5, "link": { "type": "sportsSchools" } },
-      { "id": "sc-gm", "label": "Gençlik Merkezleri", "icon": "building", "tone": 4, "link": { "type": "place", "id": "plc-asik-veysel-gm" } },
+      { "id": "sc-tenis", "label": "Tenis", "icon": "tennis", "tone": 5, "link": { "type": "tennis" } },
+      { "id": "sc-gm", "label": "Gençlik Merkezleri", "icon": "building", "tone": 4, "link": { "type": "youthCenters" } },
       { "id": "sc-oyun", "label": "Oyunlar", "icon": "game", "tone": 1, "link": { "type": "games" } },
       { "id": "sc-anket", "label": "Anketler", "icon": "poll", "tone": 2, "link": { "type": "quiz" } }
     ],
@@ -43,7 +43,14 @@
       { "id": "evt-uludag-yuruyus", "title": "Uludağ Doğa Yürüyüşü", "startsAt": "2026-10-18T08:30:00", "place": "Sarıalan", "capacity": 50, "filled": 34, "tone": 2 },
       { "id": "evt-kariyer-cv", "title": "Kariyer Atölyesi: İlk CV’n", "startsAt": "2026-10-21T19:00:00", "place": "Millet GSM", "capacity": 40, "filled": 12, "tone": 1 }
     ],
-    "nearby": { "placeId": "plc-asik-veysel-gm", "label": "Aşık Veysel GM", "distanceMeters": 650, "moreCount": 6 },
+    "nearby": {
+      "places": [
+        { "id": "plc-asik-veysel-gm", "name": "Aşık Veysel Gençlik Merkezi", "kind": "building", "distanceMeters": 650, "lat": 40.2108, "lng": 29.0398 },
+        { "id": "plc-fethiye-spor", "name": "Fethiye Spor Kompleksi", "kind": "ball", "distanceMeters": 1400, "lat": 40.2129, "lng": 28.9861 },
+        { "id": "plc-aticilar-okculuk", "name": "Atıcılar Okçuluk Tesisi", "kind": "target", "distanceMeters": 2100, "lat": 40.1964, "lng": 29.0459 }
+      ],
+      "moreCount": 5
+    },
     "league": { "tier": "Gümüş", "rank": 14, "secondsLeft": 223200, "progress": 0.72, "pointsToPromotion": 820, "nearPromotion": true }
   }
 }

@@ -48,6 +48,7 @@ class _Body extends StatelessWidget {
       backgroundColor: p.bg,
       body: BlobBackground(
         variant: BlobLayout.cornerPink,
+        blobOpacity: tabBlobOpacity,
         child: RefreshIndicator(
           color: p.teal,
           onRefresh: vm.refresh,

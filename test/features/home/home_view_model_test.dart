@@ -126,7 +126,7 @@ void main() {
     test('yalnız kısayollar varsa içerik yok sayılır ("burası sakin" kartı)', () {
       final onlyShortcuts = HomeFeed(shortcuts: _feed.shortcuts);
       expect(HomeViewModel.hasNoContent(onlyShortcuts), isTrue);
-      expect(HomeViewModel.hasNoContent(onlyShortcuts.copyWith(nearby: const HomeNearby(placeId: 'p', label: 'Fethiye'))), isFalse);
+      expect(HomeViewModel.hasNoContent(onlyShortcuts.copyWith(nearby: const HomeNearby(places: [HomeNearbyPlace(id: 'p', name: 'Fethiye')]))), isFalse);
     });
 
     test('nearPromotion → lig kartı görevlerin hemen ardına; görev yoksa en başa', () {

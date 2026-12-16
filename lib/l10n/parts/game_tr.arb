@@ -25,7 +25,7 @@
       }
     }
   },
-  "gamePlaysLeft": "Bugün {left}/{total} hak",
+  "gamePlaysLeft": "{period, select, day{Bugün {left}/{total} hak} week{Bu hafta {left}/{total} hak} month{Bu ay {left}/{total} hak} other{{left}/{total} hak}}",
   "@gamePlaysLeft": {
     "placeholders": {
       "left": {
@@ -33,6 +33,9 @@
       },
       "total": {
         "type": "int"
+      },
+      "period": {
+        "type": "String"
       }
     }
   },
@@ -72,7 +75,7 @@
   "gameSymbolCami": "Ulu Cami",
   "gameSymbolTeleferik": "Teleferik",
   "gameSymbolKestane": "Kestane şekeri",
-  "gameRewardAlreadyClaimed": "Bugünkü puanını almıştın; yine de güzel oyundu!",
+  "gameRewardAlreadyClaimed": "Bu oyunun puanını zaten almıştın; yine de güzel oyundu!",
   "gameRewardPending": "Puanın onaydan sonra yüklenecek.",
   "gameRewardSignIn": "Puan kazanmak için giriş yap.",
   "gameRewardUpTo": "Kazanırsan +{amount} BUAN",

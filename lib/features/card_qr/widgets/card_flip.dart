@@ -51,16 +51,15 @@ class _FlipCardState extends State<FlipCard> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Semantics(
-      button: true,
-      label: l.cardFlipSemantics(widget.flipped ? l.cardFlipBack : l.cardFlipFront),
-      hint: l.cardFlipHint,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          Haptics.selection();
-          widget.onTap();
-        },
+    return Pressable(
+      onTap: widget.onTap,
+      haptic: PressHaptic.selection,
+      borderRadius: BorderRadius.circular(26),
+      // Örtü düz çizilir, 3B dönüşü izlemez: basış yalnız küçülmeyle görünür (odak halkası yine çizilir).
+      overlay: false,
+      semanticLabel: l.cardFlipSemantics(widget.flipped ? l.cardFlipBack : l.cardFlipFront),
+      child: Semantics(
+        hint: l.cardFlipHint,
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) {

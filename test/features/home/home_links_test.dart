@@ -6,6 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 void main() {
+  test('Gençlik Merkezleri kısayolu tek merkeze değil listeye açılır', () {
+    expect(routeForLink(const AppLink(type: 'youthCenters')), Routes.youthCenters);
+  });
+
   test('izle kazan bağlantısı görev koduyla o videoyu, kodsuz ilk videoyu açar', () {
     expect(routeForLink(const AppLink(type: 'watchEarn', id: 'video-1')), Routes.watchEarnFor('video-1'));
     expect(routeForLink(const AppLink(type: 'watchEarn')), Routes.watchEarn);

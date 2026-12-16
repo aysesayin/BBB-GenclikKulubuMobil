@@ -22,5 +22,6 @@
   "placeContactWeb": "Website",
   "placeContactWhatsapp": "WhatsApp",
   "placeContactOther": "Other",
-  "placeContactOpenFailed": "Couldn't open the link."
+  "placeContactOpenFailed": "Couldn't open the link.",
+  "placeLocationTitle": "Location"
 }

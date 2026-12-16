@@ -414,12 +414,12 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      label: context.l10n.homeProfileSemantics,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () => context.go(Routes.profile),
+    return Pressable(
+      onTap: () => context.go(Routes.profile),
+      scale: PressScale.small,
+      circle: true,
+      semanticLabel: context.l10n.homeProfileSemantics,
+      child: ExcludeSemantics(
         child: Container(
           width: 44,
           height: 44,
@@ -449,12 +449,11 @@ class HomeSearchField extends StatelessWidget {
     final h = context.easyMode ? 56.0 : 48.0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-      child: Semantics(
-        button: true,
-        label: hint,
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: () => context.push(Routes.search),
+      child: Pressable(
+        onTap: () => context.push(Routes.search),
+        borderRadius: BorderRadius.circular(h / 2),
+        semanticLabel: hint,
+        child: ExcludeSemantics(
           child: Container(
             height: h,
             padding: const EdgeInsets.symmetric(horizontal: 16),

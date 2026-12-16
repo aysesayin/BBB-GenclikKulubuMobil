@@ -9,6 +9,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import 'motion.dart';
 import 'onb_icons.dart';
+import 'tilt.dart';
 
 /// A2 · 3. hikâye: dönen BUAN coin'i. Dokununca halka (700 ms), konfeti ve
 /// 0 → bonus sayımı (900 ms easeOutExpo, mediumImpact).
@@ -21,6 +22,7 @@ class StoryCoinScene extends StatelessWidget {
   final bool popped;
   final int bonus;
   final VoidCallback onPop;
+  /// Tam eğimdeki paralaks kayması (en yakın [TiltScope]'tan); kapsam yoksa kımıldamaz.
   final Offset parallax;
 
   @override
@@ -35,7 +37,7 @@ class StoryCoinScene extends StatelessWidget {
                   const Positioned.fill(child: CelebrationOverlay(play: true)),
                   _Reward(bonus: bonus),
                 ]
-              : [Transform.translate(offset: parallax, child: _Coin(bonus: bonus, onTap: onPop))],
+              : [TiltShift(by: parallax, child: _Coin(bonus: bonus, onTap: onPop))],
         ),
       );
 }
@@ -68,12 +70,13 @@ class _Coin extends StatelessWidget {
       ),
       child: AppIcon(OnbIcons.coinTriangle, size: 96, color: p.coinMark, fill: p.coinMark, strokeWidth: 2),
     );
-    return Semantics(
-      button: true,
-      label: bonus > 0 ? context.l10n.onbCoinSemantics(Fmt.number(bonus)) : context.l10n.onbCoinSemanticsLive,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
+    // Dönen jetonda düz örtü yassı bir disk gibi görünür: basış yalnız küçülmeyle (ve klavye odak halkasıyla) belli.
+    return Pressable(
+      onTap: onTap,
+      circle: true,
+      overlay: false,
+      semanticLabel: bonus > 0 ? context.l10n.onbCoinSemantics(Fmt.number(bonus)) : context.l10n.onbCoinSemanticsLive,
+      child: ExcludeSemantics(
         child: SizedBox(
           width: 230,
           height: 230,

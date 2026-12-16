@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:bbb_genclik_kulubu_app/core/base/base_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -39,6 +42,7 @@ void main() {
   );
 
   setUp(() {
+    LoadableViewModel.clearMemo(); // ekran bellek kaydı testler arasında taşınmasın
     repo = MockFacilityRepository();
     when(() => repo.sportsCatalog()).thenAnswer((_) async => const Success(catalog));
   });
@@ -109,6 +113,36 @@ void main() {
       expect(vm.branches.map((t) => t.offer?.itemId), ['itm-y-1', 'itm-j-1']);
     });
 
+    test('program birden çok yaş grubuna düşse de bir kez; birden çok tesis seçenek olur', () async {
+      when(() => repo.sportsCatalog()).thenAnswer(
+        (_) async => const Success(
+          SportsCatalog(
+            terms: [SportTerm(id: 'd5', label: '5. Dönem')],
+            ageGroups: [AgeGroup(id: 'a7', label: '7–9'), AgeGroup(id: 'a10', label: '10–12')],
+            branches: [
+              SportBranch(id: 'gures', name: 'Güreş', offers: [
+                BranchOffer(termId: 'd5', ageGroupId: 'a7', itemId: 'g1', left: 30, facility: 'Vakıf Bera'),
+                BranchOffer(termId: 'd5', ageGroupId: 'a10', itemId: 'g1', left: 30, facility: 'Vakıf Bera'),
+                BranchOffer(termId: 'd5', ageGroupId: 'a10', itemId: 'g2', facility: 'Acemler'),
+                BranchOffer(termId: 'd5', ageGroupId: 'a10', itemId: 'g3', left: 12, facility: 'Millet'),
+              ]),
+              SportBranch(id: 'judo', name: 'Judo', offers: [
+                BranchOffer(termId: 'd5', ageGroupId: 'a7', itemId: 'j1', left: 5, sessionSale: false),
+              ]),
+            ],
+          ),
+        ),
+      );
+      final vm = SportsSchoolViewModel(repo);
+      await vm.load();
+      final gures = vm.branches.first;
+      expect(gures.offer?.itemId, 'g1');
+      expect(gures.choices.map((o) => o.itemId), ['g3', 'g1', 'g2'], reason: 'yeri olanlar önce, sonra tesis adı');
+      expect(vm.branches.last.choices.single.sessionSale, isFalse);
+      vm.selectAgeGroup('a7');
+      expect(vm.branches.first.choices.map((o) => o.itemId), ['g1']);
+    });
+
     test('dönemin yaş grupları; seçili yaş yeni dönemde yoksa tüm yaşlara dönülür', () async {
       final vm = SportsSchoolViewModel(repo);
       await vm.load();
@@ -125,6 +159,37 @@ void main() {
       await vm.load();
       vm.setTab(1);
       expect(vm.tab, 1);
+    });
+
+    test('Tenis kısayolundan gelince Tenis sekmesi açık', () {
+      expect(SportsSchoolViewModel(repo).tab, 0);
+      expect(SportsSchoolViewModel(repo, initialTab: 1).tab, 1);
+    });
+
+    test('diskteki son katalog yanıt beklenmeden çizilir, süzgeçler seçili', () async {
+      final pending = Completer<ApiResult<SportsCatalog>>();
+      when(() => repo.sportsCatalog()).thenAnswer((_) => pending.future);
+      when(() => repo.cachedSportsCatalog()).thenReturn(catalog);
+      final vm = SportsSchoolViewModel(repo);
+      final loading = vm.load();
+      expect(vm.state, isA<ViewSuccess<SportsCatalog>>());
+      expect((vm.termId, vm.ageGroupId), ('guz', null));
+      expect(vm.branches.map((t) => t.offer?.itemId), ['itm-y-1', 'itm-j-1']);
+      pending.complete(const Success(catalog));
+      await loading;
+      expect(vm.state, isA<ViewSuccess<SportsCatalog>>());
+    });
+
+    test('ekran yeniden açılınca son katalog bellekten gelir', () async {
+      await SportsSchoolViewModel(repo).load();
+      clearInteractions(repo);
+      final pending = Completer<ApiResult<SportsCatalog>>();
+      when(() => repo.sportsCatalog()).thenAnswer((_) => pending.future);
+      final vm = SportsSchoolViewModel(repo);
+      unawaited(vm.load());
+      expect(vm.state.dataOrNull, catalog);
+      verifyNever(() => repo.cachedSportsCatalog());
+      pending.complete(const Success(catalog));
     });
 
     test('quotaLevelOf eşikleri', () {
@@ -157,6 +222,19 @@ void main() {
       expect(vm.visible('a6').map((p) => p.id), ['t1', 't2']);
       expect(vm.visible('yetiskin').map((p) => p.id), ['t1', 't3']);
       expect(vm.visible(null), hasLength(3));
+    });
+
+    test('diskteki son liste hemen çizilir; yaş süzgeci yalnız yaşa bağlı ürün varsa', () async {
+      final pending = Completer<ApiResult<List<TennisProduct>>>();
+      when(() => repo.tennisProducts()).thenAnswer((_) => pending.future);
+      when(() => repo.cachedTennisProducts()).thenReturn(products);
+      final vm = TennisViewModel(repo);
+      final loading = vm.load();
+      expect(vm.visible(null), hasLength(3));
+      expect(vm.hasAgeGroups, isTrue);
+      pending.complete(const Success([TennisProduct(id: 'k', itemId: 'itm-k', name: 'Açık Kort')]));
+      await loading;
+      expect(vm.hasAgeGroups, isFalse);
     });
 
     test('boş liste → ViewEmpty', () async {

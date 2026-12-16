@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/benefits.dart';
 import '../../../../data/models/services/cart.dart';
@@ -92,18 +91,16 @@ class DiscountOptionRow extends StatelessWidget {
       EligibleDiscount(status: DiscountStatus.pending) => l.svcDiscountPending,
       _ => l.svcDiscountUnavailable,
     };
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      enabled: enabled,
-      button: true,
-      child: Opacity(
-        opacity: enabled ? 1 : .6,
-        child: GestureDetector(
-          onTap: () {
-            Haptics.selection();
-            onTap();
-          },
+    // Kullanılamayan indirim de dokunulur (İndirimlerim'e götürür): soluk görünür ama pasif değildir.
+    return Opacity(
+      opacity: enabled ? 1 : .6,
+      child: Pressable(
+        onTap: onTap,
+        haptic: PressHaptic.selection,
+        borderRadius: BorderRadius.circular(18),
+        child: Semantics(
+          inMutuallyExclusiveGroup: true,
+          checked: selected,
           child: AnimatedContainer(
             duration: AppDurations.chip,
             constraints: const BoxConstraints(minHeight: 56),

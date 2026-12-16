@@ -75,55 +75,52 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final fg = item.foreground ?? p.ink;
-    return Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: item.onTap,
-        child: Container(
-          constraints: BoxConstraints(minHeight: large ? 64 : 58),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            border: divider ? Border(bottom: BorderSide(color: p.line)) : null,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: large ? 44 : 36,
-                height: large ? 44 : 36,
-                decoration: BoxDecoration(color: item.tile, borderRadius: BorderRadius.circular(AppRadii.sm)),
-                alignment: Alignment.center,
-                child: AppIcon(item.icon, size: large ? 24 : 20, color: item.iconColor ?? p.onTile, strokeWidth: 2.2),
+    return Pressable(
+      onTap: item.onTap,
+      child: Container(
+        constraints: BoxConstraints(minHeight: large ? 64 : 58),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          border: divider ? Border(bottom: BorderSide(color: p.line)) : null,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: large ? 44 : 36,
+              height: large ? 44 : 36,
+              decoration: BoxDecoration(color: item.tile, borderRadius: BorderRadius.circular(AppRadii.sm)),
+              alignment: Alignment.center,
+              child: AppIcon(item.icon, size: large ? 24 : 20, color: item.iconColor ?? p.onTile, strokeWidth: 2.2),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  item.label,
+                  style: AppTypography.body(large ? 18 : 15, weight: FontWeight.w800, color: fg),
+                ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+            ),
+            if (item.badge != null) ...[
+              const SizedBox(width: 8),
+              Flexible(
+                child: Container(
+                  height: 24,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: p.pinkS, borderRadius: BorderRadius.circular(12)),
                   child: Text(
-                    item.label,
-                    style: AppTypography.body(large ? 18 : 15, weight: FontWeight.w800, color: fg),
+                    item.badge!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(12, weight: FontWeight.w900, color: p.pinkT),
                   ),
                 ),
               ),
-              if (item.badge != null) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Container(
-                    height: 24,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: p.pinkS, borderRadius: BorderRadius.circular(12)),
-                    child: Text(
-                      item.badge!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(12, weight: FontWeight.w900, color: p.pinkT),
-                    ),
-                  ),
-                ),
-              ],
-              if (item.chevron) ...[const SizedBox(width: 14), AppIcon(AppIcons.chevronRight, size: 18, color: p.mut, strokeWidth: 2.4)],
             ],
-          ),
+            if (item.chevron) ...[const SizedBox(width: 14), AppIcon(AppIcons.chevronRight, size: 18, color: p.mut, strokeWidth: 2.4)],
+          ],
         ),
       ),
     );

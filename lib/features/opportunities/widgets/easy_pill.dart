@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 
 /// Kolay Mod filtre/kategori çipi: 56 px yüksek, 16 px metin, geniş dokunma alanı.
@@ -22,17 +21,16 @@ class EasyPill extends StatelessWidget {
     final p = context.palette;
     final fill = selected ? (color ?? p.ink) : p.sf;
     final fg = selected ? (color == null ? p.bg : p.onTile) : p.ink;
-    return Semantics(
-      button: true,
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      scale: PressScale.small,
       selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
-        behavior: HitTestBehavior.opaque,
+      semanticLabel: label,
+      borderRadius: BorderRadius.circular(28),
+      // Seçili, tonsuz çip ink dolgulu: örtü zemin renginde ki basış görünsün.
+      overlayColor: selected && color == null ? p.bg : null,
+      child: ExcludeSemantics(
         child: AnimatedContainer(
           duration: AppDurations.chip,
           height: 56,

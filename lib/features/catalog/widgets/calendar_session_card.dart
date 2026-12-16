@@ -29,47 +29,43 @@ class CalendarSessionCard extends StatelessWidget {
       _ => (l.ktlCalendarClosed, p.mut),
     };
     final price = s.price > 0 ? Fmt.currency(s.price) : l.ktlCalendarFree;
-    return Semantics(
-      button: true,
-      label: l.ktlCalendarSessionOpen(s.programName, time),
-      child: Material(
-        color: p.sf,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: context.touchTarget),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 6,
-                    height: 56,
-                    decoration: BoxDecoration(color: paletteColor(p, s.tone), borderRadius: BorderRadius.circular(3)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ExcludeSemantics(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(time, style: AppTypography.body(13, weight: FontWeight.w900, color: p.teal)),
-                          const SizedBox(height: 2),
-                          Text(s.programName, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
-                          if ((s.categoryName ?? '').isNotEmpty)
-                            Text(s.categoryName!, style: AppTypography.body(13, weight: FontWeight.w600, color: p.mut)),
-                          const SizedBox(height: 4),
-                          Text('$seatLabel · $price', style: AppTypography.body(12, weight: FontWeight.w800, color: seatColor)),
-                        ],
-                      ),
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      semanticLabel: l.ktlCalendarSessionOpen(s.programName, time),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(20)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: context.touchTarget),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 6,
+                  height: 56,
+                  decoration: BoxDecoration(color: paletteColor(p, s.tone), borderRadius: BorderRadius.circular(3)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(time, style: AppTypography.body(13, weight: FontWeight.w900, color: p.teal)),
+                        const SizedBox(height: 2),
+                        Text(s.programName, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                        if ((s.categoryName ?? '').isNotEmpty)
+                          Text(s.categoryName!, style: AppTypography.body(13, weight: FontWeight.w600, color: p.mut)),
+                        const SizedBox(height: 4),
+                        Text('$seatLabel · $price', style: AppTypography.body(12, weight: FontWeight.w800, color: seatColor)),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  ExcludeSemantics(child: AppIcon(AppIcons.chevronRight, size: 18, color: p.ink, strokeWidth: 2.4)),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                ExcludeSemantics(child: AppIcon(AppIcons.chevronRight, size: 18, color: p.ink, strokeWidth: 2.4)),
+              ],
             ),
           ),
         ),

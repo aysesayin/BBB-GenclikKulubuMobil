@@ -368,7 +368,7 @@
     }
   },
   "svcQuotaFull": "DOLU",
-  "svcQuotaNone": "Grup yok",
+  "svcQuotaNone": "Seans yok",
   "svcBranchSemantics": "{name}, {quota}",
   "@svcBranchSemantics": {
     "placeholders": {
@@ -380,7 +380,7 @@
       }
     }
   },
-  "svcSportsEmptyTitle": "Bu filtrede grup yok",
+  "svcSportsEmptyTitle": "Bu filtrede seans yok",
   "svcSportsEmptyMessage": "Başka bir dönem ya da yaş grubu seç.",
   "svcAppsTitle": "Başvurularım",
   "svcAppsTabActive": "Aktif · {count}",
@@ -480,7 +480,7 @@
   "svcCardBrands": "Visa|Mastercard|Troy",
   "svcApplyTitle": "Başvuru bilgileri",
   "svcApplyWho": "Kimin için",
-  "svcApplyGroup": "Grup",
+  "svcApplyGroup": "Seans",
   "svcApplyGroupLeft": "{count} yer",
   "@svcApplyGroupLeft": {"placeholders": {"count": {"type": "String"}}},
   "svcApplyGroupFull": "Dolu",
@@ -502,7 +502,7 @@
   "svcApplyWaitlistConsent": "Bekleme listesine yazılmak istiyorum",
   "svcApplyMissing": "Eksik: {items}",
   "@svcApplyMissing": {"placeholders": {"items": {"type": "String"}}},
-  "svcApplyMissingGroup": "grup seçimi",
+  "svcApplyMissingGroup": "seans seçimi",
   "svcApplyMissingSwim": "yüzme beyanı",
   "svcApplyMissingWaitlist": "bekleme listesi onayı",
   "svcBuy": "Satın al",

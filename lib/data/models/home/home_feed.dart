@@ -48,21 +48,48 @@ abstract class HomeWallet with _$HomeWallet {
   factory HomeWallet.fromJson(Map<String, dynamic> json) => _$HomeWalletFromJson(json);
 }
 
-/// "Yakınındaki Yerler" mini harita özeti.
+/// "Yakınındaki Yerler" mini haritası: haritada gösterilen yerler ve kalanların sayısı.
 @freezed
 abstract class HomeNearby with _$HomeNearby {
+  const HomeNearby._();
+
   const factory HomeNearby({
-    required String placeId,
-    required String label,
+    /// Haritadaki yerler (en çok 3). Konum biliniyorsa en yakın önce ve mesafeli; bilinmiyorsa liste sırasıyla,
+    /// mesafesiz.
+    @Default(<HomeNearbyPlace>[]) List<HomeNearbyPlace> places,
 
-    /// Konum ya da tesis koordinatı bilinmiyorsa null (etikette mesafe yazılmaz).
-    int? distanceMeters,
-
-    /// Haritadaki "+6" kümesi.
+    /// Haritada gösterilmeyen yerlerin sayısı ("+21 yer").
     @Default(0) int moreCount,
   }) = _HomeNearby;
 
   factory HomeNearby.fromJson(Map<String, dynamic> json) => _$HomeNearbyFromJson(json);
+
+  /// Kişinin konumu biliniyor: ilk yer en yakını, mesafesi var.
+  bool get located => places.firstOrNull?.distanceMeters != null;
+
+  /// Toplam yer sayısı (konum yokken "24 yer").
+  int get total => places.length + moreCount;
+}
+
+/// Mini haritadaki bir yer.
+@freezed
+abstract class HomeNearbyPlace with _$HomeNearbyPlace {
+  const factory HomeNearbyPlace({
+    required String id,
+    required String name,
+
+    /// Çizim ve etiket anahtarı: building (gençlik merkezi) · target (okçuluk) · pool · tennis · ball (diğer spor).
+    @Default('ball') String kind,
+
+    /// Konum ya da tesis koordinatı bilinmiyorsa null.
+    int? distanceMeters,
+
+    /// Yol tarifi için; koordinatsız tesiste null.
+    double? lat,
+    double? lng,
+  }) = _HomeNearbyPlace;
+
+  factory HomeNearbyPlace.fromJson(Map<String, dynamic> json) => _$HomeNearbyPlaceFromJson(json);
 }
 
 /// Haftalık lig kartı.

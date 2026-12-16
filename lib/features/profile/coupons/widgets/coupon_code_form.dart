@@ -84,25 +84,24 @@ class _CouponCodeFormState extends State<CouponCodeForm> {
                 ),
               ),
               const SizedBox(width: 8),
-              Semantics(
-                button: true,
+              Pressable(
+                onTap: vm.redeeming ? null : _submit,
+                borderRadius: BorderRadius.circular(AppRadii.md),
+                // Ink dolgulu düğme: örtü zemin renginde ki basış görünsün.
+                overlayColor: p.bg,
                 child: Material(
                   color: p.ink,
                   borderRadius: BorderRadius.circular(AppRadii.md),
-                  child: InkWell(
-                    onTap: vm.redeeming ? null : _submit,
-                    borderRadius: BorderRadius.circular(AppRadii.md),
-                    child: Container(
-                      height: 52,
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      alignment: Alignment.center,
-                      child: vm.redeeming
-                          ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: p.bg))
-                          : Text(
-                              l.profileCouponAdd,
-                              style: AppTypography.body(15, weight: FontWeight.w900, color: p.bg),
-                            ),
-                    ),
+                  child: Container(
+                    height: 52,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    alignment: Alignment.center,
+                    child: vm.redeeming
+                        ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: p.bg))
+                        : Text(
+                            l.profileCouponAdd,
+                            style: AppTypography.body(15, weight: FontWeight.w900, color: p.bg),
+                          ),
                   ),
                 ),
               ),

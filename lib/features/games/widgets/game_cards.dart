@@ -26,75 +26,74 @@ class TournamentCard extends StatelessWidget {
     final t = tournament;
     final fg = p.onChip;
     final sub = '${l.gameTournamentPrize(t.winnerCount, Fmt.number(t.totalPrize))} · ${l.daysLeft(daysUntil(t.endsAt))}';
-    return Semantics(
-      button: true,
-      container: true,
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(28),
+      // Koyu (chip) zemin: örtü açık renkte ki basış görünsün.
+      overlayColor: p.onChip,
       child: Material(
         color: p.chip,
         borderRadius: BorderRadius.circular(28),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Stack(
-            children: [
-              Positioned(
-                right: -40,
-                top: -30,
-                child: SvgArt(
-                  '<svg viewBox="0 0 220 200"><path d="M120 10c55 0 95 40 90 95s-45 90-100 90S10 150 18 95 65 10 120 10z" fill="${p.buanFill.hex}"/>'
-                  '<path d="${GameIcons.trophyArt}" stroke="${p.cta.hex}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-                  width: 220,
-                  height: 200,
-                ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -40,
+              top: -30,
+              child: SvgArt(
+                '<svg viewBox="0 0 220 200"><path d="M120 10c55 0 95 40 90 95s-45 90-100 90S10 150 18 95 65 10 120 10z" fill="${p.buanFill.hex}"/>'
+                '<path d="${GameIcons.trophyArt}" stroke="${p.cta.hex}" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+                width: 220,
+                height: 200,
               ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TagBadge(label: trUpper(l.gameTournamentTag), background: p.cta, foreground: p.onCta, fontSize: 11),
-                    const SizedBox(height: 10),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 220),
-                      child: Text(t.title, style: AppTypography.display(26, height: 1.05, color: fg)),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TagBadge(label: trUpper(l.gameTournamentTag), background: p.cta, foreground: p.onCta, fontSize: 11),
+                  const SizedBox(height: 10),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 220),
+                    child: Text(t.title, style: AppTypography.display(26, height: 1.05, color: fg)),
+                  ),
+                  const SizedBox(height: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 220),
+                    child: Text(
+                      sub,
+                      style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
                     ),
-                    const SizedBox(height: 6),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 220),
-                      child: Text(
-                        sub,
-                        style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                        children: [
-                          Container(
-                            height: 44,
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(color: p.glow, borderRadius: BorderRadius.circular(22)),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                      children: [
+                        Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: p.glow, borderRadius: BorderRadius.circular(22)),
+                          child: Text(
+                            l.gameTournamentJoin,
+                            style: AppTypography.body(15, weight: FontWeight.w900, color: p.onTile),
+                          ),
+                        ),
+                        if (t.rank case final rank?) ...[
+                          const SizedBox(width: 10),
+                          Flexible(
                             child: Text(
-                              l.gameTournamentJoin,
-                              style: AppTypography.body(15, weight: FontWeight.w900, color: p.onTile),
+                              l.gameTournamentRank(Fmt.number(rank), Fmt.number(t.participants)),
+                              style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
                             ),
                           ),
-                          if (t.rank case final rank?) ...[
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: Text(
-                                l.gameTournamentRank(Fmt.number(rank), Fmt.number(t.participants)),
-                                style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
-                              ),
-                            ),
-                          ],
                         ],
-                      ),
-                  ],
-                ),
+                      ],
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -129,7 +128,7 @@ class GameCard extends StatelessWidget {
         ? l.gameNoReward
         : game.playsPerDay == null
         ? l.gameUnlimited
-        : l.gamePlaysLeft(game.playsLeft, game.playsPerDay!);
+        : l.gamePlaysLeft(game.playsLeft, game.playsPerDay!, game.period.name);
     final next = gameNextPlayText(l, game);
     return AppCard(
       radius: AppRadii.card,

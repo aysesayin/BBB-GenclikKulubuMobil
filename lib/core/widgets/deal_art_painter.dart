@@ -176,10 +176,11 @@ class DealArtPainter extends CustomPainter {
   void _coupon(Canvas canvas, DealGeo g, double v) {
     final s = scheme;
     final rect = Offset.zero & g.size;
-    canvas.drawRect(
-      rect,
-      Paint()..shader = ui.Gradient.linear(rect.topCenter, rect.bottomCenter, [Color.lerp(s.base, s.paper, .32)!, s.base]),
-    );
+    if (_bgSize != g.size) {
+      _bgSize = g.size;
+      _bg = Paint()..shader = ui.Gradient.linear(rect.topCenter, rect.bottomCenter, [Color.lerp(s.base, s.paper, .32)!, s.base]);
+    }
+    canvas.drawRect(rect, _bg);
     final lines = _stroke(s.guilloche, math.max(.8, g.s));
     for (var fam = 0; fam < 2; fam++) {
       for (var i = 0; i < 6; i++) {
@@ -197,6 +198,31 @@ class DealArtPainter extends CustomPainter {
         canvas.drawPath(path, lines);
       }
     }
+    canvas.drawPath(_dashes(g, v), _stroke(s.frame, 1.6 * g.s));
+  }
+
+  /// Zemin gradyanı boyut değişene dek aynı (her karede yeni shader kurulmaz).
+  Size? _bgSize;
+  late Paint _bg;
+
+  /// Kesik çerçevenin evreye göre hazır çizgileri. Çerçeveyi ölçüp ~100 parçaya bölmek (computeMetrics /
+  /// extractPath) her karede ve her kartta pahalıydı; aynı boydaki tüm kartlar (liste) bu yolları paylaşır.
+  /// Evre [_dashSteps] adıma yuvarlanır (adım ≈ 0,3 px, saniyede ~30: göz ayırt etmez).
+  static final _dashCache = <(Size, DealArtLayout), List<Path?>>{};
+  static const _dashSteps = 32;
+
+  Path _dashes(DealGeo g, double v) {
+    final key = (g.size, layout);
+    var steps = _dashCache[key];
+    if (steps == null) {
+      if (_dashCache.length >= 6) _dashCache.remove(_dashCache.keys.first);
+      steps = _dashCache[key] = List<Path?>.filled(_dashSteps, null);
+    }
+    final i = (_fr(v * 6) * _dashSteps).floor() % _dashSteps;
+    return steps[i] ??= _buildDashes(g, i / _dashSteps);
+  }
+
+  Path _buildDashes(DealGeo g, double phase) {
     final inset = 7 * g.s;
     final box = Rect.fromLTRB(inset, inset, g.w - inset, g.h - layout.cover - inset);
     final frame = Path()..addRRect(RRect.fromRectAndRadius(box, Radius.circular(12 * g.s)));
@@ -204,11 +230,11 @@ class DealArtPainter extends CustomPainter {
     final period = 9 * g.s;
     final dashes = Path();
     for (final m in frame.computeMetrics()) {
-      for (var d = _fr(v * 6) * period; d < m.length; d += period) {
+      for (var d = phase * period; d < m.length; d += period) {
         dashes.addPath(m.extractPath(d, math.min(d + dash, m.length)), Offset.zero);
       }
     }
-    canvas.drawPath(dashes, _stroke(s.frame, 1.6 * g.s));
+    return dashes;
   }
 
   /// Basılı indirim: önce vurgu renginde hafif kaymış baskı, üstüne ana mürekkep.

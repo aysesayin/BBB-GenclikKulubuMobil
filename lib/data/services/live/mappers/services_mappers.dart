@@ -401,13 +401,7 @@ abstract final class SportsMappers {
           offers: [
             for (final p in programlar)
               if (LiveJson.str(p, 'sporDaliSlug') == LiveJson.str(b, 'slug'))
-                for (final age in agesOf(p))
-                  BranchOffer(
-                    termId: termOf(p),
-                    ageGroupId: age,
-                    itemId: LiveJson.str(p, 'id'),
-                    left: LiveJson.integer(p, 'kalanKontenjan'),
-                  ),
+                for (final age in agesOf(p)) offer(p, termId: termOf(p), ageGroupId: age),
           ],
         ),
     ];
@@ -415,6 +409,28 @@ abstract final class SportsMappers {
         ? ageGroups(kategoriler)
         : [for (final y in yasGruplari) AgeGroup(id: LiveJson.str(y, 'id'), label: LiveJson.str(y, 'ad'))];
     return SportsCatalog(terms: terms, ageGroups: ages, branches: branches);
+  }
+
+  /// Program (`ProgramOzetDto`) → [BranchOffer]. `kayitModeli` SEANS değilse (spor okulu DONEMLIK, ya da alan yok)
+  /// takvimde seans yoktur: program sayfası açılır.
+  static BranchOffer offer(Map<String, dynamic> p, {required String termId, required String ageGroupId}) => BranchOffer(
+    termId: termId,
+    ageGroupId: ageGroupId,
+    itemId: LiveJson.str(p, 'id'),
+    left: LiveJson.integer(p, 'kalanKontenjan'),
+    sessionSale: LiveJson.str(p, 'kayitModeli').toUpperCase() == 'SEANS',
+    facility: LiveJson.str(p, 'tesisAdi'),
+    minAge: (p['minYas'] as num?)?.toInt(),
+    maxAge: (p['maksYas'] as num?)?.toInt(),
+    days: [for (final d in (p['dersGunleri'] as List?) ?? const []) if (d is num) d.toInt()],
+    start: _hhmm(p['baslangicSaati']),
+    end: _hhmm(p['bitisSaati']),
+  );
+
+  /// "12:00:00" → "12:00".
+  static String _hhmm(Object? v) {
+    final s = v is String ? v : '';
+    return s.length >= 5 ? s.substring(0, 5) : s;
   }
 
   static List<String> _programAgeGroups(Map<String, dynamic> p, List<Map<String, dynamic>> groups) {

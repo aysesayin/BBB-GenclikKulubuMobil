@@ -27,6 +27,9 @@ class LiveMapService extends MapService {
   static const opportunityLimit = 50;
   static const opportunityTtl = Duration(minutes: 5);
 
+  /// Fırsat detaylarından aynı anda en çok bu kadarı istenir (tarayıcıların sunucu başına bağlantı sınırı kadar).
+  static const detailConcurrency = 6;
+
   (DateTime, MapPinsData)? _opportunityMemo;
 
   @override
@@ -66,18 +69,27 @@ class LiveMapService extends MapService {
     );
     if (list case Failure(:final error)) return Failure(error);
     final rows = list.dataOrNull!;
-    // Detayı açılamayan fırsat atlanır (katmanın geri kalanı yine çizilir).
-    final details = await Future.wait([
-      for (final j in rows)
-        if (ContentMappers.str(j['id']).isNotEmpty)
-          _live.get(
-            LiveEndpoints.opportunity(ContentMappers.str(j['id'])),
-            parse: Json.map,
-            cacheKey: 'map.opportunity.${ContentMappers.str(j['id'])}',
-            cacheQuery: const {},
-          ),
-    ]);
-    final data = OpportunityMappers.mapPins([for (final d in details) ?d.dataOrNull]);
+    // Detayı açılamayan fırsat atlanır (katmanın geri kalanı yine çizilir). Detaylar en çok [detailConcurrency]
+    // istek aynı anda: 50 isteği birden açmak düşük donanımlı telefonda onlarca TLS bağlantısı kurar, kişinin o sırada
+    // açtığı ekranın isteği de bunların arasında beklerdi. Sıra listedeki sıradır.
+    final ids = [for (final j in rows) if (ContentMappers.str(j['id']) case final id when id.isNotEmpty) id];
+    final details = List<Map<String, dynamic>?>.filled(ids.length, null);
+    var next = 0;
+    Future<void> worker() async {
+      while (next < ids.length) {
+        final i = next++;
+        final res = await _live.get(
+          LiveEndpoints.opportunity(ids[i]),
+          parse: Json.map,
+          cacheKey: 'map.opportunity.${ids[i]}',
+          cacheQuery: const {},
+        );
+        details[i] = res.dataOrNull;
+      }
+    }
+
+    await Future.wait([for (var w = 0; w < detailConcurrency && w < ids.length; w++) worker()]);
+    final data = OpportunityMappers.mapPins(details.nonNulls.toList());
     final fromCache = (list as Success).fromCache;
     if (!fromCache) _opportunityMemo = (_now(), data);
     return Success(data, fromCache: fromCache);

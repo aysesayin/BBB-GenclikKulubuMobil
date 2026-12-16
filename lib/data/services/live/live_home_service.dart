@@ -4,7 +4,6 @@ import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/live_features.dart';
 import '../../../core/session/session_controller.dart';
-import '../../../core/utils/formatters.dart';
 import '../../models/buan/buan_task.dart';
 import '../../models/home/app_link.dart';
 import '../../models/home/home_feed.dart';
@@ -26,7 +25,7 @@ import 'mappers/place_mappers.dart';
 /// - `banners` ← `icerik/anasayfa` blokları (sitedeki hero slaytları + blok öğeleri), boşsa `icerik/duyurular`;
 ///   öğenin `baglanti`'sı / slayt butonu uygulama ekranına ya da sitedeki sayfaya açılır
 /// - `events`  ← `programlar?tip=ETKINLIK` (sitedeki etkinlik vitrini gibi; bitmiş olan elenir, en yakın [eventCount])
-/// - `nearby`  ← `tesisler`: konum izni önceden verilmişse en yakın koordinatlı tesis + mesafe, yoksa ilk tesis
+/// - `nearby`  ← `tesisler`: konum izni önceden verilmişse en yakın 3 koordinatlı tesis + mesafe, yoksa ilk 3 tesis
 /// - `shortcuts` ← tasarımdaki 8 kısayol ([shortcuts]); canlıda karşılığı olmayan ekrana giden kısayol çizilmez
 /// - `tasks`   ← `buan/gorevler`: uygulamada tamamlanabilen ([BuanMappers.listable]) yapılabilir görevler, bölüm
 ///   sırasıyla (en çok [taskCount]); adım ve uygulama girişi yalnız `buan/mobil-durumu` açıkken. Görev yoksa ya da
@@ -131,7 +130,7 @@ class LiveHomeService extends HomeService {
         blocks: const [],
         stories: stories,
         banners: banners.$1,
-        shortcuts: shortcuts(facilities.$1),
+        shortcuts: shortcuts(),
         events: events.$1,
         tasks: tasks.$1,
         deals: deals.$1,
@@ -141,10 +140,9 @@ class LiveHomeService extends HomeService {
     );
   }
 
-  /// Tasarımdaki 8 kısayol. Kimlik `app.*`: etiket ekranda yerelleştirilir. "Gençlik Merkezleri" adında
-  /// "gençlik merkezi" geçen ilk tesise, yoksa haritaya açılır.
-  static List<HomeShortcut> shortcuts(List<Map<String, dynamic>> facilities) {
-    final youthCenter = facilities.where((j) => trLower(ContentMappers.str(j['ad'])).contains('gençlik merkezi')).firstOrNull;
+  /// Tasarımdaki 8 kısayol. Kimlik `app.*`: etiket ekranda yerelleştirilir. "Gençlik Merkezleri" tüm gençlik
+  /// merkezlerinin listesine açılır.
+  static List<HomeShortcut> shortcuts() {
     return [
       const HomeShortcut(id: 'app.map', label: 'Harita', icon: 'map', tone: 2, link: AppLink(type: 'map')),
       const HomeShortcut(id: 'app.events', label: 'Etkinlikler', icon: 'calendar', link: AppLink(type: 'events')),
@@ -156,13 +154,13 @@ class LiveHomeService extends HomeService {
         tone: 6,
         link: AppLink(type: 'sportsSchools'),
       ),
-      const HomeShortcut(id: 'app.tennis', label: 'Tenis', icon: 'tennis', tone: 5, link: AppLink(type: 'sportsSchools')),
-      HomeShortcut(
+      const HomeShortcut(id: 'app.tennis', label: 'Tenis', icon: 'tennis', tone: 5, link: AppLink(type: 'tennis')),
+      const HomeShortcut(
         id: 'app.youthCenters',
         label: 'Gençlik Merkezleri',
         icon: 'building',
         tone: 4,
-        link: youthCenter == null ? const AppLink(type: 'map') : AppLink(type: 'place', id: PlaceMappers.id(youthCenter)),
+        link: AppLink(type: 'youthCenters'),
       ),
       const HomeShortcut(id: 'app.games', label: 'Oyunlar', icon: 'game', link: AppLink(type: 'games')),
       const HomeShortcut(id: 'app.surveys', label: 'Anketler', icon: 'poll', tone: 2, link: AppLink(type: 'surveys')),

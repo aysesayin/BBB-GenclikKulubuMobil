@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
-import '../../../../core/utils/haptics.dart';
+import '../../../../core/widgets/widgets.dart';
 
 /// Kolay modda satırlar 64 px ve başlıklar 17 px; normalde 60 / 15.
 double settingsRowHeight(BuildContext context) => context.easyMode ? 64 : 60;
@@ -18,42 +18,38 @@ class SettingsActionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      label: '$title, $value',
-      hint: action,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: settingsRowHeight(context)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          style: AppTypography.body(settingsTitleSize(context), weight: FontWeight.w900, color: p.ink),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(value, style: AppTypography.body(13, color: p.mut)),
-                      ],
-                    ),
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: '$title, $value',
+      child: Semantics(
+        hint: action,
+        excludeSemantics: true,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: settingsRowHeight(context)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTypography.body(settingsTitleSize(context), weight: FontWeight.w900, color: p.ink),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(value, style: AppTypography.body(13, color: p.mut)),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Text(
-                    action,
-                    style: AppTypography.body(14, weight: FontWeight.w900, color: p.teal),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  action,
+                  style: AppTypography.body(14, weight: FontWeight.w900, color: p.teal),
+                ),
+              ],
             ),
           ),
         ),
@@ -85,47 +81,37 @@ class SettingsSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final change = onChanged;
-    return MergeSemantics(
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: change == null
-              ? null
-              : () {
-                  Haptics.selection();
-                  change(!value);
-                },
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: settingsRowHeight(context)),
-            child: Padding(
-              padding: padding,
-              child: Row(
+    final row = ConstrainedBox(
+      constraints: BoxConstraints(minHeight: settingsRowHeight(context)),
+      child: Padding(
+        padding: padding,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          style: AppTypography.body(
-                            settingsTitleSize(context),
-                            weight: FontWeight.w900,
-                            color: change == null ? p.mut : p.ink,
-                          ),
-                        ),
-                        if (subtitle != null) ...[const SizedBox(height: 2), Text(subtitle!, style: AppTypography.body(12, color: p.mut))],
-                      ],
+                  Text(
+                    title,
+                    style: AppTypography.body(
+                      settingsTitleSize(context),
+                      weight: FontWeight.w900,
+                      color: change == null ? p.mut : p.ink,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Switch(value: value, onChanged: change),
+                  if (subtitle != null) ...[const SizedBox(height: 2), Text(subtitle!, style: AppTypography.body(12, color: p.mut))],
                 ],
               ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Switch(value: value, onChanged: change),
+          ],
         ),
       ),
+    );
+    return MergeSemantics(
+      child: change == null ? row : Pressable(onTap: () => change(!value), haptic: PressHaptic.selection, child: row),
     );
   }
 }

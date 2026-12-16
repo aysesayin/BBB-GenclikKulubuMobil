@@ -135,20 +135,17 @@ class _GuestLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = context.palette.ink;
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Center(
-            child: Text(
-              label,
-              style: AppTypography.body(15, weight: FontWeight.w800, color: ink).copyWith(
-                decoration: TextDecoration.underline,
-                decorationColor: ink,
-              ),
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(22),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Center(
+          child: Text(
+            label,
+            style: AppTypography.body(15, weight: FontWeight.w800, color: ink).copyWith(
+              decoration: TextDecoration.underline,
+              decorationColor: ink,
             ),
           ),
         ),

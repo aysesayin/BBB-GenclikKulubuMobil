@@ -118,27 +118,20 @@ class QuizOptionButton extends StatelessWidget {
         ],
       ),
     );
-    return Semantics(
-      button: true,
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
       selected: selected,
-      enabled: onTap != null,
-      child: GestureDetector(
-        onTap: onTap == null
-            ? null
-            : () {
-                Haptics.selection();
-                onTap!();
-              },
-        child: selected && mark != OptionMark.idle && !context.reduceMotion
-            ? TweenAnimationBuilder<double>(
-                tween: Tween(begin: .9, end: 1),
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeOutBack,
-                builder: (_, v, child) => Transform.scale(scale: v, child: child),
-                child: body,
-              )
-            : body,
-      ),
+      borderRadius: BorderRadius.circular(20),
+      child: selected && mark != OptionMark.idle && !context.reduceMotion
+          ? TweenAnimationBuilder<double>(
+              tween: Tween(begin: .9, end: 1),
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutBack,
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: body,
+            )
+          : body,
     );
   }
 }

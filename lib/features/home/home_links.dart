@@ -22,8 +22,10 @@ String? routeForLink(AppLink link) {
     'events' => Routes.events,
     'place' => hasId ? Routes.place(id) : Routes.map,
     'map' => Routes.map,
+    'youthCenters' => Routes.youthCenters,
     'pools' => Routes.pools,
-    'sportsSchools' || 'tennis' => Routes.sportsSchools,
+    'sportsSchools' => Routes.sportsSchools,
+    'tennis' => Routes.tennis,
     'games' => Routes.games,
     // Kimlik = bilgi yarışması görev kodu; kodsuz ilk yapılabilir yarışma (mock: tasarımdaki "Cevapla Kazan").
     'quiz' => hasId ? Routes.quizFor(id) : Routes.quiz,

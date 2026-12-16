@@ -23,38 +23,32 @@ class PlaceActionRow extends StatelessWidget {
       PlaceActionType.task || PlaceActionType.unknown => (p.yelS, p.cta, p.onCta, AppIcons.sparkle),
     };
     final buan = action.buan;
-    return Semantics(
-      button: onTap != null,
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(14)),
-                  alignment: Alignment.center,
-                  child: AppIcon(icon, size: 22, color: onTileColor),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(action.title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink))),
-                const SizedBox(width: 8),
-                if (buan != null && buan > 0)
-                  BuanPointsBadge(points: buan, minWidth: 60, height: 28)
-                else
-                  AppIcon(AppIcons.chevronRight, size: 18, color: p.ink, strokeWidth: 2.4),
-              ],
+    final card = DecoratedBox(
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(14)),
+              alignment: Alignment.center,
+              child: AppIcon(icon, size: 22, color: onTileColor),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(action.title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink))),
+            const SizedBox(width: 8),
+            if (buan != null && buan > 0)
+              BuanPointsBadge(points: buan, minWidth: 60, height: 28)
+            else
+              AppIcon(AppIcons.chevronRight, size: 18, color: p.ink, strokeWidth: 2.4),
+          ],
         ),
       ),
     );
+    if (onTap == null) return card;
+    return Pressable(onTap: onTap, borderRadius: BorderRadius.circular(20), child: card);
   }
 }
 
@@ -148,47 +142,41 @@ class _ContactRow extends StatelessWidget {
       PlaceContactType.other => (AppIcons.info, l.placeContactOther),
     };
     final title = contact.label ?? typeName;
-    return Semantics(
-      button: onTap != null,
-      label: '$title: ${contact.value}',
-      excludeSemantics: true,
-      child: Material(
-        color: p.bg,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(12)),
-                  alignment: Alignment.center,
-                  child: AppIcon(icon, size: 20, color: p.ink),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
-                      Text(contact.value, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
-                    ],
-                  ),
-                ),
-                if (onTap != null) ...[
-                  const SizedBox(width: 8),
-                  AppIcon(AppIcons.chevronRight, size: 18, color: p.ink, strokeWidth: 2.4),
-                ],
-              ],
+    final label = '$title: ${contact.value}';
+    final row = DecoratedBox(
+      decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(12)),
+              alignment: Alignment.center,
+              child: AppIcon(icon, size: 20, color: p.ink),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
+                  Text(contact.value, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                ],
+              ),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 8),
+              AppIcon(AppIcons.chevronRight, size: 18, color: p.ink, strokeWidth: 2.4),
+            ],
+          ],
         ),
       ),
     );
+    // Bağlantısız satır (faks, "diğer") düz metin: düğme değil.
+    if (onTap == null) return Semantics(label: label, excludeSemantics: true, child: row);
+    return Pressable(onTap: onTap, borderRadius: BorderRadius.circular(16), semanticLabel: label, child: ExcludeSemantics(child: row));
   }
 }
 
