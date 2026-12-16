@@ -13,10 +13,13 @@ import 'mappers/place_mappers.dart';
 
 /// Canlı Oyunlar. Canlı API'de oyun ucu yok: oyunlar cihazda oynanır, katalog uygulamayla gelir.
 ///
-/// Puan, web tarafı değişmeden BU'AN beyan görevlerinden gelir: panelde kodu `oyun-<ad>` olan **BEYAN** görevi
-/// (onay gerekmez, metin gerekmez, yüzey UYGULAMA; karar 15 Ara: haftada 1) tanımlanınca oyun kartında tutarı ve hakkı görünür;
-/// oyun başarıyla bitince `POST buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır. Görev yoksa oyun puansız oynanır.
-/// Sonuç sunucuda doğrulanamaz; kötüye kullanım görevin dönem hakkı ve tavanlarıyla sınırlıdır (her beyan görevi gibi).
+/// Puan BU'AN **Oyun** görevinden gelir (web `GorevTuru.OYUN`, 16 Ara; sözleşme web `docs/entegrasyon/mobil-buan.md` §7):
+/// panelde kodu `oyun-<ad>` olan OYUN görevi (onaysız, metinsiz, yalnız uygulamada; karar 15 Ara: yalnız Günün Kelimesi
+/// ve Nerede Bu?, haftada 1) açılınca oyun kartında tutarı ve hakkı görünür; oyun başarıyla bitince
+/// `POST buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır (OYUN'da sunucu özeti yok sayar). Görev yoksa ya da tür
+/// kapalıysa oyun puansız oynanır. Eski plan olan `oyun-<ad>` kodlu **BEYAN** görevi geriye uyum için kabul edilir
+/// (web Genel Beyan'ı 10 Ara'da kaldırdı, canlıda gelmez). Sonuç sunucuda doğrulanamaz; kötüye kullanım görevin dönem
+/// hakkı ve tavanlarıyla sınırlıdır.
 class LiveGamesService extends GamesService {
   LiveGamesService(super.live, {DateTime Function()? clock}) : _live = live, _clock = clock ?? DateTime.now;
 
@@ -45,12 +48,15 @@ class LiveGamesService extends GamesService {
     return Success([for (final g in catalog) _withTask(g, tasks[GameIds.taskCodeOf(g.id)])]);
   }
 
-  /// Oyun görevleri (`oyun-*`) koduna göre. Liste alınamazsa boş: oyunlar puansız görünür, yine oynanır.
+  /// Oyun puanı görevinin türleri: `OYUN` (web 16 Ara) ve geriye uyum için `BEYAN`.
+  static const taskTypes = {'OYUN', BuanMappers.declareType};
+
+  /// Oyun görevleri (`oyun-*`, tür [taskTypes]) koduna göre. Liste alınamazsa boş: oyunlar puansız görünür, yine oynanır.
   Future<Map<String, Map<String, dynamic>>> _gameTasks() async {
     final r = await _live.get(LiveEndpoints.buanTasks, parse: BuanMappers.rows);
     return {
       for (final j in r.dataOrNull ?? const <Map<String, dynamic>>[])
-        if (GameIds.gameIdOfTask('${j['kod']}') != null && '${j['tur']}'.toUpperCase() == BuanMappers.declareType) '${j['kod']}': j,
+        if (GameIds.gameIdOfTask('${j['kod']}') != null && taskTypes.contains('${j['tur']}'.toUpperCase())) '${j['kod']}': j,
     };
   }
 
@@ -123,8 +129,8 @@ class LiveGamesService extends GamesService {
   }
 
   /// Bilgi yarışması: `GET icerik/bilgi-yarismasi/sorular?adet=&dil=` yayındaki havuzdan rastgele soru döner (anonim;
-  /// puan BU'AN beyan göreviyle). Uç doğru şıkkı ve açıklamayı döndürmez (karar D3): böyle soru atlanır, oyun
-  /// uygulamadaki bankaya döner; cache yok, her oyun yeni sorular.
+  /// oyun puansız, karar 15 Ara: puanlı sürümü BU'AN Cevapla Kazan). Uç doğru şıkkı ve açıklamayı döndürmez (karar
+  /// D3): böyle soru atlanır, oyun uygulamadaki bankaya döner; cache yok, her oyun yeni sorular.
   @override
   Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language}) => _live.get(
     LiveEndpoints.quizQuestions,

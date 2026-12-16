@@ -31,7 +31,7 @@ enum GamePeriod {
 }
 
 /// Bilinen oyunların kimlikleri (mock `games.json` ve canlıdaki cihaz içi katalog aynı kimlikleri kullanır).
-/// Canlıda puan, kodu `oyun-<kimliğin game- sonrası>` olan BU'AN beyan görevinden gelir ([taskCodeOf]).
+/// Canlıda puan, kodu `oyun-<kimliğin game- sonrası>` olan BU'AN Oyun (`OYUN`) görevinden gelir ([taskCodeOf]).
 abstract final class GameIds {
   static const quiz = 'game-bursa-bilgi';
   static const whereIsIt = 'game-nerede-bu';

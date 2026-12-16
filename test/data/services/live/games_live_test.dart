@@ -11,7 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Canlı Oyunlar: cihaz içi katalog + BU'AN beyan görevi (`oyun-*`) ile puan; web tarafında değişiklik yok.
+/// Canlı Oyunlar: cihaz içi katalog + BU'AN Oyun görevi (`OYUN`, `oyun-*` kodlu; `BEYAN` geriye uyum) ile puan.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late List<RequestOptions> calls;
@@ -58,7 +58,7 @@ void main() {
 
   const finish = GameFinish(sessionId: 'word-2026-12-07', durationMs: 60000, moves: 4, summary: 'Günün Kelimesi · 4/6');
 
-  test('katalog her zaman dört oyun; yalnız oyun-* BEYAN görevleri puan verir', () async {
+  test('katalog her zaman dört oyun; yalnız oyun-* kodlu oyun görevleri puan verir', () async {
     final s = await service({
       'GET /buan/gorevler': (_) => [
         gorev('oyun-gunun-kelimesi', tutar: 150),
@@ -77,6 +77,32 @@ void main() {
     expect((memory.reward, memory.playsLeft), (100, 0));
     expect(memory.nextAvailableAt, DateTime.utc(2026, 12, 7, 21));
     expect((await s.tournament()).dataOrNull, isNull);
+  });
+
+  test('web OYUN türü (16 Ara): oyun-* kodlu OYUN görevi puan verir, haftada 1; BEYAN geriye uyum için', () async {
+    Map<String, dynamic> haftalik(Map<String, dynamic> j) => {...j, 'siklikTuru': 'HAFTADA_N', 'siklikDegeri': 1};
+    final s = await service({
+      'GET /buan/gorevler': (_) => [
+        haftalik(gorev('oyun-gunun-kelimesi', tur: 'OYUN')),
+        haftalik(gorev('oyun-nerede-bu', tur: 'oyun', durum: 'TAMAMLANDI', yapilan: 1)),
+        gorev('oyun-hafiza', tutar: 15),
+        gorev('oyun-bursa-bilgi', tur: 'ANKET'),
+        gorev('haftanin-oyunu', tur: 'OYUN'),
+      ],
+      'POST /buan/gorevler/oyun-gunun-kelimesi/tamamla': (_) => {'tamamlamaId': 't1', 'durum': 'YAZILACAK', 'tutar': 100},
+    });
+    final games = {for (final g in (await s.games()).dataOrNull!) g.id: g};
+    final word = games[GameIds.dailyWord]!;
+    expect((word.reward, word.playsPerDay, word.playsLeft, word.period), (100, 1, 1, GamePeriod.week));
+    final where = games[GameIds.whereIsIt]!;
+    expect((where.reward, where.playsLeft, where.period), (100, 0, GamePeriod.week), reason: 'tür büyük/küçük harf duyarsız');
+    expect(where.nextAvailableAt, DateTime.utc(2026, 12, 7, 21));
+    expect(games[GameIds.memory]!.reward, 15, reason: 'BEYAN türlü eski oyun görevi de bağlanır');
+    expect((games[GameIds.quiz]!.reward, games[GameIds.quiz]!.playsPerDay), (0, null), reason: 'ANKET türü oyun görevi sayılmaz');
+
+    final r = (await s.finish(GameIds.dailyWord, finish)).dataOrNull!;
+    expect(r, const GameScoreResult(awarded: 100));
+    expect(calls.last.path, '/buan/gorevler/oyun-gunun-kelimesi/tamamla');
   });
 
   test('görevin sıklığı kartın dönemi olur: haftada 1 → hafta (karar 15 Ara), günde 1 → gün', () async {
