@@ -11,15 +11,12 @@ import '../../services/widgets/group_parts.dart';
 import 'event_format.dart';
 import 'events_icons.dart';
 
-/// Program / etkinlik özeti tek kartta: tarih, gün ve saat, yaş, ücret iki sütunda; altında kontenjan ve yer.
+/// Ş1 · Program / etkinlik özeti: tek beyaz kartta ince çizgilerle ayrılmış 2×2 alan (tarih, yaş, günler ya da saat,
+/// ücret); her alanda turkuaz ikon kutusu, küçük etiket, kalın değer.
 class EventFactsCard extends StatelessWidget {
-  const EventFactsCard({super.key, required this.event, this.showCapacity = true, this.onPlace});
+  const EventFactsCard({super.key, required this.event});
 
   final EventDetail event;
-
-  /// Katılımcı avatarlı ayrı kutu çizilecekse false.
-  final bool showCapacity;
-  final VoidCallback? onPlace;
 
   static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
@@ -49,51 +46,44 @@ class EventFactsCard extends StatelessWidget {
         : e.lessonCount > 0
         ? l.pdLessonCount(e.lessonCount)
         : null;
+    final ages = groups.where((g) => g.minAge != null || g.maxAge != null).map((g) => (g.minAge, g.maxAge)).toSet();
     final facts = [
       if (multiDay)
         _Fact(AppIcons.calendar, l.pdDate, EventFormat.detailWhen(context, e.startsAt, end), lessons)
       else
         _Fact(AppIcons.calendar, l.pdDate, EventFormat.dayMonth(context, e.startsAt), Fmt.pattern('EEEE', loc).format(e.startsAt)),
+      _Fact(EventIcons.age, l.pdAge, _age(l), e.ageNote ?? (ages.length > 1 ? l.pbAgeGroups(ages.length) : null)),
       // Tek günlükte gün tarihin altında yazıyor: yalnız saat.
       if (multiDay && days.isNotEmpty)
         _Fact(AppIcons.clock, l.pdDays, days, dayTime.isEmpty ? null : dayTime)
       else if (time.isNotEmpty)
         _Fact(AppIcons.clock, l.pdTime, time, null),
-      _Fact(EventIcons.age, l.pdAge, _age(l), e.ageNote),
       _Fact(EventIcons.ticket, l.pdPrice, e.price > 0 ? Fmt.currency(e.price) : l.eventFree, e.priceNote),
     ];
+    final line = BorderSide(color: p.line, width: 1.5);
     return Container(
-      decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(AppRadii.tile)),
+      decoration: BoxDecoration(
+        color: p.sf,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.fromBorderSide(line),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Column(
-              children: [
-                for (var i = 0; i < facts.length; i += 2)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: facts[i]),
-                        const SizedBox(width: 12),
-                        Expanded(child: i + 1 < facts.length ? facts[i + 1] : const SizedBox.shrink()),
-                      ],
-                    ),
-                  ),
-              ],
+          for (var i = 0; i < facts.length; i += 2)
+            DecoratedBox(
+              decoration: BoxDecoration(border: i > 0 ? Border(top: line) : null),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: facts[i]),
+                    VerticalDivider(width: 1.5, thickness: 1.5, color: p.line),
+                    Expanded(child: i + 1 < facts.length ? facts[i + 1] : const SizedBox.shrink()),
+                  ],
+                ),
+              ),
             ),
-          ),
-          if (showCapacity && e.capacity > 0) ...[
-            Divider(height: 1, thickness: 1, color: p.line),
-            Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 16), child: _Capacity(event: e)),
-          ],
-          if (e.placeName.isNotEmpty) ...[
-            Divider(height: 1, thickness: 1, color: p.line),
-            _Place(name: e.placeName, note: e.placeNote, onTap: onPlace),
-          ],
         ],
       ),
     );
@@ -119,59 +109,47 @@ class _Fact extends StatelessWidget {
       container: true,
       label: [label, value, ?sub].join(', '),
       excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              AppIcon(icon, size: 15, color: p.teal, strokeWidth: 2.4),
-              const SizedBox(width: 6),
-              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut))),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(color: p.tealS, borderRadius: BorderRadius.circular(9)),
+                  alignment: Alignment.center,
+                  child: AppIcon(icon, size: 16, color: p.teal, strokeWidth: 2.4),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(value, style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink, height: 1.25)),
+            if (sub != null && sub!.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(sub!, style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut, height: 1.3)),
             ],
-          ),
-          const SizedBox(height: 4),
-          Text(value, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink, height: 1.25)),
-          if (sub != null && sub!.isNotEmpty) Text(sub!, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut)),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _Capacity extends StatelessWidget {
-  const _Capacity({required this.event});
-
-  final EventDetail event;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final l = context.l10n;
-    final left = (event.capacity - event.attendeeCount).clamp(0, event.capacity);
-    final (text, color) = left > 0 ? (l.pdSpotsLeft(left, event.capacity), p.grnT) : (l.svcApplyGroupFull, p.pinkT);
-    return Semantics(
-      container: true,
-      label: '${l.eventCapacityLabel}: $text',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(l.eventCapacityLabel, style: AppTypography.body(14, weight: FontWeight.w900, color: p.ink))),
-              Text(text, style: AppTypography.body(13, weight: FontWeight.w900, color: color)),
-            ],
-          ),
-          const SizedBox(height: 8),
-          AppProgressBar(value: event.fillRatio, height: 8, color: event.isFull ? p.hotFill : p.primary),
-        ],
-      ),
-    );
-  }
-}
-
-class _Place extends StatelessWidget {
-  const _Place({required this.name, this.note, this.onTap});
+/// Tesis satırı ("Tesis ve ulaşım" içinde): ad, not, dokununca tesis sayfası.
+class EventPlaceRow extends StatelessWidget {
+  const EventPlaceRow({super.key, required this.name, this.note, this.onTap});
 
   final String name;
   final String? note;
@@ -182,7 +160,7 @@ class _Place extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final row = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.all(12),
       child: Row(
         children: [
           Container(
@@ -206,51 +184,24 @@ class _Place extends StatelessWidget {
         ],
       ),
     );
-    if (onTap == null) return row;
-    return Pressable(
-      onTap: onTap,
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadii.tile)),
-      semanticLabel: l.eventOpenPlace(name),
-      child: row,
-    );
+    final br = BorderRadius.circular(14);
+    final box = DecoratedBox(decoration: BoxDecoration(color: p.bg, borderRadius: br), child: row);
+    if (onTap == null) return box;
+    return Pressable(onTap: onTap, borderRadius: br, semanticLabel: l.eventOpenPlace(name), child: box);
   }
 }
 
-/// Son başvuru şeridi ("Başvuru son gün: 28 Ocak").
-class EventDeadlineStrip extends StatelessWidget {
-  const EventDeadlineStrip({super.key, required this.deadline});
-
-  final DateTime deadline;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(color: p.tealS, borderRadius: BorderRadius.circular(14)),
-      child: Row(
-        children: [
-          AppIcon(AppIcons.clock, size: 18, color: p.ink, strokeWidth: 2.4),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              context.l10n.eventApplyDeadline(EventFormat.dayMonth(context, deadline)),
-              style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Dönemlik programın grupları: yaş aralıkları farklıysa yaşa göre bölümlü; her kartta saat bloğu, günler, "Haftada 2
-/// gün · 8 ders" ve kalan yer. [onPick] verildiyse gruba dokununca o grupla başvuru açılır.
+/// Dönemlik programın grupları ("seans"): yaş aralıkları farklıysa yaşa göre bölümlü; her kartta saat bloğu, günler,
+/// "Haftada 2 gün · 8 ders" ve kalan yer. Sayfada seçilmez (önce kişi, sonra seans: "Kimin için?" penceresinde);
+/// [fitsFor] verildiyse kartın altında aileden kime uyduğu ("Uygun: Sen, Elif").
 class EventGroupsSection extends StatelessWidget {
-  const EventGroupsSection({super.key, required this.groups, this.onPick});
+  const EventGroupsSection({super.key, required this.groups, this.fitsFor});
 
   final List<ApplicationGroup> groups;
-  final ValueChanged<ApplicationGroup>? onPick;
+  final String? Function(ApplicationGroup group)? fitsFor;
+
+  /// Seçilebilir seans: dolu değil ya da bekleme listesi açık.
+  static bool selectable(ApplicationGroup g) => !g.isFull || g.waitlistOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -259,18 +210,18 @@ class EventGroupsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text(l.pdGroupsTitle, style: AppTypography.display(20, color: p.ink))),
-        const SizedBox(height: 4),
-        Text(
-          onPick == null ? l.pdGroupsCount(groups.length) : (groups.length > 1 ? l.pdGroupsHint : l.pdGroupHintSingle),
-          style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut, height: 1.4),
+        Semantics(
+          header: true,
+          child: Text(l.pdGroupsTitle, style: AppTypography.display(20, color: p.ink)),
         ),
+        const SizedBox(height: 4),
+        Text(l.pdGroupsCount(groups.length), style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut, height: 1.4)),
         const SizedBox(height: 12),
         GroupsByAge(
           groups: groups,
           itemBuilder: (g) => Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: _GroupCard(group: g, onTap: onPick == null ? null : () => onPick!(g)),
+            child: EventGroupCard(group: g, fits: fitsFor?.call(g)),
           ),
         ),
       ],
@@ -278,11 +229,15 @@ class EventGroupsSection extends StatelessWidget {
   }
 }
 
-class _GroupCard extends StatelessWidget {
-  const _GroupCard({required this.group, this.onTap});
+/// Seans kartı: saat bloğu, ad, ritim, ilk ders, kalan yer. [radio] → seçilebilir ("Kimin için?" penceresinde);
+/// [fits] → altta yeşil "Uygun: Elif".
+class EventGroupCard extends StatelessWidget {
+  const EventGroupCard({super.key, required this.group, this.onTap, this.selected = false, this.radio = false, this.fits});
 
   final ApplicationGroup group;
   final VoidCallback? onTap;
+  final bool selected, radio;
+  final String? fits;
 
   @override
   Widget build(BuildContext context) {
@@ -293,10 +248,15 @@ class _GroupCard extends StatelessWidget {
     final sub = GroupFormat.rhythm(l, g);
     final first = g.lessonDates.firstOrNull;
     final br = BorderRadius.circular(18);
-    final card = Container(
+    final card = AnimatedContainer(
+      duration: AppDurations.chip,
       constraints: const BoxConstraints(minHeight: 64),
       padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
-      decoration: BoxDecoration(color: p.bg, borderRadius: br),
+      decoration: BoxDecoration(
+        color: selected ? p.tealS : p.bg,
+        borderRadius: br,
+        border: Border.all(color: selected ? p.teal : (radio ? p.line : p.bg), width: 2),
+      ),
       child: Row(
         children: [
           GroupTimeBlock(group: g),
@@ -317,22 +277,69 @@ class _GroupCard extends StatelessWidget {
                     style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut),
                   ),
                 if ((g.note ?? '').isNotEmpty) Text(g.note!, style: AppTypography.body(12, weight: FontWeight.w600, color: p.mut)),
+                if (fits != null) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: p.successSoft, borderRadius: BorderRadius.circular(8)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppIcon(AppIcons.check, size: 12, color: p.successText, strokeWidth: 3),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(fits!, style: AppTypography.body(12, weight: FontWeight.w900, color: p.successText)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(width: 10),
           SpotsBadge(left: g.left, waitlistOpen: g.waitlistOpen),
-          if (onTap != null) ...[const SizedBox(width: 6), AppIcon(AppIcons.chevronRight, size: 18, color: p.mut, strokeWidth: 2.4)],
+          if (radio) ...[const SizedBox(width: 10), _Radio(on: selected, enabled: onTap != null)],
         ],
       ),
     );
-    if (onTap == null) return card;
+    if (!radio) return fits == null ? card : Semantics(label: fits, child: card);
     final ages = GroupFormat.ages(l, g.minAge, g.maxAge);
-    return Pressable(
-      onTap: onTap,
-      borderRadius: br,
-      semanticLabel: l.pdGroupApply([ages, title, GroupFormat.time(g.start, g.end), sub].where((s) => s.isNotEmpty).join(', ')),
-      child: ExcludeSemantics(child: card),
+    final label = [ages, title, GroupFormat.time(g.start, g.end), sub].where((s) => s.isNotEmpty).join(', ');
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      enabled: onTap != null,
+      child: Pressable(
+        onTap: onTap,
+        borderRadius: br,
+        haptic: PressHaptic.selection,
+        semanticLabel: label,
+        child: ExcludeSemantics(child: Opacity(opacity: onTap == null && !selected ? .55 : 1, child: card)),
+      ),
+    );
+  }
+}
+
+class _Radio extends StatelessWidget {
+  const _Radio({required this.on, required this.enabled});
+
+  final bool on, enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return AnimatedContainer(
+      duration: AppDurations.chip,
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: on ? p.teal : p.sf,
+        border: Border.all(color: on ? p.teal : p.borderStrong, width: 2),
+      ),
+      alignment: Alignment.center,
+      child: on ? AppIcon(AppIcons.check, size: 14, color: p.sf, strokeWidth: 3.2) : null,
     );
   }
 }

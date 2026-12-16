@@ -153,10 +153,13 @@ class RegistrationNotice extends StatelessWidget {
 /// Açılışa kalan süre: her adımda bitiş anından yeniden hesaplanır, adım bir sonraki tam saniyeye hizalanır,
 /// ön plana dönünce hemen yenilenir. 1 günden az kalınca gün gizlenir; son 60 sn vurgulu (harekete dayanmaz).
 class RegistrationCountdown extends StatefulWidget {
-  const RegistrationCountdown({super.key, required this.deadline, this.onFinished, this.now});
+  const RegistrationCountdown({super.key, required this.deadline, this.onFinished, this.now, this.builder});
 
   final DateTime deadline;
   final VoidCallback? onFinished;
+
+  /// Kalan süreyi kendi biçiminde çizer (ör. program sayfasındaki büyük kutular); yoksa tek satır metin.
+  final Widget Function(BuildContext context, Duration left)? builder;
 
   /// Testler için saat kaynağı.
   final DateTime Function()? now;
@@ -227,6 +230,7 @@ class _RegistrationCountdownState extends State<RegistrationCountdown> with Widg
   Widget build(BuildContext context) {
     final p = context.palette;
     final left = _left;
+    if (widget.builder case final build?) return build(context, left);
     // Yukarı yuvarlanır: 0,4 sn kala "00:01" görünür, "00:00" yalnız sıfırda.
     final total = (left.inMilliseconds / 1000).ceil();
     final days = total ~/ 86400, h = total % 86400 ~/ 3600, m = total % 3600 ~/ 60, s = total % 60;

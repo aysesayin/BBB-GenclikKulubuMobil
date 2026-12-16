@@ -21,23 +21,28 @@ import 'trainer_sheet.dart';
 /// Gruplu programda dersin saati programınkidir (tüm grupları kapsar, ör. 09:00–18:00): satırda o gün ders yapan
 /// grupların saati tekse o, değilse saat yazılmaz; günleri farklı gruplar varsa hangilerinin dersi olduğu yazılır.
 class ProgramLessonsSection extends StatelessWidget {
-  const ProgramLessonsSection({super.key, required this.programId, this.groups = const []});
+  const ProgramLessonsSection({super.key, required this.programId, this.groups = const [], this.fold});
 
   final String programId;
   final List<ApplicationGroup> groups;
+
+  /// Verilirse bölüm başlıksız çizilip buna sarılır (program sayfasında "Ayrıntılar" altındaki açılır satır): başlık
+  /// ve içerik. Ders yoksa sarılmaz, hiç çizilmez.
+  final Widget Function(String title, Widget child)? fold;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
         key: ValueKey(programId),
         create: (_) => ProgramLessonsViewModel(sl<CatalogRepository>(), programId)..load(),
-        child: _Body(groups: groups),
+        child: _Body(groups: groups, fold: fold),
       );
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.groups});
+  const _Body({required this.groups, this.fold});
 
   final List<ApplicationGroup> groups;
+  final Widget Function(String title, Widget child)? fold;
 
   @override
   Widget build(BuildContext context) {
@@ -46,17 +51,16 @@ class _Body extends StatelessWidget {
     final vm = context.watch<ProgramLessonsViewModel>();
     final lessons = vm.visible;
     if (lessons.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Column(
+    final wrap = fold;
+    final content = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text(l.ktlLessonsTitle, style: AppTypography.display(20, color: p.ink))),
+          if (wrap == null) Semantics(header: true, child: Text(l.ktlLessonsTitle, style: AppTypography.display(20, color: p.ink))),
           if (groups.length > 1) ...[
-            const SizedBox(height: 4),
+            if (wrap == null) const SizedBox(height: 4),
             Text(l.pdLessonsByGroupNote, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut)),
           ],
-          const SizedBox(height: 10),
+          if (wrap == null || groups.length > 1) const SizedBox(height: 10),
           for (var i = 0; i < lessons.length; i++) ...[
             if (i > 0) const SizedBox(height: 8),
             _LessonRow(lesson: lessons[i], groups: groups),
@@ -72,8 +76,9 @@ class _Body extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
+      );
+    if (wrap != null) return wrap(l.ktlLessonsTitle, content);
+    return Padding(padding: const EdgeInsets.only(top: 16), child: content);
   }
 }
 

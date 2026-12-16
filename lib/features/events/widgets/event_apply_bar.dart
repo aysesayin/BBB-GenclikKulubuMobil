@@ -8,12 +8,27 @@ import 'events_icons.dart';
 
 /// G2 yapışkan alt çubuk: 56 px "Takvime ekle" + duruma göre başvuru CTA'sı.
 class EventApplyBar extends StatelessWidget {
-  const EventApplyBar({super.key, required this.cta, required this.busy, required this.onApply, required this.onCalendar, this.leading});
+  const EventApplyBar({
+    super.key,
+    required this.cta,
+    required this.busy,
+    required this.onApply,
+    required this.onCalendar,
+    this.leading,
+    this.applyLabel,
+    this.opensLabel,
+  });
 
   final EventCta cta;
   final bool busy;
   final VoidCallback onApply;
   final VoidCallback onCalendar;
+
+  /// Başvuru düğmesinin metni (ör. "Elif için başvur", "Çocuğunu ekle ve başvur"); yoksa "Başvur".
+  final String? applyLabel;
+
+  /// Kayıt henüz açılmadıysa kilitli düğmenin metni ("Kayıt 20 Oca 10:00'da açılır").
+  final String? opensLabel;
 
   /// Takvim düğmesinin yerine (ör. çok günlü programda ücret).
   final Widget? leading;
@@ -52,19 +67,57 @@ class EventApplyBar extends StatelessWidget {
   Widget _cta(BuildContext context) {
     final l = context.l10n;
     return switch (cta) {
-      EventCta.apply => AppButton(label: l.eventApply, busy: busy, onPressed: onApply),
+      EventCta.apply => AppButton(label: applyLabel ?? l.eventApply, busy: busy, onPressed: onApply),
       EventCta.waitlist => AppButton(label: l.eventJoinWaitlist, busy: busy, onPressed: onApply, variant: AppButtonVariant.outlineInk),
       EventCta.applied => _DoneButton(label: l.eventApplied),
       EventCta.waitlisted => _DoneButton(label: l.eventWaitlisted),
-      EventCta.full => AppButton(label: l.eventFullCta, onPressed: null),
-      EventCta.closed => AppButton(label: l.eventClosedCta, onPressed: null),
-      EventCta.quotaBlocked => AppButton(label: l.eventQuotaBlockedCta, onPressed: null),
-      EventCta.notYetOpen => AppButton(label: l.kytCtaNotYetOpen, onPressed: null),
-      EventCta.salesEnded => AppButton(label: l.kytCtaSalesEnded, onPressed: null),
-      EventCta.started => AppButton(label: l.kytCtaProgramStarted, onPressed: null),
+      // Kapalı düğmeler kilitli görünür: neden ve sonraki adım sayfadaki kartta.
+      EventCta.full => _Locked(label: l.eventFullCta),
+      EventCta.closed => _Locked(label: l.eventClosedCta),
+      EventCta.quotaBlocked => _Locked(label: l.eventQuotaBlockedCta),
+      EventCta.notYetOpen => _Locked(label: opensLabel ?? l.kytCtaNotYetOpen),
+      EventCta.salesEnded => _Locked(label: l.kytCtaSalesEnded),
+      EventCta.started => _Locked(label: l.kytCtaProgramStarted),
       // Davetli programda kayıt düğmesi yok; bilgi notu detayda.
       EventCta.invited => _InfoLabel(label: l.kytBadgeInvited),
     };
+  }
+}
+
+/// Kilitli (pasif) düğme: gri zemin, kilit ikonu ve neden ("Kayıt 20 Oca 10:00'da açılır").
+class _Locked extends StatelessWidget {
+  const _Locked({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      enabled: false,
+      label: label,
+      excludeSemantics: true,
+      child: Container(
+        height: 56,
+        decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(28)),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppIcon(AppIcons.lock, size: 18, color: p.mut, strokeWidth: 2.6),
+            const SizedBox(width: 8),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, maxLines: 1, style: AppTypography.buttonL.copyWith(color: p.mut)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

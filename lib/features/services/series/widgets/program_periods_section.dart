@@ -19,11 +19,21 @@ import '../view_model/program_periods_view_model.dart';
 /// TODO(varsayım): Sitede seçilen dönemler aynı başvuruda birlikte kaydedilir; mobilde sepet tek kayıt taşıdığı için
 /// her dönem kendi detayından ayrı başvurulur.
 class ProgramPeriodsSection extends StatelessWidget {
-  const ProgramPeriodsSection({super.key, required this.programId, required this.seriesId, this.padding = const EdgeInsets.only(top: 16)});
+  const ProgramPeriodsSection({
+    super.key,
+    required this.programId,
+    required this.seriesId,
+    this.padding = const EdgeInsets.only(top: 16),
+    this.fold,
+  });
 
   final String programId;
   final String? seriesId;
   final EdgeInsetsGeometry padding;
+
+  /// Verilirse bölüm başlıksız çizilip buna sarılır (program sayfasında "Ayrıntılar" altındaki açılır satır). Dönem
+  /// yoksa hiç çizilmez.
+  final Widget Function(String title, Widget child)? fold;
 
   @override
   Widget build(BuildContext context) {
@@ -31,15 +41,16 @@ class ProgramPeriodsSection extends StatelessWidget {
     return ChangeNotifierProvider(
       key: ValueKey('periods-$programId'),
       create: (_) => ProgramPeriodsViewModel(sl<FacilityRepository>(), programId)..load(),
-      child: _Body(padding: padding),
+      child: _Body(padding: padding, fold: fold),
     );
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.padding});
+  const _Body({required this.padding, this.fold});
 
   final EdgeInsetsGeometry padding;
+  final Widget Function(String title, Widget child)? fold;
 
   @override
   Widget build(BuildContext context) {
@@ -47,22 +58,24 @@ class _Body extends StatelessWidget {
     final l = context.l10n;
     final periods = context.watch<ProgramPeriodsViewModel>().periods;
     if (periods.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: padding,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    final wrap = fold;
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (wrap == null) ...[
           Semantics(header: true, child: Text(l.kytOtherPeriods, style: AppTypography.display(20, color: p.ink))),
           const SizedBox(height: 4),
-          Text(l.kytOtherPeriodsHint, style: AppTypography.body(13, color: p.mut)),
-          const SizedBox(height: 10),
-          for (var i = 0; i < periods.length; i++) ...[
-            if (i > 0) const SizedBox(height: 8),
-            _PeriodRow(period: periods[i]),
-          ],
         ],
-      ),
+        Text(l.kytOtherPeriodsHint, style: AppTypography.body(13, color: p.mut)),
+        const SizedBox(height: 10),
+        for (var i = 0; i < periods.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
+          _PeriodRow(period: periods[i]),
+        ],
+      ],
     );
+    if (wrap != null) return wrap(l.kytOtherPeriods, content);
+    return Padding(padding: padding, child: content);
   }
 }
 

@@ -61,12 +61,11 @@ class ChildAddCard extends StatelessWidget {
     );
   }
 
-  List<Widget> _fields(BuildContext context, {required bool enabled}) {
-    final p = context.palette;
+  /// Formun altındaki uyarı (MERNİS, zaten ekli, reşit, sunucu hatası); yoksa null. Başvurudaki ekleme penceresi de
+  /// kullanır.
+  static String? alertText(BuildContext context, ChildrenViewModel vm) {
     final l = context.l10n;
-    final tcknIssue = vm.tcknIssue;
-    final dateError = vm.dateInvalid ? l.profileErrDate : (vm.dateFuture ? l.profileChildFutureDate : null);
-    final alert = switch (vm.issue) {
+    return switch (vm.issue) {
       ChildFormIssue.overAge => l.profileChildOverAge,
       ChildFormIssue.mernisFailed => l.profileChildMernisFailed,
       ChildFormIssue.alreadyAdded => l.profileChildAlreadyAdded,
@@ -80,6 +79,14 @@ class ChildAddCard extends StatelessWidget {
         final e => errorMessageOf(context, e),
       },
     };
+  }
+
+  List<Widget> _fields(BuildContext context, {required bool enabled}) {
+    final p = context.palette;
+    final l = context.l10n;
+    final tcknIssue = vm.tcknIssue;
+    final dateError = vm.dateInvalid ? l.profileErrDate : (vm.dateFuture ? l.profileChildFutureDate : null);
+    final alert = alertText(context, vm);
     return [
       AppTextField(
         label: l.profileChildTckn,
@@ -108,7 +115,7 @@ class ChildAddCard extends StatelessWidget {
         onSubmitted: (_) => onSubmit(),
       ),
       const SizedBox(height: 10),
-      _DeclarationRow(value: vm.declared, missing: vm.declarationMissing, onChanged: enabled ? vm.setDeclared : null),
+      ChildDeclarationRow(value: vm.declared, missing: vm.declarationMissing, onChanged: enabled ? vm.setDeclared : null),
       if (alert != null) ...[const SizedBox(height: 14), InlineAlert(alert)],
       const SizedBox(height: 14),
       Text(ApiConfig.isLive ? l.profileChildNoteLive : l.profileChildNote, style: AppTypography.body(12, color: p.mut)),
@@ -117,8 +124,8 @@ class ChildAddCard extends StatelessWidget {
 }
 
 /// Veli beyanı: işaretlenmeden gönderilmez (sunucu da `sorumlulukBeyani` ister). [onChanged] null → kapalı.
-class _DeclarationRow extends StatelessWidget {
-  const _DeclarationRow({required this.value, required this.missing, required this.onChanged});
+class ChildDeclarationRow extends StatelessWidget {
+  const ChildDeclarationRow({super.key, required this.value, required this.missing, required this.onChanged});
 
   final bool value, missing;
   final ValueChanged<bool>? onChanged;
