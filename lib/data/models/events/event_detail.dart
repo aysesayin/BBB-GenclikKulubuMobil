@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../services/program_application.dart';
 import '../services/registration_status.dart';
 
 part 'event_detail.freezed.dart';
@@ -78,6 +79,19 @@ abstract class EventDetail with _$EventDetail {
     /// Seans seçilerek satılır (canlı `kayitModeli: SEANS`, ör. kort kiralama): başvuru seans ekranında yapılır,
     /// çünkü tarih ve saat orada seçilir.
     @Default(false) bool sessionSale,
+
+    /// Üst dönem (canlı `ustDonemAdi`, ör. "2026-2027 Kış Spor Okulları"); başlığın altında.
+    @Default('') String termGroup,
+
+    /// Spor dalı (canlı `sporDaliSlug`): kapakta dalın ikonu.
+    @Default('') String sport,
+
+    /// Ders günleri (1 = Pazartesi … 7 = Pazar) ve ders sayısı (canlı `dersGunleri`, `dersSayisi`).
+    @Default(<int>[]) List<int> days,
+    @Default(0) int lessonCount,
+
+    /// Dönemlik programın grupları (canlı `gruplar`, ör. spor okulunda yaş + gün + saat); başvuruda biri seçilir.
+    @Default(<ApplicationGroup>[]) List<ApplicationGroup> groups,
   }) = _EventDetail;
 
   factory EventDetail.fromJson(Map<String, dynamic> json) => _$EventDetailFromJson(json);

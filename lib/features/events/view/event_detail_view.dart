@@ -11,11 +11,12 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/models/events/event_detail.dart';
 import '../../../data/models/profile/my_rating.dart';
+import '../../../data/models/services/program_application.dart';
+import '../../../data/models/services/registration_status.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../catalog/widgets/program_lessons_section.dart';
@@ -27,6 +28,7 @@ import '../../services/widgets/svc_navigation.dart';
 import '../view_model/event_detail_view_model.dart';
 import '../widgets/event_apply_bar.dart';
 import '../widgets/event_cover.dart';
+import '../widgets/event_facts.dart';
 import '../widgets/event_format.dart';
 import '../widgets/event_info_sections.dart';
 import '../widgets/event_registration_box.dart';
@@ -50,14 +52,20 @@ class _Body extends StatelessWidget {
 
   /// Başvuru bilgileri ekranını açar (form, onay, beyan, bekleme onayı); başarıda sonuçla döner. Seans seçilerek
   /// satılan programda (kort kiralama) önce tarih ve saat gerekir: seans ekranı açılır, başvuru oradan sürer.
-  Future<void> _apply(BuildContext context, EventDetailViewModel vm) async {
+  /// [groupId]: program sayfasında dokunulan grup, başvuruda hazır seçili gelir.
+  Future<void> _apply(BuildContext context, EventDetailViewModel vm, {String? groupId}) async {
     if (!vm.canApply) return;
     if (vm.opensSessions) {
       openSessions(context, vm.programId);
       return;
     }
     final l = context.l10n;
-    final args = ApplicationFormArgs(programId: vm.programId, source: ApplySource.event, waitlistMode: vm.waitlistMode);
+    final args = ApplicationFormArgs(
+      programId: vm.programId,
+      source: ApplySource.event,
+      waitlistMode: vm.waitlistMode,
+      groupId: groupId,
+    );
     vm.setApplying(value: true);
     final result = await context.push<EventApplyResult>(Routes.apply(vm.programId), extra: args);
     if (vm.isDisposed) return;
@@ -121,36 +129,33 @@ class _Body extends StatelessWidget {
     final l = context.l10n;
     final vm = context.watch<EventDetailViewModel>();
     final data = vm.state.dataOrNull;
-    final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: p.sf,
       body: Column(
         children: [
           Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: ViewStateBuilder<EventDetail>(
-                    state: vm.state,
-                    onRetry: vm.load,
-                    skeleton: (_) => const _DetailSkeleton(),
-                    builder: (context, e, {required offline}) => _Content(event: e, offline: offline),
-                  ),
+            child: _HeaderOverlay(
+              title: data == null ? '' : EventFormat.shortTitle(data.title, data.placeName),
+              leading: CoverIconButton(
+                icon: AppIcons.back,
+                semanticLabel: l.commonBack,
+                onPressed: () => context.canPop() ? context.pop() : context.go(Routes.events),
+              ),
+              trailing: data == null
+                  ? null
+                  : CoverIconButton(icon: EventIcons.share, iconSize: 20, semanticLabel: l.commonShare, onPressed: () => _share(context, data)),
+              child: ViewStateBuilder<EventDetail>(
+                state: vm.state,
+                onRetry: vm.load,
+                skeleton: (_) => const _DetailSkeleton(),
+                builder: (context, e, {required offline}) => _Content(
+                  event: e,
+                  offline: offline,
+                  onPickGroup: vm.canApply && !vm.opensSessions
+                      ? (g) => AuthGate.guard(context, () => _apply(context, vm, groupId: g.id), title: l.eventGuestTitle)
+                      : null,
                 ),
-                Positioned(
-                  top: top + 8,
-                  left: 12,
-                  right: 12,
-                  child: Row(
-                    children: [
-                      CoverIconButton(icon: AppIcons.back, semanticLabel: l.commonBack, onPressed: () => context.canPop() ? context.pop() : context.go(Routes.events)),
-                      const Spacer(),
-                      if (data != null)
-                        CoverIconButton(icon: EventIcons.share, iconSize: 20, semanticLabel: l.commonShare, onPressed: () => _share(context, data)),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           if (data != null)
@@ -159,6 +164,8 @@ class _Body extends StatelessWidget {
               busy: vm.applying,
               onApply: () => AuthGate.guard(context, () => _apply(context, vm), title: l.eventGuestTitle),
               onCalendar: () => _addToCalendar(context, data),
+              // Çok günlü programda (spor okulu, kurs) tek takvim kaydı anlamsız: yerine ücret.
+              leading: _multiDay(data) ? EventPriceLabel(price: data.price) : null,
             ),
         ],
       ),
@@ -166,19 +173,103 @@ class _Body extends StatelessWidget {
   }
 }
 
+/// Kapak üstünde geri / paylaş düğmeleri; sayfa kapağı geçince arkası dolar ve kısa başlık belirir (başlık düğmelerin
+/// altından geçmesin).
+class _HeaderOverlay extends StatefulWidget {
+  const _HeaderOverlay({required this.child, required this.title, required this.leading, this.trailing});
+
+  final Widget child, leading;
+  final Widget? trailing;
+  final String title;
+
+  @override
+  State<_HeaderOverlay> createState() => _HeaderOverlayState();
+}
+
+class _HeaderOverlayState extends State<_HeaderOverlay> {
+  bool _solid = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final solid = n.metrics.pixels > 150;
+    if (solid != _solid) setState(() => _solid = solid);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final top = MediaQuery.paddingOf(context).top;
+    return Stack(
+      children: [
+        Positioned.fill(child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: widget.child)),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: AnimatedContainer(
+            duration: AppDurations.chip,
+            padding: EdgeInsets.fromLTRB(12, top + 8, 12, 8),
+            decoration: BoxDecoration(
+              color: _solid ? p.sf : p.sf.withValues(alpha: 0),
+              border: Border(bottom: BorderSide(color: _solid ? p.line : p.line.withValues(alpha: 0))),
+            ),
+            child: Row(
+              children: [
+                widget.leading,
+                const SizedBox(width: 10),
+                // Başlık yalnız doluyken ağaçta: kapak görünürken sayfadaki başlıkla ikinci kez okunmasın.
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: AppDurations.chip,
+                    layoutBuilder: (current, previous) =>
+                        Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
+                    child: _solid
+                        ? ExcludeSemantics(
+                            key: const ValueKey('title'),
+                            child: Text(
+                              widget.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                widget.trailing ?? const SizedBox(width: 44),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+bool _multiDay(EventDetail e) {
+  final end = e.endsAt;
+  return end != null && (end.year != e.startsAt.year || end.month != e.startsAt.month || end.day != e.startsAt.day);
+}
+
 class _Content extends StatelessWidget {
-  const _Content({required this.event, required this.offline});
+  const _Content({required this.event, required this.offline, this.onPickGroup});
 
   final EventDetail event;
   final bool offline;
 
-  String _age(BuildContext context) {
-    final l = context.l10n;
-    return switch ((event.ageMin, event.ageMax)) {
-      (final int min, final int max) => l.eventAgeRange(min, max),
-      (final int min, null) => l.eventAgeMin(min),
-      _ => l.eventAgeAll,
-    };
+  /// Gruba dokununca o grupla başvuru; başvuru açık değilse null (gruplar yalnız bilgi).
+  final ValueChanged<ApplicationGroup>? onPickGroup;
+
+  /// Son başvuru: etkinlikte verilen tarih, programda satış kapanışı (gece yarısı kapanıyorsa bir önceki gün).
+  /// Kayıt açık değilse ya da tarih geçtiyse gösterilmez.
+  DateTime? _deadline() {
+    final r = event.registration;
+    if (r != null && r.code != RegistrationCode.open) return null;
+    final d = event.applyDeadline ?? r?.salesEnd?.toLocal();
+    if (d == null || d.isBefore(DateTime.now())) return null;
+    return d.hour == 0 && d.minute == 0 && event.applyDeadline == null ? d.subtract(const Duration(minutes: 1)) : d;
   }
 
   @override
@@ -186,7 +277,7 @@ class _Content extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final e = event;
-    final deadline = e.applyDeadline;
+    final deadline = _deadline();
     final placeId = e.placeId;
     return SingleChildScrollView(
       child: Column(
@@ -203,39 +294,37 @@ class _Content extends StatelessWidget {
                 children: [
                   if (offline) const Padding(padding: EdgeInsets.only(bottom: 16), child: OfflineBanner(margin: EdgeInsets.zero)),
                   EventChips(event: e),
-                  const SizedBox(height: 16),
-                  Semantics(header: true, child: Text(e.title, style: AppTypography.display(28, height: 1.08, color: p.ink))),
-                  const SizedBox(height: 16),
-                  EventInfoRow(
-                    icon: AppIcons.calendar,
-                    title: EventFormat.detailWhen(context, e.startsAt, e.endsAt),
-                    subtitle: deadline == null ? null : l.eventApplyDeadline(EventFormat.dayMonth(context, deadline)),
+                  const SizedBox(height: 14),
+                  // Tesis adı başlıktan atılır (yer satırında yazıyor); üst dönem altında.
+                  Semantics(
+                    header: true,
+                    child: Text(EventFormat.shortTitle(e.title, e.placeName), style: AppTypography.display(26, height: 1.12, color: p.ink)),
                   ),
-                  const SizedBox(height: 12),
-                  EventInfoRow(
-                    icon: AppIcons.pin,
-                    title: e.placeName,
-                    subtitle: e.placeNote,
-                    semanticLabel: l.eventOpenPlace(e.placeName),
-                    onTap: placeId == null ? null : () => context.push(Routes.place(placeId)),
-                  ),
-                  // Tasarımda (G2) ücret satırı yok: yalnız ücretli ya da ücret notu olan etkinlikte çizilir.
-                  if (e.price > 0 || (e.priceNote ?? '').isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    EventInfoRow(icon: EventIcons.ticket, title: e.price == 0 ? l.eventFree : Fmt.currency(e.price), subtitle: e.priceNote),
+                  if (e.termGroup.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(e.termGroup, style: AppTypography.body(14, weight: FontWeight.w800, color: p.mut)),
                   ],
-                  const SizedBox(height: 12),
-                  EventInfoRow(icon: EventIcons.age, title: _age(context), subtitle: e.ageNote),
+                  const SizedBox(height: 18),
+                  if (deadline != null) ...[EventDeadlineStrip(deadline: deadline), const SizedBox(height: 12)],
+                  EventFactsCard(
+                    event: e,
+                    showCapacity: e.attendees.isEmpty,
+                    onPlace: placeId == null ? null : () => context.push(Routes.place(placeId)),
+                  ),
                   if (e.registration != null) EventRegistrationBox(status: e.registration!),
-                  if (e.capacity > 0) ...[const SizedBox(height: 16), EventCapacityBox(event: e)],
+                  if (e.capacity > 0 && e.attendees.isNotEmpty) ...[const SizedBox(height: 16), EventCapacityBox(event: e)],
                   if (e.quota != null) ...[const SizedBox(height: 16), EventQuotaNote(quota: e.quota!)],
+                  if (e.groups.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    EventGroupsSection(groups: e.groups, onPick: onPickGroup),
+                  ],
                   if (e.program.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Semantics(header: true, child: Text(l.eventProgramTitle, style: AppTypography.display(20, color: p.ink))),
                     const SizedBox(height: 6),
                     Text(e.program, style: AppTypography.body(14, weight: FontWeight.w600, height: 1.55, color: p.mut)),
                   ],
-                  ProgramLessonsSection(programId: e.id),
+                  ProgramLessonsSection(programId: e.id, groups: e.groups),
                   ProgramPeriodsSection(programId: e.id, seriesId: e.seriesId),
                   RatingsSection(target: RatingTarget.program, targetId: e.id),
                   const FaqSection(category: FaqCategory.event, padding: EdgeInsets.only(top: 24)),

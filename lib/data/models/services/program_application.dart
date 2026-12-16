@@ -22,6 +22,14 @@ abstract class ApplicationGroup with _$ApplicationGroup {
     String? note,
     @Default(0) int left,
     @Default(false) bool waitlistOpen,
+
+    /// Grubun yaş aralığı (`yasMin` / `yasMaks`); sınırsızsa null.
+    int? minAge,
+    int? maxAge,
+
+    /// Bu grubun ders günleri: programın `dersTarihleri`nden grubun günlerine düşenler (grup tek tarihliyse o gün).
+    /// Program ders tarihi vermiyorsa boş.
+    @Default(<DateTime>[]) List<DateTime> lessonDates,
   }) = _ApplicationGroup;
 
   factory ApplicationGroup.fromJson(Map<String, dynamic> json) => _$ApplicationGroupFromJson(json);

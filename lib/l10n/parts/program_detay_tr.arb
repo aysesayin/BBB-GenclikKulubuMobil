@@ -1,0 +1,132 @@
+{
+  "@@locale": "tr",
+  "pdDate": "Tarih",
+  "pdDays": "Günler",
+  "pdTime": "Saat",
+  "pdAge": "Yaş",
+  "pdPrice": "Ücret",
+  "pdLessonCount": "{count} ders",
+  "@pdLessonCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pdSpotsLeft": "{left} / {total} yer boş",
+  "@pdSpotsLeft": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pdGroupsTitle": "Gruplar",
+  "pdGroupsHint": "Her grup ayrı gün ve saatte ders yapar. Başvurmak için birine dokun.",
+  "pdGroupsCount": "{count} grup",
+  "@pdGroupsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pdGroupApply": "{group}. Bu grupla başvur",
+  "@pdGroupApply": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "pdWaitlistBadge": "Bekleme listesi",
+  "pdChildAge": "Çocuğum · {age} yaş",
+  "@pdChildAge": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "pdSelectedGroup": "Seçilen grup: {group}",
+  "@pdSelectedGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "pdStepSemantics": "Adım {step}: {title}",
+  "@pdStepSemantics": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "pdGroupHintSingle": "Tüm dersler bu grubun gün ve saatinde yapılır.",
+  "pdGroupStep": "Grubunu seç",
+  "pdGroupStepHint": "Gruplar aynı programın farklı gün ve saatleridir. Dönem boyunca yalnız seçtiğin grubun derslerine katılırsın.",
+  "pdPerWeek": "Haftada {count} gün",
+  "@pdPerWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pdGroupLessons": "Bu grubun {count} dersi",
+  "@pdGroupLessons": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pdMoreLessons": "+{count} ders",
+  "@pdMoreLessons": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "pdFirstLesson": "İlk ders {date}",
+  "@pdFirstLesson": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pdAnd": "ve",
+  "pdOr": "ya da",
+  "pdTimeByGroup": "Saat gruba göre",
+  "pdLessonCountRange": "Gruba göre {min}–{max} ders",
+  "@pdLessonCountRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "pdLessonsByGroupNote": "Ders saati seçtiğin gruba göre değişir.",
+  "pdLessonDayGroups": "{days} grupları",
+  "@pdLessonDayGroups": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "pdAgeFits": "Yaşı uygun"
+}

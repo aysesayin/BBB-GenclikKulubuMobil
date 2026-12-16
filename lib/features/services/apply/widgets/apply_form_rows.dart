@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/formatters.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/program_extras.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/group_format.dart';
+import '../../widgets/group_parts.dart';
 import '../view_model/application_form_view_model.dart';
+import 'apply_form_sections.dart';
 import 'apply_parts.dart';
 
-/// Başvuru ekranındaki grup satırı ve form alanı.
+/// Başvuru ekranındaki grup satırı: solda saat bloğu, başlıkta günler ("Cumartesi ve Pazar"), altında "Haftada 2 gün ·
+/// 8 ders" ve kalan yer. Seçiliyken grubun ders tarihleri açılır: kişi hangi günlerde derse geleceğini görür.
 class ApplyGroupRow extends StatelessWidget {
   const ApplyGroupRow({super.key, required this.group, required this.selected, required this.onTap, this.unavailable});
 
@@ -18,25 +22,37 @@ class ApplyGroupRow extends StatelessWidget {
   /// Seçili katılımcıya uygun değil (`gruplar/uygunluk`): neden gösterilir, seçilemez.
   final GroupAvailability? unavailable;
 
-  static String _days(BuildContext context, List<int> days) {
-    final f = Fmt.pattern('E', Localizations.localeOf(context).toString());
-    // 2024-01-01 Pazartesi: gün numarası 1–7 → tarih.
-    return days.map((d) => f.format(DateTime(2024, 1, d)).replaceAll('.', '')).join('-');
-  }
-
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final l = context.l10n;
-    final time = [group.start, group.end].where((s) => s.isNotEmpty).join('–');
-    final sub = [_days(context, group.days), time, ?group.note].where((s) => s.isNotEmpty).join(' · ');
-    final left = group.isFull ? (group.waitlistOpen ? l.svcApplyGroupFullWaitlist : l.svcApplyGroupFull) : l.svcApplyGroupLeft('${group.left}');
+    final g = group;
     final u = unavailable;
-    if (u == null) return ApplyRadioRow(title: group.name, subtitle: sub, selected: selected, onTap: onTap, trailing: left);
-    final reason = u.message ?? l.kytGroupUnavailable;
-    return Opacity(
-      opacity: .55,
-      child: ApplyRadioRow(title: group.name, subtitle: [sub, reason].where((s) => s.isNotEmpty).join(' · '), selected: selected, onTap: onTap),
+    final note = [?g.note, if (u != null) u.message ?? l.kytGroupUnavailable].where((s) => s.isNotEmpty).join(' · ');
+    final card = ApplyChoiceCard(
+      title: GroupFormat.heading(context, g),
+      subtitle: GroupFormat.rhythm(l, g),
+      leading: GroupTimeBlock(group: g),
+      selected: selected,
+      onTap: onTap,
+      // Kalan yer alt satırda: başlığa (uzun gün adları) yer kalsın.
+      detail: Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (u == null) SpotsBadge(left: g.left, waitlistOpen: g.waitlistOpen),
+            if (note.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: u == null ? 6 : 0),
+                child: Text(note, style: AppTypography.body(12, weight: FontWeight.w700, color: u == null ? p.mut : p.pinkT)),
+              ),
+          ],
+        ),
+      ),
+      footer: selected && u == null && g.lessonDates.isNotEmpty ? GroupLessonDates(dates: g.lessonDates) : null,
     );
+    return u == null ? card : Opacity(opacity: .55, child: card);
   }
 }
 

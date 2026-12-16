@@ -175,17 +175,29 @@ abstract final class ProgramApplicationMappers {
 
   static List<String> _strings(Object? v) => [for (final o in (v as List?) ?? const []) o.toString()];
 
-  static ApplicationGroup group(Map<String, dynamic> g) {
+  /// Programın ders tarihleri (`dersTarihleri`, "yyyy-MM-dd"), sıralı.
+  static List<DateTime> lessonDates(Map<String, dynamic> p) =>
+      [for (final s in (p['dersTarihleri'] as List?) ?? const []) ?DateTime.tryParse(s.toString())]..sort();
+
+  /// [programLessons] programın ders tarihleri: grubun günlerine düşenler grubun dersleri sayılır.
+  static ApplicationGroup group(Map<String, dynamic> g, {List<DateTime> programLessons = const []}) {
     final note = (g['notu'] as String?)?.trim() ?? '';
+    final days = [for (final d in (g['dersGunleri'] as List?) ?? const []) (d as num).toInt()];
+    final single = DateTime.tryParse(g['tarih']?.toString() ?? '');
     return ApplicationGroup(
       id: LiveJson.str(g, 'grupId'),
       name: LiveJson.str(g, 'ad'),
-      days: [for (final d in (g['dersGunleri'] as List?) ?? const []) (d as num).toInt()],
+      days: days,
+      lessonDates: single != null
+          ? [single]
+          : [for (final d in programLessons) if (days.isEmpty || days.contains(d.weekday)) d],
       start: _hhmm(g['baslangicSaati']),
       end: _hhmm(g['bitisSaati']),
       note: note.isEmpty ? null : note,
       left: LiveJson.integer(g, 'kalanKontenjan'),
       waitlistOpen: LiveJson.flag(g, 'beklemeListesiAcikMi'),
+      minAge: LiveJson.flag(g, 'yasSiniriYok') ? null : (g['yasMin'] as num?)?.toInt(),
+      maxAge: LiveJson.flag(g, 'yasSiniriYok') ? null : (g['yasMaks'] as num?)?.toInt(),
     );
   }
 
@@ -224,6 +236,7 @@ abstract final class ProgramApplicationMappers {
 
   static ProgramApplication application(Map<String, dynamic> p, {Map<String, dynamic>? profile, List<Map<String, dynamic>> children = const []}) {
     final code = LiveJson.str(p, 'kategoriKodu').toUpperCase();
+    final lessons = lessonDates(p);
     return ProgramApplication(
       programId: LiveJson.str(p, 'id'),
       title: LiveJson.str(p, 'ad'),
@@ -234,7 +247,7 @@ abstract final class ProgramApplicationMappers {
       requiresSwimConfirmation: code.contains('YUZME') || LiveJson.str(p, 'sporDaliSlug').toLowerCase().contains('yuz'),
       // `ProgramDetayDto.KayitModeli` (SEANS | DONEMLIK | DAVETLI); yoksa eski sunucu → dönemlik.
       sessionSale: LiveJson.str(p, 'kayitModeli').toUpperCase() == 'SEANS',
-      groups: LiveJson.maps(p['gruplar']).map(group).toList(),
+      groups: [for (final g in LiveJson.maps(p['gruplar'])) group(g, programLessons: lessons)],
       fields: fields((p['basvuruFormu'] as Map?)?.cast<String, dynamic>()),
       consents: LiveJson.maps(p['onayMaddeleri']).map(consent).toList(),
       participants: [

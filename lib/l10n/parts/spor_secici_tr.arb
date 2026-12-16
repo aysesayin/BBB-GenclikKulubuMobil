@@ -23,5 +23,32 @@
         "type": "String"
       }
     }
+  },
+  "svcSportsAgeRange": "{min}–{max} yaş",
+  "@svcSportsAgeRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "svcSportsAgeFrom": "{min}+ yaş",
+  "@svcSportsAgeFrom": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "svcSportsAgeUpTo": "{max} yaş ve altı",
+  "@svcSportsAgeUpTo": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
   }
 }

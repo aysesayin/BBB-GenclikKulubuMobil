@@ -8,12 +8,15 @@ import 'events_icons.dart';
 
 /// G2 yapışkan alt çubuk: 56 px "Takvime ekle" + duruma göre başvuru CTA'sı.
 class EventApplyBar extends StatelessWidget {
-  const EventApplyBar({super.key, required this.cta, required this.busy, required this.onApply, required this.onCalendar});
+  const EventApplyBar({super.key, required this.cta, required this.busy, required this.onApply, required this.onCalendar, this.leading});
 
   final EventCta cta;
   final bool busy;
   final VoidCallback onApply;
   final VoidCallback onCalendar;
+
+  /// Takvim düğmesinin yerine (ör. çok günlü programda ücret).
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +26,9 @@ class EventApplyBar extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (leading case final w?)
+            w
+          else
           Semantics(
             button: true,
             label: l.eventAddToCalendar,
@@ -41,7 +47,7 @@ class EventApplyBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: leading == null ? 10 : 16),
           Expanded(child: _cta(context)),
         ],
       ),

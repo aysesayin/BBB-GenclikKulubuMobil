@@ -6,5 +6,8 @@
   "svcSportsAgePick": "Choose an age group",
   "svcSportsAllAges": "All ages",
   "svcSportsBranchCount": "Groups in {count} sports",
-  "svcSportsPickerSemantics": "{field}: {value}. Tap to change"
+  "svcSportsPickerSemantics": "{field}: {value}. Tap to change",
+  "svcSportsAgeRange": "Ages {min}–{max}",
+  "svcSportsAgeFrom": "Ages {min}+",
+  "svcSportsAgeUpTo": "Ages {max} and under"
 }

@@ -15,6 +15,7 @@ import '../../../../data/repositories/facility_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../profile/consents/consent_gate.dart';
+import '../../widgets/group_parts.dart';
 import '../view_model/application_form_view_model.dart';
 import '../widgets/apply_form_rows.dart';
 import '../widgets/apply_form_sections.dart';
@@ -109,31 +110,45 @@ class _Body extends StatelessWidget {
                   ),
                 ),
               ),
-              builder: (context, data, {required offline}) => ListView(
+              builder: (context, data, {required offline}) {
+                // Bölümler sırayla numaralanır (yalnız çizilenler).
+                var n = 0;
+                int step() => ++n;
+                return ListView(
                 padding: const EdgeInsets.only(bottom: 24),
                 children: [
                   if (offline) const OfflineBanner(),
                   ApplyProgramHeader(program: data.program),
                   if (vm.replacedCartItems.isNotEmpty)
                     ApplyNotice(text: l.svcApplyReplaceHeld(vm.replacedCartItems.map((i) => i.title).toSet().join('", "'))),
-                  if (vm.participants.length > 1) ...[ApplySectionTitle(l.svcApplyWho), ApplyWhoPicker(vm: vm)],
+                  if (vm.participants.length > 1) ...[ApplyStepTitle(step: step(), text: l.svcApplyWho), ApplyWhoPicker(vm: vm)],
                   if (vm.groups.isNotEmpty) ...[
-                    ApplySectionTitle(l.svcApplyGroup),
-                    for (final g in vm.groups)
-                      ApplyGroupRow(
+                    ApplyStepTitle(step: step(), text: vm.groups.length > 1 ? l.pdGroupStep : l.svcApplyGroup),
+                    // Grubun ne olduğu: aynı programın ayrı gün/saati; dönem boyunca yalnız o grubun derslerine gelinir.
+                    if (vm.groups.length > 1)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                        child: Text(l.pdGroupStepHint, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut, height: 1.4)),
+                      ),
+                    GroupsByAge(
+                      groups: vm.groups,
+                      age: vm.participant?.age,
+                      headerPadding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemBuilder: (g) => ApplyGroupRow(
                         group: g,
                         selected: vm.group?.id == g.id,
                         unavailable: vm.groupUnavailable(g.id),
                         onTap: () => vm.selectGroup(g.id),
                       ),
+                    ),
                   ],
                   if (vm.fields.isNotEmpty) ...[
-                    ApplySectionTitle(l.svcApplyQuestions),
+                    ApplyStepTitle(step: step(), text: l.svcApplyQuestions),
                     if (vm.showsPrefillNote) ApplyNotice(text: l.kytPrefilled),
                     for (final f in vm.fields) ApplyFieldInput(field: f, vm: vm),
                   ],
                   if (vm.consentItems.isNotEmpty) ...[
-                    ApplySectionTitle(l.svcApplyConsents),
+                    ApplyStepTitle(step: step(), text: l.svcApplyConsents),
                     for (final c in vm.consentItems)
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -150,12 +165,13 @@ class _Body extends StatelessWidget {
                         ),
                       ),
                   ],
-                  ..._conditions(context, vm),
-                  ...requiredDocumentsSection(context, vm),
+                  ..._conditions(context, vm, step),
+                  ...requiredDocumentsSection(context, vm, step: step),
                   ..._capacity(context, vm),
                   ..._precheck(context, vm),
                 ],
-              ),
+              );
+              },
             ),
           ),
         ],
@@ -163,20 +179,20 @@ class _Body extends StatelessWidget {
     );
   }
 
-  /// Katılım şartları (sunucudan, katılımcıya göre) ya da alınamadıysa sabit beyan kutuları.
-  List<Widget> _conditions(BuildContext context, ApplicationFormViewModel vm) {
+  /// Katılım şartları (sunucudan, katılımcıya göre) ya da alınamadıysa sabit beyan kutuları; [step] bölüm numarası.
+  List<Widget> _conditions(BuildContext context, ApplicationFormViewModel vm, int Function() step) {
     final l = context.l10n;
     if (vm.conditionsLoading) {
       return [
-        ApplySectionTitle(l.svcCondTitle),
+        ApplyStepTitle(step: step(), text: l.svcCondTitle),
         const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Shimmer(child: SkeletonBox(height: 56, radius: 18))),
       ];
     }
     final c = vm.conditions;
-    if (c == null) return [ApplySectionTitle(l.svcApplyDeclarations), ApplyDeclarations(vm: vm)];
+    if (c == null) return [ApplyStepTitle(step: step(), text: l.svcApplyDeclarations), ApplyDeclarations(vm: vm)];
     return [
       if (c.items.isNotEmpty) ...[
-        ApplySectionTitle(l.svcCondTitle),
+        ApplyStepTitle(step: step(), text: l.svcCondTitle),
         for (final item in c.items)
           ConditionCard(
             key: ValueKey('cond-${item.id}'),

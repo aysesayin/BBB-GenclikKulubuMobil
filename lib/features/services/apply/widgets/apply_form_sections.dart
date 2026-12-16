@@ -5,12 +5,14 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../events/widgets/event_format.dart';
 import '../../../profile/consents/consent_gate.dart';
+import '../../widgets/group_format.dart';
 import '../../widgets/registration_notice.dart';
 import '../view_model/application_form_view_model.dart';
 import 'apply_parts.dart';
 
-/// Başvurulan programın adı ve tesisi (başlığın altında).
+/// Başvurulan program kartı: ad (tesis öneki atılmış) ve tesis.
 class ApplyProgramHeader extends StatelessWidget {
   const ApplyProgramHeader({super.key, required this.program});
 
@@ -19,17 +21,176 @@ class ApplyProgramHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-      child: Text(
-        [program.title, program.facilityName].where((s) => s.isNotEmpty).join(' · '),
-        style: AppTypography.body(14, weight: FontWeight.w800, color: p.mut),
+    final title = EventFormat.shortTitle(program.title, program.facilityName);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.tile)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppTypography.body(17, weight: FontWeight.w900, color: p.ink, height: 1.25)),
+          if (program.facilityName.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                AppIcon(AppIcons.pin, size: 16, color: p.teal, strokeWidth: 2.4),
+                const SizedBox(width: 6),
+                Expanded(child: Text(program.facilityName, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut))),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
-/// Kimin için: birden çok katılımcı varsa seçim hapları.
+/// Numaralı bölüm başlığı: "① Kimin için".
+class ApplyStepTitle extends StatelessWidget {
+  const ApplyStepTitle({super.key, required this.step, required this.text});
+
+  final int step;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+      child: Semantics(
+        header: true,
+        label: context.l10n.pdStepSemantics('$step', text),
+        excludeSemantics: true,
+        child: Row(
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(color: p.ink, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: Text('$step', style: AppTypography.number(13, color: p.sf)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(text, style: AppTypography.display(19, color: p.ink))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Seçim kartı: solda işaret dairesi, ortada başlık + alt satır, sağda isteğe bağlı rozet. Seçiliyken kenar vurgulu.
+class ApplyChoiceCard extends StatelessWidget {
+  const ApplyChoiceCard({
+    super.key,
+    required this.title,
+    required this.selected,
+    required this.onTap,
+    this.subtitle = '',
+    this.leading,
+    this.trailing,
+    this.detail,
+    this.footer,
+  });
+
+  final String title, subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? leading, trailing;
+
+  /// Alt satırın altında ek satır (not, uygun olmama nedeni).
+  final Widget? detail;
+
+  /// Kartın tam genişlikte alt kısmı (ör. seçili grubun ders tarihleri); boyu değişince kart yumuşak büyür.
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final br = BorderRadius.circular(18);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Pressable(
+        onTap: onTap,
+        haptic: PressHaptic.selection,
+        borderRadius: br,
+        child: Semantics(
+          inMutuallyExclusiveGroup: true,
+          checked: selected,
+          child: AnimatedContainer(
+            duration: AppDurations.chip,
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              color: p.sf,
+              borderRadius: br,
+              border: Border.all(color: selected ? p.teal : p.line, width: selected ? 2 : 1.5),
+            ),
+            child: AnimatedSize(
+              duration: AppDurations.chip,
+              alignment: Alignment.topCenter,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      _Radio(selected: selected),
+                      const SizedBox(width: 12),
+                      if (leading case final w?) ...[w, const SizedBox(width: 12)],
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink, height: 1.25)),
+                            if (subtitle.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(subtitle, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut)),
+                            ],
+                            ?detail,
+                          ],
+                        ),
+                      ),
+                      if (trailing case final w?) ...[const SizedBox(width: 10), w],
+                    ],
+                  ),
+                  if (footer case final w?) ...[
+                    const SizedBox(height: 12),
+                    Divider(height: 1, thickness: 1, color: p.line),
+                    const SizedBox(height: 12),
+                    w,
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Radio extends StatelessWidget {
+  const _Radio({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return AnimatedContainer(
+      duration: AppDurations.chip,
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? p.teal : p.borderStrong, width: 2)),
+      alignment: Alignment.center,
+      child: selected ? Container(width: 12, height: 12, decoration: BoxDecoration(color: p.teal, shape: BoxShape.circle)) : null,
+    );
+  }
+}
+
+/// Kimin için: birden çok katılımcı varsa kişi kartları (baş harf, ad, kendim / çocuğum · yaş).
 class ApplyWhoPicker extends StatelessWidget {
   const ApplyWhoPicker({super.key, required this.vm});
 
@@ -37,24 +198,31 @@ class ApplyWhoPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final l = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Semantics(
-        container: true,
-        label: l.svcApplyWho,
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final x in vm.participants)
-              FilterPill(
-                label: x.relation == Relation.child ? l.svcWhoChild(x.name, '${x.age}') : l.svcWhoSelf,
-                selected: vm.participant?.id == x.id,
-                onTap: () => vm.selectParticipant(x.id),
+    return Semantics(
+      container: true,
+      label: l.svcApplyWho,
+      child: Column(
+        children: [
+          for (final x in vm.participants)
+            ApplyChoiceCard(
+              title: x.name.isEmpty ? l.svcWhoSelf : x.name,
+              subtitle: x.relation == Relation.child ? l.pdChildAge('${x.age}') : l.svcWhoSelf,
+              selected: vm.participant?.id == x.id,
+              onTap: () => vm.selectParticipant(x.id),
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: x.relation == Relation.child ? p.yelS : p.tealS, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: Text(
+                  x.name.trim().isEmpty ? '?' : x.name.trim().characters.first.toUpperCase(),
+                  style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
+                ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -151,10 +319,38 @@ class ApplySubmitBar extends StatelessWidget {
               ),
             const SizedBox(height: 8),
           ],
+          // Eksik kalmadıysa son onay: seçilen grup (çubuk eksik listesinden uzun olmasın diye yalnız o zaman).
+          if (vm.group case final g? when vm.groups.length > 1 && items.isEmpty) ...[
+            Row(
+              children: [
+                AppIcon(AppIcons.check, size: 16, color: p.grnT, strokeWidth: 3),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l.pdSelectedGroup(GroupFormat.label(context, g)),
+                    style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           if (items.isNotEmpty && vm.state.dataOrNull != null) ...[
-            Text(
-              l.svcApplyMissing(items.join(', ')),
-              style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: AppIcon(AppIcons.info, size: 15, color: p.mut, strokeWidth: 2.4),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l.svcApplyMissing(items.join(', ')),
+                    style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
           ],

@@ -3,6 +3,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../models/events/event_detail.dart';
 import '../../../models/events/event_item.dart';
 import '../../../models/home/home_items.dart';
+import 'cart_mappers.dart';
 import 'registration_mappers.dart';
 
 /// Canlı Kayıt modülü DTO'ları (`ProgramOzetDto`, `ProgramDetayDto`, `KategoriDto`)
@@ -147,6 +148,7 @@ abstract final class ContentMappers {
     final icerik = j['icerik'] is Map ? (j['icerik'] as Map).cast<String, dynamic>() : const <String, dynamic>{};
     final paid = j['ucretliMi'] == true;
     final reward = _reward(j);
+    final lessons = ProgramApplicationMappers.lessonDates(j);
     return EventDetail(
       id: str(j['id']),
       title: str(j['ad']),
@@ -174,6 +176,14 @@ abstract final class ContentMappers {
       registration: RegistrationMappers.status(j),
       seriesId: _nullable(j['seriId']),
       sessionSale: sessionSale(j),
+      termGroup: str(j['ustDonemAdi']).trim(),
+      sport: str(j['sporDaliSlug']),
+      days: [for (final d in (j['dersGunleri'] as List?) ?? const []) if (d is num) d.toInt()],
+      lessonCount: int_(j['dersSayisi']),
+      groups: [
+        for (final g in (j['gruplar'] as List?) ?? const [])
+          if (g is Map) ProgramApplicationMappers.group(g.cast<String, dynamic>(), programLessons: lessons),
+      ],
     );
   }
 

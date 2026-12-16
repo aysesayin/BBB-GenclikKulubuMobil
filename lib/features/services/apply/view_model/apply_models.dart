@@ -14,6 +14,7 @@ class ApplicationFormArgs {
     this.participantId,
     this.sessionId,
     this.slotStart,
+    this.groupId,
     this.waitlistMode = false,
   });
 
@@ -26,6 +27,9 @@ class ApplicationFormArgs {
   /// Seçilen seans (canlıda yalnız SEANS modelinde gönderilir) ve başlangıcı (grubu önceden seçmek için).
   final String? sessionId;
   final DateTime? slotStart;
+
+  /// Program sayfasında dokunulan grup (hazır seçili gelir).
+  final String? groupId;
 
   /// Kullanıcı "Bekleme listesine gir"e basarak geldi: bekleme kutusu işaretli gelir.
   final bool waitlistMode;

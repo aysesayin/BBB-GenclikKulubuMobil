@@ -178,7 +178,10 @@ void main() {
       );
       expect(find.text('Başvuru bilgileri'), findsOneWidget);
       expect(find.textContaining('bırakılacak'), findsOneWidget);
-      expect(find.text('Başlangıç Grubu · Sal-Per'), findsOneWidget);
+      // Grup kartı günleri yazar (sunucunun grup adı değil); seçili grubun ders tarihleri açılır.
+      await tester.scrollUntilVisible(find.text('Salı ve Perşembe'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.text('Salı ve Perşembe'), findsOneWidget);
+      expect(find.text('Bu grubun 8 dersi'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Veli telefonu *'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Veli telefonu *'), findsOneWidget);
       AppButton submit() => tester.widget<AppButton>(find.widgetWithText(AppButton, 'Satın al'));

@@ -6,17 +6,19 @@ import '../../../../data/models/services/application_details.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../profile/widgets/document_picker.dart';
 import '../view_model/application_form_view_model.dart';
+import 'apply_form_sections.dart';
 import 'apply_parts.dart';
 
 /// Başvurudaki istenen belgeler (proje kararı 0013; site `IstenenBelgeler`): programın her belge şartı için ad,
 /// açıklama, zorunluluk ve dosya. Seçilen dosya hemen yüklenir; önceki geçerli kararla karşılanan şartta yükleme yok.
 /// Belgeleri personel inceler, başvuru o sırada "Belge incelemede" olur.
-List<Widget> requiredDocumentsSection(BuildContext context, ApplicationFormViewModel vm) {
+/// [step] verilirse başlık numaralı ([ApplyStepTitle]); bölüm boşsa çağrılmaz.
+List<Widget> requiredDocumentsSection(BuildContext context, ApplicationFormViewModel vm, {int Function()? step}) {
   final docs = vm.requiredDocuments;
   if (docs.isEmpty) return const [];
   final l = context.l10n;
   return [
-    ApplySectionTitle(l.kyiDocsTitle),
+    if (step != null) ApplyStepTitle(step: step(), text: l.kyiDocsTitle) else ApplySectionTitle(l.kyiDocsTitle),
     ApplyNotice(text: l.kyiFormDocsHint),
     const SizedBox(height: 10),
     for (final d in docs) RequiredDocumentCard(key: ValueKey('reqdoc-${d.id}'), doc: d, vm: vm),

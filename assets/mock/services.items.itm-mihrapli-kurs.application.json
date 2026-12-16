@@ -17,7 +17,17 @@
         "start": "17:00",
         "end": "18:30",
         "left": 4,
-        "waitlistOpen": true
+        "waitlistOpen": true,
+        "lessonDates": [
+          "2027-01-05",
+          "2027-01-07",
+          "2027-01-12",
+          "2027-01-14",
+          "2027-01-19",
+          "2027-01-21",
+          "2027-01-26",
+          "2027-01-28"
+        ]
       },
       {
         "id": "grp-cmt",
@@ -29,7 +39,13 @@
         "end": "11:30",
         "note": "Havuz girişinde bone zorunlu",
         "left": 0,
-        "waitlistOpen": true
+        "waitlistOpen": true,
+        "lessonDates": [
+          "2027-01-09",
+          "2027-01-16",
+          "2027-01-23",
+          "2027-01-30"
+        ]
       }
     ],
     "fields": [

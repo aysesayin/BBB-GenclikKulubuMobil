@@ -28,6 +28,17 @@ abstract final class EventFormat {
     return _range(start, end, 'MMMM', l);
   }
 
+  /// Başlığın başındaki tesis adı atılır ("Tesis – Basketbol Spor Okulu – 5. Dönem" → "Basketbol Spor Okulu – 5. Dönem"):
+  /// tesis yer satırında zaten yazıyor. Ayraç yoksa başlık olduğu gibi kalır.
+  static String shortTitle(String title, String place) {
+    final t = title.trim(), pl = place.trim();
+    if (pl.isEmpty || !t.startsWith(pl)) return t;
+    final m = RegExp(r'^\s*[–—\-·:|]\s*').firstMatch(t.substring(pl.length));
+    if (m == null) return t;
+    final rest = t.substring(pl.length + m.end).trim();
+    return rest.length < 3 ? t : rest;
+  }
+
   static String _range(DateTime start, DateTime end, String month, String l) {
     if (start.month == end.month && start.year == end.year) {
       return '${start.day}–${Fmt.pattern('d $month', l).format(end)}';

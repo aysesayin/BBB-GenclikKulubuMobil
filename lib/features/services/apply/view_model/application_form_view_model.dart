@@ -106,6 +106,7 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
 
   ApplicationGroup? _initialGroup(ProgramApplication p) {
     if (p.groups.length == 1) return p.groups.single;
+    if (p.group(args.groupId) case final g?) return g;
     final start = args.slotStart;
     if (start == null) return null;
     return p.groups.where((g) => g.matches(start)).firstOrNull;
