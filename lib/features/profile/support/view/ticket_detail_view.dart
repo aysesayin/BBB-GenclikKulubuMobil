@@ -91,7 +91,7 @@ class _BodyState extends State<_Body> {
                         Expanded(
                           child: Text(
                             l.profileTicketMeta(
-                              supportTypeLabel(l, d.ticket.type),
+                              supportTopicLabel(l, d.ticket),
                               ProfileFmt.dayMonth(d.ticket.createdAt, Localizations.localeOf(context).languageCode),
                             ),
                             style: AppTypography.body(13, color: p.mut),

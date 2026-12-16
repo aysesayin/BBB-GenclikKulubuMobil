@@ -51,7 +51,7 @@ class TicketTile extends StatelessWidget {
           Expanded(
             child: TitleSubtitle(
               title: l.profileTicketTitle(ticket.number, ticket.subject),
-              subtitle: l.profileTicketMeta(supportTypeLabel(l, ticket.type), date),
+              subtitle: l.profileTicketMeta(supportTopicLabel(l, ticket), date),
               titleSize: 14,
             ),
           ),

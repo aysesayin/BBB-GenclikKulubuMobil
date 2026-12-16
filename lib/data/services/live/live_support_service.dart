@@ -18,17 +18,25 @@ class LiveSupportService extends SupportService {
 
   @override
   Future<ApiResult<List<SupportTicket>>> tickets() async {
-    // Kategoriler ve talepler birbirini beklemez (bir gidiş dönüş); talepler ham okunup türle sonra eşlenir.
+    // Konular ve talepler birbirini beklemez (bir gidiş dönüş); talepler ham okunup konu adıyla sonra eşlenir.
     final (cats, rows) = await (
-      _categories(),
+      categories(),
       _live.get(LiveEndpoints.tickets, parse: (d) => Json.list(d, (j) => j), cacheKey: 'support.tickets'),
     ).wait;
-    final types = SupportMappers.categoryTypes(cats.dataOrNull ?? const []);
+    final named = cats.dataOrNull ?? const [];
     return switch (rows) {
-      Success(:final data, :final fromCache) => _parsed(() => [for (final j in data) SupportMappers.ticket(j, categoryTypes: types)], fromCache),
+      Success(:final data, :final fromCache) => _parsed(() => [for (final j in data) SupportMappers.ticket(j, categories: named)], fromCache),
       Failure(:final error) => Failure(error),
     };
   }
+
+  /// `GET ticket-kategorileri` → açık konular (sitedeki destek formuyla aynı liste, panelden yönetilir).
+  @override
+  Future<ApiResult<List<SupportCategory>>> categories() => _live.get(
+    LiveEndpoints.ticketCategories,
+    parse: (d) => [for (final j in Json.list(d, (j) => j)) ?SupportMappers.category(j)],
+    cacheKey: 'support.categories',
+  );
 
   /// [DioClient] çözücüsünün yaptığını burada yapar: eşleme hatası [ParseException] olur.
   static ApiResult<T> _parsed<T>(T Function() map, bool fromCache) {
@@ -42,10 +50,10 @@ class LiveSupportService extends SupportService {
   /// `GET ticket/{id}` → `VatandasTicketDetayi {ozet, aciklama, mesajlar}` (iç notlar sunucuda süzülür).
   @override
   Future<ApiResult<SupportTicketDetail>> ticket(String id) async {
-    final (cats, raw) = await (_categories(), _live.get(LiveEndpoints.ticket(id), parse: Json.map)).wait;
-    final types = SupportMappers.categoryTypes(cats.dataOrNull ?? const []);
+    final (cats, raw) = await (categories(), _live.get(LiveEndpoints.ticket(id), parse: Json.map)).wait;
+    final named = cats.dataOrNull ?? const [];
     return switch (raw) {
-      Success(:final data, :final fromCache) => _parsed(() => SupportMappers.detail(data, categoryTypes: types), fromCache),
+      Success(:final data, :final fromCache) => _parsed(() => SupportMappers.detail(data, categories: named), fromCache),
       Failure(:final error) => Failure(error),
     };
   }
@@ -80,26 +88,22 @@ class LiveSupportService extends SupportService {
     return Success(home.dataOrNull ?? const []);
   }
 
-  /// `POST ticket {kategoriId, konu, aciklama}`; mobil "tür" kategoriye, "konu" (topic) açıklamanın başına eşlenir.
-  /// Ek varsa kayıt sonrası `dosya/yukle` (varlık TICKET, varlıkId=ticketId) ile bağlanır.
+  /// `POST ticket {kategoriId, konu, aciklama}` (sitedeki destek formuyla aynı gövde: konu = başlık, açıklama = mesaj).
+  /// Ek varsa kayıt sonrası `dosya/yukle` (varlık TICKET, varlıkId=ticketId) ile bağlanır. Kapatılmış konu 400
+  /// `ticket.kategori_gecersiz` döner.
   @override
   Future<ApiResult<SupportTicket>> submit({
-    required SupportType type,
-    required String topic,
+    required String categoryId,
+    required String subject,
     required String message,
     String? attachmentPath,
     String? attachmentName,
   }) async {
-    final cats = await _categories();
-    if (cats case Failure(:final error)) return Failure(error);
-    final rows = cats.dataOrNull!;
-    final categoryId = SupportMappers.pickCategory(rows, type);
-    if (categoryId == null) return const Failure(NotFoundException(code: 'ticket.kategori_yok'));
-
+    final named = (await categories()).dataOrNull ?? const <SupportCategory>[];
     final created = await _live.post(
       LiveEndpoints.ticketCreate,
-      body: {'kategoriId': categoryId, 'konu': SupportMappers.subjectOf(message), 'aciklama': '[$topic] $message'},
-      parse: (d) => SupportMappers.ticket(Json.map(d), categoryTypes: SupportMappers.categoryTypes(rows)),
+      body: {'kategoriId': categoryId, 'konu': subject.trim(), 'aciklama': message.trim()},
+      parse: (d) => SupportMappers.ticket(Json.map(d), categories: named),
     );
     if (created case Failure(:final error)) return Failure(error);
     final ticket = created.dataOrNull!;
@@ -116,7 +120,4 @@ class LiveSupportService extends SupportService {
     }
     return Success(ticket);
   }
-
-  Future<ApiResult<List<Map<String, dynamic>>>> _categories() =>
-      _live.get(LiveEndpoints.ticketCategories, parse: (d) => Json.list(d, (j) => j), cacheKey: 'support.categories');
 }

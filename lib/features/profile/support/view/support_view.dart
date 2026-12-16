@@ -115,7 +115,7 @@ class _ContentState extends State<_Content> {
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 32),
       children: [
         if (widget.offline) const OfflineBanner(),
-        const SupportForm(),
+        SupportForm(categories: data.categories),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
           child: Column(

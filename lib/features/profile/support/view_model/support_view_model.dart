@@ -9,33 +9,34 @@ import '../../../../data/repositories/support_repository.dart';
 import '../../view_model/picked_document.dart';
 
 class SupportData {
-  const SupportData({required this.tickets, required this.faq});
+  const SupportData({required this.tickets, required this.faq, this.categories = const []});
 
   final List<SupportTicket> tickets;
   final List<FaqItem> faq;
+
+  /// Formdaki konular (sitedeki destek formuyla aynı, panelden yönetilir). Alınamazsa boş: form gönderilemez.
+  final List<SupportCategory> categories;
 }
 
-/// Form konuları (API'ye `name` olarak gider).
-// TODO(varsayım): Konu listesi tasarımdaki 4 seçenek; panelden yönetilecekse `/support/topics` ucu gerekir.
-enum SupportTopic { facilities, opportunities, buan, appBug }
+enum SupportFormIssue { topicMissing, subjectShort, messageShort, tooLarge }
 
-enum SupportFormIssue { messageShort, tooLarge }
-
-/// I6 · Destek: öneri / şikâyet / talep formu, taleplerim, SSS, KVKK silme talebi.
-/// SSS alınamazsa ekran yine açılır (bölüm boş); taleplerim zorunludur.
+/// I6 · Destek: konu + başlık + mesaj formu (sitedeki gibi), taleplerim, SSS, KVKK silme talebi.
+/// SSS ya da konular alınamazsa ekran yine açılır (bölüm boş, formda uyarı); taleplerim zorunludur.
 class SupportViewModel extends LoadableViewModel<SupportData> {
   SupportViewModel(this._support, this._profile);
 
   final SupportRepository _support;
   final ProfileRepository _profile;
 
+  /// Sunucu ve site sınırları: başlık 3–200, mesaj en az 10 (en çok 5000) karakter.
+  static const minSubjectLength = 3;
+  static const maxSubjectLength = 200;
   static const minMessageLength = 10;
+  static const maxMessageLength = 5000;
 
-  SupportType _type = SupportType.oneri;
-  SupportType get type => _type;
-
-  SupportTopic _topic = SupportTopic.facilities;
-  SupportTopic get topic => _topic;
+  /// Seçili konu; başta seçili değil (site gibi "Seç").
+  String? _categoryId;
+  String? get categoryId => _categoryId;
 
   PickedDocument? _attachment;
   PickedDocument? get attachment => _attachment;
@@ -62,26 +63,22 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
 
   @override
   Future<ApiResult<SupportData>> fetch() async {
-    final ticketsFuture = _support.tickets();
-    final faqFuture = _support.faq();
-    final tickets = await ticketsFuture;
-    final faq = await faqFuture;
+    final (tickets, faq, categories) = await (_support.tickets(), _support.faq(), _support.categories()).wait;
+    final topics = categories.dataOrNull ?? const <SupportCategory>[];
+    // Seçili konu panelden kapatıldıysa seçim düşer.
+    if (_categoryId != null && !topics.any((c) => c.id == _categoryId)) _categoryId = null;
     return switch (tickets) {
       Failure(:final error) => Failure(error),
       Success(:final data, :final fromCache) => Success(
-        SupportData(tickets: data, faq: faq.dataOrNull ?? const []),
+        SupportData(tickets: data, faq: faq.dataOrNull ?? const [], categories: topics),
         fromCache: fromCache,
       ),
     };
   }
 
-  void setType(SupportType value) {
-    _type = value;
-    notify();
-  }
-
-  void setTopic(SupportTopic value) {
-    _topic = value;
+  void setCategory(String value) {
+    _categoryId = value;
+    if (_issue == SupportFormIssue.topicMissing) _issue = null;
     notify();
   }
 
@@ -109,13 +106,20 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
     notify();
   }
 
-  /// Başarılıysa oluşan talep döner ve "Taleplerim" başına eklenir.
-  Future<SupportTicket?> submit(String message) async {
+  SupportFormIssue? _validate(String subject, String message) {
+    if (_categoryId == null) return SupportFormIssue.topicMissing;
+    if (subject.length < minSubjectLength) return SupportFormIssue.subjectShort;
+    if (message.length < minMessageLength) return SupportFormIssue.messageShort;
+    return null;
+  }
+
+  /// Başarılıysa oluşan talep döner ve "Taleplerim" başına eklenir; seçili konu kalır (site gibi).
+  Future<SupportTicket?> submit({required String subject, required String message}) async {
     if (_sending) return null;
-    final text = message.trim();
+    final title = subject.trim(), text = message.trim();
     _error = null;
     _attachmentFailed = false;
-    _issue = text.length < minMessageLength ? SupportFormIssue.messageShort : null;
+    _issue = _validate(title, text);
     if (_issue != null) {
       notify();
       return null;
@@ -124,8 +128,8 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
     notify();
     final att = _attachment;
     final result = await _support.submit(
-      type: _type,
-      topic: _topic.name,
+      categoryId: _categoryId!,
+      subject: title,
       message: text,
       attachmentPath: att?.path,
       attachmentName: att?.name,
@@ -154,7 +158,13 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
     _attachment = null;
     final current = state.dataOrNull;
     if (current != null) {
-      state = ViewSuccess(SupportData(tickets: [data, ...current.tickets.where((t) => t.id != data.id)], faq: current.faq));
+      state = ViewSuccess(
+        SupportData(
+          tickets: [data, ...current.tickets.where((t) => t.id != data.id)],
+          faq: current.faq,
+          categories: current.categories,
+        ),
+      );
     } else {
       notify();
     }

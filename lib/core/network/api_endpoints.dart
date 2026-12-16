@@ -203,6 +203,7 @@ class ApiEndpoints {
   static String submitSurvey(String id) => '/surveys/$id/answers';
   static const photoReports = '/photo-reports';
   static const support = '/support/tickets';
+  static const supportCategories = '/support/categories';
   static String supportTicket(String id) => '/support/tickets/$id';
   static String supportTicketMessages(String id) => '/support/tickets/$id/messages';
   static const faq = '/support/faq';

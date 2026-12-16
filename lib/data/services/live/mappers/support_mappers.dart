@@ -2,14 +2,23 @@ import '../../../models/profile/support.dart';
 
 /// Canlı Ticket DTO'ları → destek modelleri. Kaynak: `VatandasTicketOzeti`, `TicketKategoriGorunumu`.
 abstract final class SupportMappers {
-  /// Uygulamanın talep açıklamasına eklediği konu etiketi: `[konu] ` (bkz. LiveSupportService.submit).
-  static final _topicTag = RegExp(r'^\[[^\]\n]*\]\s*');
+  /// Uygulamanın eski sürümlerinin talep açıklamasına eklediği sabit konu etiketi (`[facilities] ` gibi). Konu artık
+  /// kategoridir; etiket eski kayıtlarda gösterilmesin diye süzülür.
+  static final _topicTag = RegExp(r'^\[(facilities|opportunities|buan|appBug|kvkk)\]\s*');
 
-  /// `VatandasTicketDetayi {ozet, aciklama, mesajlar[{mesajId, yazarTipi, icerik, olusturmaAni}]}`. Uygulamanın açtığı
-  /// talebin açıklamasındaki konu etiketi (`[konu] `) gösterilmez.
-  static SupportTicketDetail detail(Map<String, dynamic> j, {Map<String, SupportType> categoryTypes = const {}}) =>
+  /// `TicketKategoriGorunumu {kategoriId, ad, aciklama}` → [SupportCategory]. Adı boş kategori listeye alınmaz.
+  static SupportCategory? category(Map<String, dynamic> j) {
+    final id = _s(j['kategoriId']), name = _s(j['ad']).trim();
+    if (id.isEmpty || name.isEmpty) return null;
+    final about = _s(j['aciklama']).trim();
+    return SupportCategory(id: id, name: name, description: about.isEmpty ? null : about);
+  }
+
+  /// `VatandasTicketDetayi {ozet, aciklama, mesajlar[{mesajId, yazarTipi, icerik, olusturmaAni}]}`. Eski sürümlerin
+  /// açıklamaya eklediği konu etiketi gösterilmez.
+  static SupportTicketDetail detail(Map<String, dynamic> j, {List<SupportCategory> categories = const []}) =>
       SupportTicketDetail(
-        ticket: ticket(((j['ozet'] as Map?) ?? const {}).cast<String, dynamic>(), categoryTypes: categoryTypes),
+        ticket: ticket(((j['ozet'] as Map?) ?? const {}).cast<String, dynamic>(), categories: categories),
         description: _s(j['aciklama']).replaceFirst(_topicTag, ''),
         messages: [
           for (final m in (j['mesajlar'] as List?) ?? const [])
@@ -47,16 +56,19 @@ abstract final class SupportMappers {
     return out;
   }
 
-  /// `{ticketId, ticketNo, kategoriId, konu, durum, oncelik, olusturmaAni}`.
-  /// Tür (öneri/şikâyet/talep) canlıda kategori olarak tutulur; [categoryTypes] kategori id → tür.
-  static SupportTicket ticket(Map<String, dynamic> j, {Map<String, SupportType> categoryTypes = const {}}) => SupportTicket(
-    id: _s(j['ticketId']),
-    number: _s(j['ticketNo']),
-    subject: _s(j['konu']),
-    type: categoryTypes[_s(j['kategoriId'])] ?? SupportType.talep,
-    createdAt: _date(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-    status: status(j['durum'] as String?),
-  );
+  /// `{ticketId, ticketNo, kategoriId, konu, durum, oncelik, olusturmaAni}`. Konu adı [categories]'ten (kategori
+  /// kapatılmışsa listede yoktur → boş).
+  static SupportTicket ticket(Map<String, dynamic> j, {List<SupportCategory> categories = const []}) {
+    final categoryId = _s(j['kategoriId']);
+    return SupportTicket(
+      id: _s(j['ticketId']),
+      number: _s(j['ticketNo']),
+      subject: _s(j['konu']),
+      category: categories.where((c) => c.id == categoryId).firstOrNull?.name ?? '',
+      createdAt: _date(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+      status: status(j['durum'] as String?),
+    );
+  }
 
   /// TicketDurumu: ACIK, ATANDI, ISLEMDE, YANIT_BEKLIYOR, COZULDU, KAPANDI, IPTAL.
   static TicketStatus status(String? durum) => switch (durum) {
@@ -66,32 +78,19 @@ abstract final class SupportMappers {
     _ => TicketStatus.received,
   };
 
-  /// Kategori adından tür çıkarımı: "Öneri", "Şikâyet", diğerleri talep.
-  static SupportType typeOfCategory(String name) {
-    final n = _fold(name);
-    if (n.contains('oneri')) return SupportType.oneri;
-    if (n.contains('sikayet')) return SupportType.sikayet;
-    return SupportType.talep;
-  }
-
-  /// `GET ticket-kategorileri` → {kategoriId: tür}.
-  static Map<String, SupportType> categoryTypes(List<Map<String, dynamic>> categories) => {
-    for (final c in categories) _s(c['kategoriId']): typeOfCategory(_s(c['ad'])),
-  };
-
-  /// Mobil tür için en uygun kategori id'si: adı türle eşleşen ilk kategori, yoksa ilk kategori.
-  // TODO(varsayım): kategoriler panelden tanımlanır; "Öneri" / "Şikâyet" adlı kategori olmayabilir.
-  static String? pickCategory(List<Map<String, dynamic>> categories, SupportType type) {
-    for (final c in categories) {
-      if (typeOfCategory(_s(c['ad'])) == type) return _s(c['kategoriId']);
+  /// KVKK hesap silme talebinin açılacağı konu (kişi seçmez; site silmeyi Destek'e yönlendirir). Panelde adı
+  /// KVKK / hesap / kişisel veri / silme geçen konu varsa o, yoksa "… Diğer" konusu, o da yoksa ilk konu.
+  static SupportCategory? deletionCategory(List<SupportCategory> categories) {
+    for (final words in const [
+      ['kvkk', 'hesap', 'kisisel veri', 'silme'],
+      ['diger'],
+    ]) {
+      for (final c in categories) {
+        final n = _fold(c.name);
+        if (words.any(n.contains)) return c;
+      }
     }
-    return categories.isEmpty ? null : _s(categories.first['kategoriId']);
-  }
-
-  /// Konu satırı: mesajın ilk satırı, en çok 80 karakter (TicketAcIstegi.Konu).
-  static String subjectOf(String message) {
-    final line = message.trim().split('\n').first.trim();
-    return line.length <= 80 ? line : '${line.substring(0, 77)}…';
+    return categories.firstOrNull;
   }
 
   static String _fold(String s) => s

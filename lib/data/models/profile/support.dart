@@ -3,13 +3,27 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'support.freezed.dart';
 part 'support.g.dart';
 
-enum SupportType {
-  @JsonValue('oneri')
-  oneri,
-  @JsonValue('sikayet')
-  sikayet,
-  @JsonValue('talep')
-  talep,
+/// Destek konusu: panelden yönetilir, sitedeki destek formuyla aynı liste (`GET ticket-kategorileri`).
+@immutable
+class SupportCategory {
+  const SupportCategory({required this.id, required this.name, this.description});
+
+  factory SupportCategory.fromJson(Map<String, dynamic> j) => SupportCategory(
+    id: '${j['id'] ?? ''}',
+    name: '${j['name'] ?? ''}',
+    description: j['description'] as String?,
+  );
+
+  final String id;
+  final String name;
+  final String? description;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SupportCategory && other.id == id && other.name == name && other.description == description;
+
+  @override
+  int get hashCode => Object.hash(id, name, description);
 }
 
 enum TicketStatus {
@@ -30,7 +44,8 @@ abstract class SupportTicket with _$SupportTicket {
     required String id,
     required String number,
     required String subject,
-    @JsonKey(unknownEnumValue: SupportType.talep) @Default(SupportType.talep) SupportType type,
+    /// Konunun adı ([SupportCategory.name]); bilinmiyorsa boş.
+    @Default('') String category,
     required DateTime createdAt,
     @JsonKey(unknownEnumValue: TicketStatus.received) @Default(TicketStatus.received) TicketStatus status,
   }) = _SupportTicket;

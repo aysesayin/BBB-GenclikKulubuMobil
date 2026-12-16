@@ -12,41 +12,29 @@ import '../../widgets/profile_icons.dart';
 import '../../widgets/profile_ui.dart';
 import '../view_model/support_view_model.dart';
 
-String supportTypeLabel(AppLocalizations l, SupportType t) => switch (t) {
-  SupportType.oneri => l.profileSupportTypeOneri,
-  SupportType.sikayet => l.profileSupportTypeSikayet,
-  SupportType.talep => l.profileSupportTypeTalep,
-};
+/// Talebin konu adı; konu bilinmiyorsa (panelden kapatılmış) "Destek".
+String supportTopicLabel(AppLocalizations l, SupportTicket t) => t.category.isEmpty ? l.profileSupportTitle : t.category;
 
-/// Öneri / Şikâyet / Talep formu.
+/// Yeni destek talebi: Konu (panelden yönetilen liste, sitedeki formla aynı) + Başlık + Mesaj, isteğe bağlı ek.
 class SupportForm extends StatefulWidget {
-  const SupportForm({super.key});
+  const SupportForm({super.key, required this.categories});
+
+  final List<SupportCategory> categories;
 
   @override
   State<SupportForm> createState() => _SupportFormState();
 }
 
 class _SupportFormState extends State<SupportForm> {
+  final _subject = TextEditingController();
   final _message = TextEditingController();
 
   @override
   void dispose() {
+    _subject.dispose();
     _message.dispose();
     super.dispose();
   }
-
-  String _topicLabel(AppLocalizations l, SupportTopic t) => switch (t) {
-    SupportTopic.facilities => l.profileTopicFacilities,
-    SupportTopic.opportunities => l.profileTopicOpportunities,
-    SupportTopic.buan => l.profileTopicBuan,
-    SupportTopic.appBug => l.profileTopicAppBug,
-  };
-
-  String _hint(AppLocalizations l, SupportType t) => switch (t) {
-    SupportType.oneri => l.profileSupportHintOneri,
-    SupportType.sikayet => l.profileSupportHintSikayet,
-    SupportType.talep => l.profileSupportHintTalep,
-  };
 
   Future<void> _attach() async {
     final vm = context.read<SupportViewModel>();
@@ -58,8 +46,9 @@ class _SupportFormState extends State<SupportForm> {
     final vm = context.read<SupportViewModel>();
     final l = context.l10n;
     FocusScope.of(context).unfocus();
-    final ticket = await vm.submit(_message.text);
+    final ticket = await vm.submit(subject: _subject.text, message: _message.text);
     if (ticket == null || !mounted) return;
+    _subject.clear();
     _message.clear();
     Haptics.medium();
     showProfileSnack(context, l.profileSupportSent(ticket.number));
@@ -72,7 +61,10 @@ class _SupportFormState extends State<SupportForm> {
     final l = context.l10n;
     final labelStyle = AppTypography.body(14, weight: FontWeight.w800, color: p.ink);
     final att = vm.attachment;
+    final topics = widget.categories;
     final issue = switch (vm.issue) {
+      SupportFormIssue.topicMissing => l.profileSupportTopicMissing,
+      SupportFormIssue.subjectShort => l.profileSupportSubjectShort,
       SupportFormIssue.messageShort => l.profileSupportMessageShort,
       SupportFormIssue.tooLarge => l.profileDiscountTooLarge,
       null => vm.error == null ? null : errorMessageOf(context, vm.error!),
@@ -84,31 +76,27 @@ class _SupportFormState extends State<SupportForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SegmentedTabs(
-            labels: [for (final t in SupportType.values) supportTypeLabel(l, t)],
-            index: vm.type.index,
-            onChanged: (i) => vm.setType(SupportType.values[i]),
-          ),
-          const SizedBox(height: 12),
           Text(l.profileSupportTopic, style: labelStyle),
           const SizedBox(height: 6),
-          DropdownButtonFormField<SupportTopic>(
-            initialValue: vm.topic,
-            isExpanded: true,
-            borderRadius: BorderRadius.circular(AppRadii.md),
-            dropdownColor: p.sf,
-            icon: AppIcon(AppIcons.chevronDown, size: 18, color: p.mut, strokeWidth: 2.6),
-            // Satır yüksekliği açık verilir: alan yüksekliği buna göre hesaplanır, büyük yazıda seçili konu kırpılmaz.
-            style: AppTypography.body(15, color: p.ink, height: 1.4),
-            decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14)),
-            // Alanda seçili konu tek satır (sığmazsa "…"); açılan listede tamamı görünür.
-            selectedItemBuilder: (context) => [
-              for (final t in SupportTopic.values) Text(_topicLabel(l, t), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ],
-            items: [for (final t in SupportTopic.values) DropdownMenuItem(value: t, child: Text(_topicLabel(l, t)))],
-            onChanged: (t) {
-              if (t != null) vm.setTopic(t);
-            },
+          if (topics.isEmpty)
+            InlineAlert(l.profileSupportNoTopics)
+          else
+            _TopicField(topics: topics, value: vm.categoryId, onChanged: vm.sending ? null : vm.setCategory),
+          const SizedBox(height: 12),
+          Text(l.profileSupportSubject, style: labelStyle),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _subject,
+            maxLength: SupportViewModel.maxSubjectLength,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => vm.clearIssue(),
+            style: AppTypography.body(15, weight: FontWeight.w600, color: p.ink),
+            decoration: InputDecoration(
+              hintText: l.profileSupportSubjectHint,
+              counterText: '',
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
           ),
           const SizedBox(height: 12),
           Text(l.profileSupportMessage, style: labelStyle),
@@ -117,12 +105,12 @@ class _SupportFormState extends State<SupportForm> {
             controller: _message,
             minLines: 3,
             maxLines: 6,
-            maxLength: 1000,
+            maxLength: SupportViewModel.maxMessageLength,
             textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => vm.clearIssue(),
             style: AppTypography.body(15, weight: FontWeight.w600, color: p.ink),
             decoration: InputDecoration(
-              hintText: _hint(l, vm.type),
+              hintText: l.profileSupportMessageHint,
               counterText: '',
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
@@ -138,12 +126,56 @@ class _SupportFormState extends State<SupportForm> {
               _AttachButton(label: l.profileSupportAttach, onTap: vm.sending ? null : _attach),
               const SizedBox(width: 10),
               Expanded(
-                child: AppButton(label: l.profileSupportSend, size: AppButtonSize.medium, busy: vm.sending, onPressed: _send),
+                child: AppButton(
+                  label: l.profileSupportSend,
+                  size: AppButtonSize.medium,
+                  busy: vm.sending,
+                  // Konu listesi alınamadıysa talep açılamaz (konu zorunlu).
+                  onPressed: topics.isEmpty ? null : _send,
+                ),
               ),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Konu seçimi: panelden gelen liste; başta "Seç" (sitedeki gibi).
+class _TopicField extends StatelessWidget {
+  const _TopicField({required this.topics, required this.value, required this.onChanged});
+
+  final List<SupportCategory> topics;
+  final String? value;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final change = onChanged;
+    return DropdownButtonFormField<String>(
+      // Liste yenilenip seçili konu düşerse alan da boşalsın (alan kendi değerini tutar).
+      key: ValueKey(value),
+      initialValue: value,
+      hint: Text(context.l10n.profileSupportTopicPick, style: AppTypography.body(15, color: p.mut)),
+      isExpanded: true,
+      borderRadius: BorderRadius.circular(AppRadii.md),
+      dropdownColor: p.sf,
+      icon: AppIcon(AppIcons.chevronDown, size: 18, color: p.mut, strokeWidth: 2.6),
+      // Satır yüksekliği açık verilir: alan yüksekliği buna göre hesaplanır, büyük yazıda seçili konu kırpılmaz.
+      style: AppTypography.body(15, color: p.ink, height: 1.4),
+      decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14)),
+      // Alanda seçili konu tek satır (sığmazsa "…"); açılan listede tamamı görünür.
+      selectedItemBuilder: (context) => [
+        for (final c in topics) Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ],
+      items: [for (final c in topics) DropdownMenuItem(value: c.id, child: Text(c.name))],
+      onChanged: change == null
+          ? null
+          : (id) {
+              if (id != null) change(id);
+            },
     );
   }
 }

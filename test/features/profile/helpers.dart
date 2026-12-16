@@ -2,7 +2,6 @@ import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/delete_request.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/profile_stats.dart';
-import 'package:bbb_genclik_kulubu_app/data/models/profile/support.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
@@ -23,7 +22,6 @@ class MockSessionController extends Mock implements SessionController {}
 void registerProfileFallbacks() {
   registerFallbackValue(const NotificationPrefs());
   registerFallbackValue(ContactKind.phone);
-  registerFallbackValue(SupportType.oneri);
   registerFallbackValue(DateTime(2000));
 }
 

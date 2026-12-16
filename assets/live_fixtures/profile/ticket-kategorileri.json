@@ -1,5 +1,6 @@
 [
-  { "kategoriId": "0193a0b1-aaaa-7000-8000-000000000017", "ad": "Şikâyet", "aciklama": "Tesis ve hizmet şikâyetleri" },
-  { "kategoriId": "0193a0b1-aaaa-7000-8000-000000000019", "ad": "Öneri", "aciklama": null },
-  { "kategoriId": "0193a0b1-aaaa-7000-8000-000000000020", "ad": "Genel talep", "aciklama": null }
+  { "kategoriId": "0193a0b1-aaaa-7000-8000-000000000017", "ad": "Tesis & Ekipman", "aciklama": "Tesis temizliği, arıza ve ekipman bildirimleri." },
+  { "kategoriId": "0193a0b1-aaaa-7000-8000-000000000019", "ad": "Öneri & Diğer", "aciklama": "Öneri, teşekkür ve diğer konular." },
+  { "kategoriId": "0193a0b1-aaaa-7000-8000-000000000020", "ad": "Kayıt & Ödeme", "aciklama": null },
+  { "kategoriId": "0193a0b1-aaaa-7000-8000-000000000022", "ad": "  ", "aciklama": null }
 ]

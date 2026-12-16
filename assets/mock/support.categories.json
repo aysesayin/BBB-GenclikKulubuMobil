@@ -1,0 +1,34 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "tk-kayit",
+        "name": "Kayıt & Ödeme",
+        "description": "Kayıt, rezervasyon ve ödeme işlemleriyle ilgili sorunlar."
+      },
+      {
+        "id": "tk-iade",
+        "name": "İade Talebi",
+        "description": "İptal sonrası iade ve bakiye işlemleri."
+      },
+      {
+        "id": "tk-tesis",
+        "name": "Tesis & Ekipman",
+        "description": "Tesis temizliği, arıza ve ekipman bildirimleri."
+      },
+      {
+        "id": "tk-egitmen",
+        "name": "Eğitmen & Ders",
+        "description": "Ders programı, eğitmen ve yoklama ile ilgili konular."
+      },
+      {
+        "id": "tk-oneri",
+        "name": "Öneri & Diğer",
+        "description": "Öneri, teşekkür ve diğer konular."
+      }
+    ]
+  },
+  "message": "",
+  "errors": []
+}

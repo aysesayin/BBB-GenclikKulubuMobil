@@ -6,7 +6,7 @@
         "id": "tck-24817",
         "number": "24817",
         "subject": "Havuz soyunma dolabı",
-        "type": "sikayet",
+        "category": "Tesis & Ekipman",
         "createdAt": "2026-10-12T09:30:00+03:00",
         "status": "answered"
       },
@@ -14,7 +14,7 @@
         "id": "tck-24902",
         "number": "24902",
         "subject": "Gece çalışma salonu",
-        "type": "oneri",
+        "category": "Öneri & Diğer",
         "createdAt": "2026-10-15T18:10:00+03:00",
         "status": "inReview"
       }

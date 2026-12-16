@@ -176,12 +176,18 @@ void main() {
           id: 't',
           number: '24817',
           subject: 'Havuz soyunma dolabı',
-          type: SupportType.sikayet,
+          category: 'Tesis & Ekipman',
           createdAt: DateTime(2026, 10, 12),
         ),
       ]),
     );
     when(support.faq).thenAnswer((_) async => const Success([FaqItem(id: 'f', question: 'Soru?', answer: 'Cevap.')]));
+    when(support.categories).thenAnswer(
+      (_) async => const Success([
+        SupportCategory(id: 'k1', name: 'Kayıt & Ödeme'),
+        SupportCategory(id: 'k2', name: 'Tesis & Ekipman'),
+      ]),
+    );
     when(() => support.ticket(any())).thenAnswer(
       (_) async => Success(
         SupportTicketDetail(
@@ -327,6 +333,78 @@ void main() {
     await pump(tester, const SupportView());
     await tapText(tester, 'KVKK Aydınlatma Metni');
     expect(find.text('Metin'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('destek: konu API listesinden seçilir, başlık ve mesajla gönderilir (tür sekmesi yok)', (tester) async {
+    final support = sl<SupportRepository>() as MockSupportRepository;
+    when(
+      () => support.submit(
+        categoryId: any(named: 'categoryId'),
+        subject: any(named: 'subject'),
+        message: any(named: 'message'),
+        attachmentPath: any(named: 'attachmentPath'),
+        attachmentName: any(named: 'attachmentName'),
+      ),
+    ).thenAnswer(
+      (_) async => Success(
+        SupportTicket(id: 'n', number: '25010', subject: 'Dolap kilidi', category: 'Tesis & Ekipman', createdAt: DateTime(2026, 12, 16)),
+      ),
+    );
+    await pump(tester, const SupportView());
+    expect(find.text('Şikâyet'), findsNothing);
+    expect(find.text('Seç'), findsOneWidget);
+    // Konu seçilmeden gönderilmez.
+    await tapText(tester, 'Gönder');
+    expect(find.text('Bir konu seç'), findsOneWidget);
+
+    final topicField = find.byType(DropdownButtonFormField<String>);
+    await tester.ensureVisible(topicField);
+    await tester.pump();
+    await tester.tap(topicField);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Kayıt & Ödeme'), findsWidgets);
+    await tester.tap(find.text('Tesis & Ekipman').last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Bir konu seç'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).at(0), 'Dolap kilidi');
+    await tester.enterText(find.byType(TextField).at(1), 'Fethiye havuzunda 112 numaralı dolap açılmıyor.');
+    await tapText(tester, 'Gönder');
+    verify(
+      () => support.submit(
+        categoryId: 'k2',
+        subject: 'Dolap kilidi',
+        message: 'Fethiye havuzunda 112 numaralı dolap açılmıyor.',
+        attachmentPath: null,
+        attachmentName: null,
+      ),
+    ).called(1);
+    expect(find.text('#25010 · Dolap kilidi'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('destek: konular alınamazsa uyarı çıkar, gönder kapalı', (tester) async {
+    final support = sl<SupportRepository>() as MockSupportRepository;
+    final topics = (await support.categories()).dataOrNull!;
+    when(support.categories).thenAnswer((_) async => const Failure(ServerException()));
+    // Sahte depo bütün testlerde ortak: konular sonraki testler için geri gelir.
+    addTearDown(() => when(support.categories).thenAnswer((_) async => Success(topics)));
+    await pump(tester, const SupportView());
+    expect(find.text('Destek konuları şu an alınamıyor. Biraz sonra yeniden dene.'), findsOneWidget);
+    expect(find.text('#24817 · Havuz soyunma dolabı'), findsOneWidget);
+    await tapText(tester, 'Gönder');
+    verifyNever(
+      () => support.submit(
+        categoryId: any(named: 'categoryId'),
+        subject: any(named: 'subject'),
+        message: any(named: 'message'),
+        attachmentPath: any(named: 'attachmentPath'),
+        attachmentName: any(named: 'attachmentName'),
+      ),
+    );
     expect(tester.takeException(), isNull);
   });
 

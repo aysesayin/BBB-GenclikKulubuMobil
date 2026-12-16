@@ -16,7 +16,6 @@ import '../../models/profile/delete_request.dart';
 import '../../models/profile/discount.dart';
 import '../../models/profile/my_rating.dart';
 import '../../models/profile/profile_stats.dart';
-import '../../models/profile/support.dart';
 import '../../models/profile/user_document.dart';
 import '../../models/profile/user_profile.dart';
 import '../../models/services/application.dart';
@@ -29,6 +28,7 @@ import 'mappers/buan_mappers.dart';
 import 'mappers/cart_mappers.dart';
 import 'mappers/profile_mappers.dart';
 import 'mappers/services_mappers.dart';
+import 'mappers/support_mappers.dart';
 
 /// Canlı profil: `profil`, `profil/cocuklar`, `bildirim-tercihlerim`, `indirimlerim`, `indirim/basvur`, `dosya/*`.
 /// Çocuk ekleme/kaldırma ve veli onayı `auth/bursa-hesap/cocuklar*` ile, telefon/e-posta değişimi `LiveContactChangeService` ile
@@ -390,12 +390,16 @@ class LiveProfileService extends ProfileService {
   @override
   Future<ApiResult<DeleteRequestReceipt>> requestDeletion({String? reason}) async {
     // Çevrim içi silme ucu yok; site de silme talebini Destek'e yönlendiriyor. Talep uygulama içinden destek kaydı
-    // ("Genel talep") olarak açılır, kayıt numarası makbuz olur. Bursa Hesabı ayrı hesaptır, merkezde silinir.
+    // olarak açılır (konu panelden: KVKK/hesap adlı konu, yoksa "Diğer"), kayıt numarası makbuz olur. Bursa Hesabı
+    // ayrı hesaptır, merkezde silinir.
+    final cats = await _support.categories();
+    if (cats case Failure(:final error)) return Failure(error);
+    final category = SupportMappers.deletionCategory(cats.dataOrNull!);
+    if (category == null) return const Failure(NotFoundException(code: 'ticket.kategori_yok'));
     final r = await _support.submit(
-      type: SupportType.talep,
-      topic: 'kvkk',
+      categoryId: category.id,
+      subject: deletionSubject,
       message: [
-        deletionSubject,
         'KVKK kapsamında Gençlik Kulübü hesabımın ve kişisel verilerimin silinmesini talep ediyorum.',
         if (reason != null && reason.trim().isNotEmpty) 'Gerekçe: ${reason.trim()}',
       ].join('\n'),

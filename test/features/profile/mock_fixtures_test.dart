@@ -38,6 +38,8 @@ void main() {
     expect(Json.list(data('discount-types.json'), DiscountType.fromJson), hasLength(6));
     expect(UserDiscount.fromJson(Json.map(data('users.me.discounts.post.json'))).status, DiscountStatus.pending);
     expect(Json.list(data('support.tickets.json'), SupportTicket.fromJson).first.status, TicketStatus.answered);
+    expect(Json.list(data('support.tickets.json'), SupportTicket.fromJson).first.category, 'Tesis & Ekipman');
+    expect(Json.list(data('support.categories.json'), SupportCategory.fromJson).map((c) => c.name), contains('Öneri & Diğer'));
     expect(SupportTicket.fromJson(Json.map(data('support.tickets.post.json'))).number, '25010');
     expect(Json.list(data('support.faq.json'), FaqItem.fromJson), hasLength(3));
     final detail = SupportTicketDetail.fromJson(Json.map(data('support.tickets._.json')));

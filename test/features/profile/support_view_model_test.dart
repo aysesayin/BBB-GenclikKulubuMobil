@@ -16,8 +16,9 @@ void main() {
   late SupportViewModel vm;
 
   final old = SupportTicket(id: 't1', number: '24817', subject: 'Dolap', createdAt: DateTime(2026, 10, 12), status: TicketStatus.answered);
-  final fresh = SupportTicket(id: 't2', number: '25010', subject: 'Yeni', type: SupportType.sikayet, createdAt: DateTime(2026, 10, 16));
+  final fresh = SupportTicket(id: 't2', number: '25010', subject: 'Yeni', category: 'Tesis & Ekipman', createdAt: DateTime(2026, 10, 16));
   const faq = [FaqItem(id: 'f1', question: 'S?', answer: 'C.'), FaqItem(id: 'f2', question: 'S2?', answer: 'C2.')];
+  const topics = [SupportCategory(id: 'k1', name: 'Kayıt & Ödeme'), SupportCategory(id: 'k2', name: 'Tesis & Ekipman')];
 
   setUpAll(registerProfileFallbacks);
 
@@ -26,6 +27,7 @@ void main() {
     profile = MockProfileRepository();
     when(() => support.tickets()).thenAnswer((_) async => Success([old]));
     when(() => support.faq()).thenAnswer((_) async => const Success(faq));
+    when(() => support.categories()).thenAnswer((_) async => const Success(topics));
     vm = SupportViewModel(support, profile);
   });
 
@@ -33,8 +35,8 @@ void main() {
 
   void stubSubmit(ApiResult<SupportTicket> r) => when(
     () => support.submit(
-      type: any(named: 'type'),
-      topic: any(named: 'topic'),
+      categoryId: any(named: 'categoryId'),
+      subject: any(named: 'subject'),
       message: any(named: 'message'),
       attachmentPath: any(named: 'attachmentPath'),
       attachmentName: any(named: 'attachmentName'),
@@ -49,38 +51,73 @@ void main() {
     expect(data().faq, isEmpty);
   });
 
-  test('kısa mesaj gönderilmez', () async {
+  test('konular API\'den gelir; alınamazsa liste boş, ekran yine açılır', () async {
     await vm.load();
-    expect(await vm.submit('kısa'), isNull);
-    expect(vm.issue, SupportFormIssue.messageShort);
+    expect(data().categories, topics);
+    expect(vm.categoryId, isNull);
+    when(() => support.categories()).thenAnswer((_) async => const Failure(ServerException()));
+    await vm.load();
+    expect(data().categories, isEmpty);
+    expect(data().tickets, hasLength(1));
   });
 
-  test('tür, konu ve ek gönderilir; yeni talep başa eklenir, ek temizlenir', () async {
+  test('konu seçilmeden, kısa başlık ya da kısa mesajla gönderilmez', () async {
+    await vm.load();
+    expect(await vm.submit(subject: 'Dolap', message: 'Bu yeterince uzun bir mesaj.'), isNull);
+    expect(vm.issue, SupportFormIssue.topicMissing);
+    vm.setCategory('k2');
+    expect(vm.issue, isNull);
+    expect(await vm.submit(subject: ' a ', message: 'Bu yeterince uzun bir mesaj.'), isNull);
+    expect(vm.issue, SupportFormIssue.subjectShort);
+    expect(await vm.submit(subject: 'Dolap', message: 'kısa'), isNull);
+    expect(vm.issue, SupportFormIssue.messageShort);
+    verifyNever(
+      () => support.submit(
+        categoryId: any(named: 'categoryId'),
+        subject: any(named: 'subject'),
+        message: any(named: 'message'),
+        attachmentPath: any(named: 'attachmentPath'),
+        attachmentName: any(named: 'attachmentName'),
+      ),
+    );
+  });
+
+  test('panelden kapatılan konu yenilemede seçimden düşer', () async {
+    await vm.load();
+    vm.setCategory('k1');
+    when(() => support.categories()).thenAnswer((_) async => const Success([SupportCategory(id: 'k2', name: 'Tesis & Ekipman')]));
+    await vm.load();
+    expect(vm.categoryId, isNull);
+  });
+
+  test('konu, başlık, mesaj ve ek gönderilir; yeni talep başa eklenir, ek temizlenir', () async {
     stubSubmit(Success(fresh));
     await vm.load();
     vm
-      ..setType(SupportType.sikayet)
-      ..setTopic(SupportTopic.buan)
+      ..setCategory('k2')
       ..setAttachment(const PickedDocument(path: '/e.jpg', name: 'e.jpg', sizeBytes: 10));
-    final t = await vm.submit('  Havuz dolabı kırık, 12 Ekim akşamı.  ');
+    final t = await vm.submit(subject: '  Havuz dolabı  ', message: '  Havuz dolabı kırık, 12 Ekim akşamı.  ');
     expect(t, fresh);
     verify(
       () => support.submit(
-        type: SupportType.sikayet,
-        topic: 'buan',
+        categoryId: 'k2',
+        subject: 'Havuz dolabı',
         message: 'Havuz dolabı kırık, 12 Ekim akşamı.',
         attachmentPath: '/e.jpg',
         attachmentName: 'e.jpg',
       ),
     ).called(1);
     expect(data().tickets.map((e) => e.id), ['t2', 't1']);
+    expect(data().categories, topics);
     expect(vm.attachment, isNull);
+    expect(vm.categoryId, 'k2');
   });
 
   test('gönderim hatası saklanır', () async {
     stubSubmit(const Failure(NetworkException()));
     await vm.load();
-    expect(await vm.submit('Bu yeterince uzun bir mesaj.'), isNull);
+    vm.setCategory('k1');
+    expect(await vm.submit(subject: 'Ödeme', message: 'Bu yeterince uzun bir mesaj.'), isNull);
     expect(vm.error, isA<NetworkException>());
     expect(vm.sending, isFalse);
   });
@@ -88,8 +125,10 @@ void main() {
   test('ek yüklenemezse talep yine listeye eklenir, form temizlenir; ikinci talep açılmaz', () async {
     stubSubmit(Failure(const NetworkException(), cached: fresh));
     await vm.load();
-    vm.setAttachment(const PickedDocument(path: '/e.jpg', name: 'e.jpg', sizeBytes: 10));
-    final t = await vm.submit('Bu yeterince uzun bir mesaj.');
+    vm
+      ..setCategory('k1')
+      ..setAttachment(const PickedDocument(path: '/e.jpg', name: 'e.jpg', sizeBytes: 10));
+    final t = await vm.submit(subject: 'Ödeme', message: 'Bu yeterince uzun bir mesaj.');
     expect(t, fresh);
     expect(data().tickets.map((e) => e.id), ['t2', 't1']);
     expect(vm.attachment, isNull);
@@ -105,10 +144,11 @@ void main() {
   test('ek uyarısı sonraki gönderimde sıfırlanır', () async {
     stubSubmit(Failure(const NetworkException(), cached: fresh));
     await vm.load();
-    await vm.submit('Bu yeterince uzun bir mesaj.');
+    vm.setCategory('k1');
+    await vm.submit(subject: 'Ödeme', message: 'Bu yeterince uzun bir mesaj.');
     expect(vm.attachmentFailed, isTrue);
     stubSubmit(Success(fresh));
-    await vm.submit('Bu da yeterince uzun bir mesaj.');
+    await vm.submit(subject: 'Ödeme', message: 'Bu da yeterince uzun bir mesaj.');
     expect(vm.attachmentFailed, isFalse);
     expect(vm.error, isNull);
     expect(data().tickets.map((e) => e.id), ['t2', 't1']);

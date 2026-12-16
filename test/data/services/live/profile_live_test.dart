@@ -193,15 +193,28 @@ void main() {
   });
 
   group('SupportMappers', () {
-    test('kategori adından tür, durum eşlemesi', () {
-      final cats = _rows('ticket-kategorileri.json');
-      final types = SupportMappers.categoryTypes(cats);
-      final t = _rows('ticketlarim.json').map((j) => SupportMappers.ticket(j, categoryTypes: types)).toList();
-      expect(t.first.type, SupportType.sikayet);
+    test('konular (adı boş olan atlanır), talepte konu adı, durum eşlemesi', () {
+      final cats = [for (final j in _rows('ticket-kategorileri.json')) ?SupportMappers.category(j)];
+      expect(cats.map((c) => c.name), ['Tesis & Ekipman', 'Öneri & Diğer', 'Kayıt & Ödeme']);
+      expect(cats.first.description, 'Tesis temizliği, arıza ve ekipman bildirimleri.');
+      expect(cats.last.description, isNull);
+      final t = _rows('ticketlarim.json').map((j) => SupportMappers.ticket(j, categories: cats)).toList();
+      expect(t.first.category, 'Tesis & Ekipman');
       expect(t.first.status, TicketStatus.inReview);
-      expect(t.last.type, SupportType.oneri);
+      expect(t.last.category, 'Öneri & Diğer');
       expect(t.last.status, TicketStatus.answered);
-      expect(SupportMappers.pickCategory(cats, SupportType.talep), '0193a0b1-aaaa-7000-8000-000000000020');
+      // Kapatılmış (listede olmayan) konu → ad boş.
+      expect(SupportMappers.ticket(_rows('ticketlarim.json').first).category, isEmpty);
+    });
+
+    test('silme talebinin konusu: KVKK/hesap adlı konu, yoksa "Diğer", o da yoksa ilk konu', () {
+      const kayit = SupportCategory(id: 'a', name: 'Kayıt & Ödeme');
+      const diger = SupportCategory(id: 'b', name: 'Öneri & Diğer');
+      const kvkk = SupportCategory(id: 'c', name: 'KVKK ve hesap işlemleri');
+      expect(SupportMappers.deletionCategory([kayit, diger, kvkk]), kvkk);
+      expect(SupportMappers.deletionCategory([kayit, diger]), diger);
+      expect(SupportMappers.deletionCategory([kayit]), kayit);
+      expect(SupportMappers.deletionCategory(const []), isNull);
     });
   });
 
@@ -321,7 +334,7 @@ void main() {
       verify(auth.syncChildren).called(1);
     });
 
-    test('LiveProfileService.requestDeletion → KVKK silme talebi destek kaydı ("Genel talep"); makbuz kayıt numarası', () async {
+    test('LiveProfileService.requestDeletion → KVKK silme talebi destek kaydı ("Diğer" konusu); makbuz kayıt numarası', () async {
       final (client, adapter) = await _client({
         'GET /api/v1/ticket-kategorileri': 'ticket-kategorileri.json',
         'POST /api/v1/ticket': 'ticket.post.json',
@@ -329,8 +342,9 @@ void main() {
       final svc = LiveProfileService(client, authService: MockAuthService(), now: () => DateTime(2026, 12, 2));
       final receipt = (await svc.requestDeletion(reason: 'Artık kullanmıyorum')).dataOrNull!;
       final body = adapter.bodies['POST /api/v1/ticket'] as Map;
-      expect(body['kategoriId'], '0193a0b1-aaaa-7000-8000-000000000020');
+      expect(body['kategoriId'], '0193a0b1-aaaa-7000-8000-000000000019');
       expect(body['konu'], LiveProfileService.deletionSubject);
+      expect(body['aciklama'], startsWith('KVKK kapsamında'));
       expect(body['aciklama'], contains('Gerekçe: Artık kullanmıyorum'));
       expect(receipt.requestNo, 'TK-2026-000140');
       expect(receipt.processUntil, DateTime(2027, 1, 1));
@@ -373,20 +387,32 @@ void main() {
       expect((await svc.list(category: NotificationCategory.event)).dataOrNull, isEmpty);
     });
 
-    test('LiveSupportService.submit → kategori seçimi + POST /ticket; faq boş', () async {
+    test('LiveSupportService.submit → POST /ticket {kategoriId, konu: başlık, aciklama: mesaj}; faq boş', () async {
       final (client, adapter) = await _client({
         'GET /api/v1/ticket-kategorileri': 'ticket-kategorileri.json',
         'POST /api/v1/ticket': 'ticket.post.json',
         'GET /api/v1/ticketlarim': 'ticketlarim.json',
       });
       final svc = LiveSupportService(client);
-      final r = await svc.submit(type: SupportType.oneri, topic: 'facilities', message: 'Havuz saatleri\nAkşam seansı eklenebilir mi?');
+      expect((await svc.categories()).dataOrNull!.map((c) => c.id), [
+        '0193a0b1-aaaa-7000-8000-000000000017',
+        '0193a0b1-aaaa-7000-8000-000000000019',
+        '0193a0b1-aaaa-7000-8000-000000000020',
+      ]);
+      final r = await svc.submit(
+        categoryId: '0193a0b1-aaaa-7000-8000-000000000019',
+        subject: ' Havuz saatleri ',
+        message: ' Akşam seansı eklenebilir mi? ',
+      );
       expect(r.dataOrNull!.number, 'TK-2026-000140');
-      final body = adapter.bodies['POST /api/v1/ticket'] as Map;
-      expect(body['kategoriId'], '0193a0b1-aaaa-7000-8000-000000000019');
-      expect(body['konu'], 'Havuz saatleri');
+      expect(r.dataOrNull!.category, 'Öneri & Diğer');
+      expect(adapter.bodies['POST /api/v1/ticket'], {
+        'kategoriId': '0193a0b1-aaaa-7000-8000-000000000019',
+        'konu': 'Havuz saatleri',
+        'aciklama': 'Akşam seansı eklenebilir mi?',
+      });
       expect((await svc.faq()).dataOrNull, isEmpty);
-      expect((await svc.tickets()).dataOrNull!.first.type, SupportType.sikayet);
+      expect((await svc.tickets()).dataOrNull!.first.category, 'Tesis & Ekipman');
     });
 
     test('LiveSupportService.ticket → VatandasTicketDetayi (konu etiketi süzülür, yazar tipleri); reply → POST mesaj {icerik}', () async {
@@ -399,7 +425,7 @@ void main() {
       final svc = LiveSupportService(client);
       final d = (await svc.ticket(id)).dataOrNull!;
       expect(d.ticket.number, 'TK-2026-000124');
-      expect(d.ticket.type, SupportType.sikayet);
+      expect(d.ticket.category, 'Tesis & Ekipman');
       expect(d.ticket.status, TicketStatus.inReview);
       expect(d.description, 'Soyunma dolabı arızalı\n112 numaralı dolabın kilidi dönmüyor.');
       expect(d.messages.map((m) => m.author), [SupportAuthor.staff, SupportAuthor.citizen, SupportAuthor.system]);
