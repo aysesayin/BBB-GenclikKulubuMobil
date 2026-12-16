@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +16,7 @@ import '../../../../data/repositories/event_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../notifications/push_reprompt.dart';
 import '../../../profile/consents/consent_gate.dart';
 import '../../widgets/group_parts.dart';
 import '../view_model/application_form_view_model.dart';
@@ -65,7 +68,10 @@ class _Body extends StatelessWidget {
         context.pop(o.event);
       case ApplyOutcomeKind.failed:
         Haptics.error();
+        return;
     }
+    // Bildirim izni yoksa bir kez daha sorulur (sonraki ekranın üstünde).
+    unawaited(PushReprompt.afterApplication());
   }
 
   /// Belgelerim (kişi ve tür seçili); dönünce belge durumu ve engel yeniden okunur.

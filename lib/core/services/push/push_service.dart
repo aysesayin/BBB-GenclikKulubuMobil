@@ -26,8 +26,27 @@ abstract interface class PushService {
   /// OS bildirim izni (iOS; Android 13+). Verildiyse token hemen kaydedilir.
   Future<bool> requestPermission();
 
+  /// OS bildirim izninin şimdiki durumu (istem açmaz).
+  Future<PushPermission> permission();
+
   /// Uygulama kapalıyken dokunulan bildirimin ekranı; açılış (splash) bittikten sonra bir kez alınır.
   Future<String?> takeLaunchRoute();
+}
+
+/// OS bildirim izni.
+enum PushPermission {
+  /// Verildi (iOS geçici izni dahil).
+  granted,
+
+  /// Verilmedi ama istem açılabilir: iOS'ta hiç sorulmadı; Android'de kapalı (13+ istem iki kez açılır, sonra
+  /// sistem kendisi yok sayar).
+  askable,
+
+  /// iOS'ta reddedildi: istem bir daha açılmaz, yalnız Ayarlar'dan açılır.
+  blocked,
+
+  /// Push bu derlemede kurulu değil ya da Firebase başlamadı.
+  unavailable,
 }
 
 class DisabledPushService implements PushService {
@@ -41,6 +60,9 @@ class DisabledPushService implements PushService {
 
   @override
   Future<bool> requestPermission() async => false;
+
+  @override
+  Future<PushPermission> permission() async => PushPermission.unavailable;
 
   @override
   Future<String?> takeLaunchRoute() async => null;
@@ -57,12 +79,14 @@ class FirebasePushService implements PushService {
     required RegisterDeviceToken register,
     required UnregisterDeviceToken unregister,
     required Future<void> Function(String notificationId) markRead,
+    VoidCallback? onReceived,
     Future<String> Function()? appVersion,
   })  : _options = options,
         _session = session,
         _register = register,
         _unregister = unregister,
         _markRead = markRead,
+        _onReceived = onReceived,
         _appVersion = appVersion ?? _platformVersion;
 
   final FirebaseOptions _options;
@@ -70,6 +94,9 @@ class FirebasePushService implements PushService {
   final RegisterDeviceToken _register;
   final UnregisterDeviceToken _unregister;
   final Future<void> Function(String) _markRead;
+
+  /// Uygulama öndeyken bildirim geldi (zil rozetindeki okunmamış sayısı hemen yenilensin).
+  final VoidCallback? _onReceived;
   final Future<String> Function() _appVersion;
 
   FirebaseMessaging? _fcm;
@@ -128,6 +155,21 @@ class FirebasePushService implements PushService {
     } on Object catch (e) {
       debugPrint('[push] permission: $e');
       return false;
+    }
+  }
+
+  @override
+  Future<PushPermission> permission() async {
+    final fcm = _fcm;
+    if (fcm == null) return PushPermission.unavailable;
+    try {
+      final s = (await fcm.getNotificationSettings()).authorizationStatus;
+      if (_granted(s)) return PushPermission.granted;
+      final ios = defaultTargetPlatform == TargetPlatform.iOS;
+      return ios && s == AuthorizationStatus.denied ? PushPermission.blocked : PushPermission.askable;
+    } on Object catch (e) {
+      debugPrint('[push] settings: $e');
+      return PushPermission.unavailable;
     }
   }
 
@@ -193,6 +235,8 @@ class FirebasePushService implements PushService {
   static String get _platform => defaultTargetPlatform == TargetPlatform.iOS ? 'IOS' : 'ANDROID';
 
   void _onForeground(RemoteMessage m) {
+    // Her push sunucuda yeni bir bildirim demek (yalnız veri taşıyan da): rozet 60 sn'lik sırayı beklemesin.
+    _onReceived?.call();
     final n = m.notification;
     final title = n?.title?.trim() ?? '';
     if (title.isEmpty) return; // yalnız veri taşıyan mesaj: gösterilecek bir şey yok

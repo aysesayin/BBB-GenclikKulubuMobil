@@ -16,5 +16,11 @@
   "notifMeta": "{time} · {category}",
   "@notifMeta": {"placeholders": {"time": {"type": "String"}, "category": {"type": "String"}}},
   "notifEmptyTitle": "That's all",
-  "notifEmptyMessage": "No notifications in this category. You'll be the first to know when something happens."
+  "notifEmptyMessage": "No notifications in this category. You'll be the first to know when something happens.",
+  "notifAskTitle": "Don't miss updates on your application",
+  "notifAskBody": "Get a notification on your phone for payment reminders, registration approval or class changes. You can turn it off any time.",
+  "notifAskBlockedBody": "Notifications are off for this app. To get payment reminders, registration approval and class changes, just turn on Notifications in Settings.",
+  "notifAskAllow": "Allow notifications",
+  "notifAskOpenSettings": "Open Settings",
+  "notifAskLater": "Not now"
 }

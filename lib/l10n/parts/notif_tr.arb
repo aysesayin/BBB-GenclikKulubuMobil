@@ -16,5 +16,11 @@
   "notifMeta": "{time} · {category}",
   "@notifMeta": {"placeholders": {"time": {"type": "String"}, "category": {"type": "String"}}},
   "notifEmptyTitle": "Hepsi bu kadar",
-  "notifEmptyMessage": "Bu kategoride bildirim yok. Yeni bir şey olunca ilk sen duyacaksın."
+  "notifEmptyMessage": "Bu kategoride bildirim yok. Yeni bir şey olunca ilk sen duyacaksın.",
+  "notifAskTitle": "Başvurunla ilgili haberleri kaçırma",
+  "notifAskBody": "Ödeme hatırlatması, kayıt onayı ya da ders değişikliği olunca telefonuna bildirim gelsin. İstediğin zaman kapatabilirsin.",
+  "notifAskBlockedBody": "Bu uygulamanın bildirimleri kapalı. Ödeme hatırlatması, kayıt onayı ya da ders değişikliğini kaçırmamak için Ayarlar'da Bildirimler'i açman yeterli.",
+  "notifAskAllow": "Bildirimlere izin ver",
+  "notifAskOpenSettings": "Ayarları aç",
+  "notifAskLater": "Şimdi değil"
 }

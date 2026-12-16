@@ -9,6 +9,7 @@ import '../../data/repositories/notification_repository.dart';
 import '../../data/services/app_service.dart';
 import '../../data/services/live/live_app_service.dart';
 import '../../data/services/live/live_device_service.dart';
+import '../../features/notifications/unread_notifications.dart';
 import '../base/base_view_model.dart';
 import '../network/api_endpoints.dart';
 import '../network/api_result.dart';
@@ -153,6 +154,9 @@ Future<void> setupLocator() async {
           devices.registerToken(platform: platform, token: token, appVersion: appVersion),
       unregister: devices.unregisterToken,
       markRead: (id) => sl<NotificationRepository>().read(id),
+      onReceived: () {
+        if (sl.isRegistered<UnreadNotifications>()) unawaited(sl<UnreadNotifications>().refresh());
+      },
     );
   });
 }
