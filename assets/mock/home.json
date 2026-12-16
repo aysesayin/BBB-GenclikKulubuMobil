@@ -14,7 +14,7 @@
       { "id": "duyurular", "label": "duyurular", "kind": "announcement", "icon": "megaphone", "slidesSeen": [true], "seen": true }
     ],
     "tasks": [
-      { "id": "tsk-steps", "title": "Bir Adım At", "subtitle": "6.240 / 8.000 adım", "points": 750, "progress": 0.78, "icon": "steps", "accent": "green", "link": { "type": "steps" } },
+      { "id": "tsk-steps", "title": "Adım At", "subtitle": "6.240 / 8.000 adım", "points": 750, "progress": 0.78, "icon": "steps", "accent": "green", "link": { "type": "steps" } },
       { "id": "tsk-watch", "title": "İzle Kazan", "subtitle": "Yeni video · 2 dk", "points": 1000, "progress": 0.05, "icon": "play", "accent": "teal", "link": { "type": "watchEarn" } },
       { "id": "tsk-quiz", "title": "Cevapla Kazan", "subtitle": "Bu hafta 1 / 2", "points": 100, "progress": 0.5, "icon": "question", "accent": "pink", "link": { "type": "quiz" } }
     ],

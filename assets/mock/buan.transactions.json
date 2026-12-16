@@ -4,7 +4,7 @@
     "items": [
       {
         "id": "txn-001",
-        "title": "Bir Adım At",
+        "title": "Adım At",
         "amount": 750,
         "createdAt": "2026-10-16T09:12:00"
       },
@@ -46,7 +46,7 @@
       },
       {
         "id": "txn-008",
-        "title": "Bir Adım At",
+        "title": "Adım At",
         "amount": 750,
         "createdAt": "2026-10-14T09:00:00"
       },

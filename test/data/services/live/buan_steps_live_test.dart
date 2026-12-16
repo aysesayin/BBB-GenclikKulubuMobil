@@ -303,7 +303,7 @@ void main() {
 
   test('eşleyici: karo rengi tasarımdaki gibi türden (adım 5, izle 3, şans 6, anket 1); beyan başlıktan, yoksa koddan', () {
     final tasks = BuanMappers.groups([
-      {'kod': 'bir-adim-at', 'tur': 'ADIM', 'ad': 'Bir Adım At', 'grup': 'GUNLUK', 'adimEsigi': 8000},
+      {'kod': 'bir-adim-at', 'tur': 'ADIM', 'ad': 'Adım At', 'grup': 'GUNLUK', 'adimEsigi': 8000},
       {'kod': 'video', 'tur': 'VIDEO_IZLE', 'ad': 'Haftanın videosu', 'grup': 'GUNLUK', 'turVerisi': {'videoKimligi': 'abc123XYZ', 'sureSaniye': 60}},
       {'kod': 'sans', 'tur': 'SANS', 'ad': 'Günün şansı', 'grup': 'GUNLUK'},
       {'kod': 'cevapla-kazan', 'tur': 'ANKET', 'ad': 'Cevapla Kazan', 'grup': 'HAFTALIK'},

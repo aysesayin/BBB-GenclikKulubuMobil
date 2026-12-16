@@ -214,7 +214,7 @@ void main() {
     expect(find.text('SIRADAKİ VİDEOLAR'), findsOneWidget);
   });
 
-  testWidgets('Bir Adım At', (tester) async {
+  testWidgets('Adım At', (tester) async {
     await pumpView(tester, const StepsView());
     expect(find.text('Hedefe 1.760 adım kaldı'), findsOneWidget);
     await tester.pump(const Duration(seconds: 7));

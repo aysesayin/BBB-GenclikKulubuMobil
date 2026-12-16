@@ -112,7 +112,7 @@ void main() {
     await forEachVariant(tester, (dark) async {
       await pump(tester, const BuanView(), dark: dark);
       expect(find.byType(TaskCard), findsWidgets);
-      expect(find.text('Bir Adım At'), findsOneWidget);
+      expect(find.text('Adım At'), findsOneWidget);
       expect(find.text('Sv 3 · Kâşif'), findsOneWidget);
       expect(find.text('Serin 7 gün oldu'), findsOneWidget);
       expect(find.text('Kazan'), findsOneWidget);

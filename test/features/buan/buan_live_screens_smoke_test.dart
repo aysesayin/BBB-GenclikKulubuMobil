@@ -242,7 +242,7 @@ void main() {
         expect(find.textContaining('akında'), findsNothing);
         expect(find.textContaining('AKINDA'), findsNothing);
         // Karşılığı olmayan tasarım görevleri çizilmez; yalnız sunucu görevleri.
-        for (final t in ['Bir Adım At', 'İzle Kazan', 'Cevapla Kazan', 'Fikrin ile Kazan', 'Çek Kazan']) {
+        for (final t in ['Adım At', 'İzle Kazan', 'Cevapla Kazan', 'Fikrin ile Kazan', 'Çek Kazan']) {
           expect(find.text(t), findsNothing, reason: t);
         }
         expect(find.text('Günlük Şans'), findsOneWidget);

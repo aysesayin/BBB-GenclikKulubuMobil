@@ -65,7 +65,7 @@
       }
     }
   },
-  "taskStepsTitle": "Bir Adım At",
+  "taskStepsTitle": "Adım At",
   "taskStepsRingSemantics": "Bugün {steps} adım, hedef {goal}",
   "@taskStepsRingSemantics": {
     "placeholders": {
