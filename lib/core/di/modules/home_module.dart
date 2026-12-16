@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../data/repositories/content_repository.dart';
 import '../../../data/repositories/home_repository.dart';
+import '../../../data/repositories/interests_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../data/repositories/search_repository.dart';
 import '../../../data/repositories/story_repository.dart';
@@ -10,6 +11,7 @@ import '../../../data/services/content_service.dart';
 import '../../../data/services/home_service.dart';
 import '../../../data/services/live/live_content_service.dart';
 import '../../../data/services/live/live_home_service.dart';
+import '../../../data/services/live/live_interests_service.dart';
 import '../../../data/services/live/live_notification_service.dart';
 import '../../../data/services/live/live_search_service.dart';
 import '../../../data/services/live/live_story_service.dart';
@@ -68,6 +70,12 @@ void registerHomeModule(GetIt sl) {
               cache: sl(),
               language: () => sl<LocaleController>().code,
               signedIn: () => !sl<SessionController>().isGuest,
+              // Hesaptaki seçim; misafirde ya da okunamazsa (uç yayında değil) kayıttan önce seçilip bekleyen alanlar.
+              interests: () async {
+                final interests = sl<InterestsRepository>();
+                final ids = sl<SessionController>().isGuest ? null : (await interests.mine()).dataOrNull;
+                return LiveInterestsService.codesOf(ids ?? interests.held).toSet();
+              },
             )
           : StoryService(sl()),
     )

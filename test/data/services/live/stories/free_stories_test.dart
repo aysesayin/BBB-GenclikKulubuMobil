@@ -93,9 +93,9 @@ void main() {
   });
   tearDown(() => ApiConfig.backend = backend);
 
-  Future<LiveStoryService> service(List<Object?> open) async {
+  Future<LiveStoryService> service(List<Object?> open, {Set<String> interests = const {}}) async {
     final (client, cache, _) = await _server({'GET /programlar?kayit': () => _page(open)});
-    return LiveStoryService(client, cache: cache, now: () => DateTime(2026, 12, 15));
+    return LiveStoryService(client, cache: cache, now: () => DateTime(2026, 12, 15), interests: () async => interests);
   }
 
   Future<List<StorySlide>> slides(LiveStoryService svc, String id) async =>
@@ -183,6 +183,22 @@ void main() {
     await svc.ring();
     final free = await slides(svc, LiveStoryService.freeCourses);
     expect(free.map((s) => s.id), ['ucretsiz-vak-gures', 'ucretsiz-ace-gures', 'ucretsiz-vak-judo']);
+  });
+
+  test('ilgi alanına uyan ücretsiz kurs daha yeni açılanın önüne geçer', () async {
+    final rows = [
+      for (final (i, place) in ['Merinos', 'Nilüfer', 'Osmangazi'].indexed)
+        {..._paid('d$i', place, 'yuruyus', opened: '2026-12-1${i}T08:00:00Z'), 'kategoriAdi': 'Doğa Yürüyüşü'},
+      _free('yuz', 'Fethiye', 'yuzme', opened: '2026-12-01T08:00:00Z'),
+      {..._free('kamp', 'Gökçınar', '', opened: '2026-11-01T08:00:00Z'), 'kategoriAdi': 'Gençlik Kampı'},
+    ];
+    var svc = await service(rows);
+    await svc.ring();
+    expect((await slides(svc, LiveStoryService.freeCourses)).map((s) => s.id), ['ucretsiz-yuz', 'ucretsiz-kamp']);
+
+    svc = await service(rows, interests: {'DOGA'});
+    await svc.ring();
+    expect((await slides(svc, LiveStoryService.freeCourses)).map((s) => s.id), ['ucretsiz-kamp', 'ucretsiz-yuz']);
   });
 
   test('ücretsiz program yoksa ya da tamamı Kayıt açıkta gösteriliyorsa halka yok', () async {

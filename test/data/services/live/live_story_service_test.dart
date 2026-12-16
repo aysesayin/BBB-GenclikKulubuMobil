@@ -277,6 +277,58 @@ void main() {
     expect(courses[1].imageUrl, isNull);
   });
 
+  test('ilgi alanı seçildiyse uyan fırsat, etkinlik ve kurs önce gelir; seçim yoksa ya da okunamazsa sıra aynı', () async {
+    final routes = <String, Object? Function()>{
+      'GET /firsatlar': () => _page([
+        _deal('o1', 'Kahve Durağı'),
+        _deal('o2', 'Burger Evi'),
+        _deal('o3', 'Pide Salonu'),
+        {..._deal('o4', 'Sinema'), 'kategori': 'EGLENCE'},
+      ]),
+      'GET /programlar': () => _fixture('programlar'),
+      'GET /programlar?kayit': () => _page([
+        {..._program('ace', 'Acemler', 'Cimnastik'), 'sporDaliSlug': 'cimnastik'},
+        {..._program('fet', 'Fethiye', 'Voleybol', opened: '2026-11-28T21:00:00Z'), 'sporDaliSlug': 'voleybol'},
+        {..._program('hud', 'Hüdavendigar', 'Yüzme', opened: '2026-11-27T21:00:00Z'), 'sporDaliSlug': 'yuzme'},
+        {..._program('git', 'Kültür Merkezi', 'Gitar', opened: '2026-11-01T21:00:00Z'), 'kategoriAdi': 'Gitar Kursu'},
+      ]),
+    };
+    Future<Map<String, List<String>>> pick(Future<Set<String>> Function()? interests) async {
+      final (client, cache, calls) = await _server(routes);
+      final svc = LiveStoryService(client, cache: cache, now: () => DateTime(2026, 10, 16), interests: interests);
+      final ring = await svc.ring();
+      expect(calls.firstWhere((c) => c.path == '/firsatlar').queryParameters['boyut'], LiveStoryService.candidates);
+      return {
+        for (final s in ring) s.id: [for (final slide in ((await svc.detail(s.id)) as Success<Story>).data.slides) slide.id],
+        'badge': [ring.firstWhere((s) => s.id == LiveStoryService.events).badge],
+      };
+    }
+
+    const e1 = 'etkinlik-0193a000-0000-7000-8000-000000000001', e2 = 'etkinlik-0193a000-0000-7000-8000-000000000002';
+    const e3 = 'etkinlik-0193a000-0000-7000-8000-000000000003';
+    final plain = await pick(null);
+    expect(plain[LiveStoryService.opportunities], ['firsat-o1', 'firsat-o2', 'firsat-o3']);
+    expect(plain[LiveStoryService.events], [e1, e2, e3]);
+    expect(plain[LiveStoryService.registrations], ['kayit-ace', 'kayit-fet', 'kayit-hud']);
+    expect(await pick(() async => throw Exception('uç yayında değil')), plain, reason: 'okunamayan seçim sırayı bozmaz');
+
+    // Müzik: Eğlence fırsatı ve gitar kursu öne; kariyer: kariyer atölyesi en yakın etkinliğin önüne (takvimde onun günü).
+    final liked = await pick(() async => {'muzik', 'KARIYER'});
+    expect(liked[LiveStoryService.opportunities], ['firsat-o4', 'firsat-o1', 'firsat-o2']);
+    expect(liked[LiveStoryService.events], [e2, e1, e3]);
+    expect(liked['badge'], ['22']);
+    expect(liked[LiveStoryService.registrations], ['kayit-git', 'kayit-ace', 'kayit-fet']);
+  });
+
+  test('aynı anda açılan çok sayıda program: Kayıt açık sunucu sırasını korur', () async {
+    final (svc, _, _) = await service({
+      'GET /programlar?kayit': () => _page([for (var i = 0; i < 50; i++) _program('p$i', 'Tesis $i', 'Yüzme')]),
+    });
+    await svc.ring();
+    final open = ((await svc.detail(LiveStoryService.registrations)) as Success<Story>).data;
+    expect(open.slides.map((s) => s.id), ['kayit-p0', 'kayit-p1', 'kayit-p2']);
+  });
+
   test('etkinlik takviminde günü, haber ve duyuru kendi sahnesini alır', () async {
     final (svc, _, _) = await service({
       'GET /programlar': () => _fixture('programlar'),

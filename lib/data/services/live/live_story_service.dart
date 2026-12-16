@@ -19,6 +19,7 @@ part 'stories/free_stories.dart';
 part 'stories/lesson_stories.dart';
 part 'stories/waitlist_stories.dart';
 part 'stories/claim_stories.dart';
+part 'stories/interest_stories.dart';
 
 /// Bir kaynağın segmentleri ve halka çizimindeki kısa yazı.
 typedef _Source = ({List<StorySlide> slides, String badge});
@@ -34,7 +35,9 @@ typedef _Source = ({List<StorySlide> slides, String badge});
 ///   "aktif kurslar" kartları buraya taşındı (15 Ara 2026).
 /// - [news] (`icerik/haberler`) ve [announcements] (`icerik/duyurular`) → içerik sayfası
 ///
-/// Her kaynaktan en çok [perSource] segment. Görülen segmentler cihazda tutulur ([seenKey], segment kimliğiyle);
+/// Her kaynaktan en çok [perSource] segment. Kişi ilgi alanı seçtiyse fırsat, etkinlik, Kayıt açık ve Ücretsiz
+/// halkalarında ilgi alanına uyanlar önce gelir (16 Ara 2026; bkz. `_Likes`), aralarında yukarıdaki sıra korunur.
+/// Görülen segmentler cihazda tutulur ([seenKey], segment kimliğiyle);
 /// görülmemiş segmenti olan halkalar önce gelir, aralarında kaynak sırası korunur. Okunamayan kaynak atlanır; hiçbiri
 /// gelmezse halka listesi boştur (blok çizilmez). Yazar, etiket ve CTA `app.*` anahtarlarıdır, ekranda yerelleştirilir
 /// (bkz. `storyText`). Haber ve duyuru segmenti kendi yayın anını taşır; tarihi olmayanın yaşı yazılmaz ([undated]).
@@ -48,14 +51,17 @@ class LiveStoryService extends StoryService {
     String Function()? language,
     DateTime Function()? now,
     bool Function()? signedIn,
+    Future<Set<String>> Function()? interests,
   }) : _live = live,
        _cache = cache,
        _language = language ?? _tr,
        _now = now ?? DateTime.now,
-       _signedIn = signedIn ?? _guest;
+       _signedIn = signedIn ?? _guest,
+       _interests = interests ?? _noInterests;
 
   static String _tr() => 'tr';
   static bool _guest() => false;
+  static Future<Set<String>> _noInterests() async => const {};
 
   final DioClient _live;
   final CacheStore _cache;
@@ -65,8 +71,14 @@ class LiveStoryService extends StoryService {
   /// Oturum açık mı? Kişiye özel kaynaklar ([lesson], [waitlist], [claims]) yalnız oturum açıkken istenir.
   final bool Function() _signedIn;
 
+  /// Kişinin ilgi alanları, sunucu kodlarıyla (`SPOR`, `MUZIK` …). Okunamazsa boş sayılır: sıra değişmez.
+  final Future<Set<String>> Function() _interests;
+
   static const seenKey = 'stories.seenIds';
   static const perSource = 3, maxSeen = 200;
+
+  /// İlgi alanına göre seçilsin diye fırsat ve etkinlikte sunucudan istenen aday sayısı.
+  static const candidates = 20;
 
   /// Halka (hikâye) kimlikleri, kaynak sırasıyla.
   static const opportunities = 'firsatlar',
@@ -93,13 +105,15 @@ class LiveStoryService extends StoryService {
     // Kişiye özel kaynaklar yalnız oturum açıkken istenir (misafirde hiç gidilmez).
     final signedIn = _signedIn();
     Future<_Source> mine(Future<_Source> Function() source) => signedIn ? _safe(source) : Future.value(_empty);
+    // İlgi alanları kaynaklarla aynı anda okunur; kaynak kendi isteği dönünce bekler.
+    final likes = _likes();
     final (deals, upcoming, open, newsItems, notices, freeItems, lessonItems, offerItems, claimItems) = await (
-      _safe(_deals),
-      _safe(() => _events(lang)),
-      _safe(() => _registrations(lang)),
+      _safe(() => _deals(likes)),
+      _safe(() => _events(lang, likes)),
+      _safe(() => _registrations(lang, likes)),
       _safe(() => _news(LiveEndpoints.news, kind: 'news', tag: 'app.news', theme: 'fresh')),
       _safe(() => _news(LiveEndpoints.announcements, kind: 'ann', tag: 'app.announcement', theme: 'buan')),
-      _safe(() => _freeCourses(lang)),
+      _safe(() => _freeCourses(lang, likes)),
       mine(() => _nextLesson(lang)),
       mine(() => _waitlistOffers(lang)),
       mine(() => _expiringClaims(lang)),
@@ -192,19 +206,33 @@ class LiveStoryService extends StoryService {
     }
   }
 
-  Future<_Source> _deals() async {
+  /// İlgi alanları; okunamazsa (uç yayında değil, ağ hatası) seçim yok sayılır.
+  Future<_Likes> _likes() async {
+    try {
+      return _Likes({for (final c in await _interests()) c.trim().toUpperCase()});
+    } on Object {
+      return _Likes.none;
+    }
+  }
+
+  /// En yeni [candidates] fırsat; ilgi alanının kategorisindekiler önce, sonra en yeni.
+  Future<_Source> _deals(Future<_Likes> likes) async {
     if (!LiveFeatures.on(LiveDomain.opportunities)) return _empty;
     final r = await _live.get(
       LiveEndpoints.opportunities,
-      query: const {'siralama': 'YENI', 'sayfa': 1, 'boyut': perSource},
+      query: const {'siralama': 'YENI', 'sayfa': 1, 'boyut': candidates},
       // Fırsatın kendi görseli (`gorselUrl`) varsa hikâyede o, yoksa fırsat kartı (iş ortağı, indirim, son gün).
       parse: (d) => Json.list(d, OpportunityMappers.summary),
       cacheKey: 'stories.deals',
     );
-    final deals = [
-      for (final o in r.dataOrNull ?? const <Opportunity>[])
-        if (o.id.isNotEmpty && o.title.isNotEmpty) o,
-    ].take(perSource).toList();
+    final like = await likes;
+    final deals = like
+        .first([
+          for (final o in r.dataOrNull ?? const <Opportunity>[])
+            if (o.id.isNotEmpty && o.title.isNotEmpty) o,
+        ], (o) => like.deal(o.categoryId))
+        .take(perSource)
+        .toList();
     final slides = [
       for (final o in deals)
         StorySlide(
@@ -231,8 +259,9 @@ class LiveStoryService extends StoryService {
     return (slides: slides, badge: '');
   }
 
-  /// Keşfet'teki etkinlik bloğuyla aynı süzgeç: bitiş günü (`bitisTarihi`, yoksa başlangıç) geçmemiş olanlar.
-  Future<_Source> _events(String lang) async {
+  /// Keşfet'teki etkinlik bloğuyla aynı süzgeç: bitiş günü (`bitisTarihi`, yoksa başlangıç) geçmemiş olanlar. En yakın
+  /// önce; ilgi alanına uyan etkinlikler daha yakın olanların önüne geçer.
+  Future<_Source> _events(String lang, Future<_Likes> likes) async {
     final now = _now();
     final today = DateTime(now.year, now.month, now.day);
     bool upcoming(Map<String, dynamic> j) {
@@ -242,14 +271,19 @@ class LiveStoryService extends StoryService {
 
     final r = await _live.get(
       LiveEndpoints.programs,
-      query: const {'tip': ContentMappers.eventCategoryType, 'sayfa': 1, 'boyut': 20},
+      query: const {'tip': ContentMappers.eventCategoryType, 'sayfa': 1, 'boyut': candidates},
       parse: (d) => [
         for (final j in Json.list(d, (j) => j).where(ContentMappers.isEventProgram).where(upcoming)) (event: ContentMappers.homeEvent(j), json: j),
       ],
       cacheKey: 'stories.events',
     );
-    final events = ([...?r.dataOrNull]..sort((a, b) => a.event.startsAt.compareTo(b.event.startsAt)))
-        .where((e) => e.event.id.isNotEmpty && e.event.title.isNotEmpty)
+    final like = await likes;
+    final events = like
+        .first(
+          _stableSort([...?r.dataOrNull], (a, b) => a.event.startsAt.compareTo(b.event.startsAt))
+              .where((e) => e.event.id.isNotEmpty && e.event.title.isNotEmpty),
+          (e) => like.program(e.json),
+        )
         .take(perSource)
         .toList();
     return (
@@ -258,12 +292,13 @@ class LiveStoryService extends StoryService {
     );
   }
 
-  /// Kaydı açık programlar: en yeni açılan önce, önce her tesisten biri (aynı tesisin dört branşı halkayı doldurmasın).
+  /// Kaydı açık programlar: ilgi alanına uyanlar önce; her grupta en yeni açılan önce (aynı anda açılanlar sunucu
+  /// sırasıyla), önce her tesisten biri (aynı tesisin dört branşı halkayı doldurmasın).
   /// Etkinlikle çakışan çıkarılabilsin diye [perSource]'un iki katı aday döner. Başlıkta tesis adı tekrarlanmaz
   /// ("Acemler BUSKİ Spor Tesisleri – Güreş Spor Okulu – 5. Dönem" → "Güreş Spor Okulu – 5. Dönem"); tesis ve tarih
   /// aralığı gövdede. Program ekranı (`event` bağlantısı) kaydı ve kontenjanı gösterir; seans seçilerek satılan
   /// program (`kayitModeli: SEANS`, ör. kort kiralama) seans ekranına (`sessions`) açılır: tarih ve saat orada seçilir.
-  Future<_Source> _registrations(String lang) async {
+  Future<_Source> _registrations(String lang, Future<_Likes> likes) async {
     final r = await _live.get(
       LiveEndpoints.programs,
       query: const {'sadeceKayitAcik': true, 'sayfa': 1, 'boyut': 100},
@@ -271,16 +306,34 @@ class LiveStoryService extends StoryService {
       cacheKey: 'stories.registrations',
     );
     DateTime opened(Map<String, dynamic> j) => RegistrationMappers.status(j).salesStart ?? DateTime(0);
-    final rows = [...?r.dataOrNull]..sort((a, b) => opened(b).compareTo(opened(a)));
-    final firstPerPlace = <Map<String, dynamic>>[], rest = <Map<String, dynamic>>[], placesSeen = <String>{};
-    for (final j in rows) {
-      if (ContentMappers.str(j['id']).isEmpty || ContentMappers.str(j['ad']).isEmpty) continue;
-      (placesSeen.add(ContentMappers.str(j['tesisAdi'])) ? firstPerPlace : rest).add(j);
+    final rows = _stableSort([
+      for (final j in r.dataOrNull ?? const <Map<String, dynamic>>[])
+        if (ContentMappers.str(j['id']).isNotEmpty && ContentMappers.str(j['ad']).isNotEmpty) j,
+    ], (a, b) => opened(b).compareTo(opened(a)));
+    List<Map<String, dynamic>> spread(Iterable<Map<String, dynamic>> group) {
+      final firstPerPlace = <Map<String, dynamic>>[], rest = <Map<String, dynamic>>[], placesSeen = <String>{};
+      for (final j in group) {
+        (placesSeen.add(ContentMappers.str(j['tesisAdi'])) ? firstPerPlace : rest).add(j);
+      }
+      return [...firstPerPlace, ...rest];
     }
+
+    final like = await likes;
+    final ordered = [...spread(rows.where(like.program)), ...spread(rows.where((j) => !like.program(j)))];
     return (
-      slides: [for (final j in [...firstPerPlace, ...rest].take(perSource * 2)) _registrationSlide(j, lang)],
+      slides: [for (final j in ordered.take(perSource * 2)) _registrationSlide(j, lang)],
       badge: '',
     );
+  }
+
+  /// Kararlı sıralama: eşit olanlar gelen sırayı korur (`List.sort` 32 öğeden uzun listede bunu garanti etmez).
+  static List<T> _stableSort<T>(List<T> rows, int Function(T a, T b) compare) {
+    final indexed = rows.indexed.toList()
+      ..sort((a, b) {
+        final c = compare(a.$2, b.$2);
+        return c != 0 ? c : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, row) in indexed) row];
   }
 
   /// Kaydı açık programın segmenti (Kayıt açık ve Ücretsiz halkaları): ders kartı (dal, günler, saat, yaş),
