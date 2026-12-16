@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/services/pending_payment/pending_payment_host.dart';
 import '../../l10n/l10n.dart';
 import '../network/api_endpoints.dart';
 import '../network/live_features.dart';
@@ -24,10 +25,11 @@ class MainShell extends StatelessWidget {
   }
 
   // Canlı modda mock veri gösterilmez: karşılığı olmayan sekme çizilmez (demo şeridi yok).
+  // Ödeme bekleyen başvuru ya da yer teklifi varsa her sekmenin üstünde süreli işler şeridi (bkz. [PendingPaymentHost]).
   @override
   Widget build(BuildContext context) => Scaffold(
     extendBody: true,
-    body: shell,
+    body: PendingPaymentHost(child: shell),
     bottomNavigationBar: AppTabBar(index: shell.currentIndex, onTap: _go),
   );
 }
