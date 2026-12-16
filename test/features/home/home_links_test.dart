@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/home_links.dart';
@@ -57,5 +59,73 @@ void main() {
     openLink(ctx, const AppLink(type: 'web'));
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  group('Bildirimler (sekme dışı) → profil sayfası', () {
+    // Uygulamadaki gibi: Keşfet ve Profil sekmeleri, Başvurularım sekme içinde, Ayarlar ve Bildirimler tam ekran.
+    GoRouter router(String target) {
+      final root = GlobalKey<NavigatorState>();
+      return GoRouter(
+        navigatorKey: root,
+        initialLocation: Routes.home,
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (_, _, shell) => Scaffold(body: shell),
+            branches: [
+              StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const Text('keşfet'))]),
+              StatefulShellBranch(routes: [
+                GoRoute(
+                  path: Routes.profile,
+                  builder: (_, _) => const Text('profil'),
+                  routes: [
+                    GoRoute(path: 'basvurularim', builder: (_, s) => Text('başvurular ${s.uri.query}')),
+                    GoRoute(parentNavigatorKey: root, path: 'ayarlar', builder: (_, _) => const Scaffold(body: Text('ayarlar'))),
+                  ],
+                ),
+              ]),
+            ],
+          ),
+          GoRoute(
+            path: Routes.notifications,
+            builder: (context, _) => Scaffold(
+              body: TextButton(onPressed: () => openRoute(context, target), child: const Text('bildirim')),
+            ),
+          ),
+        ],
+      );
+    }
+
+    Future<GoRouter> openFromNotifications(WidgetTester tester, String target) async {
+      final r = router(target);
+      addTearDown(r.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: r));
+      unawaited(r.push(Routes.notifications));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('bildirim'));
+      await tester.pumpAndSettle();
+      return r;
+    }
+
+    testWidgets('"Kaydınız iptal edildi" Başvurularım\'ı Profil sekmesinde açar; geri Profil\'e döner', (tester) async {
+      final r = await openFromNotifications(tester, '${Routes.applications}?durum=iptal-iade');
+      expect(tester.takeException(), isNull);
+      expect(find.text('başvurular durum=iptal-iade'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('profil'), findsOneWidget);
+      expect(r.routerDelegate.currentConfiguration.uri.path, Routes.profile);
+    });
+
+    testWidgets('tam ekran profil sayfası (Ayarlar) yine üstüne açılır; geri Bildirimler\'e döner', (tester) async {
+      await openFromNotifications(tester, Routes.settings);
+      expect(find.text('ayarlar'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('bildirim'), findsOneWidget);
+    });
   });
 }

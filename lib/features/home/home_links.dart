@@ -76,13 +76,28 @@ const _tabRoots = {Routes.home, Routes.opportunities, Routes.card, Routes.buan, 
 /// Alt navigasyon sekmesi kökü mü (go ile açılır)?
 bool isTabRoot(String route) => _tabRoots.contains(route);
 
-/// Sekme köklerine `go` (sekme değişir), diğer her yere `push` (geri dönülebilir).
+/// Sekme köklerine `go` (sekme değişir), diğer her yere `push` (geri dönülebilir). Sekmelerin dışındaki tam ekran
+/// sayfadan (ör. Bildirimler) sekme içi sayfaya da `go` (bkz. [_isTabPageFromOutside]).
 void openRoute(BuildContext context, String route) {
-  if (isTabRoot(route)) {
+  if (isTabRoot(route) || _isTabPageFromOutside(context, route)) {
     context.go(route);
   } else {
     context.push(route);
   }
+}
+
+/// Üstte sekmelerin dışındaki bir sayfa varken sekme içi (alt navigasyonlu) sayfa `push` edilemez: go_router sekme
+/// iskeletini ikinci kez kurar, sayfa boş kalır, geri tuşu da Profil'i açamaz (Bildirimler → "Kaydınız iptal
+/// edildi" → Başvurularım). Böyle sayfa kendi sekmesinde açılır; geri o sekmenin köküne döner.
+bool _isTabPageFromOutside(BuildContext context, String route) {
+  final router = GoRouter.maybeOf(context);
+  if (router == null) return false;
+  final current = router.routerDelegate.currentConfiguration.matches;
+  if (current.isEmpty || current.last is ShellRouteMatch) return false;
+  final uri = Uri.tryParse(route);
+  if (uri == null) return false;
+  final target = router.configuration.findMatch(uri).matches;
+  return target.isNotEmpty && target.last is ShellRouteMatch;
 }
 
 /// Canlıda karşılığı olmayan ekrana giden kısayol / kart hiç çizilmez ("Yakında" yok).
