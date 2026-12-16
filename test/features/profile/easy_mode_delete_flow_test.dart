@@ -17,6 +17,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/firm_service.dart';
+import 'package:bbb_genclik_kulubu_app/features/onboarding/view/appearance_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/delete_requested/view/delete_requested_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/settings/view/settings_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/view/profile_view.dart';
@@ -140,24 +141,54 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  testWidgets('ayarlar: Kolay Mod anahtarı tercihi kaydeder ve toast gösterir', (tester) async {
-    await pump(tester, const SettingsView());
-    await scrollTo(tester, 'Kolay Mod');
-    expect(find.text('Kolay Mod'), findsOneWidget);
-    expect(find.text('Yazılar büyür, ekranlar sadeleşir.'), findsOneWidget);
+  testWidgets('ayarlar: anahtar yok; Ekran görünümü seçimi açar, Kolay kaydedilince toast', (tester) async {
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const SettingsView()),
+        GoRoute(
+          path: Routes.appearance,
+          builder: (_, s) => AppearanceView(fromSettings: s.uri.queryParameters['kaynak'] == 'ayarlar'),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      wrap(
+        MaterialApp.router(
+          theme: AppTheme.light,
+          locale: const Locale('tr'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: delegates,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(seconds: 4));
+
+    await scrollTo(tester, 'Ekran görünümü');
+    expect(find.text('Normal · Canlı ve hareketli'), findsOneWidget);
+    expect(find.text('Kolay Mod'), findsNothing);
     expect(prefs.easyMode, isFalse);
 
-    await tapText(tester, 'Kolay Mod');
+    await tapText(tester, 'Ekran görünümü');
+    expect(find.byType(AppearanceView), findsOneWidget);
+    await tester.tap(find.text('Kolay'));
+    await tester.pump();
+    await tester.tap(find.text('Kaydet'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(AppearanceView), findsNothing);
     expect(prefs.easyMode, isTrue);
     expect(cache.readBool('pref.easyMode'), isTrue);
     expect(find.text('Kolay Mod açık'), findsOneWidget);
     expect(find.text('GÖRÜNÜM'), findsOneWidget);
     expect(find.text('GÖRÜNÜM VE DİL'), findsNothing);
+    expect(find.text('Kolay · Büyük ve sade'), findsOneWidget);
     expect(tester.takeException(), isNull);
-
-    await tapText(tester, 'Kolay Mod');
-    expect(prefs.easyMode, isFalse);
-    expect(find.text('GÖRÜNÜM VE DİL'), findsOneWidget);
   });
 
   testWidgets('profil: Kolay Mod 5 büyük satır, sayaç/rozet gizli, Daha fazla açılır', (tester) async {

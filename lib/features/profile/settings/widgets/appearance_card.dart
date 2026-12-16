@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -10,7 +12,7 @@ import '../../widgets/theme_color_picker.dart';
 import '../../widgets/theme_mode_selector.dart';
 import 'settings_rows.dart';
 
-/// Görünüm kartı: en üstte Kolay Mod anahtarı (+ ileri yaş için kısa açıklama), altında tema, tema rengi,
+/// Görünüm kartı: en üstte Ekran görünümü satırı (Normal / Kolay seçimini açar), altında tema, tema rengi,
 /// dil segmenti ve yazı boyutu notu. [languageIndex] null ise dil segmenti gizlenir (misafir).
 class AppearanceCard extends StatelessWidget {
   const AppearanceCard({super.key, this.languageIndex, this.onLanguage});
@@ -26,7 +28,7 @@ class AppearanceCard extends StatelessWidget {
     final onLang = onLanguage;
     return DividedCard(
       children: [
-        const EasyModeSwitchRow(),
+        const AppearanceModeRow(),
         Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -52,39 +54,27 @@ class AppearanceCard extends StatelessWidget {
   }
 }
 
-/// "Kolay Mod" anahtarı → [UiPrefsController.setEasyMode]; açılınca kısa bir toast gösterir.
-class EasyModeSwitchRow extends StatelessWidget {
-  const EasyModeSwitchRow({super.key});
+/// "Ekran görünümü: Normal / Kolay · Değiştir" satırı. Anahtar yok: dokununca ilk açılıştaki görünüm seçimi açılır
+/// ([Routes.appearanceChange]); Kolay seçilip kaydedilince kısa bir toast gösterir.
+class AppearanceModeRow extends StatelessWidget {
+  const AppearanceModeRow({super.key});
 
-  Future<void> _toggle(BuildContext context, bool on) async {
+  Future<void> _open(BuildContext context) async {
     final l = context.l10n;
-    await context.read<UiPrefsController>().setEasyMode(on);
-    if (on && context.mounted) showProfileSnack(context, l.easyModeOnToast);
+    final wasEasy = context.read<UiPrefsController>().easyMode;
+    final easy = await context.push<bool>(Routes.appearanceChange);
+    if (easy == true && !wasEasy && context.mounted) showProfileSnack(context, l.easyModeOnToast);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final p = context.palette;
-    final on = context.easyMode;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsSwitchRow(
-          title: l.easyModeTitle,
-          subtitle: l.easyModeSubtitle,
-          value: on,
-          onChanged: (v) => _toggle(context, v),
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Text(
-            l.profileEasyModeHint,
-            style: AppTypography.body(on ? 15 : 13, weight: FontWeight.w700, color: p.teal),
-          ),
-        ),
-      ],
+    final easy = context.easyMode;
+    return SettingsActionRow(
+      title: l.onbLookRowTitle,
+      value: easy ? '${l.onbLookEasy} · ${l.onbLookEasySub}' : '${l.onbLookNormal} · ${l.onbLookNormalSub}',
+      action: l.profileChange,
+      onTap: () => _open(context),
     );
   }
 }

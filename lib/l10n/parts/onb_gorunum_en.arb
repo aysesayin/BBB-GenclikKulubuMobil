@@ -1,0 +1,29 @@
+{
+  "@@locale": "en",
+  "onbLookLine1": "WHICH ONE",
+  "onbLookLine2": "SUITS YOU?",
+  "onbLookSubtitle": "Pick one and we’ll set up the screen for you.",
+  "onbLookGroup": "Appearance",
+  "onbLookNormal": "Normal",
+  "onbLookNormalSub": "Lively and animated",
+  "onbLookEasy": "Easy",
+  "onbLookEasySub": "Large and simple",
+  "onbLookNormalPoint1": "Stories and sliding cards",
+  "onbLookNormalPoint2": "Every section on Explore",
+  "onbLookNormalPoint3": "Live transitions and animations",
+  "onbLookEasyPoint1": "Larger text",
+  "onbLookEasyPoint2": "4 big shortcuts, a simple screen",
+  "onbLookEasyPoint3": "No motion or animation",
+  "onbLookChangeTitle": "Want to change it later?",
+  "onbLookRowTitle": "Screen style",
+  "onbLookChangeGuest": "Not signed in: {path}",
+  "@onbLookChangeGuest": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "onbLookPreviewHello": "Hello",
+  "onbLookPreviewEvents": "Events"
+}

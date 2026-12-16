@@ -31,10 +31,10 @@ void main() {
       return vm;
     }
 
-    test('onboarding görülmediyse hikâyeye gider', () async {
+    test('onboarding görülmediyse önce görünüm tercihi', () async {
       final vm = await run();
       expect(vm.phase, SplashPhase.ready);
-      expect(vm.destination, Routes.onboarding);
+      expect(vm.destination, Routes.appearance);
     });
 
     test('üye ise Keşfet', () async {
@@ -76,7 +76,7 @@ void main() {
       final vm = SplashViewModel(session, app, installedVersion: () async => '1.0.0');
       await vm.start();
       expect(vm.phase, SplashPhase.ready);
-      expect(vm.destination, Routes.onboarding);
+      expect(vm.destination, Routes.appearance);
     });
 
     group('zorunlu güncelleme', () {
@@ -120,7 +120,7 @@ void main() {
         final vm = SplashViewModel(session, app, installedVersion: () async => throw StateError('platform yok'));
         await vm.start();
         expect(vm.phase, SplashPhase.ready);
-        expect(vm.destination, Routes.onboarding);
+        expect(vm.destination, Routes.appearance);
       });
     });
   });

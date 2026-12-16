@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/app_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../settings/widgets/appearance_card.dart';
 import 'legal_links.dart';
 import 'profile_header.dart';
 import 'profile_icons.dart';
@@ -92,11 +93,14 @@ class GuestProfileBody extends StatelessWidget {
               ],
             ),
             CapsLabel(l.profileSectionAppearanceGuest, padding: const EdgeInsets.fromLTRB(24, 22, 24, 8)),
-            Container(
-              margin: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.lg)),
-              child: const ThemeModeSelector(),
+            // Ekran görünümü (Normal / Kolay) misafire de açık: ilk açılıştaki seçim buradan yeniden açılır
+            // (ayarlar sayfası oturum ister).
+            const DividedCard(
+              margin: EdgeInsets.fromLTRB(20, 0, 20, 28),
+              children: [
+                AppearanceModeRow(),
+                Padding(padding: EdgeInsets.all(16), child: ThemeModeSelector()),
+              ],
             ),
           ],
         ),

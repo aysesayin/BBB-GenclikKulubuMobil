@@ -6,6 +6,8 @@ import '../network/live_features.dart';
 abstract final class Routes {
   // A · Giriş akışı
   static const splash = '/splash';
+  static const appearance = '/gorunum-secimi'; // ilk açılış: Normal / Kolay görünüm
+  static const appearanceChange = '$appearance?kaynak=ayarlar'; // Ayarlar › Ekran görünümü (geri + Kaydet)
   static const onboarding = '/onboarding';
   static const welcome = '/welcome';
   static const interests = '/interests';

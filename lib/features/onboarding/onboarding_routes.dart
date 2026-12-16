@@ -5,6 +5,7 @@ import '../../core/router/routes.dart';
 import '../auth/view/login_view.dart';
 import '../auth/view/register_view.dart';
 import '../splash/view/splash_view.dart';
+import 'view/appearance_view.dart';
 import 'view/first_day_view.dart';
 import 'view/interests_view.dart';
 import 'view/permissions_view.dart';
@@ -17,6 +18,7 @@ import 'view/welcome_view.dart';
 /// fade: blob'lar ve coin sahneler arasında kesintisiz görünür.
 final List<RouteBase> onboardingRoutes = [
   _route(Routes.splash, (_) => const SplashView()),
+  _route(Routes.appearance, (s) => AppearanceView(fromSettings: s.uri.queryParameters['kaynak'] == 'ayarlar')),
   _route(Routes.onboarding, (_) => const StoryView()),
   _route(Routes.welcome, (s) => WelcomeView(from: s.uri.queryParameters['from'])),
   _route(Routes.interests, (_) => const InterestsView()),

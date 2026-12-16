@@ -21,6 +21,8 @@ import 'package:bbb_genclik_kulubu_app/features/auth/biometric_authenticator.dar
 import 'package:bbb_genclik_kulubu_app/features/auth/view/live_register_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/onboarding_routes.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/permission_gateway.dart';
+import 'package:bbb_genclik_kulubu_app/features/onboarding/view/story_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/onboarding/view/welcome_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/interests_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view_model/story_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/widgets/marquee.dart';
@@ -133,6 +135,7 @@ void main() {
 
   const sizes = [Size(393, 852), Size(360, 800)];
   const paths = [
+    Routes.appearance,
     Routes.onboarding,
     Routes.welcome,
     Routes.interests,
@@ -164,7 +167,7 @@ void main() {
     });
   }
 
-  for (final path in [Routes.welcome, Routes.login, Routes.register]) {
+  for (final path in [Routes.appearance, Routes.welcome, Routes.login, Routes.register]) {
     testWidgets('$path Kolay Mod: marquee / blob / kinetik başlık yok', (tester) async {
       await pumpAt(tester, path, sizes.last, easy: true);
       expect(tester.takeException(), isNull);
@@ -173,6 +176,54 @@ void main() {
       expect(tester.element(find.byType(Scaffold).first).read<UiPrefsController>().easyMode, isTrue);
     });
   }
+
+  testWidgets('Görünüm: menü yolu yazılı; Kolay seçilip Devam → Kolay Mod açık, karşılamaya geçer', (tester) async {
+    await pumpAt(tester, Routes.appearance, sizes.last);
+    UiPrefsController prefs() => tester.element(find.byType(Scaffold).first).read<UiPrefsController>();
+    final l = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    expect(find.text('${l.tabProfile} › ${l.profileMenuSettings} › ${l.onbLookRowTitle}'), findsOneWidget);
+    expect(find.text(l.onbLookChangeGuest('${l.tabProfile} › ${l.onbLookRowTitle}')), findsOneWidget);
+    expect(find.text(l.commonSave), findsNothing);
+    expect(find.text(l.onbLookNormalPoint1), findsOneWidget);
+
+    await tester.tap(find.text(l.onbLookEasy));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(l.onbLookEasyPoint1), findsOneWidget);
+    expect(find.text(l.onbLookNormalPoint1), findsNothing);
+    expect(prefs().easyMode, isFalse, reason: "seçim Devam'a kadar yazılmaz");
+
+    await tester.tap(find.text(l.commonContinue));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(prefs().easyMode, isTrue);
+    expect(find.byType(WelcomeView), findsOneWidget);
+    expect(find.byType(StoryView), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Görünüm (Ayarlar\'dan): geri + Kaydet, menü yolu yok; Kolay kaydedilip true ile döner', (tester) async {
+    await pumpAt(tester, Routes.home, sizes.last);
+    final router = GoRouter.of(tester.element(find.text('HOME')));
+    final result = router.push<bool>(Routes.appearanceChange);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    UiPrefsController prefs() => tester.element(find.text('HOME', skipOffstage: false)).read<UiPrefsController>();
+    final l = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    expect(find.byType(AppIconButton), findsOneWidget);
+    expect(find.text(l.onbLookChangeTitle), findsNothing);
+    expect(find.text(l.commonContinue), findsNothing);
+
+    await tester.tap(find.text(l.onbLookEasy));
+    await tester.pump();
+    await tester.tap(find.text(l.commonSave));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(await result, isTrue);
+    expect(prefs().easyMode, isTrue);
+    expect(find.text('HOME'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('İlk günün: 3 görev, toplam 2.200, dokununca tamamlandı', (tester) async {
     await pumpAt(tester, Routes.firstDay, sizes.first);

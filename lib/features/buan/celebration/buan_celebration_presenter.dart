@@ -44,6 +44,7 @@ class BuanCelebrationPresenter {
     Routes.login,
     Routes.register,
     Routes.splash,
+    Routes.appearance,
     Routes.onboarding,
     Routes.welcome,
     Routes.permissions,

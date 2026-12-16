@@ -11,7 +11,7 @@ import '../../../data/repositories/app_repository.dart';
 enum SplashPhase { loading, maintenance, updateRequired, ready }
 
 /// A1 · Açılış: oturumu geri yükler + uzak yapılandırmayı çeker, sonra
-/// gidilecek yolu belirler: onboarding görülmediyse hikâye, üye ise Keşfet,
+/// gidilecek yolu belirler: onboarding görülmediyse görünüm tercihi (sonra hikâye), üye ise Keşfet,
 /// değilse karşılama. Bakım modunda bekleme ekranı; kurulu sürüm yapılandırmadaki
 /// en düşük sürümün altındaysa zorunlu güncelleme ekranı (bakım önceliklidir).
 class SplashViewModel extends BaseViewModel {
@@ -82,8 +82,9 @@ class SplashViewModel extends BaseViewModel {
       notify();
       return;
     }
+    // İlk açılış: önce görünüm tercihi (Normal / Kolay), oradan tanıtım hikâyesi.
     _destination = !_session.onboardingSeen
-        ? Routes.onboarding
+        ? Routes.appearance
         : (_session.isAuthenticated ? Routes.home : Routes.welcome);
     _phase = SplashPhase.ready;
     notify();

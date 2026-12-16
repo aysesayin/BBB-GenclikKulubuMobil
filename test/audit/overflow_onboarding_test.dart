@@ -6,6 +6,7 @@ import 'overflow_harness.dart';
 
 const _routes = <AuditRoute>[
   AuditRoute(Routes.splash),
+  AuditRoute(Routes.appearance),
   AuditRoute(Routes.onboarding),
   AuditRoute(Routes.welcome),
   AuditRoute(Routes.interests),

@@ -1,0 +1,29 @@
+{
+  "@@locale": "tr",
+  "onbLookLine1": "SANA HANGİSİ",
+  "onbLookLine2": "RAHAT GELİR?",
+  "onbLookSubtitle": "Birini seç; ekranı sana göre ayarlayalım.",
+  "onbLookGroup": "Görünüm",
+  "onbLookNormal": "Normal",
+  "onbLookNormalSub": "Canlı ve hareketli",
+  "onbLookEasy": "Kolay",
+  "onbLookEasySub": "Büyük ve sade",
+  "onbLookNormalPoint1": "Hikâyeler ve kayan kartlar",
+  "onbLookNormalPoint2": "Keşfet’te tüm bölümler",
+  "onbLookNormalPoint3": "Canlı geçişler ve animasyonlar",
+  "onbLookEasyPoint1": "Yazılar daha büyük",
+  "onbLookEasyPoint2": "4 büyük kısayol, sade ekran",
+  "onbLookEasyPoint3": "Kıpırtı ve animasyon yok",
+  "onbLookChangeTitle": "Sonra değiştirmek istersen",
+  "onbLookRowTitle": "Ekran görünümü",
+  "onbLookChangeGuest": "Üye girişi yapmadıysan: {path}",
+  "@onbLookChangeGuest": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "onbLookPreviewHello": "Merhaba",
+  "onbLookPreviewEvents": "Etkinlikler"
+}
