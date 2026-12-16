@@ -195,6 +195,10 @@ class _FavoriteTile extends StatelessWidget {
               if (e != null) _snack(messenger, errorMessageFor(l, e));
             },
           ),
+          // Eylemli snackbar varsayılan olarak hiç kapanmaz: süre dolunca kapanır, çarpıyla da kapatılır.
+          persist: false,
+          showCloseIcon: true,
+          duration: const Duration(seconds: 6),
         ),
       );
   }

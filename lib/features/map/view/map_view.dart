@@ -100,6 +100,10 @@ class _BodyState extends State<_Body> {
           _ => l.mapLocationError,
         }),
         action: settings ? SnackBarAction(label: l.mapOpenSettings, onPressed: _vm.openLocationSettings) : null,
+        // Eylemli snackbar varsayılan olarak hiç kapanmaz: süre dolunca kapanır, çarpıyla da kapatılır.
+        persist: false,
+        showCloseIcon: true,
+        duration: const Duration(seconds: 6),
       ));
   }
 

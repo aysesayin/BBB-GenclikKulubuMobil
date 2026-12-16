@@ -126,6 +126,9 @@ abstract class EventApplyResult with _$EventApplyResult {
     /// Aynı başvuruda ödeme bekleyen öteki kayıtlar (veli eşliğinde velinin kendi kaydı); [registrationId]'den sonra
     /// sırayla ödenir.
     @Default(<String>[]) List<String> moreRegistrationIds,
+
+    /// Ödeme bekleyen kaydın son ödeme anı (`rezervasyonBitis`): bu ana kadar ödenmezse kayıt iptal olur, yer bırakılır.
+    DateTime? payBy,
   }) = _EventApplyResult;
 
   factory EventApplyResult.fromJson(Map<String, dynamic> json) => _$EventApplyResultFromJson(json);

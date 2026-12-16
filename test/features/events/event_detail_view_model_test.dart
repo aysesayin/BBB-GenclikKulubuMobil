@@ -61,9 +61,13 @@ void main() {
 
   test('ücretli etkinlik: ödeme tamamlanmadı → paymentPending (kayıt var: CTA applied, katılımcı +1); sonuç bekleniyor', () async {
     await loadWith(_detail());
-    final outcome = vm.applied(const EventApplyResult(status: 'paymentPending', registrationId: 'k1', message: 'POS yanıt vermedi'));
+    final payBy = DateTime.utc(2026, 10, 16, 15, 5);
+    final outcome = vm.applied(
+      EventApplyResult(status: 'paymentPending', registrationId: 'k1', message: 'POS yanıt vermedi', payBy: payBy),
+    );
     expect(outcome!.kind, EventApplyKind.paymentPending);
     expect(outcome.message, 'POS yanıt vermedi');
+    expect(outcome.payBy, payBy);
     expect(vm.cta, EventCta.applied);
     expect(vm.state.dataOrNull!.attendeeCount, 35);
     expect(vm.applied(const EventApplyResult(status: 'paymentProcessing'))!.kind, EventApplyKind.paymentProcessing);

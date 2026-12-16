@@ -11,6 +11,7 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/models/events/event_detail.dart';
@@ -35,6 +36,7 @@ import '../widgets/event_format.dart';
 import '../widgets/event_info_sections.dart';
 import '../widgets/event_registration_box.dart';
 import '../widgets/events_icons.dart';
+import '../widgets/payment_notice.dart';
 import '../widgets/sport_photos.dart';
 
 /// G2 · Etkinlik detayı (tam ekran). iOS 393 ve Android 360 düzenleri aynı esnek yerleşimle çalışır.
@@ -76,24 +78,52 @@ class _Body extends StatelessWidget {
     if (result == null || !context.mounted) return;
     final outcome = vm.applied(result);
     if (outcome == null) return;
-    final text = switch (outcome.kind) {
-      EventApplyKind.paymentPending => [l.eventPaymentPending, ?outcome.message].join(' '),
-      EventApplyKind.paymentProcessing => l.svcPayPending,
-      EventApplyKind.failed => outcome.message ?? l.svcPayDeclined,
-      EventApplyKind.waitlisted => outcome.message ?? l.eventWaitlisted,
-      _ => outcome.message ?? l.eventApplied,
-    };
-    final toApplications = outcome.kind == EventApplyKind.paymentPending || outcome.kind == EventApplyKind.paymentProcessing;
     // Başvurularım Profil sekmesinin içinde: tam ekran detaydan `push` sekme kabuğunu kök yığına ikinci kez koyar
     // (aynı sayfa anahtarı, Navigator assert'i); `go` sekmeye geçer.
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          action: toApplications ? SnackBarAction(label: l.svcAppsTitle, onPressed: () => context.go(Routes.applications)) : null,
-        ),
-      );
+    void toApplications() {
+      if (context.mounted) context.go(Routes.applications);
+    }
+
+    // Ödeme sonuçları renkli, kapatılabilir bildirimle; ödeme bekliyorsa son ödeme saati yazar.
+    switch (outcome.kind) {
+      case EventApplyKind.paymentPending:
+        final by = outcome.payBy;
+        PaymentNotice.show(
+          context,
+          tone: PaymentNoticeTone.waiting,
+          title: l.eventPayPendingTitle,
+          body: by == null
+              ? l.eventPayPendingSoon
+              : l.eventPayPendingBy(Fmt.time(by.toLocal(), Localizations.localeOf(context).toString())),
+          detail: outcome.message,
+          actionLabel: l.eventPayGo,
+          onAction: toApplications,
+        );
+      case EventApplyKind.paymentProcessing:
+        PaymentNotice.show(
+          context,
+          tone: PaymentNoticeTone.checking,
+          title: l.eventPayCheckingTitle,
+          body: l.eventPayCheckingBody,
+          actionLabel: l.svcAppsTitle,
+          onAction: toApplications,
+        );
+      case EventApplyKind.failed:
+        PaymentNotice.show(
+          context,
+          tone: PaymentNoticeTone.failed,
+          title: l.eventPayFailedTitle,
+          body: l.eventPayFailedBody,
+          detail: outcome.message,
+        );
+      case EventApplyKind.waitlisted || EventApplyKind.applied:
+        final text = outcome.kind == EventApplyKind.waitlisted
+            ? outcome.message ?? l.eventWaitlisted
+            : outcome.message ?? l.eventApplied;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(text)));
+    }
   }
 
   void _share(BuildContext context, EventDetail e) {

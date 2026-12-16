@@ -177,13 +177,25 @@ class LiveEventService extends EventService {
     if (status == 'TAMAMLANDI') {
       // Ödeme bekleyen kayıtlar: önce kendi kaydı, sonra veli eşliğinde velinin kaydı; her biri ayrı ödenir.
       final group = item['eslikGrubuId'];
-      final pending = [
+      final unpaid = [
         for (final k in [item, ...items.where((k) => !identical(k, item) && group != null && k['eslikGrubuId'] == group)])
-          if (k['odemeBekliyor'] == true && (k['kayitId']?.toString() ?? '').isNotEmpty) k['kayitId'].toString(),
+          if (k['odemeBekliyor'] == true && (k['kayitId']?.toString() ?? '').isNotEmpty) k,
       ];
-      if (pending.isNotEmpty) {
+      if (unpaid.isNotEmpty) {
+        final pending = [for (final k in unpaid) k['kayitId'].toString()];
+        // Son ödeme anı: kayıtlardan en erken biten (sunucu biri ödenmezse grubu birlikte iptal eder).
+        final payBy = unpaid.map((k) => LiveJson.date(k['rezervasyonBitis'])).nonNulls.fold<DateTime?>(
+          null,
+          (a, b) => a == null || b.isBefore(a) ? b : a,
+        );
         return Success(
-          EventApplyResult(status: 'paymentPending', registrationId: pending.first, moreRegistrationIds: pending.sublist(1), message: message),
+          EventApplyResult(
+            status: 'paymentPending',
+            registrationId: pending.first,
+            moreRegistrationIds: pending.sublist(1),
+            message: message,
+            payBy: payBy,
+          ),
         );
       }
       return Success(EventApplyResult(status: 'applied', message: message));

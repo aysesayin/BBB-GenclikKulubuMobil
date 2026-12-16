@@ -530,7 +530,8 @@ void main() {
       final paid = Map<String, dynamic>.from(fixtureMap('rezervasyon_onayla'));
       final kalem = Map<String, dynamic>.from((paid['kalemler'] as List).single as Map)
         ..['odemeBekliyor'] = true
-        ..['tutar'] = 120.5;
+        ..['tutar'] = 120.5
+        ..['rezervasyonBitis'] = '2026-10-16T15:05:00Z';
       final server = _FakeServer({
         'POST /rezervasyon': (_) => fixture('rezervasyon_yer_tut'),
         'POST /rezervasyon/onayla': (_) => {...paid, 'kalemler': [kalem]},
@@ -542,6 +543,7 @@ void main() {
       final data = (r as Success<EventApplyResult>).data;
       expect(data.status, 'paymentPending');
       expect(data.registrationId, '01943000-0000-7000-8000-000000000001');
+      expect(data.payBy, DateTime.utc(2026, 10, 16, 15, 5), reason: 'son ödeme anı bildirimde saat olarak yazar');
     });
 
     test('apply: veli eşliğinde kişinin kendi kalemi seçilir; velinin kaydı da ödeme bekliyorsa sırada', () async {

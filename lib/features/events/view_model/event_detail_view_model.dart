@@ -15,12 +15,15 @@ enum EventCta { apply, applied, waitlist, waitlisted, full, closed, quotaBlocked
 enum EventApplyKind { applied, waitlisted, paymentPending, paymentProcessing, failed }
 
 class EventApplyOutcome {
-  const EventApplyOutcome(this.kind, {this.message});
+  const EventApplyOutcome(this.kind, {this.message, this.payBy});
 
   final EventApplyKind kind;
 
-  /// Sunucu mesajı ("Başvurun alındı…").
+  /// Sunucu mesajı ("Başvurun alındı…"); ödemede bankanın / sunucunun gerekçesi.
   final String? message;
+
+  /// [EventApplyKind.paymentPending]: son ödeme anı; bilinmiyorsa null.
+  final DateTime? payBy;
 }
 
 /// G2 · Etkinlik detayı. Başvuru, başvuru bilgileri ekranında (form, onay, beyan, bekleme onayı) yapılır;
@@ -122,6 +125,7 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
       applicationStatus: waitlisted ? 'waitlisted' : 'applied',
       attendeeCount: data.attendeeCount ?? (waitlisted ? current.attendeeCount : current.attendeeCount + 1),
     ));
-    return EventApplyOutcome(kind, message: data.message);
+    final payBy = kind == EventApplyKind.paymentPending ? data.payBy : null;
+    return EventApplyOutcome(kind, message: data.message, payBy: payBy);
   }
 }

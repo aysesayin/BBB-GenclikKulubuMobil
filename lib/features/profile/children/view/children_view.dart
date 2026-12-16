@@ -87,6 +87,10 @@ class _BodyState extends State<_Body> {
         SnackBar(
           content: Text(l.childrenSyncReconnect),
           action: SnackBarAction(label: l.profileChildReloginAction, onPressed: () => unawaited(_reconnect())),
+          // Eylemli snackbar varsayılan olarak hiç kapanmaz: süre dolunca kapanır, çarpıyla da kapatılır.
+          persist: false,
+          showCloseIcon: true,
+          duration: const Duration(seconds: 6),
         ),
       );
   }

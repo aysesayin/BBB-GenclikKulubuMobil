@@ -127,6 +127,7 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: p.chip,
         contentTextStyle: AppTypography.body(14, weight: FontWeight.w800, color: p.onChip),
+        closeIconColor: p.onChip,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),

@@ -70,6 +70,10 @@ class _BodyState extends State<_Body> {
         SnackBar(
           content: Text(relogin ? l.taskStepsRelogin : errorMessageOf(context, e)),
           action: relogin ? SnackBarAction(label: l.taskStepsReloginAction, onPressed: () => sl<SessionController>().signOut()) : null,
+          // Eylemli snackbar varsayılan olarak hiç kapanmaz: süre dolunca kapanır, çarpıyla da kapatılır.
+          persist: false,
+          showCloseIcon: true,
+          duration: const Duration(seconds: 6),
         ),
       );
     }
