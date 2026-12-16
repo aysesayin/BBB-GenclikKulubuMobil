@@ -6,9 +6,10 @@ import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
 import '../home_links.dart';
 import 'home_icons.dart';
+import 'home_shortcut_art.dart';
 
-/// 4 sütunlu kısayol ızgarası (satır arası 14, sütun arası 8). Canlıda karşılığı olmayan ekrana giden kısayol
-/// çizilmez.
+/// 4 sütunlu kısayol ızgarası (satır arası 14, sütun arası 8): açık renkli karoda renkli çizim ([HomeShortcutArt]).
+/// Canlıda karşılığı olmayan ekrana giden kısayol çizilmez.
 class HomeShortcuts extends StatelessWidget {
   const HomeShortcuts({super.key, required this.items});
 
@@ -57,6 +58,7 @@ class _ShortcutItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final label = shortcutLabel(context.l10n, item);
+    final art = HomeShortcutArt.of(item.icon);
     return Pressable(
       onTap: () => openLink(context, item.link),
       borderRadius: BorderRadius.circular(AppRadii.tile),
@@ -64,8 +66,12 @@ class _ShortcutItem extends StatelessWidget {
       child: ExcludeSemantics(
         child: Column(
           children: [
-            IconTile(icon: HomeIcons.of(item.icon), color: toneColor(p, item.tone)),
-            const SizedBox(height: 6),
+            // Uygulamanın kısayollarında renkli çizim; panelden bilinmeyen ikonla gelen kısayol eski karoyla çizilir.
+            if (art != null)
+              HomeShortcutTile(kind: item.icon, svg: art)
+            else
+              IconTile(icon: HomeIcons.of(item.icon), color: toneColor(p, item.tone)),
+            SizedBox(height: art != null ? 7 : 6),
             // Büyük yazıda ad harf ortasından bölünmez ("Havuzla|r" olmaz); sözcük sığmazsa ad biraz küçülür.
             UnbrokenText(
               label,
