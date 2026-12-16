@@ -15,6 +15,8 @@
 		<string>Yakınındaki tesisleri ve etkinlikleri göstermek için konumunu kullanırız.</string>
 		<key>NSHealthShareUsageDescription</key>
 		<string>BU'AN adım görevi için Apple Sağlık'tan yalnız günlük toplam adım sayın okunur.</string>
+		<key>NSHealthUpdateUsageDescription</key>
+		<string>Uygulama Apple Sağlık'a veri yazmaz; BU'AN adım görevi için yalnız günlük adım sayın okunur.</string>
 		<key>NSMotionUsageDescription</key>
 		<string>Adım sayma özelliği için hareket verisi kullanılır.</string>
 		<key>NSFaceIDUsageDescription</key>
@@ -89,5 +91,26 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
+					<key>UISceneConfigurationName</key>
+					<string>flutter</string>
+					<key>UISceneDelegateClassName</key>
+					<string>FlutterSceneDelegate</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
 	</dict>
+</dict>
 </plist>

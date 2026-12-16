@@ -2,19 +2,24 @@ import Flutter
 import UIKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
-    if let registrar = self.registrar(forPlugin: "KeepAwakePlugin") {
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // UIScene yaşam döngüsü: eklentiler motor hazır olunca kaydedilir.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    let registry = engineBridge.pluginRegistry
+    GeneratedPluginRegistrant.register(with: registry)
+    if let registrar = registry.registrar(forPlugin: "KeepAwakePlugin") {
       KeepAwakePlugin.register(with: registrar)
     }
-    if let registrar = self.registrar(forPlugin: "SecureScreenPlugin") {
+    if let registrar = registry.registrar(forPlugin: "SecureScreenPlugin") {
       SecureScreenPlugin.register(with: registrar)
     }
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }
 
@@ -97,7 +102,8 @@ final class SecureScreenPlugin: NSObject, FlutterPlugin {
   }
 
   private func showCover() {
-    if cover == nil, let window = UIApplication.shared.delegate?.window ?? nil {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    if cover == nil, let window = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) ?? scenes.first?.windows.first {
       let view = UIView(frame: window.bounds)
       view.backgroundColor = .systemBackground
       view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
