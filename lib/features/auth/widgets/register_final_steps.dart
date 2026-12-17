@@ -99,20 +99,20 @@ class _ReadButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      label: context.l10n.authLegalReadSemantics(legalTitle(context, doc)),
-      excludeSemantics: true,
-      child: TextButton(
-        onPressed: onTap,
-        style: TextButton.styleFrom(
-          minimumSize: const Size(48, 40),
-          backgroundColor: p.sf2,
-          foregroundColor: p.teal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-        child: Text(context.l10n.authLegalRead, style: AppTypography.body(13, weight: FontWeight.w900, color: p.teal)),
+    // Okunan ad "<belge> metnini oku"; dokunma eylemi düğmenin kendisinde kalır (WCAG 4.1.2).
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 40),
+        backgroundColor: p.sf2,
+        foregroundColor: p.teal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: Text(
+        context.l10n.authLegalRead,
+        semanticsLabel: context.l10n.authLegalReadSemantics(legalTitle(context, doc)),
+        style: AppTypography.body(13, weight: FontWeight.w900, color: p.teal),
       ),
     );
   }
@@ -151,13 +151,19 @@ class _ExplicitConsent extends StatelessWidget {
                 ],
               ),
             ),
-            Switch(
-              value: vm.explicitConsent,
-              activeTrackColor: p.teal,
-              onChanged: (v) {
-                Haptics.selection();
-                vm.setExplicitConsent(value: v);
-              },
+            // Anahtar "Açık Rıza" adıyla okunur (WCAG 4.1.2).
+            MergeSemantics(
+              child: Semantics(
+                label: l.authExplicitTitle,
+                child: Switch(
+                  value: vm.explicitConsent,
+                  activeTrackColor: p.teal,
+                  onChanged: (v) {
+                    Haptics.selection();
+                    vm.setExplicitConsent(value: v);
+                  },
+                ),
+              ),
             ),
           ],
         ),

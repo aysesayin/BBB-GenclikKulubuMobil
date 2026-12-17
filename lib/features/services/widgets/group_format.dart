@@ -113,7 +113,8 @@ class SpotsBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadii.pill)),
-      child: Text(label, maxLines: 1, style: AppTypography.body(12, weight: FontWeight.w900, color: fg)),
+      // Büyük yazıda iki satıra iner, sığmazsa "…" ile biter (sessizce kesilmez, WCAG 1.4.4).
+      child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.body(12, weight: FontWeight.w900, color: fg)),
     );
   }
 }

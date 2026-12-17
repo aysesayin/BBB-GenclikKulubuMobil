@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_icons.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../l10n/l10n.dart';
 import '../view_model/pending_payments_view_model.dart';
 
@@ -25,8 +27,9 @@ String pendingTimeLeft(AppLocalizations l, PendingTask task, Duration left) {
 /// Solda ikon, ortada "ÖDEME BEKLİYOR · 12:34 kaldı" ve başvurunun adı, sağda "Öde"; alt kenarda kalan süre çizgisi.
 /// Ödemede son 2 dakikada kırmızıya döner. Yer teklifinde "YER AÇILDI · 5 sa 12 dk kaldı" ve "Yanıtla" (Başvurularım,
 /// teklif kartı orada). Birden çok işte "2 ÖDEME BEKLİYOR" / "2 SÜRELİ İŞİN VAR", "… ve 1 başvuru daha" ve "Gör".
-/// Kapatma yok.
-class PendingPaymentStrip extends StatelessWidget {
+/// Kapatma yok. Süre ödemeye ayrılan yerin sunucudaki süresidir (WCAG 2.2.1 istisnası); son 2 dakikaya girince
+/// "Süre doluyor" etikette yazar ve ekran okuyucuya bir kez söylenir (4.1.3).
+class PendingPaymentStrip extends StatefulWidget {
   const PendingPaymentStrip({super.key, required this.vm, required this.onPay, required this.onOpen, required this.onList});
 
   final PendingPaymentsViewModel vm;
@@ -41,7 +44,16 @@ class PendingPaymentStrip extends StatelessWidget {
   final VoidCallback onList;
 
   @override
+  State<PendingPaymentStrip> createState() => _PendingPaymentStripState();
+}
+
+class _PendingPaymentStripState extends State<PendingPaymentStrip> {
+  /// Acil uyarısı söylenmiş iş: aynı iş için ikinci kez söylenmez.
+  String? _urgentKey;
+
+  @override
   Widget build(BuildContext context) {
+    final vm = widget.vm;
     final task = vm.first;
     if (task == null) return const SizedBox.shrink();
     final p = context.palette;
@@ -62,89 +74,98 @@ class PendingPaymentStrip extends StatelessWidget {
       _ => l.pendOfferLabel,
     };
     final title = many ? l.pendPayMore(task.title, vm.count - 1) : task.title;
-    final semantics = switch (task) {
+    final base = switch (task) {
       _ when many => vm.onlyPayments ? l.pendPayA11yMany(vm.count, minutes) : l.pendTaskA11yMany(vm.count, time),
       PendingTask(isPayment: true) => l.pendPayA11y(task.title, minutes),
       _ => l.pendOfferA11y(task.title, time),
     };
+    // Kırmızı uyarı yalnız renkle değil, etikette de (WCAG 1.4.1); acile girince bir kez duyurulur.
+    final semantics = urgent ? '${l.a11yServicesPendingUrgent} $base' : base;
+    if (!urgent) {
+      _urgentKey = null;
+    } else if (_urgentKey != task.key) {
+      _urgentKey = task.key;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.announce(semantics);
+      });
+    }
 
-    return Semantics(
-      container: true,
-      label: semantics,
-      child: Material(
-        color: bg,
-        child: InkWell(
-          onTap: payment ? onOpen : onList,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 12, 8),
-                child: Row(
-                  children: [
-                    ExcludeSemantics(
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(11)),
-                        alignment: Alignment.center,
-                        child: switch (task) {
-                          _ when many => Text('${vm.count}', style: AppTypography.display(18, color: fg)),
-                          PendingTask(isPayment: true) => AppIcon(urgent ? AppIcons.clock : pendingPayCardIcon, size: 19, color: fg),
-                          _ => AppIcon(pendingOfferIcon, size: 19, color: fg),
-                        },
-                      ),
+    return Material(
+      color: bg,
+      // Klavye / anahtarla da odaklanır ve Enter ile açılır (WCAG 2.1.1); "Öde" düğmesi kendi düğümünde kalır.
+      child: Pressable(
+        onTap: payment ? widget.onOpen : widget.onList,
+        scale: PressScale.none,
+        semanticLabel: semantics,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 12, 8),
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(color: tile, borderRadius: BorderRadius.circular(11)),
+                      alignment: Alignment.center,
+                      child: switch (task) {
+                        _ when many => Text('${vm.count}', style: AppTypography.display(18, color: fg)),
+                        PendingTask(isPayment: true) => AppIcon(urgent ? AppIcons.clock : pendingPayCardIcon, size: 19, color: fg),
+                        _ => AppIcon(pendingOfferIcon, size: 19, color: fg),
+                      },
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ExcludeSemantics(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(text: label, style: const TextStyle(letterSpacing: .66)),
-                                  const TextSpan(text: '  ·  '),
-                                  TextSpan(
-                                    text: l.pendPayLeft(time),
-                                    style: AppTypography.number(12, color: fg),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body(11, weight: FontWeight.w800, color: fg),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(text: label, style: const TextStyle(letterSpacing: .66)),
+                                const TextSpan(text: '  ·  '),
+                                TextSpan(
+                                  text: l.pendPayLeft(time),
+                                  style: AppTypography.number(12, color: fg),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 1),
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
-                            ),
-                          ],
-                        ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.body(11, weight: FontWeight.w800, color: fg),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 72),
-                      child: AppButton(
-                        label: many ? l.pendPayView : (payment ? l.pendPayPay : l.pendOfferReply),
-                        size: AppButtonSize.small,
-                        expand: false,
-                        busy: payment && vm.isPaying(task.application!.id),
-                        onPressed: payment ? onPay : onList,
-                      ),
+                  ),
+                  const SizedBox(width: 12),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 72),
+                    child: AppButton(
+                      label: many ? l.pendPayView : (payment ? l.pendPayPay : l.pendOfferReply),
+                      size: AppButtonSize.small,
+                      expand: false,
+                      busy: payment && vm.isPaying(task.application!.id),
+                      onPressed: payment ? widget.onPay : widget.onList,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              _TimeLine(value: vm.progress(task), color: accent, track: fg.withValues(alpha: .16)),
-            ],
-          ),
+            ),
+            _TimeLine(value: vm.progress(task), color: accent, track: fg.withValues(alpha: .16)),
+          ],
         ),
       ),
     );

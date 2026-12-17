@@ -41,20 +41,26 @@ class RewardDetailBody extends StatelessWidget {
     final p = context.palette;
     final result = vm.result;
     final reward = vm.reward;
+    // Başarı katmanı açıkken alttaki sayfa (Takas et dahil) ekran okuyucuya ve klavyeye kapalı (WCAG 1.3.2, 2.4.3).
+    final shown = result != null && reward != null;
+    Widget below(Widget child) => ExcludeSemantics(excluding: shown, child: ExcludeFocus(excluding: shown, child: child));
     return Scaffold(
       backgroundColor: p.sf,
       body: Stack(
         children: [
           Positioned.fill(
-            child: ViewStateBuilder<BuanReward>(
-              state: vm.state,
-              onRetry: vm.load,
-              skeleton: (_) => const BuanSkeleton(heroHeight: 270, rows: 3, rowHeight: 90),
-              builder: (context, data, {required offline}) => _Content(reward: data, offline: offline),
+            child: below(
+              ViewStateBuilder<BuanReward>(
+                state: vm.state,
+                onRetry: vm.load,
+                skeleton: (_) => const BuanSkeleton(heroHeight: 270, rows: 3, rowHeight: 90),
+                builder: (context, data, {required offline}) => _Content(reward: data, offline: offline),
+              ),
             ),
           ),
-          if (vm.state.dataOrNull == null) Positioned(top: MediaQuery.paddingOf(context).top + 8, left: 12, child: const _BackButton()),
-          if (result != null && reward != null)
+          if (vm.state.dataOrNull == null)
+            Positioned(top: MediaQuery.paddingOf(context).top + 8, left: 12, child: below(const _BackButton())),
+          if (shown)
             Positioned.fill(
               child: RedeemSuccess(
                 reward: reward,
@@ -192,11 +198,13 @@ class _Details extends StatelessWidget {
           children: [
             for (final (text, bg, fg) in chips)
               Container(
-                height: 28,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
+                // Büyük yazıda çip içeriğe göre uzar (WCAG 1.4.4).
+                constraints: const BoxConstraints(minHeight: 28),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
                 child: Center(
                   widthFactor: 1,
+                  heightFactor: 1,
                   child: Text(
                     text,
                     style: AppTypography.body(12, weight: FontWeight.w900, color: fg),

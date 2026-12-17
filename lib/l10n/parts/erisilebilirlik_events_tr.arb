@@ -1,0 +1,14 @@
+{
+  "@@locale": "tr",
+  "a11yEventsCount": "{count, plural, =0{Etkinlik yok} other{{count} etkinlik}}",
+  "@a11yEventsCount": {"placeholders": {"count": {"type": "int"}}},
+  "a11yEventsFewLeft": "az kaldı",
+  "a11yEventsCategoryClearHint": "seçimi kaldır",
+  "a11yEventsMapSummary": "Harita, {count} nokta gösteriliyor",
+  "@a11yEventsMapSummary": {"placeholders": {"count": {"type": "int"}}},
+  "a11yEventsTurnstileClosing": "{seconds} sn sonra kapanacak",
+  "@a11yEventsTurnstileClosing": {"placeholders": {"seconds": {"type": "int"}}},
+  "a11yEventsTurnstileClosingAnnounce": "Turnike modu {seconds} saniye sonra kapanacak. Açık tutmak için Açık tut düğmesine dokun.",
+  "@a11yEventsTurnstileClosingAnnounce": {"placeholders": {"seconds": {"type": "int"}}},
+  "a11yEventsKeepOpen": "Açık tut"
+}

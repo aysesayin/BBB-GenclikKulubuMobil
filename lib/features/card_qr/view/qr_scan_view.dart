@@ -132,111 +132,147 @@ class _BodyState extends State<_Body> {
     final p = context.palette;
     final l = context.l10n;
     final padding = MediaQuery.paddingOf(context);
-    final glass = p.paper.withValues(alpha: .16);
+    // Kamera görüntüsü açık renkli olabilir: yazılar ve düğmeler koyu, neredeyse opak zemin üstünde (WCAG 1.4.3, 1.4.11).
+    final glass = p.night.withValues(alpha: .75);
     final demo = ApiConfig.useMock;
+    // Sonuç / hata sayfası ya da gönderim açıkken arkadaki düğmelere ekran okuyucu ve klavye ulaşmaz (WCAG 2.4.3).
+    final covered = vm.phase == ScanPhase.submitting ||
+        (vm.phase == ScanPhase.success && (vm.counterUse != null || vm.result != null)) ||
+        (vm.phase == ScanPhase.failure && vm.error != null);
+    final r = vm.result;
+    final hintMax = math.max(0.0, MediaQuery.sizeOf(context).height - padding.top - 64 - padding.bottom - 88 - 30 - 120);
     return Scaffold(
       backgroundColor: p.night,
       body: Stack(
         children: [
           Positioned.fill(
-            child: kIsWeb && demo ? const ScanBackdrop() : ScanCamera(controller: _camera, onDetect: vm.onCode),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(child: ColoredBox(color: p.night.withValues(alpha: .45))),
-          ),
-          Positioned(
-            top: padding.top + 8,
-            left: 12,
-            right: 12,
-            child: Row(
-              children: [
-                AppIconButton(icon: AppIcons.close, semanticLabel: l.commonClose, size: 48, background: glass, color: p.paper, onPressed: _close),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      l.cardScanTitle,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.display(20, color: p.onNight),
+            child: ExcludeSemantics(
+              excluding: covered,
+              child: ExcludeFocus(
+                excluding: covered,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: kIsWeb && demo ? const ScanBackdrop() : ScanCamera(controller: _camera, onDetect: vm.onCode),
                     ),
-                  ),
-                ),
-                Semantics(
-                  toggled: vm.torch,
-                  child: AppIconButton(
-                    icon: CardIcons.torch,
-                    semanticLabel: l.cardTorch,
-                    size: 48,
-                    background: vm.torch ? p.cta : glass,
-                    color: vm.torch ? p.onTile : p.paper,
-                    onPressed: _toggleTorch,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Vizör ve açıklama üst çubukla alt düğmelerin arasında kalır (ortanın biraz üstünde).
-          // Küçük ekranda / büyük yazıda yer yetmezse metin değil vizör küçülür.
-          Positioned.fill(
-            child: CustomSingleChildLayout(
-              delegate: _BetweenBars(top: padding.top + 64, bottom: padding.bottom + 88),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: LayoutBuilder(
-                      builder: (context, c) => ScanViewfinder(
-                        size: math.min(260.0, math.min(c.maxWidth, c.maxHeight)),
-                        semanticLabel: demo ? l.cardViewfinderDemo : l.cardViewfinder,
-                        onTap: demo ? () => vm.onCode(_demoToken) : null,
-                      ),
+                    Positioned.fill(
+                      child: IgnorePointer(child: ColoredBox(color: p.night.withValues(alpha: .45))),
                     ),
-                  ),
-                  const SizedBox(height: 30),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      children: [
-                        Text(
-                          l.cardScanHint,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.body(18, weight: FontWeight.w900, color: p.onNight),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          l.cardScanDesc,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.body(14, weight: FontWeight.w600, color: p.onNight),
-                        ),
-                        if (demo) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            l.cardScanDemoHint,
-                            textAlign: TextAlign.center,
-                            style: AppTypography.body(12, weight: FontWeight.w800, color: p.glow),
+                    Positioned(
+                      top: padding.top + 8,
+                      left: 12,
+                      right: 12,
+                      child: Row(
+                        children: [
+                          AppIconButton(icon: AppIcons.close, semanticLabel: l.commonClose, size: 48, background: glass, color: p.paper, onPressed: _close),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Center(
+                              child: _Pill(
+                                color: glass,
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    l.cardScanTitle,
+                                    textAlign: TextAlign.center,
+                                    style: AppTypography.display(20, color: p.onNight),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          // Açık / kapalı durumu düğmenin kendisinde (WCAG 4.1.2).
+                          AppIconButton(
+                            icon: CardIcons.torch,
+                            semanticLabel: l.cardTorch,
+                            size: 48,
+                            toggled: vm.torch,
+                            background: vm.torch ? p.cta : glass,
+                            color: vm.torch ? p.onTile : p.paper,
+                            onPressed: _toggleTorch,
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                    // Vizör ve açıklama üst çubukla alt düğmelerin arasında kalır (ortanın biraz üstünde).
+                    // Küçük ekranda / büyük yazıda yer yetmezse metin değil vizör küçülür.
+                    Positioned.fill(
+                      child: CustomSingleChildLayout(
+                        delegate: _BetweenBars(top: padding.top + 64, bottom: padding.bottom + 88),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: LayoutBuilder(
+                                builder: (context, c) => ScanViewfinder(
+                                  size: math.min(260.0, math.min(c.maxWidth, c.maxHeight)),
+                                  semanticLabel: demo ? l.cardViewfinderDemo : l.cardViewfinder,
+                                  onTap: demo ? () => vm.onCode(_demoToken) : null,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 30),
+                            // Büyük yazıda açıklama vizörü tümden itmesin: vizöre en az 120 px kalır, açıklama gerekirse kayar
+                            // (WCAG 1.4.4, 1.4.10).
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxHeight: hintMax),
+                              child: SingleChildScrollView(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                                  child: _Pill(
+                                    color: glass,
+                                    radius: 20,
+                                    child: Column(
+                                      children: [
+                                        Text(
+                                          l.cardScanHint,
+                                          textAlign: TextAlign.center,
+                                          style: AppTypography.body(18, weight: FontWeight.w900, color: p.onNight),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          l.cardScanDesc,
+                                          textAlign: TextAlign.center,
+                                          style: AppTypography.body(14, weight: FontWeight.w600, color: p.onNight),
+                                        ),
+                                        if (demo) ...[
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            l.cardScanDemoHint,
+                                            textAlign: TextAlign.center,
+                                            style: AppTypography.body(12, weight: FontWeight.w800, color: p.glow),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 24,
+                      right: 24,
+                      bottom: padding.bottom + 24,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _GlassButton(label: l.offlineShowCard, icon: CardIcons.qrSmall, onTap: () => context.go(Routes.card)),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _GlassButton(label: l.cardFromGallery, icon: CardIcons.gallery, onTap: _fromGallery),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: padding.bottom + 24,
-            child: Row(
-              children: [
-                Expanded(
-                  child: _GlassButton(label: l.offlineShowCard, icon: CardIcons.qrSmall, onTap: () => context.go(Routes.card)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _GlassButton(label: l.cardFromGallery, icon: CardIcons.gallery, onTap: _fromGallery),
-                ),
-              ],
             ),
           ),
           if (vm.phase == ScanPhase.submitting)
@@ -248,23 +284,27 @@ class _BodyState extends State<_Body> {
                 ),
               ),
             ),
+          // Sayfanın adı başlıktır: açılınca ekran okuyucu onu söyler (BU'AN yoksa da) (WCAG 4.1.3).
           if (vm.phase == ScanPhase.success && vm.counterUse != null)
             Positioned.fill(
               child: ScanSheetFrame(
                 coins: vm.counterUse!.buanReward != null,
+                label: l.oppCounterUsedTitle(vm.counterUse!.title),
                 child: CounterUseContent(use: vm.counterUse!, onDone: _close),
               ),
             ),
-          if (vm.phase == ScanPhase.success && vm.result != null)
+          if (vm.phase == ScanPhase.success && r != null)
             Positioned.fill(
               child: ScanSheetFrame(
                 coins: true,
-                child: ScanSuccessContent(result: vm.result!, onDone: () => context.go(Routes.buan)),
+                label: r.headline ?? l.cardScanSuccessTitle(r.placeName),
+                child: ScanSuccessContent(result: r, onDone: () => context.go(Routes.buan)),
               ),
             ),
           if (vm.phase == ScanPhase.failure && vm.error != null)
             Positioned.fill(
               child: ScanSheetFrame(
+                label: l.cardScanFailTitle,
                 child: ScanFailureContent(
                   error: vm.error!,
                   geoIssue: vm.geoIssue,
@@ -304,6 +344,21 @@ class _BetweenBars extends SingleChildLayoutDelegate {
   bool shouldRelayout(_BetweenBars oldDelegate) => oldDelegate.top != top || oldDelegate.bottom != bottom;
 }
 
+/// Kamera görüntüsünün üstündeki yazı için koyu zemin: görüntü ne kadar açık olursa olsun yazı okunur (WCAG 1.4.3).
+class _Pill extends StatelessWidget {
+  const _Pill({required this.color, required this.child, this.radius = 24});
+
+  final Color color;
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius)),
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), child: child),
+  );
+}
+
 class _GlassButton extends StatelessWidget {
   const _GlassButton({required this.label, required this.icon, required this.onTap});
 
@@ -321,7 +376,8 @@ class _GlassButton extends StatelessWidget {
       semanticLabel: label,
       child: ExcludeSemantics(
         child: DecoratedBox(
-          decoration: BoxDecoration(color: p.paper.withValues(alpha: .14), borderRadius: BorderRadius.circular(28)),
+          // Açık kamera görüntüsünde de beyaz yazı okunsun: koyu, neredeyse opak cam (WCAG 1.4.3).
+          decoration: BoxDecoration(color: p.night.withValues(alpha: .75), borderRadius: BorderRadius.circular(28)),
           child: SizedBox(
             height: 56,
             child: Row(

@@ -129,16 +129,7 @@ class _GenclikAppState extends State<GenclikApp> {
               GlobalCupertinoLocalizations.delegate,
             ],
             builder: (context, child) {
-              // Dinamik yazı boyutu desteklenir; kart düzenleri bozulmasın diye üst sınır 1.35.
-              // Kolay Mod: +%20 yazı ve animasyonlar kapalı (MediaQuery.disableAnimations → context.reduceMotion).
-              final mq = MediaQuery.of(context);
-              final prefs = context.watch<UiPrefsController>();
-              final base = mq.textScaler.clamp(maxScaleFactor: 1.35);
-              final scaler = prefs.easyMode ? TextScaler.linear((base.scale(1) * prefs.textScale).clamp(1.2, 1.5)) : base;
-              return MediaQuery(
-                data: mq.copyWith(textScaler: scaler, disableAnimations: mq.disableAnimations || prefs.easyMode),
-                child: child ?? const SizedBox.shrink(),
-              );
+              return AppMediaScope(child: child ?? const SizedBox.shrink());
             },
           ),
         ),

@@ -46,9 +46,10 @@ class _Form extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final issues = vm.issues;
+    // Gönderince beliren alan hataları ekran okuyucuda da okunur (WCAG 3.3.1 / 4.1.3).
     Widget error(String text) => Padding(
       padding: const EdgeInsets.only(top: 6),
-      child: Text(text, style: AppTypography.body(12, color: p.errorText)),
+      child: Semantics(liveRegion: true, child: Text(text, style: AppTypography.body(12, color: p.errorText))),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

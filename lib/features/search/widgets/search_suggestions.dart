@@ -127,9 +127,10 @@ class SearchTagChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         semanticLabel: text,
         child: ExcludeSemantics(
+          // En az 40 px; büyük yazıda etiket uzar, metin kırpılmaz (WCAG 1.4.4).
           child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(
               color: tones[index % tones.length],
               borderRadius: BorderRadius.circular(14),
@@ -137,6 +138,7 @@ class SearchTagChip extends StatelessWidget {
             ),
             child: Center(
               widthFactor: 1,
+              heightFactor: 1,
               child: Text(text, style: AppTypography.body(14, weight: FontWeight.w900, color: p.onTile)),
             ),
           ),

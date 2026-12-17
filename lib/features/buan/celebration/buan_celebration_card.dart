@@ -26,7 +26,14 @@ class BuanCelebrationCard extends StatelessWidget {
         Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: BuanCelebrationCard(data: data, onDone: () => Navigator.of(ctx).pop()),
+            // Pencere adıyla okunur, içerik ayrı bölüm (WCAG 4.1.2).
+            child: Semantics(
+              scopesRoute: true,
+              namesRoute: true,
+              explicitChildNodes: true,
+              label: ctx.l10n.buanCelebrateTitle,
+              child: BuanCelebrationCard(data: data, onDone: () => Navigator.of(ctx).pop()),
+            ),
           ),
         ),
       ],

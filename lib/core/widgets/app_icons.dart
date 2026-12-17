@@ -50,6 +50,9 @@ abstract final class AppIcons {
   static const steps =
       'M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0zM20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0z';
   static const playCircle = 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM10 8l6 4-6 4z';
+  /// Otomatik geçişi başlat / durdur (karusel, hikâye).
+  static const play = 'M7 4.5l12 7.5-12 7.5z';
+  static const pause = 'M8 5v14M16 5v14';
   static const question = 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01';
 
   // Kısayol / kategori

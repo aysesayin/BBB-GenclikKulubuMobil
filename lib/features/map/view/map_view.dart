@@ -11,6 +11,7 @@ import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/map/map_pin.dart';
@@ -100,8 +101,9 @@ class _BodyState extends State<_Body> {
           _ => l.mapLocationError,
         }),
         action: settings ? SnackBarAction(label: l.mapOpenSettings, onPressed: _vm.openLocationSettings) : null,
-        // Eylemli snackbar varsayılan olarak hiç kapanmaz: süre dolunca kapanır, çarpıyla da kapatılır.
-        persist: false,
+        // Eylemli snackbar süre dolunca kapanır, çarpıyla da kapatılır; ekran okuyucu, Kolay Mod ya da "Mesajlar
+        // kendiliğinden kapanmasın" ayarında açık kalır (WCAG 2.2.1).
+        persist: context.keepMessagesOpen,
         showCloseIcon: true,
         duration: const Duration(seconds: 6),
       ));
@@ -165,25 +167,39 @@ class _BodyState extends State<_Body> {
     final padding = MediaQuery.paddingOf(context);
     final bottomInset = math.max(padding.bottom, AppSpacing.tabBarHeight);
     _fitPins(vm, padding, bottomInset);
+    // Etkinlik ve fırsat katmanının liste karşılığı: haritayı kullanamayan da aynı içeriğe ulaşır (WCAG 1.3.1, 2.5.1).
+    // Yerlerin listesi üstteki "Yakınımdaki yerler"de; boş katmanda bağlantıyı durum hapı gösterir.
+    final listRoute = switch (vm.layer) {
+      MapLayer.places => null,
+      MapLayer.events => Routes.events,
+      MapLayer.opportunities => Routes.opportunities,
+    };
+    final showList = listRoute != null && !_StatusPill.offersList(vm);
     return Scaffold(
       backgroundColor: p.mapLand,
       body: Stack(
         children: [
           Positioned.fill(
-            child: MapCanvas(
-              controller: _map,
-              pins: vm.visiblePins,
-              selectedId: selected?.id,
-              userLocation: vm.userLocation,
-              colorOf: _colorOf,
-              artOf: _artOf,
-              onPin: (pin) => vm.selectPin(pin.id),
-              onBackgroundTap: () => vm.selectPin(null),
-              onCameraChanged: _onCamera,
-              onReady: () {
-                _ready = true;
-                vm.updateBounds(_boundsOf(_map.camera));
-              },
+            // Harita bir bakışta özetlenir: kaç nokta gösterildiği (iğneler ayrıca tek tek okunur).
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              label: l.a11yEventsMapSummary(vm.visiblePins.length),
+              child: MapCanvas(
+                controller: _map,
+                pins: vm.visiblePins,
+                selectedId: selected?.id,
+                userLocation: vm.userLocation,
+                colorOf: _colorOf,
+                artOf: _artOf,
+                onPin: (pin) => vm.selectPin(pin.id),
+                onBackgroundTap: () => vm.selectPin(null),
+                onCameraChanged: _onCamera,
+                onReady: () {
+                  _ready = true;
+                  vm.updateBounds(_boundsOf(_map.camera));
+                },
+              ),
             ),
           ),
           Positioned(
@@ -220,7 +236,25 @@ class _BodyState extends State<_Body> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Expanded(child: Text(l.mapAttribution, style: AppTypography.body(10, weight: FontWeight.w700, color: p.mut))),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (showList) ...[
+                              _ListButton(label: l.mapLayerOpenList, onTap: () => context.go(listRoute)),
+                              const SizedBox(height: 8),
+                            ],
+                            // Karoların üstünde yazı okunsun: düz zemin (WCAG 1.4.3).
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(6)),
+                              child: Text(l.mapAttribution, style: AppTypography.body(10, weight: FontWeight.w700, color: p.mut)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       vm.locating
                           ? SizedBox.square(dimension: 48, child: Center(child: CircularProgressIndicator(strokeWidth: 3, color: p.teal)))
                           : AppIconButton(
@@ -264,11 +298,48 @@ class _BodyState extends State<_Body> {
   }
 }
 
+/// Haritanın altında, etkinlik / fırsat katmanında aynı içeriğin listesine götüren düğme.
+class _ListButton extends StatelessWidget {
+  const _ListButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Pressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
+      semanticLabel: label,
+      child: ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(24), boxShadow: p.cardShadow),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppIcon(AppIcons.grid, size: 18, color: p.teal, strokeWidth: 2.4),
+              const SizedBox(width: 8),
+              Flexible(child: Text(label, style: AppTypography.body(14, weight: FontWeight.w900, color: p.teal))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Üst çubuğun altındaki küçük durum bildirimi: yükleniyor / hata / boş katman.
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.vm});
 
   final MapViewModel vm;
+
+  /// Boş etkinlik / fırsat katmanında hap "Listeye git" bağlantısını kendisi gösterir.
+  static bool offersList(MapViewModel vm) =>
+      vm.state is ViewSuccess && vm.visiblePins.isEmpty && vm.categoryId == null && vm.layer != MapLayer.places;
 
   @override
   Widget build(BuildContext context) {
@@ -286,7 +357,7 @@ class _StatusPill extends StatelessWidget {
       ViewError() => const OfflineBanner(margin: EdgeInsets.zero),
       // Etkinlik ve fırsat katmanı bölgeden değil veriden boş kalır (etkinlik yok / fırsatlara şube konumu girilmemiş):
       // mesaj bunu söyler ve listeye götürür.
-      ViewSuccess() when vm.visiblePins.isEmpty && vm.categoryId == null && vm.layer != MapLayer.places => Row(
+      ViewSuccess() when offersList(vm) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(

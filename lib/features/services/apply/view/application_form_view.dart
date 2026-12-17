@@ -100,8 +100,10 @@ class _Body extends StatelessWidget {
             child: ViewStateBuilder<ApplicationFormData>(
               state: vm.state,
               onRetry: vm.load,
+              // Yatayda iskelet taşmaz: alttan kırpılır, kaydırılmaz (WCAG 1.3.4).
               skeleton: (_) => const Shimmer(
-                child: Padding(
+                child: SingleChildScrollView(
+                  physics: NeverScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
                   child: Column(
                     children: [
@@ -120,6 +122,11 @@ class _Body extends StatelessWidget {
                 // Bölümler sırayla numaralanır (yalnız çizilenler).
                 var n = 0;
                 int step() => ++n;
+                // "*" işaretinin anlamı formda bir kez, ilk zorunlu alandan önce yazılır (WCAG 3.3.2).
+                final hasRequired = vm.fields.any((f) => f.required) ||
+                    vm.consentItems.any((c) => c.required) ||
+                    vm.requiredDocuments.any((d) => d.required) ||
+                    (!vm.conditionsLoading && vm.conditions == null && vm.requiresSwim);
                 return ListView(
                 padding: const EdgeInsets.only(bottom: 24),
                 children: [
@@ -127,6 +134,7 @@ class _Body extends StatelessWidget {
                   ApplyProgramHeader(program: data.program),
                   if (vm.replacedCartItems.isNotEmpty)
                     ApplyNotice(text: l.svcApplyReplaceHeld(vm.replacedCartItems.map((i) => i.title).toSet().join('", "'))),
+                  if (hasRequired) const RequiredLegend(),
                   if (vm.participants.length > 1) ...[ApplyStepTitle(step: step(), text: l.svcApplyWho), ApplyWhoPicker(vm: vm)],
                   if (vm.groups.isNotEmpty) ...[
                     ApplyStepTitle(step: step(), text: vm.groups.length > 1 ? l.pdGroupStep : l.svcApplyGroup),
@@ -160,6 +168,7 @@ class _Body extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: ApplyCheckRow(
                           label: c.required ? l.svcApplyRequired(c.title) : c.title,
+                          semanticLabel: c.required ? requiredFieldSemantics(l, c.title) : null,
                           value: vm.consentChecked(c.id),
                           onChanged: (v) => vm.setConsent(c.id, value: v),
                           trailing: c.body.isEmpty
@@ -231,17 +240,19 @@ class _Body extends StatelessWidget {
     final pc = vm.precheck;
     if (pc == null) return const [];
     return [
+      // Ön kontrol sonucu sonradan gelir: engel ve uyarılar ekran okuyucuya kendiliğinden okunur (WCAG 4.1.3).
       if (pc.block case final b? when b.message.isNotEmpty)
         ApplyNotice(
           text: b.message,
           tone: NoticeTone.danger,
+          live: true,
           // Uygunluk engeli nedenleri tek tek: eksik belge "Belge yükle" ile Belgelerim'e gider.
           child: b.code == ApplicationFormViewModel.ineligibleCode && pc.reasons.isNotEmpty
               ? PrecheckReasons(reasons: pc.reasons, onUpload: (type) => _upload(context, vm, type))
               : null,
         ),
       for (final w in pc.warnings)
-        if (w.message.isNotEmpty) ApplyNotice(text: w.message, tone: NoticeTone.warning),
+        if (w.message.isNotEmpty) ApplyNotice(text: w.message, tone: NoticeTone.warning, live: true),
     ];
   }
 }

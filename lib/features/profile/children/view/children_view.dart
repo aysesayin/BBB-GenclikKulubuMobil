@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/ui_prefs_controller.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_ops.dart';
@@ -50,6 +52,7 @@ class _Body extends StatefulWidget {
 class _BodyState extends State<_Body> {
   final _tckn = TextEditingController();
   final _birth = TextEditingController();
+  final _refresh = GlobalKey<RefreshIndicatorState>();
   late final ChildrenViewModel _vm;
 
   @override
@@ -76,7 +79,12 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     if (vm.canAdd) unawaited(context.read<ChildApprovalInboxViewModel>().load());
     final error = await vm.sync();
-    if (error == null || !mounted) return;
+    if (!mounted) return;
+    // Eşitleme sessizce biter: ekran okuyucuya sonucu söyle (WCAG 4.1.3).
+    if (error == null) {
+      context.announce(l.a11yProfileChildrenSynced);
+      return;
+    }
     if (!ChildrenViewModel.needsReconnect(error)) {
       showProfileSnack(context, errorMessageOf(context, error));
       return;
@@ -87,8 +95,9 @@ class _BodyState extends State<_Body> {
         SnackBar(
           content: Text(l.childrenSyncReconnect),
           action: SnackBarAction(label: l.profileChildReloginAction, onPressed: () => unawaited(_reconnect())),
-          // Eylemli snackbar varsayılan olarak hiç kapanmaz: süre dolunca kapanır, çarpıyla da kapatılır.
-          persist: false,
+          // Eylemli snackbar süre dolunca kapanır, çarpıyla da kapatılır; ekran okuyucu, Kolay Mod ya da "Mesajlar
+          // kendiliğinden kapanmasın" ayarında açık kalır (WCAG 2.2.1).
+          persist: context.keepMessagesOpen,
           showCloseIcon: true,
           duration: const Duration(seconds: 6),
         ),
@@ -141,7 +150,17 @@ class _BodyState extends State<_Body> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppBackHeader(title: l.profileChildrenTitle),
+          AppBackHeader(
+            title: l.profileChildrenTitle,
+            // Eşitleme yalnız aşağı çekmeyle değil, düğmeyle de yapılabilir (WCAG 2.5.7 / 2.1.1); göstergeyi de açar.
+            trailing: [
+              AppIconButton(
+                icon: AppIcons.refresh,
+                semanticLabel: l.a11yProfileChildrenSync,
+                onPressed: hasData ? () => _refresh.currentState?.show() : null,
+              ),
+            ],
+          ),
           Expanded(
             child: ViewStateBuilder<List<ChildProfile>>(
               state: vm.state,
@@ -168,6 +187,7 @@ class _BodyState extends State<_Body> {
     // Ekleme sunucuda kapalıysa kart çizilmez ("Yakında" yok).
     final showAddCard = vm.addState != AccountOpState.soon;
     return RefreshIndicator(
+      key: _refresh,
       onRefresh: _sync,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

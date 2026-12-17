@@ -10,9 +10,10 @@ import 'app_icon.dart';
 import 'app_icons.dart';
 
 /// Yatay ilerleme çubuğu (stok, kontenjan, seviye). [gradient] verilirse dolgu gradyan olur.
-/// Erişilebilirlik: yalnız renk değil, yanında metin de gösterilmeli (ör. "Son 12 kod").
+/// Erişilebilirlik: yalnız renk değil, yanında metin de gösterilmeli (ör. "Son 12 kod"). Dolgu izde ≥ 3:1 olmalı
+/// (WCAG 1.4.11): varsayılan `teal`; `primary` / `grn` / `yel` gibi açık dolgular beyaz zeminde 2:1 kalır.
 class AppProgressBar extends StatelessWidget {
-  const AppProgressBar({super.key, required this.value, this.color, this.gradient, this.height = 6, this.track, this.semanticsValue});
+  const AppProgressBar({super.key, required this.value, this.color, this.gradient, this.height = 6, this.track, this.semanticsValue, this.semanticsLabel});
 
   final double value;
   final Color? color, track;
@@ -20,11 +21,15 @@ class AppProgressBar extends StatelessWidget {
   final double height;
   final String? semanticsValue;
 
+  /// Neyi ölçtüğü (ör. "Karne puanı"); yanında görünen başlık yoksa verin.
+  final String? semanticsLabel;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final v = value.clamp(0.0, 1.0);
     return Semantics(
+      label: semanticsLabel,
       value: semanticsValue ?? '${(v * 100).round()}%',
       child: ClipRRect(
         borderRadius: BorderRadius.circular(height / 2),
@@ -40,7 +45,7 @@ class AppProgressBar extends StatelessWidget {
                 heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: gradient == null ? (color ?? p.primary) : null,
+                    color: gradient == null ? (color ?? p.teal) : null,
                     gradient: gradient,
                     borderRadius: BorderRadius.circular(height / 2),
                   ),
@@ -55,21 +60,27 @@ class AppProgressBar extends StatelessWidget {
 }
 
 /// Dairesel ilerleme halkası (görev kartı 44 px, kart QR geri sayımı).
+/// Ekran okuyucu yüzdeyi değer olarak okur (WCAG 1.1.1 / 4.1.2); [semanticsLabel] neyi ölçtüğünü söyler.
 class ProgressRing extends StatelessWidget {
-  const ProgressRing({super.key, required this.value, required this.color, this.size = 44, this.stroke = 4, this.track, this.child});
+  const ProgressRing({super.key, required this.value, required this.color, this.size = 44, this.stroke = 4, this.track, this.child, this.semanticsLabel, this.semanticsValue});
 
   final double value;
   final Color color;
   final Color? track;
   final double size, stroke;
   final Widget? child;
+  final String? semanticsLabel, semanticsValue;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: CustomPaint(
-          painter: _RingPainter(value.clamp(0, 1), color, track ?? context.palette.sf2, stroke),
-          child: Center(child: child),
+  Widget build(BuildContext context) => Semantics(
+        label: semanticsLabel,
+        value: semanticsValue ?? '${(value.clamp(0, 1) * 100).round()}%',
+        child: SizedBox.square(
+          dimension: size,
+          child: CustomPaint(
+            painter: _RingPainter(value.clamp(0, 1), color, track ?? context.palette.sf2, stroke),
+            child: Center(child: child),
+          ),
         ),
       );
 }

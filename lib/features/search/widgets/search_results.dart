@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/a11y.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
@@ -18,24 +21,67 @@ import '../../services/widgets/svc_navigation.dart';
 import '../view_model/search_view_model.dart';
 import 'search_empty.dart';
 
-/// Sorgu varken: sekme çipleri (grup toplamlarıyla) + gruplu sonuçlar (150 ms fade).
-class SearchResultsPane extends StatelessWidget {
+/// Sorgu varken: sekme çipleri (grup toplamlarıyla) + gruplu sonuçlar (150 ms fade). Yanıt gelip yazma durunca sonuç
+/// sayısı ("12 sonuç bulundu" / "Sonuç bulunamadı") ya da hata ekran okuyucuya bir kez söylenir (WCAG 4.1.3).
+class SearchResultsPane extends StatefulWidget {
   const SearchResultsPane({super.key, required this.onPick});
 
   /// Öneri / etiket dokunuşu: alanı doldurur ve arar.
   final ValueChanged<String> onPick;
 
   @override
+  State<SearchResultsPane> createState() => _SearchResultsPaneState();
+}
+
+class _SearchResultsPaneState extends State<SearchResultsPane> {
+  /// Yazarken gelen her ara yanıt okunmasın: sonuç bu kadar değişmeden kalınca söylenir.
+  static const _settle = Duration(milliseconds: 900);
+
+  Timer? _announceTimer;
+
+  /// Söylenmeyi bekleyen ve en son söylenen yanıt (aynı yanıt — sekme değişimi — ikinci kez söylenmez).
+  Object? _pending, _announced;
+
+  void _scheduleAnnounce(ViewState<SearchResponse> state) {
+    final Object? key = switch (state) {
+      ViewSuccess(:final data) => data,
+      ViewError(:final error) => error,
+      _ => null,
+    };
+    if (key == null) {
+      _announceTimer?.cancel();
+      _pending = null;
+      return;
+    }
+    if (identical(key, _pending) || identical(key, _announced)) return;
+    _pending = key;
+    _announceTimer?.cancel();
+    _announceTimer = Timer(_settle, () {
+      if (!mounted) return;
+      _announced = key;
+      final l = context.l10n;
+      context.announce(state is ViewSuccess<SearchResponse> ? l.a11yServicesSearchCount(state.data.total) : l.a11yServicesSearchFailed);
+    });
+  }
+
+  @override
+  void dispose() {
+    _announceTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final vm = context.watch<SearchViewModel>();
     final state = vm.results;
+    _scheduleAnnounce(state);
     final Widget body = switch (state) {
       ViewError(:final error) => ErrorStateView(error: error, onRetry: () => vm.submit(vm.query)),
       ViewSuccess(:final data) when data.groups.isEmpty => SearchEmptyResults(
         query: vm.query.trim(),
         suggestion: vm.suggestion,
         popular: vm.popular,
-        onPick: onPick,
+        onPick: widget.onPick,
       ),
       ViewSuccess() || ViewLoading(previous: _?) => _ResultList(vm: vm),
       _ => const _ResultsSkeleton(),

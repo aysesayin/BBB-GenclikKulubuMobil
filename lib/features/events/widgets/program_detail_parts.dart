@@ -251,9 +251,14 @@ class _Boxes extends StatelessWidget {
           for (var i = 0; i < cells.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
             Expanded(
+              // Açık örtü turkuaz zemini açıp küçük birim yazısının karşıtlığını düşürüyordu: kutu yalnız çerçeveyle
+              // ayrılır, yazı doğrudan turkuaz üstünde (WCAG 1.4.3).
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(color: fg.withValues(alpha: .14), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: fg.withValues(alpha: .5), width: 1.5),
+                ),
                 child: Column(
                   children: [
                     FittedBox(

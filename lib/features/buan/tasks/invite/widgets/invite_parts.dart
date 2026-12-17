@@ -163,8 +163,9 @@ class InviteeRow extends StatelessWidget {
                   style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
                 ),
                 Container(
-                  height: 26,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  // Büyük yazıda içeriğe göre uzar (WCAG 1.4.4).
+                  constraints: const BoxConstraints(minHeight: 26),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                   decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(13)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

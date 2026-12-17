@@ -571,11 +571,15 @@ class _Deadlines extends StatelessWidget {
               final end = d.expiresAt!.toLocal();
               final left = DateTime(end.year, end.month, end.day).difference(today).inDays;
               final title = d.title.isNotEmpty ? d.title : d.discountLabel;
+              // Son günü yaklaşan kupon yalnız renkle değil "N gün kaldı" yazısıyla da belli olur (WCAG 1.4.1).
+              final urgent = left <= CardUsage.urgentDays;
               final until = l.cardUsageValidUntil(Fmt.dayMonth(end, locale));
+              final daysLeft = urgent ? l.daysLeft(left < 0 ? 0 : left) : null;
+              final dateStyle = AppTypography.body(12, weight: FontWeight.w800, color: urgent ? p.warningText : p.mut);
               return AppCard(
                 onTap: () => context.push(Routes.myOpportunities),
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                semanticLabel: [if (d.brand.isNotEmpty) d.brand, title, until, l.cardStateUnused].join(', '),
+                semanticLabel: [if (d.brand.isNotEmpty) d.brand, title, until, ?daysLeft, l.cardStateUnused].join(', '),
                 child: ExcludeSemantics(
                   child: Row(
                     children: [
@@ -596,13 +600,11 @@ class _Deadlines extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
                             ),
-                            Text(
-                              until,
-                              style: AppTypography.body(
-                                12,
-                                weight: FontWeight.w800,
-                                color: left <= CardUsage.urgentDays ? p.warningText : p.mut,
-                              ),
+                            Wrap(
+                              children: [
+                                Text(until, style: dateStyle),
+                                if (daysLeft != null) Text(' · $daysLeft', style: dateStyle),
+                              ],
                             ),
                           ],
                         ),

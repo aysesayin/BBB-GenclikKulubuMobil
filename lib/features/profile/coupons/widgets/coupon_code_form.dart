@@ -53,13 +53,17 @@ class _CouponCodeFormState extends State<CouponCodeForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Görünür etiket; alanın adı da bu (WCAG 3.3.2 / 2.5.3).
+          ExcludeSemantics(
+            child: Text(l.profileCouponCodeLabel, style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink)),
+          ),
+          const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Semantics(
                   label: l.profileCouponCodeLabel,
-                  textField: true,
                   child: TextField(
                     controller: _code,
                     textCapitalization: TextCapitalization.characters,
@@ -89,19 +93,23 @@ class _CouponCodeFormState extends State<CouponCodeForm> {
                 borderRadius: BorderRadius.circular(AppRadii.md),
                 // Ink dolgulu düğme: örtü zemin renginde ki basış görünsün.
                 overlayColor: p.bg,
+                // Gösterge dönerken de düğmenin adı kalır (WCAG 4.1.2).
+                semanticLabel: l.profileCouponAdd,
                 child: Material(
                   color: p.ink,
                   borderRadius: BorderRadius.circular(AppRadii.md),
                   child: Container(
-                    height: 52,
+                    constraints: const BoxConstraints(minHeight: 52),
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     alignment: Alignment.center,
-                    child: vm.redeeming
-                        ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: p.bg))
-                        : Text(
-                            l.profileCouponAdd,
-                            style: AppTypography.body(15, weight: FontWeight.w900, color: p.bg),
-                          ),
+                    child: ExcludeSemantics(
+                      child: vm.redeeming
+                          ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: p.bg))
+                          : Text(
+                              l.profileCouponAdd,
+                              style: AppTypography.body(15, weight: FontWeight.w900, color: p.bg),
+                            ),
+                    ),
                   ),
                 ),
               ),

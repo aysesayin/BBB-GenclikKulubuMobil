@@ -1,0 +1,19 @@
+{
+  "@@locale": "tr",
+  "a11yServicesPendingUrgent": "Süre doluyor.",
+  "a11yServicesPendingExpired": "Ödeme süresi doldu, ayrılan yer bırakıldı. Pencere kapandı.",
+  "a11yServicesPendingClosed": "Bu kayıt artık ödeme beklemiyor. Pencere kapandı.",
+  "a11yServicesDiscountUnusable": "kullanılamaz",
+  "a11yServicesDiscountPending": "onay bekliyor",
+  "a11yServicesDiscountOpen": "İndirim Tanımla sayfasını açar",
+  "a11yServicesSearchCount": "{count, plural, =0{Sonuç bulunamadı} other{{count} sonuç bulundu}}",
+  "@a11yServicesSearchCount": {"placeholders": {"count": {"type": "int"}}},
+  "a11yServicesSearchFailed": "Arama sonuçları alınamadı.",
+  "a11yServicesLessonPast": "geçti",
+  "a11yServicesCouponEmpty": "Kupon kodunu yaz.",
+  "a11yServicesCouponApplied": "Kupon uygulandı: {amount} indirim.",
+  "@a11yServicesCouponApplied": {"placeholders": {"amount": {"type": "String"}}},
+  "a11yServicesFieldRequiredError": "Bu alan zorunlu, boş bırakma.",
+  "a11yServicesFormMissing": "Doldurulması gereken alanlar: {fields}",
+  "@a11yServicesFormMissing": {"placeholders": {"fields": {"type": "String"}}}
+}

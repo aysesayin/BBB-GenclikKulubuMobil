@@ -188,7 +188,8 @@ class TaskStepRow extends StatelessWidget {
             height: 26,
             decoration: BoxDecoration(color: p.purS, shape: BoxShape.circle),
             alignment: Alignment.center,
-            child: Text('$index', style: AppTypography.number(13, color: p.purT)),
+            // Büyük yazıda sayı küçük dairenin dışına taşmaz (WCAG 1.4.4).
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text('$index', style: AppTypography.number(13, color: p.purT))),
           ),
           const SizedBox(width: 10),
           Expanded(

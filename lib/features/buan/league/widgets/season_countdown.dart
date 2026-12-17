@@ -45,8 +45,9 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
       label: l.buanLeagueCountdownSemantics(d, h),
       excludeSemantics: true,
       child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        // Büyük yazıda içeriğe göre uzar (WCAG 1.4.4).
+        constraints: const BoxConstraints(minHeight: 34),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(17)),
         child: Row(
           mainAxisSize: MainAxisSize.min,

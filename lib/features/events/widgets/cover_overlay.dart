@@ -150,9 +150,10 @@ class _FacilityCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Soluk etiket beyaz kartta okunmuyordu: düz renk (WCAG 1.4.3).
                 Text(
                   l.coverFacility,
-                  style: AppTypography.body(10, weight: FontWeight.w700, color: p.onTile.withValues(alpha: .6)),
+                  style: AppTypography.body(10, weight: FontWeight.w700, color: p.onTile),
                 ),
                 Text(
                   name,

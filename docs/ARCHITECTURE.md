@@ -136,8 +136,9 @@ Başkasının yarım dosyası build_runner'da hata verebilir; yalnız kendi dosy
 - Dosya başına ≤ 300 satır. Widget'ları küçük tutun. (Sınırı aşan eski dosyalar: `docs/MOBIL_EKSIKLER.md` C5.)
 - `flutter analyze` sıfır sorun: `/c/flutter/bin/flutter analyze` (tüm proje; ara denemede değişen klasörler yeter).
 - Her ViewModel için unit test: `test/features/<f>/…_view_model_test.dart`, `mocktail` ile sahte repository.
-- Erişilebilirlik: dokunma hedefi ≥ 44 px, ikon butonlarında `semanticLabel`, durumlar yalnız renkle değil metin/ikonla,
-  `Semantics(header: true)` başlıklar, `context.reduceMotion` iken döngüsel animasyon yok.
+- Erişilebilirlik (WCAG 2.2 AA): dokunma hedefi ≥ 44 px (asgari 24 px), ikon butonlarında `semanticLabel`, durumlar
+  yalnız renkle değil metin/ikonla, `Semantics(header: true)` başlıklar, `context.reduceMotion` iken döngüsel animasyon
+  yok. Ayrıntı: aşağıdaki "Erişilebilirlik" bölümü.
 - Haptik: `Haptics.medium()` kazanımda, `Haptics.selection()` seçimde.
 - Belirsiz iş kuralı → varsayım yapın, `// TODO(varsayım): …` ile işaretleyin.
 - Kurumsal kişi adı / fotoğrafı, ödül, görev puanı, yasal metin kodda sabit OLMAZ — hepsi API (mock) verisi.
@@ -161,3 +162,29 @@ Aynı klasörde birden fazla oturum (kişi ya da ajan) aynı anda çalışabilir
 `context.touchTarget` 56. Her özellik kendi ekranında şunları uygular: hikâye/karusel/dekoratif blob gizlenir,
 yatay kaydırmalı listeler dikey tek sütuna döner, en fazla 4 ana eylem büyük kartlarla gösterilir, ikincil menü
 satırları "Daha fazla" altına alınır, sayılar ve CTA'lar büyür. Ayarlar → Görünüm'de anahtar var (profile özelliği).
+
+## Erişilebilirlik (WCAG 2.2 AA)
+
+Uygulama WCAG 2.2 AA'yı hedefler. Yeni ekranda şunlar korunur:
+
+- **Renk karşıtlığı:** metin ≥ 4.5:1, denetim kenarlığı / odak / ilerleme dolgusu ≥ 3:1. Renkler `AppPalette`
+  token'larından gelir; giriş, onay kutusu, seçili sekme gibi denetim sınırında `borderStrong`, yalnız süs çizgisinde
+  `line`. Metin üstüne saydamlık (`withValues(alpha: …)`) vermeyin; soluk metin için `mut`. Görsel üstündeki metnin
+  arkasına karartma koyun. `test/core/theme/palette_contrast_test.dart` token'ları denetler.
+- **Büyük yazı ve yatay ekran:** `AppMediaScope` (lib/core/theme/ui_prefs_controller.dart) yazıyı en çok 2.0'a
+  büyütür, ekran yönü kilitli değildir. Metin taşıyan kutuya sabit `height` yerine `minHeight` verin, satırları
+  `Wrap` / `Flexible` ile kırın. Denetim: `flutter test test/audit --dart-define=TASMA_DENETIMI=true
+  --dart-define=TASMA_WCAG=true` (360×640 yazı 2.0 ve 640×360 yatay).
+- **Dokunulan her şey** `Pressable`, `AppButton`, `AppIconButton` ya da `AppCard(onTap:)` olur: klavye odağı, odak
+  halkası, ekran okuyucu adı ve dokunma eylemi hazır gelir. Seçim için `selected`, açma/kapama için `toggled` /
+  `checked`, açılır bölüm için `expanded` verin. `GestureDetector`'ı `Semantics(excludeSemantics: true)` içine
+  koymayın: ekran okuyucu dokunma eylemini kaybeder.
+- **Formlar:** `AppTextField` görünen etiketi alanın adı yapar; zorunlu alanda `*` ve `a11yRequired`, formun başında
+  `a11yRequiredLegend`. Hata alanın altında metinle yazar, yalnız kırmızı çerçeveyle değil.
+- **Durum mesajları:** `SnackBar(persist: context.keepMessagesOpen)` — ekran okuyucu ya da "Mesajları açık tut"
+  açıkken mesaj kendiliğinden kapanmaz. Ekranda beliren ama odak almayan sonuç `context.announce(…)`
+  (lib/core/utils/a11y.dart) ile söylenir.
+- **Kendiliğinden ilerleyen içerik** (karusel, hikâye): görünür durdur/başlat düğmesi; ekran okuyucu ya da
+  "Hareketi azalt" açıkken otomatik geçiş yok.
+- **Sayfa adı:** `AppBackHeader` / `TabScreenHeader` başlığı ekran okuyucuda sayfa adı olarak okunur.
+- **Ayarlar → Görünüm:** "Hareketi azalt" ve "Mesajları açık tut" telefon ayarından bağımsız açılabilir.

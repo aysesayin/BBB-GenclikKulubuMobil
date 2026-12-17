@@ -12,8 +12,9 @@ import '../../widgets/theme_color_picker.dart';
 import '../../widgets/theme_mode_selector.dart';
 import 'settings_rows.dart';
 
-/// Görünüm kartı: en üstte Ekran görünümü satırı (Normal / Kolay seçimini açar), altında tema, tema rengi,
-/// dil segmenti ve yazı boyutu notu. [languageIndex] null ise dil segmenti gizlenir (misafir).
+/// Görünüm kartı: en üstte Ekran görünümü satırı (Normal / Kolay seçimini açar), Hareketleri azalt ve Mesajlar
+/// kendiliğinden kapanmasın anahtarları, altında tema, tema rengi, dil segmenti ve yazı boyutu notu.
+/// [languageIndex] null ise dil segmenti gizlenir (misafir).
 class AppearanceCard extends StatelessWidget {
   const AppearanceCard({super.key, this.languageIndex, this.onLanguage});
 
@@ -26,9 +27,23 @@ class AppearanceCard extends StatelessWidget {
     final l = context.l10n;
     final lang = languageIndex;
     final onLang = onLanguage;
+    final prefs = context.watch<UiPrefsController>();
     return DividedCard(
       children: [
         const AppearanceModeRow(),
+        // Erişilebilirlik (WCAG 2.2.2 / 2.2.1): Kolay Moddan bağımsız; telefonun "hareketi azalt" ayarı da işler.
+        SettingsSwitchRow(
+          title: l.a11yReduceMotionTitle,
+          subtitle: l.a11yReduceMotionSub,
+          value: prefs.reduceMotion,
+          onChanged: prefs.setReduceMotion,
+        ),
+        SettingsSwitchRow(
+          title: l.a11yKeepMessagesTitle,
+          subtitle: l.a11yKeepMessagesSub,
+          value: prefs.keepMessages,
+          onChanged: prefs.setKeepMessages,
+        ),
         Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

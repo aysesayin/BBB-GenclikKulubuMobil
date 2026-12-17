@@ -40,7 +40,8 @@ class GroupTimeBlock extends StatelessWidget {
   }
 }
 
-/// Grubun ders tarihleri: "Bu grubun 8 dersi" ve tarih çipleri ("Cmt 30 Oca"); geçmiş dersler soluk.
+/// Grubun ders tarihleri: "Bu grubun 8 dersi" ve tarih çipleri ("Cmt 30 Oca"); geçmiş dersler gri ve üstü çizili,
+/// etikette "geçti" (yalnız renkle değil, WCAG 1.4.1).
 class GroupLessonDates extends StatelessWidget {
   const GroupLessonDates({super.key, required this.dates, this.max = 16});
 
@@ -61,14 +62,21 @@ class GroupLessonDates extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final shown = dates.take(max).toList();
-    Widget chip(String text, {bool muted = false}) => Container(
+    Widget chip(String text, {bool muted = false, bool past = false}) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(10)),
-      child: Text(text, style: AppTypography.body(12, weight: FontWeight.w800, color: muted ? p.mut : p.ink)),
+      child: Text(
+        text,
+        style: AppTypography.body(12, weight: FontWeight.w800, color: muted || past ? p.mut : p.ink).copyWith(
+          decoration: past ? TextDecoration.lineThrough : null,
+          decorationColor: p.mut,
+        ),
+      ),
     );
+    String spoken(DateTime d) => _past(d, today) ? '${long.format(d)} (${l.a11yServicesLessonPast})' : long.format(d);
     return Semantics(
       container: true,
-      label: '${l.pdGroupLessons(dates.length)}: ${dates.map(long.format).join(', ')}',
+      label: '${l.pdGroupLessons(dates.length)}: ${dates.map(spoken).join(', ')}',
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +93,7 @@ class GroupLessonDates extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final d in shown) chip(f.format(d).replaceAll('.', ''), muted: _past(d, today)),
+              for (final d in shown) chip(f.format(d).replaceAll('.', ''), past: _past(d, today)),
               if (dates.length > shown.length) chip(l.pdMoreLessons('${dates.length - shown.length}'), muted: true),
             ],
           ),

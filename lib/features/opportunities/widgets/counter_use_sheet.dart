@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/a11y.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/counter_use.dart';
@@ -108,8 +109,39 @@ abstract final class ShortCodeSheet {
   static Future<void> show(BuildContext context) async {
     final use = await AppSheet.show<CounterUse>(context, builder: (_) => const _ShortCodeForm());
     if (use == null || !context.mounted) return;
-    await AppSheet.show<void>(context, builder: (ctx) => CounterUseContent(use: use, onDone: () => Navigator.of(ctx).pop()));
+    await AppSheet.show<void>(
+      context,
+      builder: (ctx) => _AnnounceOnShow(
+        message: ctx.l10n.oppCounterUsedTitle(use.title),
+        child: CounterUseContent(use: use, onDone: () => Navigator.of(ctx).pop()),
+      ),
+    );
   }
+}
+
+/// Alt sayfa açılınca sonucu bir kez ekran okuyucuya söyler: BU'AN kazanılmasa da "… kullanıldı!" duyulur (WCAG 4.1.3).
+/// QR ekranında aynı içerik sonuç sayfasının adıyla (ScanSheetFrame) söylendiğinden orada kullanılmaz.
+class _AnnounceOnShow extends StatefulWidget {
+  const _AnnounceOnShow({required this.message, required this.child});
+
+  final String message;
+  final Widget child;
+
+  @override
+  State<_AnnounceOnShow> createState() => _AnnounceOnShowState();
+}
+
+class _AnnounceOnShowState extends State<_AnnounceOnShow> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.announce(widget.message);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _ShortCodeForm extends StatefulWidget {

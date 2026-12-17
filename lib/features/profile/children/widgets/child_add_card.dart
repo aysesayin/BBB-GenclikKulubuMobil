@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/app_exception.dart';
@@ -88,7 +89,10 @@ class ChildAddCard extends StatelessWidget {
     final dateError = vm.dateInvalid ? l.profileErrDate : (vm.dateFuture ? l.profileChildFutureDate : null);
     final alert = alertText(context, vm);
     return [
-      AppTextField(
+      // Üç alan da zorunlu: görünür yıldız + not, ekran okuyucuda "…, zorunlu" (WCAG 3.3.2).
+      const RequiredLegend(),
+      const SizedBox(height: 10),
+      _RequiredField(
         label: l.profileChildTckn,
         controller: tckn,
         enabled: enabled,
@@ -102,7 +106,7 @@ class ChildAddCard extends StatelessWidget {
         onChanged: (_) => vm.clearIssues(),
       ),
       const SizedBox(height: 14),
-      AppTextField(
+      _RequiredField(
         label: l.profileChildBirth,
         controller: birth,
         enabled: enabled,
@@ -115,7 +119,12 @@ class ChildAddCard extends StatelessWidget {
         onSubmitted: (_) => onSubmit(),
       ),
       const SizedBox(height: 10),
-      ChildDeclarationRow(value: vm.declared, missing: vm.declarationMissing, onChanged: enabled ? vm.setDeclared : null),
+      ChildDeclarationRow(
+        value: vm.declared,
+        missing: vm.declarationMissing,
+        markRequired: true,
+        onChanged: enabled ? vm.setDeclared : null,
+      ),
       if (alert != null) ...[const SizedBox(height: 14), InlineAlert(alert)],
       const SizedBox(height: 14),
       Text(ApiConfig.isLive ? l.profileChildNoteLive : l.profileChildNote, style: AppTypography.body(12, color: p.mut)),
@@ -123,11 +132,73 @@ class ChildAddCard extends StatelessWidget {
   }
 }
 
-/// Veli beyanı: işaretlenmeden gönderilmez (sunucu da `sorumlulukBeyani` ister). [onChanged] null → kapalı.
-class ChildDeclarationRow extends StatelessWidget {
-  const ChildDeclarationRow({super.key, required this.value, required this.missing, required this.onChanged});
+/// [AppTextField] görünümünde zorunlu alan: etiketin sonunda " *", alanın adı "Etiket, zorunlu".
+class _RequiredField extends StatelessWidget {
+  const _RequiredField({
+    required this.label,
+    required this.controller,
+    required this.enabled,
+    required this.keyboardType,
+    required this.inputFormatters,
+    required this.textInputAction,
+    required this.errorText,
+    required this.onChanged,
+    this.hint,
+    this.letterSpacing,
+    this.onSubmitted,
+  });
 
-  final bool value, missing;
+  final String label;
+  final String? hint, errorText;
+  final TextEditingController controller;
+  final bool enabled;
+  final TextInputType keyboardType;
+  final List<TextInputFormatter> inputFormatters;
+  final TextInputAction textInputAction;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final double? letterSpacing;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FieldLabel(label, required: true),
+        const SizedBox(height: 6),
+        Semantics(
+          label: fieldSemanticName(context.l10n, label, required: true),
+          child: TextField(
+            controller: controller,
+            enabled: enabled,
+            keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            textInputAction: textInputAction,
+            style: AppTypography.body(17, color: p.ink).copyWith(letterSpacing: letterSpacing),
+            decoration: InputDecoration(hintText: hint, errorText: errorText, constraints: const BoxConstraints(minHeight: 52)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Veli beyanı: işaretlenmeden gönderilmez (sunucu da `sorumlulukBeyani` ister). [onChanged] null → kapalı.
+/// [markRequired] → metnin sonunda " *" ve adda "zorunlu" (formda zorunlu alan notu varken).
+class ChildDeclarationRow extends StatelessWidget {
+  const ChildDeclarationRow({
+    super.key,
+    required this.value,
+    required this.missing,
+    required this.onChanged,
+    this.markRequired = false,
+  });
+
+  final bool value, missing, markRequired;
   final ValueChanged<bool>? onChanged;
 
   @override
@@ -142,10 +213,9 @@ class ChildDeclarationRow extends StatelessWidget {
           onTap: change == null ? null : () => change(!value),
           haptic: PressHaptic.selection,
           borderRadius: BorderRadius.circular(12),
-          semanticLabel: l.profileChildDeclaration,
-          child: Semantics(
-            checked: value,
-            excludeSemantics: true,
+          semanticLabel: fieldSemanticName(l, l.profileChildDeclaration, required: markRequired),
+          checked: value,
+          child: ExcludeSemantics(
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Row(
@@ -155,8 +225,9 @@ class ChildDeclarationRow extends StatelessWidget {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(
+                      child: FieldLabel(
                         l.profileChildDeclaration,
+                        required: markRequired,
                         style: AppTypography.body(13, color: change == null ? p.mut : p.ink, height: 1.35),
                       ),
                     ),
@@ -169,7 +240,11 @@ class ChildDeclarationRow extends StatelessWidget {
         if (missing)
           Padding(
             padding: const EdgeInsets.only(left: 12, top: 2),
-            child: Text(l.profileChildDeclarationRequired, style: AppTypography.body(12, color: p.errorText)),
+            // Gönderince beliren uyarı ekran okuyucuda da okunur (WCAG 3.3.1 / 4.1.3).
+            child: Semantics(
+              liveRegion: true,
+              child: Text(l.profileChildDeclarationRequired, style: AppTypography.body(12, color: p.errorText)),
+            ),
           ),
       ],
     );

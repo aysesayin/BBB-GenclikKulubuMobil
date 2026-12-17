@@ -94,24 +94,31 @@ class _BodyState extends State<_Body> {
                 ),
               ),
             ),
-            Column(
-              children: [
-                AppBackHeader(title: l.taskSpinTitle, color: p.onNight),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-                  child: SpinModeTabs(
-                    labels: [l.taskSpinTabWheel, l.taskSpinTabShake],
-                    index: vm.mode.index,
-                    onChanged: (i) => vm.setMode(SpinMode.values[i]),
-                  ),
+            // Kazanç penceresi açıkken alttaki sayfa ekran okuyucuya ve klavyeye kapalı (WCAG 2.4.3).
+            ExcludeSemantics(
+              excluding: won != null,
+              child: ExcludeFocus(
+                excluding: won != null,
+                child: Column(
+                  children: [
+                    AppBackHeader(title: l.taskSpinTitle, color: p.onNight),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                      child: SpinModeTabs(
+                        labels: [l.taskSpinTabWheel, l.taskSpinTabShake],
+                        index: vm.mode.index,
+                        onChanged: (i) => vm.setMode(SpinMode.values[i]),
+                      ),
+                    ),
+                    if (vm.status != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14),
+                        child: SpinChanceChip(label: available ? l.taskSpinChanceToday : l.taskSpinChanceUsed, active: available),
+                      ),
+                    Expanded(child: _state(context, vm)),
+                  ],
                 ),
-                if (vm.status != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: SpinChanceChip(label: available ? l.taskSpinChanceToday : l.taskSpinChanceUsed, active: available),
-                  ),
-                Expanded(child: _state(context, vm)),
-              ],
+              ),
             ),
             if (won != null) SpinWinDialog(amount: won.amount, onClose: vm.dismissResult),
             Positioned.fill(child: CelebrationOverlay(play: won != null && won.amount > 0)),
@@ -164,7 +171,8 @@ class _WheelBody extends StatelessWidget {
               slices: data.slices,
               targetIndex: vm.pendingResult?.sliceIndex,
               onEnd: vm.onSpinAnimationEnd,
-              semanticLabel: l.taskSpinWheelSemantics,
+              // Dilimlerdeki ödüller de okunur (WCAG 1.1.1).
+              semanticLabel: amounts.isEmpty ? l.taskSpinWheelSemantics : l.a11yBuanSpinWheel(amounts.map(Fmt.number).join(', ')),
               dimmed: locked,
             ),
           ),

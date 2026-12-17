@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/ui_prefs_controller.dart';
+import '../../../core/utils/a11y.dart';
 import '../../../core/widgets/cached_qr.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/card_repository.dart';
@@ -18,7 +20,8 @@ import '../view_model/card_view_model.dart';
 
 /// D1b · Turnike / gişe modu (`/kartim/turnike`): koyu tam ekran, parlaklık %100,
 /// dev QR (≥ 260 px), 48 px 4 haneli kod, yenileme halkası, tek "Kapat" butonu.
-/// 2 dakika sonra kendiliğinden kapanır.
+/// 2 dakika sonra kendiliğinden kapanır; son 20 sn'de uyarı ve "Açık tut" çıkar. Ekran okuyucu, Kolay Mod ya da
+/// "Mesajlar kendiliğinden kapanmasın" açıksa hiç kapanmaz (WCAG 2.2.1).
 class TurnstileView extends StatelessWidget {
   const TurnstileView({super.key, this.autoClose = autoCloseDefault});
 
@@ -43,17 +46,64 @@ class _Body extends StatefulWidget {
 }
 
 class _BodyState extends State<_Body> {
+  /// Kapanmadan önceki uyarı süresi: bu kadar kala "Açık tut" düğmesi çıkar ve ekran okuyucuya söylenir.
+  static const _warnFor = Duration(seconds: 20);
+
   /// Turnike kodu okutulurken parlaklık %100 ve ekran uykuya geçmez.
   final _awake = KeepAwake();
   Timer? _closeTimer;
+
+  /// Uyarı süresince kapanmaya kalan saniye; null → uyarı yok.
+  final _warnLeft = ValueNotifier<int?>(null);
+
+  /// Kendiliğinden kapanma kapalı (ekran okuyucu, Kolay Mod, "Mesajlar kendiliğinden kapanmasın").
+  bool? _keepOpen;
 
   @override
   void initState() {
     super.initState();
     unawaited(_awake.enable());
-    _closeTimer = Timer(widget.autoClose, _close);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<CardViewModel>().setActive(true);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Tercih initState'te okunamaz (MediaQuery); ekran okuyucu sonradan açılırsa sayaç da durur.
+    final keep = context.keepMessagesOpen;
+    if (keep == _keepOpen) return;
+    _keepOpen = keep;
+    if (keep) {
+      _closeTimer?.cancel();
+      _warnLeft.value = null;
+    } else {
+      _schedule();
+    }
+  }
+
+  /// Kapanma sayacını (yeniden) kurar: önce sessiz bekleme, son [_warnFor] uyarıyla geçer.
+  void _schedule() {
+    _closeTimer?.cancel();
+    _warnLeft.value = null;
+    final warn = widget.autoClose < _warnFor ? widget.autoClose : _warnFor;
+    _closeTimer = Timer(widget.autoClose - warn, () => _warn(warn.inSeconds));
+  }
+
+  /// Son saniyeler: görünür geri sayım + bir kez sesli uyarı; süre dolunca kapanır.
+  void _warn(int seconds) {
+    if (!mounted) return;
+    _warnLeft.value = seconds;
+    context.announce(context.l10n.a11yEventsTurnstileClosingAnnounce(seconds));
+    _closeTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      final left = (_warnLeft.value ?? 0) - 1;
+      if (left <= 0) {
+        t.cancel();
+        _close();
+      } else {
+        _warnLeft.value = left;
+      }
     });
   }
 
@@ -70,6 +120,7 @@ class _BodyState extends State<_Body> {
   @override
   void dispose() {
     _closeTimer?.cancel();
+    _warnLeft.dispose();
     unawaited(_awake.disable());
     super.dispose();
   }
@@ -125,10 +176,14 @@ class _BodyState extends State<_Body> {
                               : Center(
                                   child: tokenLoading
                                       ? CircularProgressIndicator(color: p.onTile)
-                                      : Text(
-                                          offline ? l.cardOfflineQr : l.cardTokenError,
-                                          textAlign: TextAlign.center,
-                                          style: AppTypography.body(14, weight: FontWeight.w800, color: p.onTile),
+                                      // Kod alınamayınca ekran okuyucuya kendiliğinden söylenir (WCAG 4.1.3).
+                                      : Semantics(
+                                          liveRegion: true,
+                                          child: Text(
+                                            offline ? l.cardOfflineQr : l.cardTokenError,
+                                            textAlign: TextAlign.center,
+                                            style: AppTypography.body(14, weight: FontWeight.w800, color: p.onTile),
+                                          ),
                                         ),
                                 ),
                         ),
@@ -162,11 +217,36 @@ class _BodyState extends State<_Body> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        l.cardTurnstileAutoClose(widget.autoClose.inMinutes),
-                        style: AppTypography.body(12, weight: FontWeight.w700, color: p.paper.withValues(alpha: .6)),
-                      ),
+                      if (_keepOpen == false) ...[
+                        const SizedBox(height: 6),
+                        ValueListenableBuilder<int?>(
+                          valueListenable: _warnLeft,
+                          builder: (context, left, _) => left == null
+                              ? Text(
+                                  l.cardTurnstileAutoClose(widget.autoClose.inMinutes),
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.body(12, weight: FontWeight.w700, color: p.paper),
+                                )
+                              // Kapanmadan önce uyarı ve süreyi uzatan düğme (WCAG 2.2.1).
+                              : Column(
+                                  children: [
+                                    Text(
+                                      l.a11yEventsTurnstileClosing(left),
+                                      textAlign: TextAlign.center,
+                                      style: AppTypography.body(15, weight: FontWeight.w900, color: p.paper),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    AppButton(
+                                      label: l.a11yEventsKeepOpen,
+                                      variant: AppButtonVariant.buan,
+                                      size: AppButtonSize.medium,
+                                      expand: false,
+                                      onPressed: _schedule,
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ],
                       const Spacer(),
                       AppButton(label: l.commonClose, variant: AppButtonVariant.cta, onPressed: _close),
                     ],
@@ -195,10 +275,10 @@ class _DarkPin extends StatelessWidget {
       children: [
         for (var i = 0; i < code.length; i++) ...[
           if (i > 0) const SizedBox(width: 10),
+          // Büyük yazıda kutu rakamla birlikte uzar, rakam kesilmez (WCAG 1.4.4).
           Container(
-            constraints: const BoxConstraints(minWidth: 60),
-            height: 72,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            constraints: const BoxConstraints(minWidth: 60, minHeight: 72),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(color: p.paper, borderRadius: BorderRadius.circular(16)),
             alignment: Alignment.center,
             child: Text(code[i], style: AppTypography.display(48, height: 1, color: p.onTile)),

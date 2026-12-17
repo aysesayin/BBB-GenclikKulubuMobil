@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/program_extras.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../profile/view_model/picked_document.dart';
 import '../../../profile/widgets/document_picker.dart';
+import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
 
 /// İptal talebi penceresinin sonucu: açıklama ve isteğe bağlı belge.
@@ -42,7 +44,10 @@ class _CancelRequestSheetState extends State<CancelRequestSheet> {
 
   Future<void> _pick() async {
     final doc = await pickDocument(context);
-    if (doc != null && mounted) setState(() => _document = doc);
+    if (doc == null || !mounted) return;
+    setState(() => _document = doc);
+    // Dosya çok büyükse uyarı alanın altında belirir; odak düğmede kaldığı için ayrıca söylenir (WCAG 4.1.3).
+    if (doc.tooLarge) context.announce(context.l10n.kyiReqDocumentTooLarge);
   }
 
   @override
@@ -100,7 +105,8 @@ class _CancelRequestSheetState extends State<CancelRequestSheet> {
         else
           Row(
             children: [
-              AppIcon(AppIcons.check, size: 16, color: tooLarge ? p.pinkT : p.grnT),
+              // Hata yalnız renkle değil, ikonla da: büyük dosyada onay yerine uyarı işareti (WCAG 1.4.1).
+              AppIcon(tooLarge ? SvcIcons.alert : AppIcons.check, size: 16, color: tooLarge ? p.pinkT : p.grnT),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(doc.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink)),

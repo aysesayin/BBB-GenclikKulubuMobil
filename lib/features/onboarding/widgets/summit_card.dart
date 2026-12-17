@@ -27,11 +27,14 @@ class SummitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final angle = flip * math.pi;
     final back = angle > math.pi / 2;
+    final card = l.onbSummitCardSemantics(name, memberNo, level);
     return Semantics(
       image: true,
-      label: context.l10n.onbSummitCardSemantics(name, memberNo, level),
+      // Arka yüz görünürken kod ve geçerliliği de okunur (WCAG 1.1.1).
+      label: back && checkInCode.isNotEmpty ? '$card. ${l.onbSummitCheckIn}: $checkInCode, ${l.onbSummitRefresh}' : card,
       excludeSemantics: true,
       child: Transform(
         alignment: Alignment.center,
@@ -159,13 +162,11 @@ class _Front extends StatelessWidget {
                       style: AppTypography.display(26, height: 1, color: p.onBuan),
                     ),
                     const SizedBox(height: 2),
+                    // Saydamlık yok: mor zeminde düz beyaz ≥4.5:1 (WCAG 1.4.3).
                     if (memberNo.isNotEmpty)
-                      Opacity(
-                        opacity: .9,
-                        child: Text(
-                          l.onbSummitMemberNo(memberNo),
-                          style: AppTypography.number(12, color: p.onBuan).copyWith(letterSpacing: 1.5),
-                        ),
+                      Text(
+                        l.onbSummitMemberNo(memberNo),
+                        style: AppTypography.number(12, color: p.onBuan).copyWith(letterSpacing: 1.5),
                       ),
                   ],
                 ),

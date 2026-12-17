@@ -50,13 +50,39 @@ class _QuizTimerBarState extends State<QuizTimerBar> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = context.l10n;
     return Semantics(
-      label: context.l10n.taskQuizTimerSemantics(widget.seconds),
+      label: l.taskQuizTimerSemantics(widget.seconds),
       // Soru boyunca her karede azalır: ayrı katman, soru ve seçenekler yeniden çizilmez.
       child: RepaintBoundary(
         child: AnimatedBuilder(
           animation: _c,
-          builder: (_, _) => AppProgressBar(value: widget.stopped ? 0 : 1 - _c.value, height: 10, color: p.primary),
+          builder: (_, _) {
+            final left = (widget.seconds * (1 - _c.value)).ceil();
+            // Kalan süre yazıyla da görünür ve değer olarak okunur; dolgu zeminde ≥ 3:1 (WCAG 1.4.11, 4.1.2).
+            return Row(
+              children: [
+                Expanded(
+                  child: AppProgressBar(
+                    value: widget.stopped ? 0 : 1 - _c.value,
+                    height: 10,
+                    color: p.teal,
+                    semanticsValue: l.a11yBuanQuizSecondsLeft(widget.stopped ? 0 : left),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Visibility(
+                  visible: !widget.stopped,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: ExcludeSemantics(
+                    child: Text(l.a11yBuanQuizSecondsShort(left), style: AppTypography.number(14, color: p.ink)),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

@@ -40,6 +40,11 @@ class _PopupHostState extends State<PopupHost> with SingleTickerProviderStateMix
   ScrollMetrics? _metrics;
   late final AnimationController _slide;
 
+  // Alt kart açıkken sayfanın görünür alanı kartın üstünde biter: klavyeyle odaklanan öğe kartın altında kalmaz
+  // (WCAG 2.4.11). Kartın yüksekliği çizimden sonra ölçülür.
+  final _cardKey = GlobalKey();
+  double _cardSpace = 0;
+
   @override
   void initState() {
     super.initState();
@@ -133,8 +138,21 @@ class _PopupHostState extends State<PopupHost> with SingleTickerProviderStateMix
   void _closeCard([AppLink? link]) {
     final popup = _card;
     if (popup == null) return;
-    setState(() => _card = null);
+    setState(() {
+      _card = null;
+      _cardSpace = 0;
+    });
     _closed(popup, link);
+  }
+
+  void _measureCard(double bottom) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _card == null) return;
+      final box = _cardKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) return;
+      final space = bottom + box.size.height;
+      if ((space - _cardSpace).abs() > .5) setState(() => _cardSpace = space);
+    });
   }
 
   void _closed(SitePopup popup, AppLink? link) {
@@ -146,25 +164,29 @@ class _PopupHostState extends State<PopupHost> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final card = _card;
+    final bottom = AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom + 8;
+    if (card != null) _measureCard(bottom);
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: _onMetrics,
       child: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
         child: Stack(
           children: [
-            widget.child,
-            // Alt kart ekranı kilitlemez: içerik altında kullanılmaya devam eder.
+            Padding(padding: EdgeInsets.only(bottom: card == null ? 0 : _cardSpace), child: widget.child),
+            // Alt kart ekranı kilitlemez: içerik kartın üstünde kullanılmaya devam eder.
             if (card != null)
               PositionedDirectional(
                 start: 12,
                 end: 12,
-                bottom: AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom + 8,
+                bottom: bottom,
                 child: SlideTransition(
                   position: Tween(begin: const Offset(0, 1.2), end: Offset.zero).animate(CurvedAnimation(parent: _slide, curve: Curves.easeOutCubic)),
                   child: Semantics(
                     container: true,
                     liveRegion: true,
-                    child: Center(child: SitePopupCard(popup: card, compact: true, onLink: _closeCard, onClose: _closeCard)),
+                    child: Center(
+                      child: SitePopupCard(key: _cardKey, popup: card, compact: true, onLink: _closeCard, onClose: _closeCard),
+                    ),
                   ),
                 ),
               ),

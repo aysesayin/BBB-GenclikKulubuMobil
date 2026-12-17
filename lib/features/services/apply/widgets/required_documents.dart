@@ -65,9 +65,14 @@ class RequiredDocumentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            doc.required ? l.svcApplyRequired(doc.name) : '${doc.name} (${l.kyiDocOptional})',
-            style: AppTypography.body(14, weight: FontWeight.w900, color: p.ink, height: 1.3),
+          // Ekran okuyucu "yıldız" değil "zorunlu" der (WCAG 1.3.1); "*" anlamı formun başında yazılı.
+          Semantics(
+            label: doc.required ? requiredFieldSemantics(l, doc.name) : null,
+            excludeSemantics: doc.required,
+            child: Text(
+              doc.required ? l.svcApplyRequired(doc.name) : '${doc.name} (${l.kyiDocOptional})',
+              style: AppTypography.body(14, weight: FontWeight.w900, color: p.ink, height: 1.3),
+            ),
           ),
           if (doc.description case final d? when d.isNotEmpty)
             Padding(

@@ -97,11 +97,8 @@ class _Image extends StatelessWidget {
   final String? alt;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    image: true,
-    label: alt,
-    excludeSemantics: alt == null,
-    child: ClipRRect(
+  Widget build(BuildContext context) {
+    final image = ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.card),
       child: CachedNetworkImage(
         imageUrl: url,
@@ -109,6 +106,10 @@ class _Image extends StatelessWidget {
         memCacheWidth: imageCacheWidth(context),
         errorWidget: (_, _, _) => const SizedBox.shrink(),
       ),
-    ),
-  );
+    );
+    // Alt metni olmayan görsel (galeri dahil; sunucu alanı yok) adsız "görsel" diye okunmaz (WCAG 1.1.1).
+    final a = alt;
+    if (a == null || a.isEmpty) return ExcludeSemantics(child: image);
+    return Semantics(image: true, label: a, excludeSemantics: true, child: image);
+  }
 }

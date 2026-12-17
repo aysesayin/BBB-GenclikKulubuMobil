@@ -305,18 +305,16 @@ class EventGroupCard extends StatelessWidget {
     );
     if (!radio) return fits == null ? card : Semantics(label: fits, child: card);
     final ages = GroupFormat.ages(l, g.minAge, g.maxAge);
-    final label = [ages, title, GroupFormat.time(g.start, g.end), sub].where((s) => s.isNotEmpty).join(', ');
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
+    final label = [ages, title, GroupFormat.time(g.start, g.end), sub, ?fits].where((s) => s.isNotEmpty).join(', ');
+    // Radyo durumu düğmenin kendi düğümünde (dıştan Semantics ile sarmak Pressable'da işe yaramaz) (WCAG 4.1.2).
+    return Pressable(
+      onTap: onTap,
+      borderRadius: br,
+      haptic: PressHaptic.selection,
       checked: selected,
-      enabled: onTap != null,
-      child: Pressable(
-        onTap: onTap,
-        borderRadius: br,
-        haptic: PressHaptic.selection,
-        semanticLabel: label,
-        child: ExcludeSemantics(child: Opacity(opacity: onTap == null && !selected ? .55 : 1, child: card)),
-      ),
+      inMutuallyExclusiveGroup: true,
+      semanticLabel: label,
+      child: ExcludeSemantics(child: Opacity(opacity: onTap == null && !selected ? .55 : 1, child: card)),
     );
   }
 }

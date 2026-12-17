@@ -145,7 +145,8 @@ const _Look _course = (colors: [Color(0xFF7A3F00), Color(0xFFC27600), Color(0xFF
 const _Look _news = (colors: [Color(0xFF0A4252), Color(0xFF16758C), Color(0xFF3FB0C2)], accent: Color(0xFF9BEFFA));
 
 const _ink = Color(0xFF16141F);
-const _muted = Color(0xFF8B8799);
+// Beyaz kart üzerinde ≥ 4.5:1 (WCAG 1.4.3).
+const _muted = Color(0xFF6F6C7A);
 const _line = Color(0xFFE8E5EE);
 const _paper = Color(0xFFFFFFFF);
 
@@ -434,7 +435,7 @@ class _Ticket extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (at != null)
-                  Text(trUpper(Fmt.weekdayShort(at, lang)), style: _caps(12, const Color(0xCCFFFFFF))),
+                  Text(trUpper(Fmt.weekdayShort(at, lang)), style: _caps(12, _paper)),
                 Text(day, style: AppTypography.display(60, color: _paper, height: 1.05)),
                 if (at != null) Text(trUpper(Fmt.monthShort(at, lang)), style: _caps(14, _paper)),
               ],

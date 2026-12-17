@@ -7,7 +7,7 @@ import '../../../data/models/buan/buan_wallet.dart';
 import '../../../l10n/l10n.dart';
 
 /// 7 günlük seri kartı (tasarım E · BUAN): ateş + "Serin N gün oldu" (+ bonus notu), altında gün adlı yedi daire.
-/// Tamamlanan gün sarı dolu + ateş, bugün ink çerçeveli.
+/// Tamamlanan gün sarı dolu + ateş + yeşil onay işareti (fark yalnız renkte değil), bugün ink çerçeveli.
 class StreakStrip extends StatelessWidget {
   const StreakStrip({super.key, required this.streak});
 
@@ -82,22 +82,44 @@ class _Day extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: day.done ? p.cta : p.sf2,
-                shape: BoxShape.circle,
-                border: day.today ? Border.all(color: p.ink, width: 3) : null,
-              ),
-              alignment: Alignment.center,
-              child: AppIcon(AppIcons.flame, size: 16, color: fg, fill: day.done ? p.tile6 : null, strokeWidth: 2),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: day.done ? p.cta : p.sf2,
+                    shape: BoxShape.circle,
+                    border: day.today ? Border.all(color: p.ink, width: 3) : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: AppIcon(AppIcons.flame, size: 16, color: fg, fill: day.done ? p.tile6 : null, strokeWidth: 2),
+                ),
+                // Tamamlanan gün yalnız renkle ayrılmasın: onay işareti (WCAG 1.4.1).
+                if (day.done)
+                  Positioned(
+                    right: -3,
+                    bottom: -3,
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(color: p.grnT, shape: BoxShape.circle, border: Border.all(color: p.sf, width: 1.5)),
+                      alignment: Alignment.center,
+                      child: AppIcon(AppIcons.check, size: 10, color: p.sf, strokeWidth: 3.4),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              style: AppTypography.body(11, weight: FontWeight.w900, color: day.today ? p.ink : p.mut),
+            // Büyük yazıda gün adı kesilmez, sığmazsa küçülür (WCAG 1.4.4).
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: AppTypography.body(11, weight: FontWeight.w900, color: day.today ? p.ink : p.mut),
+              ),
             ),
           ],
         ),

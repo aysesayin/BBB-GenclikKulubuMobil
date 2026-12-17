@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -72,51 +74,57 @@ class _Body extends StatelessWidget {
             ),
           ),
           Positioned(left: 0, right: 0, top: h * .39 + 139, bottom: 0, child: ColoredBox(color: p.bg)),
+          // Yatay ekranda ya da büyük yazıda sığmayan içerik kayar (WCAG 1.3.4 / 1.4.4); sığınca altta durur.
           Positioned.fill(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 40 + pad.bottom),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Spacer(),
-                  if (easy)
-                    Text('${l.onbWelcomeLine1} ${l.onbWelcomeLine2}', style: AppTypography.display(44, height: 1, color: p.ink))
-                  else
-                    PosterTitle(
-                      lines: [l.onbWelcomeLine1, l.onbWelcomeLine2],
-                      size: 92,
-                      highlight: p.teal,
-                      from: const Offset(0, 40),
-                      stagger: const Duration(milliseconds: 120),
-                    ),
-                  // Bonus yoksa (canlı) rozet aynı yerde tutarsız: "BU'AN seni bekliyor".
-                  if (vm.showsPill) ...[
-                    const SizedBox(height: 18),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: WelcomeBonusPill(label: vm.bonus > 0 ? l.onbWelcomeBonus(Fmt.number(vm.bonus)) : l.onbWelcomeBonusLive),
-                    ),
-                  ],
-                  const SizedBox(height: 28),
-                  if (easy)
-                    AppButton(label: l.onbWelcomeStart, onPressed: () => context.push(Routes.interests))
-                  else
-                    BreathingCta(label: l.onbWelcomeStart, onPressed: () => context.push(Routes.interests)),
-                  const SizedBox(height: 10),
-                  AppButton(
-                    label: l.onbWelcomeLogin,
-                    variant: AppButtonVariant.outlineInk,
-                    onPressed: () => context.push(vm.loginRoute),
+            child: LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(24, pad.top, 24, 40 + pad.bottom),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: math.max(0, c.maxHeight - pad.top - 40 - pad.bottom)),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (easy)
+                        Text('${l.onbWelcomeLine1} ${l.onbWelcomeLine2}', style: AppTypography.display(44, height: 1, color: p.ink))
+                      else
+                        PosterTitle(
+                          lines: [l.onbWelcomeLine1, l.onbWelcomeLine2],
+                          size: 92,
+                          highlight: p.teal,
+                          from: const Offset(0, 40),
+                          stagger: const Duration(milliseconds: 120),
+                        ),
+                      // Bonus yoksa (canlı) rozet aynı yerde tutarsız: "BU'AN seni bekliyor".
+                      if (vm.showsPill) ...[
+                        const SizedBox(height: 18),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: WelcomeBonusPill(label: vm.bonus > 0 ? l.onbWelcomeBonus(Fmt.number(vm.bonus)) : l.onbWelcomeBonusLive),
+                        ),
+                      ],
+                      const SizedBox(height: 28),
+                      if (easy)
+                        AppButton(label: l.onbWelcomeStart, onPressed: () => context.push(Routes.interests))
+                      else
+                        BreathingCta(label: l.onbWelcomeStart, onPressed: () => context.push(Routes.interests)),
+                      const SizedBox(height: 10),
+                      AppButton(
+                        label: l.onbWelcomeLogin,
+                        variant: AppButtonVariant.outlineInk,
+                        onPressed: () => context.push(vm.loginRoute),
+                      ),
+                      const SizedBox(height: 10),
+                      _GuestLink(
+                        label: l.onbWelcomeGuest,
+                        onTap: () async {
+                          final route = await vm.continueAsGuest();
+                          if (context.mounted) context.go(route);
+                        },
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  _GuestLink(
-                    label: l.onbWelcomeGuest,
-                    onTap: () async {
-                      final route = await vm.continueAsGuest();
-                      if (context.mounted) context.go(route);
-                    },
-                  ),
-                ],
+                ),
               ),
             ),
           ),

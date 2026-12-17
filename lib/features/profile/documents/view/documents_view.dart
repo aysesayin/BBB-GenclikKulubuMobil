@@ -149,27 +149,46 @@ class _UploadCard extends StatelessWidget {
         children: [
           Semantics(header: true, child: Text(l.profileDocUploadTitle, style: AppTypography.display(20, color: p.ink))),
           const SizedBox(height: 12),
-          Text(l.profileDocOwner, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilterPill(label: l.profileDocOwnerSelf, selected: vm.ownerId == null, onTap: () => vm.selectOwner(null)),
-              for (final c in vm.children)
-                FilterPill(label: c.displayName, selected: vm.ownerId == c.id, onTap: () => vm.selectOwner(c.id)),
-            ],
+          // Etiket çip grubunun adı: ekran okuyucu grupta "Belge sahibi" bağlamını söyler (WCAG 1.3.1).
+          Semantics(
+            container: true,
+            label: l.profileDocOwner,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ExcludeSemantics(child: Text(l.profileDocOwner, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut))),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilterPill(label: l.profileDocOwnerSelf, selected: vm.ownerId == null, onTap: () => vm.selectOwner(null)),
+                    for (final c in vm.children)
+                      FilterPill(label: c.displayName, selected: vm.ownerId == c.id, onTap: () => vm.selectOwner(c.id)),
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
-          Text(l.profileDocType, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final t in DocumentTypes.all)
-                FilterPill(label: documentTypeLabel(l, t), selected: vm.type == t, onTap: () => vm.selectType(t)),
-            ],
+          Semantics(
+            container: true,
+            label: l.profileDocType,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ExcludeSemantics(child: Text(l.profileDocType, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut))),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in DocumentTypes.all)
+                      FilterPill(label: documentTypeLabel(l, t), selected: vm.type == t, onTap: () => vm.selectType(t)),
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           AppButton.outline(

@@ -35,16 +35,20 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 12),
         switch (state) {
           ViewSuccess(:final data) => _Content(data: data),
-          ViewEmpty() => Text(l.kytCartNothing, style: AppTypography.body(14, color: p.mut)),
+          // Yükleme bitince boş / hata sonucu ekran okuyucuya söylenir (WCAG 4.1.3).
+          ViewEmpty() => Semantics(liveRegion: true, child: Text(l.kytCartNothing, style: AppTypography.body(14, color: p.mut))),
           ViewError(:final error) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(errorMessageOf(context, error), style: AppTypography.body(14, color: p.pinkT)),
+              Semantics(liveRegion: true, child: Text(errorMessageOf(context, error), style: AppTypography.body(14, color: p.pinkT))),
               const SizedBox(height: 8),
               AppButton.outline(label: l.commonRetry, onPressed: vm.load),
             ],
           ),
-          _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator(strokeWidth: 3))),
+          _ => Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 3, semanticsLabel: l.commonLoading)),
+          ),
         },
         const SizedBox(height: 16),
         AppButton.text(label: l.commonClose, onPressed: () => Navigator.of(context).pop()),
@@ -71,7 +75,7 @@ class _Content extends StatelessWidget {
         if (health.isNotEmpty) _Line(label: l.kytAnswersHealth, value: health),
         if (data.consents.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(l.kytCartConsents, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
+          Semantics(header: true, child: Text(l.kytCartConsents, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink))),
           const SizedBox(height: 6),
           for (final c in data.consents)
             Padding(

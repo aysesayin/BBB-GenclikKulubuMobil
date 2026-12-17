@@ -46,7 +46,11 @@ class HeroTopRow extends StatelessWidget {
           semanticLabel: l.buanHomeHistorySemantics,
           child: ExcludeSemantics(
             child: DecoratedBox(
-              decoration: BoxDecoration(color: p.paper.withValues(alpha: .16), borderRadius: BorderRadius.circular(20)),
+              // Koyu temada degrade açık mor: beyaz yazı koyu mor çipte ≥ 4,5:1 (WCAG 1.4.3).
+              decoration: BoxDecoration(
+                color: p.isDark ? p.buanShadow : p.paper.withValues(alpha: .16),
+                borderRadius: BorderRadius.circular(20),
+              ),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -124,12 +128,16 @@ class HeroLevelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final soft = p.onBuan.withValues(alpha: .9);
+    final soft = p.onBuan; // düz renk: saydam beyaz koyu temada 4,5:1'in altına iner (WCAG 1.4.3)
     final lv = level;
     final next = lv.nextName;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(color: p.paper.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+      // Koyu temada açık örtü yazıyı soldurur: kart koyu mor örtüyle ayrılır.
+      decoration: BoxDecoration(
+        color: p.isDark ? p.buanShadow.withValues(alpha: .45) : p.paper.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -165,7 +173,7 @@ class HeroLevelCard extends StatelessWidget {
             child: AppProgressBar(
               value: lv.progress,
               height: 10,
-              track: p.paper.withValues(alpha: .2),
+              track: p.isDark ? p.buanShadow : p.paper.withValues(alpha: .2),
               gradient: LinearGradient(colors: [p.secondary, p.glow]),
             ),
           ),
@@ -182,7 +190,7 @@ class HeroLevelCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.fade,
                         softWrap: false,
-                        style: AppTypography.body(10, weight: FontWeight.w900, color: p.onBuan.withValues(alpha: .85)),
+                        style: AppTypography.body(11, weight: FontWeight.w900, color: p.onBuan),
                       ),
                     ),
                 ],

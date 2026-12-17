@@ -109,7 +109,9 @@ class CouponTile extends StatelessWidget {
   String _subtitle(AppLocalizations l) {
     final used = coupon.usedAt;
     final until = coupon.expiresAt;
-    if (coupon.used) return used == null ? coupon.source : l.profileCouponUsed(ProfileFmt.dmy(used));
+    if (coupon.used) {
+      return used == null ? [if (coupon.source.isNotEmpty) coupon.source, l.a11yProfileCouponUsed].join(' · ') : l.profileCouponUsed(ProfileFmt.dmy(used));
+    }
     if (until == null) return coupon.source;
     final date = ProfileFmt.dmy(until);
     return coupon.source.isEmpty ? l.profileCouponUntilShort(date) : l.profileCouponUntil(coupon.source, date);
@@ -119,40 +121,39 @@ class CouponTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final tone = coupon.kind == CouponKind.percent ? p.tile4 : p.tile2;
-    return Opacity(
-      opacity: coupon.used ? .6 : 1,
-      child: Container(
-        decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.tile)),
-        clipBehavior: Clip.antiAlias,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CustomPaint(
-                foregroundPainter: _DashedRightEdge(p.line),
-                child: Container(
-                  width: 86,
-                  color: tone,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(couponValueText(context, coupon.kind, coupon.value), style: AppTypography.display(20, color: p.onTile)),
-                  ),
+    // Kullanılmış kupon saydamlaştırılmaz (yazı soluyordu, WCAG 1.4.3): değer karosu gri, durum metinde ("Kullanıldı").
+    final used = coupon.used;
+    final tone = used ? p.sf2 : (coupon.kind == CouponKind.percent ? p.tile4 : p.tile2);
+    return Container(
+      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.tile)),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CustomPaint(
+              foregroundPainter: _DashedRightEdge(p.line),
+              child: Container(
+                width: 86,
+                color: tone,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(couponValueText(context, coupon.kind, coupon.value), style: AppTypography.display(20, color: used ? p.mut : p.onTile)),
                 ),
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TitleSubtitle(title: coupon.title, subtitle: _subtitle(l)),
-                  ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TitleSubtitle(title: coupon.title, subtitle: _subtitle(l)),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

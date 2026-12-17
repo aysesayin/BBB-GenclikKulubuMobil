@@ -137,8 +137,9 @@ class _Counter extends StatelessWidget {
       excludeSemantics: true,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        // Büyük yazıda sayaç uzar, kesilmez (WCAG 1.4.4).
+        constraints: const BoxConstraints(minHeight: 36),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         alignment: Alignment.center,
         decoration: BoxDecoration(color: ok ? p.grn : p.sf2, borderRadius: BorderRadius.circular(18)),
         child: Text(

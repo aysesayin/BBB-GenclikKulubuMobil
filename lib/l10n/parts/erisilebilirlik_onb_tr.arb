@@ -1,0 +1,6 @@
+{
+  "@@locale": "tr",
+  "a11yOnbStoryPause": "Hikâyeyi duraklat",
+  "a11yOnbStoryPosition": "Hikâye {current} / {total}",
+  "@a11yOnbStoryPosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}}
+}

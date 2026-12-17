@@ -42,7 +42,7 @@ class _FirmLegacyCodeCardState extends State<FirmLegacyCodeCard> {
       builder: (ctx) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l.frmLegacyOffer, style: AppTypography.display(22, color: ctx.palette.ink)),
+          Semantics(header: true, child: Text(l.frmLegacyOffer, style: AppTypography.display(22, color: ctx.palette.ink))),
           const SizedBox(height: 8),
           for (final o in widget.offers)
             ListTile(
@@ -81,10 +81,12 @@ class _FirmLegacyCodeCardState extends State<FirmLegacyCodeCard> {
           ),
           if (widget.offers.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(l.frmLegacyOffer, style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink)),
+            // Etiket düğmenin adında: "Fırsat (yedek kodda): Seç" (WCAG 1.3.1 / 2.5.3); ayrıca ikinci kez okunmaz.
+            ExcludeSemantics(child: Text(l.frmLegacyOffer, style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink))),
             const SizedBox(height: 6),
             AppButton.outline(
               label: offer?.title ?? l.frmLegacyOfferPick,
+              semanticLabel: l.a11yProfileLabelValue(l.frmLegacyOffer, offer?.title ?? l.frmLegacyOfferPick),
               trailingIcon: AppIcons.chevronDown,
               onPressed: vm.busy ? null : _pickOffer,
             ),

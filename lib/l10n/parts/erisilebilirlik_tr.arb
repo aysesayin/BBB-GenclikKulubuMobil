@@ -1,0 +1,19 @@
+{
+  "@@locale": "tr",
+  "a11yReduceMotionTitle": "Hareketleri azalt",
+  "a11yReduceMotionSub": "Kayan kartlar, süs animasyonları ve geçişler durur.",
+  "a11yKeepMessagesTitle": "Mesajlar kendiliğinden kapanmasın",
+  "a11yKeepMessagesSub": "Düğmeli bildirimler sen kapatana kadar ekranda kalır.",
+  "a11yRequired": "zorunlu",
+  "a11yRequiredLegend": "* işaretli alanlar zorunludur.",
+  "a11yZoomIn": "Yakınlaştır",
+  "a11yZoomOut": "Uzaklaştır",
+  "a11yRefresh": "Yenile",
+  "a11yAutoplayPause": "Otomatik geçişi durdur",
+  "a11yAutoplayPlay": "Otomatik geçişi başlat",
+  "a11ySecureConnection": "Güvenli bağlantı",
+  "a11yInsecureConnection": "Güvenli değil",
+  "a11yPageLoading": "Sayfa yükleniyor",
+  "a11yPreviewPause": "Önizlemeyi durdur",
+  "a11yPreviewPlay": "Önizlemeyi oynat"
+}

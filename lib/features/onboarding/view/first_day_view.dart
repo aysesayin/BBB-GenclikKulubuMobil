@@ -149,7 +149,8 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             vm.live ? l.onbFirstDaySubLive : l.onbFirstDaySub,
-            style: AppTypography.body(13, height: 1.35, color: p.onBuan.withValues(alpha: .85)),
+            // Mor zeminde düz beyaz (koyu temada saydam beyaz 4.5:1'in altına iniyordu) (WCAG 1.4.3).
+            style: AppTypography.body(13, height: 1.35, color: p.onBuan),
           ),
           const SizedBox(height: 12),
           Row(

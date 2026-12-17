@@ -43,6 +43,11 @@ class FirmPanelViewModel extends BaseViewModel {
   bool _active = false;
   int _generation = 0;
 
+  bool _paused = false;
+
+  /// Kişi otomatik yenilemeyi durdurdu (WCAG 2.2.2): liste yalnız elle (aşağı çekince) yenilenir.
+  bool get paused => _paused;
+
   Future<void> load() async {
     final gen = ++_generation;
     _state = ViewLoading(previous: _state.dataOrNull);
@@ -115,9 +120,21 @@ class FirmPanelViewModel extends BaseViewModel {
   void setActive(bool value) {
     if (value == _active) return;
     _active = value;
+    _restartPolling();
+  }
+
+  /// Otomatik yenilemeyi durdurur / sürdürür; sürdürünce beklemeden bir kez okunur.
+  void setPaused(bool value) {
+    if (value == _paused) return;
+    _paused = value;
+    _restartPolling();
+    notify();
+  }
+
+  void _restartPolling() {
     _timer?.cancel();
     _timer = null;
-    if (!value || !autoPoll) return;
+    if (!_active || _paused || !autoPoll) return;
     if (_selectedId != null) unawaited(loadUsages());
     _timer = Timer.periodic(pollEvery, (_) => loadUsages());
   }

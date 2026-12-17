@@ -50,9 +50,17 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     final p = context.palette;
     void changed(String _) => setState(() {});
-    Widget field(String label, TextEditingController c, {TextInputType? type, int lines = 1}) => Padding(
+    // Otomatik doldurma ipuçları: telefon kayıtlı adresi önerebilir (WCAG 1.3.5).
+    Widget field(String label, TextEditingController c, String hint, {TextInputType? type, int lines = 1}) => Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: AppTextField(label: label, controller: c, keyboardType: type, maxLines: lines, onChanged: changed),
+      child: AppTextField(
+        label: label,
+        controller: c,
+        keyboardType: type,
+        maxLines: lines,
+        onChanged: changed,
+        autofillHints: [hint],
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -64,12 +72,20 @@ class _BodyState extends State<_Body> {
         const SizedBox(height: 6),
         Text(l.buanGiftAddressNote, style: AppTypography.body(13, color: p.mut)),
         const SizedBox(height: 14),
-        field(l.buanGiftAddressName, _name),
-        field(l.buanGiftAddressPhone, _phone, type: TextInputType.phone),
-        field(l.buanGiftAddressLine, _line, lines: 3),
-        field(l.buanGiftAddressCity, _city),
-        field(l.buanGiftAddressDistrict, _district),
-        field(l.buanGiftAddressPostal, _postal, type: TextInputType.number),
+        AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              field(l.buanGiftAddressName, _name, AutofillHints.name),
+              field(l.buanGiftAddressPhone, _phone, AutofillHints.telephoneNumber, type: TextInputType.phone),
+              field(l.buanGiftAddressLine, _line, AutofillHints.fullStreetAddress, lines: 3),
+              // Türkiye adres düzeninde il bölge (state), ilçe yerleşim yeri (city) karşılığıdır.
+              field(l.buanGiftAddressCity, _city, AutofillHints.addressState),
+              field(l.buanGiftAddressDistrict, _district, AutofillHints.addressCity),
+              field(l.buanGiftAddressPostal, _postal, AutofillHints.postalCode, type: TextInputType.number),
+            ],
+          ),
+        ),
         const SizedBox(height: 6),
         AppButton.buan(label: l.buanGiftAddressContinue, onPressed: _value.isComplete ? () => Navigator.of(context).pop(_value) : null),
       ],

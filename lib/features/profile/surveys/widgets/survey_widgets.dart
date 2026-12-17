@@ -188,6 +188,7 @@ class _RatingRow extends StatelessWidget {
               selected: value == n,
               enabled: enabled,
               semanticLabel: context.l10n.surveyRating(n),
+              mark: true,
               onTap: () => onChanged(n),
               child: Text('$n', style: AppTypography.number(18, color: value == n ? p.ink : p.mut)),
             ),
@@ -216,6 +217,7 @@ class _YesNoRow extends StatelessWidget {
             child: _ChoiceBox(
               selected: value == v,
               enabled: enabled,
+              mark: true,
               onTap: () => onChanged(v),
               child: Text(label, style: AppTypography.body(15, weight: FontWeight.w900, color: context.palette.ink)),
             ),
@@ -263,7 +265,8 @@ class _OptionList extends StatelessWidget {
   }
 }
 
-/// Seçilebilir kutu: seçiliyken turkuaz çerçeve + yumuşak zemin.
+/// Seçilebilir kutu (tek seçimli grupta seçenek): seçiliyken koyu turkuaz kalın çerçeve + yumuşak zemin, [mark] ise
+/// sağ üstte onay işareti. Seçim yalnız açık renkle verilmez (WCAG 1.4.1 / 1.4.11); "seçili" bilgisi düğümde (4.1.2).
 class _ChoiceBox extends StatelessWidget {
   const _ChoiceBox({
     required this.selected,
@@ -271,12 +274,13 @@ class _ChoiceBox extends StatelessWidget {
     required this.onTap,
     required this.child,
     this.semanticLabel,
+    this.mark = false,
     this.height = 52,
     this.alignment = Alignment.center,
     this.padding = EdgeInsets.zero,
   });
 
-  final bool selected, enabled;
+  final bool selected, enabled, mark;
   final VoidCallback onTap;
   final Widget child;
   final String? semanticLabel;
@@ -290,25 +294,31 @@ class _ChoiceBox extends StatelessWidget {
     final radius = BorderRadius.circular(16);
     return Pressable(
       onTap: enabled ? onTap : null,
-      selected: selected,
+      checked: selected,
+      inMutuallyExclusiveGroup: true,
       semanticLabel: semanticLabel,
       borderRadius: radius,
-      child: Semantics(
-        inMutuallyExclusiveGroup: true,
-        excludeSemantics: semanticLabel != null,
+      child: ExcludeSemantics(
+        excluding: semanticLabel != null,
         child: Material(
           color: selected ? p.tealS : p.bg,
           borderRadius: radius,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            constraints: BoxConstraints(minHeight: height),
-            padding: padding,
-            alignment: alignment,
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(color: selected ? p.primary : p.line, width: 2),
-            ),
-            child: child,
+          child: Stack(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                constraints: BoxConstraints(minHeight: height),
+                padding: padding,
+                alignment: alignment,
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(color: selected ? p.teal : p.line, width: selected ? 3 : 2),
+                ),
+                child: child,
+              ),
+              if (selected && mark)
+                Positioned(top: 6, right: 6, child: AppIcon(AppIcons.check, size: 14, color: p.teal, strokeWidth: 3.2)),
+            ],
           ),
         ),
       ),
@@ -330,9 +340,9 @@ class _RadioDot extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: selected ? p.primary : p.borderStrong, width: 2),
+        border: Border.all(color: selected ? p.teal : p.borderStrong, width: 2),
       ),
-      child: selected ? Container(width: 10, height: 10, decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle)) : null,
+      child: selected ? Container(width: 10, height: 10, decoration: BoxDecoration(color: p.teal, shape: BoxShape.circle)) : null,
     );
   }
 }

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../l10n/l10n.dart';
@@ -31,6 +30,8 @@ class DealCard extends StatelessWidget {
     final stock = l.stockLabel(deal);
     final left = days == null ? l.oppNoEndDate : l.daysLeft(days);
     final meta = l.oppMetaLine(left, stock);
+    // Bitmek üzere olan fırsat yalnız renkle değil alev simgesiyle de belli olur (WCAG 1.4.1).
+    final clock = urgent ? AppIcons.flame : AppIcons.clock;
     final bar = AppProgressBar(value: deal.stockRatio, color: deal.isLowStock ? p.hotFill : p.primary, semanticsValue: stock);
     return Stack(
       children: [
@@ -77,7 +78,7 @@ class DealCard extends StatelessWidget {
                               if (easy) ...[
                                 Row(
                                   children: [
-                                    AppIcon(AppIcons.clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
+                                    AppIcon(clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
                                     const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
@@ -94,7 +95,7 @@ class DealCard extends StatelessWidget {
                               ] else
                                 Row(
                                   children: [
-                                    AppIcon(AppIcons.clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
+                                    AppIcon(clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
                                     const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
@@ -208,35 +209,30 @@ class FavoriteButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final c = active ? (activeColor ?? p.hotFill) : (activeColor ?? p.mut);
-    return Semantics(
-      button: true,
+    // Dokunma eylemi ve açık / kapalı durumu düğmenin kendi düğümünde; klavyeyle de odaklanır (WCAG 4.1.2, 2.1.1).
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      scale: PressScale.small,
+      circle: true,
       toggled: active,
-      label: active ? context.l10n.oppFavoriteRemove : context.l10n.oppFavoriteAdd,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkResponse(
-          radius: 22,
-          onTap: () {
-            Haptics.selection();
-            onTap();
-          },
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: background,
-              shape: BoxShape.circle,
-              boxShadow: background == null
-                  ? null
-                  : [BoxShadow(color: p.onTile.withValues(alpha: .15), blurRadius: 8, offset: const Offset(0, 2))],
-            ),
-            alignment: Alignment.center,
-            child: AnimatedSwitcher(
-              duration: AppDurations.fast,
-              transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
-              child: AppIcon(AppIcons.heart, key: ValueKey(active), size: 22, color: c, fill: active ? c : null, strokeWidth: 2.2),
-            ),
+      semanticLabel: active ? context.l10n.oppFavoriteRemove : context.l10n.oppFavoriteAdd,
+      child: ExcludeSemantics(
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: background,
+            shape: BoxShape.circle,
+            boxShadow: background == null
+                ? null
+                : [BoxShadow(color: p.onTile.withValues(alpha: .15), blurRadius: 8, offset: const Offset(0, 2))],
+          ),
+          alignment: Alignment.center,
+          child: AnimatedSwitcher(
+            duration: AppDurations.fast,
+            transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+            child: AppIcon(AppIcons.heart, key: ValueKey(active), size: 22, color: c, fill: active ? c : null, strokeWidth: 2.2),
           ),
         ),
       ),

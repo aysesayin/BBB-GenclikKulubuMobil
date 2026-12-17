@@ -283,15 +283,16 @@ class _NumberLine extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Mor zeminde soluk ve 9 px etiket okunmuyordu: düz renk, 11 px (WCAG 1.4.3).
             Text(
               label,
               maxLines: 1,
               style: AppTypography.body(
-                9,
+                11,
                 weight: FontWeight.w800,
-                color: p.onBuan.withValues(alpha: .6),
+                color: p.onBuan,
                 height: 1.2,
-              ).copyWith(letterSpacing: 1.6),
+              ).copyWith(letterSpacing: 1.4),
             ),
             const SizedBox(height: 2),
             Text(
@@ -300,7 +301,7 @@ class _NumberLine extends StatelessWidget {
               style: AppTypography.number(
                 13,
                 weight: FontWeight.w700,
-                color: p.onBuan.withValues(alpha: .95),
+                color: p.onBuan,
                 height: 1.1,
               ).copyWith(letterSpacing: 2.4),
             ),

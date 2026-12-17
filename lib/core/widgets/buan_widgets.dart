@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import 'app_icon.dart';
 import 'app_icons.dart';
+import 'pressable.dart';
 
 /// BUAN jetonu: mor daire + turkuaz üçgen.
 class BuanCoin extends StatelessWidget {
@@ -78,24 +79,20 @@ class BuanBalanceChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final amount = Fmt.number(balance);
-    return Semantics(
-      button: onTap != null,
+    return _ChipTap(
       label: context.l10n.buanBalanceSemantics(amount),
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.fromLTRB(6, 0, 12, 0),
-          decoration: BoxDecoration(color: p.purS, borderRadius: BorderRadius.circular(18)),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const BuanCoin(),
-              const SizedBox(width: 6),
-              CountUpText(value: balance, animate: animate, style: AppTypography.number(14, color: p.purT)),
-            ],
-          ),
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 36),
+        padding: const EdgeInsets.fromLTRB(6, 0, 12, 0),
+        decoration: BoxDecoration(color: p.purS, borderRadius: BorderRadius.circular(18)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BuanCoin(),
+            const SizedBox(width: 6),
+            CountUpText(value: balance, animate: animate, style: AppTypography.number(14, color: p.purT)),
+          ],
         ),
       ),
     );
@@ -112,26 +109,45 @@ class StreakChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: onTap != null,
+    return _ChipTap(
       label: context.l10n.streakSemantics(days),
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(color: p.yelS, borderRadius: BorderRadius.circular(18)),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppIcon(AppIcons.flame, size: 18, color: p.ctaShadow, fill: p.cta, strokeWidth: 1.5),
-              const SizedBox(width: 4),
-              Text('$days', style: AppTypography.number(14, color: p.ink)),
-            ],
-          ),
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 36),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(color: p.yelS, borderRadius: BorderRadius.circular(18)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppIcon(AppIcons.flame, size: 18, color: p.ctaShadow, fill: p.cta, strokeWidth: 1.5),
+            const SizedBox(width: 4),
+            Text('$days', style: AppTypography.number(14, color: p.ink)),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// Çipin tek erişilebilir düğümü: dokunulabilirse `Pressable` (düğme, klavye odağı, dokunma eylemi), değilse yalnız
+/// etiket. Büyük yazıda çip en az 36 px kalıp içeriğe göre uzar.
+class _ChipTap extends StatelessWidget {
+  const _ChipTap({required this.label, required this.onTap, required this.child});
+
+  final String label;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tap = onTap;
+    if (tap == null) return Semantics(label: label, excludeSemantics: true, child: child);
+    return Pressable(
+      onTap: tap,
+      scale: PressScale.small,
+      borderRadius: BorderRadius.circular(18),
+      semanticLabel: label,
+      child: ExcludeSemantics(child: child),
     );
   }
 }

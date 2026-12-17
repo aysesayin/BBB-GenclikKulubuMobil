@@ -108,62 +108,73 @@ class TaskCard extends StatelessWidget {
     };
     final dim = task.isDone || task.isLocked;
     final showProgress = task.progress != null && !dim;
+    final percent = ((task.progress ?? 0).clamp(0.0, 1.0) * 100).round();
     final how = buanTaskAutoHow(l, task);
     final subtitle = task.subtitle.isNotEmpty || !task.automatic ? task.subtitle : '${trUpper(how.substring(0, 1))}${how.substring(1)}';
-    return Opacity(
-      opacity: dim ? .75 : 1,
-      child: AppCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(12),
-        // Ödül de okunur (görsel rozet ExcludeSemantics içinde).
-        semanticLabel: l.taskCardSemantics(task.title, subtitle, buanTaskRewardLabel(l, task), label),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: easy ? 72 : 0),
-          child: ExcludeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TaskTile(task: task),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+    final semantics = l.taskCardSemantics(task.title, subtitle, buanTaskRewardLabel(l, task), label);
+    // Tamamlanan / kilitli kart hâlâ açılır: metin soluklaştırılmaz (WCAG 1.4.3); durum rozetteki söz ve ikonla,
+    // yalnız karo soluk.
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(12),
+      // Ödül ve ilerleme de okunur (görsel rozet ve çubuk ExcludeSemantics içinde).
+      semanticLabel: showProgress ? '$semantics. ${l.a11yBuanTaskProgress(percent)}' : semantics,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: easy ? 72 : 0),
+        child: ExcludeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Opacity(opacity: dim ? .6 : 1, child: TaskTile(task: task)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          task.title,
+                          style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, height: 1.2, color: dim ? p.mut : p.ink),
+                        ),
+                        if (subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 4),
                           Text(
-                            task.title,
-                            style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, height: 1.2, color: p.ink),
-                          ),
-                          if (subtitle.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              subtitle,
-                              maxLines: easy ? 3 : 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body(easy ? 14 : 12, color: p.mut),
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Flexible(
-                                child: _StatusPill(label: label, icon: icon, bg: bg, fg: fg),
-                              ),
-                              const SizedBox(width: 8),
-                              TaskPointsBadge(task: task),
-                            ],
+                            subtitle,
+                            maxLines: easy ? 3 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.body(easy ? 14 : 12, color: p.mut),
                           ),
                         ],
-                      ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: _StatusPill(label: label, icon: icon, bg: bg, fg: fg),
+                            ),
+                            const SizedBox(width: 8),
+                            TaskPointsBadge(task: task),
+                          ],
+                        ),
+                      ],
                     ),
+                  ),
+                ],
+              ),
+              // Dolgu zeminde ≥ 3:1; yüzde yazıyla da görünür (WCAG 1.4.11, 1.4.1).
+              if (showProgress) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: AppProgressBar(value: task.progress!, color: p.teal)),
+                    const SizedBox(width: 8),
+                    Text(l.taskStepsPercent(percent), style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
                   ],
                 ),
-                if (showProgress) ...[const SizedBox(height: 10), AppProgressBar(value: task.progress!, color: p.primary)],
               ],
-            ),
+            ],
           ),
         ),
       ),

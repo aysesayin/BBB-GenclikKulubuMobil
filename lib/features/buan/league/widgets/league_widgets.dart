@@ -276,8 +276,9 @@ class LeagueMeBar extends StatelessWidget {
       label: [l.buanLeagueRowSemantics(me.rank, l.buanLeagueMe, pts), ?subtitle].join('. '),
       excludeSemantics: true,
       child: Container(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        // Büyük yazıda satır içeriğe göre uzar (WCAG 1.4.4).
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: p.buanFill,
           borderRadius: BorderRadius.circular(20),
@@ -306,12 +307,13 @@ class LeagueMeBar extends StatelessWidget {
                       subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(11, weight: FontWeight.w800, color: p.onBuan.withValues(alpha: .9)),
+                      style: AppTypography.body(11, weight: FontWeight.w800, color: p.onBuan),
                     ),
                 ],
               ),
             ),
-            Text(pts, style: AppTypography.number(15, color: p.glow)),
+            // Koyu temada mor zemin açık: turkuaz puan 2,8:1 kalır, düz beyaz yazılır (WCAG 1.4.3).
+            Text(pts, style: AppTypography.number(15, color: p.isDark ? p.onBuan : p.glow)),
           ],
         ),
       ),

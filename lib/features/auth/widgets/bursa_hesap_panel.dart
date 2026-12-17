@@ -10,12 +10,15 @@ import '../view_model/login_view_model.dart';
 /// Canlı mod giriş sayfası: TC/parola yerine tek yol — Bursa Hesabı (hesap.bursa.bel.tr).
 /// Giriş ve üye olma aynı OIDC turudur (`kayit` bayrağı merkezde kayıt sekmesini açar).
 class BursaHesapPanel extends StatelessWidget {
-  const BursaHesapPanel({super.key, required this.onSuccess, this.register = false});
+  const BursaHesapPanel({super.key, required this.onSuccess, this.register = false, this.namesRoute = false});
 
   final VoidCallback onSuccess;
 
   /// true → merkezde "Üye ol" ile başlar.
   final bool register;
+
+  /// true → başlık sayfanın adıdır (ekran okuyucu sayfa açılınca okur); panel sayfanın tek başlığıyken verin.
+  final bool namesRoute;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +44,11 @@ class BursaHesapPanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const SizedBox(height: 20),
-        Text(register ? l.authBursaHesapRegisterTitle : l.authBursaHesapTitle, style: AppTypography.display(24, color: p.ink)),
+        Semantics(
+          header: true,
+          namesRoute: namesRoute ? true : null,
+          child: Text(register ? l.authBursaHesapRegisterTitle : l.authBursaHesapTitle, style: AppTypography.display(24, color: p.ink)),
+        ),
         const SizedBox(height: 8),
         Text(l.authBursaHesapHint, style: AppTypography.body(15, color: p.mut)),
         const SizedBox(height: 20),
@@ -52,10 +59,14 @@ class BursaHesapPanel extends StatelessWidget {
         ),
         if (error != null) ...[
           const SizedBox(height: 10),
-          Text(
-            error,
-            style: AppTypography.body(13, weight: FontWeight.w800, color: p.errorText),
-            textAlign: TextAlign.center,
+          // Giriş hatası odak almadan belirir: ekran okuyucu kendiliğinden okur (WCAG 4.1.3).
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              error,
+              style: AppTypography.body(13, weight: FontWeight.w800, color: p.errorText),
+              textAlign: TextAlign.center,
+            ),
           ),
         ],
         const SizedBox(height: 12),

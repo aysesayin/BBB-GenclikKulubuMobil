@@ -113,7 +113,7 @@ class _RedeemSuccessState extends State<RedeemSuccess> with SingleTickerProvider
                           Text(
                             info,
                             textAlign: TextAlign.center,
-                            style: AppTypography.body(15, color: p.onBuan.withValues(alpha: .92)),
+                            style: AppTypography.body(15, color: p.onBuan), // düz renk: koyu temada da ≥ 4,5:1
                           ),
                           const SizedBox(height: 14),
                           if (widget.result.code.isNotEmpty)
@@ -139,7 +139,7 @@ class _RedeemSuccessState extends State<RedeemSuccess> with SingleTickerProvider
                             builder: (_, v) => Text(
                               l.buanRedeemRemaining(Fmt.number(v)),
                               textAlign: TextAlign.center,
-                              style: AppTypography.number(13, weight: FontWeight.w800, color: p.onBuan.withValues(alpha: .9)),
+                              style: AppTypography.number(13, weight: FontWeight.w800, color: p.onBuan),
                             ),
                           ),
                           const Spacer(),

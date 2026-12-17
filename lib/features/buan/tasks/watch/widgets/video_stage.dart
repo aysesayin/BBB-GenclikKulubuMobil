@@ -132,7 +132,7 @@ class WatchProgressCard extends StatelessWidget {
             value: progress,
             size: 76,
             stroke: 8,
-            color: reached ? p.secondary : p.primary,
+            color: reached ? p.grnT : p.teal,
             child: locked
                 ? AppIcon(AppIcons.lock, size: 24, color: p.mut, strokeWidth: 2.4)
                 : Text('%$pct', style: AppTypography.number(18, color: p.ink)),
@@ -229,7 +229,8 @@ class WatchDoneBanner extends StatelessWidget {
                   style: AppTypography.body(16, weight: FontWeight.w900, color: p.onBuan),
                 ),
               ),
-              Text(Fmt.signed(amount), maxLines: 1, style: AppTypography.number(22, color: p.glow)),
+              // Koyu temada mor zemin açık: turkuaz tutar 2,8:1 kalır, düz beyaz yazılır (WCAG 1.4.3).
+              Text(Fmt.signed(amount), maxLines: 1, style: AppTypography.number(22, color: p.isDark ? p.onBuan : p.glow)),
             ],
           ),
         ),

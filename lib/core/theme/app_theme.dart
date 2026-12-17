@@ -107,15 +107,17 @@ abstract final class AppTheme {
         border: WidgetStateInputBorder.resolveWith((states) {
           if (states.contains(WidgetState.error)) return _border(p.errorText);
           if (states.contains(WidgetState.focused)) return _border(p.teal);
-          if (states.contains(WidgetState.hovered)) return _border(p.borderStrong);
-          return _border(p.line);
+          // Alanın sınırı zeminde ≥ 3:1 görünür (WCAG 1.4.11): beyaz alan krem zeminde tek başına seçilmez.
+          if (states.contains(WidgetState.disabled)) return _border(p.line);
+          return _border(p.borderStrong);
         }),
         errorStyle: AppTypography.body(12, weight: FontWeight.w800, color: p.errorText),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.paper : p.borderStrong),
         trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.teal : p.sf2),
-        trackOutlineColor: WidgetStatePropertyAll(p.line),
+        // Kapalıyken iz çerçevesi zeminde ≥ 3:1 (WCAG 1.4.11); açıkken dolgu yeter.
+        trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : p.borderStrong),
         overlayColor: tealOverlay,
       ),
       checkboxTheme: CheckboxThemeData(

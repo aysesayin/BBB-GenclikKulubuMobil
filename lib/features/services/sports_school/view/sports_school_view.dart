@@ -188,17 +188,15 @@ class _BranchRows extends StatelessWidget {
         for (final t in tiles) ...[
           Builder(builder: (context) {
             final (quota, color) = BranchCard.quotaOf(context, t);
-            return Opacity(
-              opacity: t.offer == null ? .6 : 1,
-              child: ServiceRowCard(
-                icon: SvcIcons.of(t.branch.icon),
-                tileColor: SvcFmt.tile(p, t.branch.tile),
-                title: t.branch.name,
-                subtitle: quota,
-                semanticLabel: context.l10n.svcBranchSemantics(t.branch.name, quota),
-                onTap: t.offer == null ? () {} : () => _open(context, t),
-                trailing: Text(quota, style: AppTypography.body(13, weight: FontWeight.w900, color: color)),
-              ),
+            // Teklifsiz branş pasif (boş dokunma yok, ekran okuyucuda "devre dışı"); soluk katman yerine gri kart.
+            return ServiceRowCard(
+              icon: SvcIcons.of(t.branch.icon),
+              tileColor: SvcFmt.tile(p, t.branch.tile),
+              title: t.branch.name,
+              subtitle: quota,
+              semanticLabel: context.l10n.svcBranchSemantics(t.branch.name, quota),
+              onTap: t.offer == null ? null : () => _open(context, t),
+              trailing: Text(quota, style: AppTypography.body(13, weight: FontWeight.w900, color: color)),
             );
           }),
           const SizedBox(height: 10),

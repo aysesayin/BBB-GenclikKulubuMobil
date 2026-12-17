@@ -205,39 +205,38 @@ class _InvitedHeader extends StatelessWidget {
     final easy = context.easyMode;
     final br = BorderRadius.circular(AppRadii.tile);
     final title = l.havuzInvitedTitle('$count');
-    return Semantics(
+    // Açık / kapalı durumu Pressable'ın kendi düğümünde (dıştan Semantics işe yaramaz, WCAG 4.1.2).
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      borderRadius: br,
       expanded: open,
-      child: Pressable(
-        onTap: onTap,
-        haptic: PressHaptic.selection,
-        borderRadius: br,
-        semanticLabel: '$title. ${l.havuzInvitedBody}',
-        child: ExcludeSemantics(
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: p.sf, borderRadius: br),
-            child: Row(
-              children: [
-                IconTile(icon: SvcIcons.clipboard, color: p.sf2, size: easy ? 64 : 48, radius: easy ? 20 : 16, iconSize: easy ? 30 : 24),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
-                      const SizedBox(height: 1),
-                      Text(l.havuzInvitedBody, style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w700, color: p.mut, height: 1.35)),
-                    ],
-                  ),
+      semanticLabel: '$title. ${l.havuzInvitedBody}',
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: p.sf, borderRadius: br),
+          child: Row(
+            children: [
+              IconTile(icon: SvcIcons.clipboard, color: p.sf2, size: easy ? 64 : 48, radius: easy ? 20 : 16, iconSize: easy ? 30 : 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
+                    const SizedBox(height: 1),
+                    Text(l.havuzInvitedBody, style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w700, color: p.mut, height: 1.35)),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                AnimatedRotation(
-                  turns: open ? .5 : 0,
-                  duration: AppDurations.chip,
-                  child: AppIcon(AppIcons.chevronDown, size: 18, color: p.ink, strokeWidth: 2.6),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              AnimatedRotation(
+                turns: open ? .5 : 0,
+                duration: AppDurations.chip,
+                child: AppIcon(AppIcons.chevronDown, size: 18, color: p.ink, strokeWidth: 2.6),
+              ),
+            ],
           ),
         ),
       ),

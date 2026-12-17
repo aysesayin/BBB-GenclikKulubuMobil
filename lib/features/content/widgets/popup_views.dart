@@ -119,7 +119,9 @@ class _ImagePopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final link = popup.primaryLink;
-    final label = popup.imageAlt ?? popup.title;
+    // Alt metin ve başlık yoksa görsel adsız kalmaz: bağlantıda düğme adı, değilse pencere adı (WCAG 1.1.1, 2.4.4).
+    final l = context.l10n;
+    final label = popup.imageAlt ?? popup.title ?? (link != null ? popup.primaryLabel ?? l.icrBannerMore : l.icrPopupDialogLabel);
     final image = ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.xl),
       child: CachedNetworkImage(
@@ -158,11 +160,8 @@ class _PopupImage extends StatelessWidget {
   final String? alt;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    image: true,
-    label: alt,
-    excludeSemantics: alt == null,
-    child: ConstrainedBox(
+  Widget build(BuildContext context) {
+    final image = ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 220),
       child: CachedNetworkImage(
         imageUrl: url,
@@ -171,8 +170,12 @@ class _PopupImage extends StatelessWidget {
         memCacheWidth: imageCacheWidth(context, height: 220),
         errorWidget: (_, _, _) => const SizedBox.shrink(),
       ),
-    ),
-  );
+    );
+    // Alt metni olmayan görsel süs sayılır: adsız "görsel" düğümü kalmaz (WCAG 1.1.1).
+    final a = alt;
+    if (a == null || a.isEmpty) return ExcludeSemantics(child: image);
+    return Semantics(image: true, label: a, excludeSemantics: true, child: image);
+  }
 }
 
 class _CloseButton extends StatelessWidget {
@@ -191,7 +194,8 @@ class _CloseButton extends StatelessWidget {
         minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
       ),
       onPressed: onClose,
-      icon: AppIcon(AppIcons.close, size: 16, color: p.ink, strokeWidth: 2.6),
+      // Görsel üstündeki beyaz zeminde koyu temada da koyu ikon (WCAG 1.4.11).
+      icon: AppIcon(AppIcons.close, size: 16, color: onImage ? p.onTile : p.ink, strokeWidth: 2.6),
     );
   }
 }

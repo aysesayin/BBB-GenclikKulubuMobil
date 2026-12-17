@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/network/app_exception.dart';
@@ -183,8 +184,17 @@ class _LeagueJoinCardState extends State<LeagueJoinCard> {
     if (district == null) return setState(() => _error = l.buanLeagueJoinDistrictRequired);
     if (!_consent) return setState(() => _error = l.buanLeagueJoinConsentRequired);
     setState(() => _error = null);
+    // Katılınca bu kart kalkar ve odak kaybolur: sonuç ekran okuyucuya söylenir (WCAG 4.1.3). Kart o an ağaçtan
+    // çıkmış olabileceği için görünüm baştan alınır.
+    final view = View.of(context);
+    final dir = Directionality.of(context);
+    final joined = l.a11yBuanLeagueJoined;
     final e = await context.read<LeagueViewModel>().join(district);
-    if (e != null && mounted) setState(() => _error = errorMessageOf(context, e));
+    if (e == null) {
+      await SemanticsService.sendAnnouncement(view, joined, dir);
+    } else if (mounted) {
+      setState(() => _error = errorMessageOf(context, e));
+    }
   }
 
   @override

@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "a11yProfileMinChars": "{count, plural, =1{At least 1 character} other{At least {count} characters}}",
+  "a11yProfileLabelValue": "{label}: {value}",
+  "a11yProfileChildrenSync": "Sync list with Bursa Account",
+  "a11yProfileChildrenSynced": "Children list updated",
+  "a11yProfileCouponUsed": "Used",
+  "a11yProfileRankSemantics": "District rank: {rank}. Open the league table",
+  "a11yProfileStarsOf5": "{count, plural, =1{1 out of 5 stars} other{{count} out of 5 stars}}",
+  "a11yProfileTicketReplySent": "Your reply was sent",
+  "a11yProfileFirmAutoRefresh": "Auto-refresh uses",
+  "a11yProfileFirmPaused": "Auto-refresh is paused. Pull the list down to refresh.",
+  "a11yProfileSessionClosed": "Session on {name} closed",
+  "a11yProfileSessionsOthersClosed": "Other sessions closed",
+  "a11yProfileLinkRemoved": "{name} removed",
+  "a11yProfileNotifReadAllDone": "All notifications marked as read",
+  "a11yProfileNotifReadAllFailed": "Couldn't mark notifications as read. Try again.",
+  "a11yProfileShowLess": "Show less",
+  "a11yProfileDiscountReapply": "Apply again"
+}

@@ -243,7 +243,8 @@ class HomeLeagueCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            AppProgressBar(value: league.progress, height: 10, color: p.grn),
+            // Dolgu izde ≥ 3:1 (WCAG 1.4.11).
+            AppProgressBar(value: league.progress, height: 10, color: p.grnT),
             const SizedBox(height: 12),
             Text(
               status,

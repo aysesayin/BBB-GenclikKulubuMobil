@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/a11y.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/story_repository.dart';
@@ -16,6 +18,10 @@ import '../widgets/story_widgets.dart';
 
 /// B4 · Hikâye (`/hikaye/:id`): 6 sn/segment, basılı tut = duraklat,
 /// sola/sağa dokun = geri/ileri, aşağı kaydır = kapat.
+///
+/// Erişilebilirlik (WCAG 2.2.1 / 2.2.2 / 2.1.1): üstte görünür durdur/başlat düğmesi; ekran okuyucu ya da
+/// "Hareketi azalt" açıkken otomatik geçiş yok. Klavye: ← / → geri/ileri, Esc kapat (Tab ile düğmelere geçilir).
+/// Dilim değişince ekran okuyucu yeni dilimin başlığını söyler.
 class StoryView extends StatelessWidget {
   const StoryView({super.key, required this.storyId});
 
@@ -55,10 +61,13 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin {
     if (!mounted) return;
     if (_vm.finished || _vm.state is ViewEmpty) return _close();
     if (_vm.state is! ViewSuccess) return;
-    final reduce = context.reduceMotion;
+    // Ekran okuyucu açıkken de otomatik geçiş yok: içerik okunurken dilim değişmesin (WCAG 2.2.1).
+    final reduce = context.reduceMotion || MediaQuery.accessibleNavigationOf(context);
     if (restart || _generation == -1) {
+      final first = _generation == -1;
       _generation = _vm.generation;
       _progress.value = reduce ? 1 : 0;
+      if (!first) _announceSlide();
     }
     // "Hareketi azalt": otomatik ilerleme yok, segment dolu gösterilir; kullanıcı dokunarak geçer.
     // TODO(varsayım): Hareketi azalt açıkken otomatik geçiş kapatıldı (tasarımdaki CSS yalnız animasyonu kapatıyor).
@@ -68,6 +77,16 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin {
       _progress.forward();
     }
   }
+
+  /// Elle (ya da otomatik) geçilen dilimi ekran okuyucuya söyler; odak dokunma alanında kalır.
+  void _announceSlide() {
+    final slide = _vm.current;
+    if (slide == null || !MediaQuery.accessibleNavigationOf(context)) return;
+    final l = context.l10n;
+    context.announce('${l.storyProgress(_vm.index + 1, _vm.count)}. ${slide.title}');
+  }
+
+  void _togglePause() => _vm.setPaused(value: !_vm.paused);
 
   void _close() {
     if (_closed) return;
@@ -108,58 +127,84 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin {
     final vm = context.watch<StoryViewModel>();
     final slide = vm.current;
     final pad = MediaQuery.paddingOf(context);
+    final autoplay = !(context.reduceMotion || MediaQuery.accessibleNavigationOf(context));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: p.night,
-        body: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onLongPressStart: (_) => vm.setPaused(value: true),
-          onLongPressEnd: (_) => vm.setPaused(value: false),
-          onVerticalDragEnd: (d) {
-            if ((d.primaryVelocity ?? 0) > 300) Navigator.of(context).maybePop();
+        body: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.arrowLeft): vm.previous,
+            const SingleActivator(LogicalKeyboardKey.arrowRight): vm.next,
+            const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
           },
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (slide != null) RepaintBoundary(child: StoryBackdrop(key: ValueKey(slide.id), slide: slide)),
-              if (vm.state case ViewError(:final error))
-                ErrorStateView(error: error, onRetry: vm.refresh)
-              else if (slide == null)
-                Center(child: CircularProgressIndicator(color: p.paper)),
-              if (slide != null)
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: _TapZone(label: l.storyPrev, onTap: vm.previous),
+          child: Focus(
+            autofocus: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPressStart: (_) => vm.setPaused(value: true),
+              onLongPressEnd: (_) => vm.setPaused(value: false),
+              onVerticalDragEnd: (d) {
+                if ((d.primaryVelocity ?? 0) > 300) Navigator.of(context).maybePop();
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (slide != null) RepaintBoundary(child: StoryBackdrop(key: ValueKey(slide.id), slide: slide)),
+                  if (vm.state case ViewError(:final error))
+                    ErrorStateView(error: error, onRetry: vm.refresh)
+                  else if (slide == null)
+                    Center(child: CircularProgressIndicator(color: p.paper)),
+                  // Ekran okuyucu sırası: başlık satırı, metin, sonra geri/ileri alanları.
+                  if (slide != null)
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: _TapZone(label: l.storyPrev, sortKey: 3, onTap: vm.previous),
+                        ),
+                        Expanded(
+                          flex: 7,
+                          child: _TapZone(label: l.storyNext, sortKey: 4, onTap: vm.next),
+                        ),
+                      ],
                     ),
-                    Expanded(
-                      flex: 7,
-                      child: _TapZone(label: l.storyNext, onTap: vm.next),
+                  Positioned(
+                    top: pad.top + 6,
+                    left: 12,
+                    right: 12,
+                    child: vm.count == 0 ? const SizedBox.shrink() : StorySegments(count: vm.count, index: vm.index, progress: _progress),
+                  ),
+                  Positioned(
+                    top: pad.top + 18,
+                    left: 16,
+                    right: 8,
+                    child: Semantics(
+                      sortKey: const OrdinalSortKey(1),
+                      child: _Header(vm: vm, autoplay: autoplay, onTogglePause: _togglePause),
                     ),
-                  ],
-                ),
-              Positioned(
-                top: pad.top + 6,
-                left: 12,
-                right: 12,
-                child: vm.count == 0 ? const SizedBox.shrink() : StorySegments(count: vm.count, index: vm.index, progress: _progress),
+                  ),
+                  // Büyük yazıda metin üst satırın altına taşmaz, kendi içinde kayar; sığdığında kaydırma yoktur ve
+                  // aşağı kaydırıp kapatma çalışır (WCAG 1.4.4).
+                  if (slide != null)
+                    Positioned(
+                      top: pad.top + 68,
+                      left: 24,
+                      right: 24,
+                      bottom: 44 + pad.bottom,
+                      child: Semantics(
+                        sortKey: const OrdinalSortKey(2),
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: SingleChildScrollView(
+                            child: StoryCaption(slide: slide, onCta: slide.link == null ? null : _openCta),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              Positioned(
-                top: pad.top + 18,
-                left: 16,
-                right: 8,
-                child: _Header(vm: vm),
-              ),
-              if (slide != null)
-                Positioned(
-                  left: 24,
-                  right: 24,
-                  bottom: 44 + pad.bottom,
-                  child: StoryCaption(slide: slide, onCta: slide.link == null ? null : _openCta),
-                ),
-            ],
+            ),
           ),
         ),
       ),
@@ -168,23 +213,30 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin {
 }
 
 class _TapZone extends StatelessWidget {
-  const _TapZone({required this.label, required this.onTap});
+  const _TapZone({required this.label, required this.sortKey, required this.onTap});
 
   final String label;
+  final double sortKey;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: label,
-    child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap),
+    sortKey: OrdinalSortKey(sortKey),
+    onTap: onTap,
+    child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, excludeFromSemantics: true),
   );
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.vm});
+  const _Header({required this.vm, required this.autoplay, required this.onTogglePause});
 
   final StoryViewModel vm;
+
+  /// Otomatik geçiş açıksa durdur/başlat düğmesi görünür (WCAG 2.2.2).
+  final bool autoplay;
+  final VoidCallback onTogglePause;
 
   @override
   Widget build(BuildContext context) {
@@ -205,12 +257,19 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         if (story != null) ...[
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: p.paper, shape: BoxShape.circle),
-            child: Text(story.authorInitials, style: AppTypography.display(14, color: p.isDark ? p.buanFill : p.teal, height: 1)),
+          ExcludeSemantics(
+            child: Container(
+              width: 36,
+              height: 36,
+              padding: const EdgeInsets.all(5),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: p.paper, shape: BoxShape.circle),
+              // Büyük yazıda baş harfler daireye sığacak kadar küçülür.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(story.authorInitials, style: AppTypography.display(14, color: p.isDark ? p.buanFill : p.teal, height: 1)),
+              ),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -221,7 +280,7 @@ class _Header extends StatelessWidget {
                   if (dated)
                     TextSpan(
                       text: ' · $ago',
-                      style: TextStyle(fontWeight: FontWeight.w600, color: p.paper.withValues(alpha: .85)),
+                      style: TextStyle(fontWeight: FontWeight.w600, color: p.paper),
                     ),
                 ],
               ),
@@ -232,6 +291,14 @@ class _Header extends StatelessWidget {
           ),
         ] else
           const Spacer(),
+        if (autoplay)
+          AppIconButton(
+            icon: vm.paused ? AppIcons.play : AppIcons.pause,
+            semanticLabel: vm.paused ? l.a11yAutoplayPlay : l.a11yAutoplayPause,
+            color: p.paper,
+            iconSize: 22,
+            onPressed: onTogglePause,
+          ),
         AppIconButton(
           icon: AppIcons.close,
           semanticLabel: l.storyClose,

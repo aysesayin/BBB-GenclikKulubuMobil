@@ -1,15 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 
-/// Görünüm tercihindeki iki küçük telefonun ortak saati: 7 sn'lik döngü. Cihazda "hareketi azalt" açıksa durur, ilk
-/// kare çizilir. Kolay Mod uygulamadaki hareketi kapatır ama bu ekran Normal görünümü tanıtır: Kolay Moddaki kişi
-/// Ayarlar'dan açtığında da Normal önizleme oynar (yalnız cihaz ayarına uyulur).
+/// Görünüm tercihindeki iki küçük telefonun ortak saati: 7 sn'lik döngü. Cihazda "hareketi azalt" ya da Ayarlar'da
+/// "Hareketleri azalt" açıksa durur, ilk kare çizilir (WCAG 2.2.2, 2.3.3). Kolay Mod uygulamadaki hareketi kapatır ama
+/// bu ekran Normal görünümü tanıtır: Kolay Moddaki kişi Ayarlar'dan açtığında da Normal önizleme oynar.
 class LookPreviewClock extends StatefulWidget {
   const LookPreviewClock({super.key, required this.builder});
 
@@ -22,13 +24,24 @@ class LookPreviewClock extends StatefulWidget {
 class _LookPreviewClockState extends State<LookPreviewClock> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 7));
 
+  /// Ayarla durdurulmuş (ilk kare) / kişi durdurmuş (olduğu karede kalır).
+  bool _stopped = false, _paused = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQueryData.fromView(View.of(context)).disableAnimations) {
+    _stopped =
+        MediaQueryData.fromView(View.of(context)).disableAnimations || (Provider.of<UiPrefsController?>(context)?.reduceMotion ?? false);
+    _apply();
+  }
+
+  void _apply() {
+    if (_stopped) {
       _c
         ..stop()
         ..value = 0;
+    } else if (_paused) {
+      _c.stop();
     } else if (!_c.isAnimating) {
       _c.repeat();
     }
@@ -41,7 +54,31 @@ class _LookPreviewClockState extends State<LookPreviewClock> with SingleTickerPr
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _c);
+  Widget build(BuildContext context) {
+    if (_stopped) return widget.builder(context, _c);
+    final p = context.palette;
+    final l = context.l10n;
+    // 5 sn'den uzun kendiliğinden süren hareket durdurulabilir olmalı (WCAG 2.2.2).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        widget.builder(context, _c),
+        Align(
+          alignment: Alignment.centerRight,
+          child: AppIconButton(
+            icon: _paused ? AppIcons.play : AppIcons.pause,
+            semanticLabel: _paused ? l.a11yPreviewPlay : l.a11yPreviewPause,
+            color: p.mut,
+            iconSize: 20,
+            onPressed: () => setState(() {
+              _paused = !_paused;
+              _apply();
+            }),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Küçük telefonun çizim boyutu; görünüm [FittedBox] ile sütuna sığdırır.

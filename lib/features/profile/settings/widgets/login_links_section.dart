@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/di/locator.dart';
 import '../../../../core/network/app_exception.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_extras.dart';
 import '../../../../data/repositories/account_extras_repository.dart';
@@ -79,6 +80,8 @@ class _LinkRow extends StatelessWidget {
           Expanded(child: TitleSubtitle(title: name, subtitle: subtitle)),
           AppButton.text(
             label: l.hsqLinksRemove,
+            // Her satırın düğmesi hangi yöntemi kaldırdığını söyler: "Kaldır: Google" (WCAG 2.4.6 / 2.5.3).
+            semanticLabel: l.a11yProfileLabelValue(l.hsqLinksRemove, name),
             expand: false,
             busy: vm.removingId == link.id,
             onPressed: vm.removingId != null ? null : () => _remove(context, vm, name),
@@ -90,6 +93,8 @@ class _LinkRow extends StatelessWidget {
 
   Future<void> _remove(BuildContext context, LoginLinksViewModel vm, String name) async {
     final l = context.l10n;
+    // Kaldırılınca bu satır ağaçtan çıkar: duyuru sayfanın (gezginin) bağlamıyla yapılır.
+    final page = Navigator.of(context).context;
     final ok = await showConfirmSheet(
       context,
       title: l.hsqLinksRemoveTitle,
@@ -97,6 +102,8 @@ class _LinkRow extends StatelessWidget {
       confirmLabel: l.hsqLinksRemove,
       destructive: true,
     );
-    if (ok) await vm.remove(link.id);
+    if (!ok) return;
+    // Satır sessizce kalkar; sonucu ekran okuyucuya söyle (WCAG 4.1.3).
+    if (await vm.remove(link.id) && page.mounted) page.announce(l.a11yProfileLinkRemoved(name));
   }
 }

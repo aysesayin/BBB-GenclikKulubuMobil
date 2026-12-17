@@ -50,7 +50,7 @@ class BuanHero extends StatelessWidget {
                     const SizedBox(height: 14),
                     Text(
                       l.buanSlogan,
-                      style: AppTypography.body(13, weight: FontWeight.w800, color: p.onBuan.withValues(alpha: .9)),
+                      style: AppTypography.body(13, weight: FontWeight.w800, color: p.onBuan), // düz renk (WCAG 1.4.3)
                     ),
                     HeroBalance(balance: balance),
                     if (lv != null) ...[const SizedBox(height: 12), HeroLevelCard(level: lv)],

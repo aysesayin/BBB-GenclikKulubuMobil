@@ -23,7 +23,11 @@ class StoryViewModel extends BaseViewModel {
   bool get isLast => _index == count - 1;
 
   bool _paused = false;
-  bool get paused => _paused;
+
+  /// Duraklat düğmesiyle durdurulduysa hikâye değişince de durur (basılı tutma bırakınca biter) (WCAG 2.2.2).
+  bool _stopped = false;
+  bool get stopped => _stopped;
+  bool get paused => _paused || _stopped;
 
   bool _coinPopped;
   bool get coinPopped => _coinPopped;
@@ -59,6 +63,11 @@ class StoryViewModel extends BaseViewModel {
   void setPaused({required bool value}) {
     if (_paused == value) return;
     _paused = value;
+    notify();
+  }
+
+  void toggleStopped() {
+    _stopped = !_stopped;
     notify();
   }
 

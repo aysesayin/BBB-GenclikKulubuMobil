@@ -236,7 +236,8 @@ class _Content extends StatelessWidget {
                 const SizedBox(height: 16),
                 AppTextField(
                   label: l.buanTaskTextLabel,
-                  hint: l.buanTaskTextHint,
+                  // En az karakter kuralı alanın ipucunda da: alana gelince okunur (WCAG 3.3.2).
+                  hint: '${l.buanTaskTextHint}. ${l.buanTaskTextRequired(TaskDetailViewModel.minTextLength)}',
                   controller: text,
                   maxLines: 4,
                   enabled: !vm.submitting,

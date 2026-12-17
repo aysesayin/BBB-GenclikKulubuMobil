@@ -1,0 +1,14 @@
+{
+  "@@locale": "tr",
+  "a11yBuanSpinWheel": "Şans çarkı, dilimler: {prizes} BUAN",
+  "@a11yBuanSpinWheel": {"placeholders": {"prizes": {"type": "String"}}},
+  "a11yBuanQuizSecondsLeft": "{seconds, plural, other{{seconds} saniye kaldı}}",
+  "@a11yBuanQuizSecondsLeft": {"placeholders": {"seconds": {"type": "int"}}},
+  "a11yBuanQuizSecondsShort": "{seconds} sn",
+  "@a11yBuanQuizSecondsShort": {"placeholders": {"seconds": {"type": "int"}}},
+  "a11yBuanTaskProgress": "İlerleme %{percent}",
+  "@a11yBuanTaskProgress": {"placeholders": {"percent": {"type": "int"}}},
+  "a11yBuanMarketCount": "{count, plural, other{{count} hediye listeleniyor}}",
+  "@a11yBuanMarketCount": {"placeholders": {"count": {"type": "int"}}},
+  "a11yBuanLeagueJoined": "Lige katıldın."
+}

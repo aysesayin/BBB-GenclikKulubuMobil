@@ -188,9 +188,10 @@ class _SegmentsPainter extends CustomPainter {
     final stroke = 4.5 * k;
     final rect = Rect.fromCircle(center: size.center(Offset.zero), radius: 36 * k);
     Paint paintFor({required bool seen}) {
+      // Görülmüş dilim yalnız renkle değil incelikle de ayrılır (WCAG 1.4.1): görülmemiş kalın ve renkli.
       final paint = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
+        ..strokeWidth = seen ? stroke * .45 : stroke
         ..strokeCap = StrokeCap.round;
       if (seen) return paint..color = unlit;
       return lit == null ? (paint..shader = gradient.createShader(rect)) : (paint..color = lit!);

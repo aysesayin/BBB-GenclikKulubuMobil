@@ -69,7 +69,11 @@ class ApplyStepTitle extends StatelessWidget {
               height: 26,
               decoration: BoxDecoration(color: p.ink, shape: BoxShape.circle),
               alignment: Alignment.center,
-              child: Text('$step', style: AppTypography.number(13, color: p.sf)),
+              // Büyük yazıda rakam dairede kalır (WCAG 1.4.4); okunan ad başlığın etiketinde.
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text('$step', maxLines: 1, style: AppTypography.number(13, color: p.sf))),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(child: Text(text, style: AppTypography.display(19, color: p.ink))),
@@ -81,6 +85,7 @@ class ApplyStepTitle extends StatelessWidget {
 }
 
 /// Seçim kartı: solda işaret dairesi, ortada başlık + alt satır, sağda isteğe bağlı rozet. Seçiliyken kenar vurgulu.
+/// [onTap] null → seçilemez (ör. katılımcıya uygun olmayan grup): gri zemin, `mut` başlık; soluk katman yok (WCAG 1.4.3).
 class ApplyChoiceCard extends StatelessWidget {
   const ApplyChoiceCard({
     super.key,
@@ -96,7 +101,7 @@ class ApplyChoiceCard extends StatelessWidget {
 
   final String title, subtitle;
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget? leading, trailing;
 
   /// Alt satırın altında ek satır (not, uygun olmama nedeni).
@@ -109,60 +114,60 @@ class ApplyChoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final br = BorderRadius.circular(18);
+    final muted = onTap == null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
       child: Pressable(
         onTap: onTap,
         haptic: PressHaptic.selection,
         borderRadius: br,
-        child: Semantics(
-          inMutuallyExclusiveGroup: true,
-          checked: selected,
-          child: AnimatedContainer(
+        // Radyo durumu Pressable'ın kendi düğümünde (dıştan Semantics işe yaramaz, WCAG 4.1.2).
+        checked: selected,
+        inMutuallyExclusiveGroup: true,
+        child: AnimatedContainer(
+          duration: AppDurations.chip,
+          constraints: const BoxConstraints(minHeight: 64),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          decoration: BoxDecoration(
+            color: muted ? p.sf2 : p.sf,
+            borderRadius: br,
+            border: Border.all(color: selected ? p.teal : p.line, width: selected ? 2 : 1.5),
+          ),
+          child: AnimatedSize(
             duration: AppDurations.chip,
-            constraints: const BoxConstraints(minHeight: 64),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              color: p.sf,
-              borderRadius: br,
-              border: Border.all(color: selected ? p.teal : p.line, width: selected ? 2 : 1.5),
-            ),
-            child: AnimatedSize(
-              duration: AppDurations.chip,
-              alignment: Alignment.topCenter,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      _Radio(selected: selected),
-                      const SizedBox(width: 12),
-                      if (leading case final w?) ...[w, const SizedBox(width: 12)],
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink, height: 1.25)),
-                            if (subtitle.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(subtitle, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut)),
-                            ],
-                            ?detail,
+            alignment: Alignment.topCenter,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    _Radio(selected: selected),
+                    const SizedBox(width: 12),
+                    if (leading case final w?) ...[w, const SizedBox(width: 12)],
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: muted ? p.mut : p.ink, height: 1.25)),
+                          if (subtitle.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(subtitle, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut)),
                           ],
-                        ),
+                          ?detail,
+                        ],
                       ),
-                      if (trailing case final w?) ...[const SizedBox(width: 10), w],
-                    ],
-                  ),
-                  if (footer case final w?) ...[
-                    const SizedBox(height: 12),
-                    Divider(height: 1, thickness: 1, color: p.line),
-                    const SizedBox(height: 12),
-                    w,
+                    ),
+                    if (trailing case final w?) ...[const SizedBox(width: 10), w],
                   ],
+                ),
+                if (footer case final w?) ...[
+                  const SizedBox(height: 12),
+                  Divider(height: 1, thickness: 1, color: p.line),
+                  const SizedBox(height: 12),
+                  w,
                 ],
-              ),
+              ],
             ),
           ),
         ),
@@ -216,9 +221,17 @@ class ApplyWhoPicker extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(color: x.relation == Relation.child ? p.yelS : p.tealS, shape: BoxShape.circle),
                 alignment: Alignment.center,
-                child: Text(
-                  x.name.trim().isEmpty ? '?' : x.name.trim().characters.first.toUpperCase(),
-                  style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
+                // Baş harf büyük yazıda dairede kalır (WCAG 1.4.4).
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      x.name.trim().isEmpty ? '?' : x.name.trim().characters.first.toUpperCase(),
+                      maxLines: 1,
+                      style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -255,6 +268,7 @@ class ApplyDeclarations extends StatelessWidget {
           if (vm.requiresSwim)
             ApplyCheckRow(
               label: l.svcApplyRequired(l.svcSwimConfirm),
+              semanticLabel: requiredFieldSemantics(l, l.svcSwimConfirm),
               value: vm.swimConfirmed,
               onChanged: (v) => vm.setSwimConfirmed(value: v),
             ),

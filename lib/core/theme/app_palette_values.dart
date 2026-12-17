@@ -3,6 +3,10 @@ import 'dart:ui';
 import 'app_palette.dart';
 
 /// "P1 · Bursa Klasik" — açık tema token değerleri (WCAG AA kontrolleri tasarımdaki Token Tabloları'nda).
+///
+/// WCAG 2.2 AA: metin tonları (`ink`, `mut`, `*T`, `*Text`) zeminlerde ve yumuşak tonlarda ≥ 4,5:1; `borderStrong`
+/// (giriş alanı çerçevesi, onay kutusu, anahtar) `bg` / `sf` / `sf2` üstünde ≥ 3:1 (1.4.11). `line` yalnız süs
+/// ayırıcıdır; bir bileşeni tek başına belli eden çizgi olarak kullanılmaz. Bkz. test/core/theme/palette_contrast_test.dart.
 const kLightPalette = AppPalette(
   isDark: false,
   bg: Color(0xFFFAF8F3),
@@ -11,7 +15,7 @@ const kLightPalette = AppPalette(
   ink: Color(0xFF1E1B2E),
   mut: Color(0xFF64626D),
   line: Color(0xFFE0DDDB),
-  borderStrong: Color(0xFF949399),
+  borderStrong: Color(0xFF88878D),
   primary: Color(0xFF2BB3C0),
   secondary: Color(0xFF8CC63F),
   teal: Color(0xFF1D7881),
@@ -86,9 +90,9 @@ const kDarkPalette = AppPalette(
   sf: Color(0xFF1F1C2E),
   sf2: Color(0xFF322F40),
   ink: Color(0xFFF4F1FA),
-  mut: Color(0xFFACAAB4),
+  mut: Color(0xFFB1AFB8),
   line: Color(0xFF3C3A46),
-  borderStrong: Color(0xFF6A6775),
+  borderStrong: Color(0xFF807D8A),
   primary: Color(0xFF4FD4E0),
   secondary: Color(0xFFA5DD5A),
   teal: Color(0xFF4FD4E0),

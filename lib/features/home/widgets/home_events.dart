@@ -51,16 +51,21 @@ class _EventRow extends StatelessWidget {
           Container(
             width: 56,
             height: 60,
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(color: toneColor(p, event.tone), borderRadius: BorderRadius.circular(16)),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('${event.startsAt.day}', style: AppTypography.display(22, color: p.onTile, height: 1)),
-                Text(
-                  Fmt.monthShort(event.startsAt, locale),
-                  style: AppTypography.body(11, weight: FontWeight.w900, color: p.onTile),
-                ),
-              ],
+            // Büyük yazıda gün/ay kutuya sığacak kadar küçülür (WCAG 1.4.4).
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('${event.startsAt.day}', style: AppTypography.display(22, color: p.onTile, height: 1)),
+                  Text(
+                    Fmt.monthShort(event.startsAt, locale),
+                    style: AppTypography.body(11, weight: FontWeight.w900, color: p.onTile),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 12),

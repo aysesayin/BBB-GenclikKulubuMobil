@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -37,11 +36,11 @@ Future<void> main() async {
   // kare geç belirir). Kayıtlar küçük ikili veridir; 500 kayıt birkaç MB'ı geçmez.
   svg.cache.maximumSize = 500;
 
-  // Birbirini beklemeyen açılış işleri aynı anda (açılış ekranında geçen süre kısalır).
+  // Birbirini beklemeyen açılış işleri aynı anda (açılış ekranında geçen süre kısalır). Ekran yönü kilitlenmez:
+  // uygulama dikey ve yatayda kullanılır (WCAG 1.3.4).
   await Future.wait([
     initializeDateFormatting('tr'),
     initializeDateFormatting('en'),
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
     setupLocator(),
   ]);
   installCrashHandlers(sl<CrashReporter>());

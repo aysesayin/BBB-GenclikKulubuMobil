@@ -45,12 +45,14 @@ class _PlaceGalleryState extends State<PlaceGallery> {
     final p = context.palette;
     final l = context.l10n;
     final images = widget.images.isEmpty ? const [PlaceGalleryImage()] : widget.images;
+    // Görselin açıklaması (alt) varsa etikete eklenir (WCAG 1.1.1); yoksa yalnız sıra.
+    final alt = images[widget.index.clamp(0, images.length - 1)].alt?.trim() ?? '';
     return SizedBox(
       height: widget.height,
       child: Stack(
         children: [
           Semantics(
-            label: l.placeGallerySemantics(widget.index + 1, images.length),
+            label: [l.placeGallerySemantics(widget.index + 1, images.length), if (alt.isNotEmpty) alt].join(', '),
             child: PageView.builder(
               controller: _controller,
               itemCount: images.length,
@@ -84,9 +86,11 @@ class _PlaceGalleryState extends State<PlaceGallery> {
                             duration: AppDurations.fast,
                             width: i == widget.index ? 22 : 8,
                             height: 8,
+                            // Açık fotoğrafta da seçilsin: koyu çerçeve (WCAG 1.4.11).
                             decoration: BoxDecoration(
                               color: p.paper.withValues(alpha: i == widget.index ? 1 : .6),
                               borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: p.night.withValues(alpha: .7), width: 1.5),
                             ),
                           ),
                         ),

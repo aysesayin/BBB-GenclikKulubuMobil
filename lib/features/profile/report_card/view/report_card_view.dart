@@ -82,10 +82,11 @@ class _ScoreCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    // Çubuk dolgusu koyu tonlarda: açık yeşil / sarı gri izde ~2:1 kalıyordu (WCAG 1.4.11).
     final (text, color) = switch (card.permission) {
-      ReportCardPermission.normal => (l.hsqReportPermNormal, p.grn),
-      ReportCardPermission.delayedNotice => (l.hsqReportPermDelayed(card.delayMinutes), p.yel),
-      ReportCardPermission.quotaOnly => (l.hsqReportPermQuota, p.pink),
+      ReportCardPermission.normal => (l.hsqReportPermNormal, p.grnT),
+      ReportCardPermission.delayedNotice => (l.hsqReportPermDelayed(card.delayMinutes), p.warningText),
+      ReportCardPermission.quotaOnly => (l.hsqReportPermQuota, p.pinkT),
       ReportCardPermission.unknown => (l.hsqReportPermUnknown, p.mut),
     };
     final max = (card.rules?.max ?? 0) > 0 ? card.rules!.max : 100;
@@ -111,7 +112,12 @@ class _ScoreCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          AppProgressBar(value: fill, color: color, height: 8),
+          // Çubuk ne ölçtüğünü söyler: "Öncelik puanı, 72 / 100" (WCAG 1.1.1 / 4.1.2).
+          Semantics(
+            container: true,
+            label: l.hsqReportScoreLabel,
+            child: AppProgressBar(value: fill, color: color, height: 8, semanticsValue: '${_score(card.score)} ${l.hsqReportScoreOf(_score(max))}'),
+          ),
           const SizedBox(height: 12),
           Text(text, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink, height: 1.35)),
         ],

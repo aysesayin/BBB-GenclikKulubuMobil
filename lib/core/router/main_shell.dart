@@ -69,7 +69,8 @@ class AppTabBar extends StatelessWidget {
       explicitChildNodes: true,
       label: l.mainNavLabel,
       child: Container(
-        height: 66 + bottom,
+        // Büyük yazıda (telefon %200'e kadar, WCAG 1.4.4) etiket satırı için çubuk uzar.
+        height: math.max(66.0, 47 + MediaQuery.textScalerOf(context).scale(11) * 1.4) + bottom,
         padding: EdgeInsets.fromLTRB(8, 8, 8, bottom),
         decoration: BoxDecoration(
           color: p.sf,
@@ -102,15 +103,17 @@ class _Item extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final c = active ? p.teal : p.mut;
+    // Etiket ve seçili bilgisi tek düğümde; dokunma eylemi de bu düğümde (excludeSemantics alt düğümün eylemini atar).
     return Semantics(
       button: true,
       selected: active,
       label: semantics,
+      onTap: onTap,
       excludeSemantics: true,
       child: InkResponse(
         onTap: onTap,
         radius: 32,
-        // En az 52; büyük yazıda (1.35 / Kolay Mod 1.5) etiket satırı için çubuğun 58 px'ine kadar uzar.
+        // En az 52; büyük yazıda etiket satırı için çubukla birlikte uzar.
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 52),
           child: Column(
@@ -121,17 +124,20 @@ class _Item extends StatelessWidget {
                 duration: AppDurations.fast,
                 width: 52,
                 height: 30,
-                decoration: BoxDecoration(color: active ? p.tealS : Colors.transparent, borderRadius: BorderRadius.circular(15)),
+                // Seçili sekme yalnız renkle değil, çubukta ≥ 3:1 çerçeveyle de belli (WCAG 1.4.1 / 1.4.11).
+                decoration: BoxDecoration(
+                  color: active ? p.tealS : Colors.transparent,
+                  borderRadius: BorderRadius.circular(15),
+                  border: active ? Border.all(color: p.teal, width: 1.5) : null,
+                ),
                 alignment: Alignment.center,
                 child: AppIcon(icon, size: 22, color: c),
               ),
               const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-                style: AppTypography.body(11, weight: FontWeight.w800, color: c),
+              // Dar sekmede kesilmez: sığmayan etiket genişliğe göre küçülür (büyük yazıda da tamamı okunur).
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, maxLines: 1, softWrap: false, style: AppTypography.body(11, weight: FontWeight.w800, color: c)),
               ),
             ],
           ),
@@ -155,10 +161,12 @@ class _CenterItem extends StatelessWidget {
       button: true,
       selected: active,
       label: semantics,
+      onTap: onTap,
       excludeSemantics: true,
-      child: GestureDetector(
+      // InkResponse: klavyeyle odaklanır ve Enter / Boşluk ile açılır (WCAG 2.1.1).
+      child: InkResponse(
         onTap: onTap,
-        behavior: HitTestBehavior.opaque,
+        radius: 40,
         child: OverflowBox(
           maxHeight: 96,
           alignment: Alignment.bottomCenter,
@@ -171,17 +179,22 @@ class _CenterItem extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: p.buanFill,
                   shape: BoxShape.circle,
-                  border: Border.all(color: p.sf, width: 4),
+                  // Seçiliyken halka turkuaz (yalnız etiket rengi değil).
+                  border: Border.all(color: active ? p.teal : p.sf, width: 4),
                   boxShadow: [BoxShadow(color: p.buanShadow.withValues(alpha: .4), blurRadius: 18, offset: const Offset(0, 8))],
                 ),
                 alignment: Alignment.center,
                 child: AppIcon(icon, size: 26, color: p.onBuan),
               ),
               const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                style: AppTypography.body(11, weight: FontWeight.w800, color: active ? p.pur : p.mut),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: AppTypography.body(11, weight: FontWeight.w800, color: active ? p.pur : p.mut),
+                ),
               ),
             ],
           ),

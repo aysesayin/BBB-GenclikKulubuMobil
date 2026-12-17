@@ -1,0 +1,10 @@
+{
+  "@@locale": "en",
+  "a11yEventsCount": "{count, plural, =0{No events} =1{1 event} other{{count} events}}",
+  "a11yEventsFewLeft": "few left",
+  "a11yEventsCategoryClearHint": "clear the selection",
+  "a11yEventsMapSummary": "{count, plural, =1{Map, showing 1 point} other{Map, showing {count} points}}",
+  "a11yEventsTurnstileClosing": "Closes in {seconds} s",
+  "a11yEventsTurnstileClosingAnnounce": "Turnstile mode closes in {seconds} seconds. Tap Keep open to keep it open.",
+  "a11yEventsKeepOpen": "Keep open"
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import 'events_icons.dart';
@@ -12,6 +13,7 @@ enum PaymentNoticeTone { waiting, checking, failed }
 /// Başvuru ödemesinden sonra ekranın altında çıkan bildirim. Uygulamanın koyu snackbar'ı yerine tona göre renkli kart:
 /// solda ikon, başlık, açık bir cümle, varsa bankanın / sunucunun gerekçesi, isteğe bağlı eylem ve sağ üstte kapatma (×).
 /// Eylemi olsa da [duration] sonra kendiliğinden kapanır: tam ekran detaydan çıkınca başka sayfada asılı kalmaz.
+/// Erişilebilirlik gereği kapanmaması istenmişse (`context.keepMessagesOpen`) kişi × ile kapatır.
 abstract final class PaymentNotice {
   static const duration = Duration(seconds: 10);
 
@@ -35,7 +37,9 @@ abstract final class PaymentNotice {
           elevation: 6,
           padding: EdgeInsets.zero,
           duration: duration,
-          persist: false,
+          // Ekran okuyucu, Kolay Mod ya da "Mesajlar kendiliğinden kapanmasın" ayarında kişi kapatana dek kalır
+          // (WCAG 2.2.1).
+          persist: context.keepMessagesOpen,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.lg),
             side: BorderSide(color: colors.accent.withValues(alpha: .45), width: 1.5),

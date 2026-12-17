@@ -32,7 +32,13 @@ class CalendarSessionCard extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(20),
-      semanticLabel: l.ktlCalendarSessionOpen(s.programName, time),
+      // Kartta görünen her şey etikette: kategori, kalan yer / dolu / yedek liste, ücret (WCAG 1.3.1).
+      semanticLabel: [
+        l.ktlCalendarSessionOpen(s.programName, time),
+        if ((s.categoryName ?? '').isNotEmpty) s.categoryName!,
+        seatLabel,
+        price,
+      ].join(', '),
       child: DecoratedBox(
         decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(20)),
         child: ConstrainedBox(

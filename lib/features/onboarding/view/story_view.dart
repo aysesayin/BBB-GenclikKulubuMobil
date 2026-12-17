@@ -46,11 +46,14 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     _progress.addStatusListener((s) {
-      // Hareketi azalt: otomatik ilerleme yok (çubuk dolu gösterilir).
-      if (s == AnimationStatus.completed && mounted && !context.reduceMotion) _vm.onSegmentDone();
+      // Hareketi azalt / ekran okuyucu: otomatik ilerleme yok (çubuk dolu gösterilir).
+      if (s == AnimationStatus.completed && mounted && !_manual) _vm.onSegmentDone();
     });
     _vm.addListener(_sync);
   }
+
+  /// Hikâye kendiliğinden geçmez: hareketi azalt açık ya da ekran okuyucu / anahtar erişimi kullanılıyor (WCAG 2.2.1).
+  bool get _manual => context.reduceMotion || (MediaQuery.maybeAccessibleNavigationOf(context) ?? false);
 
   @override
   void didChangeDependencies() {
@@ -61,7 +64,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
   /// Segment değişince çubuğu baştan başlatır; duraklatma çubuğu durdurur.
   void _sync() {
     if (!mounted) return;
-    if (context.reduceMotion) {
+    if (_manual) {
       _progress.value = 1;
       return;
     }
@@ -132,7 +135,13 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                 left: 16,
                 right: 8,
                 top: top + 14,
-                child: _Header(eyebrow: lines.$1, ink: ink, paused: vm.paused),
+                child: _Header(
+                  eyebrow: lines.$1,
+                  ink: ink,
+                  paused: vm.paused,
+                  stopped: vm.stopped,
+                  onStop: _manual ? null : vm.toggleStopped,
+                ),
               ),
               Positioned(
                 left: 22,
@@ -141,10 +150,16 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                 child: PosterTitle(key: ValueKey('t$i'), lines: [lines.$2, lines.$3], size: 104, color: ink, highlight: hl),
               ),
               Positioned(
-                left: 24,
-                right: 24,
+                left: i == 1 ? 12 : 24,
+                right: i == 1 ? 12 : 24,
                 top: top + 300,
-                child: _Sub(key: ValueKey('s$i'), text: lines.$4, color: ink),
+                // Coin hikâyesinde açık renkli süs lekesi yazının altına giriyor: koyu mor zemin yazıyı ≥4.5:1 tutar (WCAG 1.4.3).
+                child: _Sub(
+                  key: ValueKey('s$i'),
+                  text: lines.$4,
+                  color: ink,
+                  scrim: i == 1 ? p.buanGradEnd.withValues(alpha: .85) : null,
+                ),
               ),
               Positioned(
                 left: 0,
@@ -155,6 +170,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                   onPrev: vm.prev,
                   onNext: vm.next,
                   onPause: (v) => vm.setPaused(value: v),
+                  ring: ink,
                 ),
               ),
               Positioned(left: 0, right: 0, top: top + 388, bottom: 0, child: _scene(vm)),
@@ -219,11 +235,14 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.eyebrow, required this.ink, required this.paused});
+  const _Header({required this.eyebrow, required this.ink, required this.paused, required this.stopped, this.onStop});
 
   final String eyebrow;
   final Color ink;
-  final bool paused;
+  final bool paused, stopped;
+
+  /// Otomatik geçişi durdurur / sürdürür; null → hikâye zaten kendiliğinden geçmiyor, düğme yok.
+  final VoidCallback? onStop;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -231,10 +250,20 @@ class _Header extends StatelessWidget {
       Expanded(
         child: Text(
           eyebrow,
-          style: AppTypography.body(13, weight: FontWeight.w900, color: ink.withValues(alpha: .9)),
+          style: AppTypography.body(13, weight: FontWeight.w900, color: ink),
         ),
       ),
       if (paused) const PausedChip(),
+      // Kendiliğinden geçen hikâye klavyeyle ve dokunarak durdurulabilir (WCAG 2.2.2).
+      if (onStop != null)
+        AppIconButton(
+          icon: stopped ? AppIcons.play : AppIcons.pause,
+          semanticLabel: context.l10n.a11yOnbStoryPause,
+          toggled: stopped,
+          color: ink,
+          iconSize: 20,
+          onPressed: onStop,
+        ),
       TextButton(
         onPressed: () => context.go(Routes.welcome),
         style: TextButton.styleFrom(
@@ -252,21 +281,32 @@ class _Header extends StatelessWidget {
 }
 
 class _Sub extends StatelessWidget {
-  const _Sub({super.key, required this.text, required this.color});
+  const _Sub({super.key, required this.text, required this.color, this.scrim});
 
   final String text;
   final Color color;
 
+  /// Yazının arkasındaki yarı saydam koyu zemin (12 / 8 px iç boşlukla); null → zeminsiz.
+  final Color? scrim;
+
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(begin: 0, end: 1),
-    duration: Duration(milliseconds: context.reduceMotion ? 400 : 850),
-    builder: (_, v, child) => Opacity(opacity: context.reduceMotion ? v : ((v - .41) / .59).clamp(0, 1), child: child),
-    child: Text(
+  Widget build(BuildContext context) {
+    final label = Text(
       text,
       style: AppTypography.body(17, weight: FontWeight.w800, height: 1.4, color: color),
-    ),
-  );
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: context.reduceMotion ? 400 : 850),
+      builder: (_, v, child) => Opacity(opacity: context.reduceMotion ? v : ((v - .41) / .59).clamp(0, 1), child: child),
+      child: scrim == null
+          ? label
+          : DecoratedBox(
+              decoration: BoxDecoration(color: scrim, borderRadius: BorderRadius.circular(16)),
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: label),
+            ),
+    );
+  }
 }
 
 class _LockedCta extends StatelessWidget {

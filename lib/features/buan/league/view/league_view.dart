@@ -125,11 +125,14 @@ class _DistrictButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    final count = l.buanLeagueDistrictCount(districts.length).replaceFirst('·', '').trim();
     return Pressable(
       onTap: () => _pick(context),
       scale: PressScale.small,
       borderRadius: BorderRadius.circular(22),
-      semanticLabel: '${l.buanLeagueDistrictPick}: ${vm.districtName ?? ''}',
+      // Ad, görünen metni aynı sırayla içerir ("Nilüfer, 12 ilçe"); ne yaptığı ipucunda (WCAG 2.5.3).
+      semanticLabel: '${vm.districtName ?? l.buanLeagueDistrictPick}, $count',
+      semanticHint: vm.districtName == null ? null : l.buanLeagueDistrictPick,
       child: ExcludeSemantics(
         child: DecoratedBox(
           decoration: ShapeDecoration(color: p.sf, shape: StadiumBorder(side: BorderSide(color: p.line, width: 1.5))),

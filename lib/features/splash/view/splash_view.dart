@@ -10,6 +10,7 @@ import '../../../core/router/navigator_keys.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/a11y.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/app_repository.dart';
@@ -107,19 +108,18 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
       body: switch (phase) {
         SplashPhase.maintenance => const _Maintenance(),
         SplashPhase.updateRequired => const _UpdateRequired(),
-        SplashPhase.loading || SplashPhase.ready => Semantics(
-            button: true,
-            label: context.l10n.onbSplashSkip,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _skip,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: _reduce ? 0 : 1, end: 1),
-                duration: const Duration(milliseconds: 400),
-                curve: Curves.easeOut,
-                builder: (_, o, child) => Opacity(opacity: o, child: child),
-                child: SizedBox.expand(child: SplashScene(t: _c)),
-              ),
+        // Atlama klavyede de çalışır (Sekme + Enter / Boşluk) (WCAG 2.1.1).
+        SplashPhase.loading || SplashPhase.ready => Pressable(
+            onTap: _skip,
+            semanticLabel: context.l10n.onbSplashSkip,
+            scale: PressScale.none,
+            overlay: false,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: _reduce ? 0 : 1, end: 1),
+              duration: const Duration(milliseconds: 400),
+              curve: Curves.easeOut,
+              builder: (_, o, child) => Opacity(opacity: o, child: child),
+              child: SizedBox.expand(child: SplashScene(t: _c)),
             ),
           ),
       },
@@ -178,7 +178,7 @@ class _UpdateRequired extends StatelessWidget {
 
 /// Bakım / zorunlu güncelleme ortak düzeni: maskot + başlık + mesaj (+ eylem). Sığarsa ortada durur, büyük yazı
 /// boyutunda sığmazsa kayar (eylem her zaman erişilebilir kalır).
-class _Notice extends StatelessWidget {
+class _Notice extends StatefulWidget {
   const _Notice({required this.mood, required this.title, required this.message, this.action});
 
   final MascotMood mood;
@@ -187,8 +187,21 @@ class _Notice extends StatelessWidget {
   final Widget? action;
 
   @override
+  State<_Notice> createState() => _NoticeState();
+}
+
+class _NoticeState extends State<_Notice> {
+  @override
+  void initState() {
+    super.initState();
+    // Açılış ekranı bakım / güncelleme uyarısına döndüğünde ekran okuyucu söyler (WCAG 4.1.3).
+    WidgetsBinding.instance.addPostFrameCallback((_) => context.announce('${widget.title}. ${widget.message}'));
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final (mood, title, message, action) = (widget.mood, widget.title, widget.message, widget.action);
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -206,6 +219,7 @@ class _Notice extends StatelessWidget {
               const SizedBox(height: 16),
               Semantics(
                 header: true,
+                namesRoute: true,
                 child: Text(title, textAlign: TextAlign.center, style: AppTypography.display(28, color: p.ink)),
               ),
               const SizedBox(height: 10),

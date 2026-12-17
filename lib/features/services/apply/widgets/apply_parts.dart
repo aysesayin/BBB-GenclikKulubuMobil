@@ -23,11 +23,14 @@ enum NoticeTone { info, warning, danger }
 
 /// Bilgi (teal), uyarı (sarı) ya da engel (pembe) kutusu.
 class ApplyNotice extends StatelessWidget {
-  const ApplyNotice({super.key, required this.text, this.tone = NoticeTone.info, this.child});
+  const ApplyNotice({super.key, required this.text, this.tone = NoticeTone.info, this.child, this.live = false});
 
   final String text;
   final NoticeTone tone;
   final Widget? child;
+
+  /// Sonradan beliren uyarı (banka dönüşü, ödeme hatası, ön kontrol): ekran okuyucu metni kendiliğinden okur (WCAG 4.1.3).
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +52,12 @@ class ApplyNotice extends StatelessWidget {
             children: [
               AppIcon(icon, size: 16, color: fg, strokeWidth: 2.6),
               const SizedBox(width: 8),
-              Expanded(child: Text(text, style: AppTypography.body(13, weight: FontWeight.w800, color: fg, height: 1.35))),
+              Expanded(
+                child: Semantics(
+                  liveRegion: live,
+                  child: Text(text, style: AppTypography.body(13, weight: FontWeight.w800, color: fg, height: 1.35)),
+                ),
+              ),
             ],
           ),
           ?child,
@@ -61,12 +69,15 @@ class ApplyNotice extends StatelessWidget {
 
 /// İşaret kutulu satır (en az 44 px dokunma alanı). [trailing] ör. "Oku" bağlantısı.
 class ApplyCheckRow extends StatelessWidget {
-  const ApplyCheckRow({super.key, required this.label, required this.value, required this.onChanged, this.trailing});
+  const ApplyCheckRow({super.key, required this.label, required this.value, required this.onChanged, this.trailing, this.semanticLabel});
 
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
   final Widget? trailing;
+
+  /// Görünenden farklı erişilebilir ad (ör. zorunlu onayda "Ad *" yerine "Ad, zorunlu").
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -78,18 +89,17 @@ class ApplyCheckRow extends StatelessWidget {
             onTap: () => onChanged(!value),
             haptic: PressHaptic.selection,
             borderRadius: BorderRadius.circular(12),
-            semanticLabel: label,
-            child: Semantics(
-              checked: value,
-              child: ExcludeSemantics(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Row(
-                    children: [
-                      Checkbox(value: value, onChanged: (v) => onChanged(v ?? false)),
-                      Expanded(child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink, height: 1.3))),
-                    ],
-                  ),
+            semanticLabel: semanticLabel ?? label,
+            // Onay durumu satırın kendi düğümünde (WCAG 4.1.2); içteki kutu ayrı bir odak durağı olmaz (2.4.3).
+            checked: value,
+            child: ExcludeSemantics(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    ExcludeFocus(child: Checkbox(value: value, onChanged: (v) => onChanged(v ?? false))),
+                    Expanded(child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink, height: 1.3))),
+                  ],
                 ),
               ),
             ),
@@ -120,42 +130,41 @@ class ApplyRadioRow extends StatelessWidget {
         onTap: onTap,
         haptic: PressHaptic.selection,
         borderRadius: BorderRadius.circular(18),
-        child: Semantics(
-          inMutuallyExclusiveGroup: true,
-          checked: selected,
-          child: AnimatedContainer(
-            duration: AppDurations.chip,
-            constraints: const BoxConstraints(minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: p.sf,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: selected ? p.teal : Colors.transparent, width: 2),
-            ),
-            child: Row(
-              children: [
-                AnimatedContainer(
-                  duration: AppDurations.chip,
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? p.teal : p.borderStrong, width: 2)),
-                  alignment: Alignment.center,
-                  child: selected ? Container(width: 12, height: 12, decoration: BoxDecoration(color: p.teal, shape: BoxShape.circle)) : null,
+        // Radyo durumu Pressable'ın kendi düğümünde (dıştan Semantics işe yaramaz, WCAG 4.1.2).
+        checked: selected,
+        inMutuallyExclusiveGroup: true,
+        child: AnimatedContainer(
+          duration: AppDurations.chip,
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: p.sf,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: selected ? p.teal : Colors.transparent, width: 2),
+          ),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: AppDurations.chip,
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: selected ? p.teal : p.borderStrong, width: 2)),
+                alignment: Alignment.center,
+                child: selected ? Container(width: 12, height: 12, decoration: BoxDecoration(color: p.teal, shape: BoxShape.circle)) : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                    if (subtitle.isNotEmpty) Text(subtitle, style: AppTypography.body(12, color: p.mut)),
+                    // Kalan yer alt satırda: uzun "Dolu · bekleme listesi açık" dar ekranda taşmasın.
+                    if (trailing case final t?) Text(t, style: AppTypography.body(12, weight: FontWeight.w900, color: p.ink)),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
-                      if (subtitle.isNotEmpty) Text(subtitle, style: AppTypography.body(12, color: p.mut)),
-                      // Kalan yer alt satırda: uzun "Dolu · bekleme listesi açık" dar ekranda taşmasın.
-                      if (trailing case final t?) Text(t, style: AppTypography.body(12, weight: FontWeight.w900, color: p.ink)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -165,9 +174,24 @@ class ApplyRadioRow extends StatelessWidget {
 
 /// Seçenekli soru (seçim ya da evet/hayır): yatay hap düğmeleri.
 class ApplyChoice extends StatelessWidget {
-  const ApplyChoice({super.key, required this.label, required this.options, required this.value, required this.onChanged, this.labels});
+  const ApplyChoice({
+    super.key,
+    required this.label,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    this.labels,
+    this.semanticLabel,
+    this.errorText,
+  });
 
   final String label;
+
+  /// Görünenden farklı erişilebilir ad (zorunlu soruda "Soru, zorunlu").
+  final String? semanticLabel;
+
+  /// Boş bırakılan zorunlu soruda seçeneklerin altındaki hata (WCAG 3.3.1).
+  final String? errorText;
   final List<String> options;
 
   /// Ekranda gösterilecek metinler (yoksa [options]).
@@ -182,11 +206,11 @@ class ApplyChoice extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
       child: Semantics(
         container: true,
-        label: label,
+        label: semanticLabel ?? label,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
+            ExcludeSemantics(child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink))),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -196,6 +220,10 @@ class ApplyChoice extends StatelessWidget {
                   FilterPill(label: labels?[i] ?? options[i], selected: value == options[i], onTap: () => onChanged(options[i])),
               ],
             ),
+            if (errorText case final e?) ...[
+              const SizedBox(height: 6),
+              Text(e, style: AppTypography.body(12, weight: FontWeight.w800, color: p.errorText)),
+            ],
           ],
         ),
       ),
@@ -205,11 +233,23 @@ class ApplyChoice extends StatelessWidget {
 
 /// Serbest metin yanıtı; denetleyici kendi durumunu tutar (yeniden çizimde yazılan kaybolmaz).
 class ApplyTextAnswer extends StatefulWidget {
-  const ApplyTextAnswer({super.key, required this.label, required this.initial, required this.maxLength, required this.onChanged});
+  const ApplyTextAnswer({
+    super.key,
+    required this.label,
+    required this.initial,
+    required this.maxLength,
+    required this.onChanged,
+    this.semanticLabel,
+    this.errorText,
+  });
 
   final String label, initial;
   final int maxLength;
   final ValueChanged<String> onChanged;
+
+  /// Görünenden farklı erişilebilir ad (zorunlu alanda "Ad *" yerine "Ad, zorunlu").
+  final String? semanticLabel;
+  final String? errorText;
 
   @override
   State<ApplyTextAnswer> createState() => _ApplyTextAnswerState();
@@ -225,16 +265,68 @@ class _ApplyTextAnswerState extends State<ApplyTextAnswer> {
   }
 
   @override
+  Widget build(BuildContext context) {
+    final maxLines = widget.maxLength > 120 ? 3 : 1;
+    final formatters = [LengthLimitingTextInputFormatter(widget.maxLength)];
+    final a11y = widget.semanticLabel;
+    if (a11y == null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+        child: AppTextField(
+          label: widget.label,
+          controller: _controller,
+          maxLines: maxLines,
+          inputFormatters: formatters,
+          textInputAction: TextInputAction.next,
+          errorText: widget.errorText,
+          onChanged: widget.onChanged,
+        ),
+      );
+    }
+    // AppTextField'ın aynısı; yalnız erişilebilir ad görünen "Ad *" yerine "Ad, zorunlu" (WCAG 1.3.1 / 3.3.2).
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(child: Text(widget.label, style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink))),
+          const SizedBox(height: 6),
+          Semantics(
+            label: a11y,
+            child: TextField(
+              controller: _controller,
+              maxLines: maxLines,
+              inputFormatters: formatters,
+              textInputAction: TextInputAction.next,
+              onChanged: widget.onChanged,
+              style: AppTypography.body(17, color: p.ink),
+              decoration: InputDecoration(
+                errorText: widget.errorText,
+                constraints: maxLines == 1 ? const BoxConstraints(minHeight: 52) : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Zorunlu alanın erişilebilir adı: görünen "Ad *" yerine "Ad, zorunlu" (WCAG 1.3.1 / 3.3.2).
+String requiredFieldSemantics(AppLocalizations l, String label) => '$label, ${l.a11yRequired}';
+
+/// "* işaretli alanlar zorunludur." — formda bir kez, ilk yıldızlı alandan önce (WCAG 3.3.2).
+class RequiredLegend extends StatelessWidget {
+  const RequiredLegend({super.key, this.padding = const EdgeInsets.fromLTRB(20, 12, 20, 0)});
+
+  final EdgeInsetsGeometry padding;
+
+  @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-    child: AppTextField(
-      label: widget.label,
-      controller: _controller,
-      maxLines: widget.maxLength > 120 ? 3 : 1,
-      inputFormatters: [LengthLimitingTextInputFormatter(widget.maxLength)],
-      textInputAction: TextInputAction.next,
-      onChanged: widget.onChanged,
-    ),
+    padding: padding,
+    child: Text(context.l10n.a11yRequiredLegend, style: AppTypography.body(12, weight: FontWeight.w700, color: context.palette.mut)),
   );
 }
 

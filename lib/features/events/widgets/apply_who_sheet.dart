@@ -316,17 +316,15 @@ class _PersonRow extends StatelessWidget {
         ],
       ),
     );
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
+    // Radyo durumu düğmenin kendi düğümünde (dıştan Semantics ile sarmak Pressable'da işe yaramaz) (WCAG 4.1.2).
+    return Pressable(
+      onTap: blocked ? null : onTap,
+      borderRadius: br,
+      haptic: PressHaptic.selection,
       checked: selected,
-      enabled: !blocked,
-      child: Pressable(
-        onTap: onTap,
-        borderRadius: br,
-        haptic: PressHaptic.selection,
-        semanticLabel: [title, ?badge].join(', '),
-        child: ExcludeSemantics(child: row),
-      ),
+      inMutuallyExclusiveGroup: true,
+      semanticLabel: [title, ?badge].join(', '),
+      child: ExcludeSemantics(child: row),
     );
   }
 }

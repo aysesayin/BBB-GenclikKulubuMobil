@@ -43,23 +43,46 @@ class DiscountTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final l = context.l10n;
     final status = discount.effectiveStatus(today);
     final (label, icon, bg, fg) = discountStatusStyle(context, status);
     final renewable = status == DiscountStatus.rejected || status == DiscountStatus.expiring || status == DiscountStatus.expired;
+    // Dokununca ne olacağı görünür (WCAG 3.2.2 / 2.4.6): reddedilen / süresi dolanda "Yeniden başvur ›"; yakında
+    // bitende alt satır zaten "· yenile" der. Metin kartın adına da girer.
+    final reapply = renewable && onRenew != null && status != DiscountStatus.expiring;
     return AppCard(
       onTap: renewable ? onRenew : null,
       radius: AppRadii.tile,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
-        child: Row(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: TitleSubtitle(title: discount.typeName, subtitle: _subtitle(l, status)),
+            Row(
+              children: [
+                Expanded(
+                  child: TitleSubtitle(title: discount.typeName, subtitle: _subtitle(l, status)),
+                ),
+                const SizedBox(width: 12),
+                StatusPill(label: label, icon: icon, background: bg, foreground: fg),
+              ],
             ),
-            const SizedBox(width: 12),
-            StatusPill(label: label, icon: icon, background: bg, foreground: fg),
+            if (reapply) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(l.a11yProfileDiscountReapply, style: AppTypography.body(13, weight: FontWeight.w900, color: p.teal)),
+                  ),
+                  const SizedBox(width: 2),
+                  AppIcon(AppIcons.chevronRight, size: 16, color: p.teal, strokeWidth: 2.6),
+                ],
+              ),
+            ],
           ],
         ),
       ),

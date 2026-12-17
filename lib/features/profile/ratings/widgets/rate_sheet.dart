@@ -40,25 +40,31 @@ class _RateForm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title ?? l.profileRateTitle, style: AppTypography.body(20, weight: FontWeight.w800, color: p.ink)),
+        Semantics(
+          header: true,
+          child: Text(title ?? l.profileRateTitle, style: AppTypography.body(20, weight: FontWeight.w800, color: p.ink)),
+        ),
         const SizedBox(height: 12),
         if (!vm.allowed) ...[
           InlineAlert(vm.deniedMessage ?? (vm.error != null ? errorMessageOf(context, vm.error!) : l.profileRateNotAllowed)),
         ] else ...[
-          Semantics(
-            label: l.profileRateStars(vm.score),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 1; i <= 5; i++)
-                  IconButton(
-                    tooltip: l.profileRateStars(i),
-                    iconSize: 36,
-                    onPressed: () => vm.setScore(i),
-                    icon: Icon(i <= vm.score ? Icons.star_rounded : Icons.star_outline_rounded, color: p.yel),
-                  ),
-              ],
-            ),
+          // Beş yıldız tek seçimli grup: her biri "N yıldız" adlı seçenek, seçili olan işaretli (WCAG 4.1.2); yıldızların
+          // kenarı ≥3:1 (1.4.11).
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 1; i <= 5; i++)
+                Pressable(
+                  onTap: () => vm.setScore(i),
+                  circle: true,
+                  scale: PressScale.small,
+                  haptic: PressHaptic.selection,
+                  checked: i == vm.score,
+                  inMutuallyExclusiveGroup: true,
+                  semanticLabel: l.profileRateStars(i),
+                  child: Padding(padding: const EdgeInsets.all(6), child: RatingStar(filled: i <= vm.score, size: 40)),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           TextFormField(

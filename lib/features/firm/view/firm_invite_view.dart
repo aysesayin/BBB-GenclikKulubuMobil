@@ -114,7 +114,7 @@ class _BodyState extends State<_Body> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(invite?.firmName ?? '', style: AppTypography.display(24, color: p.ink)),
+              Semantics(header: true, child: Text(invite?.firmName ?? '', style: AppTypography.display(24, color: p.ink))),
               const SizedBox(height: 8),
               Text(
                 l.frmInviteMessage(invite?.personName ?? '', invite?.firmName ?? ''),

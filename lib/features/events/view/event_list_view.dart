@@ -109,6 +109,18 @@ class _Content extends StatelessWidget {
                   ],
                 ),
               ),
+              // Kategori ya da gün değişince sonuç sayısı ekran okuyucuya söylenir (WCAG 4.1.3).
+              if (events.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      l.a11yEventsCount(events.length),
+                      style: AppTypography.body(13, weight: FontWeight.w800, color: context.palette.mut),
+                    ),
+                  ),
+                ),
               if (events.isEmpty)
                 EmptyState(
                   title: l.eventEmptyTitle,

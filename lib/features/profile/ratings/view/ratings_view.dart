@@ -10,6 +10,7 @@ import '../../../../data/models/profile/my_rating.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/list_skeleton.dart';
+import '../../widgets/profile_ui.dart';
 import '../view_model/ratings_view_model.dart';
 import '../widgets/rate_sheet.dart';
 
@@ -94,19 +95,22 @@ class _RatingTile extends StatelessWidget {
               style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
             ),
             const SizedBox(height: 4),
-            Semantics(
-              label: l.profileRateStars(rating.score),
-              excludeSemantics: true,
-              child: Row(
-                children: [
-                  for (var i = 1; i <= 5; i++)
-                    Icon(i <= rating.score ? Icons.star_rounded : Icons.star_outline_rounded, size: 18, color: p.yel),
-                  if (rating.createdAt case final d?) ...[
-                    const SizedBox(width: 8),
-                    Text(Fmt.fullDate(d.toLocal(), locale), style: AppTypography.body(12, color: p.mut)),
-                  ],
+            // Yıldızlar puan adıyla okunur, tarih ayrıca okunur; yıldız kenarı ≥3:1 (WCAG 1.4.11).
+            Row(
+              children: [
+                Semantics(
+                  label: l.a11yProfileStarsOf5(rating.score),
+                  excludeSemantics: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [for (var i = 1; i <= 5; i++) RatingStar(filled: i <= rating.score, size: 18)],
+                  ),
+                ),
+                if (rating.createdAt case final d?) ...[
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(Fmt.fullDate(d.toLocal(), locale), style: AppTypography.body(12, color: p.mut))),
                 ],
-              ),
+              ],
             ),
             if (rating.comment.isNotEmpty) ...[
               const SizedBox(height: 6),

@@ -17,7 +17,8 @@ import 'home_hero_scene.dart';
 import 'home_icons.dart';
 
 /// Banner karuseli: oran 1.75 (yükseklik = (genişlik − 40) / 1.75), noktalar,
-/// otomatik ilerleme ("Hareketi azalt" açıkken kapalı). Her banner kendi `tone` zeminini ve `scene` çizimini taşır.
+/// otomatik ilerleme ("Hareketi azalt" ve ekran okuyucu açıkken kapalı). WCAG 2.2.2 / 2.5.1: otomatik geçiş
+/// durdurulabilir (düğme; karuselde odak varken de durur), noktalara dokunarak afiş seçilir (kaydırmak şart değil). Her banner kendi `tone` zeminini ve `scene` çizimini taşır.
 class HomeBannerCarousel extends StatefulWidget {
   const HomeBannerCarousel({super.key, required this.banners});
 
@@ -34,6 +35,8 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
   final _controller = PageController();
   Timer? _timer;
   int _index = 0;
+  // Kişi durdurdu / karuselde klavye odağı var: otomatik geçiş yok.
+  bool _paused = false, _focused = false;
   // Gizli sekme/örtülü sayfa ve arka plandaki uygulamada 5 sn'lik zamanlayıcı boşuna uyanıp pil harcamasın.
   bool _tickerOn = true;
   bool _resumed = true;
@@ -59,10 +62,14 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
     _restartTimer();
   }
 
+  /// Otomatik geçiş açık mı: hareket azaltılmamış, ekran okuyucu kapalı, birden çok afiş.
+  bool get _autoplay =>
+      widget.banners.length > 1 && !context.reduceMotion && !(MediaQuery.maybeAccessibleNavigationOf(context) ?? false);
+
   void _restartTimer() {
     _timer?.cancel();
     _timer = null;
-    if (!_tickerOn || !_resumed || context.reduceMotion || widget.banners.length < 2) return;
+    if (!mounted || !_tickerOn || !_resumed || !_autoplay || _paused || _focused) return;
     _timer = Timer.periodic(HomeBannerCarousel.interval, (_) {
       if (!mounted || !_controller.hasClients) return;
       final next = (_index + 1) % widget.banners.length;
@@ -78,11 +85,18 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
     super.dispose();
   }
 
+  void _goTo(int i) {
+    if (!_controller.hasClients) return;
+    _controller.animateToPage(i, duration: context.reduceMotion ? const Duration(milliseconds: 1) : const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+    _restartTimer();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
     final n = widget.banners.length;
+    final autoplay = _autoplay;
     return Semantics(
       container: true,
       label: l.homeHighlightsSemantics,
@@ -93,36 +107,74 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
             children: [
               SizedBox(
                 height: (c.maxWidth / 1.75).roundToDouble(),
-                child: NotificationListener<ScrollStartNotification>(
-                  onNotification: (_) {
+                // Afişlerden birinde klavye odağı varken otomatik geçiş durur (odaklı kart kaymasın).
+                child: Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onFocusChange: (f) {
+                    _focused = f;
                     _restartTimer();
-                    return false;
                   },
-                  child: PageView.builder(
-                    controller: _controller,
-                    itemCount: n,
-                    onPageChanged: (i) => setState(() => _index = i),
-                    itemBuilder: (_, i) => _BannerCard(banner: widget.banners[i], position: l.homeBannerPosition(i + 1, n)),
+                  child: NotificationListener<ScrollStartNotification>(
+                    onNotification: (_) {
+                      _restartTimer();
+                      return false;
+                    },
+                    child: PageView.builder(
+                      controller: _controller,
+                      itemCount: n,
+                      onPageChanged: (i) => setState(() => _index = i),
+                      itemBuilder: (_, i) => _BannerCard(banner: widget.banners[i], position: l.homeBannerPosition(i + 1, n)),
+                    ),
                   ),
                 ),
               ),
               if (n > 1)
-                ExcludeSemantics(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (var i = 0; i < n; i++)
-                          AnimatedContainer(
-                            duration: context.reduceMotion ? Duration.zero : AppDurations.fast,
-                            margin: EdgeInsets.only(left: i == 0 ? 0 : 6),
-                            width: i == _index ? 22 : 6,
-                            height: 6,
-                            decoration: BoxDecoration(color: i == _index ? p.teal : p.line, borderRadius: BorderRadius.circular(3)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Noktalar dokunulabilir (en az 24 px hedef): kaydırmadan afiş seçilir. Pasif nokta zeminde ≥ 3:1.
+                      for (var i = 0; i < n; i++)
+                        Pressable(
+                          onTap: i == _index ? null : () => _goTo(i),
+                          selected: i == _index,
+                          scale: PressScale.none,
+                          overlay: false,
+                          borderRadius: BorderRadius.circular(12),
+                          semanticLabel: l.homeBannerPosition(i + 1, n),
+                          child: SizedBox(
+                            height: 28,
+                            child: Center(
+                              child: AnimatedContainer(
+                                duration: context.reduceMotion ? Duration.zero : AppDurations.fast,
+                                margin: const EdgeInsets.symmetric(horizontal: 4),
+                                width: i == _index ? 22 : 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: i == _index ? p.teal : p.borderStrong,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                            ),
                           ),
+                        ),
+                      if (autoplay) ...[
+                        const SizedBox(width: 4),
+                        AppIconButton(
+                          icon: _paused ? AppIcons.play : AppIcons.pause,
+                          semanticLabel: _paused ? l.a11yAutoplayPlay : l.a11yAutoplayPause,
+                          size: 32,
+                          iconSize: 16,
+                          color: p.mut,
+                          onPressed: () {
+                            setState(() => _paused = !_paused);
+                            _restartTimer();
+                          },
+                        ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
             ],
@@ -296,7 +348,8 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
       borderRadius: BorderRadius.circular(26),
       // Koyu sahne / fotoğraf zemin: örtü açık renkte ki basış görünsün.
       overlayColor: const Color(0xFFFFFFFF),
-      semanticLabel: [banner.title, ?place, widget.position].join(', '),
+      // Görünen eylem metni de adda (WCAG 2.5.3): "8.000 BUAN ile al" diyerek açılabilir.
+      semanticLabel: [if (banner.kicker.isNotEmpty) banner.kicker, banner.title, ?place, ?cta, widget.position].join(', '),
       child: ExcludeSemantics(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(26),

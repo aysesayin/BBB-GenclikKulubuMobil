@@ -257,17 +257,25 @@ class _Form extends StatelessWidget {
                   child: Text(l.taskReportTopicLabel, style: AppTypography.body(14, weight: FontWeight.w900, color: p.ink)),
                 ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
+                _TopicPills(
+                  editable: editable,
+                  // Değiştirilemezken çipler düğme gibi okunmaz, odak almaz; yalnız seçili konu söylenir (WCAG 4.1.2).
+                  selectedLabel: [
                     for (final c in t.categories)
-                      FilterPill(
-                        label: reportTopicLabel(l, c.id, label: c.label),
-                        selected: c.id == vm.categoryId,
-                        onTap: editable ? () => vm.selectCategory(c.id) : () {},
-                      ),
-                  ],
+                      if (c.id == vm.categoryId) l.taskReportTopicFixed(reportTopicLabel(l, c.id, label: c.label)),
+                  ].firstOrNull,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final c in t.categories)
+                        FilterPill(
+                          label: reportTopicLabel(l, c.id, label: c.label),
+                          selected: c.id == vm.categoryId,
+                          onTap: () => vm.selectCategory(c.id),
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -388,4 +396,20 @@ class _Skeleton extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Konu çipleri; [editable] değilse dokunma, odak ve düğme anlamı kapalı (FilterPill'in pasif hâli yok).
+class _TopicPills extends StatelessWidget {
+  const _TopicPills({required this.editable, required this.selectedLabel, required this.child});
+
+  final bool editable;
+  final String? selectedLabel;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (editable) return child;
+    final still = ExcludeSemantics(child: ExcludeFocus(child: IgnorePointer(child: child)));
+    return selectedLabel == null ? still : Semantics(label: selectedLabel, child: still);
+  }
 }

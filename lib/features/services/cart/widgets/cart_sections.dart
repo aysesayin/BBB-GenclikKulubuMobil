@@ -91,42 +91,46 @@ class DiscountOptionRow extends StatelessWidget {
       EligibleDiscount(status: DiscountStatus.pending) => l.svcDiscountPending,
       _ => l.svcDiscountUnavailable,
     };
-    // Kullanılamayan indirim de dokunulur (İndirimlerim'e götürür): soluk görünür ama pasif değildir.
-    return Opacity(
-      opacity: enabled ? 1 : .6,
-      child: Pressable(
-        onTap: onTap,
-        haptic: PressHaptic.selection,
-        borderRadius: BorderRadius.circular(18),
-        child: Semantics(
-          inMutuallyExclusiveGroup: true,
-          checked: selected,
-          child: AnimatedContainer(
-            duration: AppDurations.chip,
-            constraints: const BoxConstraints(minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: p.sf,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: selected ? p.teal : Colors.transparent, width: 2),
-            ),
-            child: Row(
-              children: [
-                _RadioDot(selected: selected),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
-                      if (sub.isNotEmpty) Text(sub, style: AppTypography.body(12, color: p.mut)),
-                    ],
-                  ),
+    // Kullanılamayan indirim de dokunulur (İndirim Tanımla'ya götürür): tam renkli, radyo değil düğme; durum yazıyla
+    // ("Kullanılamaz", "Onay bekliyor") ve kilit ikonuyla görünür (WCAG 1.4.3 / 4.1.2).
+    final state = d?.status == DiscountStatus.pending ? l.a11yServicesDiscountPending : l.a11yServicesDiscountUnusable;
+    final rate = d != null && d.rate > 0 ? l.svcDiscountRate('${d.rate}') : null;
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      borderRadius: BorderRadius.circular(18),
+      checked: enabled ? selected : null,
+      inMutuallyExclusiveGroup: enabled,
+      semanticLabel: enabled ? null : [title, ?rate, state, l.a11yServicesDiscountOpen].join(', '),
+      child: ExcludeSemantics(
+        excluding: !enabled,
+        child: AnimatedContainer(
+          duration: AppDurations.chip,
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: p.sf,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: selected ? p.teal : Colors.transparent, width: 2),
+          ),
+          child: Row(
+            children: [
+              if (enabled)
+                _RadioDot(selected: selected)
+              else
+                SizedBox.square(dimension: 22, child: Center(child: AppIcon(AppIcons.lock, size: 18, color: p.mut))),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                    if (sub.isNotEmpty) Text(sub, style: AppTypography.body(12, color: p.mut)),
+                  ],
                 ),
-                if (d != null && d.rate > 0)
-                  Text(l.svcDiscountRate('${d.rate}'), style: AppTypography.body(14, weight: FontWeight.w900, color: p.grnT)),
-              ],
-            ),
+              ),
+              if (rate != null) Text(rate, style: AppTypography.body(14, weight: FontWeight.w900, color: enabled ? p.grnT : p.mut)),
+            ],
           ),
         ),
       ),

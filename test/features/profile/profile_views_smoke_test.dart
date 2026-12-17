@@ -331,6 +331,8 @@ void main() {
 
   testWidgets('destek: yasal metin sheet içinde açılır', (tester) async {
     await pump(tester, const SupportView());
+    // Form zorunlu alan açıklamalarıyla uzadı: yasal bölüm listenin sonunda, önce görünür olmalı.
+    await tester.scrollUntilVisible(find.text('KVKK Aydınlatma Metni'), 300, scrollable: find.byType(Scrollable).first);
     await tapText(tester, 'KVKK Aydınlatma Metni');
     expect(find.text('Metin'), findsOneWidget);
     expect(tester.takeException(), isNull);

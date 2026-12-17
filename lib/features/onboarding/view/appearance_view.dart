@@ -180,7 +180,8 @@ class _LookOption extends StatelessWidget {
                 children: [
                   _RadioDot(on: on),
                   const SizedBox(width: 8),
-                  Flexible(child: Text(title, style: AppTypography.display(20, color: on ? p.teal : p.ink))),
+                  // Büyük yazıda sözcük harf ortasından bölünmez (WCAG 1.4.4).
+                  Flexible(child: UnbrokenText(title, style: AppTypography.display(20, color: on ? p.teal : p.ink))),
                 ],
               ),
               const SizedBox(height: 2),

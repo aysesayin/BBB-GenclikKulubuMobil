@@ -20,77 +20,78 @@ class CouponCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final (status, color, icon) = _status(context);
-    return Opacity(
-      opacity: item.status == WalletStatus.expired ? .7 : 1,
-      child: AppCard(
-        padding: EdgeInsets.zero,
-        clip: true,
-        onTap: onTap,
-        semanticLabel: '${item.brand}, ${item.title}, ${item.discountLabel}, $status',
-        child: ExcludeSemantics(
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: 92,
-                  color: p.tone(item.tone),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+    // Süresi dolan kupon hâlâ açılabilir: soluklaştırılmaz (yazı okunmaz olurdu); gri koçan + "süresi doldu" satırıyla
+    // ayrılır (WCAG 1.4.3).
+    final expired = item.status == WalletStatus.expired;
+    final stubFg = expired ? p.mut : p.onTile;
+    return AppCard(
+      padding: EdgeInsets.zero,
+      clip: true,
+      onTap: onTap,
+      semanticLabel: '${item.brand}, ${item.title}, ${item.discountLabel}, $status',
+      child: ExcludeSemantics(
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 92,
+                color: expired ? p.sf2 : p.tone(item.tone),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(item.discountLabel, style: AppTypography.display(26, height: 1, color: stubFg)),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      item.logoText,
+                      style: AppTypography.body(11, weight: FontWeight.w900, color: stubFg),
+                    ),
+                  ],
+                ),
+              ),
+              _TornEdge(color: p.bg, line: p.line),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(item.discountLabel, style: AppTypography.display(26, height: 1, color: p.onTile)),
-                      ),
-                      const SizedBox(height: 2),
                       Text(
-                        item.logoText,
-                        style: AppTypography.body(11, weight: FontWeight.w900, color: p.onTile),
+                        item.brand,
+                        style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.title,
+                        style: AppTypography.body(15, weight: FontWeight.w800, height: 1.25, color: p.ink),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          AppIcon(icon, size: 14, color: color, strokeWidth: 2.6),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              status,
+                              style: AppTypography.body(12, weight: FontWeight.w900, color: color),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-                _TornEdge(color: p.bg, line: p.line),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          item.brand,
-                          style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          item.title,
-                          style: AppTypography.body(15, weight: FontWeight.w800, height: 1.25, color: p.ink),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            AppIcon(icon, size: 14, color: color, strokeWidth: 2.6),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                status,
-                                style: AppTypography.body(12, weight: FontWeight.w900, color: color),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Center(child: AppIcon(AppIcons.chevronRight, size: 18, color: p.mut, strokeWidth: 2.4)),
-                ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Center(child: AppIcon(AppIcons.chevronRight, size: 18, color: p.mut, strokeWidth: 2.4)),
+              ),
+            ],
           ),
         ),
       ),

@@ -44,7 +44,11 @@ class _Body extends StatelessWidget {
           else if (vm.state is! ViewError)
             const Shimmer(child: SkeletonBox(height: 96, radius: 20))
           else
-            Text(l.ktlTrainerUnavailable, style: AppTypography.body(14, weight: FontWeight.w600, color: p.mut)),
+            // Yükleme sonucu (alınamadı) ekran okuyucuya kendiliğinden okunur (WCAG 4.1.3).
+            Semantics(
+              liveRegion: true,
+              child: Text(l.ktlTrainerUnavailable, style: AppTypography.body(14, weight: FontWeight.w600, color: p.mut)),
+            ),
         ],
       ),
     );

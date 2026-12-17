@@ -29,12 +29,14 @@ class ApplyGroupRow extends StatelessWidget {
     final g = group;
     final u = unavailable;
     final note = [?g.note, if (u != null) u.message ?? l.kytGroupUnavailable].where((s) => s.isNotEmpty).join(' · ');
-    final card = ApplyChoiceCard(
+    // Uygun olmayan grupta soluk katman yok: kart gri zeminde tam renkli `mut` / `pinkT` metinle görünür (WCAG 1.4.3).
+    return ApplyChoiceCard(
       title: GroupFormat.heading(context, g),
       subtitle: GroupFormat.rhythm(l, g),
       leading: GroupTimeBlock(group: g),
       selected: selected,
-      onTap: onTap,
+      // Uygun olmayan grup seçilemez: dokunma yok, ekran okuyucuda "devre dışı" (WCAG 4.1.2).
+      onTap: u == null ? onTap : null,
       // Kalan yer alt satırda: başlığa (uzun gün adları) yer kalsın.
       detail: Padding(
         padding: const EdgeInsets.only(top: 6),
@@ -52,7 +54,6 @@ class ApplyGroupRow extends StatelessWidget {
       ),
       footer: selected && u == null && g.lessonDates.isNotEmpty ? GroupLessonDates(dates: g.lessonDates) : null,
     );
-    return u == null ? card : Opacity(opacity: .55, child: card);
   }
 }
 
@@ -66,20 +67,30 @@ class ApplyFieldInput extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final label = field.required ? l.svcApplyRequired(field.label) : field.label;
+    // Ekran okuyucu "yıldız" değil "zorunlu" der (WCAG 1.3.1 / 3.3.2).
+    final a11y = field.required ? requiredFieldSemantics(l, field.label) : null;
     void set(String v) => vm.setAnswer(field.key, v);
     return switch (field.type) {
       ApplicationFieldType.text => ApplyTextAnswer(
         // Ön doldurma değeri yazınca alan yeniden kurulur (denetleyici ilk değeri bir kez okur).
         key: ValueKey('answer-${field.key}-${vm.prefillVersion}'),
         label: label,
+        semanticLabel: a11y,
         initial: vm.answer(field.key),
         maxLength: field.maxLength,
         onChanged: set,
       ),
-      ApplicationFieldType.choice => ApplyChoice(label: label, options: field.options, value: vm.answer(field.key), onChanged: set),
+      ApplicationFieldType.choice => ApplyChoice(
+        label: label,
+        semanticLabel: a11y,
+        options: field.options,
+        value: vm.answer(field.key),
+        onChanged: set,
+      ),
       // Sunucu yanıtı tam olarak "EVET" / "HAYIR" bekler.
       ApplicationFieldType.yesNo => ApplyChoice(
         label: label,
+        semanticLabel: a11y,
         options: const ['EVET', 'HAYIR'],
         labels: [l.svcApplyYes, l.svcApplyNo],
         value: vm.answer(field.key),

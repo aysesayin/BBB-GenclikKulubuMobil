@@ -31,7 +31,8 @@ class ProfileStatsRow extends StatelessWidget {
           valueText: l.profileStatRankValue(rank),
           label: l.profileStatDistrictRank,
           color: p.grnT,
-          semanticLabel: l.profileStatRankSemantics(rank),
+          // Ad görünen etiketle başlar: "İlçe sıralaman: 14. …" (WCAG 2.5.3).
+          semanticLabel: l.a11yProfileRankSemantics(rank),
           onTap: onRank,
         ),
     ];

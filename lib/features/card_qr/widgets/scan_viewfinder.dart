@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/widgets/pressable.dart';
 
 /// 260 px vizör: köşeler 900 ms "nefes" alır (scale 1 → 1,05), tarama çizgisi 2,4 sn'de
 /// iner-çıkar. "Hareketi azalt" açıkken ikisi de durur.
@@ -78,11 +79,18 @@ class _ScanViewfinderState extends State<ScanViewfinder> with TickerProviderStat
         },
       ),
     );
-    return Semantics(
-      label: widget.semanticLabel,
-      button: widget.onTap != null,
-      // Vizör süresiz nefes alır ve tarar: ayrı katman, arkadaki kamera zemini ve bulanık görsel her karede çizilmez.
-      child: GestureDetector(onTap: widget.onTap, behavior: HitTestBehavior.opaque, child: RepaintBoundary(child: box)),
+    // Vizör süresiz nefes alır ve tarar: ayrı katman, arkadaki kamera zemini ve bulanık görsel her karede çizilmez.
+    final layer = RepaintBoundary(child: box);
+    final onTap = widget.onTap;
+    if (onTap == null) return Semantics(label: widget.semanticLabel, child: layer);
+    // Dokunulabilir vizör (demo) klavyeyle de odaklanır ve tetiklenir (WCAG 2.1.1).
+    return Pressable(
+      onTap: onTap,
+      scale: PressScale.none,
+      overlay: false,
+      borderRadius: BorderRadius.circular(26),
+      semanticLabel: widget.semanticLabel,
+      child: layer,
     );
   }
 }

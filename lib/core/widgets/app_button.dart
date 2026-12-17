@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import 'app_icon.dart';
 import 'pressable.dart';
+import 'unbroken_text.dart';
 
 enum AppButtonVariant {
   /// Sarı CTA, ink metin, altta 4 px "kabartma" gölge — "Fırsatı Yakala".
@@ -26,7 +27,7 @@ enum AppButtonVariant {
 
 enum AppButtonSize { large, medium, small }
 
-/// Tasarım sistemi butonu: 56 / 48 / 40 px, tam yuvarlak.
+/// Tasarım sistemi butonu: 56 / 48 / 40 px (büyük yazıda uzar), tam yuvarlak.
 /// [onPressed] null → pasif ("Kontenjan dolu").
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -101,8 +102,10 @@ class AppButton extends StatelessWidget {
           )
         else if (icon != null)
           Padding(padding: const EdgeInsets.only(right: 8), child: AppIcon(icon!, size: 20, color: fg, strokeWidth: 2.4)),
+        // Dar yerde ya da büyük yazıda metin kesilmez, iki satıra iner (WCAG 1.4.4); düğme yüksekliği uzar. Sığmayan
+        // tek sözcük ortasından bölünmez, biraz küçülür.
         Flexible(
-          child: Text(label, style: style.copyWith(color: fg), maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: UnbrokenText(label, style: style.copyWith(color: fg), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
         ),
         if (trailingIcon != null && !busy)
           Padding(padding: const EdgeInsets.only(left: 8), child: AppIcon(trailingIcon!, size: 20, color: fg, strokeWidth: 2.4)),
@@ -121,9 +124,9 @@ class AppButton extends StatelessWidget {
         final lift = shadow == null ? 0.0 : (states.contains(WidgetState.pressed) ? 2.0 : 4.0);
         return AnimatedContainer(
           duration: context.interaction.pressIn,
-          height: _height,
+          constraints: BoxConstraints(minHeight: _height),
           margin: EdgeInsets.only(top: shadow == null ? 0 : 4 - lift, bottom: lift),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(_height / 2),
@@ -150,10 +153,14 @@ class AppIconButton extends StatelessWidget {
     this.badge = false,
     this.size = 44,
     this.iconSize = 22,
+    this.toggled,
   });
 
   final String icon;
   final String semanticLabel;
+
+  /// Aç / kapa düğmesi (ör. fener): ekran okuyucu "açık / kapalı" der.
+  final bool? toggled;
   final VoidCallback? onPressed;
   final Color? background, color;
   final bool shadow;
@@ -170,6 +177,7 @@ class AppIconButton extends StatelessWidget {
       scale: PressScale.small,
       circle: true,
       semanticLabel: semanticLabel,
+      toggled: toggled,
       child: Container(
         width: size,
         height: size,

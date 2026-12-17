@@ -9,6 +9,7 @@ import '../../../../core/di/locator.dart';
 import '../../../../core/network/live_features.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/repositories/cart_repository.dart';
@@ -55,13 +56,36 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   /// Sayaç kartı kaydırılıp ağaçtan çıksa bile süre bitişi denetlenir.
   Timer? _expiryTimer;
 
+  /// Son görülen sayaç evresi: "az kaldı" / "doldu" geçişi bir kez duyurulur.
+  HoldPhase? _phase;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _expiryTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) context.read<CartViewModel>().checkExpiry();
+      if (!mounted) return;
+      final vm = context.read<CartViewModel>()..checkExpiry();
+      _announcePhase(vm.phase);
     });
+  }
+
+  /// Süre azalınca ve dolunca ekran okuyucuya bir kez söylenir (WCAG 4.1.3); ilk evre (sayfa açılışı) söylenmez,
+  /// kartın etiketinde zaten var.
+  void _announcePhase(HoldPhase phase) {
+    final prev = _phase;
+    _phase = phase;
+    if (prev == null || prev == phase) return;
+    final l = context.l10n;
+    if (phase == HoldPhase.low && prev == HoldPhase.active) context.announce('${l.svcHoldLowTitle} ${l.svcHoldLowSub}');
+    if (phase == HoldPhase.expired) context.announce('${l.svcHoldExpiredTitle}. ${l.svcHoldExpiredSub}');
+  }
+
+  /// Kupon kodu sayfası; kod uygulanınca indirim ekran okuyucuya söylenir (WCAG 4.1.3).
+  Future<void> _addCoupon(CartViewModel vm) async {
+    final ok = await CouponCodeSheet.show(context, onApply: vm.applyCouponCode);
+    if (ok != true || !mounted) return;
+    context.announce(context.l10n.a11yServicesCouponApplied(SvcFmt.price(context, vm.couponCodeAmount)));
   }
 
   @override
@@ -176,7 +200,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                         CouponCodeRow(
                           code: vm.couponCode,
                           amount: vm.couponCodeAmount,
-                          onAdd: () => CouponCodeSheet.show(context, onApply: vm.applyCouponCode),
+                          onAdd: () => _addCoupon(vm),
                           onRemove: vm.removeCouponCode,
                         ),
                       if (data.wallet.balance > 0)
@@ -270,9 +294,11 @@ class _PayBar extends StatelessWidget {
 class _CartSkeleton extends StatelessWidget {
   const _CartSkeleton();
 
+  // Yatayda ve büyük yazıda iskelet taşmaz: alttan kırpılır, kaydırılmaz (WCAG 1.4.4 / 1.3.4).
   @override
   Widget build(BuildContext context) => const Shimmer(
-        child: Padding(
+        child: SingleChildScrollView(
+          physics: NeverScrollableScrollPhysics(),
           padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
           child: Column(
             children: [

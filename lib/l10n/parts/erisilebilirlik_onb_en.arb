@@ -1,0 +1,6 @@
+{
+  "@@locale": "en",
+  "a11yOnbStoryPause": "Pause story",
+  "a11yOnbStoryPosition": "Story {current} of {total}",
+  "@a11yOnbStoryPosition": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}}
+}

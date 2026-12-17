@@ -27,6 +27,11 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
   late List<HtmlBlock> _blocks;
   final _recognizers = <TapGestureRecognizer>[];
 
+  // Bağlantılar klavyeyle de odaklanır (WCAG 2.1.1): her bağlantıya bir odak düğümü; odaktaki bağlantı vurgulanır.
+  final _linkFocus = <FocusNode>[];
+  var _linkIndex = 0;
+  var _blockLinks = <(FocusNode, String)>[];
+
   @override
   void initState() {
     super.initState();
@@ -42,7 +47,21 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
   @override
   void dispose() {
     _disposeRecognizers();
+    for (final n in _linkFocus) {
+      n.dispose();
+    }
     super.dispose();
+  }
+
+  FocusNode _nextLinkFocus() {
+    if (_linkIndex == _linkFocus.length) {
+      _linkFocus.add(FocusNode(debugLabel: 'html-link')..addListener(_onLinkFocus));
+    }
+    return _linkFocus[_linkIndex++];
+  }
+
+  void _onLinkFocus() {
+    if (mounted) setState(() {});
   }
 
   void _disposeRecognizers() {
@@ -52,7 +71,7 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
     _recognizers.clear();
   }
 
-  TextSpan _span(HtmlSpan s, TextStyle base, Color link) {
+  TextSpan _span(HtmlSpan s, TextStyle base, AppPalette p) {
     var style = base.copyWith(
       fontWeight: s.bold ? FontWeight.w900 : null,
       fontStyle: s.italic ? FontStyle.italic : null,
@@ -60,7 +79,12 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
     );
     final href = s.href;
     if (href == null) return TextSpan(text: s.text, style: style);
+    final focus = _nextLinkFocus();
+    _blockLinks.add((focus, href));
+    final link = focus.hasFocus ? p.teal : p.accentText;
     style = style.copyWith(color: link, fontWeight: FontWeight.w800, decorationColor: link);
+    // Klavye odağı görünür (WCAG 2.4.7): açık turkuaz zemin, kalın alt çizgi.
+    if (focus.hasFocus) style = style.copyWith(backgroundColor: p.tealS, decorationThickness: 2);
     final r = TapGestureRecognizer()..onTap = () => openSiteHref(context, href);
     _recognizers.add(r);
     final external = href.toLowerCase().startsWith('https://') && !href.startsWith(ApiConfig.liveSiteUrl);
@@ -75,6 +99,7 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
   @override
   Widget build(BuildContext context) {
     _disposeRecognizers();
+    _linkIndex = 0;
     final p = context.palette;
     final ink = widget.color ?? p.mut;
     final base = AppTypography.body(widget.fontSize, weight: widget.weight, color: ink, height: 1.5);
@@ -86,8 +111,41 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children);
   }
 
+  /// Bağlantılı blokta, metnin altına her bağlantı için görünmez bir odak noktası eklenir: Tab sırayla bağlantılara
+  /// gelir, Enter / Boşluk açar. Ekran okuyucu bağlantıları metin içinde (bağlantı olarak) zaten okur.
   Widget _block(HtmlBlock b, TextStyle base, AppPalette p) {
-    TextSpan spans(TextStyle style) => TextSpan(children: [for (final s in b.spans) _span(s, style, p.accentText)]);
+    _blockLinks = [];
+    final body = _blockBody(b, base, p);
+    if (_blockLinks.isEmpty) return body;
+    final links = _blockLinks;
+    return FocusTraversalGroup(
+      policy: WidgetOrderTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          body,
+          for (final (node, href) in links)
+            FocusableActionDetector(
+              focusNode: node,
+              includeFocusSemantics: false,
+              actions: {
+                ActivateIntent: CallbackAction<ActivateIntent>(
+                  onInvoke: (_) {
+                    openSiteHref(context, href);
+                    return null;
+                  },
+                ),
+              },
+              child: const SizedBox.shrink(),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _blockBody(HtmlBlock b, TextStyle base, AppPalette p) {
+    TextSpan spans(TextStyle style) => TextSpan(children: [for (final s in b.spans) _span(s, style, p)]);
     switch (b.type) {
       case HtmlBlockType.heading2 || HtmlBlockType.heading3:
         final size = widget.fontSize + (b.type == HtmlBlockType.heading2 ? 5 : 2);
@@ -116,20 +174,18 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
         final src = b.src!;
         final url = src.startsWith('/') ? '${ApiConfig.liveSiteUrl}$src' : src;
         final alt = b.alt ?? '';
-        return Semantics(
-          image: true,
-          label: alt.isEmpty ? null : alt,
-          excludeSemantics: alt.isEmpty,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadii.tile),
-            child: CachedNetworkImage(
-              imageUrl: url,
-              fit: BoxFit.cover,
-              memCacheWidth: imageCacheWidth(context),
-              errorWidget: (_, _, _) => const SizedBox.shrink(),
-            ),
+        final image = ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadii.tile),
+          child: CachedNetworkImage(
+            imageUrl: url,
+            fit: BoxFit.cover,
+            memCacheWidth: imageCacheWidth(context),
+            errorWidget: (_, _, _) => const SizedBox.shrink(),
           ),
         );
+        // alt="" süs görselidir: adsız "görsel" düğümü de kalmaz (WCAG 1.1.1).
+        if (alt.isEmpty) return ExcludeSemantics(child: image);
+        return Semantics(image: true, label: alt, excludeSemantics: true, child: image);
       case HtmlBlockType.paragraph:
         return Text.rich(spans(base));
     }

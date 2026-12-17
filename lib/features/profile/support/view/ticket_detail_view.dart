@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/support.dart';
@@ -51,6 +52,8 @@ class _BodyState extends State<_Body> {
     if (!mounted) return;
     if (error == null) {
       _reply.clear();
+      // Yanıt yazışmaya sessizce eklenir; ekran okuyucuya söyle (WCAG 4.1.3).
+      context.announce(l.a11yProfileTicketReplySent);
       return;
     }
     showProfileSnack(
@@ -82,7 +85,7 @@ class _BodyState extends State<_Body> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                   children: [
                     if (offline) const OfflineBanner(),
-                    Text(d.ticket.subject, style: AppTypography.display(22, color: p.ink)),
+                    Semantics(header: true, child: Text(d.ticket.subject, style: AppTypography.display(22, color: p.ink))),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -129,19 +132,30 @@ class _BodyState extends State<_Body> {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
-            child: TextField(
-              controller: _reply,
-              minLines: 1,
-              maxLines: 4,
-              maxLength: 2000,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(hintText: l.profileTicketReplyHint, counterText: '', border: InputBorder.none),
+            // Alanın adı görünen yer tutucu metniyle aynı; yazmaya başlayınca da okunur (WCAG 4.1.2 / 2.5.3).
+            child: Semantics(
+              label: l.profileTicketReplyHint,
+              child: TextField(
+                controller: _reply,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: 2000,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(hintText: l.profileTicketReplyHint, counterText: '', border: InputBorder.none),
+              ),
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 112,
-            child: AppButton(label: l.profileTicketSend, size: AppButtonSize.medium, busy: vm.sending, onPressed: () => _send(vm)),
+          // En az 112 px; büyük yazıda düğme genişler, "Gönder" harf ortasından bölünmez (WCAG 1.4.4).
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 112),
+            child: AppButton(
+              label: l.profileTicketSend,
+              size: AppButtonSize.medium,
+              expand: false,
+              busy: vm.sending,
+              onPressed: () => _send(vm),
+            ),
           ),
         ],
       ),

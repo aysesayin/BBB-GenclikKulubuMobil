@@ -10,11 +10,14 @@ import '../../../l10n/l10n.dart';
 import '../utils/geo.dart';
 
 /// Ekran içi alt sayfa kabuğu: karartma + alttan yaylanarak (320 ms) giren kart.
+/// Sayfa gibi davranır: açılınca [label] (başlık) ekran okuyucuya söylenir, odak içine taşınır; arkadaki düğmeleri
+/// gösteren sayfa bunu açıkken onları erişilebilirlikten çıkarır (WCAG 1.3.2, 2.4.3).
 class ScanSheetFrame extends StatelessWidget {
-  const ScanSheetFrame({super.key, required this.child, this.coins = false});
+  const ScanSheetFrame({super.key, required this.child, this.coins = false, this.label});
 
   final Widget child;
   final bool coins;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +38,7 @@ class ScanSheetFrame extends StatelessWidget {
               scopesRoute: true,
               namesRoute: true,
               explicitChildNodes: true,
+              label: label,
               child: Container(
                 width: double.infinity,
                 padding: EdgeInsets.fromLTRB(24, 12, 24, 24 + MediaQuery.paddingOf(context).bottom),

@@ -11,6 +11,7 @@ import '../../../../../core/router/routes.dart';
 import '../../../../../core/session/session_controller.dart';
 import '../../../../../core/storage/cache_store.dart';
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/widgets/widgets.dart';
 import '../../../../../data/models/buan_tasks/steps.dart';
@@ -69,8 +70,9 @@ class _BodyState extends State<_Body> {
         SnackBar(
           content: Text(relogin ? l.taskStepsRelogin : errorMessageOf(context, e)),
           action: relogin ? SnackBarAction(label: l.taskStepsReloginAction, onPressed: () => sl<SessionController>().signOut()) : null,
-          // Eylemli snackbar varsayılan olarak hiç kapanmaz: süre dolunca kapanır, çarpıyla da kapatılır.
-          persist: false,
+          // Eylemli snackbar süre dolunca kapanır, çarpıyla da kapatılır; ekran okuyucu, Kolay Mod ya da "Mesajlar
+          // kendiliğinden kapanmasın" ayarında açık kalır (WCAG 2.2.1).
+          persist: context.keepMessagesOpen,
           showCloseIcon: true,
           duration: const Duration(seconds: 6),
         ),

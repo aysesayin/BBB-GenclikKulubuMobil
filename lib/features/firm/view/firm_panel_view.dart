@@ -113,6 +113,7 @@ class _Content extends StatelessWidget {
     final firms = context.select<FirmPanelViewModel, List<FirmSummary>>((v) => v.firms);
     final usages = context.select<FirmPanelViewModel, List<FirmUsage>?>((v) => v.usages);
     final usagesFailed = context.select<FirmPanelViewModel, bool>((v) => v.usagesFailed);
+    final paused = context.select<FirmPanelViewModel, bool>((v) => v.paused);
     final p = context.palette;
     final l = context.l10n;
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -143,9 +144,32 @@ class _Content extends StatelessWidget {
                 offer: o,
                 onShowQr: () => context.push(Routes.firmQr(firm.id, o.id), extra: o.title),
               ),
-          FirmSectionTitle(l.frmUsagesTitle),
+          // Liste 5 sn'de bir kendiliğinden yenilenir: yanında durdur / sürdür düğmesi (WCAG 2.2.2).
+          Row(
+            children: [
+              Expanded(child: FirmSectionTitle(l.frmUsagesTitle)),
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: AppIconButton(
+                  icon: paused ? AppIcons.play : AppIcons.pause,
+                  semanticLabel: l.a11yProfileFirmAutoRefresh,
+                  toggled: !paused,
+                  color: p.teal,
+                  onPressed: () => vm.setPaused(!paused),
+                ),
+              ),
+            ],
+          ),
+          if (paused)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 8),
+              child: Text(l.a11yProfileFirmPaused, style: AppTypography.body(13, weight: FontWeight.w600, color: p.mut)),
+            ),
           if (usagesFailed && usages == null)
-            Text(l.frmUsagesError, style: AppTypography.body(14, weight: FontWeight.w700, color: p.errorText))
+            Semantics(
+              liveRegion: true,
+              child: Text(l.frmUsagesError, style: AppTypography.body(14, weight: FontWeight.w700, color: p.errorText)),
+            )
           else if (usages == null)
             const SkeletonBox(height: 56)
           else if (usages.isEmpty)

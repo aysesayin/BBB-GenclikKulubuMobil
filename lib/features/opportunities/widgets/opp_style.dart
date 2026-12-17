@@ -60,10 +60,17 @@ class OppLogoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final monogram = Text(
-      text,
-      maxLines: 1,
-      style: AppTypography.body(fontSize, weight: FontWeight.w900, color: p.onTile),
+    // Büyük yazıda kısaltma karoya sığacak kadar küçülür, kesilmez (WCAG 1.4.4).
+    final monogram = Padding(
+      padding: const EdgeInsets.all(4),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          maxLines: 1,
+          style: AppTypography.body(fontSize, weight: FontWeight.w900, color: p.onTile),
+        ),
+      ),
     );
     final url = imageUrl;
     return Container(

@@ -158,10 +158,14 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                           : Center(
                               child: error == null
                                   ? CircularProgressIndicator(color: p.onTile)
-                                  : Text(
-                                      '${l.frmQrError}\n${errorMessageOf(context, error)}',
-                                      textAlign: TextAlign.center,
-                                      style: AppTypography.body(14, weight: FontWeight.w800, color: p.onTile),
+                                  // Göstergenin yerine gelen hata ekran okuyucuda da okunur (WCAG 4.1.3).
+                                  : Semantics(
+                                      liveRegion: true,
+                                      child: Text(
+                                        '${l.frmQrError}\n${errorMessageOf(context, error)}',
+                                        textAlign: TextAlign.center,
+                                        style: AppTypography.body(14, weight: FontWeight.w800, color: p.onTile),
+                                      ),
                                     ),
                             ),
                     ),

@@ -10,7 +10,7 @@ import '../../../../l10n/l10n.dart';
 import '../../widgets/svc_format.dart';
 
 /// Yatay havuz kartları (radyo grubu): tesis fotoğrafı, ad, ilçe ve kaç hizmette kayıt açık olduğu.
-/// Seçili kart 3 px ink çerçeve + sert gölge.
+/// Seçili kart 3 px ink çerçeve + sert gölge + fotoğrafın köşesinde onay rozeti (koyu temada da ≥ 3:1, WCAG 1.4.11).
 class PoolPicker extends StatelessWidget {
   const PoolPicker({super.key, required this.pools, required this.selectedId, required this.onSelect});
 
@@ -58,6 +58,9 @@ class _PoolCard extends StatelessWidget {
       onTap: onTap,
       haptic: PressHaptic.selection,
       selected: selected,
+      // Tek seçimli grup: ekran okuyucu "seçili / seçili değil" ile radyo olarak okur (WCAG 4.1.2).
+      checked: selected,
+      inMutuallyExclusiveGroup: true,
       borderRadius: BorderRadius.circular(AppRadii.lg),
       semanticLabel: [pool.name, pool.district, ?status].where((s) => s.isNotEmpty).join(', '),
       child: ExcludeSemantics(
@@ -67,7 +70,8 @@ class _PoolCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: p.sf,
               borderRadius: BorderRadius.circular(AppRadii.lg),
-              border: Border.all(color: selected ? p.onTile : Colors.transparent, width: 3),
+              // `ink` iki temada da zeminden ≥ 3:1 ayrışır (`onTile` koyu temada zeminle aynıydı).
+              border: Border.all(color: selected ? p.ink : Colors.transparent, width: 3),
               boxShadow: selected ? [BoxShadow(color: p.onTile, offset: const Offset(4, 4))] : p.cardShadow,
             ),
             child: ClipRRect(
@@ -75,7 +79,27 @@ class _PoolCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(height: _photoHeight, child: _Photo(pool: pool, width: width)),
+                  SizedBox(
+                    height: _photoHeight,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _Photo(pool: pool, width: width),
+                        if (selected)
+                          PositionedDirectional(
+                            top: 8,
+                            end: 8,
+                            child: Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(color: p.teal, shape: BoxShape.circle, border: Border.all(color: p.sf, width: 2)),
+                              alignment: Alignment.center,
+                              child: AppIcon(AppIcons.check, size: 14, color: p.isDark ? p.onTile : p.paper, strokeWidth: 3),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
                     child: Column(

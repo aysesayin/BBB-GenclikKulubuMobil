@@ -13,11 +13,25 @@ import '../../opportunities/widgets/ticket_parts.dart';
 /// Dokununca Y ekseninde 3B dönen kart: ön yüz [front], arka yüz [back].
 /// "Hareketi azalt" / Kolay Mod'da animasyonsuz anlık geçiş.
 class FlipCard extends StatefulWidget {
-  const FlipCard({super.key, required this.front, required this.back, required this.flipped, required this.onTap});
+  const FlipCard({
+    super.key,
+    required this.front,
+    required this.back,
+    required this.flipped,
+    required this.onTap,
+    this.frontLabel,
+    this.backLabel,
+    this.secondsLeft,
+  });
 
   final Widget front, back;
   final bool flipped;
   final VoidCallback onTap;
+
+  /// Yüzler çizim olarak okunmaz; ekran okuyucu görünen yüzün içeriğini buradan duyar (WCAG 1.1.1): ön yüzde ad ve
+  /// kullanıcı kodu, arka yüzde QR ve kod ([cardBackSemantics]); arka yüzde [secondsLeft] kalan süreyi de ekler.
+  final String? frontLabel, backLabel;
+  final ValueListenable<int>? secondsLeft;
 
   @override
   State<FlipCard> createState() => _FlipCardState();
@@ -51,35 +65,54 @@ class _FlipCardState extends State<FlipCard> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Pressable(
-      onTap: widget.onTap,
-      haptic: PressHaptic.selection,
-      borderRadius: BorderRadius.circular(26),
-      // Örtü düz çizilir, 3B dönüşü izlemez: basış yalnız küçülmeyle görünür (odak halkası yine çizilir).
-      overlay: false,
-      semanticLabel: l.cardFlipSemantics(widget.flipped ? l.cardFlipBack : l.cardFlipFront),
-      child: Semantics(
-        hint: l.cardFlipHint,
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (context, _) {
-            final angle = _c.value * math.pi;
-            final showBack = angle > math.pi / 2;
-            // Arka yüz ayna görüntüsü olmasın diye π kadar geri çevrilir.
-            final transform = Matrix4.identity()
-              ..setEntry(3, 2, 1 / 800)
-              ..rotateY(showBack ? angle - math.pi : angle);
-            return Transform(
-              alignment: Alignment.center,
-              transform: transform,
-              child: showBack ? ExcludeSemantics(child: widget.back) : ExcludeSemantics(child: widget.front),
-            );
-          },
-        ),
+    final faces = Semantics(
+      hint: l.cardFlipHint,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final angle = _c.value * math.pi;
+          final showBack = angle > math.pi / 2;
+          // Arka yüz ayna görüntüsü olmasın diye π kadar geri çevrilir.
+          final transform = Matrix4.identity()
+            ..setEntry(3, 2, 1 / 800)
+            ..rotateY(showBack ? angle - math.pi : angle);
+          return Transform(
+            alignment: Alignment.center,
+            transform: transform,
+            child: showBack ? ExcludeSemantics(child: widget.back) : ExcludeSemantics(child: widget.front),
+          );
+        },
+      ),
+    );
+    final face = widget.flipped ? widget.backLabel : widget.frontLabel;
+    final seconds = widget.secondsLeft;
+    // Arka yüzde kalan süre her saniye etikette yenilenir; yalnız düğümün etiketi değişir, yüzler yeniden kurulmaz.
+    // Ağaç çevrilince de aynı kalır: klavye odağı çevirdikten sonra kartta durur (WCAG 2.4.3).
+    return ValueListenableBuilder<int>(
+      valueListenable: seconds ?? const AlwaysStoppedAnimation<int>(0),
+      child: faces,
+      builder: (context, s, faces) => Pressable(
+        onTap: widget.onTap,
+        haptic: PressHaptic.selection,
+        borderRadius: BorderRadius.circular(26),
+        // Örtü düz çizilir, 3B dönüşü izlemez: basış yalnız küçülmeyle görünür (odak halkası yine çizilir).
+        overlay: false,
+        semanticLabel: [
+          l.cardFlipSemantics(widget.flipped ? l.cardFlipBack : l.cardFlipFront),
+          if (face != null && face.isNotEmpty) face,
+          if (widget.flipped && seconds != null) l.cardRefreshIn(s),
+        ].join(', '),
+        child: faces,
       ),
     );
   }
 }
+
+/// Kartın arka yüzünün ekran okuyucu metni: QR ve harf harf kod ("Kart kodu 8 3 1 5"); QR yoksa nedeni.
+String cardBackSemantics(AppLocalizations l, {String? token, String? pin, bool offline = false}) => [
+  if (token != null) l.cardQrSemantics else if (offline) l.cardOfflineQr,
+  if (pin != null && pin.isNotEmpty) l.cardPinSemantics(spellOut(pin)),
+].join(', ');
 
 /// Kartın arka yüzü: büyük QR + 4 haneli kod (aynı en-boy oranı).
 class CardBackFace extends StatelessWidget {

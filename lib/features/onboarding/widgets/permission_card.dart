@@ -18,6 +18,9 @@ class PermissionCard extends StatelessWidget {
   final VoidCallback onAllow, onSkip;
   final bool interactive;
 
+  /// Bundan kısa kartta sahne küçük, içerik tek parça kayar.
+  static const _compactHeight = 280.0;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -47,117 +50,128 @@ class PermissionCard extends StatelessWidget {
         // Tasarım: üst yarı sahne, alt yarı metin. Metin yarıya sığmazsa sahne küçülür (kartın en az %30'u kalır);
         // yine sığmazsa başlık ve açıklama kart içinde kayar, düğmeler hep görünür.
         child: LayoutBuilder(
-          builder: (context, c) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: ColoredBox(
-                  color: bg,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned(
-                        right: -60,
-                        top: -60,
-                        child: Container(width: 220, height: 220, decoration: BoxDecoration(shape: BoxShape.circle, color: p.paper.withValues(alpha: .35))),
+          builder: (context, c) {
+            final scene = ColoredBox(
+              color: bg,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    right: -60,
+                    top: -60,
+                    child: Container(width: 220, height: 220, decoration: BoxDecoration(shape: BoxShape.circle, color: p.paper.withValues(alpha: .35))),
+                  ),
+                  Positioned(
+                    bottom: 40,
+                    child: Container(
+                      width: 120,
+                      height: 18,
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(60), color: p.night.withValues(alpha: .16)),
+                    ),
+                  ),
+                  LoopMotion(
+                    duration: const Duration(milliseconds: 1500),
+                    builder: (_, t, child) {
+                      final e = Curves.easeInOut.transform(t);
+                      return Transform.translate(
+                        offset: Offset(0, -10 * e),
+                        child: Transform.rotate(angle: (-4 + 8 * e) * math.pi / 180, child: child),
+                      );
+                    },
+                    // Sahne küçüldüğünde obje de sığacak kadar küçülür.
+                    child: ExcludeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: _Art(kind: kind)),
                       ),
-                      Positioned(
-                        bottom: 40,
-                        child: Container(
-                          width: 120,
-                          height: 18,
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(60), color: p.night.withValues(alpha: .16)),
-                        ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 18,
+                    top: 18,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: p.paper,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: p.onTile, width: 2),
                       ),
-                      LoopMotion(
-                        duration: const Duration(milliseconds: 1500),
-                        builder: (_, t, child) {
-                          final e = Curves.easeInOut.transform(t);
-                          return Transform.translate(
-                            offset: Offset(0, -10 * e),
-                            child: Transform.rotate(angle: (-4 + 8 * e) * math.pi / 180, child: child),
-                          );
-                        },
-                        // Sahne küçüldüğünde obje de sığacak kadar küçülür.
-                        child: ExcludeSemantics(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: FittedBox(fit: BoxFit.scaleDown, child: _Art(kind: kind)),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 18,
-                        top: 18,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: p.paper,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: p.onTile, width: 2),
-                          ),
-                          child: Text(chip, style: AppTypography.body(14, weight: FontWeight.w900, color: p.onTile)),
-                        ),
-                      ),
-                    ],
+                      child: Text(chip, style: AppTypography.body(14, weight: FontWeight.w900, color: p.onTile)),
+                    ),
+                  ),
+                ],
+              ),
+            );
+            final texts = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(header: true, child: UnbrokenText(title, style: AppTypography.display(28, height: 1.05, color: p.ink))),
+                const SizedBox(height: 10),
+                Text(body, style: AppTypography.body(15, height: 1.45, color: p.mut)),
+              ],
+            );
+            final buttons = Row(
+              children: [
+                Expanded(
+                  flex: 10,
+                  child: OutlinedButton(
+                    onPressed: interactive ? onSkip : null,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(54),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: const StadiumBorder(),
+                      side: BorderSide(color: p.borderStrong, width: 2),
+                      foregroundColor: p.ink,
+                    ),
+                    // Dar düğmede "Şimdi değil" kesilmesin: tek satır, gerekirse küçülür.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(l.onbPermNotNow, maxLines: 1, style: AppTypography.buttonM.copyWith(color: p.ink)),
+                    ),
                   ),
                 ),
-              ),
-              ConstrainedBox(
-                constraints: BoxConstraints(minHeight: c.maxHeight * .5, maxHeight: c.maxHeight * .7),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Flexible(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Semantics(header: true, child: Text(title, style: AppTypography.display(28, height: 1.05, color: p.ink))),
-                              const SizedBox(height: 10),
-                              Text(body, style: AppTypography.body(15, height: 1.45, color: p.mut)),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 10,
-                            child: OutlinedButton(
-                              onPressed: interactive ? onSkip : null,
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(54),
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                shape: const StadiumBorder(),
-                                side: BorderSide(color: p.borderStrong, width: 2),
-                                foregroundColor: p.ink,
-                              ),
-                              // Dar düğmede "Şimdi değil" kesilmesin: tek satır, gerekirse küçülür.
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(l.onbPermNotNow, maxLines: 1, style: AppTypography.buttonM.copyWith(color: p.ink)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            flex: 13,
-                            child: AppButton(label: l.onbPermAllow, size: AppButtonSize.medium, onPressed: interactive ? onAllow : null),
-                          ),
-                        ],
-                      ),
-                    ],
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 13,
+                  child: AppButton(label: l.onbPermAllow, size: AppButtonSize.medium, onPressed: interactive ? onAllow : null),
+                ),
+              ],
+            );
+            // Yatay ekranda (ya da çok büyük yazıda) kart sahne + metin + düğmelere yetmeyecek kadar kısa: sahne
+            // küçülür, hepsi birlikte kayar; hiçbir şey kesilmez (WCAG 1.4.10).
+            if (c.maxHeight < _compactHeight) {
+              return SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(height: 132, child: scene),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [texts, const SizedBox(height: 16), buttons]),
+                    ),
+                  ],
+                ),
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: scene),
+                ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: c.maxHeight * .5, maxHeight: c.maxHeight * .7),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [Flexible(child: SingleChildScrollView(child: texts)), const SizedBox(height: 16), buttons],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );

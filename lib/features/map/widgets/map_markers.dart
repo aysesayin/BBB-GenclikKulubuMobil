@@ -27,65 +27,69 @@ class TeardropPin extends StatelessWidget {
   final String? icon;
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// null → yalnız gösterim (dokunulmaz, düğme değil).
+  final VoidCallback? onTap;
 
   static const _size = 54.0, _ring = 4.0, _tip = 14.0, _smallScale = 42 / 54;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
-        child: Align(
+    final pin = ExcludeSemantics(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: AnimatedScale(
+          scale: selected ? 1 : _smallScale,
           alignment: Alignment.bottomCenter,
-          child: AnimatedScale(
-            scale: selected ? 1 : _smallScale,
-            alignment: Alignment.bottomCenter,
-            duration: context.reduceMotion ? Duration.zero : AppDurations.fast,
-            curve: Curves.easeOutBack,
-            child: SizedBox(
-              width: _size,
-              height: _size + _tip * math.sqrt1_2 - 2,
-              child: Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  Positioned(
-                    top: _size - _tip / 2 - 2,
-                    child: Transform.rotate(
-                      angle: math.pi / 4,
-                      child: Container(width: _tip, height: _tip, color: color),
-                    ),
+          duration: context.reduceMotion ? Duration.zero : AppDurations.fast,
+          curve: Curves.easeOutBack,
+          child: SizedBox(
+            width: _size,
+            height: _size + _tip * math.sqrt1_2 - 2,
+            child: Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                Positioned(
+                  top: _size - _tip / 2 - 2,
+                  child: Transform.rotate(
+                    angle: math.pi / 4,
+                    child: Container(width: _tip, height: _tip, color: color),
                   ),
-                  Container(
-                    width: _size,
-                    height: _size,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: color, width: _ring),
-                      boxShadow: [BoxShadow(color: p.shadowColor, blurRadius: 14, offset: const Offset(0, 6))],
-                    ),
-                    child: switch (art) {
-                      final art? => CategoryArt(art, size: 32),
-                      _ => AppIcon(icon!, size: 26, color: color, strokeWidth: 2.6),
-                    },
+                ),
+                Container(
+                  width: _size,
+                  height: _size,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: color, width: _ring),
+                    boxShadow: [BoxShadow(color: p.shadowColor, blurRadius: 14, offset: const Offset(0, 6))],
                   ),
-                ],
-              ),
+                  child: switch (art) {
+                    final art? => CategoryArt(art, size: 32),
+                    _ => AppIcon(icon!, size: 26, color: color, strokeWidth: 2.6),
+                  },
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+    final tap = onTap;
+    if (tap == null) return Semantics(label: label, selected: selected, child: pin);
+    // Klavyeyle de odaklanır ve Enter / Boşluk ile seçilir (WCAG 2.1.1); seçili durum düğmenin kendisinde.
+    return Pressable(
+      onTap: tap,
+      haptic: PressHaptic.selection,
+      scale: PressScale.none,
+      overlay: false,
+      circle: true,
+      selected: selected,
+      semanticLabel: label,
+      child: pin,
     );
   }
 }
@@ -101,26 +105,30 @@ class ClusterBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    return Semantics(
-      button: true,
-      label: l.mapClusterSemantics(count),
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      scale: PressScale.small,
+      circle: true,
+      overlayColor: p.paper,
+      semanticLabel: l.mapClusterSemantics(count),
+      child: ExcludeSemantics(
         child: Container(
           width: 50,
           height: 50,
           alignment: Alignment.center,
+          padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: p.onTile,
             shape: BoxShape.circle,
             border: Border.all(color: p.paper, width: 3),
             boxShadow: [BoxShadow(color: p.shadowColor, blurRadius: 14, offset: const Offset(0, 6))],
           ),
-          child: Text(l.mapClusterLabel(count), style: AppTypography.body(14, weight: FontWeight.w900, color: p.paper)),
+          // Büyük yazıda "+11" balona sığacak kadar küçülür, kesilmez (WCAG 1.4.4).
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(l.mapClusterLabel(count), maxLines: 1, style: AppTypography.body(14, weight: FontWeight.w900, color: p.paper)),
+          ),
         ),
       ),
     );

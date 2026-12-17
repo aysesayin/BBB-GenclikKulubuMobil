@@ -38,7 +38,9 @@ class SpinModeTabs extends StatelessWidget {
                 overlayColor: i == index ? null : p.paper,
                 child: AnimatedContainer(
                   duration: AppDurations.fast,
-                  height: 40,
+                  // Büyük yazıda sekme içeriğe göre uzar (WCAG 1.4.4).
+                  constraints: const BoxConstraints(minHeight: 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     // Saydam beyaz: geçişte gri ara ton görünmesin.
@@ -73,8 +75,9 @@ class SpinChanceChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Container(
-      height: 32,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      // Büyük yazıda içeriğe göre uzar (WCAG 1.4.4).
+      constraints: const BoxConstraints(minHeight: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       decoration: BoxDecoration(
         color: p.paper.withValues(alpha: .08),
         borderRadius: BorderRadius.circular(16),
@@ -198,17 +201,24 @@ class SpinWinDialog extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(28),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 380),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: context.reduceMotion ? 1 : .6, end: 1),
-                  duration: const Duration(milliseconds: 450),
-                  curve: const Cubic(.34, 1.56, .64, 1),
-                  builder: (_, v, child) => Opacity(
-                    opacity: ((v - .6) / .4).clamp(0, 1),
-                    child: Transform.scale(scale: v, child: child),
+              // Sayfa içinde çizilen pencere: ekran okuyucuda ayrı bölüm, adıyla okunur (WCAG 4.1.2).
+              child: Semantics(
+                scopesRoute: true,
+                namesRoute: true,
+                explicitChildNodes: true,
+                label: l.taskSpinWinTitle,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 380),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: context.reduceMotion ? 1 : .6, end: 1),
+                    duration: const Duration(milliseconds: 450),
+                    curve: const Cubic(.34, 1.56, .64, 1),
+                    builder: (_, v, child) => Opacity(
+                      opacity: ((v - .6) / .4).clamp(0, 1),
+                      child: Transform.scale(scale: v, child: child),
+                    ),
+                    child: card,
                   ),
-                  child: card,
                 ),
               ),
             ),

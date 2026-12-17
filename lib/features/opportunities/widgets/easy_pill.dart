@@ -6,9 +6,12 @@ import '../../../core/widgets/widgets.dart';
 /// Kolay Mod filtre/kategori çipi: 56 px yüksek, 16 px metin, geniş dokunma alanı.
 /// (Çekirdek [FilterPill] 40 px sabittir; Kolay Mod'da bu kullanılır.)
 class EasyPill extends StatelessWidget {
-  const EasyPill({super.key, required this.label, required this.selected, required this.onTap, this.icon, this.color});
+  const EasyPill({super.key, required this.label, required this.selected, required this.onTap, this.icon, this.color, this.semanticHint});
 
   final String label;
+
+  /// Dokununca ne olacağı (ör. seçili kategoride "seçimi kaldır"); görünen yazıya eklenmez.
+  final String? semanticHint;
   final bool selected;
   final VoidCallback onTap;
   final String? icon;
@@ -27,6 +30,7 @@ class EasyPill extends StatelessWidget {
       scale: PressScale.small,
       selected: selected,
       semanticLabel: label,
+      semanticHint: semanticHint,
       borderRadius: BorderRadius.circular(28),
       // Seçili, tonsuz çip ink dolgulu: örtü zemin renginde ki basış görünsün.
       overlayColor: selected && color == null ? p.bg : null,

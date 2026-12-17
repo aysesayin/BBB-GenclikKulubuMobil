@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/pressable.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
 import '../../stories/story_events.dart';
@@ -111,13 +112,13 @@ class _StoryItem extends StatelessWidget {
           ? l.storyGroupSeenSemantics(name, story.segments)
           : l.storyGroupSemantics(name, story.segments, unseen);
     }
-    return Semantics(
-      button: true,
-      label: semantics,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+    // Pressable: klavyeyle odaklanır, dokunma eylemi düğümde kalır (WCAG 2.1.1 / 4.1.2).
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: semantics,
+      scale: PressScale.small,
+      overlay: false,
+      child: ExcludeSemantics(
         child: Column(
           children: [
             HomeStoryRing(story: story, size: ringSize),

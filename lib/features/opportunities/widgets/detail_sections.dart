@@ -71,9 +71,10 @@ class DetailInfoChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    // Büyük yazıda çip yazıyla birlikte uzar, kesilmez (WCAG 1.4.4).
     Widget chip(Widget child, Color bg, {double left = 12}) => Container(
-      height: 32,
-      padding: EdgeInsets.fromLTRB(left, 0, 12, 0),
+      constraints: const BoxConstraints(minHeight: 32),
+      padding: EdgeInsets.fromLTRB(left, 4, 12, 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
       child: child,
     );
@@ -86,14 +87,17 @@ class DetailInfoChips extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppIcon(AppIcons.clock, size: 14, color: days, strokeWidth: 2.6),
+              // Bitmek üzere olduğu yalnız renkle değil alev simgesiyle de belli olur (WCAG 1.4.1).
+              AppIcon(urgent ? AppIcons.flame : AppIcons.clock, size: 14, color: days, strokeWidth: 2.6),
               const SizedBox(width: 6),
-              Text(
-                switch (daysLeft) {
-                  final d? => l.daysLeft(d),
-                  null => l.oppNoEndDate,
-                },
-                style: AppTypography.body(13, weight: FontWeight.w900, color: days),
+              Flexible(
+                child: Text(
+                  switch (daysLeft) {
+                    final d? => l.daysLeft(d),
+                    null => l.oppNoEndDate,
+                  },
+                  style: AppTypography.body(13, weight: FontWeight.w900, color: days),
+                ),
               ),
             ],
           ),
@@ -150,12 +154,14 @@ class DetailStockBox extends StatelessWidget {
     final limited = deal.stockTotal > 0;
     final low = deal.isLowStock;
     final ratio = limited ? '${Fmt.number(deal.stockRemaining)} / ${Fmt.number(deal.stockTotal)}' : l.oppStockUnlimited;
-    Widget row(String label, String value, Color color) => Row(
+    // Az kalan stok yalnız renkle değil "az kaldı" yazısıyla da belli olur (WCAG 1.4.1).
+    Widget row(String label, String value, Color color, {String? note}) => Row(
       children: [
         Expanded(
           child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
         ),
         Text(value, style: AppTypography.number(14, weight: FontWeight.w800, color: color)),
+        if (note != null) Text(' · $note', style: AppTypography.body(14, weight: FontWeight.w800, color: color)),
       ],
     );
     return Container(
@@ -164,7 +170,7 @@ class DetailStockBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          row(l.oppStockRemaining, ratio, low ? p.pinkT : p.teal),
+          row(l.oppStockRemaining, ratio, low ? p.pinkT : p.teal, note: low ? l.a11yEventsFewLeft : null),
           const SizedBox(height: 8),
           AppProgressBar(value: deal.stockRatio, height: 10, color: low ? p.hotFill : p.primary, semanticsValue: l.stockLabel(deal)),
           const SizedBox(height: 8),
@@ -201,14 +207,18 @@ class DetailSteps extends StatelessWidget {
             padding: const EdgeInsets.only(top: 10),
             child: Row(
               children: [
+                // Büyük yazıda numara kutusu rakamla birlikte büyür (WCAG 1.4.4).
                 Container(
-                  width: 32,
-                  height: 32,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(color: colors[i % 3], borderRadius: BorderRadius.circular(AppRadii.sm)),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '${i + 1}',
-                    style: AppTypography.body(15, weight: FontWeight.w900, color: p.onTile),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Text(
+                      '${i + 1}',
+                      style: AppTypography.body(15, weight: FontWeight.w900, color: p.onTile),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),

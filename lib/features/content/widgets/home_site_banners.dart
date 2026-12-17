@@ -120,8 +120,9 @@ class _ImageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final label = banner.imageAlt ?? banner.text ?? banner.linkLabel;
     final link = banner.link;
+    // Alt metin yoksa görsel adsız kalmaz: bağlantıda bağlantı adı, değilse "Duyuru" (WCAG 1.1.1, 2.4.4).
+    final label = banner.imageAlt ?? banner.text ?? banner.linkLabel ?? (link != null ? l.icrBannerMore : l.icrBannerRegion);
     final image = Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(AppRadii.card)),
@@ -157,7 +158,8 @@ class _ImageCard extends StatelessWidget {
               tooltip: l.icrBannerDismiss,
               style: IconButton.styleFrom(backgroundColor: p.paper.withValues(alpha: .88)),
               onPressed: onDismiss,
-              icon: AppIcon(AppIcons.close, size: 16, color: p.ink, strokeWidth: 2.6),
+              // Beyaz zeminde koyu temada da koyu ikon (WCAG 1.4.11).
+              icon: AppIcon(AppIcons.close, size: 16, color: p.onTile, strokeWidth: 2.6),
             ),
           ),
       ],

@@ -6,6 +6,7 @@ import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../data/repositories/support_repository.dart';
@@ -91,7 +92,8 @@ class _ContentState extends State<_Content> {
       if (!mounted) return;
       final target = _legalKey.currentContext;
       if (target != null && target.mounted) {
-        final still = MediaQuery.disableAnimationsOf(target);
+        // Telefonun ayarı, Kolay Mod ve "Hareketleri azalt" (WCAG 2.3.3).
+        final still = target.reduceMotion;
         await Scrollable.ensureVisible(
           target,
           duration: still ? Duration.zero : const Duration(milliseconds: 350),

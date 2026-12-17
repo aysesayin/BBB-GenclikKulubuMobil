@@ -65,13 +65,21 @@ class SessionTimeLabel extends StatelessWidget {
 
   final int minute;
 
+  // Satır boyu hücreyle büyür; saat büyük yazıda tek satır kalır ("08:|00" olmaz), 46 px'e sığmazsa küçülür (WCAG 1.4.4).
   @override
   Widget build(BuildContext context) => SizedBox(
         width: _timeCol,
-        height: kCellH,
+        height: sessionCellHeight(context),
         child: Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text(SvcFmt.minuteLabel(minute), style: AppTypography.number(12, color: context.palette.mut)),
+          child: Align(
+            alignment: AlignmentDirectional.topStart,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.topStart,
+              child: Text(SvcFmt.minuteLabel(minute), maxLines: 1, style: AppTypography.number(12, color: context.palette.mut)),
+            ),
+          ),
         ),
       );
 }

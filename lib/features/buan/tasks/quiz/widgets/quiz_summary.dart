@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../core/utils/a11y.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/widgets/widgets.dart';
 import '../../../../../l10n/l10n.dart';
@@ -45,25 +46,40 @@ class _QuizSummaryState extends State<QuizSummary> {
   @override
   void initState() {
     super.initState();
-    if (widget.awarded > 0) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) showRewardToast(context, label: context.l10n.taskQuizToast, amount: widget.awarded);
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Sonuç (puan, geçti/kaldı/bekliyor) tek duyuru olarak okunur (WCAG 4.1.3). Ekran okuyucuda toast'ın ayrı
+      // duyurusu bunu kesmesin diye toast gösterilmez; tutar duyuruda ve ekranda var.
+      context.announce(_summaryText(context.l10n));
+      if (widget.awarded > 0 && !MediaQuery.accessibleNavigationOf(context)) {
+        showRewardToast(context, label: context.l10n.taskQuizToast, amount: widget.awarded);
+      }
+    });
   }
+
+  List<String> _notes(AppLocalizations l) {
+    final threshold = widget.passThreshold;
+    return [
+      if (widget.passed && widget.pending) l.taskQuizSummaryPending,
+      if (widget.passed && !widget.pending && threshold != null) l.taskQuizSummaryPassed(threshold),
+      if (widget.passed && widget.remaining != null) l.taskQuizSummaryRemaining(widget.remaining!),
+      if (!widget.passed) l.taskQuizSummaryFailed(threshold ?? widget.total),
+    ];
+  }
+
+  String _summaryText(AppLocalizations l) => [
+    l.taskQuizSummaryTitle,
+    l.taskQuizSummaryScore(widget.correct, widget.total),
+    if (widget.awarded > 0) l.buanAmount(Fmt.signed(widget.awarded)),
+    ..._notes(l),
+  ].join('. ');
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
     final won = widget.awarded > 0;
-    final threshold = widget.passThreshold;
-    final notes = [
-      if (widget.passed && widget.pending) l.taskQuizSummaryPending,
-      if (widget.passed && !widget.pending && threshold != null) l.taskQuizSummaryPassed(threshold),
-      if (widget.passed && widget.remaining != null) l.taskQuizSummaryRemaining(widget.remaining!),
-      if (!widget.passed) l.taskQuizSummaryFailed(threshold ?? widget.total),
-    ];
+    final notes = _notes(l);
     final back = widget.onBack ?? () => Navigator.of(context).maybePop();
     return Stack(
       children: [

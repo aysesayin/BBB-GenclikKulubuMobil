@@ -82,8 +82,13 @@ class _CouponCodeBodyState extends State<_CouponCodeBody> {
   }
 
   Future<void> _apply() async {
-    if (_busy || _code.text.trim().isEmpty) return;
+    if (_busy) return;
     final l = context.l10n;
+    // Boş kodda düğme sessizce hiçbir şey yapmaz değil: alanın altında ne yapılacağı yazar (WCAG 3.3.1).
+    if (_code.text.trim().isEmpty) {
+      setState(() => _error = l.a11yServicesCouponEmpty);
+      return;
+    }
     setState(() => _busy = true);
     final problem = await widget.onApply(_code.text);
     if (!mounted) return;
@@ -105,7 +110,7 @@ class _CouponCodeBodyState extends State<_CouponCodeBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(l.svcCouponCodeTitle, style: AppTypography.display(22, color: p.ink)),
+        Semantics(header: true, child: Text(l.svcCouponCodeTitle, style: AppTypography.display(22, color: p.ink))),
         const SizedBox(height: 6),
         Text(l.svcCouponCodeNote, style: AppTypography.body(13, color: p.mut)),
         const SizedBox(height: 16),

@@ -13,8 +13,11 @@ class StoryBars extends StatelessWidget {
   final Animation<double> progress;
   final Color color, track;
 
+  // Çubuklar çizim; ekran okuyucu yalnız sırayı duyar ("Hikâye 1 / 2") (WCAG 1.3.1).
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
+  Widget build(BuildContext context) => Semantics(
+        label: context.l10n.a11yOnbStoryPosition(index + 1, count),
+        excludeSemantics: true,
         child: AnimatedBuilder(
           animation: progress,
           builder: (_, _) => Row(
@@ -46,11 +49,13 @@ class StoryBars extends StatelessWidget {
 }
 
 /// Sol (120 px) geri, sağ ileri dokunma bölgeleri; 300 ms basılı tutunca duraklatır.
+/// Klavyede Sekme ile odaklanır, Enter / Boşluk ile geçer; odakta [ring] renginde halka çizilir (WCAG 2.1.1, 2.4.7).
 class StoryTapZones extends StatefulWidget {
-  const StoryTapZones({super.key, required this.onPrev, required this.onNext, required this.onPause});
+  const StoryTapZones({super.key, required this.onPrev, required this.onNext, required this.onPause, required this.ring});
 
   final VoidCallback onPrev, onNext;
   final ValueChanged<bool> onPause;
+  final Color ring;
 
   @override
   State<StoryTapZones> createState() => _StoryTapZonesState();
@@ -95,12 +100,16 @@ class _StoryTapZonesState extends State<StoryTapZones> {
         button: true,
         label: label,
         onTap: tap,
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (_) => _down(),
-          onPointerUp: (_) => _up(tap),
-          onPointerCancel: (_) => _cancel(),
-          child: const SizedBox.expand(),
+        child: _KeyZone(
+          onActivate: tap,
+          ring: widget.ring,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (_) => _down(),
+            onPointerUp: (_) => _up(tap),
+            onPointerCancel: (_) => _cancel(),
+            child: const SizedBox.expand(),
+          ),
         ),
       );
 
@@ -112,6 +121,44 @@ class _StoryTapZonesState extends State<StoryTapZones> {
         SizedBox(width: 120, child: _zone(l.onbStoryPrev, widget.onPrev)),
         Expanded(child: _zone(l.onbStoryNext, widget.onNext)),
       ],
+    );
+  }
+}
+
+/// Dokunma bölgesinin klavye karşılığı: odaklanır, Enter / Boşluk [onActivate]'i çağırır, klavye odağında halka çizer.
+class _KeyZone extends StatefulWidget {
+  const _KeyZone({required this.onActivate, required this.ring, required this.child});
+
+  final VoidCallback onActivate;
+  final Color ring;
+  final Widget child;
+
+  @override
+  State<_KeyZone> createState() => _KeyZoneState();
+}
+
+class _KeyZoneState extends State<_KeyZone> {
+  bool _ring = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = context.interaction;
+    return FocusableActionDetector(
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+          widget.onActivate();
+          return null;
+        }),
+      },
+      onShowFocusHighlight: (v) => setState(() => _ring = v),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: _ring ? Border.all(color: widget.ring, width: i.focusRingWidth) : null,
+        ),
+        child: widget.child,
+      ),
     );
   }
 }

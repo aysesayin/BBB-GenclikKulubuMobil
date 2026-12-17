@@ -21,11 +21,16 @@ class CardBrands extends StatelessWidget {
         runSpacing: 4,
         children: [
           for (final b in brands)
+            // En az 22 px; büyük yazıda çip uzar, metin kırpılmaz (WCAG 1.4.4).
             Container(
-              height: 22,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              constraints: const BoxConstraints(minHeight: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
               decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(11), border: Border.all(color: p.line)),
-              child: Center(widthFactor: 1, child: Text(b.trim(), style: AppTypography.body(11, weight: FontWeight.w900, color: p.ink))),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(b.trim(), style: AppTypography.body(11, weight: FontWeight.w900, color: p.ink)),
+              ),
             ),
         ],
       ),

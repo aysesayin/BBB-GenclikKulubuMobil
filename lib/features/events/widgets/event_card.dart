@@ -133,9 +133,11 @@ class _Capacity extends StatelessWidget {
     final full = event.isFull;
     final bar = full ? p.hotFill : (event.isLow ? p.cta : p.primary);
     final textColor = full || event.isLow ? p.pinkT : p.mut;
-    final label = full ? l.eventCapacityFull : '${event.attendeeCount}/${event.capacity}';
+    // Dolmak üzere olduğu yalnız renkle değil "az kaldı" yazısıyla da belli olur (WCAG 1.4.1).
+    final low = !full && event.isLow;
+    final label = full ? l.eventCapacityFull : '${event.attendeeCount}/${event.capacity}${low ? ' · ${l.a11yEventsFewLeft}' : ''}';
     return Semantics(
-      label: l.eventCapacitySemantics(event.attendeeCount, event.capacity),
+      label: [l.eventCapacitySemantics(event.attendeeCount, event.capacity), if (low) l.a11yEventsFewLeft].join(', '),
       excludeSemantics: !full,
       child: Row(
         children: [
@@ -158,9 +160,10 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    // Büyük yazıda etiket yazıyla birlikte uzar, kesilmez (WCAG 1.4.4).
     return Container(
-      height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      constraints: const BoxConstraints(minHeight: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(12)),
       child: Center(
         widthFactor: 1,

@@ -57,22 +57,26 @@ class _DeleteAccountSectionState extends State<DeleteAccountSection> {
         Pressable(
           onTap: _busy ? null : _start,
           borderRadius: BorderRadius.circular(26),
+          // Gösterge dönerken de düğmenin adı kalır (WCAG 4.1.2).
+          semanticLabel: l.profileDeleteCta,
           // En az 52 px; büyük yazıda etiket iki satıra inerse düğme uzar (kırpılmaz).
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: p.pinkT, width: 2),
+          child: ExcludeSemantics(
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: p.pinkT, width: 2),
+              ),
+              child: _busy
+                  ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: p.pinkT))
+                  : Text(
+                      l.profileDeleteCta,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.body(15, weight: FontWeight.w900, color: p.pinkT),
+                    ),
             ),
-            child: _busy
-                ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: p.pinkT))
-                : Text(
-                    l.profileDeleteCta,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body(15, weight: FontWeight.w900, color: p.pinkT),
-                  ),
           ),
         ),
         const SizedBox(height: 8),

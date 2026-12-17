@@ -65,7 +65,8 @@ class _BigFieldState extends State<BigField> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final err = widget.error;
-    final border = err != null ? p.errorText : (_focus.hasFocus ? p.primary : p.line);
+    // Çerçeve ve odak ≥3:1 (WCAG 1.4.11).
+    final border = err != null ? p.errorText : (_focus.hasFocus ? p.teal : p.borderStrong);
     final labelSize = context.easyMode ? 16.0 : 14.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,7 +110,8 @@ class _BigFieldState extends State<BigField> {
                         .copyWith(letterSpacing: widget.letterSpacing),
                     decoration: InputDecoration.collapsed(
                       hintText: widget.hint,
-                      hintStyle: AppTypography.display(widget.fontSize, weight: widget.weight, color: p.mut.withValues(alpha: .5)),
+                      // İpucu biçimi anlatıyor ("05XX XXX XX XX"): tam renk okunur (WCAG 1.4.3).
+                      hintStyle: AppTypography.display(widget.fontSize, weight: widget.weight, color: p.mut),
                     ).copyWith(filled: false),
                   ),
                 ),

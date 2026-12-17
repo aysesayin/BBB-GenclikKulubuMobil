@@ -33,33 +33,31 @@ class UserCodeRow extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          label: l.childAprUserCodeSemantics(code),
-          excludeSemantics: true,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l.childAprUserCodeLabel, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),
-              const SizedBox(width: 8),
-              SelectableText(
-                code,
-                style: AppTypography.number(15, color: p.ink).copyWith(letterSpacing: 1),
-              ),
-            ],
-          ),
-        ),
-        Semantics(
-          button: true,
-          label: l.childAprUserCodeCopy,
-          excludeSemantics: true,
-          child: InkResponse(
-            onTap: () => _copy(context),
-            radius: 22,
-            child: SizedBox.square(
-              dimension: 44,
-              child: Center(child: AppIcon(AppIcons.copy, size: 18, color: p.teal, strokeWidth: 2.4)),
+        // Büyük yazıda etiket ve kod alt alta iner, satır taşmaz (WCAG 1.4.4 / 1.4.10).
+        Flexible(
+          child: Semantics(
+            label: l.childAprUserCodeSemantics(code),
+            excludeSemantics: true,
+            child: Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(l.childAprUserCodeLabel, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),
+                SelectableText(
+                  code,
+                  style: AppTypography.number(15, color: p.ink).copyWith(letterSpacing: 1),
+                ),
+              ],
             ),
           ),
+        ),
+        // Klavyeyle de odaklanan, adı ve dokunma eylemi aynı düğümde olan düğme (WCAG 2.1.1 / 4.1.2).
+        AppIconButton(
+          icon: AppIcons.copy,
+          semanticLabel: l.childAprUserCodeCopy,
+          color: p.teal,
+          iconSize: 18,
+          onPressed: () => _copy(context),
         ),
       ],
     );

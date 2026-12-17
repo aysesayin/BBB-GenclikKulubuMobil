@@ -237,6 +237,10 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                       setState(() => _flipped = !_flipped);
                       _sync();
                     },
+                    // Ekran okuyucu görünen yüzün içeriğini duyar: ad + kullanıcı kodu / QR + kod + kalan süre (WCAG 1.1.1).
+                    frontLabel: frontLabel,
+                    backLabel: cardBackSemantics(l, token: vm.token?.token, pin: vm.pin, offline: vm.offline),
+                    secondsLeft: vm.token == null ? null : vm.countdown,
                     front: HoloCard(
                       live: vm.active && !_flipped,
                       qrBadge: true,

@@ -82,7 +82,7 @@ class _BodyState extends State<_Body> {
               ],
             ),
             const SizedBox(height: 8),
-            Text(l.onbPermSubtitle, style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink.withValues(alpha: .85))),
+            Text(l.onbPermSubtitle, style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink)),
             const SizedBox(height: 24),
             Expanded(
               child: Stack(
@@ -226,7 +226,7 @@ class _Done extends StatelessWidget {
             Text(
               ApiConfig.isLive ? l.onbPermSummaryLive : l.onbPermSummary(granted),
               textAlign: TextAlign.center,
-              style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink.withValues(alpha: .9)),
+              style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
             ),
           ],
         ),

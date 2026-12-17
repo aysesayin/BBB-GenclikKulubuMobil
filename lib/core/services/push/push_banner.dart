@@ -1,12 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../theme/app_palette.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
+import '../../theme/ui_prefs_controller.dart';
+import '../../utils/haptics.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/app_icons.dart';
 
 /// Uygulama öndeyken gelen push: sistem bildirimi yerine ekranın üstünde kısa bir şerit. Dokununca [onTap],
-/// yukarı kaydırınca ya da süre dolunca kapanır. Aynı anda tek şerit; yenisi eskisinin yerini alır.
+/// çarpıyla, yukarı kaydırınca ya da süre dolunca kapanır; ekran okuyucu, Kolay Mod ya da "Mesajlar kendiliğinden
+/// kapanmasın" açıksa süre dolunca kapanmaz (WCAG 2.2.1). Aynı anda tek şerit; yenisi eskisinin yerini alır.
 abstract final class PushBanner {
   static OverlayEntry? _current;
 
@@ -53,12 +61,16 @@ class _PushBannerState extends State<_PushBanner> with SingleTickerProviderState
 
   late final AnimationController _c = AnimationController(vsync: this, duration: AppDurations.toastIn);
   bool _closing = false;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _c.forward();
-    Future<void>.delayed(_stay, _close);
+    // Tercih initState'te okunamaz (MediaQuery): ilk karede bakılır.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !context.keepMessagesOpen) _timer = Timer(_stay, _close);
+    });
   }
 
   Future<void> _close() async {
@@ -75,6 +87,7 @@ class _PushBannerState extends State<_PushBanner> with SingleTickerProviderState
 
   @override
   void dispose() {
+    _timer?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -83,7 +96,7 @@ class _PushBannerState extends State<_PushBanner> with SingleTickerProviderState
   Widget build(BuildContext context) {
     final p = context.palette;
     final top = MediaQuery.paddingOf(context).top + 8;
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final reduce = context.reduceMotion;
     return Positioned(
       left: 12,
       right: 12,
@@ -143,6 +156,18 @@ class _PushBannerState extends State<_PushBanner> with SingleTickerProviderState
                               ),
                             ],
                           ],
+                        ),
+                      ),
+                      // Kaydırmadan da kapatılabilsin: çarpı düğmesi (WCAG 2.5.1, 2.1.1).
+                      Transform.translate(
+                        offset: const Offset(6, -6),
+                        child: AppIconButton(
+                          icon: AppIcons.close,
+                          semanticLabel: context.l10n.commonClose,
+                          size: 40,
+                          iconSize: 18,
+                          color: p.mut,
+                          onPressed: _close,
                         ),
                       ),
                     ],

@@ -178,14 +178,19 @@ class _MakeUpFormState extends State<_MakeUpForm> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l.svcDetMakeUpAsk, style: AppTypography.display(20)),
+        Semantics(header: true, child: Text(l.svcDetMakeUpAsk, style: AppTypography.display(20))),
         const SizedBox(height: 12),
-        Text(l.svcDetMakeUpReason, style: AppTypography.body(13, color: context.palette.mut)),
+        // "Neden" etiketi sekmelerin grup adı: ekran okuyucu sekmeye gelince hangi soruyu yanıtladığını duyar (WCAG 1.3.1).
+        ExcludeSemantics(child: Text(l.svcDetMakeUpReason, style: AppTypography.body(13, color: context.palette.mut))),
         const SizedBox(height: 6),
-        SegmentedTabs(
-          labels: [l.svcDetReasonExcuse, l.svcDetReasonReport],
-          index: _reason.index,
-          onChanged: (i) => setState(() => _reason = MakeUpReason.values[i]),
+        Semantics(
+          container: true,
+          label: l.svcDetMakeUpReason,
+          child: SegmentedTabs(
+            labels: [l.svcDetReasonExcuse, l.svcDetReasonReport],
+            index: _reason.index,
+            onChanged: (i) => setState(() => _reason = MakeUpReason.values[i]),
+          ),
         ),
         const SizedBox(height: 12),
         AppTextField(label: l.svcDetNote, controller: _note, maxLines: 3),

@@ -198,7 +198,8 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final caption = AppTypography.body(14, weight: FontWeight.w900, color: p.onNight.withValues(alpha: .9));
+    // Saydamlık yok: koyu zeminde ≥4.5:1 (WCAG 1.4.3).
+    final caption = AppTypography.body(14, weight: FontWeight.w900, color: p.onNight);
     return Semantics(
       liveRegion: true,
       label: '${l.buanAmount(Fmt.number(vm.total))} · ${l.onbSummitInWallet}',
@@ -260,7 +261,7 @@ class _Ctas extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTypography.body(13, weight: FontWeight.w800, color: p.onNight.withValues(alpha: .8)),
+          style: AppTypography.body(13, weight: FontWeight.w800, color: p.onNight),
         ),
       ],
     );

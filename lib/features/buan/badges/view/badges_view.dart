@@ -94,7 +94,7 @@ class _Grid extends StatelessWidget {
               value: vm.progress,
               height: 12,
               semanticsValue: l.buanBadgesProgress(vm.earnedCount, vm.total),
-              gradient: LinearGradient(colors: [p.secondary, p.primary]),
+              gradient: LinearGradient(colors: [p.grnT, p.teal]), // zeminde ≥ 3:1 (WCAG 1.4.11)
             ),
           ),
           Padding(

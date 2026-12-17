@@ -5,7 +5,8 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 
 /// Hizmet satırı (havuz hizmeti, tenis ürünü): 48 px pastel ikon karosu + başlık + sağ içerik.
-/// Kolay Mod: 64 px karo ve daha büyük başlık.
+/// Kolay Mod: 64 px karo ve daha büyük başlık. [onTap] null → pasif: gri zemin, `mut` başlık (soluk katman yok,
+/// WCAG 1.4.3); ekran okuyucuda "devre dışı".
 class ServiceRowCard extends StatelessWidget {
   const ServiceRowCard({
     super.key,
@@ -25,7 +26,7 @@ class ServiceRowCard extends StatelessWidget {
   final String? subtitle;
   final List<String> tags;
   final Widget? trailing;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final String? semanticLabel;
 
   @override
@@ -33,12 +34,13 @@ class ServiceRowCard extends StatelessWidget {
     final p = context.palette;
     final easy = context.easyMode;
     final br = BorderRadius.circular(AppRadii.tile);
+    final muted = onTap == null;
     return Pressable(
       onTap: onTap,
       borderRadius: br,
       semanticLabel: semanticLabel,
       child: DecoratedBox(
-        decoration: BoxDecoration(color: p.sf, borderRadius: br),
+        decoration: BoxDecoration(color: muted ? p.sf2 : p.sf, borderRadius: br),
         child: ExcludeSemantics(
           excluding: semanticLabel != null,
           child: Padding(
@@ -52,7 +54,7 @@ class ServiceRowCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Kolay Modda dar sütunda sözcük harf ortasından bölünmez ("Basketb|ol"), yazı biraz küçülür.
-                      UnbrokenText(title, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
+                      UnbrokenText(title, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: muted ? p.mut : p.ink)),
                       if (subtitle != null) ...[
                         const SizedBox(height: 2),
                         UnbrokenText(subtitle!, style: AppTypography.body(12, color: p.mut)),

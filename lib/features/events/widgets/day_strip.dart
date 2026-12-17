@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -73,7 +75,10 @@ class _DayStripState extends State<DayStrip> {
     final days = widget.days;
     final anchor = days.isEmpty ? DateTime.now() : days[_firstVisible.clamp(0, days.length - 1)];
     final w = _tileW(easy);
-    final h = easy ? 80.0 : 72.0;
+    // Büyük yazıda gün kutusu yazıyla birlikte uzar: gün adı + rakam + nokta sığar, kesilmez (WCAG 1.4.4).
+    final scaler = MediaQuery.textScalerOf(context);
+    final content = scaler.scale(easy ? 13 : 12) * 1.2 + scaler.scale(easy ? 26 : 22) + 10;
+    final h = math.max(easy ? 80.0 : 72.0, content + 16);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -161,9 +166,20 @@ class _DayButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(EventFormat.weekdayShort(context, day), style: AppTypography.body(big ? 13 : 12, weight: FontWeight.w800, color: fg)),
+              // Dar kutuda büyük yazı yana taşmasın: gerekirse kutuya sığacak kadar küçülür.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  EventFormat.weekdayShort(context, day),
+                  maxLines: 1,
+                  style: AppTypography.body(big ? 13 : 12, weight: FontWeight.w800, color: fg, height: 1.2),
+                ),
+              ),
               const SizedBox(height: 2),
-              Text('${day.day}', style: AppTypography.display(big ? 26 : 22, height: 1, color: fg)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('${day.day}', maxLines: 1, style: AppTypography.display(big ? 26 : 22, height: 1, color: fg)),
+              ),
               const SizedBox(height: 2),
               Container(
                 width: 6,

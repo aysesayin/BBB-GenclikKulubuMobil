@@ -4,11 +4,13 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/widgets.dart';
 import '../../../data/models/map/map_pin.dart';
+import '../../../l10n/l10n.dart';
 import '../utils/pin_clustering.dart';
 import 'map_markers.dart';
 
-/// flutter_map + OSM karoları + kümelenmiş pinler + kullanıcı konumu.
+/// flutter_map + OSM karoları + kümelenmiş pinler + kullanıcı konumu + yakınlaştır / uzaklaştır düğmeleri.
 /// Koyu temada karolar ters çevrilip palet zeminiyle karartılır (HaritaKoyu).
 class MapCanvas extends StatelessWidget {
   const MapCanvas({
@@ -40,7 +42,7 @@ class MapCanvas extends StatelessWidget {
   final VoidCallback onReady;
   final LatLng initialCenter;
 
-  static const _maxZoom = 18.0;
+  static const _minZoom = 8.0, _maxZoom = 18.0;
 
   /// Koyu mod: renkleri ters çevirip tonu 180° döndürür (flutter_map `darkModeTileBuilder` matrisi).
   static const darkTileMatrix = _darkMatrix;
@@ -65,7 +67,7 @@ class MapCanvas extends StatelessWidget {
       options: MapOptions(
         initialCenter: initialCenter,
         initialZoom: 13,
-        minZoom: 8,
+        minZoom: _minZoom,
         maxZoom: _maxZoom,
         backgroundColor: p.mapLand,
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
@@ -80,7 +82,48 @@ class MapCanvas extends StatelessWidget {
         if (userLocation != null)
           MarkerLayer(markers: [Marker(point: userLocation!, width: 44, height: 44, child: const Center(child: UserLocationDot()))]),
         _ClusteredPins(pins: pins, selectedId: selectedId, colorOf: colorOf, artOf: artOf, onPin: onPin, controller: controller),
+        _ZoomButtons(controller: controller, minZoom: _minZoom, maxZoom: _maxZoom),
       ],
+    );
+  }
+}
+
+/// Sağ ortada + / − düğmeleri: iki parmakla büyütemeyen, klavye ya da ekran okuyucu kullanan kişi de haritayı
+/// yakınlaştırabilir (WCAG 2.5.1, 2.1.1).
+class _ZoomButtons extends StatelessWidget {
+  const _ZoomButtons({required this.controller, required this.minZoom, required this.maxZoom});
+
+  final MapController controller;
+  final double minZoom, maxZoom;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final camera = MapCamera.of(context);
+    void zoom(double by) => controller.move(camera.center, (camera.zoom + by).clamp(minZoom, maxZoom));
+    Widget button(String icon, String label, double by, bool enabled) => AppIconButton(
+      icon: icon,
+      semanticLabel: label,
+      size: 44,
+      background: p.sf,
+      color: p.ink,
+      shadow: true,
+      onPressed: enabled ? () => zoom(by) : null,
+    );
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            button(AppIcons.plus, l.a11yZoomIn, 1, camera.zoom < maxZoom),
+            const SizedBox(height: 8),
+            button(AppIcons.minus, l.a11yZoomOut, -1, camera.zoom > minZoom),
+          ],
+        ),
+      ),
     );
   }
 }

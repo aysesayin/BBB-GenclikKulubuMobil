@@ -151,16 +151,15 @@ class _EasyShortcutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        radius: AppRadii.lg,
-        onTap: onTap,
-        child: SizedBox(
-          height: 72,
+    // Ad ve dokunma eylemi kartın kendi düğümünde (WCAG 4.1.2); büyük yazıda kart uzar, ad iki satıra iner.
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      radius: AppRadii.lg,
+      onTap: onTap,
+      semanticLabel: label,
+      child: ExcludeSemantics(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
           child: Row(
             children: [
               IconTile(icon: icon, color: color, size: 48, radius: 14, iconSize: 24),
@@ -168,7 +167,7 @@ class _EasyShortcutCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.body(20, weight: FontWeight.w800, color: p.ink),
                 ),

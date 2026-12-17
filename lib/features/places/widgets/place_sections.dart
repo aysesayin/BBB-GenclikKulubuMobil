@@ -194,11 +194,12 @@ class PlaceAmenities extends StatelessWidget {
       runSpacing: 8,
       children: [
         for (final a in amenities)
+          // Büyük yazıda çip yazıyla birlikte uzar, kesilmez (WCAG 1.4.4).
           Container(
-            height: 34,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            constraints: const BoxConstraints(minHeight: 34),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(17)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [Text(a, style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink))]),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [Flexible(child: Text(a, style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink)))]),
           ),
       ],
     );

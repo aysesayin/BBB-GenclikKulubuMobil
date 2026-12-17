@@ -135,8 +135,9 @@ class _PlacePill extends StatelessWidget {
             child: Transform.rotate(angle: math.pi / 4, child: SizedBox.square(dimension: tip, child: ColoredBox(color: bg))),
           ),
         ),
+        // Büyük yazıda hap uzar, kategori adı kırpılmaz (WCAG 1.4.4).
         Container(
-          height: h,
+          constraints: BoxConstraints(minHeight: h),
           padding: EdgeInsets.fromLTRB(3, 3, big ? 12 : 10, 3),
           decoration: BoxDecoration(
             color: bg,

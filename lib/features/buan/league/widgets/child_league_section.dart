@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/network/app_exception.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_league.dart';
 import '../../../../l10n/l10n.dart';
@@ -91,7 +92,8 @@ class _ChildRowState extends State<_ChildRow> {
     };
   }
 
-  Future<void> _run(Future<AppException?> Function() call) async {
+  /// [done]: başarıda ekran okuyucuya söylenen yeni durum; form kalkıp odak kaybolduğu için (WCAG 4.1.3).
+  Future<void> _run(Future<AppException?> Function() call, {required String done}) async {
     setState(() => _error = null);
     final e = await call();
     if (!mounted) return;
@@ -99,6 +101,7 @@ class _ChildRowState extends State<_ChildRow> {
       _error = e == null ? null : _message(e);
       if (e == null) _consent = false;
     });
+    if (e == null) context.announce(done);
   }
 
   void _join(ChildLeagueViewModel vm) {
@@ -106,7 +109,7 @@ class _ChildRowState extends State<_ChildRow> {
     final district = _district;
     if (district == null) return setState(() => _error = l.lgcDistrictRequired);
     if (!_consent) return setState(() => _error = l.lgcConsentRequired);
-    _run(() => vm.join(widget.child.childId, district));
+    _run(() => vm.join(widget.child.childId, district), done: '${widget.child.name}: ${l.lgcJoined}');
   }
 
   @override
@@ -146,7 +149,11 @@ class _ChildRowState extends State<_ChildRow> {
           if (district != null) _Note(l.lgcDistrict(leagueDistrictName(l, district))),
           if (_error case final e?) Semantics(liveRegion: true, child: _Note(e, color: p.errorText)),
           const SizedBox(height: 6),
-          AppButton.text(label: l.lgcRemove, busy: busy, onPressed: locked ? null : () => _run(() => vm.leave(c.childId))),
+          AppButton.text(
+            label: l.lgcRemove,
+            busy: busy,
+            onPressed: locked ? null : () => _run(() => vm.leave(c.childId), done: '${c.name}: ${l.lgcNotJoined}'),
+          ),
         ] else ...[
           const SizedBox(height: 10),
           LeagueDistrictField(

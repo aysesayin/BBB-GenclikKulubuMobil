@@ -49,10 +49,10 @@ class AuditVariant {
   final String name;
   final Size size;
 
-  /// Sistem yazı ölçeği; uygulama 1.35'te keser (app.dart).
+  /// Sistem yazı ölçeği; uygulama 2.0'da keser (AppMediaScope, WCAG 1.4.4).
   final double scale;
 
-  /// Kolay Mod: sistem ölçeği × 1.2, 1.2–1.5 arasında.
+  /// Kolay Mod: sistem ölçeği × 1.2, 1.2–2.0 arasında.
   final bool easy;
 
   /// Durum çubuğu yüksekliği.
@@ -65,18 +65,28 @@ class AuditVariant {
 const _allVariants = <AuditVariant>[
   AuditVariant('320x568 yazı1.0', Size(320, 568), top: 20),
   AuditVariant('320x568 yazı1.35', Size(320, 568), scale: 1.35, top: 20),
-  AuditVariant('320x568 kolay1.5', Size(320, 568), scale: 1.35, easy: true, top: 20),
+  AuditVariant('320x568 kolay1.62', Size(320, 568), scale: 1.35, easy: true, top: 20),
   AuditVariant('360x640 yazı1.0', Size(360, 640)),
   AuditVariant('360x640 yazı1.35', Size(360, 640), scale: 1.35),
-  AuditVariant('360x640 kolay1.5', Size(360, 640), scale: 1.35, easy: true),
+  AuditVariant('360x640 kolay1.62', Size(360, 640), scale: 1.35, easy: true),
+  ..._wcagVariants,
+];
+
+/// WCAG 2.2 AA: yazı %200 (1.4.4) ve yatay ekran (1.3.4).
+const _wcagVariants = <AuditVariant>[
+  AuditVariant('360x640 yazı2.0', Size(360, 640), scale: 2.0),
+  AuditVariant('640x360 yatay', Size(640, 360), top: 0),
 ];
 
 const _quickVariants = <AuditVariant>[
   AuditVariant('320x568 yazı1.35', Size(320, 568), scale: 1.35, top: 20),
-  AuditVariant('360x640 kolay1.5', Size(360, 640), scale: 1.35, easy: true),
+  AuditVariant('360x640 kolay1.62', Size(360, 640), scale: 1.35, easy: true),
 ];
 
-List<AuditVariant> get auditVariants => _quick ? _quickVariants : _allVariants;
+/// `--dart-define=TASMA_WCAG=true`: yalnız WCAG boyutları (yazı %200, yatay).
+const _wcagOnly = bool.fromEnvironment('TASMA_WCAG');
+
+List<AuditVariant> get auditVariants => _wcagOnly ? _wcagVariants : (_quick ? _quickVariants : _allVariants);
 
 /// Metin alanı olan sayfalarda ayrıca açık klavyeyle.
 const keyboardVariants = <AuditVariant>[
@@ -174,16 +184,7 @@ class AuditApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            builder: (context, child) {
-              final mq = MediaQuery.of(context);
-              final prefs = context.watch<UiPrefsController>();
-              final base = mq.textScaler.clamp(maxScaleFactor: 1.35);
-              final scaler = prefs.easyMode ? TextScaler.linear((base.scale(1) * prefs.textScale).clamp(1.2, 1.5)) : base;
-              return MediaQuery(
-                data: mq.copyWith(textScaler: scaler, disableAnimations: mq.disableAnimations || prefs.easyMode),
-                child: child ?? const SizedBox.shrink(),
-              );
-            },
+            builder: (context, child) => AppMediaScope(child: child ?? const SizedBox.shrink()),
           ),
         ),
       );
@@ -291,7 +292,7 @@ Future<void> auditRoute(WidgetTester tester, AuditRoute route) async {
       variant = v;
       hasField = await _runVariant(tester, route, v, scanText) || hasField;
     }
-    if (hasField) {
+    if (hasField && !_wcagOnly) {
       for (final v in keyboardVariants) {
         variant = v;
         await _runVariant(tester, route, v, scanText);

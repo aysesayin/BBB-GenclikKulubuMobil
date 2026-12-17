@@ -209,9 +209,10 @@ class EventChips extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
+        // Büyük yazıda çipler yazıyla birlikte uzar, kesilmez (WCAG 1.4.4).
         Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          constraints: const BoxConstraints(minHeight: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
           decoration: BoxDecoration(color: paletteColor(p, event.tone), borderRadius: BorderRadius.circular(14)),
           child: Center(
             widthFactor: 1,
@@ -220,18 +221,19 @@ class EventChips extends StatelessWidget {
         ),
         if (buan != null && buan > 0)
           Container(
-            height: 28,
-            padding: const EdgeInsets.fromLTRB(4, 0, 10, 0),
+            constraints: const BoxConstraints(minHeight: 28),
+            padding: const EdgeInsets.fromLTRB(4, 3, 10, 3),
             decoration: BoxDecoration(color: p.purS, borderRadius: BorderRadius.circular(14)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const BuanCoin(size: 20),
                 const SizedBox(width: 6),
-                Text(
-                  context.l10n.eventCheckInBadge(Fmt.number(buan)),
-                  maxLines: 1,
-                  style: AppTypography.body(12, weight: FontWeight.w900, color: p.purT),
+                Flexible(
+                  child: Text(
+                    context.l10n.eventCheckInBadge(Fmt.number(buan)),
+                    style: AppTypography.body(12, weight: FontWeight.w900, color: p.purT),
+                  ),
                 ),
               ],
             ),

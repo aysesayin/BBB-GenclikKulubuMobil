@@ -9,7 +9,8 @@ import '../../../../l10n/l10n.dart';
 import '../view_model/cart_view_model.dart';
 
 /// 5 dk rezerv kartı: halka + başlık + mm:ss. Sunucu saatine göre hesaplanmış
-/// [CartViewModel.deadline] kullanılır; bitişi ekran düzeyindeki zamanlayıcı da denetler.
+/// [CartViewModel.deadline] kullanılır; bitişi ekran düzeyindeki zamanlayıcı da denetler. 5 dk sunucudaki ayırmadır
+/// (WCAG 2.2.1 gerçek zamanlı istisna): süre uzatılmaz, "az kaldı" ve "doldu" geçişleri ekranda bir kez duyurulur.
 class HoldTimerCard extends StatefulWidget {
   const HoldTimerCard({super.key, required this.vm});
 
@@ -49,9 +50,20 @@ class _HoldTimerCardState extends State<HoldTimerCard> {
     };
     final deadline = vm.deadline ?? vm.now();
     final timeStyle = AppTypography.display(28, color: fg).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final countdown = CountdownText(
+      key: ValueKey(deadline),
+      deadline: deadline,
+      now: vm.now,
+      style: timeStyle,
+      onFinished: vm.checkExpiry,
+    );
+    // Büyük yazıda sayaç metnin altına iner: başlık dar sütunda sözcük ortasından bölünmez (WCAG 1.4.4).
+    final stacked = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    // Durum (az kaldı / doldu) ve açıklaması etikette; geçişler ekran düzeyinde bir kez duyurulur (WCAG 4.1.3).
+    final label = phase == HoldPhase.expired ? '$title. $sub' : '${l.svcHoldTimerSemantics(title, Fmt.mmss(vm.remaining))}. $sub';
     return Semantics(
       container: true,
-      label: l.svcHoldTimerSemantics(title, Fmt.mmss(vm.remaining)),
+      label: label,
       excludeSemantics: true,
       child: AnimatedContainer(
         duration: AppDurations.fast,
@@ -66,19 +78,13 @@ class _HoldTimerCardState extends State<HoldTimerCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Semantics(liveRegion: true, child: Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: fg))),
+                  Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: fg)),
                   Text(sub, style: AppTypography.body(12, color: fg)),
+                  if (stacked) countdown,
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            CountdownText(
-              key: ValueKey(deadline),
-              deadline: deadline,
-              now: vm.now,
-              style: timeStyle,
-              onFinished: vm.checkExpiry,
-            ),
+            if (!stacked) ...[const SizedBox(width: 8), countdown],
           ],
         ),
       ),

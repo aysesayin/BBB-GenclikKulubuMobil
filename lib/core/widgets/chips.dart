@@ -37,24 +37,29 @@ class FilterPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(height / 2),
       // Seçili çip ink dolgulu: örtü zemin renginde ki basış görünsün.
       overlayColor: selected ? p.bg : null,
+      // Büyük yazıda (WCAG 1.4.4) çip [height]'ın altına inmez, içeriğe göre uzar.
       child: AnimatedContainer(
         duration: AppDurations.chip,
-        height: height,
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        constraints: BoxConstraints(minHeight: height),
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 2),
         decoration: BoxDecoration(
           color: selected ? p.ink : p.sf,
           borderRadius: BorderRadius.circular(height / 2),
           border: selected ? null : Border.all(color: p.line, width: 1.5),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[AppIcon(icon!, size: 16, color: fg, strokeWidth: 2.4), const SizedBox(width: 6)],
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 220),
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(fontSize, weight: FontWeight.w900, color: fg)),
-            ),
-          ],
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[AppIcon(icon!, size: 16, color: fg, strokeWidth: 2.4), const SizedBox(width: 6)],
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(fontSize, weight: FontWeight.w900, color: fg)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -104,11 +109,14 @@ class SegmentedTabs extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   child: AnimatedContainer(
                     duration: AppDurations.fast,
-                    height: 40,
+                    constraints: const BoxConstraints(minHeight: 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: i == index ? p.sf : Colors.transparent,
                       borderRadius: BorderRadius.circular(14),
+                      // Seçili sekme zeminden ≥ 3:1 çerçeveyle ayrılır (WCAG 1.4.11): beyaz kart gri zeminde tek başına seçilmez.
+                      border: i == index ? Border.all(color: p.borderStrong, width: 1.5) : null,
                       boxShadow: i == index ? [BoxShadow(color: p.shadowColor, blurRadius: 6, offset: const Offset(0, 2))] : null,
                     ),
                     child: Text(

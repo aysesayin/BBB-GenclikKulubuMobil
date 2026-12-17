@@ -41,9 +41,10 @@ class ApplicationStatusBadge extends StatelessWidget {
       ApplicationStatus.rejected => (p.pinkS, p.pinkT, AppIcons.close, l.svcStatusRejected),
       ApplicationStatus.unknown => (p.sf2, p.mut, AppIcons.info, l.svcStatusUnknown),
     };
+    // En az 24 px; büyük yazıda hap uzar, metin kırpılmaz (WCAG 1.4.4).
     return Container(
-      height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      constraints: const BoxConstraints(minHeight: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
       child: Row(
         mainAxisSize: MainAxisSize.min,

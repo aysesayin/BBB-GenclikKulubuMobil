@@ -106,8 +106,9 @@ class _Row extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Container(
-                  height: 24,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  // En az 24 px; büyük yazıda uzar, metin kırpılmaz (WCAG 1.4.4).
+                  constraints: const BoxConstraints(minHeight: 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: p.pinkS, borderRadius: BorderRadius.circular(12)),
                   child: Text(

@@ -696,6 +696,42 @@ void main() {
       expect(find.text('Kitaplarda %20 öğrenci indirimi'), findsOneWidget);
     });
   });
+
+  testWidgets('B4 Hikâye — durdur düğmesi, klavye ve ekran okuyucu (WCAG 2.2.2 / 2.1.1)', (tester) async {
+    Finder button(String label) => find.byWidgetPredicate((w) => w is AppIconButton && w.semanticLabel == label);
+    const first = 'Gençlik Kampı kayıtları açıldı!', second = 'Kitaplarda %20 öğrenci indirimi';
+    await tester.pumpWidget(_app(const StoryView(storyId: 'sto-genclik-kampi'), dark: false));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Durdurunca süre dolsa da dilim değişmez; başlatınca devam eder.
+    await tester.tap(button('Otomatik geçişi durdur'));
+    await tester.pump(const Duration(seconds: 7));
+    expect(find.text(first), findsOneWidget);
+    await tester.tap(button('Otomatik geçişi başlat'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pump();
+    expect(find.text(second), findsOneWidget);
+
+    // Klavye: ← geri, → ileri.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(find.text(first), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(find.text(second), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    // Ekran okuyucu açıkken otomatik geçiş yok, durdur düğmesi de gerekmez.
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(_app(const StoryView(storyId: 'sto-genclik-kampi'), dark: false));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 7));
+    expect(find.text(first), findsOneWidget);
+    expect(button('Otomatik geçişi durdur'), findsNothing);
+  });
 }
 
 class _FakeLocation implements LocationProvider {

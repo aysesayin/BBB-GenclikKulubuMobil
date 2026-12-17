@@ -43,8 +43,10 @@ class LiveRegisterView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               // Tasarımdaki gibi: ilk girişte konum izni kartı (Keşfet'te en yakın tesis ve mesafe için), sonra "İlk
               // günün" listesi (tutarlar ve tikler canlı BU'AN görevlerinden; bkz. LiveFirstDay).
+              // AppBar'da başlık yok: sayfanın adı panelin "Bursa Hesabı ile üye ol" başlığı (WCAG 2.4.2, 1.3.1).
               child: BursaHesapPanel(
                 register: true,
+                namesRoute: true,
                 onSuccess: () => context.go(
                   PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: Routes.firstDay),
                 ),

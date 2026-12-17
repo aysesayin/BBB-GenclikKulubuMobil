@@ -76,43 +76,62 @@ class _SupportFormState extends State<SupportForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l.profileSupportTopic, style: labelStyle),
+          // Üç alan da zorunlu: görünür yıldız + not, ekran okuyucuda "…, zorunlu"; en az uzunluk baştan yazılı
+          // (WCAG 3.3.2). Görünen etiket alanın erişilebilir adıdır (WCAG 1.3.1 / 4.1.2).
+          const RequiredLegend(),
+          const SizedBox(height: 10),
+          FieldLabel(l.profileSupportTopic, required: true, style: labelStyle),
           const SizedBox(height: 6),
           if (topics.isEmpty)
             InlineAlert(l.profileSupportNoTopics)
           else
-            _TopicField(topics: topics, value: vm.categoryId, onChanged: vm.sending ? null : vm.setCategory),
+            Semantics(
+              label: fieldSemanticName(l, l.profileSupportTopic, required: true),
+              child: _TopicField(topics: topics, value: vm.categoryId, onChanged: vm.sending ? null : vm.setCategory),
+            ),
           const SizedBox(height: 12),
-          Text(l.profileSupportSubject, style: labelStyle),
+          FieldLabel(l.profileSupportSubject, required: true, style: labelStyle),
           const SizedBox(height: 6),
-          TextField(
-            controller: _subject,
-            maxLength: SupportViewModel.maxSubjectLength,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.next,
-            onChanged: (_) => vm.clearIssue(),
-            style: AppTypography.body(15, weight: FontWeight.w600, color: p.ink),
-            decoration: InputDecoration(
-              hintText: l.profileSupportSubjectHint,
-              counterText: '',
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          Semantics(
+            label: fieldSemanticName(l, l.profileSupportSubject, required: true),
+            child: TextField(
+              controller: _subject,
+              maxLength: SupportViewModel.maxSubjectLength,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) => vm.clearIssue(),
+              style: AppTypography.body(15, weight: FontWeight.w600, color: p.ink),
+              decoration: InputDecoration(
+                hintText: l.profileSupportSubjectHint,
+                helperText: l.a11yProfileMinChars(SupportViewModel.minSubjectLength),
+                helperStyle: AppTypography.body(12, weight: FontWeight.w600, color: p.mut),
+                helperMaxLines: 2,
+                counterText: '',
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          Text(l.profileSupportMessage, style: labelStyle),
+          FieldLabel(l.profileSupportMessage, required: true, style: labelStyle),
           const SizedBox(height: 6),
-          TextField(
-            controller: _message,
-            minLines: 3,
-            maxLines: 6,
-            maxLength: SupportViewModel.maxMessageLength,
-            textCapitalization: TextCapitalization.sentences,
-            onChanged: (_) => vm.clearIssue(),
-            style: AppTypography.body(15, weight: FontWeight.w600, color: p.ink),
-            decoration: InputDecoration(
-              hintText: l.profileSupportMessageHint,
-              counterText: '',
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          Semantics(
+            label: fieldSemanticName(l, l.profileSupportMessage, required: true),
+            child: TextField(
+              controller: _message,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: SupportViewModel.maxMessageLength,
+              textCapitalization: TextCapitalization.sentences,
+              onChanged: (_) => vm.clearIssue(),
+              style: AppTypography.body(15, weight: FontWeight.w600, color: p.ink),
+              decoration: InputDecoration(
+                hintText: l.profileSupportMessageHint,
+                helperText: l.a11yProfileMinChars(SupportViewModel.minMessageLength),
+                helperStyle: AppTypography.body(12, weight: FontWeight.w600, color: p.mut),
+                helperMaxLines: 2,
+                counterText: '',
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              ),
             ),
           ),
           if (att != null) ...[

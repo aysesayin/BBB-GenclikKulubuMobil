@@ -33,6 +33,11 @@ class Pressable extends StatefulWidget {
     this.overlayColor,
     this.selected,
     this.semanticLabel,
+    this.toggled,
+    this.checked,
+    this.inMutuallyExclusiveGroup = false,
+    this.expanded,
+    this.semanticHint,
   }) : assert(child != null || builder != null);
 
   final VoidCallback? onTap, onLongPress;
@@ -54,6 +59,15 @@ class Pressable extends StatefulWidget {
   /// null → seçilebilir öğe değil; true/false → erişilebilirlikte "seçili" bilgisi ve `WidgetState.selected`.
   final bool? selected;
   final String? semanticLabel;
+
+  /// Erişilebilirlik durumları (WCAG 4.1.2) düğmenin kendi düğümünde: anahtar ([toggled]), onay kutusu / seçenek
+  /// ([checked]; tek seçimli grupta [inMutuallyExclusiveGroup] → radyo), açılır bölüm ([expanded]). Pressable kendi
+  /// düğümünü kurduğundan bunları dışarıdan `Semantics` ile sarmak işe yaramaz: buradan verin.
+  final bool? toggled, checked, expanded;
+  final bool inMutuallyExclusiveGroup;
+
+  /// Dokununca ne olacağı, görünen metinden anlaşılmıyorsa (ör. "Yeniden başvur").
+  final String? semanticHint;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -175,10 +189,16 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
 
     return Semantics(
       container: true,
-      button: true,
+      // Onay kutusu / seçenek / anahtar kendi rolüyle okunur, "düğme" olarak değil.
+      button: widget.checked == null && widget.toggled == null,
       enabled: _enabled,
       selected: widget.selected,
+      toggled: widget.toggled,
+      checked: widget.checked,
+      inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup ? true : null,
+      expanded: widget.expanded,
       label: widget.semanticLabel,
+      onTapHint: widget.semanticHint,
       child: FocusableActionDetector(
         enabled: _enabled,
         mouseCursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,

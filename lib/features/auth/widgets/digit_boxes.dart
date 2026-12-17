@@ -49,6 +49,13 @@ class _DigitBoxesState extends State<DigitBoxes> {
   void initState() {
     super.initState();
     _focus.addListener(() => setState(() {}));
+    _ctrl.addListener(_cursorToEnd);
+  }
+
+  /// Görünmez alanda dokunuş imleci ortaya taşımasın: yazılan hane hep sona eklenir (seçim yapıştırma için kalır).
+  void _cursorToEnd() {
+    final s = _ctrl.selection, end = _ctrl.text.length;
+    if (s.isCollapsed && s.baseOffset != end) _ctrl.selection = TextSelection.collapsed(offset: end);
   }
 
   @override
@@ -73,7 +80,8 @@ class _DigitBoxesState extends State<DigitBoxes> {
     Color borderAt(int i) => switch (widget.state) {
           DigitBoxesState.invalid => p.errorText,
           DigitBoxesState.valid => p.successText,
-          DigitBoxesState.normal => (i == v.length && _focus.hasFocus) ? p.primary : p.line,
+          // Kutu çerçevesi ve odak ≥3:1 (WCAG 1.4.11).
+          DigitBoxesState.normal => (i == v.length && _focus.hasFocus) ? p.teal : p.borderStrong,
         };
     return Stack(
       children: [
@@ -111,9 +119,16 @@ class _DigitBoxesState extends State<DigitBoxes> {
                 keyboardType: TextInputType.number,
                 autofillHints: widget.autofillHints,
                 showCursor: false,
-                enableInteractiveSelection: false,
+                // Kod / kimlik no yapıştırılabilir (WCAG 3.3.8): basılı tutunca yalnız "Yapıştır" çıkar.
+                contextMenuBuilder: (context, state) => AdaptiveTextSelectionToolbar.buttonItems(
+                  anchors: state.contextMenuAnchors,
+                  buttonItems: [
+                    for (final b in state.contextMenuButtonItems)
+                      if (b.type == ContextMenuButtonType.paste) b,
+                  ],
+                ),
                 maxLength: widget.length,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(widget.length)],
+                inputFormatters: [_DigitsFormatter(widget.length)],
                 onChanged: widget.onChanged,
                 decoration: const InputDecoration(counterText: '', border: InputBorder.none, filled: false),
               ),
@@ -122,5 +137,33 @@ class _DigitBoxesState extends State<DigitBoxes> {
         ),
       ],
     );
+  }
+}
+
+/// Yalnız rakam, en çok [length] hane. Yapıştırılan metin ("123 456", "Kodunuz: 481926") rakamlarına ayrılır;
+/// en az [length] hanelik yapıştırma eski haneleri değiştirir, kutular baştan dolar.
+class _DigitsFormatter extends TextInputFormatter {
+  _DigitsFormatter(this.length);
+
+  final int length;
+  static final _nonDigit = RegExp(r'\D');
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final before = oldValue.text, after = newValue.text;
+    var head = 0;
+    while (head < before.length && head < after.length && before[head] == after[head]) {
+      head++;
+    }
+    var tail = 0;
+    while (tail < before.length - head &&
+        tail < after.length - head &&
+        before[before.length - 1 - tail] == after[after.length - 1 - tail]) {
+      tail++;
+    }
+    final inserted = after.substring(head, after.length - tail).replaceAll(_nonDigit, '');
+    var d = inserted.length >= length ? inserted : after.replaceAll(_nonDigit, '');
+    if (d.length > length) d = d.substring(0, length);
+    return TextEditingValue(text: d, selection: TextSelection.collapsed(offset: d.length));
   }
 }

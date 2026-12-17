@@ -30,7 +30,46 @@ class CapsLabel extends StatelessWidget {
   );
 }
 
-/// Durum hapı: ikon + metin (yalnız renkle değil). 26 px, r13.
+/// Alan etiketi; zorunluysa sonunda koyu pembe " *". Ekran okuyucu bunu değil alanın kendi adını okur
+/// ([fieldSemanticName], WCAG 1.3.1 / 3.3.2); formda bir kez [RequiredLegend] da gösterin.
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key, this.required = false, this.style});
+
+  final String text;
+  final bool required;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return ExcludeSemantics(
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: text),
+            if (required) TextSpan(text: ' *', style: TextStyle(color: p.pinkT)),
+          ],
+        ),
+        style: style ?? AppTypography.body(13, weight: FontWeight.w800, color: p.ink),
+      ),
+    );
+  }
+}
+
+/// Alanın erişilebilir adı: zorunluysa "Etiket, zorunlu".
+String fieldSemanticName(AppLocalizations l, String label, {bool required = false}) =>
+    required ? '$label, ${l.a11yRequired}' : label;
+
+/// "* işaretli alanlar zorunludur." notu; formun başında bir kez.
+class RequiredLegend extends StatelessWidget {
+  const RequiredLegend({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(context.l10n.a11yRequiredLegend, style: AppTypography.body(12, weight: FontWeight.w700, color: context.palette.mut));
+}
+
+/// Durum hapı: ikon + metin (yalnız renkle değil). En az 26 px (büyük yazıda uzar), r13.
 class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,
@@ -47,8 +86,9 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 26,
-    padding: const EdgeInsets.symmetric(horizontal: 10),
+    // Sabit yükseklik büyük yazıda metni kırpıyordu (WCAG 1.4.4): en az 26 px, gerekirse uzar.
+    constraints: const BoxConstraints(minHeight: 26),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
     decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(13)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -130,6 +170,27 @@ class InlineAlert extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Puan yıldızı: dolu yıldız sarı + koyu sarı kenar, boş yıldız koyu gri kenar. Sarı tek başına beyazda ~2:1; kenar
+/// ≥3:1 (WCAG 1.4.11). Erişilebilir adı çağıran verir ("5 üzerinden 4 yıldız").
+class RatingStar extends StatelessWidget {
+  const RatingStar({super.key, required this.filled, this.size = 20});
+
+  final bool filled;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    if (!filled) return Icon(Icons.star_outline_rounded, size: size, color: p.borderStrong);
+    return Stack(
+      children: [
+        Icon(Icons.star_rounded, size: size, color: p.yel),
+        Icon(Icons.star_outline_rounded, size: size, color: p.ctaShadow),
+      ],
     );
   }
 }

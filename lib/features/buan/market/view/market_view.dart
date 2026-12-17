@@ -8,6 +8,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_reward.dart';
@@ -89,97 +90,129 @@ class _Content extends StatelessWidget {
     final items = vm.visibleItems;
     final bottom = AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom;
     final easy = context.easyMode;
-    return RefreshIndicator(
-      onRefresh: vm.refresh,
-      child: ListView(
-        padding: EdgeInsets.only(bottom: bottom + 24),
-        children: [
-          if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
-          if (featured != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: MarketHero(reward: featured, onTap: () => _open(context, featured)),
-            ),
-          const SizedBox(height: 16),
-          Semantics(
-            container: true,
-            label: l.buanMarketCategories,
-            child: PillRow(
-              children: [
-                FilterPill(label: l.commonAll, selected: vm.categoryId == null, onTap: () => vm.selectCategory(null)),
-                for (final c in vm.categories)
-                  FilterPill(label: c.label, selected: vm.categoryId == c.id, onTap: () => vm.selectCategory(c.id)),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: _AffordableSwitch(value: vm.affordableOnly, onChanged: vm.setAffordableOnly),
-          ),
-          if (items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: EmptyState(
-                title: l.buanMarketEmptyTitle,
-                message: l.buanMarketEmptyMessage,
-                ctaLabel: l.buanMarketEmptyCta,
-                onCta: vm.clearFilters,
+    return _FilterAnnouncer(
+      filter: (vm.categoryId, vm.affordableOnly),
+      count: items.length,
+      child: RefreshIndicator(
+        onRefresh: vm.refresh,
+        child: ListView(
+          padding: EdgeInsets.only(bottom: bottom + 24),
+          children: [
+            if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
+            if (featured != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: MarketHero(reward: featured, onTap: () => _open(context, featured)),
               ),
-            )
-          else if (easy)
-            // Kolay Mod: tek sütun, büyük kartlar.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Column(
+            const SizedBox(height: 16),
+            Semantics(
+              container: true,
+              label: l.buanMarketCategories,
+              child: PillRow(
                 children: [
-                  for (final r in items)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      // En az 230; büyük yazıda başlık, fiyat ve stok notu kesilmesin diye içeriğe göre uzar.
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 230),
-                        child: IntrinsicHeight(child: _card(context, vm, r)),
-                      ),
-                    ),
+                  FilterPill(label: l.commonAll, selected: vm.categoryId == null, onTap: () => vm.selectCategory(null)),
+                  for (final c in vm.categories)
+                    FilterPill(label: c.label, selected: vm.categoryId == c.id, onTap: () => vm.selectCategory(c.id)),
                 ],
               ),
-            )
-          else
+            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: Column(
-                children: [
-                  for (var i = 0; i < items.length; i += 2)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: i + 2 < items.length ? 12 : 0),
-                      child: IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(child: _card(context, vm, items[i])),
-                            const SizedBox(width: 12),
-                            Expanded(child: i + 1 < items.length ? _card(context, vm, items[i + 1]) : const SizedBox.shrink()),
-                          ],
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: _AffordableSwitch(value: vm.affordableOnly, onChanged: vm.setAffordableOnly),
+            ),
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: EmptyState(
+                  title: l.buanMarketEmptyTitle,
+                  message: l.buanMarketEmptyMessage,
+                  ctaLabel: l.buanMarketEmptyCta,
+                  onCta: vm.clearFilters,
+                ),
+              )
+            else if (easy)
+              // Kolay Mod: tek sütun, büyük kartlar.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: Column(
+                  children: [
+                    for (final r in items)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        // En az 230; büyük yazıda başlık, fiyat ve stok notu kesilmesin diye içeriğe göre uzar.
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 230),
+                          child: IntrinsicHeight(child: _card(context, vm, r)),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < items.length; i += 2)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: i + 2 < items.length ? 12 : 0),
+                        child: IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: _card(context, vm, items[i])),
+                              const SizedBox(width: 12),
+                              Expanded(child: i + 1 < items.length ? _card(context, vm, items[i + 1]) : const SizedBox.shrink()),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          // Canlı: alınan hediyeler (talepler) Bursa Hesabı'nda. Giriş tasarımın üst yerleşimini (başlık, büyük ödül,
-          // filtreler, ızgara) bozmasın diye listenin sonunda; başlıkta 360 px'te yer yok.
-          if (ApiConfig.isLive)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-              child: AppButton.outline(label: l.buanMyGifts, icon: BuanIcons.bag, onPressed: () => context.push(Routes.myGifts)),
-            ),
-        ],
+            // Canlı: alınan hediyeler (talepler) Bursa Hesabı'nda. Giriş tasarımın üst yerleşimini (başlık, büyük ödül,
+            // filtreler, ızgara) bozmasın diye listenin sonunda; başlıkta 360 px'te yer yok.
+            if (ApiConfig.isLive)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: AppButton.outline(label: l.buanMyGifts, icon: BuanIcons.bag, onPressed: () => context.push(Routes.myGifts)),
+              ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _card(BuildContext context, MarketViewModel vm, BuanReward r) =>
       RewardCard(reward: r, affordable: vm.canAfford(r), missing: (r.price - vm.balance).clamp(0, r.price), onTap: () => _open(context, r));
+}
+
+/// Süzgeç değişince sonuç sayısı ekran okuyucuya söylenir; boş kalırsa boş durum başlığı (WCAG 4.1.3).
+class _FilterAnnouncer extends StatefulWidget {
+  const _FilterAnnouncer({required this.filter, required this.count, required this.child});
+
+  final Object? filter;
+  final int count;
+  final Widget child;
+
+  @override
+  State<_FilterAnnouncer> createState() => _FilterAnnouncerState();
+}
+
+class _FilterAnnouncerState extends State<_FilterAnnouncer> {
+  @override
+  void didUpdateWidget(_FilterAnnouncer old) {
+    super.didUpdateWidget(old);
+    if (old.filter == widget.filter) return;
+    final l = context.l10n;
+    final message = widget.count == 0 ? l.buanMarketEmptyTitle : l.a11yBuanMarketCount(widget.count);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.announce(message);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _AffordableSwitch extends StatelessWidget {

@@ -49,6 +49,8 @@ class PlaceLocationCard extends StatelessWidget {
     return Semantics(
       button: onDirections != null,
       label: [l.placeLocationTitle, line, if (onDirections != null) l.placeDirections].where((s) => s.isNotEmpty).join(', '),
+      // Alt ağaç dışarıda kaldığından dokunma eylemi buradan verilir; yoksa ekran okuyucu kartı açamaz (WCAG 4.1.2).
+      onTap: onDirections,
       excludeSemantics: true,
       child: Material(
         color: p.bg,
@@ -128,7 +130,7 @@ class _MiniMap extends StatelessWidget {
                     width: kPinBox,
                     height: kPinBox,
                     alignment: Alignment.topCenter,
-                    child: TeardropPin(color: color, art: art, label: name, selected: true, onTap: () {}),
+                    child: TeardropPin(color: color, art: art, label: name, selected: true, onTap: null),
                   ),
                 ],
               ),
@@ -140,7 +142,8 @@ class _MiniMap extends StatelessWidget {
           bottom: 6,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(color: p.sf.withValues(alpha: .85), borderRadius: BorderRadius.circular(6)),
+            // Karoların üstünde yazı okunsun: düz zemin (WCAG 1.4.3).
+            decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(6)),
             child: Text(context.l10n.mapAttribution, style: AppTypography.body(9, weight: FontWeight.w700, color: p.mut)),
           ),
         ),

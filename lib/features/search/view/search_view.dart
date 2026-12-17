@@ -87,8 +87,9 @@ class _SearchBar extends StatelessWidget {
           AppIconButton(icon: AppIcons.back, semanticLabel: l.commonBack, iconSize: 24, onPressed: () => Navigator.of(context).maybePop()),
           const SizedBox(width: 8),
           Expanded(
+            // En az 50 / 56 px; büyük yazıda alan uzar, ipucu kırpılmaz (WCAG 1.4.4).
             child: Container(
-              height: context.easyMode ? 56 : 50,
+              constraints: BoxConstraints(minHeight: context.easyMode ? 56 : 50),
               padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
               decoration: BoxDecoration(
                 color: p.sf,

@@ -59,8 +59,10 @@ class _FloatingFieldState extends State<FloatingField> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final up = _focus.hasFocus || _ctrl.text.isNotEmpty;
-    final border = widget.error ? p.errorText : (_focus.hasFocus ? p.primary : p.line);
+    // Çerçeve ve odak ≥3:1 (WCAG 1.4.11).
+    final border = widget.error ? p.errorText : (_focus.hasFocus ? p.teal : p.borderStrong);
     final easy = context.easyMode;
+    // Kutunun boş yerine dokununca da alan odaklanır; klavye ve ekran okuyucu doğrudan etiketli TextField'a gelir.
     final box = GestureDetector(
       onTap: _focus.requestFocus,
       child: AnimatedContainer(

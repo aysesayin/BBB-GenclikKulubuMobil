@@ -1,0 +1,16 @@
+{
+  "@@locale": "en",
+  "a11yServicesPendingUrgent": "Time is running out.",
+  "a11yServicesPendingExpired": "Payment time is up, the reserved spot was released. The window closed.",
+  "a11yServicesPendingClosed": "This registration is no longer waiting for payment. The window closed.",
+  "a11yServicesDiscountUnusable": "not usable",
+  "a11yServicesDiscountPending": "awaiting approval",
+  "a11yServicesDiscountOpen": "opens the Define Discount page",
+  "a11yServicesSearchCount": "{count, plural, =0{No results} =1{1 result found} other{{count} results found}}",
+  "a11yServicesSearchFailed": "Search results could not be loaded.",
+  "a11yServicesLessonPast": "past",
+  "a11yServicesCouponEmpty": "Enter the coupon code.",
+  "a11yServicesCouponApplied": "Coupon applied: {amount} off.",
+  "a11yServicesFieldRequiredError": "This field is required, don't leave it empty.",
+  "a11yServicesFormMissing": "Fields to fill in: {fields}"
+}

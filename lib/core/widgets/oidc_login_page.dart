@@ -152,8 +152,20 @@ class _OidcLoginPageState extends State<OidcLoginPage> {
           title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(secure ? Icons.lock_rounded : Icons.lock_open_rounded, size: 16, color: secure ? p.mut : p.errorText),
+              // Bağlantı durumu yalnız ikon renginde değil: ekran okuyucuda adı var, güvensizse yazıyla da (WCAG 1.4.1).
+              Icon(
+                secure ? Icons.lock_rounded : Icons.lock_open_rounded,
+                size: 16,
+                color: secure ? p.mut : p.errorText,
+                semanticLabel: secure ? l.a11ySecureConnection : l.a11yInsecureConnection,
+              ),
               const SizedBox(width: 6),
+              if (!secure) ...[
+                ExcludeSemantics(
+                  child: Text(l.a11yInsecureConnection, style: AppTypography.body(13, weight: FontWeight.w800, color: p.errorText)),
+                ),
+                const SizedBox(width: 6),
+              ],
               Flexible(
                 child: Text(_current.host, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(15, color: p.ink)),
               ),
@@ -162,7 +174,13 @@ class _OidcLoginPageState extends State<OidcLoginPage> {
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(3),
             child: _progress < 100 && !_failed
-                ? LinearProgressIndicator(value: _progress == 0 ? null : _progress / 100, minHeight: 3, color: p.teal, backgroundColor: p.sf2)
+                ? LinearProgressIndicator(
+                    value: _progress == 0 ? null : _progress / 100,
+                    minHeight: 3,
+                    color: p.teal,
+                    backgroundColor: p.sf2,
+                    semanticsLabel: l.a11yPageLoading,
+                  )
                 : const SizedBox(height: 3),
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/app_icons.dart';
@@ -11,7 +12,8 @@ import '../view_model/pending_payments_view_model.dart';
 import 'pending_payment_strip.dart' show pendingPayCardIcon;
 
 /// Şeride dokununca açılan ayrıntı: başvuru, büyük kalan süre, süre çizgisi, ne olacağı; "Ödemeye geç" ve
-/// "Başvurularımda gör". Kayıt ödenir ya da süresi dolarsa pencere kendiliğinden kapanır.
+/// "Başvurularımda gör". Kayıt ödenir ya da süresi dolarsa pencere kendiliğinden kapanır; kapanmadan önce nedeni
+/// ekran okuyucuya söylenir (WCAG 4.1.3 / 3.2.5).
 abstract final class PendingPaymentSheet {
   static Future<void> show(
     BuildContext context, {
@@ -19,33 +21,44 @@ abstract final class PendingPaymentSheet {
     required Application app,
     required VoidCallback onPay,
     required VoidCallback onList,
-  }) => AppSheet.show<void>(
-    context,
-    builder: (ctx) => ListenableBuilder(
-      listenable: vm,
-      builder: (ctx, _) {
-        final live = vm.task(PendingTask.payment(app).key);
-        if (live == null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (ctx.mounted) Navigator.of(ctx).maybePop();
-          });
-          return const SizedBox.shrink();
-        }
-        return _Body(
-          vm: vm,
-          task: live,
-          onPay: () {
-            Navigator.of(ctx).pop();
-            onPay();
-          },
-          onList: () {
-            Navigator.of(ctx).pop();
-            onList();
-          },
-        );
-      },
-    ),
-  );
+  }) {
+    var closing = false;
+    return AppSheet.show<void>(
+      context,
+      builder: (ctx) => ListenableBuilder(
+        listenable: vm,
+        builder: (ctx, _) {
+          final live = vm.task(PendingTask.payment(app).key);
+          if (live == null) {
+            if (!closing) {
+              closing = true;
+              // Süre dolduysa ayrılan yer düştü; dolmadıysa kayıt ödendi ya da artık ödeme beklemiyor.
+              final expired = app.paymentDueAt != null && vm.remaining(PendingTask.payment(app)) == Duration.zero;
+              ctx.announce(expired ? ctx.l10n.a11yServicesPendingExpired : ctx.l10n.a11yServicesPendingClosed);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (ctx.mounted) Navigator.of(ctx).maybePop();
+              });
+            }
+            return const SizedBox.shrink();
+          }
+          return _Body(
+            vm: vm,
+            task: live,
+            onPay: () {
+              closing = true;
+              Navigator.of(ctx).pop();
+              onPay();
+            },
+            onList: () {
+              closing = true;
+              Navigator.of(ctx).pop();
+              onList();
+            },
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _Body extends StatelessWidget {
@@ -93,7 +106,7 @@ class _Body extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text(app.title, style: AppTypography.display(24, height: 1.2, color: p.ink)),
+        Semantics(header: true, child: Text(app.title, style: AppTypography.display(24, height: 1.2, color: p.ink))),
         if (app.subtitle.isNotEmpty) ...[
           const SizedBox(height: 2),
           Text(app.subtitle, style: AppTypography.body(14, weight: FontWeight.w600, color: p.mut)),

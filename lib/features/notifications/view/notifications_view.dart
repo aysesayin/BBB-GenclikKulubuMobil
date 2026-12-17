@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/a11y.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
@@ -56,11 +57,7 @@ class _Body extends StatelessWidget {
             title: l.notifTitle,
             trailing: [
               TextButton(
-                onPressed: vm.hasUnread && !vm.readingAll
-                    ? () async {
-                        if (await vm.readAll()) Haptics.selection();
-                      }
-                    : null,
+                onPressed: vm.hasUnread && !vm.readingAll ? () => _readAll(context, vm) : null,
                 style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 10)),
                 child: Text(
                   l.notifReadAll,
@@ -94,6 +91,22 @@ class _Body extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Tümünü okundu yap": başarı ekran okuyucuya söylenir, hata snackbar'la görünür (WCAG 4.1.3; nokta işaretleri
+/// sessizce kalkıyordu, hatada liste sessizce eski hâline dönüyordu).
+Future<void> _readAll(BuildContext context, NotificationsViewModel vm) async {
+  final l = context.l10n;
+  final ok = await vm.readAll();
+  if (!context.mounted) return;
+  if (ok) {
+    Haptics.selection();
+    context.announce(l.a11yProfileNotifReadAllDone);
+    return;
+  }
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(l.a11yProfileNotifReadAllFailed)));
 }
 
 class _List extends StatelessWidget {

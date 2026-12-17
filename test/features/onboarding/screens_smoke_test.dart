@@ -210,7 +210,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     UiPrefsController prefs() => tester.element(find.text('HOME', skipOffstage: false)).read<UiPrefsController>();
     final l = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
-    expect(find.byType(AppIconButton), findsOneWidget);
+    // Geri düğmesi var (önizlemenin durdur düğmesi de bir AppIconButton).
+    expect(find.byWidgetPredicate((w) => w is AppIconButton && w.semanticLabel == l.commonBack), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is AppIconButton && w.semanticLabel == l.a11yPreviewPause), findsOneWidget);
     expect(find.text(l.onbLookChangeTitle), findsNothing);
     expect(find.text(l.commonContinue), findsNothing);
 

@@ -1,0 +1,9 @@
+{
+  "@@locale": "en",
+  "a11yBuanSpinWheel": "Wheel of luck, slices: {prizes} BUAN",
+  "a11yBuanQuizSecondsLeft": "{seconds, plural, =1{1 second left} other{{seconds} seconds left}}",
+  "a11yBuanQuizSecondsShort": "{seconds}s",
+  "a11yBuanTaskProgress": "Progress {percent}%",
+  "a11yBuanMarketCount": "{count, plural, =1{1 gift shown} other{{count} gifts shown}}",
+  "a11yBuanLeagueJoined": "You joined the league."
+}

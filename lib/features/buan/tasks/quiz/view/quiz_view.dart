@@ -8,6 +8,7 @@ import '../../../../../core/di/locator.dart';
 import '../../../../../core/router/routes.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/theme/ui_prefs_controller.dart';
+import '../../../../../core/utils/a11y.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/utils/image_sizing.dart';
 import '../../../../../core/widgets/widgets.dart';
@@ -130,18 +131,38 @@ class _BodyState extends State<_Body> {
 }
 
 /// Yarışma açılamadı ya da yarıda kaldı: başlık + neden + tek eylem (yeniden dene / yeniden başlat).
-class _Problem extends StatelessWidget {
+class _Problem extends StatefulWidget {
   const _Problem({super.key, required this.title, required this.message, required this.action, required this.onAction});
 
   final String title, message, action;
   final VoidCallback onAction;
 
   @override
+  State<_Problem> createState() => _ProblemState();
+}
+
+class _ProblemState extends State<_Problem> {
+  @override
+  void initState() {
+    super.initState();
+    // Soru ekranı yerine geldi, odak kayboldu: neden ekran okuyucuya söylenir (WCAG 4.1.3).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.announce('${widget.title}. ${widget.message}');
+    });
+  }
+
+  @override
   Widget build(BuildContext context) => Column(
     children: [
       AppBackHeader(title: context.l10n.taskQuizTitle, onBack: () => leaveQuiz(context)),
       Expanded(
-        child: EmptyState(title: title, message: message, ctaLabel: action, onCta: onAction, mood: MascotMood.surprised),
+        child: EmptyState(
+          title: widget.title,
+          message: widget.message,
+          ctaLabel: widget.action,
+          onCta: widget.onAction,
+          mood: MascotMood.surprised,
+        ),
       ),
     ],
   );
@@ -159,8 +180,9 @@ class _Question extends StatelessWidget {
     final l = context.l10n;
     final q = vm.question!;
     final easy = _easyMode(context);
-    // Ekran okuyucu ya da Kolay Mod: süre iki katı (WCAG 2.2.1; sunucu bu payı kabul eder).
-    final extended = easy || MediaQuery.accessibleNavigationOf(context);
+    // Ekran okuyucu, Kolay Mod ya da "Mesajlar kendiliğinden kapanmasın": süre iki katı (WCAG 2.2.1; sunucu bu payı
+    // kabul eder).
+    final extended = easy || context.keepMessagesOpen;
     final threshold = quiz.passThreshold;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,15 +246,18 @@ class _Question extends StatelessWidget {
                   children: [
                     // Kolay Mod'da görsel yok: soru ve şıklar ekrana sığsın.
                     if (!easy) ...[
+                      // Soru görselinin alt metni yok (sunucu alanı gerekiyor): adsız "görsel" okunmasın (WCAG 1.1.1).
                       if (q.imageUrl case final url?)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(20),
-                          child: CachedNetworkImage(
-                            imageUrl: url,
-                            height: 130,
-                            fit: BoxFit.cover,
-                            memCacheWidth: imageCacheWidth(context, height: 130),
-                            errorWidget: (_, _, _) => const QuizIllustration(),
+                        ExcludeSemantics(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: CachedNetworkImage(
+                              imageUrl: url,
+                              height: 130,
+                              fit: BoxFit.cover,
+                              memCacheWidth: imageCacheWidth(context, height: 130),
+                              errorWidget: (_, _, _) => const QuizIllustration(),
+                            ),
                           ),
                         )
                       else

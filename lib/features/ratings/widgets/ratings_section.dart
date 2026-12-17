@@ -156,7 +156,8 @@ class _RatingCard extends StatelessWidget {
                   style: AppTypography.body(14, weight: FontWeight.w900, color: p.ink),
                 ),
               ),
-              _Stars(score: rating.score, size: 16),
+              // Yorumun puanı ekran okuyucuda da söylenir (WCAG 1.1.1).
+              _Stars(score: rating.score, size: 16, semanticLabel: l.a11yProfileStarsOf5(rating.score)),
             ],
           ),
           if (at != null) ...[const SizedBox(height: 2), Text(Fmt.fullDate(at, l.localeName), style: AppTypography.body(12, color: p.mut))],
@@ -172,12 +173,9 @@ class _RatingCard extends StatelessWidget {
             spacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              AppButton.text(
+              _HelpfulButton(
                 label: l.hspRatingHelpful(rating.helpfulCount),
-                icon: rating.liked ? AppIcons.check : null,
-                size: AppButtonSize.small,
-                expand: false,
-                semanticLabel: rating.liked ? l.hspRatingHelpfulOn(rating.helpfulCount) : l.hspRatingHelpful(rating.helpfulCount),
+                on: rating.liked,
                 onPressed: busy ? null : () => _run(context, () => vm.toggleLike(rating.id)),
               ),
               if (rating.reported)
@@ -230,22 +228,68 @@ class _RatingCard extends StatelessWidget {
   }
 }
 
-class _Stars extends StatelessWidget {
-  const _Stars({required this.score, this.size = 20});
+/// "Faydalı (N)" aç / kapa düğmesi: işaretliyken önünde onay ikonu; açık / kapalı bilgisi ve görünen metin düğmenin
+/// kendi düğümünde (WCAG 4.1.2 / 2.5.3).
+class _HelpfulButton extends StatelessWidget {
+  const _HelpfulButton({required this.label, required this.on, required this.onPressed});
 
-  final int score;
-  final double size;
+  final String label;
+  final bool on;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return ExcludeSemantics(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 1; i <= 5; i++) Icon(i <= score ? Icons.star_rounded : Icons.star_outline_rounded, size: size, color: p.yel),
-        ],
+    final enabled = onPressed != null;
+    final fg = enabled ? p.teal : p.mut;
+    return Pressable(
+      onTap: onPressed,
+      haptic: PressHaptic.light,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      toggled: on,
+      semanticLabel: label,
+      child: ExcludeSemantics(
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(color: enabled ? null : p.sf2, borderRadius: BorderRadius.circular(20)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (on) Padding(padding: const EdgeInsets.only(right: 8), child: AppIcon(AppIcons.check, size: 20, color: fg, strokeWidth: 2.4)),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.buttonM.copyWith(color: fg),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
+  }
+}
+
+class _Stars extends StatelessWidget {
+  const _Stars({required this.score, this.size = 20, this.semanticLabel});
+
+  final int score;
+  final double size;
+
+  /// Verilmezse yıldızlar okunmaz (üstteki özet satırı puanı zaten söylüyor).
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final stars = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [for (var i = 1; i <= 5; i++) RatingStar(filled: i <= score, size: size)],
+    );
+    if (semanticLabel == null) return ExcludeSemantics(child: stars);
+    return Semantics(container: true, label: semanticLabel, child: ExcludeSemantics(child: stars));
   }
 }

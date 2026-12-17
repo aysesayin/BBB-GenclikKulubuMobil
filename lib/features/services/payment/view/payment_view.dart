@@ -326,8 +326,9 @@ class _CardForm extends StatelessWidget {
         children: [
           _AmountCard(vm: vm),
           if (vm.request.steps > 1) ApplyNotice(text: l.svcCardStepNote),
-          if (notice != null) ApplyNotice(text: notice, tone: NoticeTone.warning),
-          if (error != null) ApplyNotice(text: errorMessageOf(context, error), tone: NoticeTone.danger),
+          // Bankadan dönüş notu ve ödeme hatası sonradan belirir: ekran okuyucu kendiliğinden okur (WCAG 4.1.3).
+          if (notice != null) ApplyNotice(text: notice, tone: NoticeTone.warning, live: true),
+          if (error != null) ApplyNotice(text: errorMessageOf(context, error), tone: NoticeTone.danger, live: true),
           if (onFillTestCard != null) TestCardNotice(onFill: enabled ? onFillTestCard : null),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),

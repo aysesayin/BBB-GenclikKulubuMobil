@@ -1,0 +1,19 @@
+{
+  "@@locale": "en",
+  "a11yReduceMotionTitle": "Reduce motion",
+  "a11yReduceMotionSub": "Sliding cards, decorative animations and transitions stop.",
+  "a11yKeepMessagesTitle": "Keep messages open",
+  "a11yKeepMessagesSub": "Messages with a button stay on screen until you close them.",
+  "a11yRequired": "required",
+  "a11yRequiredLegend": "Fields marked * are required.",
+  "a11yZoomIn": "Zoom in",
+  "a11yZoomOut": "Zoom out",
+  "a11yRefresh": "Refresh",
+  "a11yAutoplayPause": "Pause auto-advance",
+  "a11yAutoplayPlay": "Resume auto-advance",
+  "a11ySecureConnection": "Secure connection",
+  "a11yInsecureConnection": "Not secure",
+  "a11yPageLoading": "Page loading",
+  "a11yPreviewPause": "Pause preview",
+  "a11yPreviewPlay": "Play preview"
+}

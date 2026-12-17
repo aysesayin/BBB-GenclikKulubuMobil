@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/active_session.dart';
@@ -79,7 +80,9 @@ class _Body extends StatelessWidget {
       confirmLabel: l.profileSessionsCloseOthers,
       destructive: true,
     );
-    if (ok) await vm.closeOthers();
+    if (!ok) return;
+    // Kapanan satırlar sessizce kalkar; sonucu ekran okuyucuya söyle (WCAG 4.1.3).
+    if (await vm.closeOthers() && context.mounted) context.announce(l.a11yProfileSessionsOthersClosed);
   }
 }
 
@@ -133,9 +136,17 @@ class _SessionTile extends StatelessWidget {
           if (!session.isCurrent)
             AppButton.text(
               label: l.profileSessionsClose,
+              // Her satırın düğmesi hangi oturumu kapattığını söyler: "Kapat: iPhone 15" (WCAG 2.4.6 / 2.5.3).
+              semanticLabel: l.a11yProfileLabelValue(l.profileSessionsClose, name),
               expand: false,
               busy: vm.busy == session.id,
-              onPressed: vm.busy != null ? null : () => vm.close(session.id),
+              onPressed: vm.busy != null
+                  ? null
+                  : () async {
+                      // Kapanan satır ağaçtan çıkar: duyuru sayfanın (gezginin) bağlamıyla yapılır (WCAG 4.1.3).
+                      final page = Navigator.of(context).context;
+                      if (await vm.close(session.id) && page.mounted) page.announce(l.a11yProfileSessionClosed(name));
+                    },
             ),
         ],
       ),

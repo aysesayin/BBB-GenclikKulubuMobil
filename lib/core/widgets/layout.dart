@@ -6,6 +6,7 @@ import 'app_button.dart';
 import 'app_icon.dart';
 import 'app_icons.dart';
 import 'pressable.dart';
+import 'unbroken_text.dart';
 
 /// İçeriği bulunduğu genişlikte dizer; yüksekliğe sığmazsa (dar ekran, büyük yazı) orantılı küçültür.
 /// Normal boyutta içerik olduğu gibi çizilir. Sabit boyutlu görsel kutularda (kart yüzü, baloncuk) taşma yerine.
@@ -93,23 +94,41 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final heading = Semantics(header: true, child: UnbrokenText(title, style: AppTypography.sectionTitle.copyWith(color: p.ink)));
+    final action = onAction == null
+        ? null
+        : TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 4), foregroundColor: p.teal),
+            child: Text(actionLabel ?? context.l10n.commonSeeAll, style: AppTypography.body(14, weight: FontWeight.w800, color: p.teal)),
+          );
+    // Büyük yazıda (≥ 1.5) başlık tam genişliği alır, sığmazsa eylem alt satıra iner: sözcük ortadan bölünmez (WCAG 1.4.4).
+    if (action != null && MediaQuery.textScalerOf(context).scale(10) >= 15) {
+      return Padding(
+        padding: padding,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [heading, action],
+        ),
+      );
+    }
     return Padding(
       padding: padding,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(child: Semantics(header: true, child: Text(title, style: AppTypography.sectionTitle.copyWith(color: p.ink)))),
-          if (onAction != null)
-            TextButton(
-              onPressed: onAction,
-              style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 4), foregroundColor: p.teal),
-              child: Text(actionLabel ?? context.l10n.commonSeeAll, style: AppTypography.body(14, weight: FontWeight.w800, color: p.teal)),
-            ),
-        ],
+        children: [Expanded(child: heading), ?action],
       ),
     );
   }
 }
+
+/// Sayfa başlığı ekranın adıdır (WCAG 2.4.2): AppBar gibi Android'de ekran açılınca okunur; iOS'ta VoiceOver
+/// zaten ilk öğeye (başlığa) gider.
+bool? namesRouteOf(BuildContext context) => switch (Theme.of(context).platform) {
+      TargetPlatform.iOS || TargetPlatform.macOS => null,
+      _ => true,
+    };
 
 /// Alt ekran başlığı: 44 px geri + Baloo başlık + sağ aksiyonlar.
 /// Tasarımdaki `padding: 52px 20px 0 8px` → güvenli alan + 8 px.
@@ -126,27 +145,41 @@ class AppBackHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final fg = color ?? p.ink;
+    // Çok büyük yazıda (telefon %150 üstü, WCAG 1.4.4) başlık iki satıra iner, sağdaki eylemler alt satıra geçer:
+    // tek satırda "Tümünü okundu yap" gibi metin düğmeleri başlığı ezip taşar.
+    final stacked = trailing.isNotEmpty && MediaQuery.textScalerOf(context).scale(10) > 15;
+    final head = Row(
+      children: [
+        AppIconButton(
+          icon: AppIcons.back,
+          semanticLabel: context.l10n.commonBack,
+          color: fg,
+          iconSize: 24,
+          onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Semantics(
+            header: true,
+            namesRoute: namesRouteOf(context),
+            child: UnbrokenText(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.display(titleSize, color: fg)),
+          ),
+        ),
+        if (!stacked) for (final t in trailing) ...[const SizedBox(width: 8), t],
+      ],
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 0),
-      child: Row(
-        children: [
-          AppIconButton(
-            icon: AppIcons.back,
-            semanticLabel: context.l10n.commonBack,
-            color: fg,
-            iconSize: 24,
-            onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.display(titleSize, color: fg)),
-            ),
-          ),
-          for (final t in trailing) ...[const SizedBox(width: 8), t],
-        ],
-      ),
+      child: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                head,
+                Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 4, children: trailing),
+              ],
+            )
+          : head,
     );
   }
 }
@@ -167,6 +200,7 @@ class TabScreenHeader extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
+                namesRoute: namesRouteOf(context),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,

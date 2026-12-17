@@ -21,9 +21,12 @@ class StepTitle extends StatelessWidget {
   final String text;
   final double size;
 
+  // Büyük yazıda uzun sözcük harf ortasından bölünmez (WCAG 1.4.4).
   @override
-  Widget build(BuildContext context) =>
-      Semantics(header: true, child: Text(text, style: AppTypography.display(size, height: size < 40 ? 1.02 : 1, color: context.palette.ink)));
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        child: UnbrokenText(text, style: AppTypography.display(size, height: size < 40 ? 1.02 : 1, color: context.palette.ink)),
+      );
 }
 
 class StepNote extends StatelessWidget {

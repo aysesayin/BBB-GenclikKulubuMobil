@@ -90,16 +90,19 @@ class _CenterCard extends StatelessWidget {
     final place = item.place;
     final distance = formatDistance(context, item.distanceMeters);
     final where = place.district.isNotEmpty ? '${place.district} · Bursa' : place.categoryLabel;
+    void open() => context.push(Routes.place(place.id));
     return Semantics(
       button: true,
       label: [place.name, where, distance].where((s) => s.isNotEmpty).join(', '),
+      // Alt ağaç dışarıda kaldığından dokunma eylemi buradan verilir; yoksa ekran okuyucu kartı açamaz (WCAG 4.1.2).
+      onTap: open,
       excludeSemantics: true,
       child: Material(
         color: p.sf,
         borderRadius: BorderRadius.circular(AppRadii.lg),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadii.lg),
-          onTap: () => context.push(Routes.place(place.id)),
+          onTap: open,
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(

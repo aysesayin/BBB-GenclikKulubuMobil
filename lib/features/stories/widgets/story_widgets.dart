@@ -71,12 +71,15 @@ class StoryBackdrop extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              stops: const [0, .22, .5, 1],
+              // Üstteki yazar satırı ve alttaki metin her görselde ≥ 4.5:1 okunsun diye iki uç koyu (WCAG 1.4.3).
+              stops: const [0, .14, .28, .4, .62, 1],
               colors: [
-                p.night.withValues(alpha: .55),
+                p.night.withValues(alpha: .75),
+                p.night.withValues(alpha: .6),
                 p.night.withValues(alpha: 0),
-                p.night.withValues(alpha: 0),
-                p.night.withValues(alpha: .85),
+                p.night.withValues(alpha: .3),
+                p.night.withValues(alpha: .75),
+                p.night.withValues(alpha: .92),
               ],
             ),
           ),
@@ -192,19 +195,19 @@ class StoryCaption extends StatelessWidget {
             slide.body,
             maxLines: 5,
             overflow: TextOverflow.ellipsis,
-            style: AppTypography.body(16, weight: FontWeight.w600, color: p.paper.withValues(alpha: .92), height: 1.45),
+            style: AppTypography.body(16, weight: FontWeight.w600, color: p.paper, height: 1.45),
           ),
         ],
         if (slide.ctaLabel case final label? when onCta != null) ...[
           const SizedBox(height: 18),
-          Semantics(
-            button: true,
-            label: storyText(l, label),
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: onCta,
+          // Pressable: ekran okuyucu ve klavyeyle de açılır, odak halkası görünür (WCAG 2.1.1 / 2.4.7 / 4.1.2).
+          Pressable(
+            onTap: onCta,
+            semanticLabel: storyText(l, label),
+            child: ExcludeSemantics(
               child: Container(
-                height: 56,
+                constraints: const BoxConstraints(minHeight: 56),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(color: p.cta, borderRadius: BorderRadius.circular(28)),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -212,7 +215,8 @@ class StoryCaption extends StatelessWidget {
                     Flexible(
                       child: Text(
                         storyText(l, label),
-                        maxLines: 1,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.buttonL.copyWith(color: p.onCta),
                       ),

@@ -431,7 +431,14 @@ class _Avatar extends StatelessWidget {
           ),
           child: initials == null || initials!.isEmpty
               ? AppIcon(AppIcons.user, size: 22, color: p.ink)
-              : Text(initials!, style: AppTypography.display(18, color: p.ink, height: 1)),
+              // Büyük yazıda baş harfler daireye sığacak kadar küçülür (WCAG 1.4.4).
+              : Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(initials!, style: AppTypography.display(18, color: p.ink, height: 1)),
+                  ),
+                ),
         ),
       ),
     );
