@@ -11,6 +11,8 @@
 		<string>İndirim belgeni fotoğraflayıp yüklemek için kamera gerekir.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>İndirim belgesi için galeriden fotoğraf seçebilirsin.</string>
+		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+		<string>Yakınındaki tesisleri ve etkinlikleri göstermek için konumunu kullanırız.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>Yakınındaki tesisleri ve etkinlikleri göstermek için konumunu kullanırız.</string>
 		<key>NSHealthShareUsageDescription</key>
