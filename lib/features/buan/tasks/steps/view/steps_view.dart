@@ -5,17 +5,16 @@ import 'package:provider/provider.dart';
 
 import '../../../../../core/base/base_view.dart';
 import '../../../../../core/di/locator.dart';
-import '../../../../../core/network/app_exception.dart';
 import '../../../../../core/network/live_features.dart';
 import '../../../../../core/router/routes.dart';
 import '../../../../../core/session/session_controller.dart';
 import '../../../../../core/storage/cache_store.dart';
 import '../../../../../core/theme/app_theme.dart';
-import '../../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/widgets/widgets.dart';
 import '../../../../../data/models/buan_tasks/steps.dart';
 import '../../../../../data/repositories/buan_tasks_repository.dart';
+import '../../../../../data/services/auth_service.dart';
 import '../../../../../l10n/l10n.dart';
 import '../view_model/step_source.dart';
 import '../view_model/steps_view_model.dart';
@@ -30,8 +29,9 @@ class StepsView extends StatelessWidget {
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (_) => StepsViewModel(
       sl<StepsRepository>(),
-      sensor: LiveFeatures.on(LiveDomain.buan) ? HealthStepSensor() : const PedometerStepSensor(),
+      sensor: LiveFeatures.on(LiveDomain.buan) ? HealthStepSensor(tracker: StepTracker.cache(sl<CacheStore>())) : const PedometerStepSensor(),
       tracker: StepTracker.cache(sl<CacheStore>()),
+      mobileLoginOpen: () => sl<AuthService>().mobileLoginOpen(),
     )..start(),
     child: const _Body(),
   );
@@ -61,22 +61,10 @@ class _BodyState extends State<_Body> {
       setState(() => _celebrate = true);
       showRewardToast(context, label: context.l10n.taskStepsToast, amount: award);
     }
+    // Kanal reddi (oturum uygulamadan açılmamış) snackbar değil, sayfada kalıcı not ([_ChannelNotice]).
     if (_vm.error case final e?) {
       _vm.clearError();
-      final l = context.l10n;
-      // Oturum web kanalından (mobil girişten önce açılmış): adım ancak mobil girişle açılan oturumla kabul edilir.
-      final relogin = e is ForbiddenException && e.code == 'buan.mobil_kanal_gerekli';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(relogin ? l.taskStepsRelogin : errorMessageOf(context, e)),
-          action: relogin ? SnackBarAction(label: l.taskStepsReloginAction, onPressed: () => sl<SessionController>().signOut()) : null,
-          // Eylemli snackbar süre dolunca kapanır, çarpıyla da kapatılır; ekran okuyucu, Kolay Mod ya da "Mesajlar
-          // kendiliğinden kapanmasın" ayarında açık kalır (WCAG 2.2.1).
-          persist: context.keepMessagesOpen,
-          showCloseIcon: true,
-          duration: const Duration(seconds: 6),
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessageOf(context, e))));
     }
   }
 
@@ -209,6 +197,11 @@ class _Content extends StatelessWidget {
                   ],
                 ),
               ),
+              if (vm.channelBlocked)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: _ChannelNotice(reloginHelps: vm.reloginHelps),
+                ),
               if (sensorOff)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -264,6 +257,51 @@ class _Content extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Sunucu adımı bu oturumla kabul etmiyor (oturum uygulamadan açılmamış). Uygulamadan giriş sunucuda açıksa "Giriş yap"
+/// (çıkış → yeniden giriş puanı açar); kapalıysa düğme yok: yeniden giriş yine sitenin kanalına düşer, kişi döngüye girer.
+class _ChannelNotice extends StatelessWidget {
+  const _ChannelNotice({required this.reloginHelps});
+
+  final bool reloginHelps;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return AppCard(
+      color: p.yelS,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppIcon(AppIcons.info, size: 22, color: p.warningText, strokeWidth: 2.4),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reloginHelps ? l.taskStepsRelogin : l.taskStepsPointsPaused,
+                  style: AppTypography.body(13, color: p.ink, height: 1.35),
+                ),
+                if (reloginHelps) ...[
+                  const SizedBox(height: 10),
+                  AppButton(
+                    label: l.taskStepsReloginAction,
+                    onPressed: () => sl<SessionController>().signOut(),
+                    variant: AppButtonVariant.outlineInk,
+                    size: AppButtonSize.small,
+                    expand: false,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
@@ -145,7 +146,11 @@ class StepsSensorNotice extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  denied ? l.taskStepsDeniedBody : l.taskStepsUnsupportedBody,
+                  !denied
+                      ? l.taskStepsUnsupportedBody
+                      : defaultTargetPlatform == TargetPlatform.iOS
+                      ? l.taskStepsDeniedBodyIos
+                      : l.taskStepsDeniedBody,
                   style: AppTypography.body(13, color: p.ink, height: 1.35),
                 ),
                 if (onSettings != null || onRetry != null) ...[

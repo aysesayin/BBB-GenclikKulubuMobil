@@ -204,6 +204,7 @@
   "taskStepsToast": "Günlük adım hedefi",
   "taskStepsNoSensorTitle": "Adımlarını göremiyoruz",
   "taskStepsDeniedBody": "Adım saymak için “Fiziksel etkinlik” iznine ihtiyacımız var. İzni ayarlardan açabilirsin.",
+  "taskStepsDeniedBodyIos": "Adım saymak için “Hareket ve Fitness” ya da Apple Sağlık iznine ihtiyacımız var. İzni ayarlardan açabilirsin.",
   "taskStepsUnsupportedBody": "Adım sayara ulaşılamadı. İzin kapalı olabilir ya da bu cihazda adım sayar yok; telefonundan dene.",
   "taskStepsOpenSettings": "Ayarları aç",
   "taskQuizTitle": "Cevapla Kazan",
@@ -429,5 +430,6 @@
     }
   },
   "taskStepsRelogin": "Adım puanı için uygulamadan yeniden giriş yapmalısın.",
-  "taskStepsReloginAction": "Giriş yap"
+  "taskStepsReloginAction": "Giriş yap",
+  "taskStepsPointsPaused": "Adım puanı şu an yazılamıyor. Adımların sayılmaya devam ediyor."
 }

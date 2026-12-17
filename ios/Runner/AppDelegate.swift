@@ -1,3 +1,4 @@
+import CoreMotion
 import Flutter
 import UIKit
 
@@ -22,6 +23,57 @@ import UIKit
     }
     if let registrar = registry.registrar(forPlugin: "AppIconPlugin") {
       AppIconPlugin.register(with: registrar)
+    }
+    if let registrar = registry.registrar(forPlugin: "MotionStepsPlugin") {
+      MotionStepsPlugin.register(with: registrar)
+    }
+  }
+}
+
+/// iPhone'un kendi adım kaydı (Dart: PhoneStepHistory.iosChannel). Apple Sağlık okuma izni reddedilince iOS bunu söylemez,
+/// toplam hep 0 gelir; CoreMotion son 7 günün adımını telefonda tutar ve izin durumunu söyler. `status`: -1 adım sayar
+/// yok, 0 sorulmadı, 1 kısıtlı, 2 reddedildi, 3 verildi. `steps`: aralığın toplamı (ms), izin yoksa nil; izin
+/// sorulmadıysa ilk sorgu sistem penceresini açar.
+final class MotionStepsPlugin: NSObject, FlutterPlugin {
+  private let pedometer = CMPedometer()
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "genclik/motion_steps", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(MotionStepsPlugin(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "status":
+      guard CMPedometer.isStepCountingAvailable() else {
+        result(-1)
+        return
+      }
+      switch CMPedometer.authorizationStatus() {
+      case .notDetermined: result(0)
+      case .restricted: result(1)
+      case .denied: result(2)
+      case .authorized: result(3)
+      @unknown default: result(-1)
+      }
+    case "steps":
+      guard CMPedometer.isStepCountingAvailable(),
+        let args = call.arguments as? [String: Any],
+        let from = (args["from"] as? NSNumber)?.doubleValue,
+        let to = (args["to"] as? NSNumber)?.doubleValue,
+        to > from
+      else {
+        result(nil)
+        return
+      }
+      pedometer.queryPedometerData(
+        from: Date(timeIntervalSince1970: from / 1000), to: Date(timeIntervalSince1970: to / 1000)
+      ) { data, error in
+        let steps = error == nil ? data?.numberOfSteps.intValue : nil
+        DispatchQueue.main.async { result(steps) }
+      }
+    default:
+      result(FlutterMethodNotImplemented)
     }
   }
 }

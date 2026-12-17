@@ -24,5 +24,7 @@
   "pdLessonCountRange": "{min}–{max} lessons, by session",
   "pdLessonsByGroupNote": "Lesson time depends on the session you choose.",
   "pdLessonDayGroups": "{days} sessions",
-  "pdAgeFits": "Age fits"
+  "pdAgeFits": "Age fits",
+  "pdGroupWomenOnly": "Women only",
+  "pdGroupMenOnly": "Men only"
 }

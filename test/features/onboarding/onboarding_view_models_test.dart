@@ -158,6 +158,24 @@ void main() {
       expect(vm.lastSelected, isNull);
     });
 
+    test('girişten sonra: seçim hesaba yazılır; ?next= yalnız uygulama içi yol', () async {
+      when(repo.saveHeld).thenAnswer((_) async => const Success(null));
+      final vm = InterestsViewModel(repo)..toggle('a');
+      expect(vm.saveAfterSignIn(), isFalse);
+      verifyNever(repo.saveHeld);
+      vm
+        ..toggle('b')
+        ..toggle('c');
+      expect(vm.saveAfterSignIn(), isTrue);
+      verify(() => repo.hold({'a', 'b', 'c'})).called(1);
+      verify(repo.saveHeld).called(1);
+
+      expect(InterestsViewModel.nextOf('/izinler?next=%2Fkesfet'), '/izinler?next=%2Fkesfet');
+      expect(InterestsViewModel.nextOf(null), isNull);
+      expect(InterestsViewModel.nextOf('https://ornek.com'), isNull);
+      expect(InterestsViewModel.nextOf('//ornek.com'), isNull);
+    });
+
     test('bekletilen seçim geri yüklenir; hata durumu', () async {
       when(() => repo.held).thenReturn(const {'a', 'b'});
       when(repo.options).thenAnswer((_) async => const Failure(NetworkException()));

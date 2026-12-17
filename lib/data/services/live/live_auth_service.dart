@@ -61,6 +61,18 @@ class LiveAuthService extends AuthService {
     return r;
   }
 
+  /// `baslat {mobil:true}` yalnız sorulur, pencere açılmaz: 422 `mobil_kapali` → false (yeniden giriş yine sitenin
+  /// kanalına düşer, puanı açmaz). Sunucu yalnız 10 dakikalık bir `state` saklar; giriş tamamlanmadığı için iz bırakmaz.
+  @override
+  Future<bool?> mobileLoginOpen() async {
+    final r = await _live.post(LiveEndpoints.oidcStart, body: {'kayit': false, 'mobil': true}, parse: Json.map);
+    return switch (r) {
+      Success() => true,
+      Failure(error: ValidationException(code: _mobileClosed)) => false,
+      Failure() => null,
+    };
+  }
+
   /// Merkez istenen bir scope'u (ör. `ogrenim`) reddederse dönüş `error=invalid_scope` (ya da `invalid_request`) taşır:
   /// sunucu aynı `state` için reddedilebilir scope'ları çıkarıp yeni adres verir (`scope-reddi`) ve giriş aynı
   /// pencerede sürer. Sunucu bunu tek sefer yapar; ikinci ret 422 `merkezi_kimlik.scope_reddedildi` olarak döner.

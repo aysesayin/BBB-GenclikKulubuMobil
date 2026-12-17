@@ -224,6 +224,53 @@ void main() {
     vm.dispose();
   });
 
+  group('oturum uygulamadan açılmamış (403 buan.mobil_kanal_gerekli)', () {
+    const channel = Failure<StepsSummary>(ForbiddenException(code: StepsViewModel.mobileChannelRequired));
+
+    test('hata yayınlanmaz, not kalır; kendiliğinden gönderim durur, düğme yine dener', () async {
+      final health = _Health()..yesterday = null;
+      var probes = 0;
+      when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps'))).thenAnswer((_) async => channel);
+      final vm = StepsViewModel(
+        repo,
+        sensor: health,
+        tracker: _memoryTracker(),
+        clock: () => now,
+        mobileLoginOpen: () async {
+          probes++;
+          return false;
+        },
+      );
+      await vm.start();
+      health.controller.add(7000);
+      await pumpEventQueue();
+      verify(() => repo.report(date: '2026-10-16', steps: 7000)).called(1);
+      expect(vm.channelBlocked, isTrue);
+      expect(vm.error, isNull, reason: 'snackbar yok, sayfada not');
+      expect(vm.reloginHelps, isFalse, reason: 'uygulamadan giriş kapalı: "Giriş yap" döngüye sokar');
+
+      health.controller.add(7500);
+      await pumpEventQueue();
+      verifyNever(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')));
+      expect(vm.todaySteps, 7500, reason: 'adım sayılmaya devam eder');
+
+      await vm.updateSteps();
+      verify(() => repo.report(date: '2026-10-16', steps: 7500)).called(1);
+      expect(probes, 1, reason: 'giriş durumu ekran başına bir kez sorulur');
+      vm.dispose();
+    });
+
+    test('uygulamadan giriş açıksa yeniden giriş önerilir', () async {
+      when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps'))).thenAnswer((_) async => channel);
+      final vm = StepsViewModel(repo, sensor: sensor, tracker: _memoryTracker(), clock: () => now, mobileLoginOpen: () async => true);
+      await vm.start();
+      await vm.sync();
+      expect(vm.channelBlocked, isTrue);
+      expect(vm.reloginHelps, isTrue);
+      vm.dispose();
+    });
+  });
+
   group('günlük toplam veren kaynak (Apple Sağlık / Health Connect)', () {
     test('değer doğrudan günün toplamı; yükselince kendiliğinden bildirilir, değişmeyen değer yeniden gönderilmez', () async {
       final health = _Health()..yesterday = null;

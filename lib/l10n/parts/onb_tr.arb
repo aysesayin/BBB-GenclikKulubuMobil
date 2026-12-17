@@ -60,9 +60,9 @@
     }
   },
   "onbWelcomeBonusLive": "BU’AN seni bekliyor",
-  "onbWelcomeStart": "Hemen Başla",
-  "onbWelcomeLogin": "Zaten üyeyim, Giriş Yap",
-  "onbWelcomeGuest": "Önce bir göz atayım →",
+  "onbWelcomeAccount": "Giriş yap / Üye ol",
+  "onbWelcomeGuest": "Üye olmadan gez",
+  "onbWelcomeAccountHint": "Giriş de üyelik de Bursa Hesabı ile yapılır.",
   "onbWelcomeTags": "Uludağ Kampı|%40 İndirim|+2.000 BUAN|Konser|Teleferik|Kariyer Atölyesi|Zumba|Satranç|Kodlama|Tiyatro|Gençlik Kampı|Yüzme|Sucuk ekmek|Oryantiring",
   "onbWelcomeEasyTitle": "Gençlik Kulübü’ne hoş geldin",
   "onbInterestsLine1": "SENİ NE",
@@ -124,6 +124,7 @@
     }
   },
   "onbInterestsGroup": "İlgi alanları",
+  "onbInterestsSkip": "Şimdi değil",
   "onbSummitTitle": "ZİRVEDESİN!",
   "onbSummitReplay": "Animasyonu tekrar oynat",
   "onbSummitCardSemantics": "Dijital Gençlik Kartı: {name}, üye no {memberNo}, {level}; arka yüzde QR",

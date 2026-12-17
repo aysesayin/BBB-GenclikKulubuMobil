@@ -47,8 +47,11 @@ class LiveRegisterView extends StatelessWidget {
               child: BursaHesapPanel(
                 register: true,
                 namesRoute: true,
+                // Davet bağlantısıyla doğrudan buraya gelen ilgi alanı seçmemiştir: hesapta da yoksa önce onlar.
                 onSuccess: () => context.go(
-                  PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: Routes.firstDay),
+                  context.read<LoginViewModel>().withInterests(
+                    PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: Routes.firstDay),
+                  ),
                 ),
               ),
             ),

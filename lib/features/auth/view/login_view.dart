@@ -56,10 +56,14 @@ class _Body extends StatelessWidget {
     final reduce = context.reduceMotion;
     final easy = context.easyMode;
     void done() {
-      final dest = context.read<LoginViewModel>().destination ?? Routes.home;
-      // Canlı: bu cihazda ilk girişte konum izni kartı, sonra hedef. Mock akışı izinleri kayıtta gösterir.
+      final vm = context.read<LoginViewModel>();
+      final dest = vm.destination ?? Routes.home;
+      // Hesapta ilgi alanı yoksa önce onlar; canlı: bu cihazda ilk girişte konum izni kartı, sonra hedef. Mock akışı
+      // izinleri kayıtta gösterir.
       context.go(
-        ApiConfig.isLive ? PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: dest) : dest,
+        vm.withInterests(
+          ApiConfig.isLive ? PermissionsViewModel.routeAfterSignIn(shown: sl<SessionController>().permissionsShown, next: dest) : dest,
+        ),
       );
     }
 

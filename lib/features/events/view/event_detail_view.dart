@@ -11,17 +11,14 @@ import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
-import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/models/events/event_detail.dart';
 import '../../../data/models/profile/my_rating.dart';
-import '../../../data/models/services/program_application.dart';
 import '../../../data/models/services/registration_status.dart';
 import '../../../data/repositories/event_repository.dart';
-import '../../../data/repositories/profile_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../catalog/widgets/program_lessons_section.dart';
 import '../../faq/widgets/faq_section.dart';
@@ -31,10 +28,7 @@ import '../../services/series/widgets/program_periods_section.dart';
 import '../../services/widgets/registration_notice.dart';
 import '../../services/widgets/services_icons.dart';
 import '../../services/widgets/svc_navigation.dart';
-import '../view_model/apply_people_view_model.dart';
 import '../view_model/event_detail_view_model.dart';
-import '../widgets/add_child_sheet.dart';
-import '../widgets/apply_who_sheet.dart';
 import '../widgets/cover_overlay.dart';
 import '../widgets/event_apply_bar.dart';
 import '../widgets/event_cover.dart';
@@ -47,104 +41,27 @@ import '../widgets/program_detail_parts.dart';
 import '../widgets/sport_photos.dart';
 
 /// G2 · Etkinlik / program detayı (tam ekran), açık tema şablonu Ş1: kapak, kayıt durumu (G1 sayaç ya da U5 engel
-/// kartı), yaş uyarısı (B: aile satırları), özet, seanslar, "Ayrıntılar". Başvur → önce kişi ("Kimin için?", U3/U7),
-/// sonra seans (birkaçı uyuyorsa aynı pencerede); oradan çocuk ekleme (U8) ve eklenen çocukla geri dönüş (U9).
+/// kartı), özet, seanslar, "Ayrıntılar". Başvur → başvuru ekranı: kişi ("Kimin için"), seans, kişinin uygunluğu ("Kendi
+/// adına başvuramazsın") ve çocuk ekleme orada; program sayfası kişiye göre karar vermez.
 class EventDetailView extends StatelessWidget {
   const EventDetailView({super.key, required this.id});
 
   final String id;
 
   @override
-  Widget build(BuildContext context) => MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => EventDetailViewModel(sl<EventRepository>(), id)..load()),
-          // Kişi ve çocukları yalnız oturum açıkken okunur (sağlayıcı ilk okunduğunda kurulur).
-          ChangeNotifierProvider(create: (_) => ApplyPeopleViewModel(sl<ProfileRepository>())),
-        ],
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+        create: (_) => EventDetailViewModel(sl<EventRepository>(), id)..load(),
         child: const _Body(),
       );
-}
-
-/// Kişinin kendi adına başvurup başvuramayacağı ve çocuklarının durumu (yaş kuralına göre).
-class _Family {
-  const _Family({this.self, this.selfFit, this.kids = const [], this.fits = const {}});
-
-  static _Family of(EventDetail e, ApplyPeopleViewModel? vm) {
-    final people = vm?.people ?? const <ApplyPerson>[];
-    if (people.isEmpty) return const _Family();
-    final fits = {for (final p in people) p.id: ProgramAgeRule.of(e, p)};
-    final self = vm!.self;
-    return _Family(self: self, selfFit: self == null ? null : fits[self.id], kids: vm.children, fits: fits);
-  }
-
-  final ApplyPerson? self;
-  final PersonFit? selfFit;
-  final List<ApplyPerson> kids;
-  final Map<String, PersonFit> fits;
-
-  bool get loaded => self != null || kids.isNotEmpty;
-
-  List<ApplyPerson> get fittingKids => kids.where((k) => fits[k.id]!.ok).toList();
-
-  /// Yaşı bilinen kişi programa uymuyor.
-  bool get selfBlocked => self?.age != null && selfFit != null && !selfFit!.ok;
-
-  /// "Kimin için?" sorulmalı mı: seçilecek çocuk var, kişi kendi adına başvuramıyor ya da kişiye birkaç seans uyuyor.
-  bool get needsChoice => kids.isNotEmpty || selfBlocked || (selfFit?.groups.length ?? 0) > 1;
-
-  /// Seans kartındaki "Uygun: Sen, Elif" (yaşı bilinen ve o seansa uyanlar).
-  String? fitsFor(AppLocalizations l, ApplicationGroup g) {
-    final names = [
-      for (final p in [?self, ...kids])
-        if (p.age != null && fits[p.id]!.fit == AgeFit.fits && fits[p.id]!.groups.contains(g)) p.child ? p.name : l.pbYou,
-    ];
-    return names.isEmpty ? null : l.pbGroupFitsFor(names.join(', '));
-  }
 }
 
 class _Body extends StatelessWidget {
   const _Body();
 
-  /// Başvur: önce kişi, sonra seans. Kişi ve çocukları biliniyorsa ve seçim gerekiyorsa "Kimin için?" (U3 / U7);
-  /// seans kişiye göre aynı pencerede seçilir. Oradan ya da sayfadaki uyarıdan ([addFirst]) "Çocuğunu ekle" → ekleme
-  /// penceresi (U8) → liste yenilenir, pencere eklenen çocuk seçili ve yeşil uyarıyla yeniden açılır (U9). Kayıt henüz
-  /// açık değilse çocuk yine eklenir; başvuru kayıt açılınca.
-  Future<void> _start(BuildContext context, EventDetailViewModel vm, ApplyPeopleViewModel? people, {bool addFirst = false}) async {
-    final e = vm.state.dataOrNull;
-    if (e == null || (!vm.canApply && !addFirst)) return;
-    final family = _Family.of(e, people);
-    if (!addFirst && (vm.opensSessions || people == null || !family.needsChoice)) {
-      return _apply(context, vm, groupId: family.selfFit?.group?.id);
-    }
-    if (people == null) return;
-    String? addedId;
-    var add = addFirst;
-    while (true) {
-      if (add) {
-        final before = people.children.map((c) => c.id).toSet();
-        final added = await addChildForProgram(context, e);
-        if (added == null || !context.mounted) return;
-        await people.refresh();
-        if (!context.mounted) return;
-        // Eklenen çocuk: sunucunun döndürdüğü, yoksa listede yeni görünen.
-        addedId = added.child?.id ?? people.children.where((k) => !before.contains(k.id)).firstOrNull?.id;
-        if (!vm.canApply || vm.opensSessions) return;
-      }
-      final choice = await showApplyWhoSheet(context, event: e, people: people.people, addedId: addedId);
-      if (choice == null || !context.mounted) return;
-      switch (choice) {
-        case WhoPerson(:final person, :final group):
-          return _apply(context, vm, groupId: group?.id, participantId: person.id);
-        case WhoAddChild():
-          add = true;
-      }
-    }
-  }
-
-  /// Başvuru bilgileri ekranını açar (form, onay, beyan, bekleme onayı); başarıda sonuçla döner. Seans seçilerek
-  /// satılan programda (kort kiralama) önce tarih ve saat gerekir: seans ekranı açılır, başvuru oradan sürer.
-  /// [groupId]: seçilen seans, [participantId]: "Kimin için?"te seçilen kişi; başvuruda hazır seçili gelir.
-  Future<void> _apply(BuildContext context, EventDetailViewModel vm, {String? groupId, String? participantId}) async {
+  /// Başvur: başvuru bilgileri ekranını açar (kimin için, seans, form, onay, beyan, bekleme onayı); başarıda sonuçla
+  /// döner. Seans seçilerek satılan programda (kort kiralama) önce tarih ve saat gerekir: seans ekranı açılır, başvuru
+  /// oradan sürer.
+  Future<void> _apply(BuildContext context, EventDetailViewModel vm) async {
     if (!vm.canApply) return;
     if (vm.opensSessions) {
       openSessions(context, vm.programId);
@@ -155,8 +72,6 @@ class _Body extends StatelessWidget {
       programId: vm.programId,
       source: ApplySource.event,
       waitlistMode: vm.waitlistMode,
-      groupId: groupId,
-      participantId: participantId,
     );
     vm.setApplying(value: true);
     final result = await context.push<EventApplyResult>(Routes.apply(vm.programId), extra: args);
@@ -253,11 +168,7 @@ class _Body extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final vm = context.watch<EventDetailViewModel>();
-    final authed = context.watch<SessionController?>()?.isAuthenticated ?? false;
-    final people = authed ? context.watch<ApplyPeopleViewModel>() : null;
-    people?.ensureLoaded();
     final data = vm.state.dataOrNull;
-    final family = data == null ? const _Family() : _Family.of(data, people);
     return Scaffold(
       backgroundColor: p.sf,
       body: Column(
@@ -277,12 +188,7 @@ class _Body extends StatelessWidget {
                 state: vm.state,
                 onRetry: vm.load,
                 skeleton: (_) => const _DetailSkeleton(),
-                builder: (context, e, {required offline}) => _Content(
-                  event: e,
-                  offline: offline,
-                  family: family,
-                  onAddChild: () => _start(context, vm, people, addFirst: true),
-                ),
+                builder: (context, e, {required offline}) => _Content(event: e, offline: offline),
               ),
             ),
           ),
@@ -290,11 +196,10 @@ class _Body extends StatelessWidget {
             EventApplyBar(
               cta: vm.cta,
               busy: vm.applying,
-              onApply: () => AuthGate.guard(context, () => _start(context, vm, people), title: l.eventGuestTitle),
+              onApply: () => AuthGate.guard(context, () => _apply(context, vm), title: l.eventGuestTitle),
               onCalendar: () => _addToCalendar(context, data),
               // Çok günlü programda (spor okulu, kurs) tek takvim kaydı anlamsız: yerine ücret.
               leading: _multiDay(data) ? EventPriceLabel(price: data.price) : null,
-              applyLabel: _applyLabel(l, family),
               opensLabel: switch (data.registration?.salesStart) {
                 final d? => l.pbCtaOpensAt(Fmt.pattern('d MMM HH:mm', Localizations.localeOf(context).toString()).format(d.toLocal())),
                 null => null,
@@ -303,14 +208,6 @@ class _Body extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  /// Kendi adına başvuramayan: uyan çocuğu yoksa "Çocuğunu ekle ve başvur", tek çocuğu uyuyorsa "Elif için başvur".
-  static String? _applyLabel(AppLocalizations l, _Family f) {
-    if (!f.selfBlocked) return null;
-    final kids = f.fittingKids;
-    if (kids.isEmpty) return l.pbAddChildAndApply;
-    return kids.length == 1 ? l.pbApplyFor(kids.single.name) : null;
   }
 }
 
@@ -395,14 +292,10 @@ bool _multiDay(EventDetail e) {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.event, required this.offline, required this.family, required this.onAddChild});
+  const _Content({required this.event, required this.offline});
 
   final EventDetail event;
   final bool offline;
-  final _Family family;
-
-  /// Uyarıdaki "Çocuğunu ekle": ekleme penceresi, kayıt açıksa ardından "Kimin için?".
-  final VoidCallback onAddChild;
 
   /// Son başvuru: etkinlikte verilen tarih, programda satış kapanışı (gece yarısı kapanıyorsa bir önceki gün).
   /// Kayıt açık değilse ya da tarih geçtiyse gösterilmez.
@@ -446,7 +339,6 @@ class _Content extends StatelessWidget {
       EventCta.quotaBlocked,
     }.contains(cta);
     final status = _status(context, vm, cta);
-    final alert = _selfAlert(context, cta);
     final hasDetails = e.program.isNotEmpty || e.placeName.isNotEmpty;
     Widget fold(String title, Widget child) => DetailFold(title: title, child: child);
     return SingleChildScrollView(
@@ -486,14 +378,13 @@ class _Content extends StatelessWidget {
                   if (status != null) ...[const SizedBox(height: 14), status],
                   // Başvurulamıyorsa diğer dönemler engel kartının hemen altında (sonraki adım).
                   if (blocked) ProgramPeriodsSection(programId: e.id, seriesId: e.seriesId, padding: const EdgeInsets.only(top: 16)),
-                  if (alert != null) ...[const SizedBox(height: 16), alert],
                   const SizedBox(height: 18),
                   EventFactsCard(event: e),
                   if (e.capacity > 0 && e.attendees.isNotEmpty) ...[const SizedBox(height: 16), EventCapacityBox(event: e)],
                   if (e.quota != null && cta != EventCta.quotaBlocked) ...[const SizedBox(height: 16), EventQuotaNote(quota: e.quota!)],
                   if (e.groups.isNotEmpty) ...[
                     const SizedBox(height: 24),
-                    EventGroupsSection(groups: e.groups, fitsFor: family.loaded ? (g) => family.fitsFor(l, g) : null),
+                    EventGroupsSection(groups: e.groups),
                   ],
                   if (hasDetails) ...[
                     const SizedBox(height: 20),
@@ -578,20 +469,6 @@ class _Content extends StatelessWidget {
     final view = View.of(context);
     final dir = Directionality.of(context);
     if (await vm.registrationTick()) SemanticsService.sendAnnouncement(view, text, dir);
-  }
-
-  /// B · Belirgin yaş uyarısı: kişi kendi adına başvuramıyorsa (yaşı programa uymuyor) kırmızı başlık, programın yaş
-  /// aralığı ve aile satırları (sen kırmızı, uyan çocuk yeşil seansıyla), altında her zaman "Çocuğunu ekle".
-  Widget? _selfAlert(BuildContext context, EventCta cta) {
-    if (!family.selfBlocked || !const {EventCta.apply, EventCta.waitlist, EventCta.notYetOpen}.contains(cta)) return null;
-    final l = context.l10n;
-    final fit = family.selfFit!;
-    final rows = [for (final p in [family.self!, ...family.kids]) (p, family.fits[p.id]!)];
-    return ProgramAlert(
-      title: l.pbSelfBlockedTitle,
-      body: [l.pbProgramAges(ageSpan(l, fit.min, fit.max)), if (family.fittingKids.isEmpty) l.pbAddChildHint].join(' '),
-      footer: FamilyFitRows(people: rows, onAddChild: onAddChild),
-    );
   }
 }
 

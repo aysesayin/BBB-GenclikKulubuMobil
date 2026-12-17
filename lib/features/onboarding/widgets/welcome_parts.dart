@@ -159,7 +159,8 @@ class BreathingCta extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final inner = Container(
-      height: 58,
+      constraints: const BoxConstraints(minHeight: 58),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         color: p.cta,
         borderRadius: BorderRadius.circular(30),
@@ -168,9 +169,15 @@ class BreathingCta extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            label,
-            style: AppTypography.body(18, weight: FontWeight.w900, color: p.onCta),
+          // Dar ekranda ya da büyük yazıda metin kesilmez, iki satıra iner; düğme uzar (WCAG 1.4.4, AppButton gibi).
+          Flexible(
+            child: UnbrokenText(
+              label,
+              style: AppTypography.body(18, weight: FontWeight.w900, color: p.onCta),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
           ),
           const SizedBox(width: 8),
           AppIcon(OnbIcons.arrowRight, size: 20, color: p.onCta, strokeWidth: 2.8),

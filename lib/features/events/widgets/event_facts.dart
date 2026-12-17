@@ -192,16 +192,11 @@ class EventPlaceRow extends StatelessWidget {
 }
 
 /// Dönemlik programın grupları ("seans"): yaş aralıkları farklıysa yaşa göre bölümlü; her kartta saat bloğu, günler,
-/// "Haftada 2 gün · 8 ders" ve kalan yer. Sayfada seçilmez (önce kişi, sonra seans: "Kimin için?" penceresinde);
-/// [fitsFor] verildiyse kartın altında aileden kime uyduğu ("Uygun: Sen, Elif").
+/// "Haftada 2 gün · 8 ders" ve kalan yer. Sayfada seçilmez: kişi ve seans başvuru ekranında seçilir.
 class EventGroupsSection extends StatelessWidget {
-  const EventGroupsSection({super.key, required this.groups, this.fitsFor});
+  const EventGroupsSection({super.key, required this.groups});
 
   final List<ApplicationGroup> groups;
-  final String? Function(ApplicationGroup group)? fitsFor;
-
-  /// Seçilebilir seans: dolu değil ya da bekleme listesi açık.
-  static bool selectable(ApplicationGroup g) => !g.isFull || g.waitlistOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +216,7 @@ class EventGroupsSection extends StatelessWidget {
           groups: groups,
           itemBuilder: (g) => Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: EventGroupCard(group: g, fits: fitsFor?.call(g)),
+            child: EventGroupCard(group: g),
           ),
         ),
       ],
@@ -229,15 +224,11 @@ class EventGroupsSection extends StatelessWidget {
   }
 }
 
-/// Seans kartı: saat bloğu, ad, ritim, ilk ders, kalan yer. [radio] → seçilebilir ("Kimin için?" penceresinde);
-/// [fits] → altta yeşil "Uygun: Elif".
+/// Seans kartı: saat bloğu, günler, ritim (yalnız kadınlar / erkekler, haftada kaç gün, kaç ders), ilk ders, kalan yer.
 class EventGroupCard extends StatelessWidget {
-  const EventGroupCard({super.key, required this.group, this.onTap, this.selected = false, this.radio = false, this.fits});
+  const EventGroupCard({super.key, required this.group});
 
   final ApplicationGroup group;
-  final VoidCallback? onTap;
-  final bool selected, radio;
-  final String? fits;
 
   @override
   Widget build(BuildContext context) {
@@ -247,16 +238,10 @@ class EventGroupCard extends StatelessWidget {
     final title = GroupFormat.heading(context, g);
     final sub = GroupFormat.rhythm(l, g);
     final first = g.lessonDates.firstOrNull;
-    final br = BorderRadius.circular(18);
-    final card = AnimatedContainer(
-      duration: AppDurations.chip,
+    return Container(
       constraints: const BoxConstraints(minHeight: 64),
       padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: selected ? p.tealS : p.bg,
-        borderRadius: br,
-        border: Border.all(color: selected ? p.teal : (radio ? p.line : p.bg), width: 2),
-      ),
+      decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: p.bg, width: 2)),
       child: Row(
         children: [
           GroupTimeBlock(group: g),
@@ -277,67 +262,13 @@ class EventGroupCard extends StatelessWidget {
                     style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut),
                   ),
                 if ((g.note ?? '').isNotEmpty) Text(g.note!, style: AppTypography.body(12, weight: FontWeight.w600, color: p.mut)),
-                if (fits != null) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: p.successSoft, borderRadius: BorderRadius.circular(8)),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppIcon(AppIcons.check, size: 12, color: p.successText, strokeWidth: 3),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(fits!, style: AppTypography.body(12, weight: FontWeight.w900, color: p.successText)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
           const SizedBox(width: 10),
           SpotsBadge(left: g.left, waitlistOpen: g.waitlistOpen),
-          if (radio) ...[const SizedBox(width: 10), _Radio(on: selected, enabled: onTap != null)],
         ],
       ),
-    );
-    if (!radio) return fits == null ? card : Semantics(label: fits, child: card);
-    final ages = GroupFormat.ages(l, g.minAge, g.maxAge);
-    final label = [ages, title, GroupFormat.time(g.start, g.end), sub, ?fits].where((s) => s.isNotEmpty).join(', ');
-    // Radyo durumu düğmenin kendi düğümünde (dıştan Semantics ile sarmak Pressable'da işe yaramaz) (WCAG 4.1.2).
-    return Pressable(
-      onTap: onTap,
-      borderRadius: br,
-      haptic: PressHaptic.selection,
-      checked: selected,
-      inMutuallyExclusiveGroup: true,
-      semanticLabel: label,
-      child: ExcludeSemantics(child: Opacity(opacity: onTap == null && !selected ? .55 : 1, child: card)),
-    );
-  }
-}
-
-class _Radio extends StatelessWidget {
-  const _Radio({required this.on, required this.enabled});
-
-  final bool on, enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return AnimatedContainer(
-      duration: AppDurations.chip,
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: on ? p.teal : p.sf,
-        border: Border.all(color: on ? p.teal : p.borderStrong, width: 2),
-      ),
-      alignment: Alignment.center,
-      child: on ? AppIcon(AppIcons.check, size: 14, color: p.sf, strokeWidth: 3.2) : null,
     );
   }
 }

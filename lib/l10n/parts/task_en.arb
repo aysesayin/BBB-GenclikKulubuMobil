@@ -60,6 +60,7 @@
   "taskStepsToast": "Daily step goal",
   "taskStepsNoSensorTitle": "We can’t see your steps",
   "taskStepsDeniedBody": "We need the “Physical activity” permission to count steps. You can enable it in settings.",
+  "taskStepsDeniedBodyIos": "We need the “Motion & Fitness” or Apple Health permission to count steps. You can enable it in settings.",
   "taskStepsUnsupportedBody": "The step counter is not available. Permission may be off or this device has no step sensor; try on your phone.",
   "taskStepsOpenSettings": "Open settings",
   "taskQuizTitle": "Answer & Earn",
@@ -153,5 +154,6 @@
     }
   },
   "taskStepsRelogin": "Log in again in the app to earn step points.",
-  "taskStepsReloginAction": "Log in"
+  "taskStepsReloginAction": "Log in",
+  "taskStepsPointsPaused": "Step points can't be recorded right now. Your steps are still being counted."
 }

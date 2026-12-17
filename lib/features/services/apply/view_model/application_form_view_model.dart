@@ -20,9 +20,11 @@ import 'apply_eligibility.dart';
 import 'apply_event_payment.dart';
 import 'apply_models.dart';
 import 'apply_rules.dart';
+import 'program_fit_rule.dart';
 
 export 'apply_models.dart';
 export 'apply_rules.dart';
+export 'program_fit_rule.dart';
 
 /// Başvuru bilgileri: kimin için, grup, form, onaylar, katılım şartları (beyanlar, belge, veli kaydı), bekleme
 /// listesi onayı ve ön denetim. Şartlar katılımcıya göre sunucudan gelir; alınamazsa sabit beyan kutuları kalır.
@@ -97,11 +99,19 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     if (p == null || isDisposed) return;
     if (!_initialized) {
       _initialized = true;
-      _participantId = p.participants.any((x) => x.id == args.participantId) ? args.participantId : p.participants.firstOrNull?.id;
+      _participantId = p.participants.any((x) => x.id == args.participantId) ? args.participantId : _defaultParticipant(p)?.id;
       _groupId = _initialGroup(p)?.id;
     }
     notify();
     await Future.wait([_runPrecheck(), _loadConditions(), _loadAssist(), _loadRequiredDocuments()]);
+  }
+
+  /// Kişi seçilmeden gelindiyse: kişi kendisi; yaşı programa uymuyorsa uyan ilk çocuğu (yoksa yine kendisi).
+  Participant? _defaultParticipant(ProgramApplication p) {
+    final info = ProgramFitInfo.of(p);
+    final self = p.participants.firstOrNull;
+    if (self == null || !ProgramAgeRule.of(info, ApplyPerson.of(self)).ageBlocked) return self;
+    return p.participants.skip(1).where((x) => ProgramAgeRule.of(info, ApplyPerson.of(x)).ok).firstOrNull ?? self;
   }
 
   ApplicationGroup? _initialGroup(ProgramApplication p) {
@@ -135,6 +145,40 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   Precheck? get precheck => _check.precheck;
   bool get submitting => _submitting;
   AppException? get submitError => _submitError;
+
+  // ---- Kişinin programa uyumu ("Kendi adına başvuramazsın") ----
+  /// Uyum kuralının program bilgisi (yaş aralığı, seanslar).
+  ProgramFitInfo? get fitInfo => switch (program) {
+    final p? => ProgramFitInfo.of(p),
+    null => null,
+  };
+
+  /// Kişinin programa uyumu: yaş ve cinsiyet kuralı yerelde; seçili kişide seansların sunucu kararı (seans satırlarıyla
+  /// aynı kaynak). Program yüklenmediyse null.
+  PersonFit? fitOf(Participant x) {
+    final info = fitInfo;
+    return info == null ? null : ProgramAgeRule.of(info, ApplyPerson.of(x), server: _assist.availabilityFor(x.id));
+  }
+
+  /// Seçili kişi kendisi ve programa katılamıyor: uyarının nedeni; yoksa null.
+  PersonFit? get selfBlock {
+    final who = participant;
+    if (who == null || who.relation == Relation.child) return null;
+    final fit = fitOf(who);
+    return fit == null || fit.ok ? null : fit;
+  }
+
+  bool get hasChildren => participants.any((x) => x.relation == Relation.child);
+  bool get hasFittingChild => participants.any((x) => x.relation == Relation.child && (fitOf(x)?.ok ?? true));
+
+  /// Bu ekrandan eklenen çocuk: katılımcılar yeniden okunur, eklenen çocuk ([id], yoksa listede yeni görünen) seçilir.
+  Future<void> childAdded(String? id) async {
+    final before = participants.map((x) => x.id).toSet();
+    await load();
+    if (isDisposed) return;
+    final added = id ?? participants.where((x) => !before.contains(x.id)).firstOrNull?.id;
+    if (added != null) selectParticipant(added);
+  }
 
   /// Grup seçili katılımcıya uygun değilse sunucunun nedeni (ör. yaş); bilinmiyorsa null.
   GroupAvailability? groupUnavailable(String groupId) => _assist.unavailable(groupId);

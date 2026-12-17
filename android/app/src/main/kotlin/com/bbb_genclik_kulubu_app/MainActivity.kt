@@ -36,6 +36,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // BU'AN adım görevi: telefonun adım geçmişi (Recording API).
+        StepHistory.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // Kod / QR gösterilirken ekran uykuya geçmesin (Dart: KeepAwake.channel). Bayrak yalnız bu pencere için geçerli;
         // ekrandan çıkınca Dart tarafı kapatır.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "genclik/keep_awake").setMethodCallHandler { call, result ->

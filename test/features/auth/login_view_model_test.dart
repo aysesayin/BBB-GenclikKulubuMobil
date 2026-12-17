@@ -126,14 +126,53 @@ void main() {
     expect(vm.failure, isA<NetworkException>());
   });
 
-  test('girişten sonra kayıttan önce seçilen ilgi alanları hesaba yazılır (bekletmeden)', () async {
+  test('girişten sonra kayıttan önce seçilen ilgi alanları hesaba yazılır (bekletmeden), yeniden sorulmaz', () async {
     final interests = MockInterestsRepository();
+    when(() => interests.held).thenReturn(const {'int-spor', 'int-muzik', 'int-gezi'});
     when(interests.saveHeld).thenAnswer((_) async => const Success(null));
     when(() => auth.signInWithBursaHesap(register: any(named: 'register')))
         .thenAnswer((_) async => const Success<AuthSession>(demoSession));
     final vm = LoginViewModel(auth, session, bio, interests: interests);
     expect(await vm.bursaHesapLogin(register: true), isTrue);
     verify(interests.saveHeld).called(1);
+    verifyNever(interests.mine);
+    expect(vm.askInterests, isFalse);
+    expect(vm.withInterests(Routes.home), Routes.home);
+  });
+
+  group('girişten sonra ilgi alanı sorusu (karşılamada tek "Giriş yap / Üye ol")', () {
+    late MockInterestsRepository interests;
+
+    setUp(() {
+      interests = MockInterestsRepository();
+      when(() => interests.held).thenReturn(const {});
+      when(interests.saveHeld).thenAnswer((_) async => const Success(null));
+      when(() => auth.signInWithBursaHesap(register: any(named: 'register')))
+          .thenAnswer((_) async => const Success<AuthSession>(demoSession));
+    });
+
+    test('hesapta ilgi alanı yoksa önce ilgi alanı ekranı, sonra asıl hedef', () async {
+      when(interests.mine).thenAnswer((_) async => const Success(<String>{}));
+      final vm = LoginViewModel(auth, session, bio, interests: interests, from: '/kartim');
+      expect(await vm.bursaHesapLogin(), isTrue);
+      expect(vm.askInterests, isTrue);
+      final route = Uri.parse(vm.withInterests('/izinler?next=%2Fkartim'));
+      expect(route.path, Routes.interests);
+      expect(route.queryParameters['next'], '/izinler?next=%2Fkartim');
+    });
+
+    test('hesapta ilgi alanı varsa ya da okunamazsa sorulmaz', () async {
+      when(interests.mine).thenAnswer((_) async => const Success({'int-spor'}));
+      final member = LoginViewModel(auth, session, bio, interests: interests);
+      expect(await member.bursaHesapLogin(), isTrue);
+      expect(member.askInterests, isFalse);
+      expect(member.withInterests(Routes.home), Routes.home);
+
+      when(interests.mine).thenAnswer((_) async => const Failure(NetworkException()));
+      final offline = LoginViewModel(auth, session, bio, interests: interests);
+      expect(await offline.bursaHesapLogin(), isTrue);
+      expect(offline.askInterests, isFalse);
+    });
   });
 
   test('giriş başarısızsa ilgi alanı yazılmaz', () async {

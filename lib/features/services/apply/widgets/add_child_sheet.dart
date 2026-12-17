@@ -3,26 +3,25 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/base/view_state.dart';
-import '../../../core/di/locator.dart';
-import '../../../core/network/api_endpoints.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/haptics.dart';
-import '../../../core/widgets/widgets.dart';
-import '../../../data/models/events/event_detail.dart';
-import '../../../data/models/profile/account_ops.dart';
-import '../../../data/models/profile/child_approval.dart';
-import '../../../data/models/profile/child_profile.dart';
-import '../../../data/repositories/profile_repository.dart';
-import '../../../l10n/l10n.dart';
-import '../../profile/children/view_model/child_approval_types.dart';
-import '../../profile/children/view_model/children_view_model.dart';
-import '../../profile/children/widgets/child_add_card.dart';
-import '../../profile/children/widgets/child_approval_sheet.dart';
-import '../../profile/children/widgets/child_input_formatters.dart';
-import '../../profile/widgets/profile_ui.dart';
-import '../view_model/apply_people_view_model.dart';
-import 'apply_who_sheet.dart';
+import '../../../../core/base/view_state.dart';
+import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/haptics.dart';
+import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/profile/account_ops.dart';
+import '../../../../data/models/profile/child_approval.dart';
+import '../../../../data/models/profile/child_profile.dart';
+import '../../../../data/repositories/profile_repository.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../profile/children/view_model/child_approval_types.dart';
+import '../../../profile/children/view_model/children_view_model.dart';
+import '../../../profile/children/widgets/child_add_card.dart';
+import '../../../profile/children/widgets/child_approval_sheet.dart';
+import '../../../profile/children/widgets/child_input_formatters.dart';
+import '../../../profile/widgets/profile_ui.dart';
+import '../view_model/program_fit_rule.dart';
+import 'fit_parts.dart';
 
 /// Başvurudan çocuk ekleme sonucu: eklendi ([child] adı henüz gelmemiş olabilir) ya da eklenmedi.
 class AddChildOutcome {
@@ -31,14 +30,14 @@ class AddChildOutcome {
   final ChildProfile? child;
 }
 
-/// U8 · Başvuru akışında "Çocuğunu ekle": T.C. kimlik no, doğum tarihi (yazarken programa uyup uymadığı görünür), veli
+/// U8 · Başvuru ekranında "Çocuğunu ekle": T.C. kimlik no, doğum tarihi (yazarken programa uyup uymadığı görünür), veli
 /// beyanı; MERNİS ile doğrulanınca döner. Çocuk başka veliye bağlıysa veli onayı akışı açılır. Kapatılırsa null.
-Future<AddChildOutcome?> addChildForProgram(BuildContext context, EventDetail event) async {
+Future<AddChildOutcome?> addChildForProgram(BuildContext context, ProgramFitInfo program) async {
   final result = await AppSheet.show<Object>(
     context,
     builder: (_) => ChangeNotifierProvider(
       create: (_) => ChildrenViewModel(sl<ProfileRepository>())..load(),
-      child: _AddBody(event: event),
+      child: _AddBody(program: program),
     ),
   );
   if (result is AddChildOutcome) return result;
@@ -56,9 +55,9 @@ Future<AddChildOutcome?> addChildForProgram(BuildContext context, EventDetail ev
 }
 
 class _AddBody extends StatefulWidget {
-  const _AddBody({required this.event});
+  const _AddBody({required this.program});
 
-  final EventDetail event;
+  final ProgramFitInfo program;
 
   @override
   State<_AddBody> createState() => _AddBodyState();
@@ -114,7 +113,7 @@ class _AddBodyState extends State<_AddBody> {
     final p = context.palette;
     final l = context.l10n;
     final vm = context.watch<ChildrenViewModel>();
-    final e = widget.event;
+    final e = widget.program;
     final loading = vm.state is ViewLoading || vm.state is ViewIdle;
     final state = vm.addState;
     final enabled = loading || state == AccountOpState.open;
@@ -185,7 +184,7 @@ class _AddBodyState extends State<_AddBody> {
             onChanged: (_) => vm.clearIssues(),
             onSubmitted: (_) => unawaited(_submit()),
           ),
-          _FitPreview(event: e, birth: _birth.text),
+          _FitPreview(program: e, birth: _birth.text),
           const SizedBox(height: 10),
           ChildDeclarationRow(
             value: vm.declared,
@@ -213,20 +212,20 @@ class _AddBodyState extends State<_AddBody> {
 
 /// Doğum tarihi tamamlanınca: "9 yaş · 7–9 yaş seansına uygun" (yeşil) ya da "16 yaş · yaş sınırı 7–15" (kırmızı).
 class _FitPreview extends StatelessWidget {
-  const _FitPreview({required this.event, required this.birth});
+  const _FitPreview({required this.program, required this.birth});
 
-  final EventDetail event;
+  final ProgramFitInfo program;
   final String birth;
 
   @override
   Widget build(BuildContext context) {
     final date = ChildrenViewModel.parseDate(birth);
     final age = ProgramAgeRule.ageOn(date, DateTime.now());
-    final limited = event.ageMin != null || event.ageMax != null || event.groups.isNotEmpty;
+    final limited = program.ageMin != null || program.ageMax != null || program.groups.isNotEmpty;
     if (age == null || !limited) return const SizedBox.shrink();
     final p = context.palette;
     final l = context.l10n;
-    final fit = ProgramAgeRule.of(event, ApplyPerson(id: '', name: '', age: age, child: true));
+    final fit = ProgramAgeRule.of(program, ApplyPerson(id: '', name: '', age: age, child: true));
     final ok = fit.ok;
     final labels = fit.groups.map((g) => groupShort(l, g)).toSet();
     final text = !ok

@@ -78,7 +78,8 @@ class _GenclikAppState extends State<GenclikApp> {
         }
 
         _appLogin = BuanAppLoginReporter(session: sl(), cache: sl<CacheStore>(), send: () => thenCelebrate(buan.appLogin()))..start();
-        final health = HealthStepSensor();
+        // Telefon sayarı adım ekranıyla aynı kayıtta: açılışta okunan değer ekranda da sayılır.
+        final health = HealthStepSensor(tracker: StepTracker.cache(sl<CacheStore>()));
         _steps = BuanStepsReporter(
           session: sl(),
           cache: sl<CacheStore>(),

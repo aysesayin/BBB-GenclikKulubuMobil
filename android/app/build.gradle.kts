@@ -97,3 +97,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // BU'AN adım görevi: telefonun adım geçmişi (Recording API; Google hesabı gerekmez, veri telefonda kalır).
+    implementation("com.google.android.gms:play-services-fitness:21.2.0")
+}

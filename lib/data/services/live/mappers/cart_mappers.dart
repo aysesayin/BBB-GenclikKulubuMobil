@@ -179,8 +179,24 @@ abstract final class ProgramApplicationMappers {
   static List<DateTime> lessonDates(Map<String, dynamic> p) =>
       [for (final s in (p['dersTarihleri'] as List?) ?? const []) ?DateTime.tryParse(s.toString())]..sort();
 
+  /// Programın cinsiyet kuralı (`uygunluk.cinsiyetSiniri`: `KADIN` | `ERKEK` | `HEPSI`); yoksa null.
+  static String? programGender(Map<String, dynamic> p) => (p['uygunluk'] as Map?)?['cinsiyetSiniri'] as String?;
+
+  /// Seansın etkin cinsiyet kuralı (sunucu `SeansKriterleri` düzeni): seansa özel `cinsiyet` programınkinin yerine
+  /// geçer, `cinsiyetHerkes` programınkini kaldırır; ikisi de yoksa [program]ın kuralı.
+  static Gender groupGender(Map<String, dynamic> g, {String? program}) {
+    final own = g['cinsiyet'] as String?;
+    final rule = own ?? (LiveJson.flag(g, 'cinsiyetHerkes') ? null : program);
+    return switch (rule?.toUpperCase()) {
+      'KADIN' => Gender.female,
+      'ERKEK' => Gender.male,
+      _ => Gender.mixed,
+    };
+  }
+
   /// [programLessons] programın ders tarihleri: grubun günlerine düşenler grubun dersleri sayılır.
-  static ApplicationGroup group(Map<String, dynamic> g, {List<DateTime> programLessons = const []}) {
+  /// [programGender] programın cinsiyet kuralı ([ProgramApplicationMappers.programGender]).
+  static ApplicationGroup group(Map<String, dynamic> g, {List<DateTime> programLessons = const [], String? programGender}) {
     final note = (g['notu'] as String?)?.trim() ?? '';
     final days = [for (final d in (g['dersGunleri'] as List?) ?? const []) (d as num).toInt()];
     final single = DateTime.tryParse(g['tarih']?.toString() ?? '');
@@ -198,6 +214,7 @@ abstract final class ProgramApplicationMappers {
       waitlistOpen: LiveJson.flag(g, 'beklemeListesiAcikMi'),
       minAge: LiveJson.flag(g, 'yasSiniriYok') ? null : (g['yasMin'] as num?)?.toInt(),
       maxAge: LiveJson.flag(g, 'yasSiniriYok') ? null : (g['yasMaks'] as num?)?.toInt(),
+      gender: groupGender(g, program: programGender),
     );
   }
 
@@ -247,13 +264,17 @@ abstract final class ProgramApplicationMappers {
       requiresSwimConfirmation: code.contains('YUZME') || LiveJson.str(p, 'sporDaliSlug').toLowerCase().contains('yuz'),
       // `ProgramDetayDto.KayitModeli` (SEANS | DONEMLIK | DAVETLI); yoksa eski sunucu → dönemlik.
       sessionSale: LiveJson.str(p, 'kayitModeli').toUpperCase() == 'SEANS',
-      groups: [for (final g in LiveJson.maps(p['gruplar'])) group(g, programLessons: lessons)],
+      groups: [for (final g in LiveJson.maps(p['gruplar'])) group(g, programLessons: lessons, programGender: programGender(p))],
       fields: fields((p['basvuruFormu'] as Map?)?.cast<String, dynamic>()),
       consents: LiveJson.maps(p['onayMaddeleri']).map(consent).toList(),
       participants: [
         if (profile != null) SessionMappers.participant(profile, relation: Relation.self),
         ...children.map((c) => SessionMappers.participant(c, relation: Relation.child)),
       ],
+      minAge: ((p['uygunluk'] as Map?)?['minYas'] as num?)?.toInt(),
+      maxAge: ((p['uygunluk'] as Map?)?['maksYas'] as num?)?.toInt(),
+      sport: LiveJson.str(p, 'sporDaliSlug'),
+      categoryLabel: LiveJson.str(p, 'kategoriAdi'),
     );
   }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/base/base_view_model.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/auth/interest_option.dart';
@@ -47,4 +49,15 @@ class InterestsViewModel extends LoadableViewModel<List<InterestOption>> {
     _repo.hold(_selected);
     return true;
   }
+
+  /// Girişten sonra açıldıysa: seçim beklemeden hesaba yazılır (yazılamazsa bellekte kalır, sonraki girişte yeniden
+  /// denenir). false → yeterli seçim yok.
+  bool saveAfterSignIn() {
+    if (!submit()) return false;
+    unawaited(_repo.saveHeld());
+    return true;
+  }
+
+  /// `?next=` (girişten sonra açıldıysa sonraki yol): yalnız uygulama içi yol kabul edilir; yoksa null (kayıttan önce).
+  static String? nextOf(String? next) => next != null && next.startsWith('/') && !next.startsWith('//') ? next : null;
 }

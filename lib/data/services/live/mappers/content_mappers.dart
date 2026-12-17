@@ -184,7 +184,12 @@ abstract final class ContentMappers {
       lessonCount: int_(j['dersSayisi']),
       groups: [
         for (final g in (j['gruplar'] as List?) ?? const [])
-          if (g is Map) ProgramApplicationMappers.group(g.cast<String, dynamic>(), programLessons: lessons),
+          if (g is Map)
+            ProgramApplicationMappers.group(
+              g.cast<String, dynamic>(),
+              programLessons: lessons,
+              programGender: ProgramApplicationMappers.programGender(j),
+            ),
       ],
     );
   }

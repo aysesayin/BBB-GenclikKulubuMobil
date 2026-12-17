@@ -1,9 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Sürüm (mağaza) derlemesi canlı sistemle çalışır: adım sayar (BUAN görevi) ve biyometrik giriş canlıda yok.
-         Kullanılmayan izin mağaza incelemesinde ret sebebidir → eklentilerin (pedometer, local_auth) eklediği
-         izinler dahil burada kaldırılır. Özellikler canlıya gelince bu satırlar silinmelidir. -->
-    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" tools:node="remove" />
+    <!-- Sürüm (mağaza) derlemesi canlı sistemle çalışır: biyometrik giriş canlıda yok. Kullanılmayan izin mağaza
+         incelemesinde ret sebebidir → eklentinin (local_auth) eklediği izinler dahil burada kaldırılır. Özellik canlıya
+         gelince bu satırlar silinmelidir. ACTIVITY_RECOGNITION kalır: BU'AN adım görevi Health Connect'e adım gelmeyen
+         telefonlarda (ör. Xiaomi) telefonun kendi adım sayarını okur. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
 </manifest>

@@ -186,6 +186,29 @@ void main() {
       expect(ProgramApplicationMappers.application({...fxMap('program_detay'), 'kayitModeli': 'DONEMLIK'}).sessionSale, isFalse);
     });
 
+    test('seansın cinsiyeti: kendi kuralı, "herkes" programınkini kaldırır, yoksa programınki', () {
+      Gender of(Map<String, dynamic> g, [String? program]) =>
+          ProgramApplicationMappers.group({'grupId': 'g', 'ad': 'A', ...g}, programGender: program).gender;
+      expect(of({'cinsiyet': 'KADIN'}), Gender.female);
+      expect(of({'cinsiyet': 'ERKEK'}, 'KADIN'), Gender.male);
+      expect(of({'cinsiyet': null}, 'KADIN'), Gender.female);
+      expect(of({'cinsiyet': null, 'cinsiyetHerkes': true}, 'KADIN'), Gender.mixed);
+      expect(of({'cinsiyet': null}, 'HEPSI'), Gender.mixed);
+      expect(of(const {}), Gender.mixed);
+      final p = ProgramApplicationMappers.application({
+        'id': 'p',
+        'uygunluk': {'cinsiyetSiniri': 'HEPSI', 'minYas': 13},
+        'sporDaliSlug': 'yuzme',
+        'gruplar': [
+          {'grupId': 'k', 'ad': 'Salı–Perşembe 20:00–21:00 · Kadın', 'cinsiyet': 'KADIN'},
+          {'grupId': 'e', 'ad': 'Çarşamba–Cuma 20:00–21:00 · Erkek', 'cinsiyet': 'ERKEK'},
+        ],
+      });
+      expect(p.groups.map((g) => g.gender), [Gender.female, Gender.male]);
+      // Başvuru ekranındaki "Kendi adına başvuramazsın" için programın yaş aralığı ve dalı.
+      expect((p.minAge, p.maxAge, p.sport), (13, null, 'yuzme'));
+    });
+
     test('on-denetim → Precheck (engel + uyarılar)', () {
       final p = ProgramApplicationMappers.precheck({
         'engel': {'kod': 'kayit.mukerrer', 'mesaj': 'Bu programa zaten kayıtlısın.', 'ekler': {}},

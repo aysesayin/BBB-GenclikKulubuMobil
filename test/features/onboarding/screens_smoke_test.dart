@@ -19,6 +19,7 @@ import 'package:bbb_genclik_kulubu_app/data/services/live/live_app_service.dart'
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_interests_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/auth/biometric_authenticator.dart';
 import 'package:bbb_genclik_kulubu_app/features/auth/view/live_register_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/auth/view/login_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/onboarding_routes.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/permission_gateway.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view/story_view.dart';
@@ -177,6 +178,51 @@ void main() {
     });
   }
 
+  testWidgets('karşılama: iki düğme — "Giriş yap / Üye ol" girişe, "Üye olmadan gez" Keşfet\'e', (tester) async {
+    await pumpAt(tester, Routes.welcome, sizes.last);
+    final l = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    expect(find.text(l.onbWelcomeAccount), findsOneWidget);
+    expect(find.text(l.onbWelcomeGuest), findsOneWidget);
+    expect(find.text(l.onbWelcomeAccountHint), findsNothing, reason: "mock'ta giriş TC/parola formuyla");
+    await tester.tap(find.text(l.onbWelcomeAccount));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(LoginView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('girişten sonra ilgi alanları: geri yerine "Şimdi değil"; Devam seçimi hesaba yazar ve hedefe gider', (tester) async {
+    final interests = sl<InterestsRepository>();
+    when(interests.saveHeld).thenAnswer((_) async => const Success(null));
+    await pumpAt(tester, Uri(path: Routes.interests, queryParameters: {'next': Routes.home}).toString(), sizes.first);
+    final l = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    expect(find.text(l.onbInterestsSkip), findsOneWidget);
+    expect(find.bySemanticsLabel(l.commonBack), findsNothing);
+    for (final name in ['Spor', 'Müzik', 'Gönüllülük']) {
+      await tester.tap(find.text(name));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    await tester.tap(find.text(l.commonContinue));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('HOME'), findsOneWidget);
+    verify(() => interests.hold({'a', 'b', 'd'})).called(1);
+    verify(interests.saveHeld).called(1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('girişten sonra ilgi alanları: "Şimdi değil" seçim yazmadan hedefe gider', (tester) async {
+    final interests = sl<InterestsRepository>();
+    await pumpAt(tester, Uri(path: Routes.interests, queryParameters: {'next': Routes.home}).toString(), sizes.first);
+    final l = AppLocalizations.of(tester.element(find.byType(Scaffold).first));
+    await tester.tap(find.text(l.onbInterestsSkip));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('HOME'), findsOneWidget);
+    verifyNever(interests.saveHeld);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Görünüm: menü yolu yazılı; Kolay seçilip Devam → Kolay Mod açık, karşılamaya geçer', (tester) async {
     await pumpAt(tester, Routes.appearance, sizes.last);
     UiPrefsController prefs() => tester.element(find.byType(Scaffold).first).read<UiPrefsController>();
@@ -324,6 +370,7 @@ void main() {
       final l = l10nOf(tester);
       expect(find.byType(WelcomeBonusPill), findsOneWidget);
       expect(find.text(l.onbWelcomeBonusLive), findsOneWidget);
+      expect(find.text(l.onbWelcomeAccountHint), findsOneWidget, reason: 'giriş de üyelik de Bursa Hesabı sayfasında');
       expect(find.textContaining(RegExp(r'\d')), findsNothing);
       expect(find.textContaining('%'), findsNothing);
       expect(tester.takeException(), isNull);

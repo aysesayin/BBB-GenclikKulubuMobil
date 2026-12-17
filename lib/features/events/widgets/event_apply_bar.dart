@@ -15,7 +15,6 @@ class EventApplyBar extends StatelessWidget {
     required this.onApply,
     required this.onCalendar,
     this.leading,
-    this.applyLabel,
     this.opensLabel,
   });
 
@@ -23,9 +22,6 @@ class EventApplyBar extends StatelessWidget {
   final bool busy;
   final VoidCallback onApply;
   final VoidCallback onCalendar;
-
-  /// Başvuru düğmesinin metni (ör. "Elif için başvur", "Çocuğunu ekle ve başvur"); yoksa "Başvur".
-  final String? applyLabel;
 
   /// Kayıt henüz açılmadıysa kilitli düğmenin metni ("Kayıt 20 Oca 10:00'da açılır").
   final String? opensLabel;
@@ -67,7 +63,7 @@ class EventApplyBar extends StatelessWidget {
   Widget _cta(BuildContext context) {
     final l = context.l10n;
     return switch (cta) {
-      EventCta.apply => AppButton(label: applyLabel ?? l.eventApply, busy: busy, onPressed: onApply),
+      EventCta.apply => AppButton(label: l.eventApply, busy: busy, onPressed: onApply),
       EventCta.waitlist => AppButton(label: l.eventJoinWaitlist, busy: busy, onPressed: onApply, variant: AppButtonVariant.outlineInk),
       EventCta.applied => _DoneButton(label: l.eventApplied),
       EventCta.waitlisted => _DoneButton(label: l.eventWaitlisted),

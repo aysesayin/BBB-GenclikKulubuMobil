@@ -24,8 +24,8 @@
 
   "pbSelfBlockedTitle": "Kendi adına başvuramazsın",
   "pbAddChildHint": "Çocuğunu ekleyip onun adına başvurabilirsin.",
+  "pbPickChildHint": "Uyan çocuğunu yukarıdan seçip onun adına başvurabilirsin.",
 
-  "pbWhoTitle": "Kimin için başvuruyorsun?",
   "pbFits": "Uygun",
   "pbFitsGroup": "Uygun · {group} seansı",
   "@pbFitsGroup": {"placeholders": {"group": {"type": "String"}}},
@@ -33,19 +33,17 @@
   "@pbNotEligibleRange": {"placeholders": {"range": {"type": "String"}}},
   "pbNotEligibleYet": "Katılamaz · {age} yaşında açılır",
   "@pbNotEligibleYet": {"placeholders": {"age": {"type": "int"}}},
-  "pbYou": "Sen",
-  "pbPersonAge": "{name} · {age} yaş",
-  "@pbPersonAge": {"placeholders": {"name": {"type": "String"}, "age": {"type": "int"}}},
+  "pbNotEligibleWomen": "Katılamaz · seanslar yalnız kadınlar için",
+  "pbNotEligibleMen": "Katılamaz · seanslar yalnız erkekler için",
+  "pbNotEligibleGender": "Katılamaz · hesabında cinsiyet bilgisi yok",
+  "pbNotEligibleGroups": "Katılamaz · uygun seans yok",
+  "pbNoGroupWomen": "Bu programın seansları yalnız kadınlar için.",
+  "pbNoGroupMen": "Bu programın seansları yalnız erkekler için.",
+  "pbNoGroupGender": "Seanslar kadın ve erkek olarak ayrılmış; Bursa Hesabı'nda cinsiyet bilgin yok.",
+  "pbNoGroupOther": "Sana uygun bir seans yok.",
   "pbAddChild": "Çocuğunu ekle",
-  "pbAddChildSub": "Listede yoksa ekle, seçili gelir",
   "pbNoChildSub": "Hesabında ekli çocuk yok",
-  "pbNoChildBody": "{range} yaş arası çocuğun varsa ekle. Eklenince bu ekrana dönersin, çocuğun seçili gelir.",
-  "@pbNoChildBody": {"placeholders": {"range": {"type": "String"}}},
-  "pbParentConsentNote": "Çocuk adına başvuruda veli izni sonraki adımda istenir.",
-  "pbContinueFor": "{name} için devam et",
-  "@pbContinueFor": {"placeholders": {"name": {"type": "String"}}},
 
-  "pbAddChildAndApply": "Çocuğunu ekle ve başvur",
 
   "pbTagFull": "KONTENJAN DOLDU",
   "pbTagClosed": "KAYIT KAPALI",
@@ -58,17 +56,7 @@
 
   "pbAgeGroups": "{count} yaş grubu",
   "@pbAgeGroups": {"placeholders": {"count": {"type": "int"}}},
-  "pbContinueSelf": "Kendim için devam et",
   "pbAddAnotherSub": "Başka çocuğun varsa onu da ekle",
-  "pbNoChildBodyAny": "Çocuğun için başvuracaksan önce onu ekle. Eklenince bu ekrana dönersin, çocuğun seçili gelir.",
-  "pbAddedFits": "{name} {age} yaşında, bu programa uygun. Onun adına başvurabilirsin.",
-  "@pbAddedFits": {"placeholders": {"name": {"type": "String"}, "age": {"type": "int"}}},
-  "pbAddedFitsGroup": "{name} {age} yaşında, {group} seansına uygun. Onun adına başvurabilirsin.",
-  "@pbAddedFitsGroup": {"placeholders": {"name": {"type": "String"}, "age": {"type": "int"}, "group": {"type": "String"}}},
-  "pbAddedFitsNoAge": "{name} listede. Onun adına başvurabilirsin.",
-  "@pbAddedFitsNoAge": {"placeholders": {"name": {"type": "String"}}},
-  "pbAddedNotFit": "{name} bu programın yaş sınırına ({range}) uymuyor. Yaşına uygun başka bir program seçebilirsin.",
-  "@pbAddedNotFit": {"placeholders": {"name": {"type": "String"}, "range": {"type": "String"}}},
   "pbForProgram": "{name} için",
   "@pbForProgram": {"placeholders": {"name": {"type": "String"}}},
   "pbChildFits": "{age} yaş · bu programa uygun",
@@ -83,11 +71,5 @@
   "pbPlace": "Tesis ve ulaşım",
 
   "pbProgramAges": "Bu program {range} yaş için.",
-  "@pbProgramAges": {"placeholders": {"range": {"type": "String"}}},
-  "pbApplyFor": "{name} için başvur",
-  "@pbApplyFor": {"placeholders": {"name": {"type": "String"}}},
-  "pbGroupFitsFor": "Uygun: {names}",
-  "@pbGroupFitsFor": {"placeholders": {"names": {"type": "String"}}},
-  "pbFittingGroups": "Yaşına uygun {count} seans var. Birini seç.",
-  "@pbFittingGroups": {"placeholders": {"count": {"type": "int"}}}
+  "@pbProgramAges": {"placeholders": {"range": {"type": "String"}}}
 }

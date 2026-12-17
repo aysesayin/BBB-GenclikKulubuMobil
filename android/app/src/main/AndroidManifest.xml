@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Android 9 ve öncesinde adım geçmişi (Recording API) Play hizmetlerinin izniyle okunur; kurulumda verilir. -->
+    <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" android:maxSdkVersion="28" />
     <!-- BU'AN adım görevi: Health Connect'ten yalnız günlük toplam adım okunur (health paketi). -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />

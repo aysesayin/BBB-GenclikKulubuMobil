@@ -73,6 +73,16 @@ class LoginViewModel extends BaseViewModel {
   /// Başarılı girişte gidilecek yol.
   String? get destination => _destination;
 
+  bool _askInterests = false;
+
+  /// Girişten sonra ilgi alanları sorulsun mu: kayıttan önce seçim yapılmadıysa ve hesapta hiç ilgi alanı yoksa. Karşılamada
+  /// tek "Giriş yap / Üye ol" düğmesi var; yeni üye ilgi alanlarını girişten sonra seçer. Hesap okunamazsa sorulmaz.
+  bool get askInterests => _askInterests;
+
+  /// [next]'ten önce gerekirse ilgi alanı ekranı (`/interests?next=`).
+  String withInterests(String next) =>
+      _askInterests ? Uri(path: Routes.interests, queryParameters: {'next': next}).toString() : next;
+
   Future<void> init() async {
     _biometricAvailable = await _biometric.isAvailable();
     notify();
@@ -166,7 +176,16 @@ class LoginViewModel extends BaseViewModel {
       case Success(:final data):
         await _session.signIn(accessToken: data.accessToken, refreshToken: data.refreshToken, user: data.user.toSessionUser());
         await _session.markOnboardingSeen();
-        if (_interests case final interests?) unawaited(interests.saveHeld());
+        if (_interests case final interests?) {
+          final held = interests.held.isNotEmpty;
+          unawaited(interests.saveHeld());
+          if (!held) {
+            _askInterests = switch (await interests.mine()) {
+              Success(data: final ids) => ids.isEmpty,
+              Failure() => false,
+            };
+          }
+        }
         _destination = (from == null || from!.isEmpty) ? Routes.home : from;
         _busy = false;
         notify();

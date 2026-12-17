@@ -21,7 +21,7 @@ final List<RouteBase> onboardingRoutes = [
   _route(Routes.appearance, (s) => AppearanceView(fromSettings: s.uri.queryParameters['kaynak'] == 'ayarlar')),
   _route(Routes.onboarding, (_) => const StoryView()),
   _route(Routes.welcome, (s) => WelcomeView(from: s.uri.queryParameters['from'])),
-  _route(Routes.interests, (_) => const InterestsView()),
+  _route(Routes.interests, (s) => InterestsView(next: s.uri.queryParameters['next'])),
   _route(Routes.register, (s) => RegisterView(referralCode: s.uri.queryParameters['ref'])),
   _route(Routes.login, (s) => LoginView(from: s.uri.queryParameters['from'])),
   _route(Routes.summit, (_) => const SummitView()),

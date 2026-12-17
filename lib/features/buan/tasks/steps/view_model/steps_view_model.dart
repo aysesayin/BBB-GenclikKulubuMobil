@@ -23,16 +23,25 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
     required StepSensor sensor,
     required StepTracker tracker,
     DateTime Function()? clock,
+    Future<bool?> Function()? mobileLoginOpen,
     this.sensorTimeout = const Duration(seconds: 6),
   }) : _sensor = sensor,
        _tracker = tracker,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _mobileLoginProbe = mobileLoginOpen;
 
   final StepsRepository _repo;
   final StepSensor _sensor;
   final StepTracker _tracker;
   final DateTime Function() _clock;
+  final Future<bool?> Function()? _mobileLoginProbe;
   final Duration sensorTimeout;
+
+  /// Sunucu adımı yalnız uygulamadan (mobil kanal) açılan oturumla kabul eder; bu oturum sitenin kanalından.
+  static const mobileChannelRequired = 'buan.mobil_kanal_gerekli';
+
+  bool _channelBlocked = false;
+  bool? _mobileLoginOpen;
 
   StreamSubscription<int>? _sub;
   Timer? _timeout;
@@ -63,8 +72,16 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
   DateTime? get readAt => _readAt;
   AppException? get error => _error;
 
-  /// Günlük toplamı Apple Sağlık / Health Connect'ten mi okunuyor (yoksa cihazın kendi adım sayarı).
-  bool get healthSource => _dailyTotal;
+  /// Sunucu adımı bu oturumla kabul etmiyor ([mobileChannelRequired]): puan yazılmaz, adım sayılmaya devam eder.
+  bool get channelBlocked => _channelBlocked;
+
+  /// [channelBlocked] iken yeniden giriş puanı açar mı (uygulamadan giriş sunucuda açık). Kapalı ya da bilinmiyorsa
+  /// "Giriş yap" önerilmez.
+  bool get reloginHelps => _mobileLoginOpen ?? false;
+
+  /// Günlük toplamı Apple Sağlık / Health Connect'ten mi okunuyor (yoksa cihazın kendi adım sayarı: sağlık kaynağına
+  /// adım gelmeyen telefonlarda [HealthStepSensor] de onu okur).
+  bool get healthSource => _dailyTotal && !(_sensor is HealthStepSensor && _sensor.phoneSource);
 
   /// Haftalık grafiğin önceki günleri: sunucunun verdiği, yoksa sağlık kaynağından okunan.
   List<StepDay> get week => weekFromServer ? summary!.week : _deviceWeek;
@@ -103,7 +120,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
     await load();
     if (isDisposed || soon) return;
     _listen();
-    if (_device > (summary?.steps ?? 0)) await sync();
+    if (_device > (summary?.steps ?? 0)) await _autoSync();
     await _sendYesterday();
   }
 
@@ -126,7 +143,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
   Future<void> _newDay() async {
     await load();
     if (isDisposed) return;
-    if (_device > (summary?.steps ?? 0)) await sync();
+    if (_device > (summary?.steps ?? 0)) await _autoSync();
     if (isDisposed) return;
     await _sendYesterday();
   }
@@ -135,7 +152,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
   Future<void> _sendYesterday() async {
     final sensor = _sensor;
     final now = _clock();
-    if (sensor is! DailyTotalSensor || state is! ViewSuccess || _tracker.yesterdaySent(now)) return;
+    if (sensor is! DailyTotalSensor || state is! ViewSuccess || _channelBlocked || _tracker.yesterdaySent(now)) return;
     final total = await sensor.yesterdayTotal();
     if (isDisposed || total == null || total <= 0) return;
     final r = await _repo.report(date: isoDay(now.subtract(const Duration(days: 1))), steps: total);
@@ -172,7 +189,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
           return;
         }
         // Günlük toplam veren kaynakta yükselen değer kendiliğinden bildirilir (görev eşiği sunucuda).
-        if (_dailyTotal && state is ViewSuccess && _device > math.max(_reported, summary?.steps ?? 0)) sync();
+        if (_dailyTotal && state is ViewSuccess && _device > math.max(_reported, summary?.steps ?? 0)) _autoSync();
       },
       onError: (Object e) {
         _sensorState = e is StepSensorException && e.denied ? StepSensorState.denied : StepSensorState.unavailable;
@@ -232,6 +249,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
     _syncing = false;
     switch (r) {
       case Success(:final data):
+        _channelBlocked = false;
         _syncedAt = now;
         _reported = math.max(_reported, data.steps);
         _pendingAward += data.awarded;
@@ -249,10 +267,31 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
         } else {
           notify();
         }
+      // Oturum sitenin kanalından: ekranda kalıcı not, snackbar yok; kendiliğinden gönderim bu ekranda durur. Yeniden
+      // giriş ancak uygulamadan giriş sunucuda açıksa önerilir (kapalıyken giriş yine sitenin kanalına düşer: döngü).
+      case Failure(error: ForbiddenException(code: mobileChannelRequired)):
+        _channelBlocked = true;
+        notify();
+        await _probeMobileLogin();
       case Failure(:final error):
         _error = error;
         notify();
     }
+  }
+
+  /// Kendiliğinden gönderim (açılış, sensör, gece yarısı); kanal reddinden sonra yalnız kişi düğmeye basınca denenir.
+  Future<void> _autoSync() async {
+    if (!_channelBlocked) await sync();
+  }
+
+  /// Uygulamadan giriş açık mı (ekran başına bir kez; öğrenilemediyse sonraki retten sonra yeniden sorulur).
+  Future<void> _probeMobileLogin() async {
+    final probe = _mobileLoginProbe;
+    if (probe == null || _mobileLoginOpen != null) return;
+    final open = await probe();
+    if (isDisposed) return;
+    _mobileLoginOpen = open;
+    notify();
   }
 
   /// "750 BUAN'ı al".

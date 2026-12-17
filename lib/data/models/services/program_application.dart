@@ -30,11 +30,18 @@ abstract class ApplicationGroup with _$ApplicationGroup {
     /// Bu grubun ders günleri: programın `dersTarihleri`nden grubun günlerine düşenler (grup tek tarihliyse o gün).
     /// Program ders tarihi vermiyorsa boş.
     @Default(<DateTime>[]) List<DateTime> lessonDates,
+
+    /// Seansa kimler katılabilir: [Gender.female] yalnız kadınlar, [Gender.male] yalnız erkekler, [Gender.mixed]
+    /// herkes. Seansın kendi kuralı (`cinsiyet`), yoksa programınki (`uygunluk.cinsiyetSiniri`).
+    @JsonKey(unknownEnumValue: Gender.mixed) @Default(Gender.mixed) Gender gender,
   }) = _ApplicationGroup;
 
   factory ApplicationGroup.fromJson(Map<String, dynamic> json) => _$ApplicationGroupFromJson(json);
 
   bool get isFull => left <= 0;
+
+  /// Yalnız tek cinsiyete açık seans.
+  bool get genderOnly => gender == Gender.female || gender == Gender.male;
 
   /// Seçilen seansın gün ve saati bu gruba uyuyor mu?
   bool matches(DateTime slotStart) {
@@ -93,6 +100,14 @@ abstract class ProgramApplication with _$ProgramApplication {
     @Default(<ApplicationField>[]) List<ApplicationField> fields,
     @Default(<ApplicationConsent>[]) List<ApplicationConsent> consents,
     @Default(<Participant>[]) List<Participant> participants,
+
+    /// Programın yaş aralığı (`uygunluk.minYas` / `maksYas`); sınırsızsa null.
+    int? minAge,
+    int? maxAge,
+
+    /// Spor dalı (`sporDaliSlug`) ve kategori adı: çocuk ekleme penceresinin "Basketbol için" etiketi.
+    @Default('') String sport,
+    @Default('') String categoryLabel,
   }) = _ProgramApplication;
 
   factory ProgramApplication.fromJson(Map<String, dynamic> json) => _$ProgramApplicationFromJson(json);

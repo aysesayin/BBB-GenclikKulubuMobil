@@ -24,8 +24,8 @@
 
   "pbSelfBlockedTitle": "You can't apply for yourself",
   "pbAddChildHint": "Add your child and apply on their behalf.",
+  "pbPickChildHint": "Pick a child above who fits and apply on their behalf.",
 
-  "pbWhoTitle": "Who are you applying for?",
   "pbFits": "Eligible",
   "pbFitsGroup": "Eligible · {group} session",
   "@pbFitsGroup": {"placeholders": {"group": {"type": "String"}}},
@@ -33,19 +33,17 @@
   "@pbNotEligibleRange": {"placeholders": {"range": {"type": "String"}}},
   "pbNotEligibleYet": "Not eligible · opens at age {age}",
   "@pbNotEligibleYet": {"placeholders": {"age": {"type": "int"}}},
-  "pbYou": "You",
-  "pbPersonAge": "{name} · age {age}",
-  "@pbPersonAge": {"placeholders": {"name": {"type": "String"}, "age": {"type": "int"}}},
+  "pbNotEligibleWomen": "Not eligible · sessions are for women only",
+  "pbNotEligibleMen": "Not eligible · sessions are for men only",
+  "pbNotEligibleGender": "Not eligible · no gender on your account",
+  "pbNotEligibleGroups": "Not eligible · no suitable session",
+  "pbNoGroupWomen": "This program's sessions are for women only.",
+  "pbNoGroupMen": "This program's sessions are for men only.",
+  "pbNoGroupGender": "Sessions are split by gender, and your Bursa Account has no gender.",
+  "pbNoGroupOther": "There is no session that suits you.",
   "pbAddChild": "Add your child",
-  "pbAddChildSub": "Not listed? Add them and they'll be selected",
   "pbNoChildSub": "No children on your account",
-  "pbNoChildBody": "If you have a child aged {range}, add them. You'll come back here with your child selected.",
-  "@pbNoChildBody": {"placeholders": {"range": {"type": "String"}}},
-  "pbParentConsentNote": "When applying for a child, parental consent is asked in the next step.",
-  "pbContinueFor": "Continue for {name}",
-  "@pbContinueFor": {"placeholders": {"name": {"type": "String"}}},
 
-  "pbAddChildAndApply": "Add your child and apply",
 
   "pbTagFull": "FULL",
   "pbTagClosed": "REGISTRATION CLOSED",
@@ -58,17 +56,7 @@
 
   "pbAgeGroups": "{count, plural, =1{1 age group} other{{count} age groups}}",
   "@pbAgeGroups": {"placeholders": {"count": {"type": "int"}}},
-  "pbContinueSelf": "Continue for me",
   "pbAddAnotherSub": "Have another child? Add them too",
-  "pbNoChildBodyAny": "To apply for your child, add them first. You'll come back here with your child selected.",
-  "pbAddedFits": "{name} is {age} and eligible for this program. You can apply on their behalf.",
-  "@pbAddedFits": {"placeholders": {"name": {"type": "String"}, "age": {"type": "int"}}},
-  "pbAddedFitsGroup": "{name} is {age} and fits the {group} session. You can apply on their behalf.",
-  "@pbAddedFitsGroup": {"placeholders": {"name": {"type": "String"}, "age": {"type": "int"}, "group": {"type": "String"}}},
-  "pbAddedFitsNoAge": "{name} is on your list. You can apply on their behalf.",
-  "@pbAddedFitsNoAge": {"placeholders": {"name": {"type": "String"}}},
-  "pbAddedNotFit": "{name} doesn't fit this program's age limit ({range}). You can pick another program for their age.",
-  "@pbAddedNotFit": {"placeholders": {"name": {"type": "String"}, "range": {"type": "String"}}},
   "pbForProgram": "for {name}",
   "@pbForProgram": {"placeholders": {"name": {"type": "String"}}},
   "pbChildFits": "Age {age} · eligible for this program",
@@ -83,11 +71,5 @@
   "pbPlace": "Venue and getting there",
 
   "pbProgramAges": "This program is for ages {range}.",
-  "@pbProgramAges": {"placeholders": {"range": {"type": "String"}}},
-  "pbApplyFor": "Apply for {name}",
-  "@pbApplyFor": {"placeholders": {"name": {"type": "String"}}},
-  "pbGroupFitsFor": "Fits: {names}",
-  "@pbGroupFitsFor": {"placeholders": {"names": {"type": "String"}}},
-  "pbFittingGroups": "{count} sessions fit this age. Pick one.",
-  "@pbFittingGroups": {"placeholders": {"count": {"type": "int"}}}
+  "@pbProgramAges": {"placeholders": {"range": {"type": "String"}}}
 }

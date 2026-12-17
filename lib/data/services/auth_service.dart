@@ -36,6 +36,10 @@ class AuthService {
   Future<ApiResult<AuthSession>> bursaHesapLogin({bool register = false}) =>
       _client.post(ApiEndpoints.login, body: {'method': 'bursaHesap', 'register': register}, parse: _session);
 
+  /// Uygulamadan (mobil kanal) giriş sunucuda açık mı: açıksa yeniden giriş BU'AN adım / uygulama girişi puanını açar.
+  /// null: öğrenilemedi (bağlantı yok). Mock/yerel modda kanal ayrımı yok.
+  Future<bool?> mobileLoginOpen() async => true;
+
   /// Sunucuda oturumu kapatır (canlıda merkezin bu cihazdaki oturumu da silinir); mock/yerel modda yapılacak iş yok.
   Future<void> signOutRemote() async {}
 

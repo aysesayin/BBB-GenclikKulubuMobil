@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/di/locator.dart';
-import '../../../core/router/routes.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
@@ -104,24 +104,30 @@ class _Body extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 28),
+                      // İki yol: hesapla (giriş ve üyelik aynı Bursa Hesabı sayfasında) ya da üye olmadan. Yeni üyeye
+                      // ilgi alanları girişten sonra sorulur (bkz. LoginViewModel.askInterests).
                       if (easy)
-                        AppButton(label: l.onbWelcomeStart, onPressed: () => context.push(Routes.interests))
+                        AppButton(label: l.onbWelcomeAccount, onPressed: () => context.push(vm.loginRoute))
                       else
-                        BreathingCta(label: l.onbWelcomeStart, onPressed: () => context.push(Routes.interests)),
+                        BreathingCta(label: l.onbWelcomeAccount, onPressed: () => context.push(vm.loginRoute)),
                       const SizedBox(height: 10),
                       AppButton(
-                        label: l.onbWelcomeLogin,
-                        variant: AppButtonVariant.outlineInk,
-                        onPressed: () => context.push(vm.loginRoute),
-                      ),
-                      const SizedBox(height: 10),
-                      _GuestLink(
                         label: l.onbWelcomeGuest,
-                        onTap: () async {
+                        variant: AppButtonVariant.outlineInk,
+                        onPressed: () async {
                           final route = await vm.continueAsGuest();
                           if (context.mounted) context.go(route);
                         },
                       ),
+                      // Mock'ta giriş TC/parola formuyla yapılır; açıklama yalnız canlıda doğru.
+                      if (ApiConfig.isLive) ...[
+                        const SizedBox(height: 14),
+                        Text(
+                          l.onbWelcomeAccountHint,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -129,34 +135,6 @@ class _Body extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _GuestLink extends StatelessWidget {
-  const _GuestLink({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = context.palette.ink;
-    return Pressable(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Center(
-          child: Text(
-            label,
-            style: AppTypography.body(15, weight: FontWeight.w800, color: ink).copyWith(
-              decoration: TextDecoration.underline,
-              decorationColor: ink,
-            ),
-          ),
-        ),
       ),
     );
   }

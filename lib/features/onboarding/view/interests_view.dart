@@ -21,24 +21,31 @@ import '../widgets/poster_title.dart';
 /// A4 · Baloncuk ilgi seçici. Ekran okuyucu açıkken baloncuklar yerine liste.
 /// Canlıda seçenekler uygulama kataloğundan; seçim bellekte bekler, Devam → Bursa Hesabı kaydı, girişten sonra hesaba
 /// yazılır (`profil/ilgi-alanlari`).
+/// [next] verilirse girişten sonra açılmıştır (hesapta ilgi alanı yok): geri yerine "Şimdi değil", Devam seçimi hesaba
+/// yazıp [next]'e gider.
 class InterestsView extends StatelessWidget {
-  const InterestsView({super.key});
+  const InterestsView({super.key, this.next});
+
+  final String? next;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
         create: (_) => InterestsViewModel(sl<InterestsRepository>())..load(),
-        child: const _Body(),
+        child: _Body(next: InterestsViewModel.nextOf(next)),
       );
 }
 
 class _Body extends StatelessWidget {
-  const _Body();
+  const _Body({this.next});
+
+  final String? next;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
     final vm = context.watch<InterestsViewModel>();
+    final next = this.next;
     final pad = MediaQuery.paddingOf(context);
     const min = InterestsViewModel.minSelection;
     return Scaffold(
@@ -50,8 +57,17 @@ class _Body extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(12, pad.top + 4, 16, 0),
             child: Row(
               children: [
-                AppIconButton(icon: AppIcons.back, semanticLabel: l.commonBack, iconSize: 24, onPressed: () => context.popOr(Routes.welcome)),
-                const Spacer(),
+                if (next != null)
+                  Expanded(
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: AppButton.text(label: l.onbInterestsSkip, expand: false, onPressed: () => context.go(next)),
+                    ),
+                  )
+                else ...[
+                  AppIconButton(icon: AppIcons.back, semanticLabel: l.commonBack, iconSize: 24, onPressed: () => context.popOr(Routes.welcome)),
+                  const Spacer(),
+                ],
                 _Counter(count: vm.count, ok: vm.canContinue),
               ],
             ),
@@ -109,7 +125,11 @@ class _Body extends StatelessWidget {
               label: vm.canContinue ? l.commonContinue : l.onbInterestsCtaLocked(min),
               onPressed: vm.canContinue
                   ? () {
-                      if (vm.submit()) context.push(Routes.register);
+                      if (next != null) {
+                        if (vm.saveAfterSignIn()) context.go(next);
+                      } else if (vm.submit()) {
+                        context.push(Routes.register);
+                      }
                     }
                   : null,
             ),

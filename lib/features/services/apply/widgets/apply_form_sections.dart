@@ -11,6 +11,7 @@ import '../../widgets/group_format.dart';
 import '../../widgets/registration_notice.dart';
 import '../view_model/application_form_view_model.dart';
 import 'apply_parts.dart';
+import 'fit_parts.dart';
 
 /// Başvurulan program kartı: ad (tesis öneki atılmış) ve tesis.
 class ApplyProgramHeader extends StatelessWidget {
@@ -201,6 +202,19 @@ class ApplyWhoPicker extends StatelessWidget {
 
   final ApplicationFormViewModel vm;
 
+  /// Program kişiye göre sınırlıysa uyum rozeti ("Uygun · 7–9 yaş seansı", "Katılamaz · yaş sınırı 7–15").
+  Widget? _fit(AppLocalizations l, Participant x) {
+    final info = vm.fitInfo;
+    final fit = vm.fitOf(x);
+    if (info == null || fit == null || !fitLimited(info)) return null;
+    final text = fitBadge(l, fit);
+    if (text == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Align(alignment: AlignmentDirectional.centerStart, child: FitBadge(text: text, ok: fit.ok)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -216,6 +230,7 @@ class ApplyWhoPicker extends StatelessWidget {
               subtitle: x.relation == Relation.child ? l.pdChildAge('${x.age}') : l.svcWhoSelf,
               selected: vm.participant?.id == x.id,
               onTap: () => vm.selectParticipant(x.id),
+              detail: _fit(l, x),
               leading: Container(
                 width: 40,
                 height: 40,

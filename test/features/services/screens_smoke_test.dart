@@ -282,6 +282,66 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('Başvuru bilgileri @$width: kendi adına başvuramazsın (yaş ve yalnız kadın seansı), çocuğunu ekle', (tester) async {
+      final cart = MockCartRepository();
+      when(() => cart.requiredDocuments(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success([]));
+      when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(), deadline: null)));
+      when(
+        () => cart.precheck(
+          programId: any(named: 'programId'),
+          participantId: any(named: 'participantId'),
+          groupId: any(named: 'groupId'),
+          sessionId: any(named: 'sessionId'),
+        ),
+      ).thenAnswer((_) async => const Success(Precheck()));
+      when(
+        () => facility.programConditions(any(), participantId: any(named: 'participantId'), child: any(named: 'child')),
+      ).thenAnswer((_) async => const Failure(NotFoundException()));
+      const man = Participant(id: 'usr-ali', name: 'Ali Yılmaz', age: 30, gender: Gender.male);
+      const women = ApplicationGroup(id: 'g-k', name: 'Salı–Perşembe · Kadın', days: [2, 4], start: '20:00', end: '21:00', left: 12, gender: Gender.female);
+      Future<ApplicationFormViewModel> open(ProgramApplication program) async {
+        when(() => facility.programApplication(any())).thenAnswer((_) async => Success(program));
+        const args = ApplicationFormArgs(programId: 'prg-1');
+        late ApplicationFormViewModel vm;
+        await pump(
+          tester,
+          // Yeni anahtar: ikinci açılışta ekran baştan kurulur (aynı yerde aynı tür, durum korunmasın).
+          ApplicationFormView(key: UniqueKey(), args: args, createViewModel: () => vm = ApplicationFormViewModel(
+            facility,
+            cart,
+            _MockEventRepository(),
+            applications: MockApplicationRepository(),
+            payment: MockPaymentLauncher(),
+            args: args,
+          )),
+          width,
+        );
+        return vm;
+      }
+
+      // Yalnız kadın seansı, çocuk yok: uyarı, neden ve "Çocuğunu ekle".
+      await open(const ProgramApplication(programId: 'prg-1', title: 'Yüzme Bilen Üye – 5. Dönem', groups: [women], participants: [man]));
+      expect(find.text('Kimin için'), findsOneWidget);
+      expect(find.text('Kendi adına başvuramazsın'), findsOneWidget);
+      expect(find.text('Bu programın seansları yalnız kadınlar için.'), findsOneWidget);
+      expect(find.text('Çocuğunu ekle'), findsOneWidget);
+      expect(find.text('Hesabında ekli çocuk yok'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Yaşı uymuyor, uyan çocuğu var: çocuk seçili gelir; kendisi seçilince uyarı ve kartlarda rozet.
+      final vm = await open(const ProgramApplication(programId: 'prg-1', title: 'Basketbol', minAge: 7, maxAge: 15, participants: [man, kChild]));
+      expect(vm.participant?.id, 'chd-deniz');
+      expect(find.text('Kendi adına başvuramazsın'), findsNothing);
+      expect(find.text('Katılamaz · yaş sınırı 7–15'), findsOneWidget);
+      expect(find.text('Uygun'), findsOneWidget);
+      vm.selectParticipant('usr-ali');
+      await tester.pump();
+      expect(find.text('Kendi adına başvuramazsın'), findsOneWidget);
+      expect(find.text('Bu program 7–15 yaş için.'), findsOneWidget);
+      expect(find.text('Uyan çocuğunu yukarıdan seçip onun adına başvurabilirsin.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Spor @$width', (tester) async {
       await pump(tester, const SportsSchoolView(), width);
       expect(find.text('Yüzme'), findsOneWidget);

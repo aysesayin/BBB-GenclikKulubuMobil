@@ -8,6 +8,8 @@ import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_conditions.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/program_extras.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/event_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/apply/view_model/application_form_view_model.dart';
@@ -176,6 +178,55 @@ void main() {
       final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
       await vm.load();
       expect(vm.replacedCartItems.single.title, 'Bayan Günlük Giriş');
+    });
+  });
+
+  group('kendi adına başvuramazsın', () {
+    test('yaşı uymuyorsa uyan çocuk seçili gelir; kendisi seçilince uyarı ve neden', () async {
+      stubProgram(_program.copyWith(minAge: 6, maxAge: 12));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
+      await vm.load();
+      expect(vm.participant?.id, 'chd-deniz');
+      expect(vm.selfBlock, isNull);
+      vm.selectParticipant('usr-demo');
+      final block = vm.selfBlock!;
+      expect(block.fit, AgeFit.tooOld);
+      expect((block.min, block.max), (6, 12));
+      expect(vm.hasFittingChild, isTrue);
+    });
+
+    test('seanslar yalnız erkeklere: kadın kendisi için uyarı; sunucunun seans kararı da sayılır', () async {
+      const men = ApplicationGroup(id: 'g-e', name: 'Erkek', gender: Gender.male, left: 4);
+      const women = ApplicationGroup(id: 'g-k', name: 'Kadın', gender: Gender.female, left: 4);
+      stubProgram(_program.copyWith(groups: const [men], participants: const [kSelf]));
+      final local = build(const ApplicationFormArgs(programId: 'prg-1'));
+      await local.load();
+      expect(local.selfBlock?.reason, NoGroupReason.menOnly);
+      expect(local.hasChildren, isFalse);
+
+      // Kadın seansı da var ama sunucu ikisini de kapatıyor (ör. başka bir kural): yine uyarı.
+      when(() => facility.groupAvailability(any(), childId: any(named: 'childId'))).thenAnswer(
+        (_) async => const Success([
+          GroupAvailability(groupId: 'g-e', available: false),
+          GroupAvailability(groupId: 'g-k', available: false),
+        ]),
+      );
+      stubProgram(_program.copyWith(groups: const [men, women], participants: const [kSelf]));
+      final server = build(const ApplicationFormArgs(programId: 'prg-1'));
+      await server.load();
+      expect(server.selfBlock?.fit, AgeFit.noGroup);
+    });
+
+    test('eklenen çocuk kişiler arasına gelir ve seçilir', () async {
+      stubProgram(_program.copyWith(minAge: 6, maxAge: 12, participants: const [kSelf]));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
+      await vm.load();
+      expect(vm.selfBlock, isNotNull);
+      expect(vm.hasFittingChild, isFalse);
+      stubProgram(_program.copyWith(minAge: 6, maxAge: 12));
+      await vm.childAdded(null);
+      expect(vm.participant?.id, 'chd-deniz');
+      expect(vm.selfBlock, isNull);
     });
   });
 

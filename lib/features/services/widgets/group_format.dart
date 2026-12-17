@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/services/program_application.dart';
+import '../../../data/models/services/session.dart';
 import '../../../l10n/l10n.dart';
 
 /// Program grubu metinleri (gün, saat, yaş, ders sayısı) ve kalan yer rozeti: program sayfası, başvuru ve branş seçimi
@@ -48,15 +49,25 @@ abstract final class GroupFormat {
     return d.isEmpty ? g.name : d;
   }
 
-  /// Grubun ritmi: "Haftada 2 gün · 8 ders" (bilinmeyen parça atlanır).
+  /// Seans tek cinsiyete açıksa "Yalnız kadınlar" / "Yalnız erkekler"; herkese açıksa boş.
+  static String gender(AppLocalizations l, ApplicationGroup g) => switch (g.gender) {
+    Gender.female => l.pdGroupWomenOnly,
+    Gender.male => l.pdGroupMenOnly,
+    _ => '',
+  };
+
+  /// Grubun ritmi: "Yalnız kadınlar · Haftada 2 gün · 8 ders" (bilinmeyen parça atlanır).
   static String rhythm(AppLocalizations l, ApplicationGroup g) => [
+    if (gender(l, g).isNotEmpty) gender(l, g),
     if (g.days.where(_valid).isNotEmpty && g.lessonDates.length != 1) l.pdPerWeek(g.days.where(_valid).length),
     if (g.lessonDates.isNotEmpty) l.pdLessonCount(g.lessonDates.length),
   ].join(' · ');
 
-  /// Tek satır (alt çubuk, ekran okuyucu): "7–9 yaş · Cmt-Paz · 12:00–13:00"; yaş da program da yoksa grup adı.
+  /// Tek satır (alt çubuk, ekran okuyucu): "7–9 yaş · Yalnız kadınlar · Cmt-Paz · 12:00–13:00"; yaş da program da
+  /// yoksa grup adı.
   static String label(BuildContext context, ApplicationGroup g) {
-    final s = [ages(context.l10n, g.minAge, g.maxAge), schedule(context, g.days, g.start, g.end)].where((s) => s.isNotEmpty).join(' · ');
+    final l = context.l10n;
+    final s = [ages(l, g.minAge, g.maxAge), gender(l, g), schedule(context, g.days, g.start, g.end)].where((s) => s.isNotEmpty).join(' · ');
     return s.isEmpty ? g.name : s;
   }
 

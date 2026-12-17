@@ -11,8 +11,13 @@ class ApplicationAssist {
   final String programId;
 
   Map<String, GroupAvailability> _groups = const {};
+  String? _groupsFor;
   Map<String, String> _suggested = const {};
   int _seq = 0;
+
+  /// [personId] için gelen seans uygunluğu (grup kimliği → sunucu kararı); başka kişinin ya da henüz gelmediyse null.
+  Map<String, GroupAvailability>? availabilityFor(String personId) =>
+      _groupsFor == personId && _groups.isNotEmpty ? _groups : null;
 
   /// Grup bu katılımcıya uygun değilse sunucunun nedeni; uygunsa ya da bilinmiyorsa null.
   GroupAvailability? unavailable(String groupId) => switch (_groups[groupId]) {
@@ -35,6 +40,7 @@ class ApplicationAssist {
     if (seq != _seq) return false;
     final groups = results[0].dataOrNull as List<GroupAvailability>? ?? const [];
     _groups = {for (final g in groups) g.groupId: g};
+    _groupsFor = who.id;
     _suggested = merge(answers, fieldKeys, previous: _suggested, next: results[1].dataOrNull as Map<String, String>? ?? const {});
     return true;
   }

@@ -107,5 +107,7 @@
       }
     }
   },
-  "pdAgeFits": "Yaşı uygun"
+  "pdAgeFits": "Yaşı uygun",
+  "pdGroupWomenOnly": "Yalnız kadınlar",
+  "pdGroupMenOnly": "Yalnız erkekler"
 }

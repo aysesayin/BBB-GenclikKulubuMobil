@@ -156,6 +156,14 @@ void main() {
     expect(browser.opened, isNotNull);
   });
 
+  test('uygulamadan giriş açık mı: yalnız baslat {mobil:true} sorulur, pencere açılmaz', () async {
+    final browser = _FakeBrowser();
+    expect(await (await service(browser, _MemorySecure(), mobileClosed: true)).mobileLoginOpen(), isFalse);
+    expect(calls.single.data, {'kayit': false, 'mobil': true});
+    expect(await (await service(browser, _MemorySecure())).mobileLoginOpen(), isTrue);
+    expect(browser.opens, 0);
+  });
+
   test('giriş bir kez yapılır: uygulama kapanıp açılınca oturum geri yüklenir, giriş penceresi yeniden açılmaz', () async {
     final browser = _FakeBrowser();
     final secure = _MemorySecure();
