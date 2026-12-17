@@ -20,7 +20,48 @@
   "gameSudokuFullWithConflicts": "Grid is full; fix the red digits.",
   "gameSudokuWonBody": "You solved the grid in {time}.",
   "gameSudokuStatNotes": "Notes",
-  "gameSudokuStatFixes": "Fixes",
   "gameSudokuSolvedGrid": "Solved grid",
-  "gameSudokuShareText": "Mini Sudoku {date} · {time} 🧩"
+  "gameSudokuShareText": "Mini Sudoku {date} · {time} 🧩",
+  "gameSudokuRule": "{max, plural, =0{Solve with no mistakes for the Tour} =1{At most 1 mistake for the Tour · now {count}} other{At most {max} mistakes for the Tour · now {count}}}",
+  "@gameSudokuRule": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuRuleExceeded": "{count, plural, =1{Past the Tour's mistake limit (1 mistake); you can still solve the puzzle.} other{Past the Tour's mistake limit ({count} mistakes); you can still solve the puzzle.}}",
+  "@gameSudokuRuleExceeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuStatMistakes": "Mistakes",
+  "gameSudokuThresholdTour": "{max, plural, =0{Solved! The Daily Tour needed a mistake-free solve; you made {count}.} =1{Solved! The Daily Tour allowed at most 1 mistake; you made {count}.} other{Solved! The Daily Tour allowed at most {max} mistakes; you made {count}.}}",
+  "@gameSudokuThresholdTour": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuThresholdPlain": "{max, plural, =0{Solved! To count as correct it needed a mistake-free solve; you made {count}.} =1{Solved! To count as correct it allowed at most 1 mistake; you made {count}.} other{Solved! To count as correct it allowed at most {max} mistakes; you made {count}.}}",
+  "@gameSudokuThresholdPlain": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

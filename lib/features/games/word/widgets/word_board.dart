@@ -26,12 +26,18 @@ class WordRevealState {
 
 /// Oyun sürerken: üstte hak ve ödül çipleri + ızgara + klavye. Fiziksel klavye de çalışır. Açılış sürerken giriş yok
 /// sayılır.
+///
+/// Oyun bugünün turundaysa ([inTour]) ve tur şartı hak sayısından azsa (panelde düşürüldü ya da Kolay Mod 8 hak) çiplerin
+/// altında küçük şart satırı ([GameRuleHint]): "Tur için en çok 4 tahminde bul"; hak tükendiyse sınırın geçildiğini söyler.
 class WordPlaying extends StatelessWidget {
-  const WordPlaying({super.key, required this.vm, required this.reward, this.reveal});
+  const WordPlaying({super.key, required this.vm, required this.reward, this.reveal, this.inTour = false});
 
   final DailyWordViewModel vm;
   final int reward;
   final WordRevealState? reveal;
+
+  /// Oyun bugünün Günün Turu'nda: şart satırı yalnız o zaman.
+  final bool inTour;
 
   bool get _locked => reveal != null;
 
@@ -71,11 +77,18 @@ class WordPlaying extends StatelessWidget {
     return KeyEventResult.ignored;
   }
 
+  /// Tur şartı satırının metni; gösterilmeyecekse null.
+  String? _rule(AppLocalizations l) {
+    if (!inTour || vm.threshold >= vm.maxGuesses) return null;
+    return vm.overThreshold ? l.gameWordRuleExceeded : l.gameWordRuleHint(vm.threshold);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
     final left = vm.guessesLeft;
+    final rule = _rule(l);
     return Focus(
       autofocus: true,
       onKeyEvent: _onKey,
@@ -84,26 +97,36 @@ class WordPlaying extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
-            // Izgara + klavye ekrana sığmalı: çiplerin yazısı en çok 1,6 kat büyür.
+            // Izgara + klavye ekrana sığmalı: çiplerin ve şart satırının yazısı en çok 1,6 kat büyür.
             child: MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.6,
-              child: GameStatBar(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Semantics(
-                    container: true,
-                    liveRegion: true,
-                    label: l.gameWordGuessesLeft(left),
-                    excludeSemantics: true,
-                    child: GameStatChip(icon: AppIcons.heart, color: p.pinkT, value: '$left', label: l.gameWordChipLeft, alert: left == 1),
+                  GameStatBar(
+                    children: [
+                      Semantics(
+                        container: true,
+                        liveRegion: true,
+                        label: l.gameWordGuessesLeft(left),
+                        excludeSemantics: true,
+                        child: GameStatChip(icon: AppIcons.heart, color: p.pinkT, value: '$left', label: l.gameWordChipLeft, alert: left == 1),
+                      ),
+                      if (reward > 0)
+                        GameStatChip(
+                          icon: AppIcons.gift,
+                          color: p.buanFill,
+                          value: Fmt.signed(reward),
+                          label: l.tabBuan,
+                          semanticLabel: l.gameRewardUpTo(Fmt.number(reward)),
+                        ),
+                    ],
                   ),
-                  if (reward > 0)
-                    GameStatChip(
-                      icon: AppIcons.gift,
-                      color: p.buanFill,
-                      value: Fmt.signed(reward),
-                      label: l.tabBuan,
-                      semanticLabel: l.gameRewardUpTo(Fmt.number(reward)),
-                    ),
+                  // Şart satırı kısa tutulur ve en çok 1,3 kat büyür: Kolay Modun 8 satırı küçük ekranda da sığsın.
+                  if (rule != null) ...[
+                    const SizedBox(height: 8),
+                    MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: GameRuleHint(text: rule, exceeded: vm.overThreshold)),
+                  ],
                 ],
               ),
             ),

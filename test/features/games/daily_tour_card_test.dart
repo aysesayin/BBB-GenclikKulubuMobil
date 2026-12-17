@@ -7,6 +7,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/daily_tour_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/hub/tour_reward_line.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/hub/tour_step_row.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/hub/tour_week_strip.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -15,8 +16,9 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Günün Turu kartının puan satırı ve hafta şeridi (karar 17 Ara): kural yok / sürüyor / kayıp / hatasız-işleniyor /
-/// kazanıldı / giriş / alındı; şerit durumları, bonus satırı, ekran okuyucu özeti; 320 px ve yazı 2.0'da taşma yok.
+/// Günün Turu kartının puan satırı ve hafta şeridi (karar 17 Ara): kural yok / sürüyor / kayıp / tekrar /
+/// hatasız-işleniyor / kazanıldı / giriş / alındı; şerit durumları, bonus satırı, ekran okuyucu özeti; adımdaki "Tekrar"
+/// etiketi; 320 px ve yazı 2.0'da taşma yok.
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('tr');
@@ -34,6 +36,15 @@ void main() {
     steps: [
       for (var i = 0; i < ids.length; i++)
         TourStep(gameId: ids[i], finished: results[i] != null, success: results[i] ?? false, summary: results[i] == null ? null : 'x · 1:0$i'),
+    ],
+  );
+
+  /// [tourOf] gibi; [repeatAt] sıradaki adım (doğru bittiyse) tekrar: içerik daha önceki bir günde çözülmüştü.
+  DailyTour repeatTourOf(List<bool?> results, {int repeatAt = 0}) => DailyTour(
+    date: today,
+    steps: [
+      for (final (i, s) in tourOf(results).steps.indexed)
+        TourStep(gameId: s.gameId, finished: s.finished, success: s.success, summary: s.summary, repeat: i == repeatAt && s.success),
     ],
   );
 
@@ -108,6 +119,32 @@ void main() {
       expect(of(perfect, result: const GameScoreResult(pending: true)), TourRewardStatus.pending);
       expect(of(perfect, result: const GameScoreResult(alreadyClaimed: true)), TourRewardStatus.claimed);
       expect(of(perfect, result: const GameScoreResult()), TourRewardStatus.none, reason: 'puansız sonuç');
+    });
+
+    test('tekrar: tur sürerken de bitince de "tekrar"; kayıp önce gelir; kural yoksa yok', () {
+      TourRewardStatus of(DailyTour tour, {TourRewardRule? rule = const TourRewardRule(amount: 15)}) => TourRewardStatus.of(tour: tour, rule: rule);
+      expect(of(repeatTourOf([true, null, null])), TourRewardStatus.repeat);
+      expect(of(repeatTourOf([true, true, true], repeatAt: 2)), TourRewardStatus.repeat, reason: 'hatasız ama tekrar: işleniyor değil');
+      expect(of(repeatTourOf([true, false, null])), TourRewardStatus.lost);
+      expect(of(repeatTourOf([true, null, null]), rule: null), TourRewardStatus.none);
+      expect(of(repeatTourOf([true, null, null]), rule: const TourRewardRule(amount: 15, available: false)), TourRewardStatus.claimed);
+      final t = repeatTourOf([true, true, true]);
+      expect((t.perfect, t.hasRepeat, t.rewardable), (true, true, false));
+      expect(repeatTourOf([false, null, null]).hasRepeat, isFalse, reason: 'kaybedilen adım tekrar sayılmaz');
+    });
+
+    test('hafta: tekrarlı gün hatasız sayılmaz, bonus kaçar', () {
+      final week = weekOf(const [
+        TourDayState.perfect,
+        TourDayState.repeat,
+        TourDayState.open,
+        TourDayState.future,
+        TourDayState.future,
+        TourDayState.future,
+        TourDayState.future,
+      ]);
+      expect((week.perfectCount, week.bonusReachable, week.bonusEarned), (1, false, false));
+      expect(TourBonusStatus.of(week: week, rule: const TourRewardRule(amount: 95)), TourBonusStatus.missed);
     });
 
     test('hafta bonusu: ulaşılabilir, kaçtı, eşik tuttu (işleniyor), kazanıldı, alındı', () {
@@ -298,6 +335,74 @@ void main() {
     });
   });
 
+  group('tekrar', () {
+    testWidgets('tur sürüyor: puan satırı açıklar, adımda "Tekrar" etiketi; ekran okuyucu adımla okur', (t) async {
+      final semantics = t.ensureSemantics();
+      await pumpCard(t, tour: repeatTourOf([true, null, null]), rules: rules);
+      expect(find.text('Bir bulmacayı daha önce çözmüştün: bugün tur puanı yok'), findsOneWidget);
+      expect(find.text('Tekrar gelen bulmaca puan saymaz. Turu yine bitirebilirsin.'), findsOneWidget);
+      expect(find.text('Üçünü de doğru bitir'), findsNothing);
+      expect(inCard(find.byType(TourRepeatTag)), findsOneWidget);
+      expect(find.text('Tekrar'), findsOneWidget);
+      expect(find.bySemanticsLabel('1. adım: Bursa Yapbozu, Kazandın, Tekrar: daha önce çözmüştün, puan saymaz, 1:00'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Tekrar:')), findsOneWidget, reason: 'yalnız tekrarlı adımda');
+      semantics.dispose();
+    });
+
+    testWidgets('tur bitti: "yarın yeni tur", işleniyor yok; kural yokken satır yok ama etiket durur', (t) async {
+      await pumpCard(t, tour: repeatTourOf([true, true, true], repeatAt: 1), rules: rules);
+      expect(find.text('Tur tamam!'), findsOneWidget);
+      expect(find.text('Bir bulmacayı daha önce çözmüştün: bugün tur puanı yok'), findsOneWidget);
+      expect(find.text('Tekrar gelen bulmaca puan saymaz. Yarın yeni tur!'), findsOneWidget);
+      expect(find.text('Tur puanın işleniyor…'), findsNothing);
+      expect(find.byType(TourRepeatTag), findsOneWidget);
+
+      await pumpCard(t, tour: repeatTourOf([true, true, true], repeatAt: 1));
+      expect(find.byType(TourRewardLine), findsNothing);
+      expect(find.byType(TourRepeatTag), findsOneWidget);
+
+      await pumpCard(t, tour: repeatTourOf([true, false, null]), rules: rules);
+      expect(find.text('Bir oyun kaçtı: bugün tur puanı yok'), findsOneWidget, reason: 'kayıp önce gelir');
+      expect(find.byType(TourRepeatTag), findsOneWidget);
+
+      await pumpCard(t, tour: repeatTourOf([false, null, null]), rules: rules);
+      expect(find.byType(TourRepeatTag), findsNothing, reason: 'kaybedilen adımda etiket yok');
+    });
+
+    testWidgets('şerit: tekrarlı gün ayrı işaret ve ekran okuyucu metni; bonus kaçtı', (t) async {
+      final semantics = t.ensureSemantics();
+      final week = weekOf(const [
+        TourDayState.perfect,
+        TourDayState.repeat,
+        TourDayState.repeat,
+        TourDayState.future,
+        TourDayState.future,
+        TourDayState.future,
+        TourDayState.future,
+      ]);
+      await pumpCard(t, tour: repeatTourOf([true, null, null]), week: week, rules: rules);
+      expect(find.text('Bu hafta 1/7 hatasız gün'), findsOneWidget);
+      expect(find.text('Bu haftanın bonusu kaçtı, pazartesi yeniden'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'Bu hafta 1/7 hatasız gün. Pazartesi: hatasız, Salı: tekrar bulmaca, hatasız sayılmaz, '
+          'Çarşamba, bugün: tekrar bulmaca, hatasız sayılmaz. Bu haftanın bonusu kaçtı, pazartesi yeniden',
+        ),
+        findsOneWidget,
+      );
+      // Şeritte iki tekrarlı gün: döngü ikonu iki kez, kaçan günün ✗'i yok.
+      final strip = find.byType(TourWeekStrip);
+      expect(find.descendant(of: strip, matching: find.byWidgetPredicate((w) => w is AppIcon && w.path == TourRepeatTag.icon)), findsNWidgets(2));
+      expect(find.descendant(of: strip, matching: find.byWidgetPredicate((w) => w is AppIcon && w.path == AppIcons.close)), findsNothing);
+
+      await pumpCard(t, tour: repeatTourOf([true, null, null]), week: week, rules: rules, locale: 'en');
+      expect(find.text('Repeat'), findsOneWidget);
+      expect(find.text('You solved one of these puzzles before: no tour points today'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Tuesday: repeat puzzle, not a perfect day')), findsOneWidget);
+      semantics.dispose();
+    });
+  });
+
   testWidgets('Kolay Mod: coin ve hap yok, düz cümle; şerit durur', (t) async {
     SharedPreferences.setMockInitialValues({'pref.easyMode': true});
     final prefs = UiPrefsController(await t.runAsync(CacheStore.create) as CacheStore);
@@ -307,6 +412,12 @@ void main() {
     expect(find.text('Üçünü de doğru bitir: +15 BUAN'), findsOneWidget);
     expect(find.byType(TourWeekStrip), findsOneWidget);
     expect(find.text('7/7 olursa +95 BUAN bonus'), findsOneWidget);
+
+    // Tekrar etiketi Kolay Modda ikonsuz, yalnız yazı.
+    await pumpCard(t, tour: repeatTourOf([true, null, null]), rules: rules, prefs: prefs);
+    expect(find.text('Tekrar'), findsOneWidget);
+    expect(find.descendant(of: find.byType(TourRepeatTag), matching: find.byType(AppIcon)), findsNothing);
+    expect(find.text('Bir bulmacayı daha önce çözmüştün: bugün tur puanı yok'), findsOneWidget);
   });
 
   // Sayfa kenar boşluğu 20: kart 280 px. En uzun durumlar en büyük yazıda iki dilde, açık/koyu temada sığar.
@@ -329,6 +440,21 @@ void main() {
           claim: const TourClaim(daily: GameScoreResult(awarded: 1500), weekly: GameScoreResult(awarded: 9500)),
         );
         await pump(tourOf([true, true, true]), claim: const TourClaim(daily: GameScoreResult(pending: true)));
+        // Tekrar: satır, alt cümle, etiket ve şeritte tekrarlı günler.
+        await pump(
+          repeatTourOf([true, true, true], repeatAt: 2),
+          week: weekOf(const [
+            TourDayState.repeat,
+            TourDayState.repeat,
+            TourDayState.repeat,
+            TourDayState.future,
+            TourDayState.future,
+            TourDayState.future,
+            TourDayState.future,
+          ]),
+        );
+        expect(find.byType(TourRepeatTag), findsOneWidget);
+        await pump(repeatTourOf([true, null, null]));
       });
     }
   }

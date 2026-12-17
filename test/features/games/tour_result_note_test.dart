@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/game_seen_store.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_reward_note.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/tour_result_note.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
@@ -14,7 +15,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Oyun sonu ekranındaki tur notu: turda olmayan / bitmemiş oyunda boş; sürüyor, kaçtı, bitti ama hatasız değil,
-/// hatasız (puan işleniyor → puan), hafta bonusu, kural yok; büyük yazıda ve Kolay Modda sığar.
+/// hatasız (puan işleniyor → puan), hafta bonusu, kural yok, tekrar (daha önce çözülen içerik); büyük yazıda ve Kolay
+/// Modda sığar.
 ///
 /// Turun oyunları güne göre seçilir: adımlar sabit yazılmaz, `tour.today` ile okunur.
 void main() {
@@ -44,8 +46,12 @@ void main() {
 
   List<String> ids() => [for (final s in tour.today!.steps) s.gameId];
 
-  Future<void> finish(WidgetTester t, String id, {bool success = true}) =>
-      t.runAsync(() => tour.markFinished(id, GameFinish(sessionId: id, durationMs: 1, success: success)));
+  Future<void> finish(WidgetTester t, String id, {bool success = true, String? contentKey}) =>
+      t.runAsync(() => tour.markFinished(id, GameFinish(sessionId: id, durationMs: 1, success: success, contentKey: contentKey)));
+
+  /// [id]'nin [key] içeriği daha önceki bir günde doğru çözülmüştü: bugün yeniden gelirse adım tekrar.
+  Future<void> solvedBefore(WidgetTester t, String id, String key) =>
+      t.runAsync(() => GameSeenStore(store).add(id, key, DateTime(2026, 12, 1)));
 
   Future<void> finishAll(WidgetTester t, {List<bool> results = const [true, true, true]}) async {
     for (final (i, id) in ids().indexed) {
@@ -253,6 +259,85 @@ void main() {
     await pumpNote(t, ids().first);
     expect(text('Günün Turu: 0/3 doğru'), findsOneWidget);
     expect(find.byType(Text), findsOneWidget, reason: 'kaçtı metni puandan söz eder: kural yokken yazılmaz');
+  });
+
+  group('tekrar', () {
+    testWidgets('bu oyun tekrar (tur sürüyor): puan yok açıklaması, hedef yok; yine bitirilebilir', (t) async {
+      tour.rules = rules;
+      await solvedBefore(t, ids().first, 'ESKI');
+      await finish(t, ids().first, contentKey: 'ESKI');
+      await pumpNote(t, ids().first);
+      expect(text('Günün Turu: 1/3 doğru'), findsOneWidget, reason: 'tekrar da doğru sayılır');
+      expect(text('Bu bulmacayı daha önce çözmüştün: bugün tur puanı yok. Turu yine bitirebilirsin.'), findsOneWidget);
+      expect(find.textContaining('+15'), findsNothing);
+    });
+
+    testWidgets('önceki adım tekrardı, bu oyun yeni: "Turdaki bir bulmacayı…"', (t) async {
+      tour.rules = rules;
+      final [first, second, _] = ids();
+      await solvedBefore(t, first, 'ESKI');
+      await finish(t, first, contentKey: 'ESKI');
+      await finish(t, second, contentKey: 'YENI');
+      await pumpNote(t, second);
+      expect(text('Turdaki bir bulmacayı daha önce çözmüştün: bugün tur puanı yok. Turu yine bitirebilirsin.'), findsOneWidget);
+    });
+
+    testWidgets('3/3 doğru ama biri tekrar: puan istenmez, işleniyor / hafta satırı yok; "yarın yeni tur"', (t) async {
+      now = monday;
+      tour.rules = rules;
+      await solvedBefore(t, ids().last, 'ESKI');
+      await finish(t, ids()[0], contentKey: 'A');
+      await finish(t, ids()[1]);
+      await finish(t, ids()[2], contentKey: 'ESKI');
+      expect((tour.today!.perfect, tour.dailyClaimDue), (true, false));
+      await pumpNote(t, ids().last);
+      expect(text('Günün Turu: 3/3 doğru'), findsOneWidget);
+      expect(text('Bu bulmacayı daha önce çözmüştün: bugün tur puanı yok. Yarın yeni tur seni bekliyor.'), findsOneWidget);
+      expect(pending, findsNothing);
+      expect(find.byType(GameRewardNote), findsNothing);
+      expect(find.textContaining('Bu hafta'), findsNothing);
+      await pumpNote(t, ids().first);
+      expect(text('Turdaki bir bulmacayı daha önce çözmüştün: bugün tur puanı yok. Yarın yeni tur seni bekliyor.'), findsOneWidget);
+    });
+
+    testWidgets('kayıp da varsa kayıp metni; kural yokken puan sözü olmadan tekrar açıklaması', (t) async {
+      tour.rules = rules;
+      final [first, second, _] = ids();
+      await solvedBefore(t, first, 'ESKI');
+      await finish(t, first, contentKey: 'ESKI');
+      await finish(t, second, success: false);
+      await pumpNote(t, second);
+      expect(text('Bu oyun kaçtı: bugün tur puanı yok. Turu yine bitirebilirsin.'), findsOneWidget);
+      expect(find.textContaining('daha önce çözmüştün'), findsNothing);
+
+      tour.rules = TourRewardRules.none;
+      await t.runAsync(() => store.remove(DailyTourController.keyOf(now)));
+      await finish(t, first, contentKey: 'ESKI');
+      await pumpNote(t, first);
+      expect(text('Bu bulmacayı daha önce çözmüştün: bugün hatasız gün sayılmaz.'), findsOneWidget);
+      expect(find.textContaining('puan'), findsNothing);
+      await finish(t, second);
+      await pumpNote(t, second);
+      expect(text('Turdaki bir bulmacayı daha önce çözmüştün: bugün hatasız gün sayılmaz.'), findsOneWidget);
+    });
+
+    for (final (locale, easy) in [('tr', true), ('en', false)]) {
+      testWidgets('320×568, yazı 2.0, $locale${easy ? ', Kolay Mod' : ''}: tekrar açıklaması sığar', (t) async {
+        tour.rules = rules;
+        await solvedBefore(t, ids().first, 'ESKI');
+        await finish(t, ids().first, contentKey: 'ESKI');
+        await pumpNote(t, ids().first, locale: locale, easy: easy, scale: 2, size: const Size(320, 568));
+        expect(t.takeException(), isNull);
+        expect(
+          text(
+            locale == 'en'
+                ? 'You solved this puzzle before: no tour points today. You can still finish the tour.'
+                : 'Bu bulmacayı daha önce çözmüştün: bugün tur puanı yok. Turu yine bitirebilirsin.',
+          ),
+          findsOneWidget,
+        );
+      });
+    }
   });
 
   testWidgets('Kolay Mod: hafta satırı yok, puan ve başlık var', (t) async {

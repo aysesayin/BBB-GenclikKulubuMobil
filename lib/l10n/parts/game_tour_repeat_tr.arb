@@ -1,0 +1,42 @@
+{
+  "@@locale": "tr",
+  "gameTourRepeatLine": "Bir bulmacayı daha önce çözmüştün: bugün tur puanı yok",
+  "@gameTourRepeatLine": {
+    "description": "Günün Turu kartının puan satırı: doğru biten bir adımın içeriği daha önceki bir günde de çözülmüştü (tekrar koruması)."
+  },
+  "gameTourRepeatLineKeepGoing": "Tekrar gelen bulmaca puan saymaz. Turu yine bitirebilirsin.",
+  "@gameTourRepeatLineKeepGoing": {
+    "description": "gameTourRepeatLine'ın alt cümlesi, tur sürüyor."
+  },
+  "gameTourRepeatLineTomorrow": "Tekrar gelen bulmaca puan saymaz. Yarın yeni tur!",
+  "@gameTourRepeatLineTomorrow": {
+    "description": "gameTourRepeatLine'ın alt cümlesi, tur bitti."
+  },
+  "gameTourRepeatTag": "Tekrar",
+  "@gameTourRepeatTag": {
+    "description": "Tur adımında küçük etiket: bu içerik daha önce doğru çözülmüştü."
+  },
+  "gameTourRepeatTagLabel": "Tekrar: daha önce çözmüştün, puan saymaz",
+  "@gameTourRepeatTagLabel": {
+    "description": "Etiketin ekran okuyucu metni (adımın etiketine virgülle eklenir)."
+  },
+  "gameTourRepeatDay": "tekrar bulmaca, hatasız sayılmaz",
+  "@gameTourRepeatDay": {
+    "description": "Hafta şeridinin ekran okuyucu özetinde günün durumu (gameTourRewardDay* gibi küçük harfle)."
+  },
+  "gameTourRepeatEndThis": "Bu bulmacayı daha önce çözmüştün: bugün tur puanı yok.",
+  "@gameTourRepeatEndThis": {
+    "description": "Oyun sonu tur notu: bu oyunun içeriği daha önceki bir günde çözülmüştü. Ardına gameTourRepeatEndKeepGoing / Tomorrow eklenir."
+  },
+  "gameTourRepeatEndEarlier": "Turdaki bir bulmacayı daha önce çözmüştün: bugün tur puanı yok.",
+  "@gameTourRepeatEndEarlier": {
+    "description": "Oyun sonu tur notu: turdaki başka bir oyunun içeriği tekrardı."
+  },
+  "gameTourRepeatEndKeepGoing": "Turu yine bitirebilirsin.",
+  "gameTourRepeatEndTomorrow": "Yarın yeni tur seni bekliyor.",
+  "gameTourRepeatEndThisNoRule": "Bu bulmacayı daha önce çözmüştün: bugün hatasız gün sayılmaz.",
+  "@gameTourRepeatEndThisNoRule": {
+    "description": "Tur puanı kuralı yokken (puan sözü yok) oyun sonu notu."
+  },
+  "gameTourRepeatEndEarlierNoRule": "Turdaki bir bulmacayı daha önce çözmüştün: bugün hatasız gün sayılmaz."
+}

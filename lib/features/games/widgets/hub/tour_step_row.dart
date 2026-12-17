@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/repositories/daily_tour_store.dart';
@@ -15,7 +17,8 @@ import '../game_reward_note.dart';
 enum TourStepState { done, current, open, locked }
 
 /// Günün Turu'nun bir adımı: numara (bitince ✓/✗), oyunun renkli karosu, ad, açıklama ya da sonuç özeti, sıradaki /
-/// açık adımda "▶ Oyna", kilitli adımda kilit. Satırın tamamı tek dokunulabilir öğe.
+/// açık adımda "▶ Oyna", kilitli adımda kilit. Doğru biten ama daha önce çözülmüş içerikte küçük "Tekrar" etiketi
+/// ([TourRepeatTag]). Satırın tamamı tek dokunulabilir öğe.
 class TourStepRow extends StatelessWidget {
   const TourStepRow({super.key, required this.index, required this.step, required this.state, required this.onTap});
 
@@ -33,6 +36,7 @@ class TourStepRow extends StatelessWidget {
     final locked = state == TourStepState.locked;
     final playable = state == TourStepState.current || state == TourStepState.open;
     final detail = step.detail;
+    final repeat = state == TourStepState.done && step.success && step.repeat;
     final sub = switch (state) {
       TourStepState.done when step.success => detail ?? l.gameTourStepWon,
       TourStepState.done => detail == null ? l.gameTourStepLost : '${l.gameTourStepLost} · $detail',
@@ -46,6 +50,7 @@ class TourStepRow extends StatelessWidget {
     final label = [
       l.gameTourStep(index + 1, name),
       ?status,
+      if (repeat) l.gameTourRepeatTagLabel,
       if (state == TourStepState.done) ?detail else sub,
     ].join(', ');
     // Büyük yazıda oyun karosu çizilmez: ada yer kalsın.
@@ -99,6 +104,7 @@ class TourStepRow extends StatelessWidget {
                     color: state == TourStepState.done ? (step.success ? p.successText : p.errorText) : p.mut,
                   ),
                 ),
+                if (repeat) ...[const SizedBox(height: 6), TourRepeatTag(label: l.gameTourRepeatTag)],
                 if (playable) ...[
                   const SizedBox(height: 10),
                   TourPlayPill(label: l.gameTourPlay, primary: state == TourStepState.current),
@@ -161,6 +167,41 @@ class TourStepMarker extends StatelessWidget {
                 child: Text('$number', maxLines: 1, style: AppTypography.number(15, color: fg)),
               ),
             ),
+    );
+  }
+}
+
+/// Küçük "Tekrar" etiketi (görsel; ekran okuyucu metni adımın etiketinde): yumuşak sarı zeminde tekrar ikonu ve yazı.
+/// Kolay Modda ikon yok.
+class TourRepeatTag extends StatelessWidget {
+  const TourRepeatTag({super.key, required this.label});
+
+  final String label;
+
+  /// Tekrar ikonu (iki yönlü döngü oku; hafta şeridi ve puan satırı da kullanır).
+  static const icon = 'M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final easy = Provider.of<UiPrefsController?>(context)?.easyMode ?? false;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: p.warningSoft, borderRadius: BorderRadius.circular(AppRadii.pill)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!easy) ...[AppIcon(icon, size: 13, color: p.warningText, strokeWidth: 2.6), const SizedBox(width: 4)],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.body(12, weight: FontWeight.w800, color: p.warningText, height: 1.25),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

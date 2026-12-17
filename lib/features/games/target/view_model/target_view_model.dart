@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/utils/day_key.dart' show dayNumberOf;
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
 import '../../view_model/daily_game_view_model.dart';
 import '../data/target_puzzle.dart';
 
@@ -23,16 +24,28 @@ class TargetMove {
 /// iki sayı kaybolur, sonuç ikincinin yerine gelir (ve seçili kalır, zincir kurulabilsin). Kural dışı işlem yapılmaz,
 /// nedeni [error]'da. Geri al / Baştan; hedef tahtada belirince kazanılır; "Pes et" günü kaybederek bitirir. Herkese
 /// aynı gün aynı bulmaca; ilerleme günlük kaydedilir, biten gün yeniden oynanmaz.
+///
+/// "Doğru" şartı (karar 17 Ara, panelden): hedefe en çok [threshold] uzaklık (0 = tam hedef). Eşik > 0 iken gün içinde
+/// ulaşılan en yakın sayı ([closest]) yeterince yakınsa oyuncu "… ile bitir" diyebilir ([settle], [canSettle]): gün
+/// doğru sayılarak biter, günün çözümü gösterilir. Tam isabet her eşikte doğru; "Pes et" hiçbir eşikte doğru değildir.
 class TargetViewModel extends DailyGameViewModel {
-  TargetViewModel(super.repo, super.store, {super.clock, TargetPuzzle Function(int dayNumber)? puzzleOf})
+  TargetViewModel(super.repo, super.store, {super.clock, TargetPuzzle Function(int dayNumber)? puzzleOf, int? threshold})
     : _puzzleOf = puzzleOf ?? TargetPuzzle.ofDay,
+      _panelThreshold = _limits.clamp(threshold),
       super(gameId: GameIds.target, storagePrefix: storagePrefixValue) {
     startDay();
   }
 
   static const storagePrefixValue = 'user.game.target.';
+  static final _limits = GameThreshold.defaults[GameIds.target]!;
 
   final TargetPuzzle Function(int dayNumber) _puzzleOf;
+
+  /// Panelin şu anki eşiği (sınırlara kırpılmış; verilmezse varsayılan 0 = tam hedef).
+  final int _panelThreshold;
+
+  /// Gün bittiğinde geçerli olan eşik (kayıtta): panel sonradan değişse de biten günün sonucu aynı kalır.
+  int? _finishThreshold;
 
   late TargetPuzzle _puzzle;
   List<int?> _slots = const [];
@@ -42,6 +55,7 @@ class TargetViewModel extends DailyGameViewModel {
   TargetRule? _error;
   int _invalidCount = 0;
   bool _gaveUp = false;
+  bool _settled = false;
   int _closest = 0;
   DateTime? _startedAt;
   int? _durationMs;
@@ -79,8 +93,23 @@ class TargetViewModel extends DailyGameViewModel {
   bool get won => _slots.contains(target);
   bool get gaveUp => _gaveUp;
 
+  /// Oyuncu yeterince yakın sonuçla bitirdi ([settle]).
+  bool get settled => _settled;
+
   @override
-  bool get finished => won || _gaveUp;
+  bool get finished => won || _gaveUp || _settled;
+
+  /// "Doğru" şartı: hedefe en çok kaç uzaklık (0 = tam hedef); biten günde o günkü eşik.
+  int get threshold => _finishThreshold ?? _panelThreshold;
+
+  /// Gün içinde ulaşılan en yakın sayının hedefe uzaklığı.
+  int get distance => (_closest - target).abs();
+
+  /// "… ile bitir" açık: eşik > 0, oyun sürüyor ve en yakın sayı eşiğin içinde.
+  bool get canSettle => !finished && threshold > 0 && distance <= threshold;
+
+  /// Turda doğru sayılır: tam isabet ya da yeterince yakın sonuçla bitirildi.
+  bool get success => won || _settled;
 
   /// Tahtada şu an hedefe en yakın sayı (eşitlikte küçüğü).
   int get nearest => _nearestOf(_slots.whereType<int>());
@@ -117,6 +146,8 @@ class TargetViewModel extends DailyGameViewModel {
     _error = null;
     _invalidCount = 0;
     _gaveUp = false;
+    _settled = false;
+    _finishThreshold = null;
     _closest = _nearestOf(_puzzle.numbers);
     _startedAt = now;
     _durationMs = null;
@@ -135,6 +166,8 @@ class TargetViewModel extends DailyGameViewModel {
     }
     if (json['closest'] case final int c when c > 0 && _better(c, _closest)) _closest = c;
     _gaveUp = json['gaveUp'] == true;
+    _settled = !_gaveUp && json['settled'] == true;
+    if (json['threshold'] case final int t) _finishThreshold = _limits.clamp(t);
     if (json['startedAt'] case final int s) _startedAt = DateTime.fromMillisecondsSinceEpoch(s);
     if (json['durationMs'] case final int d) _durationMs = d;
     if (finished) _selected = null;
@@ -148,6 +181,8 @@ class TargetViewModel extends DailyGameViewModel {
     ],
     'closest': _closest,
     'gaveUp': _gaveUp,
+    if (_settled) 'settled': true,
+    'threshold': ?_finishThreshold,
     if (_startedAt case final s?) 'startedAt': s.millisecondsSinceEpoch,
     'durationMs': ?_durationMs,
   };
@@ -158,7 +193,7 @@ class TargetViewModel extends DailyGameViewModel {
     durationMs: _durationMs ?? 0,
     moves: _moves.length,
     score: won ? _moves.length : 0,
-    success: won,
+    success: success,
     summary: won ? 'Hedef Sayı · $target · ${_moves.length} adım' : 'Hedef Sayı · $target · en yakın $_closest',
   );
 
@@ -207,7 +242,10 @@ class TargetViewModel extends DailyGameViewModel {
     _op = null;
     final win = won;
     _selected = win ? null : slot;
-    if (win) _durationMs = now.difference(_startedAt ?? now).inMilliseconds;
+    if (win) {
+      _durationMs = now.difference(_startedAt ?? now).inMilliseconds;
+      _finishThreshold = _panelThreshold;
+    }
     notify();
     _pending = win ? complete() : save();
     return win ? TargetTap.won : TargetTap.combined;
@@ -252,10 +290,23 @@ class TargetViewModel extends DailyGameViewModel {
   Future<void> giveUp() {
     if (finished) return pending;
     _gaveUp = true;
+    return _end();
+  }
+
+  /// "… ile bitir": en yakın sayı eşiğin içindeyse gün doğru sayılarak biter, günün çözümü gösterilir. Değilse bir şey
+  /// yapmaz.
+  Future<void> settle() {
+    if (!canSettle) return pending;
+    _settled = true;
+    return _end();
+  }
+
+  Future<void> _end() {
     _selected = null;
     _op = null;
     _error = null;
     _durationMs = now.difference(_startedAt ?? now).inMilliseconds;
+    _finishThreshold = _panelThreshold;
     notify();
     return _pending = complete();
   }

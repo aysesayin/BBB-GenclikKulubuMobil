@@ -21,5 +21,7 @@
   "gameOlderOpened": "opened",
   "gameOlderMuseum": "opened as a museum",
   "gameOlderDeclared": "declared a national park",
-  "gameOlderShareText": "Which Is Older? · {date}\n🏛️ Streak: {count}"
+  "gameOlderShareText": "Which Is Older? · {date}\n🏛️ Streak: {count}",
+  "gameOlderGoal": "Goal: a streak of {count}",
+  "gameOlderGoalMissed": "{count, plural, =0{The Daily Tour needed a streak of at least {goal}; this time the first one got away.} other{The Daily Tour needed a streak of at least {goal}; you got {count}.}}"
 }

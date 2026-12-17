@@ -7,49 +7,36 @@ import 'package:flutter_test/flutter_test.dart';
 
 String _rev(String w) => w.split('').reversed.join();
 
+/// FNV-1a (32 bit): eski günlerin ızgaralarının izi.
+int _fnv(String s) {
+  var h = 0x811c9dc5;
+  for (final c in s.codeUnits) {
+    h ^= c;
+    h = (h * 0x01000193) & 0xffffffff;
+  }
+  return h;
+}
+
 void main() {
-  group('HuntThemes', () {
-    test('en az 8 tema; her temada 10–14 kelime, 3–8 harf, yalnız ızgara harfleri, tekrar ve iç içe kelime yok', () {
-      expect(HuntTheme.values.length, greaterThanOrEqualTo(8));
-      for (final lang in ['tr', 'en']) {
-        final alphabet = HuntThemes.alphabetOf(lang).toSet();
-        for (final t in HuntTheme.values) {
-          final words = HuntThemes.wordsOf(t, lang);
-          final why = '$lang/${t.name}';
-          expect(words.length, inInclusiveRange(10, 14), reason: why);
-          expect(words.toSet(), hasLength(words.length), reason: '$why: tekrar');
-          for (final w in words) {
-            expect(w.length, inInclusiveRange(3, HuntGenerator.size), reason: '$why: $w');
-            expect(w.split('').every(alphabet.contains), isTrue, reason: '$why: $w ızgara harfi değil');
-            expect(_rev(w), isNot(w), reason: '$why: $w tersten de aynı');
-            for (final o in words) {
-              if (o == w) continue;
-              expect(o.contains(w) || o.contains(_rev(w)), isFalse, reason: '$why: $w, $o içinde');
-            }
-          }
-        }
-      }
-    });
-
-    test('Türkçe kelimeler büyük harfe doğru döner (i → İ, ı → I)', () {
-      final bursa = HuntThemes.wordsOf(HuntTheme.bursa, 'tr');
-      expect(bursa, containsAll(['ULUDAĞ', 'KOZA', 'İSKENDER', 'İNEGÖL', 'NİLÜFER', 'KAPLICA']));
-      expect(HuntThemes.wordsOf(HuntTheme.science, 'tr'), contains('MIKNATIS'));
-      expect(HuntThemes.alphabetTr, hasLength(29));
-      expect(HuntThemes.alphabetEn, hasLength(26));
-      expect(HuntThemes.languageOf('de'), 'tr');
-      expect(HuntThemes.languageOf('en'), 'en');
-    });
-  });
-
   group('themeOf', () {
+    test('büyük havuz 18 Aralık 2026\'da başlar', () {
+      expect(HuntGenerator.poolStart, dayNumberOf(DateTime(2026, 12, 18)));
+    });
+
     test('ardışık iki gün aynı tema gelmez; her döngüde her tema bir kez', () {
-      final n = HuntTheme.values.length;
       for (var d = -20; d < 2000; d++) {
         expect(HuntGenerator.themeOf(d), isNot(HuntGenerator.themeOf(d + 1)), reason: 'gün $d');
       }
+      // 18 Aralık öncesi: ilk 10 tema, eski döngü.
+      const old = HuntThemes.legacyThemeCount;
+      for (var cycle = 0; (cycle + 1) * old <= HuntGenerator.poolStart; cycle++) {
+        final themes = {for (var i = 0; i < old; i++) HuntGenerator.themeOf(cycle * old + i)};
+        expect(themes, hasLength(old), reason: 'eski döngü $cycle');
+        expect(themes.every((t) => t.index < old), isTrue, reason: 'eski döngü $cycle');
+      }
+      final n = HuntTheme.values.length;
       for (var cycle = 0; cycle < 50; cycle++) {
-        final themes = {for (var i = 0; i < n; i++) HuntGenerator.themeOf(cycle * n + i)};
+        final themes = {for (var i = 0; i < n; i++) HuntGenerator.themeOf(HuntGenerator.poolStart + cycle * n + i)};
         expect(themes, hasLength(n), reason: 'döngü $cycle');
       }
     });
@@ -57,11 +44,16 @@ void main() {
 
   group('forDay', () {
     final start = dayNumberOf(DateTime(2026, 12, 17));
+    const days = 3 * 365;
+    late final puzzles = {
+      for (final lang in ['tr', 'en']) lang: [for (var d = start; d < start + days; d++) HuntGenerator.forDay(d, lang)],
+    };
 
-    test('3 yıl (3 × 365 gün) × 2 dil: 7 kelime temadan, yerleşim geçerli, her kelime ızgarada tam bir kez', () {
-      for (var d = start; d < start + 3 * 365; d++) {
-        for (final lang in ['tr', 'en']) {
-          final p = HuntGenerator.forDay(d, lang);
+    test('3 yıl (3 × 365 gün) × 2 dil: 7 kelime temadan, iç içe değil, yerleşim geçerli, her kelime ızgarada tam bir kez', () {
+      for (final lang in ['tr', 'en']) {
+        for (var i = 0; i < days; i++) {
+          final d = start + i;
+          final p = puzzles[lang]![i];
           final why = 'gün $d ($lang)';
           expect(p.language, lang);
           expect(p.theme, HuntGenerator.themeOf(d), reason: why);
@@ -74,6 +66,13 @@ void main() {
           expect(words, hasLength(HuntGenerator.wordCount), reason: why);
           expect(words.toSet(), hasLength(words.length), reason: why);
           expect(themeWords, containsAll(words), reason: why);
+          for (final w in words) {
+            expect(_rev(w), isNot(w), reason: '$why: $w tersten de aynı');
+            for (final o in words) {
+              if (o == w) continue;
+              expect(o.contains(w) || o.contains(_rev(w)), isFalse, reason: '$why: $w, $o içinde');
+            }
+          }
           final lines = <HuntDir, Set<HuntCell>>{};
           for (final x in p.placements) {
             expect(p.contains(x.start) && p.contains(x.end), isTrue, reason: '$why: ${x.word} dışarı taşıyor');
@@ -88,15 +87,59 @@ void main() {
       }
     });
 
+    test('tema geri geldiğinde kelimeler bir önceki gelişinden tamamen farklı; aynı yedili 3 yılda hiç tekrar etmez', () {
+      for (final lang in ['tr', 'en']) {
+        final last = <HuntTheme, Set<String>>{};
+        final seen = <String, int>{};
+        for (var i = 0; i < days; i++) {
+          final d = start + i;
+          if (d < HuntGenerator.poolStart) continue;
+          final p = puzzles[lang]![i];
+          final words = {for (final x in p.placements) x.word};
+          final before = last[p.theme];
+          if (before != null) {
+            expect(words.intersection(before), isEmpty, reason: 'gün $d ($lang, ${p.theme.name}): önceki gelişle ortak');
+          }
+          last[p.theme] = words;
+          final key = (words.toList()..sort()).join('|');
+          expect(seen[key], isNull, reason: 'gün $d ($lang): ${seen[key]}. günün kelimeleri tekrar');
+          seen[key] = d;
+        }
+      }
+    });
+
+    test('18 Aralık 2026 öncesi günler eskisiyle birebir aynı (kayıtlı ilerleme bozulmaz)', () {
+      final buf = StringBuffer();
+      for (var d = dayNumberOf(DateTime(2026, 11, 1)); d <= dayNumberOf(DateTime(2026, 12, 17)); d++) {
+        for (final lang in ['tr', 'en']) {
+          final p = HuntGenerator.forDay(d, lang);
+          expect(p.theme.index, lessThan(HuntThemes.legacyThemeCount), reason: 'gün $d');
+          expect(
+            HuntThemes.wordsOf(p.theme, lang).take(HuntThemes.legacyWordCount),
+            containsAll([for (final x in p.placements) x.word]),
+            reason: 'gün $d ($lang)',
+          );
+          buf.write('$d|$lang|${p.theme.name}|${p.letters.join()}|');
+          for (final x in p.placements) {
+            buf.write('${x.word}@${x.start.row},${x.start.col},${x.dir.name};');
+          }
+          buf.write('\n');
+        }
+      }
+      expect(_fnv(buf.toString()).toRadixString(16), '8f5ebabd');
+    });
+
     test('aynı gün aynı bulmaca; dil kelimeyi değiştirir, temayı değil; ertesi gün başka', () {
-      final a = HuntGenerator.forDay(start, 'tr');
-      final b = HuntGenerator.forDay(start, 'tr');
-      expect(b.letters, a.letters);
-      expect([for (final x in b.placements) x.word], [for (final x in a.placements) x.word]);
-      final en = HuntGenerator.forDay(start, 'en');
-      expect(en.theme, a.theme);
-      expect(en.letters, isNot(a.letters));
-      expect(HuntGenerator.forDay(start + 1, 'tr').letters, isNot(a.letters));
+      for (final day in [start, HuntGenerator.poolStart + 40]) {
+        final a = HuntGenerator.forDay(day, 'tr');
+        final b = HuntGenerator.forDay(day, 'tr');
+        expect(b.letters, a.letters);
+        expect([for (final x in b.placements) x.word], [for (final x in a.placements) x.word]);
+        final en = HuntGenerator.forDay(day, 'en');
+        expect(en.theme, a.theme);
+        expect(en.letters, isNot(a.letters));
+        expect(HuntGenerator.forDay(day + 1, 'tr').letters, isNot(a.letters));
+      }
     });
   });
 

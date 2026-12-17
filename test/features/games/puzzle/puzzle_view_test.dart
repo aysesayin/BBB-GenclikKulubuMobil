@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/puzzle/data/puzzle_scenes.dart';
@@ -351,6 +352,115 @@ void main() {
       await pumpView(t);
       expect(tourButton(), findsOneWidget);
       expect(find.textContaining('Sıradaki'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  });
+
+  group('"doğru" şartı (süre)', () {
+    void registerTour({required bool inTour}) {
+      var d = DateTime.now();
+      while (DailyTourController.pick(d, DailyTourController.pool).contains(GameIds.puzzle) != inTour) {
+        d = d.add(const Duration(days: 1));
+      }
+      sl.registerSingleton<DailyTourController>(DailyTourController(store, clock: () => d));
+      addTearDown(() => sl.unregister<DailyTourController>());
+    }
+
+    void setThreshold(int value) {
+      sl.registerSingleton<GameSettingsController>(
+        GameSettingsController()..settings = GameSettings.of([GameSetting(gameId: GameIds.puzzle, threshold: value)]),
+      );
+      addTearDown(() => sl.unregister<GameSettingsController>());
+    }
+
+    /// Bugünün bitmiş kaydı: 6:40 sürdü (varsayılan şart 5 dk).
+    Future<void> seedLateDay() async {
+      final now = DateTime.now();
+      await store.writeJson('${PuzzleViewModel.storagePrefixValue}${dayKeyOf(now)}', {
+        'v': 1,
+        'size': 4,
+        'order': List.generate(16, (i) => i),
+        'moves': 30,
+        'elapsedMs': 400000,
+        'durationMs': 400000,
+        'result': const GameScoreResult().toJson(),
+      });
+    }
+
+    testWidgets('turdaysa şeritte "Tur için 5 dk içinde bitir"', (t) async {
+      registerTour(inTour: true);
+      await pumpView(t);
+      expect(find.text('Tur için 5 dk içinde bitir'), findsOneWidget);
+      expect(t.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isFalse);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('turda değilse şart satırı yok', (t) async {
+      registerTour(inTour: false);
+      await pumpView(t);
+      expect(find.byType(GameRuleHint), findsNothing);
+    });
+
+    testWidgets('şart tam dakika değilse "1:30"', (t) async {
+      registerTour(inTour: true);
+      setThreshold(90);
+      await pumpView(t);
+      expect(find.text('Tur için 1:30 içinde bitir'), findsOneWidget);
+    });
+
+    testWidgets('şart 0 (süre şartı yok): turda da satır yok', (t) async {
+      registerTour(inTour: true);
+      setThreshold(0);
+      await pumpView(t);
+      expect(find.byType(GameRuleHint), findsNothing);
+    });
+
+    testWidgets('süre dolmuş başlanmış gün: çarpılı "Tur süresi doldu; yapbozu yine bitirebilirsin."', (t) async {
+      registerTour(inTour: true);
+      final now = DateTime.now();
+      await store.writeJson('${PuzzleViewModel.storagePrefixValue}${dayKeyOf(now)}', {
+        'v': 1,
+        'size': 4,
+        'order': PuzzleViewModel.shuffled(dayNumberOf(now), 4),
+        'moves': 3,
+        'elapsedMs': 301000,
+      });
+      await pumpView(t);
+      expect(find.text('Tur süresi doldu; yapbozu yine bitirebilirsin.'), findsOneWidget);
+      expect(t.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isTrue);
+      expect(find.bySemanticsLabel(loosePiece), findsWidgets, reason: 'oyun sürer');
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('süre şartı tutmadı, turda: resim kutlanır, altında nazik not', (t) async {
+      registerTour(inTour: true);
+      await seedLateDay();
+      await pumpView(t);
+      expect(find.text('Tebrikler!'), findsOneWidget);
+      expect(find.text('Tamamladın! Günün Turu için 5 dk içinde bitirmen gerekiyordu, 6:40 sürdü.'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('süre şartı tutmadı, turda değil: not turdan söz etmez; şart tuttuysa not yok', (t) async {
+      await seedLateDay();
+      await pumpView(t);
+      expect(find.text('Tamamladın! Doğru sayılması için 5 dk içinde bitirmen gerekiyordu, 6:40 sürdü.'), findsOneWidget);
+
+      await seedFinishedDay(); // 1:05
+      await pumpView(t);
+      expect(find.text('Tebrikler!'), findsOneWidget);
+      expect(find.byType(GameThresholdNote), findsNothing);
+    });
+
+    testWidgets('İngilizce, yazı 2.0, 320 px, Kolay Mod: şart satırı ve not taşmaz', (t) async {
+      registerTour(inTour: true);
+      await pumpView(t, easy: true, scale: 2, size: const Size(320, 568), locale: const Locale('en'), dark: true);
+      expect(find.text('Finish within 5 min for the Tour'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await seedLateDay();
+      await pumpView(t, scale: 2, size: const Size(320, 568), locale: const Locale('en'));
+      expect(find.text('Done! The Daily Tour needed it within 5 min; it took 6:40.'), findsOneWidget);
+      await t.pump(const Duration(seconds: 3));
       expect(t.takeException(), isNull);
     });
   });

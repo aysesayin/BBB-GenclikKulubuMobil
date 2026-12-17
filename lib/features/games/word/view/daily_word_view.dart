@@ -11,6 +11,8 @@ import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/utils/haptics.dart' show MotionX;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
@@ -24,6 +26,10 @@ import '../widgets/word_tile.dart';
 
 /// Günün Kelimesi — oyun çerçevesinde ([GameScaffold]) tam ekran: ortada ekrana sığan ızgara, altta Türkçe Q klavye.
 /// Bitmiş günde ızgaranın yerine çerçevenin sonuç ekranı ([GameResultPanel]) gelir.
+///
+/// "Doğru" şartı (en çok kaç tahmin) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Oyun bugünün
+/// turundaysa ve şart hak sayısından azsa oynarken küçük satırla görünür; kelime şarttan sonra bulunursa sonuç ekranı
+/// oyunu kutlar, altında nedenini nazikçe söyler ([GameThresholdNote]).
 class DailyWordView extends StatelessWidget {
   const DailyWordView({super.key, this.game});
 
@@ -35,10 +41,14 @@ class DailyWordView extends StatelessWidget {
       sl<GamesRepository>(),
       sl<CacheStore>(),
       maxGuesses: Provider.of<UiPrefsController>(c, listen: false).easyMode ? WordRules.maxGuessesEasy : WordRules.maxGuesses,
+      threshold: sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>().thresholdOf(GameIds.dailyWord) : null,
     ),
     child: _DailyWordBody(game: game),
   );
 }
+
+/// Oyun bugünün Günün Turu'nda mı (tur kayıtlı değilse — testlerde — hayır): şart satırı ve notun metni buna göre.
+bool _inTodaysTour(String gameId) => sl.isRegistered<DailyTourController>() && (sl<DailyTourController>().today?.contains(gameId) ?? false);
 
 class _DailyWordBody extends StatefulWidget {
   const _DailyWordBody({this.game});
@@ -198,16 +208,25 @@ class _DailyWordBodyState extends State<_DailyWordBody> with SingleTickerProvide
       scrollable: showResult,
       padding: showResult ? null : const EdgeInsets.only(bottom: 10),
       overlay: IgnorePointer(child: CelebrationOverlay(play: showResult && vm.finishedNow && vm.status == WordStatus.won, haptic: false)),
-      body: showResult ? _result(context, vm) : WordPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0, reveal: reveal),
+      body: showResult
+          ? _result(context, vm)
+          : WordPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0, reveal: reveal, inTour: _inTodaysTour(vm.gameId)),
     );
   }
 
-  /// Bitmiş gün: çerçevenin sonuç ekranı. Paylaşım metni ve gönderim eskisiyle aynı.
+  /// Bitmiş gün: çerçevenin sonuç ekranı. Paylaşım metni ve gönderim eskisiyle aynı. Kelime bulunduysa oyun kutlanır;
+  /// tur şartından sonra bulunduysa altında nazik not (turda değilse turdan söz etmez).
   Widget _result(BuildContext context, DailyWordViewModel vm) {
     final l = context.l10n;
     final won = vm.status == WordStatus.won;
     final max = vm.maxGuesses;
     final ms = vm.durationMs;
+    final used = vm.guesses.length;
+    final note = !vm.missedThreshold
+        ? null
+        : _inTodaysTour(vm.gameId)
+        ? l.gameWordThresholdNoteTour(vm.threshold, used)
+        : l.gameWordThresholdNote(vm.threshold, used);
     return GameResultPanel(
       success: won,
       headline: won ? l.gameFrameWon : l.gameFrameTryTomorrow,
@@ -217,6 +236,7 @@ class _DailyWordBodyState extends State<_DailyWordBody> with SingleTickerProvide
         if (ms != null && ms > 0) GameStat.time(label: l.gameFrameStatTime, value: Duration(milliseconds: ms)),
       ],
       preview: GamePopIn(delay: const Duration(milliseconds: 120), from: .96, child: _ResultGrid(vm: vm)),
+      note: note == null ? null : GameThresholdNote(text: note),
       next: TourNextButton(gameId: vm.gameId),
       shareText: l.gameWordShareText(dayLabelOf(vm.day, l.localeName), vm.scoreText, vm.shareGrid),
       game: widget.game,

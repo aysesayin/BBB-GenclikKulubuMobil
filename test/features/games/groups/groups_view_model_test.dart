@@ -345,4 +345,98 @@ void main() {
     expect(f.sessionId, 'groups-2026-12-16');
     expect(f.success, isTrue);
   });
+
+  group('"doğru" şartı (panel eşiği) ve tekrar anahtarı', () {
+    GroupsViewModel withThreshold(int? threshold) => GroupsViewModel(repo, store, clock: () => now, threshold: threshold, random: math.Random(1));
+
+    /// [mistakes] yanlış tahminden sonra 4 grubu da bulur.
+    Future<void> winWith(GroupsViewModel vm, int mistakes) async {
+      for (var i = 0; i < mistakes; i++) {
+        await guess(vm, wrongGuess(vm, i));
+      }
+      for (var g = 0; g < GroupBank.groupCount; g++) {
+        await guess(vm, words(vm, g));
+      }
+    }
+
+    test('eşik verilmezse varsayılan 3 (oyunun kendi sınırı); sınırlara kırpılır (0–3)', () {
+      final vm = make();
+      expect(vm.threshold, 3);
+      expect(vm.thresholdStricter, isFalse);
+      expect(withThreshold(-2).threshold, 0);
+      expect(withThreshold(9).threshold, 3);
+      expect(withThreshold(2).thresholdStricter, isTrue);
+    });
+
+    test('varsayılan eşikte 3 hatayla bulmak doğru (oyun 4. hatada biter)', () async {
+      final vm = make();
+      await winWith(vm, 3);
+      expect(vm.won, isTrue);
+      expect(vm.success, isTrue);
+      expect(lastFinish().success, isTrue);
+    });
+
+    test('tam eşikte (1 hata) doğru', () async {
+      final vm = withThreshold(1);
+      await winWith(vm, 1);
+      expect(vm.success, isTrue);
+      expect(vm.missedThreshold, isFalse);
+      expect(lastFinish().success, isTrue);
+    });
+
+    test('eşikten bir fazla hatayla bulunca oyun kutlanır ama tur için kaçtı', () async {
+      final vm = withThreshold(1);
+      await winWith(vm, 2);
+      expect(vm.won, isTrue);
+      expect(vm.success, isFalse);
+      expect(vm.missedThreshold, isTrue);
+      final f = lastFinish();
+      expect(f.success, isFalse);
+      expect(f.summary, 'Dörtlü Bul · 2 hata');
+    });
+
+    test('eşik 0: hatasız doğru; kaybedilen oyunda şart notu yok', () async {
+      final clean = withThreshold(0);
+      await winWith(clean, 0);
+      expect(clean.success, isTrue);
+
+      now = now.add(const Duration(days: 1));
+      final lost = withThreshold(0);
+      for (var i = 0; i < 4; i++) {
+        await guess(lost, wrongGuess(lost, i));
+      }
+      expect(lost.lost, isTrue);
+      expect(lost.success, isFalse);
+      expect(lost.missedThreshold, isFalse);
+    });
+
+    test('contentKey: tahtadaki 16 kelime sıralı, | ile; gönderime girer', () async {
+      final vm = make();
+      final expected = ([...GroupBank.daily(dayNumberOf(now)).board]..sort()).join('|');
+      expect(vm.contentKey, expected);
+      expect(vm.contentKey.split('|'), hasLength(16));
+      // Karıştırma ve açılan gruplar anahtarı değiştirmez.
+      vm.shuffleBoard();
+      await guess(vm, words(vm, 0));
+      expect(vm.contentKey, expected);
+      for (var g = 1; g < GroupBank.groupCount; g++) {
+        await guess(vm, words(vm, g));
+      }
+      expect(lastFinish().contentKey, expected);
+    });
+
+    test('başlanmış gün başladığı eşikle sürer (panel arada değişse de)', () async {
+      final vm = withThreshold(1);
+      await guess(vm, wrongGuess(vm, 0));
+      expect(store.readJson(key)!['threshold'], 1);
+      final again = withThreshold(3);
+      expect(again.threshold, 1);
+      await guess(again, wrongGuess(again, 1));
+      for (var g = 0; g < GroupBank.groupCount; g++) {
+        await guess(again, words(again, g));
+      }
+      expect(again.missedThreshold, isTrue);
+      expect(lastFinish().success, isFalse);
+    });
+  });
 }

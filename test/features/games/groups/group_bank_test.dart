@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:bbb_genclik_kulubu_app/core/theme/app_typography.dart';
+import 'package:bbb_genclik_kulubu_app/core/utils/formatters.dart' show trLower;
 import 'package:bbb_genclik_kulubu_app/features/games/groups/data/group_bank.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/groups/view/groups_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/word/data/word_rules.dart';
@@ -32,7 +33,7 @@ void main() {
       }
     });
 
-    test('$days ardışık gün: seçilen kelime o günün başka bir grubunun üye listesinde yok', () {
+    test('$days ardışık gün: seçilen kelime o günün başka bir grubunun üye ya da benzer listesinde yok', () {
       for (var d = start; d < start + days; d++) {
         final p = GroupBank.daily(d);
         for (final g in p.groups) {
@@ -40,9 +41,71 @@ void main() {
             if (identical(o, g)) continue;
             for (final w in g.words) {
               expect(o.category.members, isNot(contains(w)), reason: 'gün $d: "$w" (${g.category.id}) ${o.category.id} grubuna da uyar');
+              expect(o.category.lookalikes, isNot(contains(w)), reason: 'gün $d: "$w" (${g.category.id}) ${o.category.id} grubuna uyar sanılır');
             }
           }
         }
+      }
+    });
+
+    test('$days ardışık gün: bir grup ${GroupBank.cooldownDays} gün içinde yeniden çıkmaz (17 Aralık\'ın grupları da sayılır)', () {
+      final last = <String, int>{};
+      for (var d = GroupBank.frozenDay; d < GroupBank.frozenDay + days; d++) {
+        for (final g in GroupBank.daily(d).groups) {
+          final id = g.category.id;
+          if (last[id] case final l?) expect(d - l, greaterThan(GroupBank.cooldownDays), reason: 'gün $d: $id ${d - l} gün önce de çıktı');
+          last[id] = d;
+        }
+      }
+    });
+
+    test('$days ardışık gün: grubun kelimeleri döner (en az 6 üyeli grupta art arda iki çıkışta aynı 4 kelime yok)', () {
+      final lastWords = <String, Set<String>>{};
+      for (var d = GroupBank.frozenDay; d < GroupBank.frozenDay + days; d++) {
+        for (final g in GroupBank.daily(d).groups) {
+          final id = g.category.id;
+          if (g.category.members.length >= 6 && lastWords[id] != null) {
+            expect(g.words.toSet(), isNot(lastWords[id]), reason: 'gün $d: $id aynı kelimelerle döndü');
+          }
+          lastWords[id] = g.words.toSet();
+        }
+      }
+    });
+
+    test('17 Aralık 2026: güncellemeden önceki bulmaca aynen (kayıtlı ilerlemenin imzası tutsun)', () {
+      expect(dayNumberOf(DateTime(2026, 12, 17)), GroupBank.frozenDay);
+      final p = GroupBank.daily(GroupBank.frozenDay);
+      expect([for (final g in p.groups) g.category.id], ['padisahlar', 'unesco', 'kaplicalar', 'eski-adlar']);
+      // GroupsViewModel._signature ile aynı biçim.
+      expect(
+        [for (final g in p.groups) g.words.join(',')].join('|'),
+        'Çelebi Mehmed,Yıldırım Bayezid,Osman Gazi,II. Murad|Cumalıkızık,Muradiye Külliyesi,Hanlar Bölgesi,Yıldırım Külliyesi|'
+        'Kükürtlü,Oylat,Çekirge,Yeni Kaplıca|Keşiş Dağı,Prusa,Kios,Mihaliç',
+      );
+      expect(p.board, [
+        ...['Muradiye Külliyesi', 'Çekirge', 'Kükürtlü', 'Kios', 'Yıldırım Külliyesi', 'Yıldırım Bayezid', 'Keşiş Dağı', 'Yeni Kaplıca'],
+        ...['Cumalıkızık', 'Çelebi Mehmed', 'II. Murad', 'Oylat', 'Prusa', 'Hanlar Bölgesi', 'Mihaliç', 'Osman Gazi'],
+      ]);
+      expect(GroupBank.daily(GroupBank.frozenDay + 1).board, isNot(p.board));
+    });
+
+    test('zorlukta dinlenmiş grup yoksa en uzun süredir çıkmayan seçilir', () {
+      const bank = [
+        GroupCategory(id: 'a1', level: 0, titleTr: 'A', titleEn: 'A', members: ['a1', 'a2', 'a3', 'a4']),
+        GroupCategory(id: 'a2', level: 0, titleTr: 'A', titleEn: 'A', members: ['a5', 'a6', 'a7', 'a8']),
+        GroupCategory(id: 'b1', level: 1, titleTr: 'B', titleEn: 'B', members: ['b1', 'b2', 'b3', 'b4']),
+        GroupCategory(id: 'b2', level: 1, titleTr: 'B', titleEn: 'B', members: ['b5', 'b6', 'b7', 'b8']),
+        GroupCategory(id: 'b3', level: 1, titleTr: 'B', titleEn: 'B', members: ['b9', 'b10', 'b11', 'b12']),
+        GroupCategory(id: 'c', level: 2, titleTr: 'C', titleEn: 'C', members: ['c1', 'c2', 'c3', 'c4']),
+        GroupCategory(id: 'd', level: 3, titleTr: 'D', titleEn: 'D', members: ['d1', 'd2', 'd3', 'd4']),
+      ];
+      String idOn(int d, int level) => GroupBank.daily(d, bank: bank).groups[level].category.id;
+      const from = GroupBank.frozenDay;
+      for (var d = from + 2; d < from + 40; d++) {
+        expect(idOn(d, 0), isNot(idOn(d - 1, 0)), reason: 'gün $d: iki gruplu zorlukta sırayla');
+      }
+      for (var d = from + 3; d < from + 40; d++) {
+        expect({idOn(d - 2, 1), idOn(d - 1, 1), idOn(d, 1)}, hasLength(3), reason: 'gün $d: üç gruplu zorlukta sırayla');
       }
     });
 
@@ -73,6 +136,18 @@ void main() {
       }
     });
 
+    test('benzer kelime, benzediği grup tahtadayken kendi grubunda kullanılmaz', () {
+      const bank = [
+        GroupCategory(id: 'a', level: 0, titleTr: 'A', titleEn: 'A', members: ['a1', 'a2', 'a3', 'a4', 'çam']),
+        GroupCategory(id: 'b', level: 1, titleTr: 'B', titleEn: 'B', members: ['b1', 'b2', 'b3', 'b4'], lookalikes: ['çam']),
+        GroupCategory(id: 'c', level: 2, titleTr: 'C', titleEn: 'C', members: ['c1', 'c2', 'c3', 'c4']),
+        GroupCategory(id: 'd', level: 3, titleTr: 'D', titleEn: 'D', members: ['d1', 'd2', 'd3', 'd4']),
+      ];
+      for (var d = 0; d < 50; d++) {
+        expect(GroupBank.daily(d, bank: bank).board, isNot(contains('çam')));
+      }
+    });
+
     test('kurulamayan banka hata verir', () {
       const bank = [
         GroupCategory(id: 'a', level: 0, titleTr: 'A', titleEn: 'A', members: ['x1', 'x2', 'x3', 'x4']),
@@ -85,12 +160,16 @@ void main() {
   });
 
   group('kelime bankası', () {
-    test('kimlikler tek; her zorlukta en az 4 grup; grupta en az 4 farklı kelime, başlıklar dolu', () {
+    test('en az 40 grup; kimlikler tek; her zorlukta bekleme süresinden çok grup; grupta en az 4 farklı kelime, başlıklar dolu', () {
       final ids = [for (final c in GroupBank.categories) c.id];
       expect(ids.toSet(), hasLength(ids.length));
+      expect(ids, hasLength(greaterThanOrEqualTo(40)));
       for (var lv = 0; lv < GroupBank.groupCount; lv++) {
-        expect(GroupBank.categories.where((c) => c.level == lv), hasLength(greaterThanOrEqualTo(4)), reason: 'zorluk $lv');
+        // Bir zorluktan her gün bir grup çıkar: 14 gün beklemenin tutması için en az 15, seçim payı için 16.
+        expect(GroupBank.categories.where((c) => c.level == lv), hasLength(greaterThan(GroupBank.cooldownDays + 1)), reason: 'zorluk $lv');
       }
+      // Grupların çoğu en az 6 kelimeli (kelimeler dönsün); 4-5 kelimeliler bilerek az (teleferik istasyonları 4 tane).
+      expect(GroupBank.categories.where((c) => c.members.length < 6).map((c) => c.id), unorderedEquals(['kis', 'kaplicalar', 'teleferik', 'koyler']));
       for (final c in GroupBank.categories) {
         expect(c.members.toSet(), hasLength(c.members.length), reason: '${c.id}: tekrar eden kelime');
         expect(c.members.length, greaterThanOrEqualTo(GroupBank.groupSize), reason: c.id);
@@ -114,13 +193,70 @@ void main() {
       }
     });
 
+    test('benzer kelime: başka zorluktaki bir grubun üyesi, kendi grubunda yok', () {
+      for (final c in GroupBank.categories) {
+        expect(c.lookalikes.toSet(), hasLength(c.lookalikes.length), reason: c.id);
+        for (final w in c.lookalikes) {
+          expect(c.members, isNot(contains(w)), reason: '${c.id}: "$w" hem üye hem benzer');
+          final owners = GroupBank.categories.where((o) => o.level != c.level && o.members.contains(w));
+          expect(owners, isNotEmpty, reason: '${c.id}: "$w" başka zorlukta hiçbir grupta yok, benzer yazmak gereksiz');
+        }
+      }
+    });
+
     test('karıştırılabilecek gruplar aynı zorlukta (aynı gün çıkmaz)', () {
       int level(String id) => GroupBank.categories.firstWhere((c) => c.id == id).level;
+      void same(List<String> ids, String why) => expect({for (final id in ids) level(id)}, hasLength(1), reason: why);
       // Camilerin ve hanların çoğu UNESCO alanında.
       expect(level('camiler'), level('unesco'));
       expect(level('hanlar'), level('unesco'));
       // "Osman Gazi" / "Orhan Gazi" ilçe adı (Osmangazi, Orhangazi) sanılabilir.
       expect(level('padisahlar'), level('ilceler'));
+      same(['koyler', 'unesco'], 'Cumalıkızık köy');
+      same(['sular', 'goller'], 'Uluabat, İznik Türkiye gölü');
+      same(['italyan', 'hamur', 'tatlilar', 'kahve'], 'pizza hamur işi, tiramisu tatlı, espresso İtalyan');
+      same(['diller', 'kod', 'matematik'], 'fonksiyon, değişken, algoritma');
+      same(['satranc', 'iskambil'], 'oyun taşları ve kartlar');
+      same(['telli', 'uflemeli'], 'çalgılar');
+      same(['cicekler', 'agaclar', 'ilceler'], 'bitkiler; Nilüfer çiçek');
+      same(['kis', 'top-sporlari'], 'sporlar');
+      same(['karagoz', 'muzeler'], 'Karagöz Müzesi');
+    });
+
+    test('tersten de aynı okunan kelimeler başka zorlukta yalnız o grupta da yazılı', () {
+      final pal = GroupBank.categories.firstWhere((c) => c.id == 'palindrom');
+      bool isPalindrome(String w) {
+        final letters = trLower(w).replaceAll(RegExp(r'[^a-zçğıöşüâîû]'), '');
+        return letters.length >= 3 && letters == letters.split('').reversed.join();
+      }
+
+      expect(pal.members.where((w) => !isPalindrome(w)), isEmpty);
+      for (final c in GroupBank.categories.where((c) => c.level != pal.level)) {
+        for (final w in c.members.where(isPalindrome)) {
+          expect([...pal.members, ...pal.lookalikes], contains(w), reason: '${c.id}: "$w" tersten de aynı');
+        }
+      }
+    });
+
+    test('il adı olan kelimeler başka zorlukta yalnız il grubunda da yazılı', () {
+      const iller = {
+        'Adana', 'Adıyaman', 'Afyonkarahisar', 'Ağrı', 'Aksaray', 'Amasya', 'Ankara', 'Antalya', 'Ardahan', 'Artvin', 'Aydın',
+        'Balıkesir', 'Bartın', 'Batman', 'Bayburt', 'Bilecik', 'Bingöl', 'Bitlis', 'Bolu', 'Burdur', 'Bursa', 'Çanakkale',
+        'Çankırı', 'Çorum', 'Denizli', 'Diyarbakır', 'Düzce', 'Edirne', 'Elazığ', 'Erzincan', 'Erzurum', 'Eskişehir',
+        'Gaziantep', 'Giresun', 'Gümüşhane', 'Hakkâri', 'Hatay', 'Iğdır', 'Isparta', 'İstanbul', 'İzmir', 'Kahramanmaraş',
+        'Karabük', 'Karaman', 'Kars', 'Kastamonu', 'Kayseri', 'Kırıkkale', 'Kırklareli', 'Kırşehir', 'Kilis', 'Kocaeli',
+        'Konya', 'Kütahya', 'Malatya', 'Manisa', 'Mardin', 'Mersin', 'Muğla', 'Muş', 'Nevşehir', 'Niğde', 'Ordu', 'Osmaniye',
+        'Rize', 'Sakarya', 'Samsun', 'Siirt', 'Sinop', 'Sivas', 'Şanlıurfa', 'Şırnak', 'Tekirdağ', 'Tokat', 'Trabzon',
+        'Tunceli', 'Uşak', 'Van', 'Yalova', 'Yozgat', 'Zonguldak',
+      };
+      expect(iller, hasLength(81));
+      final il = GroupBank.categories.firstWhere((c) => c.id == 'il-anlam');
+      expect(il.members.where((w) => !iller.contains(w)), isEmpty);
+      for (final c in GroupBank.categories.where((c) => c.level != il.level)) {
+        for (final w in c.members.where(iller.contains)) {
+          expect([...il.members, ...il.lookalikes], contains(w), reason: '${c.id}: "$w" il adı');
+        }
+      }
     });
   });
 

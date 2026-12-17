@@ -5,8 +5,10 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
+import 'package:bbb_genclik_kulubu_app/core/utils/formatters.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/where/view/where_is_it_view.dart';
@@ -35,6 +37,9 @@ const _round = WhereRound(id: 'r1', title: 'Ulu Cami', lat: 40.19, lng: 29.06, h
 
 /// Harita merkezinden ~1,7 km uzakta: cevapta iki iğne ve aradaki çizgi ayrı görünür.
 const _far = WhereRound(id: 'r2', title: 'Koza Han', lat: 40.20, lng: 29.075);
+
+/// Harita merkezinden ~12 km kuzeyde: merkeze bırakılan tahmin puansız.
+const _zero = WhereRound(id: 'r4', title: 'Uludağ', lat: 40.30, lng: 29.06);
 
 /// Fotoğraflı tur: testte görsel hiç yüklenmez (iskelet kalır).
 const _photo = WhereRound(id: 'r3', title: 'Teleferik', lat: 40.195, lng: 29.08, imageUrl: 'https://live.test/medya/teleferik');
@@ -480,6 +485,136 @@ void main() {
       expect(button(tester, find.text('Pratik yap')).top - tourBlock.bottom, 10);
       expect(button(tester, find.textContaining('Sıradaki')).bottom, tourBlock.bottom);
       expect(tester.takeException(), isNull);
+      await _dispose(tester);
+    });
+  });
+
+  group('Günün Turu şartı', () {
+    /// Bugünden başlayarak Nerede Bu?'nun turda olduğu (ya da olmadığı) ilk gün.
+    DateTime tourDay({required bool inTour}) {
+      var d = DateTime.now();
+      while (DailyTourController.pick(d, DailyTourController.pool).contains(GameIds.whereIsIt) != inTour) {
+        d = d.add(const Duration(days: 1));
+      }
+      return d;
+    }
+
+    /// Ekranı tur (ve verilirse panel şartı) kayıtlıyken açar.
+    Future<void> pumpWith(WidgetTester tester, {bool? inTour, int? threshold, double textScale = 1, Size size = const Size(360, 640)}) async {
+      SharedPreferences.setMockInitialValues({});
+      final store = await CacheStore.create();
+      if (inTour != null) {
+        sl.registerSingleton<DailyTourController>(DailyTourController(store, clock: () => tourDay(inTour: inTour)));
+        addTearDown(() => sl.unregister<DailyTourController>());
+      }
+      if (threshold != null) {
+        sl.registerSingleton<GameSettingsController>(
+          GameSettingsController()..settings = GameSettings.of([GameSetting(gameId: GameIds.whereIsIt, threshold: threshold)]),
+        );
+        addTearDown(() => sl.unregister<GameSettingsController>());
+      }
+      await _pump(tester, repo, store: store, textScale: textScale, size: size);
+    }
+
+    /// Tek turluk oyunu merkeze tahminle bitirir, sonuç ekranına geçer.
+    Future<void> finish(WidgetTester tester) async {
+      await _guessAtCenter(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.ensureVisible(find.text('Sonucu gör'));
+      await tester.tap(find.text('Sonucu gör'));
+      await tester.pump();
+      await tester.pump(GameScaffold.switchDuration);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('şart tutmadı: sonuçta nazik not (gereken ve alınan puan), gönderim success:false', (tester) async {
+      when(() => repo.whereRounds()).thenAnswer((_) async => const Success([_zero]));
+      await pumpWith(tester);
+      await finish(tester);
+      expect(find.byType(GameThresholdNote), findsOneWidget);
+      expect(find.text('Günün Turu için en az 500 puan gerekiyordu, sen 0 puan aldın.'), findsOneWidget);
+      expect(find.text('Yarın yine dene'), findsOneWidget);
+      final f = verify(() => repo.finish(GameIds.whereIsIt, captureAny())).captured.single as GameFinish;
+      expect(f.success, isFalse);
+      expect(f.contentKey, 'r4');
+      expect(tester.takeException(), isNull);
+      await _dispose(tester);
+    });
+
+    testWidgets('şart tuttu: not yok, kutlama başlığı', (tester) async {
+      await pumpWith(tester);
+      await finish(tester);
+      expect(find.byType(GameThresholdNote), findsNothing);
+      expect(find.text('Tebrikler!'), findsOneWidget);
+      await _dispose(tester);
+    });
+
+    testWidgets('panelin şartı ekrana gelir: aynı tahmin %50 ile doğru, %80 ile kaçtı', (tester) async {
+      when(() => repo.whereRounds()).thenAnswer((_) async => const Success([_far]));
+      await pumpWith(tester, threshold: 80);
+      await finish(tester);
+      final context = tester.element(find.byType(GameResultPanel));
+      final vm = context.read<WhereGameViewModel>();
+      expect(vm.threshold, 80);
+      expect(vm.total, inExclusiveRange(500, 800), reason: '~1,7 km');
+      expect(vm.success, isFalse);
+      expect(find.text(context.l10n.gameWhereGoalMissed('800', Fmt.number(vm.total))), findsOneWidget);
+      final f = verify(() => repo.finish(GameIds.whereIsIt, captureAny())).captured.single as GameFinish;
+      expect(f.success, isFalse);
+      expect(f.score, vm.total);
+      await _dispose(tester);
+    });
+
+    testWidgets('pratikte not yok', (tester) async {
+      when(() => repo.whereRounds()).thenAnswer((_) async => const Success([_zero]));
+      await pumpWith(tester);
+      await finish(tester);
+      await tester.ensureVisible(find.text('Pratik yap'));
+      await tester.tap(find.text('Pratik yap'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await finish(tester);
+      expect(find.text('Bugünkü yerleri gördün: bu tur pratik, puan yok. Yarın yeni yerler.'), findsOneWidget);
+      expect(find.byType(GameThresholdNote), findsNothing);
+      await _dispose(tester);
+    });
+
+    testWidgets('oyun turdaysa oynarken şart satırı: hedef → tamam', (tester) async {
+      await pumpWith(tester, inTour: true);
+      expect(find.text('Tur için en az 500 puan'), findsOneWidget);
+      expect(tester.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isFalse);
+      await _guessAtCenter(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Tur hedefi tamam: 500 puan'), findsOneWidget);
+      expect(tester.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isFalse);
+      expect(tester.takeException(), isNull);
+      await _dispose(tester);
+    });
+
+    testWidgets('kalan turlar hedefe yetmezse çarpı ve "yine bitirebilirsin"', (tester) async {
+      when(() => repo.whereRounds()).thenAnswer((_) async => const Success([_zero]));
+      await pumpWith(tester, inTour: true);
+      await _guessAtCenter(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Tur için 500 puana bu sefer yetişemezsin; oyunu yine bitirebilirsin.'), findsOneWidget);
+      expect(tester.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isTrue);
+      await _dispose(tester);
+    });
+
+    testWidgets('oyun bugünün turunda değilse ya da tur yoksa şart satırı yok', (tester) async {
+      await pumpWith(tester, inTour: false);
+      expect(find.byType(GameRuleHint), findsNothing);
+      await _dispose(tester);
+      await pumpWith(tester);
+      expect(find.byType(GameRuleHint), findsNothing);
+      await _dispose(tester);
+    });
+
+    testWidgets('320 px, yazı 2.0: şart satırıyla taşma yok, harita yer bulur', (tester) async {
+      await pumpWith(tester, inTour: true, textScale: 2, size: const Size(320, 640));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(GameRuleHint), findsOneWidget);
+      expect(tester.getSize(find.byType(WhereMap)).height, greaterThan(150));
       await _dispose(tester);
     });
   });

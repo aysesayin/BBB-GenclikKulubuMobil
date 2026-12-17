@@ -36,10 +36,11 @@ void main() {
     when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 20)));
   });
 
-  TargetViewModel make({bool real = false}) => TargetViewModel(
+  TargetViewModel make({bool real = false, int? threshold}) => TargetViewModel(
     repo,
     store,
     clock: () => now,
+    threshold: threshold,
     puzzleOf: real
         ? null
         : (d) {
@@ -296,5 +297,103 @@ void main() {
     expect(asked, [dayNumberOf(yesterday), dayNumberOf(now)]);
     await Future<void>.delayed(Duration.zero);
     expect(store.readJson(keyOf(yesterday)), isNull);
+  });
+
+  group('"doğru" eşiği (hedefe en çok uzaklık) ve "… ile bitir"', () {
+    /// 100 × 3 = 300 (yuva 1), 300 + 4 = 304 (yuva 2): hedefe 8 uzak.
+    void reach304(TargetViewModel vm) {
+      play(vm, 5, TargetOp.multiply, 1);
+      vm.tapNumber(1); // seçimi bırak
+      play(vm, 1, TargetOp.add, 2);
+      expect(vm.closest, 304);
+      expect(vm.distance, 8);
+    }
+
+    test('varsayılan 0: yalnız tam hedef doğru; yakın sonuçla bitirilemez', () async {
+      final vm = make();
+      expect(vm.threshold, 0);
+      reach304(vm);
+      expect(vm.canSettle, isFalse);
+      await vm.settle();
+      expect(vm.finished, isFalse);
+      verifyNever(() => repo.finish(any(), any()));
+    });
+
+    test('eşik sınırı: uzaklık eşiğe eşitse bitirilebilir, bir eksiğinde bitirilemez', () async {
+      final eight = make(threshold: 8);
+      reach304(eight);
+      expect(eight.canSettle, isTrue);
+
+      SharedPreferences.setMockInitialValues({});
+      store = await CacheStore.create();
+      final seven = make(threshold: 7);
+      reach304(seven);
+      expect(seven.canSettle, isFalse);
+    });
+
+    test('… ile bitir: gün doğru sayılarak biter; sonuç bir kez, success true; sonra oynanmaz', () async {
+      final vm = make(threshold: 10);
+      reach304(vm);
+      now = now.add(const Duration(seconds: 40));
+      await vm.settle();
+      expect(vm.finished, isTrue);
+      expect(vm.settled, isTrue);
+      expect(vm.won, isFalse);
+      expect(vm.success, isTrue);
+      expect(vm.canSettle, isFalse);
+      expect(vm.elapsed, const Duration(seconds: 40));
+      final f = finishes().single;
+      expect(f.success, isTrue);
+      expect(f.score, 0);
+      expect(f.summary, 'Hedef Sayı · 312 · en yakın 304');
+      expect(f.contentKey, isNull);
+      expect(vm.tapNumber(0), TargetTap.ignored);
+      await vm.giveUp();
+      expect(vm.gaveUp, isFalse);
+    });
+
+    test('en yakın sayı geri alınsa da günün en iyisi sayılır', () {
+      final vm = make(threshold: 10);
+      reach304(vm);
+      vm
+        ..undo()
+        ..undo();
+      expect(vm.nearest, 100);
+      expect(vm.canSettle, isTrue);
+    });
+
+    test('pes etmek hiçbir eşikte doğru değil; tam isabet her eşikte doğru', () async {
+      final vm = make(threshold: 10);
+      reach304(vm);
+      await vm.giveUp();
+      expect(vm.success, isFalse);
+      expect(finishes().single.success, isFalse);
+
+      SharedPreferences.setMockInitialValues({});
+      store = await CacheStore.create();
+      clearInteractions(repo);
+      final hit = make(threshold: 10);
+      play(hit, 5, TargetOp.add, 2);
+      hit.chooseOp(TargetOp.multiply);
+      expect(hit.tapNumber(1), TargetTap.won);
+      await hit.pending;
+      expect(hit.success, isTrue);
+      expect(finishes().single.success, isTrue);
+    });
+
+    test('kayıt: yakın bitirilen gün öyle açılır, o günkü eşikle; sınır dışı eşik kırpılır', () async {
+      expect(make(threshold: 50).threshold, 10);
+      expect(make(threshold: -3).threshold, 0);
+      final vm = make(threshold: 10);
+      reach304(vm);
+      await vm.settle();
+      final again = make(threshold: 0);
+      expect(again.finished, isTrue);
+      expect(again.settled, isTrue);
+      expect(again.threshold, 10);
+      expect(again.success, isTrue);
+      await again.pending;
+      expect(finishes(), hasLength(1));
+    });
   });
 }

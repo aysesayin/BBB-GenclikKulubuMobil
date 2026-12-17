@@ -24,8 +24,12 @@ abstract final class WhereScoring {
   /// Oyunun en yüksek toplamı (tur sayısı × 1000).
   static int maxTotal(int rounds) => rounds * maxPerRound;
 
-  /// Başarı: toplam ≥ en yüksek toplamın yarısı (turu olmayan oyun başarısız).
-  static bool isSuccess(int total, int rounds) => rounds > 0 && total * 2 >= maxTotal(rounds);
+  /// "Doğru" için gereken en az toplam: en yüksek toplamın [percent] yüzdesi, yukarı yuvarlanır (3 tur, %50 → 1.500).
+  /// Yüzde panelden gelir (`GameThreshold`, Nerede Bu? varsayılanı 50).
+  static int goal(int rounds, int percent) => (maxTotal(rounds) * percent + 99) ~/ 100;
+
+  /// Başarı ("doğru"): toplam ≥ [goal] (turu olmayan oyun başarısız).
+  static bool isSuccess(int total, int rounds, {int percent = 50}) => rounds > 0 && total >= goal(rounds, percent);
 
   /// Sunucuya giden beyan metni (her zaman Türkçe), ör. "Nerede Bu? · 2.350 puan".
   static String summary(int total) => 'Nerede Bu? · ${Fmt.number(total)} puan';

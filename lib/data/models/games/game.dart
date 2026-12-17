@@ -142,6 +142,11 @@ abstract class GameFinish with _$GameFinish {
 
     /// Beyan metni olarak gider, ör. "Günün Kelimesi · 4/6". En çok 200 karakter.
     String? summary,
+
+    /// Oynanan içeriğin kimliği (tekrar koruması, karar 17 Ara): aynı bulmaca aynı anahtarı verir (ör. Günün Kelimesi'nin
+    /// cevabı, Kelime Avı'nın sıralı kelimeleri). Kişi bu anahtarı daha önceki bir günde doğru çözdüyse turda "tekrar"
+    /// sayılır ve o gün tur puanı verilmez. Ezberle kolaylaşmayan içerikte (gün tohumlu karıştırma, üretilen bulmaca) null.
+    String? contentKey,
   }) = _GameFinish;
 }
 

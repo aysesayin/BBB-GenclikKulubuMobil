@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/where/view_model/where_game_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,8 +34,8 @@ void main() {
     now = DateTime(2026, 12, 7, 10);
   });
 
-  WhereGameViewModel make({bool persist = true}) =>
-      WhereGameViewModel(repo, store: persist ? store : null, random: math.Random(1), clock: () => now);
+  WhereGameViewModel make({bool persist = true, int? threshold}) =>
+      WhereGameViewModel(repo, store: persist ? store : null, random: math.Random(1), clock: () => now, threshold: threshold);
 
   /// Turu oynar: [offset] derece kuzeye kayık iğne.
   Future<void> play(WhereGameViewModel vm, {double offset = 0}) async {
@@ -93,6 +94,7 @@ void main() {
     expect(f.durationMs, 20000);
     expect(f.sessionId, startsWith('where-'));
     expect(f.summary, startsWith('Nerede Bu? · 1.'));
+    expect(f.contentKey, 'r1|r2|r3');
     expect(vm.result!.awarded, 50);
 
     // Bitişten sonra next/retry yeniden göndermez.
@@ -121,6 +123,69 @@ void main() {
     expect(vm.index, 0);
     expect(vm.results, isEmpty);
     expect(vm.sessionId, isNot(firstSession));
+  });
+
+  group('panelin şartı (en çok puanın yüzdesi)', () {
+    setUp(() {
+      when(() => repo.whereRounds()).thenAnswer((_) async => const Success(_rounds));
+      when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult()));
+    });
+
+    /// İki tam isabet (2 × 1000) ve bir puansız tur (≥5 km): toplam tam 2000.
+    Future<WhereGameViewModel> playTwoThousand(int? threshold) async {
+      final vm = make(threshold: threshold);
+      await vm.load();
+      await play(vm);
+      await play(vm, offset: .2);
+      await play(vm);
+      expect(vm.total, 2000);
+      return vm;
+    }
+
+    test('varsayılan %50: hedef 1.500', () async {
+      final vm = make();
+      await vm.load();
+      expect(vm.threshold, 50);
+      expect(vm.goal, 1500);
+    });
+
+    for (final (threshold, goal, success) in [(66, 1980, true), (67, 2010, false), (100, 3000, false), (10, 300, true)]) {
+      test('%$threshold → hedef $goal, 2000 puan → success: $success', () async {
+        final vm = await playTwoThousand(threshold);
+        expect(vm.goal, goal);
+        expect(vm.success, success);
+        final f = verify(() => repo.finish(GameIds.whereIsIt, captureAny())).captured.single as GameFinish;
+        expect(f.success, success);
+        expect(f.score, 2000);
+      });
+    }
+
+    test('sınır dışı şart kırpılır: 0 → %10, 250 → %100', () {
+      expect(make(threshold: 0).threshold, 10);
+      expect(make(threshold: 250).threshold, 100);
+      expect(make().threshold, GameThreshold.defaults[GameIds.whereIsIt]!.defaultValue);
+    });
+  });
+
+  group('tekrar anahtarı (contentKey)', () {
+    test('günün yerlerinin kimlikleri sıralı, | ile; sıra fark etmez', () {
+      expect(WhereGameViewModel.contentKeyOf(_rounds), 'r1|r2|r3');
+      expect(WhereGameViewModel.contentKeyOf(_rounds.reversed.toList()), 'r1|r2|r3');
+      expect(WhereGameViewModel.contentKeyOf(const []), isNull);
+    });
+
+    test('kimliği olmayan yer ad ve konumla tanınır', () {
+      const r = WhereRound(id: '', title: 'Koza Han', lat: 40.18, lng: 29.06);
+      expect(WhereGameViewModel.contentKeyOf(const [r, WhereRound(id: 'a1', title: 'x', lat: 0, lng: 0)]), 'Koza Han@40.18,29.06|a1');
+    });
+
+    test('yüklenmeden null; yüklenince günün turları', () async {
+      when(() => repo.whereRounds()).thenAnswer((_) async => const Success(_rounds));
+      final vm = make();
+      expect(vm.contentKey, isNull);
+      await vm.load();
+      expect(vm.contentKey, 'r1|r2|r3');
+    });
   });
 
   group('günlük turlar: cevabı görülen turlar bugün pratik', () {

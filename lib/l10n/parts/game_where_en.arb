@@ -44,5 +44,9 @@
   "gameWherePointsUnit": "pts",
   "gameWhereTierClose": "So close!",
   "gameWhereTierNear": "Getting warmer",
-  "gameWhereTierFar": "Too far"
+  "gameWhereTierFar": "Too far",
+  "gameWhereGoal": "Tour goal: at least {points} pts",
+  "gameWhereGoalReached": "Tour goal reached: {points} pts",
+  "gameWhereGoalOut": "The tour goal of {points} pts is out of reach this time; you can still finish the game.",
+  "gameWhereGoalMissed": "The Daily Tour needed at least {goal} points; you scored {score}."
 }

@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "gameTourRepeatLine": "You solved one of these puzzles before: no tour points today",
+  "gameTourRepeatLineKeepGoing": "Repeat puzzles don’t count for points. You can still finish the tour.",
+  "gameTourRepeatLineTomorrow": "Repeat puzzles don’t count for points. New tour tomorrow!",
+  "gameTourRepeatTag": "Repeat",
+  "gameTourRepeatTagLabel": "Repeat: you solved this before, it doesn’t count for points",
+  "gameTourRepeatDay": "repeat puzzle, not a perfect day",
+  "gameTourRepeatEndThis": "You solved this puzzle before: no tour points today.",
+  "gameTourRepeatEndEarlier": "You solved one of today’s puzzles before: no tour points today.",
+  "gameTourRepeatEndKeepGoing": "You can still finish the tour.",
+  "gameTourRepeatEndTomorrow": "A new tour is waiting tomorrow.",
+  "gameTourRepeatEndThisNoRule": "You solved this puzzle before: today won’t count as a perfect day.",
+  "gameTourRepeatEndEarlierNoRule": "You solved one of today’s puzzles before: today won’t count as a perfect day."
+}

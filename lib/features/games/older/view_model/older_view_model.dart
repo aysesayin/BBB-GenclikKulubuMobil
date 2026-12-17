@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../../../core/utils/day_key.dart' show dayNumberOf;
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
 import '../../view_model/daily_game_view_model.dart';
 import '../data/landmarks.dart';
 
@@ -11,6 +12,9 @@ enum OlderPhase { asking, correct, wrong }
 /// Hangisi Daha Eski?: günün sırasıyla dizilmiş Bursa yapılarından iki kart. Üstteki kartın yılı bilinir, alttakinin
 /// gizli; kişi eskisini seçer. Doğruysa seri uzar ve alttaki kart üste geçer; ilk yanlışta günün oyunu biter, kartlar
 /// bitince de kusursuz biter. Herkese aynı gün aynı sıra; en iyi seri günlerden bağımsız cihazda saklanır.
+///
+/// "Doğru" şartı panelden ([threshold], en az seri; verilmezse varsayılan 5): Günün Turu'ndaki doğru/kaçtı ve sonuç
+/// ekranının kutlaması buna göre.
 class OlderViewModel extends DailyGameViewModel {
   OlderViewModel(
     super.repo,
@@ -18,8 +22,10 @@ class OlderViewModel extends DailyGameViewModel {
     super.clock,
     this.revealDelay = const Duration(milliseconds: 1300),
     List<Landmark>? landmarks,
+    int? threshold,
   }) : assert(landmarks == null || landmarks.length >= 2, 'En az iki kart gerekir.'),
        _all = landmarks ?? Landmarks.all,
+       threshold = GameThreshold.defaults[GameIds.older]!.clamp(threshold),
        super(gameId: GameIds.older, storagePrefix: storagePrefixValue) {
     _best = int.tryParse(store.readString(bestKey) ?? '') ?? 0;
     startDay();
@@ -30,13 +36,13 @@ class OlderViewModel extends DailyGameViewModel {
   /// Günlerden bağımsız en iyi seri (gün kaydı gibi `user.` önekli: çıkışta silinir).
   static const bestKey = 'user.game.older.best';
 
-  /// Sonuç bu seriden itibaren başarılı sayılır ve puan (panelde Oyun görevi varsa) istenir.
-  static const minStreakForReward = 5;
-
   /// Seçimden sonra sonucun (doğru / yanlış, gizli yıl) ekranda kaldığı süre. Ekranda gizli yıl ~0,75 sn'de dönüp
   /// sayarak açılır ve renk gelir; kalan ~0,55 sn sonuç okunur, sonra çift kayar.
   final Duration revealDelay;
   final List<Landmark> _all;
+
+  /// Panelin şartı: en az kaç seri (sınırlara kırpılmış).
+  final int threshold;
 
   List<Landmark> _sequence = const [];
   int _index = 0;
@@ -73,14 +79,22 @@ class OlderViewModel extends DailyGameViewModel {
   /// Günün bütün kartları bilindi.
   bool get perfect => _streak >= _sequence.length - 1;
 
+  /// "Doğru" için gereken seri: panelin şartı; günün kartları daha azına yetiyorsa hepsini bilmek ([perfect]).
+  int get goal => math.min(threshold, math.max(1, _sequence.length - 1));
+
+  /// Seri şartı tuttu: Günün Turu'nda doğru, sonuç ekranında kutlama.
+  bool get success => _streak >= goal;
+
   /// Seçimin sonucu gösteriliyor (oyun bitmiş olsa da sonuç ekranına gösterim bitince geçilir).
   bool get revealing => _phase != OlderPhase.asking;
 
   @override
   bool get finished => _over;
 
-  /// Günün sırası: gün tohumlu karıştırma (herkese aynı gün aynı sıra).
-  static List<Landmark> dailyOrder(int dayNumber, List<Landmark> all) => [...all]..shuffle(math.Random(dayNumber * 4099 + 11));
+  /// Günün sırası: gün tohumlu karıştırma (herkese aynı gün aynı sıra), sonra yılları ±5'ten yakın iki kart yan yana
+  /// gelmesin diye [Landmarks.spaced] ile aralıklanır (tahmine kalan çift olmaz).
+  static List<Landmark> dailyOrder(int dayNumber, List<Landmark> all) =>
+      Landmarks.spaced([...all]..shuffle(math.Random(dayNumber * 4099 + 11)));
 
   @override
   void resetDay() {
@@ -124,8 +138,10 @@ class OlderViewModel extends DailyGameViewModel {
     durationMs: _durationMs ?? 0,
     moves: _streak + (perfect ? 0 : 1),
     score: _streak,
-    success: _streak >= minStreakForReward,
+    success: success,
     summary: 'Hangisi Daha Eski? · $_streak seri',
+    // Her gün yeni sıra: ezberle kolaylaşmaz (tekrar koruması yok; çeşitlilik yapı havuzundan).
+    contentKey: null,
   );
 
   /// Kişi [choice] kartını daha eski diye seçti. Gösterim ya da bitmiş gün sırasında yok sayılır.

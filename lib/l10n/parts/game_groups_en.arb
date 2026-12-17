@@ -17,5 +17,9 @@
   "gameGroupsWonBody": "{mistakes, plural, =0{Without a single mistake!} =1{With 1 mistake.} other{With {mistakes} mistakes.}}",
   "gameGroupsLostTitle": "Not this time",
   "gameGroupsLostBody": "Here are the groups. New puzzle tomorrow!",
-  "gameGroupsShareText": "Find the Four · {date}\n{grid}"
+  "gameGroupsShareText": "Find the Four · {date}\n{grid}",
+  "gameGroupsRuleHint": "{count, plural, =0{For the tour, finish without a mistake} =1{For the tour, at most 1 mistake} other{For the tour, at most {count} mistakes}}",
+  "gameGroupsRuleExceeded": "You've passed the tour's mistake limit; you can still finish the puzzle.",
+  "gameGroupsThresholdNoteTour": "{max, plural, =0{You found them all! The Daily Tour needed no mistakes; you made {used}.} =1{You found them all! The Daily Tour allowed at most 1 mistake; you made {used}.} other{You found them all! The Daily Tour allowed at most {max} mistakes; you made {used}.}}",
+  "gameGroupsThresholdNote": "{max, plural, =0{You found them all! To count as correct it needed no mistakes; you made {used}.} =1{You found them all! To count as correct it allowed at most 1 mistake; you made {used}.} other{You found them all! To count as correct it allowed at most {max} mistakes; you made {used}.}}"
 }

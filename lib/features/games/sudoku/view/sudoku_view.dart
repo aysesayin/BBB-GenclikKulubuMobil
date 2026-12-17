@@ -9,6 +9,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
@@ -21,10 +23,13 @@ import '../widgets/sudoku_board.dart';
 import '../widgets/sudoku_keypad.dart';
 import '../widgets/sudoku_play_area.dart';
 
-/// Mini Sudoku — oyun çerçevesinde ([GameScaffold]). Üstte dolu kare / çakışma / süre, ortada ekrana sığan 6×6 ızgara,
-/// altta 1–6 tuşları, Sil ve Not. Izgara doğru dolunca kutlama ve ortak sonuç paneli ([GameResultPanel]): süre,
-/// düzeltme ve not sayısı, çözülmüş ızgara, Günün Turu'nda sıradaki oyun, paylaşım, puan satırı ve yeni bulmacaya kalan
-/// süre. İlk açılışta "Nasıl oynanır?" ([GameIntro]).
+/// Mini Sudoku — oyun çerçevesinde ([GameScaffold]). Üstte dolu kare / çakışma / süre (oyun bugünün turundaysa altında
+/// "Tur için en çok 3 hata · şu an 1"), ortada ekrana sığan 6×6 ızgara, altta 1–6 tuşları, Sil ve Not. Izgara doğru
+/// dolunca kutlama ve ortak sonuç paneli ([GameResultPanel]): süre, hata ve not sayısı, çözülmüş ızgara (hata eşiği
+/// aşıldıysa nazik not), Günün Turu'nda sıradaki oyun, paylaşım, puan satırı ve yeni bulmacaya kalan süre. İlk açılışta
+/// "Nasıl oynanır?" ([GameIntro]).
+///
+/// "Doğru" eşiği (en çok hatalı giriş) panelden: [GameSettingsController] (kayıtlı değilse varsayılan).
 class SudokuView extends StatelessWidget {
   const SudokuView({super.key, this.game, this.repository, this.store, this.puzzleFor, this.clock});
 
@@ -41,7 +46,13 @@ class SudokuView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = store ?? sl<CacheStore>();
     return ChangeNotifierProvider(
-      create: (_) => SudokuViewModel(repository ?? sl<GamesRepository>(), s, puzzleFor: puzzleFor, clock: clock),
+      create: (_) => SudokuViewModel(
+        repository ?? sl<GamesRepository>(),
+        s,
+        puzzleFor: puzzleFor,
+        clock: clock,
+        threshold: sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>().thresholdOf(GameIds.sudoku) : null,
+      ),
       child: _Body(game: game, store: s),
     );
   }
@@ -112,6 +123,9 @@ class _BodyState extends State<_Body> {
 
   String _title(AppLocalizations l) => widget.game?.localTitle(l) ?? l.gameNameSudoku;
 
+  /// Oyun bugünün Günün Turu'nda mı (tur DI'da yoksa — testlerde — değil).
+  static bool get _inTour => sl.isRegistered<DailyTourController>() && sl<DailyTourController>().today?.stepOf(GameIds.sudoku) != null;
+
   static List<GameIntroStep> _steps(AppLocalizations l) => [
     GameIntroStep(icon: GameIcons.sudoku, text: l.gameSudokuIntro1),
     GameIntroStep(icon: AppIcons.grid, text: l.gameSudokuIntro2),
@@ -132,18 +146,21 @@ class _BodyState extends State<_Body> {
       scrollable: done,
       padding: done ? null : const EdgeInsets.fromLTRB(AppSpacing.screenH, 4, AppSpacing.screenH, 16),
       body: done
-          ? _Result(key: const ValueKey('result'), vm: vm, game: widget.game)
-          : SudokuPlayArea(key: const ValueKey('play'), vm: vm, reward: widget.game?.earnableReward ?? 0),
+          ? _Result(key: const ValueKey('result'), vm: vm, game: widget.game, inTour: _inTour)
+          : SudokuPlayArea(key: const ValueKey('play'), vm: vm, reward: widget.game?.earnableReward ?? 0, inTour: _inTour),
     );
   }
 }
 
-/// Sonuç: süre, düzeltme ve not sayısı (sayarak), çözülmüş ızgara, sıradaki tur oyunu, paylaşım, puan, geri sayım.
+/// Sonuç: süre, hata ve not sayısı (sayarak), çözülmüş ızgara, sıradaki tur oyunu, paylaşım, puan, geri sayım. Hata
+/// eşiği aşıldıysa çözüm yine kutlanır, altında nazik not ("Çözdün! Günün Turu için en çok 3 hata gerekiyordu, 5
+/// yaptın."; turda değilse turdan söz etmez).
 class _Result extends StatelessWidget {
-  const _Result({super.key, required this.vm, this.game});
+  const _Result({super.key, required this.vm, this.game, this.inTour = false});
 
   final SudokuViewModel vm;
   final Game? game;
+  final bool inTour;
 
   @override
   Widget build(BuildContext context) {
@@ -156,7 +173,7 @@ class _Result extends StatelessWidget {
       caption: l.gameSudokuWonBody(clock),
       stats: [
         GameStat.time(label: l.gameFrameStatTime, value: time),
-        GameStat(label: l.gameSudokuStatFixes, value: '${vm.fixes}', countTo: vm.fixes),
+        GameStat(label: l.gameSudokuStatMistakes, value: '${vm.mistakes}', countTo: vm.mistakes),
         GameStat(label: l.gameSudokuStatNotes, value: '${vm.noteCount}', countTo: vm.noteCount),
       ],
       preview: Center(
@@ -165,6 +182,13 @@ class _Result extends StatelessWidget {
           child: AspectRatio(aspectRatio: 1, child: SudokuBoard(vm: vm)),
         ),
       ),
+      note: vm.success
+          ? null
+          : GameThresholdNote(
+              text: inTour
+                  ? l.gameSudokuThresholdTour(vm.threshold, vm.mistakes)
+                  : l.gameSudokuThresholdPlain(vm.threshold, vm.mistakes),
+            ),
       next: const TourNextButton(gameId: GameIds.sudoku),
       shareText: l.gameSudokuShareText(dayLabelOf(vm.day, l.localeName), clock),
       game: game,

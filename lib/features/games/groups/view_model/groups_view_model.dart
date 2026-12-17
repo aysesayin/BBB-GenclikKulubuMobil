@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../../../core/utils/day_key.dart' show dayNumberOf;
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
 import '../../view_model/daily_game_view_model.dart';
 import '../data/group_bank.dart';
 
@@ -10,21 +11,36 @@ enum GroupsNotice { oneAway, alreadyTried, wrong }
 
 /// Dörtlü Bul: 16 kelimede 4 gizli grup. 4 kelime seçilip gönderilir; doğruysa grup açılır, değilse bir hata hakkı
 /// gider (3'ü aynı gruptansa "Bir kelime eksik!"). 4 hatada oyun biter, kalan gruplar gösterilir.
+///
+/// "Doğru" şartı panelden (karar 17 Ara, [GameThreshold]): 4 grup en çok [threshold] hatayla bulunmalı. Oyun yine
+/// [maxMistakes] hatada biter; şart yalnız turdaki doğru/kaçtı'yı ([success]) belirler.
 class GroupsViewModel extends DailyGameViewModel {
-  GroupsViewModel(super.repo, super.store, {super.clock, this.maxMistakes = defaultMaxMistakes, math.Random? random})
-    : _random = random ?? math.Random(),
-      super(gameId: GameIds.groups, storagePrefix: storagePrefixValue) {
+  GroupsViewModel(
+    super.repo,
+    super.store, {
+    super.clock,
+    this.maxMistakes = defaultMaxMistakes,
+    int? threshold,
+    math.Random? random,
+  }) : _random = random ?? math.Random(),
+       _preferredThreshold = _rule.clamp(threshold),
+       super(gameId: GameIds.groups, storagePrefix: storagePrefixValue) {
     startDay();
   }
 
   static const storagePrefixValue = 'user.game.groups.';
   static const defaultMaxMistakes = 4;
 
+  static final _rule = GameThreshold.defaults[GameIds.groups]!;
+
   /// Paylaşımda grup renkleri (kolaydan zora).
   static const shareColors = ['🟨', '🟩', '🟦', '🟪'];
 
   final int maxMistakes;
   final math.Random _random;
+
+  /// Paneldeki eşik (yeni gün bununla başlar).
+  final int _preferredThreshold;
 
   late GroupPuzzle _puzzle;
   List<String> _board = const [];
@@ -33,6 +49,7 @@ class GroupsViewModel extends DailyGameViewModel {
   final List<List<int>> _guesses = [];
   final Set<String> _tried = {};
   int _mistakes = 0;
+  late int _threshold;
   GroupsNotice? _notice;
   DateTime? _startedAt;
   int? _durationMs;
@@ -62,6 +79,23 @@ class GroupsViewModel extends DailyGameViewModel {
 
   bool get won => _solved.length == _puzzle.groups.length;
   bool get lost => !won && _mistakes >= maxMistakes;
+
+  /// Tur için "doğru" şartı: en çok kaç hata. Başlanmış gün kayıttaki eşikle sürer (panel arada değişse de gönderilen
+  /// sonuç ile ekrandaki not çelişmesin).
+  int get threshold => _threshold;
+
+  /// Turda "doğru": 4 grup bulundu ve en çok [threshold] hatayla.
+  bool get success => won && _mistakes <= _threshold;
+
+  /// 4 grup bulundu ama hata şartı tutmadı: oyun kutlanır, sonuç ekranı nedenini nazikçe söyler.
+  bool get missedThreshold => won && !success;
+
+  /// Şart oyunun kendi kuralından sıkı mı (oyun ekranı ancak o zaman tur şartını gösterir; varsayılan 3 hata zaten
+  /// oyunun sınırı).
+  bool get thresholdStricter => _threshold < maxMistakes - 1;
+
+  /// Tekrar koruması anahtarı ([GameFinish.contentKey]): tahtadaki 16 kelime, sıralı, `|` ile.
+  String get contentKey => ([..._puzzle.board]..sort()).join('|');
 
   @override
   bool get finished => won || lost;
@@ -107,6 +141,7 @@ class GroupsViewModel extends DailyGameViewModel {
     _guesses.clear();
     _tried.clear();
     _mistakes = 0;
+    _threshold = _preferredThreshold;
     _notice = null;
     _startedAt = null;
     _durationMs = null;
@@ -122,6 +157,8 @@ class GroupsViewModel extends DailyGameViewModel {
       }
     }
     if (json['mistakes'] case final int m) _mistakes = m.clamp(0, maxMistakes);
+    // Eşik başladığı gibi sürer (eski kayıtta yok: bugünkü eşik).
+    if (json['threshold'] case final int t) _threshold = _rule.clamp(t);
     if (json['guesses'] case final List<dynamic> list) {
       for (final g in list) {
         if (g is List) _guesses.add([for (final i in g) if (i is int) i]);
@@ -140,6 +177,7 @@ class GroupsViewModel extends DailyGameViewModel {
     'puzzle': _signature,
     'solved': _solved,
     'mistakes': _mistakes,
+    'threshold': _threshold,
     'guesses': _guesses,
     'tried': _tried.toList(),
     if (_startedAt case final s?) 'startedAt': s.millisecondsSinceEpoch,
@@ -152,8 +190,9 @@ class GroupsViewModel extends DailyGameViewModel {
     durationMs: _durationMs ?? 0,
     moves: _guesses.length,
     score: _mistakes,
-    success: won,
+    success: success,
     summary: 'Dörtlü Bul · $_mistakes hata',
+    contentKey: contentKey,
   );
 
   /// Kelimeyi seç / seçimi kaldır (en çok 4).

@@ -4,6 +4,7 @@ import 'package:bbb_genclik_kulubu_app/core/router/app_router.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_games_service.dart';
@@ -300,6 +301,97 @@ void main() {
     });
   });
 
+  group('Oyun ayarları (panel: aç/kapat, doğru eşiği)', () {
+    test('kod oyun kimliğine çevrilir: aktif, eşik; eşik sayı değilse ya da null ise varsayılan; bilinmeyen kod yok sayılır', () async {
+      final s = await service({
+        'GET /oyunlar/ayarlar': (_) => {
+          'oyunlar': [
+            {'kod': 'gunun-kelimesi', 'aktif': true, 'esik': 4},
+            {'kod': 'dortlu-bul', 'aktif': false, 'esik': 1},
+            {'kod': 'kelime-avi', 'aktif': true, 'esik': '3'},
+            {'kod': 'nerede-bu', 'aktif': true, 'esik': 75.0},
+            {'kod': 'hizli-parmak', 'aktif': false, 'esik': null},
+            {'kod': 'hafiza', 'esik': 9},
+            {'kod': 'yeni-oyun', 'aktif': false, 'esik': 3},
+            {'kod': '', 'aktif': false},
+            {'aktif': false},
+            'bozuk',
+          ],
+        },
+      });
+      final r = await s.gameSettings();
+      expect(calls.single.path, '/oyunlar/ayarlar');
+      final settings = r.dataOrNull!;
+      expect(settings.items.map((i) => i.gameId).toSet(), {
+        GameIds.dailyWord,
+        GameIds.groups,
+        GameIds.wordSearch,
+        GameIds.whereIsIt,
+        GameIds.speedTap,
+        GameIds.memory,
+      }, reason: 'yeni-oyun, boş kod ve bozuk öğe yok sayılır');
+      expect(settings.enabledOf(GameIds.dailyWord), isTrue);
+      expect(settings.thresholdOf(GameIds.dailyWord), 4);
+      expect((settings.enabledOf(GameIds.groups), settings.thresholdOf(GameIds.groups)), (false, 1));
+      expect(settings.thresholdOf(GameIds.wordSearch), 2, reason: '"3" metin: varsayılan');
+      expect(settings.thresholdOf(GameIds.whereIsIt), 75);
+      expect((settings.enabledOf(GameIds.speedTap), settings.thresholdOf(GameIds.speedTap)), (false, null), reason: 'rekor oyunu eşiksiz');
+      expect(settings.enabledOf(GameIds.memory), isTrue, reason: 'aktif yoksa açık');
+      expect(settings.enabledOf(GameIds.puzzle), isTrue, reason: 'listede olmayan oyun açık');
+      expect(settings.thresholdOf(GameIds.puzzle), 300, reason: 'listede olmayan oyun varsayılan eşik');
+      expect(settings.enabledOf('game-yeni-oyun'), isTrue);
+    });
+
+    test('çıplak liste de okunur; boş ya da beklenmedik yanıt → hiç ayar yok', () {
+      expect(
+        LiveGamesService.settingsOf([
+          {'kod': 'mini-sudoku', 'aktif': false},
+        ]).enabledOf(GameIds.sudoku),
+        isFalse,
+      );
+      expect(LiveGamesService.settingsOf({'oyunlar': <Object?>[]}), GameSettings.none);
+      expect(LiveGamesService.settingsOf({'oyunlar': null}), GameSettings.none);
+      expect(LiveGamesService.settingsOf(null), GameSettings.none);
+      expect(LiveGamesService.settingsOf('metin'), GameSettings.none);
+    });
+
+    test('uç yoksa (404, eski sunucu) sessizce hiç ayar yok: her oyun açık, eşikler varsayılan', () async {
+      final s = await service({});
+      final r = await s.gameSettings();
+      expect(r, isA<Success<GameSettings>>());
+      expect(r.dataOrNull, GameSettings.none);
+    });
+
+    test('sunucu hatası → Failure, önbellekteki son ayar cached\'te (Oyunlar sayfası onu kullanır)', () async {
+      var mode = 'ok';
+      final s = await service({
+        'GET /oyunlar/ayarlar': (_) => switch (mode) {
+          'ok' => {
+            'oyunlar': [
+              {'kod': 'hedef-sayi', 'aktif': false},
+            ],
+          },
+          _ => {'status': 500},
+        },
+      });
+      final first = await s.gameSettings();
+      expect(first.dataOrNull!.enabledOf(GameIds.target), isFalse);
+      await pumpEventQueue();
+
+      mode = 'hata';
+      final failed = await s.gameSettings();
+      expect(failed, isA<Failure<GameSettings>>());
+      expect((failed as Failure<GameSettings>).cached!.enabledOf(GameIds.target), isFalse);
+    });
+
+    test('ilk açılışta sunucu hatası: Failure, önbellek yok', () async {
+      final s = await service({'GET /oyunlar/ayarlar': (_) => {'status': 500}});
+      final r = await s.gameSettings();
+      expect(r, isA<Failure<GameSettings>>());
+      expect((r as Failure<GameSettings>).cached, isNull);
+    });
+  });
+
   test('depo: misafir ve başarısız oyunda istek yok', () async {
     final s = await service({});
     var guest = true;
@@ -333,6 +425,26 @@ void main() {
       day: DateTime(2026, 12, 7, 23),
     );
     expect(again.map((r) => r.id), rounds.map((r) => r.id));
+  });
+
+  test('canlı tesis listesi yalnız kapak döndürür: Yapboz ve Nerede Bu? kapağı kullanır, galeri varsa önce o', () {
+    // Canlı `GET tesisler` öğesi (17 Ara): `gorseller` yok, `kapak: {medyaId, alt}` var.
+    Map<String, dynamic> liste(String slug, {String? medyaId}) => {
+      'id': 'id-$slug',
+      'slug': slug,
+      'ad': 'Tesis $slug',
+      'enlem': 40.2,
+      'boylam': 29.0,
+      if (medyaId != null) 'kapak': {'medyaId': medyaId, 'alt': 'Tesis $slug fotoğraf 1'},
+    };
+    final rows = [liste('a', medyaId: 'm-a'), liste('b', medyaId: 'm-b'), liste('c')];
+    expect(LiveGamesService.photoOf(rows[0]), endsWith('/medya/m-a/icerik?boy=1600'));
+    expect(LiveGamesService.photoOf(rows[2]), isNull);
+    expect(LiveGamesService.photoOf({...rows[0], 'gorseller': ['https://genclik.bursa.bel.tr/depo/tesis/a.jpg']}), 'https://genclik.bursa.bel.tr/depo/tesis/a.jpg');
+    final day = DateTime(2026, 12, 17);
+    expect(LiveGamesService.pickPuzzlePhotos(rows, day: day).map((p) => p.id).toSet(), {'a', 'b'});
+    final rounds = LiveGamesService.pickRounds(rows, day: day);
+    expect(rounds.where((r) => r.imageUrl != null).map((r) => r.id).toSet(), {'a', 'b'});
   });
 
   group('Bursa Yapbozu fotoğrafları', () {

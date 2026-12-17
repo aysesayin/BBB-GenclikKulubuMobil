@@ -1,0 +1,6 @@
+{
+  "@@locale": "en",
+  "gameSettingsClosedTitle": "This game is closed for now",
+  "gameSettingsClosedBody": "It can’t be played for a while. The other games are waiting for you.",
+  "gameSettingsBackToGames": "Back to games"
+}

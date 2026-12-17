@@ -2,6 +2,7 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../data/word_list.dart';
 import '../data/word_rules.dart';
@@ -14,18 +15,26 @@ enum WordStatus { playing, won, lost }
 /// "Günün Kelimesi": herkese aynı gün aynı 5 harfli kelime, 6 tahmin (Kolay Mod'da 8).
 /// İlerleme cihazda oturuma (`user.`) ve güne özgü anahtarla saklanır; biten gün yeniden oynanmaz. Puan sunucuda (BU'AN görevinde)
 /// belirlenir; istemci yalnız sonucu bildirir ve yanıtı da günün kaydına yazar ki tekrar gönderilmesin.
+///
+/// "Doğru" şartı panelden (karar 17 Ara, [GameThreshold]): kelime en çok [threshold] tahminde bulunmalı. Oyun yine
+/// [maxGuesses] hakla oynanır (Kolay Mod 8); eşikten sonra bulunan kelime oyunda "buldun" der ama turda "kaçtı" sayılır
+/// ([success] false, [missedThreshold] true).
 class DailyWordViewModel extends BaseViewModel {
   DailyWordViewModel(
     this._repo,
     this._store, {
     int maxGuesses = WordRules.maxGuesses,
+    int? threshold,
     this.gameId = GameIds.dailyWord,
     DateTime Function()? clock,
     this.answers = DailyWordList.answers,
   }) : _preferredMax = maxGuesses,
+       _preferredThreshold = _rule.clamp(threshold),
        _clock = clock ?? DateTime.now {
     _loadDay();
   }
+
+  static final _rule = GameThreshold.defaults[GameIds.dailyWord]!;
 
   /// `user.` önekli: çıkışta ve hesap değişiminde ([CacheStore.clearApiCache]) silinir, başka kullanıcıya geçmez.
   static const storagePrefix = 'user.game.dailyWord.';
@@ -36,10 +45,12 @@ class DailyWordViewModel extends BaseViewModel {
   final List<String> answers;
   final DateTime Function() _clock;
   final int _preferredMax;
+  final int _preferredThreshold;
 
   late String _day;
   late String _answer;
   late int _max;
+  late int _threshold;
   final List<String> _guesses = [];
   String _current = '';
   DateTime? _startedAt;
@@ -79,6 +90,22 @@ class DailyWordViewModel extends BaseViewModel {
 
   bool get finished => status != WordStatus.playing;
   int get guessesLeft => _max - _guesses.length;
+
+  /// Tur için "doğru" şartı: en çok kaç tahminde bulunmalı. Başlanmış gün başladığı eşikle sürer (panel arada değişse
+  /// de gönderilen sonuç ile ekrandaki not çelişmesin).
+  int get threshold => _threshold;
+
+  /// Turda "doğru": kelime bulundu ve en çok [threshold] tahminde.
+  bool get success => status == WordStatus.won && _guesses.length <= _threshold;
+
+  /// Kelime bulundu ama eşikten sonra: oyun kutlanır, sonuç ekranı nedenini nazikçe söyler.
+  bool get missedThreshold => status == WordStatus.won && !success;
+
+  /// Oyun sürüyor ve tur için hak kalmadı (bulunsa da "kaçtı" sayılacak): oyun ekranındaki bilgi satırı.
+  bool get overThreshold => !finished && _guesses.length >= _threshold;
+
+  /// Tekrar koruması anahtarı ([GameFinish.contentKey]): günün cevabı (büyük harf).
+  String get contentKey => _answer;
   String get sessionId => 'word-$_day';
   DateTime get now => _clock();
   /// Kayıtlı günün ertesi gece yarısı: geri sayım sıfıra iner, sonra [checkDay] yeni güne geçer.
@@ -123,6 +150,7 @@ class DailyWordViewModel extends BaseViewModel {
     _day = dayKeyOf(today);
     _answer = dailyAnswer(today, answers: answers);
     _max = _preferredMax;
+    _threshold = _preferredThreshold;
     _guesses.clear();
     _current = '';
     _startedAt = null;
@@ -153,6 +181,11 @@ class DailyWordViewModel extends BaseViewModel {
     final max = j['max'];
     // Başlanmış oyun, başladığı hak sayısıyla sürer (Kolay Mod arada değişse bile).
     if (max is int && max >= saved.length && max > 0) _max = max;
+    // Eşik de başladığı gibi sürer (eski kayıtta yok: bugünkü eşik).
+    if (j['threshold'] case final int t) _threshold = _rule.clamp(t);
+    // Cevap da: uygulama gün içinde güncellenip kelime listesi değişse de başlanmış gün kendi kelimesiyle sürer (tahminler
+    // yeni kelimeye göre yanlış renklenmez, bitmiş gün yeniden açılmaz). Eski kayıtta yok: bugünün kelimesi.
+    if (j['answer'] case final String a when a.length == WordRules.length) _answer = a;
     _guesses.addAll(saved.take(_max));
     final started = j['startedAt'];
     if (started is int) _startedAt = DateTime.fromMillisecondsSinceEpoch(started);
@@ -174,6 +207,8 @@ class DailyWordViewModel extends BaseViewModel {
     'v': 1,
     'guesses': _guesses,
     'max': _max,
+    'threshold': _threshold,
+    'answer': _answer,
     if (_startedAt case final s?) 'startedAt': s.millisecondsSinceEpoch,
     'durationMs': ?_durationMs,
     if (_result case final r? when !r.signInRequired) 'result': r.toJson(),
@@ -231,7 +266,6 @@ class DailyWordViewModel extends BaseViewModel {
     _submitting = true;
     _submitFailed = false;
     notify();
-    final won = status == WordStatus.won;
     final n = _guesses.length;
     // Yanıt gelmeden gece yarısı geçip [checkDay] yeni güne geçtiyse dünün sonucu bugünün durumuna ve kaydına yazılmaz.
     final day = _day;
@@ -242,8 +276,9 @@ class DailyWordViewModel extends BaseViewModel {
         durationMs: _durationMs ?? 0,
         moves: n,
         score: n,
-        success: won,
+        success: success,
         summary: 'Günün Kelimesi · $scoreText',
+        contentKey: contentKey,
       ),
     );
     if (isDisposed || day != _day) return;

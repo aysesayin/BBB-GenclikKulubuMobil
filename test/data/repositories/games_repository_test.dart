@@ -7,6 +7,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/interceptors/mock_data.g.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
@@ -282,6 +283,19 @@ void main() {
       expect(GamesService.mockTourRules.daily, const TourRewardRule(amount: 15));
       expect((await s.claimTour(TourRewardKind.daily, key: 'tour-2026-12-17')).dataOrNull, const GameScoreResult(awarded: 15));
       expect((await s.claimTour(TourRewardKind.weekly, key: 'tour-week-2026-12-14')).dataOrNull, const GameScoreResult(awarded: 95));
+    });
+
+    test('oyun ayarları: mock ağsız, her oyun açık ve eşikler varsayılan; depo servisinkini döndürür', () async {
+      final s = await mock(const {});
+      final r = await s.gameSettings();
+      expect(r.dataOrNull, GameSettings.none);
+      expect(r.dataOrNull!.enabledOf(GameIds.groups), isTrue);
+      expect(r.dataOrNull!.thresholdOf(GameIds.dailyWord), 6);
+      final closed = GameSettings.of(const [GameSetting(gameId: GameIds.groups, enabled: false)]);
+      when(() => service.gameSettings()).thenAnswer((_) async => Success(closed));
+      expect((await repo().gameSettings()).dataOrNull, closed);
+      when(() => service.gameSettings()).thenAnswer((_) async => Failure(const ServerException(), cached: closed));
+      expect((await repo().gameSettings() as Failure<GameSettings>).cached, closed);
     });
 
     test('mock turlarında görsel yok → boş (oyun uygulamadaki çizimle oynanır)', () async {

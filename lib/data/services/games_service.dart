@@ -3,6 +3,7 @@ import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
 import '../models/games/bursa_question.dart';
 import '../models/games/game.dart';
+import '../models/games/game_settings.dart';
 import '../models/games/tour_reward.dart';
 
 /// F · Oyunlar uç noktaları (mock/referans backend). Canlıda [LiveGamesService] cihaz içi katalog + BU'AN görevi.
@@ -42,6 +43,10 @@ class GamesService {
   /// [summary] ör. "Günün Turu · 3/3". Mock: ağsız, kuralın tutarı kazanılır.
   Future<ApiResult<GameScoreResult>> claimTour(TourRewardKind kind, {required String key, String? summary}) async =>
       Success(GameScoreResult(awarded: mockTourRules.of(kind)?.amount ?? 0));
+
+  /// Panelin oyun ayarları (aç/kapat, "doğru" eşiği). Mock backend'de panel yok: ağsız, her oyun açık, eşikler
+  /// varsayılan ([GameSettings.none]).
+  Future<ApiResult<GameSettings>> gameSettings() async => const Success(GameSettings.none);
 
   /// "Nerede Bu?" turları (`GET /games/{id}/rounds`).
   Future<ApiResult<List<WhereRound>>> whereRounds() =>

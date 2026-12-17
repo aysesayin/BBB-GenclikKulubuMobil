@@ -8,6 +8,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/models/games/tour_reward.dart';
 import '../../../../l10n/l10n.dart';
+import 'tour_step_row.dart' show TourRepeatTag;
 
 /// Hafta bonusu satırının durumu (karar 17 Ara: pazartesi–pazar 7 günün hepsi hatasızsa bonus).
 enum TourBonusStatus {
@@ -52,8 +53,8 @@ enum TourBonusStatus {
   }
 }
 
-/// Günün Turu kartının hafta şeridi: pazartesiden pazara 7 gün (hatasız ✓, kaçan ✗, bugün halka, oynanmayan nokta,
-/// gelmeyen soluk), altında "Bu hafta 3/7 hatasız gün" ve hafta bonusu satırı. Kural yoksa şerit yine görünür, yalnız
+/// Günün Turu kartının hafta şeridi: pazartesiden pazara 7 gün (hatasız ✓, kaçan ✗, tekrarlı gün sarı döngü oku, bugün
+/// halka, oynanmayan nokta, gelmeyen soluk), altında "Bu hafta 3/7 hatasız gün" ve hafta bonusu satırı. Kural yoksa şerit yine görünür, yalnız
 /// tutar yazmaz. Ekran okuyucu şeridi tek özet olarak okur (renk tek başına bilgi taşımaz). Kolay Modda coin yok.
 class TourWeekStrip extends StatelessWidget {
   const TourWeekStrip({super.key, required this.week, this.rule, this.result});
@@ -79,6 +80,7 @@ class TourWeekStrip extends StatelessWidget {
   static String _stateText(AppLocalizations l, TourDayState s) => switch (s) {
     TourDayState.perfect => l.gameTourRewardDayPerfect,
     TourDayState.missed => l.gameTourRewardDayMissed,
+    TourDayState.repeat => l.gameTourRepeatDay,
     TourDayState.open => l.gameTourRewardDayOpen,
     TourDayState.empty || TourDayState.future => l.gameTourRewardDayEmpty,
   };
@@ -268,6 +270,15 @@ class _DayCell extends StatelessWidget {
         border: Border.all(color: p.line, width: 1.5),
       ),
       child: Center(child: AppIcon(AppIcons.close, size: 13, color: p.mut, strokeWidth: 2.6)),
+    ),
+    // Tekrar: kaçandan ayrı şekil (döngü oku) ve yumuşak sarı; hatasız sayılmaz.
+    TourDayState.repeat => DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.warningSoft,
+        shape: BoxShape.circle,
+        border: Border.all(color: p.warning, width: 1.5),
+      ),
+      child: Center(child: AppIcon(TourRepeatTag.icon, size: 13, color: p.warningText, strokeWidth: 2.6)),
     ),
     TourDayState.open => DecoratedBox(
       decoration: BoxDecoration(

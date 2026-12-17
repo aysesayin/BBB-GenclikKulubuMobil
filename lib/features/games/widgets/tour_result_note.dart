@@ -22,6 +22,8 @@ import 'game_reward_note.dart';
 /// - tur sürüyor, kayıp yok: "3 oyunun hepsi doğru biterse +15 BUAN." (bugünün hakkı duruyorsa);
 /// - bu oyun (ya da önceki biri) kaçtı: bugün tur puanı yok, tur yine bitirilebilir;
 /// - tur bitti ama hatasız değil: "Tur bitti. Bugün puan yok, yarın yeni tur.";
+/// - kayıp yok ama bir adım tekrar (daha önceki bir günde çözülen içerik): "Bu bulmacayı daha önce çözmüştün: bugün tur
+///   puanı yok." (kural yokken puan sözü olmadan; tekrar koruması, karar 17 Ara);
 /// - tur hatasız bitti: günlük puan ("Tur puanın işleniyor…" → `GameRewardNote`), kazanıldıysa hafta bonusu hapı ve
 ///   hafta satırı ("Bu hafta 4/7 hatasız gün · 7/7 olursa +95 bonus"; Kolay Modda yok).
 ///
@@ -68,18 +70,21 @@ class _TourEndCard extends StatelessWidget {
     final rules = tour.rules;
     final daily = rules.daily;
     final total = today.steps.length;
-    final perfect = today.perfect;
-    // Tek açıklama satırı; günlük kural yoksa puan sözü yok. Hedef yalnız bugünün hakkı duruyorsa.
+    // Puan parçaları yalnız hatasız ve tekrarsız turda.
+    final rewardable = today.rewardable;
+    // Tek açıklama satırı; günlük kural yoksa puan sözü yok (tekrar yine söylenir: gün hatasız sayılmaz). Hedef yalnız
+    // bugünün hakkı duruyorsa.
     final message = switch (daily) {
+      _ when today.hasRepeat && !today.lost => _repeatMessage(l, ruled: daily != null),
       null => null,
-      _ when perfect => null,
+      _ when rewardable => null,
       _ when today.complete => l.gameTourEndDoneMissed,
       _ when !step.success => l.gameTourEndLostThis,
       _ when today.lost => l.gameTourEndLostEarlier,
       TourRewardRule(available: true, :final amount) => l.gameTourEndGoal(total, Fmt.number(amount)),
       _ => null,
     };
-    final claim = perfect ? tour.claim : TourClaim.empty;
+    final claim = rewardable ? tour.claim : TourClaim.empty;
     return GameSurface(
       radius: AppRadii.md,
       padding: const EdgeInsets.all(14),
@@ -89,12 +94,20 @@ class _TourEndCard extends StatelessWidget {
         children: [
           _StatusRow(today: today),
           if (message != null) _Message(text: message),
-          if (perfect && daily != null) _dailyReward(l, claim.daily),
-          if (perfect) ?_weeklyReward(l, claim.weekly),
-          if (perfect && daily != null && !easy) _WeekLine(week: tour.week, bonus: rules.weekly),
+          if (rewardable && daily != null) _dailyReward(l, claim.daily),
+          if (rewardable) ?_weeklyReward(l, claim.weekly),
+          if (rewardable && daily != null && !easy) _WeekLine(week: tour.week, bonus: rules.weekly),
         ],
       ),
     );
+  }
+
+  /// Tekrar açıklaması (kayıp yokken): bu oyun mu tekrardı, turdaki başka biri mi; kural varsa puan sözüyle ve tur
+  /// sürüyorsa "yine bitirebilirsin", bittiyse "yarın yeni tur".
+  String _repeatMessage(AppLocalizations l, {required bool ruled}) {
+    if (!ruled) return step.repeat ? l.gameTourRepeatEndThisNoRule : l.gameTourRepeatEndEarlierNoRule;
+    final which = step.repeat ? l.gameTourRepeatEndThis : l.gameTourRepeatEndEarlier;
+    return '$which ${today.complete ? l.gameTourRepeatEndTomorrow : l.gameTourRepeatEndKeepGoing}';
   }
 
   /// Günlük tur puanı: istek sürüyor → "işleniyor…"; yanıt → `GameRewardNote` (hap / giriş / onay bekliyor). "Zaten

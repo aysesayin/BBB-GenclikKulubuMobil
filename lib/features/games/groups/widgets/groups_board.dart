@@ -55,12 +55,18 @@ bool _isSubsequence(List<String> sub, List<String> list) {
 ///
 /// Karoların ekrandaki sırası burada tutulur ([_order]): VM'nin tahtası karıştırılınca ona uyar; grup açılınca yalnız
 /// açılan kelimeler çıkar, kalanlar yerinden oynamaz (her biri bir sıra yukarı, şeridin altına).
+///
+/// Oyun bugünün turundaysa ([inTour]) ve tur şartı oyunun kendi sınırından sıkıysa (panelde 3'ten az hata) çiplerin
+/// altında küçük şart satırı ([GameRuleHint]): "Tur için en çok 1 hata"; şart geçilince bunu söyler.
 class GroupsPlaying extends StatefulWidget {
-  const GroupsPlaying({super.key, required this.vm, required this.reward, required this.relay});
+  const GroupsPlaying({super.key, required this.vm, required this.reward, required this.relay, this.inTour = false});
 
   final GroupsViewModel vm;
   final int reward;
   final GroupsSubmitRelay relay;
+
+  /// Oyun bugünün Günün Turu'nda: şart satırı yalnız o zaman.
+  final bool inTour;
 
   @override
   State<GroupsPlaying> createState() => _GroupsPlayingState();
@@ -214,6 +220,13 @@ class _GroupsPlayingState extends State<GroupsPlaying> with TickerProviderStateM
                 ),
             ],
           ),
+          if (widget.inTour && vm.thresholdStricter) ...[
+            const SizedBox(height: 10),
+            GameRuleHint(
+              text: vm.mistakes > vm.threshold ? l.gameGroupsRuleExceeded : l.gameGroupsRuleHint(vm.threshold),
+              exceeded: vm.mistakes > vm.threshold,
+            ),
+          ],
           const SizedBox(height: 16),
           for (final g in vm.solvedGroups) ...[
             GroupBandSettle(key: ValueKey(g.category.id), settle: g.category.id == _popBand, child: GroupBand(group: g)),

@@ -76,5 +76,48 @@
       }
     }
   },
-  "gamePuzzleSolvedBadge": "Tamamlandı"
+  "gamePuzzleSolvedBadge": "Tamamlandı",
+  "gamePuzzleMinutes": "{count} dk",
+  "@gamePuzzleMinutes": {
+    "description": "Süre şartı tam dakikaysa: \"5 dk\".",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamePuzzleRule": "Tur için {limit} içinde bitir",
+  "@gamePuzzleRule": {
+    "description": "Oynarken Günün Turu süre şartı (yalnız oyun bugünün turundaysa). limit: \"5 dk\" ya da \"4:30\".",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "gamePuzzleRuleExceeded": "Tur süresi doldu; yapbozu yine bitirebilirsin.",
+  "gamePuzzleThresholdTour": "Tamamladın! Günün Turu için {limit} içinde bitirmen gerekiyordu, {time} sürdü.",
+  "@gamePuzzleThresholdTour": {
+    "description": "Sonuç notu: tamamlandı ama süre şartı tutmadı, oyun bugünün turunda.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gamePuzzleThresholdPlain": "Tamamladın! Doğru sayılması için {limit} içinde bitirmen gerekiyordu, {time} sürdü.",
+  "@gamePuzzleThresholdPlain": {
+    "description": "Sonuç notu: tamamlandı ama süre şartı tutmadı, oyun bugünün turunda değil.",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

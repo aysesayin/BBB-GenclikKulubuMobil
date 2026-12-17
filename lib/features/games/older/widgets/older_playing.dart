@@ -16,10 +16,13 @@ import 'older_prompt.dart';
 /// - kayma ([_move], yalnız doğru cevaptan sonra): alttaki kart üste kayar, üstteki sola çıkar, yenisi sağdan gelir.
 /// Bu sürelerin toplamı view model'in gösterim süresine ([OlderViewModel.revealDelay]) göre seçildi.
 class OlderPlaying extends StatefulWidget {
-  const OlderPlaying({super.key, required this.vm, required this.reward});
+  const OlderPlaying({super.key, required this.vm, required this.reward, this.inTour = false});
 
   final OlderViewModel vm;
   final int reward;
+
+  /// Oyun bugünün Günün Turu'nda: puan yolu yoksa şartın satırı ("Hedef: 5 seri") görünür.
+  final bool inTour;
 
   @override
   State<OlderPlaying> createState() => _OlderPlayingState();
@@ -216,9 +219,13 @@ class _OlderPlayingState extends State<OlderPlaying> with TickerProviderStateMix
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OlderStatChips(streak: streakShown, best: _bestShown),
+        // Oyunun kendi puanı varsa ödüle giden yol (hedef seri dahil); yoksa turdaysa yalnız şart satırı.
         if (widget.reward > 0) ...[
           const SizedBox(height: 12),
-          OlderRewardTrack(streak: streakShown, goal: OlderViewModel.minStreakForReward, reward: widget.reward),
+          OlderRewardTrack(streak: streakShown, goal: vm.goal, reward: widget.reward),
+        ] else if (widget.inTour) ...[
+          const SizedBox(height: 10),
+          GameRuleHint(text: l.gameOlderGoal(vm.goal)),
         ],
         const SizedBox(height: 16),
         OlderPrompt(

@@ -8,6 +8,8 @@ import '../../../../core/storage/cache_store.dart';
 import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
@@ -39,7 +41,12 @@ class OlderView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => OlderViewModel(repository ?? sl<GamesRepository>(), store ?? sl<CacheStore>()),
+    create: (_) => OlderViewModel(
+      repository ?? sl<GamesRepository>(),
+      store ?? sl<CacheStore>(),
+      // Panelin "doğru" şartı; ayarlar kayıtlı değilse (testler) varsayılan.
+      threshold: sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>().thresholdOf(GameIds.older) : null,
+    ),
     child: _Body(game: game, store: store),
   );
 }
@@ -86,13 +93,16 @@ class _BodyState extends State<_Body> {
 
   String _title(BuildContext context) => widget.game?.localTitle(context.l10n) ?? context.l10n.gameNameOlder;
 
+  /// Oyun bugünün Günün Turu'nda (tur kayıtlı değilse — testler — değil).
+  static bool get _inTour => sl.isRegistered<DailyTourController>() && (sl<DailyTourController>().today?.contains(GameIds.older) ?? false);
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<OlderViewModel>();
     // Son seçimin sonucu (doğru / yanlış, gizli yıl) gösterilirken oyun bitmiş olsa da kartlar ekranda kalır.
     final showResult = vm.finished && !vm.revealing;
     // Kutlama ve kazanma titreşimi yalnız bitiş anında (biten güne yeniden girişte değil).
-    final celebrate = showResult && vm.finishedNow && vm.streak >= OlderViewModel.minStreakForReward;
+    final celebrate = showResult && vm.finishedNow && vm.success;
     if (celebrate && !_winSent) {
       _winSent = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => GameFeedback.win());
@@ -102,13 +112,16 @@ class _BodyState extends State<_Body> {
       subtitle: dayLabelOf(vm.day, context.l10n.localeName),
       onHelp: () => GameIntro.show(context, title: _title(context), steps: _introSteps(context.l10n)),
       overlay: IgnorePointer(child: CelebrationOverlay(play: celebrate, haptic: false)),
-      body: showResult ? _Result(vm: vm, game: widget.game) : OlderPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0),
+      body: showResult
+          ? _Result(vm: vm, game: widget.game)
+          : OlderPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0, inTour: _inTour),
     );
   }
 }
 
 /// Sonuç: ortak panel. Seri, en iyi seri ve süre sayarak gelir; önizlemede son sorunun iki kartı yıllarıyla (eskisi
-/// yeşil, yanlışta seçilen kırmızı); altında Günün Turu'nun sıradaki oyunu, paylaşım, puan satırı ve geri sayım.
+/// yeşil, yanlışta seçilen kırmızı); seri şartı tutmadıysa nazik not; altında Günün Turu'nun sıradaki oyunu, paylaşım,
+/// puan satırı ve geri sayım.
 class _Result extends StatelessWidget {
   const _Result({required this.vm, this.game});
 
@@ -125,7 +138,7 @@ class _Result extends StatelessWidget {
     }
 
     return GameResultPanel(
-      success: vm.streak >= OlderViewModel.minStreakForReward,
+      success: vm.success,
       headline: l.gameOlderOverTitle(vm.streak),
       caption: vm.perfect ? l.gameOlderPerfect : l.gameOlderAnswer(older.name(l.localeName)),
       stats: [
@@ -142,6 +155,8 @@ class _Result extends StatelessWidget {
           ],
         ],
       ),
+      // Şart tutmadıysa nedeni: "Günün Turu için en az 5 seri gerekiyordu, sen 3 seri yaptın."
+      note: vm.success ? null : GameThresholdNote(text: l.gameOlderGoalMissed(vm.streak, vm.goal)),
       next: const TourNextButton(gameId: GameIds.older),
       shareText: l.gameOlderShareText(dayLabelOf(vm.day, l.localeName), vm.streak),
       game: game,

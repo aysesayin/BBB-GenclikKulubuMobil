@@ -10,6 +10,8 @@ import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
@@ -37,7 +39,12 @@ class WhereIsItView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => WhereGameViewModel(repository ?? sl<GamesRepository>(), store: store ?? sl<CacheStore>())..load(),
+    create: (_) => WhereGameViewModel(
+      repository ?? sl<GamesRepository>(),
+      store: store ?? sl<CacheStore>(),
+      // Panelin "doğru" şartı; ayarlar kayıtlı değilse (testler) varsayılan.
+      threshold: sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>().thresholdOf(GameIds.whereIsIt) : null,
+    )..load(),
     child: _Body(game: game, store: store, showTiles: showMapTiles),
   );
 }
@@ -69,6 +76,9 @@ class _BodyState extends State<_Body> {
   }
 
   String get _title => widget.game?.localTitle(context.l10n) ?? context.l10n.gameNameWhereIsIt;
+
+  /// Oyun bugünün Günün Turu'nda (tur kayıtlı değilse — testler — değil).
+  bool get _inTour => sl.isRegistered<DailyTourController>() && (sl<DailyTourController>().today?.contains(GameIds.whereIsIt) ?? false);
 
   /// "Tahmin et": cevabı açar; titreşim tur puanına göre (yarısı ve üstü doğru, puansız yanlış + sallanma).
   void _confirm(WhereGameViewModel vm) {
@@ -116,7 +126,7 @@ class _BodyState extends State<_Body> {
               onRetry: vm.load,
               skeleton: (_) => const WhereSkeleton(),
               empty: (_) => EmptyState(title: l.gameWhereEmptyTitle, message: l.gameWhereEmptyBody),
-              builder: (context, _, {required offline}) => WherePlay(vm: vm, showTiles: widget.showTiles, misses: _misses),
+              builder: (context, _, {required offline}) => WherePlay(vm: vm, showTiles: widget.showTiles, misses: _misses, inTour: _inTour),
             ),
     );
   }
@@ -148,6 +158,8 @@ class _BodyState extends State<_Body> {
         if (vm.averageMeters case final m?) GameStat(label: l.gameWhereStatAverage, value: distance(m), countTo: m, format: distance),
       ],
       preview: WhereRoundList(results: vm.results),
+      // Şart tutmadıysa nedeni: "Günün Turu için en az 1.500 puan gerekiyordu, sen 1.200 puan aldın." (pratikte yok).
+      note: official && !vm.success ? GameThresholdNote(text: l.gameWhereGoalMissed(Fmt.number(vm.goal), Fmt.number(vm.total))) : null,
       shareText: official ? l.gameWhereShareText(dayLabelOf(vm.day, l.localeName), Fmt.number(vm.total), Fmt.number(vm.maxTotal), vm.shareGrid) : null,
       game: widget.game,
       result: vm.result,

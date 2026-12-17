@@ -48,5 +48,39 @@
         "type": "String"
       }
     }
+  },
+  "gameGroupsRuleHint": "{count, plural, =0{Tur için hatasız bitir} other{Tur için en çok {count} hata}}",
+  "@gameGroupsRuleHint": {
+    "description": "Oynarken (yalnız oyun Günün Turu'ndaysa ve şart oyunun 4 hatasından sıkıysa): turun hata şartı.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGroupsRuleExceeded": "Tur için hata sınırını geçtin; bulmacayı yine bitirebilirsin.",
+  "gameGroupsThresholdNoteTour": "{max, plural, =0{Hepsini buldun! Günün Turu için hatasız bitirmek gerekiyordu, {used} hata yaptın.} other{Hepsini buldun! Günün Turu için en çok {max} hata yapabilirdin, {used} hata yaptın.}}",
+  "@gameGroupsThresholdNoteTour": {
+    "description": "Sonuç ekranı: 4 grup bulundu ama turun hata şartı tutmadı (oyun turda).",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGroupsThresholdNote": "{max, plural, =0{Hepsini buldun! Doğru sayılması için hatasız bitirmek gerekiyordu, {used} hata yaptın.} other{Hepsini buldun! Doğru sayılması için en çok {max} hata yapabilirdin, {used} hata yaptın.}}",
+  "@gameGroupsThresholdNote": {
+    "description": "Sonuç ekranı: 4 grup bulundu ama doğru şartı tutmadı (oyun bugünün turunda değil).",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
   }
 }

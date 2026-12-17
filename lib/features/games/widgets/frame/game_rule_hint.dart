@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/widgets.dart';
+
+/// Oynarken Günün Turu'nun "doğru" şartını gösteren küçük satır (karar 17 Ara: şart panelden gelir). Ortalı, küçük ikon
+/// ve 13 px ikincil yazı: "2 ipucu tur için güvenli", "Tur için en çok 4 tahmin". Sınır geçilince [exceeded]: ikon çarpıya
+/// döner, metin bunu söyler ("Tur için sınırı geçtin; bulmacayı yine bitirebilirsin"). Renk tek başına bilgi taşımaz.
+///
+/// Oyun yalnız bugünün turundaysa koyar; metni kendi ARB'sinden kurar. Sonuç ekranındaki karşılığı [GameThresholdNote].
+/// Metin değişince ekran okuyucu canlı bölge olarak okur (ikon okunmaz).
+class GameRuleHint extends StatelessWidget {
+  const GameRuleHint({super.key, required this.text, this.exceeded = false});
+
+  final String text;
+
+  /// Şart artık tutmuyor (ör. ipucu sınırı aşıldı): çarpı ikonu.
+  final bool exceeded;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: AppIcon(exceeded ? AppIcons.close : AppIcons.info, size: 15, color: p.mut, strokeWidth: 2.2),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(text, textAlign: TextAlign.center, style: AppTypography.body(13, weight: FontWeight.w600, color: p.mut, height: 1.4)),
+          ),
+        ],
+      ),
+    );
+  }
+}

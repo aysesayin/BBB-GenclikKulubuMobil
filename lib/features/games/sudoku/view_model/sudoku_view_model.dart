@@ -2,26 +2,40 @@ import 'dart:async';
 
 import '../../../../core/utils/day_key.dart' show dayNumberOf;
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
 import '../../view_model/daily_game_view_model.dart';
 import '../data/sudoku_generator.dart';
 import '../data/sudoku_rules.dart';
 
 /// Mini Sudoku: günün 6×6 bulmacası (herkese aynı gün aynı). Kişi kare seçer, alttaki tuşlarla rakam ya da (Not
-/// modunda) küçük aday notu yazar. Hata sınırı yok; çakışan rakamlar işaretlenir, ızgara doğru dolunca kazanılır.
+/// modunda) küçük aday notu yazar. Oyunda hata sınırı yok; çakışan rakamlar işaretlenir, ızgara doğru dolunca biter.
 ///
-/// Girilen rakamlar, notlar, düzeltme / not sayıları ve süre güne özgü kayıtta tutulur. Süre yalnız ekran açıkken
+/// "Doğru" şartı (karar 17 Ara, panelden): çözüldü ve hatalı giriş sayısı ([mistakes]) en çok [threshold]. Şart yalnız
+/// turdaki doğru/kaçtı'yı (`GameFinish.success`) belirler; oyun aynı oynanır. Hatalı giriş: yazıldığı anda aynı satır,
+/// sütun ya da kutudaki bir rakamla çakışan rakam (çakışma ekranda zaten kırmızı görünür; çözümle karşılaştırılmaz ki
+/// sayaç gizli ipucu vermesin). Not yazmak, silmek, aynı rakamı yeniden yazmak sayılmaz.
+///
+/// Girilen rakamlar, notlar, düzeltme / hata / not sayıları ve süre güne özgü kayıtta tutulur. Süre yalnız ekran açıkken
 /// işler: ekran arka plana geçince [pauseClock], dönünce [resumeClock]; ekran kapanınca da kaydedilir.
 class SudokuViewModel extends DailyGameViewModel {
-  SudokuViewModel(super.repo, super.store, {super.clock, SudokuPuzzle Function(int dayNumber)? puzzleFor})
+  SudokuViewModel(super.repo, super.store, {super.clock, SudokuPuzzle Function(int dayNumber)? puzzleFor, int? threshold})
     : _puzzleFor = puzzleFor ?? SudokuGenerator.daily,
+      _panelThreshold = _limits.clamp(threshold),
       super(gameId: GameIds.sudoku, storagePrefix: storagePrefixValue) {
     startDay();
   }
 
   static const storagePrefixValue = 'user.game.sudoku.';
   static const _cells = SudokuRules.cells;
+  static final _limits = GameThreshold.defaults[GameIds.sudoku]!;
 
   final SudokuPuzzle Function(int dayNumber) _puzzleFor;
+
+  /// Panelin şu anki eşiği (sınırlara kırpılmış; verilmezse varsayılan).
+  final int _panelThreshold;
+
+  /// Gün bittiğinde geçerli olan eşik (kayıtta): panel sonradan değişse de biten günün sonucu aynı kalır.
+  int? _finishThreshold;
 
   late SudokuPuzzle _puzzle;
   List<int> _entries = List.filled(_cells, 0);
@@ -31,6 +45,7 @@ class SudokuViewModel extends DailyGameViewModel {
   bool _notesMode = false;
   int _moves = 0;
   int _fixes = 0;
+  int _mistakes = 0;
   int _noteCount = 0;
   int _elapsedMs = 0;
   DateTime? _runningSince;
@@ -51,6 +66,15 @@ class SudokuViewModel extends DailyGameViewModel {
 
   /// Silinen ya da başka rakamla değiştirilen rakam sayısı.
   int get fixes => _fixes;
+
+  /// Hatalı giriş sayısı: yazıldığı anda çakışan rakamlar (bkz. sınıf belgesi).
+  int get mistakes => _mistakes;
+
+  /// "Doğru" şartı: en çok kaç hatalı giriş (biten günde o günkü eşik).
+  int get threshold => _finishThreshold ?? _panelThreshold;
+
+  /// Turda doğru sayılır: çözüldü ve hata eşiği aşılmadı.
+  bool get success => _solved && _mistakes <= threshold;
 
   /// Eklenen not sayısı.
   int get noteCount => _noteCount;
@@ -118,11 +142,13 @@ class SudokuViewModel extends DailyGameViewModel {
     _notesMode = false;
     _moves = 0;
     _fixes = 0;
+    _mistakes = 0;
     _noteCount = 0;
     _elapsedMs = 0;
     _runningSince = now;
     _durationMs = null;
     _solved = false;
+    _finishThreshold = null;
     _selected = _firstEmpty();
   }
 
@@ -144,6 +170,7 @@ class SudokuViewModel extends DailyGameViewModel {
     };
     _moves = count('moves');
     _fixes = count('fixes');
+    _mistakes = count('mistakes');
     _noteCount = count('noteCount');
     _elapsedMs = count('elapsedMs');
     _conflicts = SudokuRules.conflicts(grid);
@@ -152,6 +179,7 @@ class SudokuViewModel extends DailyGameViewModel {
     if (_solved) {
       _durationMs = json['durationMs'] is int ? json['durationMs'] as int : _elapsedMs;
       _runningSince = null;
+      if (json['threshold'] case final int t) _finishThreshold = _limits.clamp(t);
     }
     _selected = _solved ? null : _firstEmpty();
   }
@@ -163,10 +191,12 @@ class SudokuViewModel extends DailyGameViewModel {
     'notes': _notes,
     'moves': _moves,
     'fixes': _fixes,
+    'mistakes': _mistakes,
     'noteCount': _noteCount,
     'elapsedMs': elapsed.inMilliseconds,
     'solved': _solved,
     'durationMs': ?_durationMs,
+    'threshold': ?_finishThreshold,
   };
 
   @override
@@ -175,6 +205,7 @@ class SudokuViewModel extends DailyGameViewModel {
     durationMs: _durationMs ?? 0,
     moves: _moves,
     score: _fixes,
+    success: success,
     summary: 'Mini Sudoku · ${_mmss(_durationMs ?? 0)}',
   );
 
@@ -219,7 +250,8 @@ class SudokuViewModel extends DailyGameViewModel {
   }
 
   /// Seçili kareye [digit] yazar; Not modunda boş karenin [digit] notunu açar / kapatır. İpucu karesinde yok sayılır.
-  /// Rakam yazılınca karenin notları ve akranlarındaki aynı not silinir. Izgara doğru dolarsa oyun biter.
+  /// Rakam yazılınca karenin notları ve akranlarındaki aynı not silinir; rakam çakışıyorsa hatalı giriş sayılır. Izgara
+  /// doğru dolarsa oyun biter.
   Future<void> input(int digit) async {
     final i = _selected;
     if (_solved || i == null || isGiven(i) || digit < 1 || digit > SudokuRules.size) return;
@@ -240,10 +272,12 @@ class SudokuViewModel extends DailyGameViewModel {
       _notes[j] &= ~bit;
     }
     _conflicts = SudokuRules.conflicts(grid);
+    if (_conflicts.contains(i)) _mistakes++;
     if (_isSolution()) {
       _durationMs = elapsed.inMilliseconds;
       _runningSince = null;
       _solved = true;
+      _finishThreshold = _panelThreshold;
       _selected = null;
       _notesMode = false;
       notify();

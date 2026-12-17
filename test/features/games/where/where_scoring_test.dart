@@ -37,11 +37,24 @@ void main() {
       expect(WhereScoring.maxTotal(0), 0);
     });
 
-    test('başarı eşiği en yüksek toplamın yarısı', () {
+    test('varsayılan başarı eşiği en yüksek toplamın yarısı', () {
       expect(WhereScoring.isSuccess(1500, 3), isTrue);
       expect(WhereScoring.isSuccess(1499, 3), isFalse);
       expect(WhereScoring.isSuccess(500, 1), isTrue);
       expect(WhereScoring.isSuccess(0, 0), isFalse, reason: 'tursuz oyun başarı sayılmaz');
+    });
+
+    test('panelin yüzdesi: hedef puan yukarı yuvarlanır, sınırda başarı', () {
+      expect(WhereScoring.goal(3, 50), 1500);
+      expect(WhereScoring.goal(3, 10), 300);
+      expect(WhereScoring.goal(3, 100), 3000);
+      expect(WhereScoring.goal(3, 67), 2010);
+      expect(WhereScoring.goal(0, 50), 0);
+      const cases = [(2010, 67, true), (2009, 67, false), (300, 10, true), (299, 10, false), (3000, 100, true), (2999, 100, false)];
+      for (final (total, percent, success) in cases) {
+        expect(WhereScoring.isSuccess(total, 3, percent: percent), success, reason: '$total / %$percent');
+      }
+      expect(WhereScoring.isSuccess(0, 0, percent: 10), isFalse);
     });
 
     test('beyan metni', () {

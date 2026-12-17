@@ -146,5 +146,42 @@
   "gameWherePointsUnit": "puan",
   "gameWhereTierClose": "Çok yakın!",
   "gameWhereTierNear": "Yaklaştın",
-  "gameWhereTierFar": "Uzak kaldın"
+  "gameWhereTierFar": "Uzak kaldın",
+  "gameWhereGoal": "Tur için en az {points} puan",
+  "@gameWhereGoal": {
+    "description": "Oyunda, oyun bugünün turundaysa: Günün Turu'nda doğru sayılmak için gereken toplam (panelin şartı).",
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereGoalReached": "Tur hedefi tamam: {points} puan",
+  "@gameWhereGoalReached": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereGoalOut": "Tur için {points} puana bu sefer yetişemezsin; oyunu yine bitirebilirsin.",
+  "@gameWhereGoalOut": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereGoalMissed": "Günün Turu için en az {goal} puan gerekiyordu, sen {score} puan aldın.",
+  "@gameWhereGoalMissed": {
+    "description": "Sonuç ekranı: şart tutmadı.",
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      }
+    }
+  }
 }

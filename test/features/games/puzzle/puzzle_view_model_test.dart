@@ -33,7 +33,8 @@ void main() {
     when(() => repo.puzzlePhotos()).thenAnswer((_) async => const Success([]));
   });
 
-  PuzzleViewModel make({int size = PuzzleViewModel.normalSize}) => PuzzleViewModel(repo, store, size: size, clock: () => now);
+  PuzzleViewModel make({int size = PuzzleViewModel.normalSize, int? threshold}) =>
+      PuzzleViewModel(repo, store, size: size, clock: () => now, threshold: threshold);
 
   String key(String day) => '${PuzzleViewModel.storagePrefixValue}$day';
 
@@ -235,7 +236,7 @@ void main() {
   });
 
   group('geri yükleme', () {
-    test('yarıda kalan gün: dizilim, hamle ve başlangıç geri gelir; seçim saklanmaz', () async {
+    test('yarıda kalan gün: dizilim, hamle ve geçen süre geri gelir; seçim saklanmaz', () async {
       final vm = make();
       final (a, b) = twoLoose(vm);
       await vm.swap(a, b);
@@ -246,7 +247,7 @@ void main() {
       expect(again.selected, isNull);
       expect(again.finished, isFalse);
 
-      // Başlangıç saati de geri geldi: süre ilk hamleden sayılır.
+      // Süre ekran açılınca kaldığı yerden işler.
       now = now.add(const Duration(minutes: 1));
       await solve(again);
       final f = verify(() => repo.finish(GameIds.puzzle, captureAny())).captured.single as GameFinish;
@@ -448,4 +449,115 @@ void main() {
       expect(vm.selected, isNotNull);
     });
   });
+
+  group('süre (yalnız ekran açıkken)', () {
+    test('ilk hamleyle başlar; arka planda durur, dönünce kaldığı yerden işler', () async {
+      final vm = make();
+      now = now.add(const Duration(minutes: 2)); // hamle yokken süre yok
+      expect(vm.elapsed, Duration.zero);
+      expect(vm.timing, isFalse);
+      final (a, b) = twoLoose(vm);
+      await vm.swap(a, b);
+      expect(vm.timing, isTrue);
+      now = now.add(const Duration(seconds: 30));
+      vm.pauseClock();
+      now = now.add(const Duration(minutes: 10));
+      expect(vm.elapsed, const Duration(seconds: 30));
+      expect(store.readJson(key(vm.day))?['elapsedMs'], 30000);
+      vm.resumeClock();
+      now = now.add(const Duration(seconds: 5));
+      expect(vm.elapsed, const Duration(seconds: 35));
+    });
+
+    test('ekran kapalıyken süre işlemez: kapanışta kaydedilir, açılınca kaldığı yerden', () async {
+      final vm = make();
+      final (a, b) = twoLoose(vm);
+      await vm.swap(a, b);
+      now = now.add(const Duration(seconds: 40));
+      vm.dispose();
+      now = now.add(const Duration(hours: 3));
+      final again = make();
+      expect(again.elapsed, const Duration(seconds: 40));
+      now = now.add(const Duration(seconds: 20));
+      expect(again.elapsed, const Duration(minutes: 1));
+    });
+
+    test('çözülünce süre sabitlenir; duraklatma / devam bir şey değiştirmez', () async {
+      final vm = make();
+      await solve(vm);
+      final d = vm.elapsed;
+      now = now.add(const Duration(minutes: 5));
+      vm
+        ..pauseClock()
+        ..resumeClock();
+      expect(vm.elapsed, d);
+      expect(vm.timing, isFalse);
+    });
+  });
+
+  group('"doğru" şartı (en çok saniye)', () {
+    /// İlk hamleden [d] sonra kalan parçaları aynı anda yerine oturtur.
+    Future<GameFinish> solveIn(PuzzleViewModel vm, Duration d) async {
+      clearInteractions(repo);
+      await placeOne(vm, _firstLoose(vm)); // süre başlar
+      now = now.add(d);
+      for (var pos = 0; pos < vm.pieceCount; pos++) {
+        if (!vm.isPlaced(pos)) await placeOne(vm, pos);
+      }
+      expect(vm.solved, isTrue);
+      return verify(() => repo.finish(GameIds.puzzle, captureAny())).captured.single as GameFinish;
+    }
+
+    test('eşik sınırı: süre eşiğe eşitse doğru, bir saniye fazlası kaçtı', () async {
+      final ok = await solveIn(make(threshold: 60), const Duration(seconds: 60, milliseconds: 900));
+      expect(ok.success, isTrue, reason: 'ekrandaki gibi tam saniye: 1:00');
+
+      SharedPreferences.setMockInitialValues({});
+      store = await CacheStore.create();
+      final vm = make(threshold: 60);
+      final late = await solveIn(vm, const Duration(seconds: 61));
+      expect(late.success, isFalse);
+      expect(vm.success, isFalse);
+      expect(vm.finished, isTrue, reason: 'yapboz yine biter');
+      expect(late.contentKey, isNull);
+    });
+
+    test('eşik 0: süre şartı yok, her süre doğru', () async {
+      final vm = make(threshold: 0);
+      expect(vm.hasTimeLimit, isFalse);
+      final f = await solveIn(vm, const Duration(hours: 2));
+      expect(f.success, isTrue);
+    });
+
+    test('oynarken şart geçilince overTime; varsayılan 300 sn, sınır dışı değer kırpılır', () async {
+      final vm = make();
+      expect(vm.threshold, 300);
+      final (a, b) = twoLoose(vm);
+      await vm.swap(a, b);
+      now = now.add(const Duration(seconds: 300));
+      expect(vm.overTime, isFalse);
+      now = now.add(const Duration(seconds: 1));
+      expect(vm.overTime, isTrue);
+      expect(make(threshold: 5000).threshold, 1800);
+      expect(make(threshold: -1).threshold, 0);
+    });
+
+    test('biten gün o günkü şartla açılır (panel sonradan değişse de)', () async {
+      final vm = make(threshold: 600);
+      await solveIn(vm, const Duration(seconds: 400));
+      expect(vm.success, isTrue);
+      final again = make(threshold: 60);
+      expect(again.finished, isTrue);
+      expect(again.threshold, 600);
+      expect(again.success, isTrue);
+    });
+  });
+}
+
+/// Yerinde olmayan ilk konum.
+int _firstLoose(PuzzleViewModel vm) {
+  for (var i = 0; i < vm.pieceCount; i++) {
+    if (!vm.isPlaced(i)) return i;
+  }
+  return 0;
 }

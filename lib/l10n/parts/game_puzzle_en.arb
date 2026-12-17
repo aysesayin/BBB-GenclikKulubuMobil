@@ -18,5 +18,44 @@
   "gamePuzzleShareText": "Bursa Puzzle · {date}\n🧩 {moves, plural, =1{1 move} other{{moves} moves}} · {time}",
   "gamePuzzleInPlaceUnit": "pieces in place",
   "gamePuzzleMovesUnit": "{count, plural, =1{move} other{moves}}",
-  "gamePuzzleSolvedBadge": "Solved"
+  "gamePuzzleSolvedBadge": "Solved",
+  "gamePuzzleMinutes": "{count, plural, =1{1 min} other{{count} min}}",
+  "@gamePuzzleMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamePuzzleRule": "Finish within {limit} for the Tour",
+  "@gamePuzzleRule": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "gamePuzzleRuleExceeded": "The Tour's time is up; you can still finish the puzzle.",
+  "gamePuzzleThresholdTour": "Done! The Daily Tour needed it within {limit}; it took {time}.",
+  "@gamePuzzleThresholdTour": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gamePuzzleThresholdPlain": "Done! To count as correct it needed to be finished within {limit}; it took {time}.",
+  "@gamePuzzleThresholdPlain": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

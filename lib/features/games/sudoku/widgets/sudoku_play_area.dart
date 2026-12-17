@@ -19,10 +19,13 @@ import 'sudoku_status.dart';
 /// kısa ekran, çok büyük yazı) ızgara [minBoard] boyda kalır ve gövde kayar, yatayda yalnız sağ sütun kayar; taşma
 /// olmaz. Donanım klavyesi: 1–6 yazar, Sil / Delete siler, oklar seçimi taşır, N Not modunu açar.
 class SudokuPlayArea extends StatelessWidget {
-  const SudokuPlayArea({super.key, required this.vm, this.reward = 0});
+  const SudokuPlayArea({super.key, required this.vm, this.reward = 0, this.inTour = false});
 
   final SudokuViewModel vm;
   final int reward;
+
+  /// Oyun bugünün Günün Turu'nda: durum satırının altında hata şartı ([SudokuStatus]).
+  final bool inTour;
 
   /// Izgaranın en küçük kenarı (bundan küçük kalacaksa gövde kayar).
   static const minBoard = 216.0;
@@ -31,10 +34,10 @@ class SudokuPlayArea extends StatelessWidget {
   static const _sideColumn = 210.0;
 
   void _digit(BuildContext context, int d) {
-    final clashes = vm.conflicts.length;
+    final mistakes = vm.mistakes;
     final pending = vm.input(d);
-    // Rakam çakışma doğurduysa uyarı titreşimi (Not modunda çakışma değişmez); kazanma titreşimi ekranın işi.
-    if (vm.conflicts.length > clashes) GameFeedback.wrong();
+    // Rakam çakıştıysa (hatalı giriş sayıldı) uyarı titreşimi (Not modunda sayılmaz); kazanma titreşimi ekranın işi.
+    if (vm.mistakes > mistakes) GameFeedback.wrong();
     _announce(context);
     unawaited(pending);
   }
@@ -92,7 +95,7 @@ class SudokuPlayArea extends StatelessWidget {
   Widget _layout(BuildContext context, BoxConstraints box) {
     // Boş yer ızgaranın daha çok altında kalır: ızgara durum satırına yakın, tuşlar başparmağın altında.
     final board = SudokuBoard(vm: vm, onTap: vm.select, alignment: const Alignment(0, -.5));
-    final status = SudokuStatus(vm: vm, reward: reward);
+    final status = SudokuStatus(vm: vm, reward: reward, inTour: inTour);
     Widget keypad(int columns) => SudokuKeypad(
       vm: vm,
       columns: columns,

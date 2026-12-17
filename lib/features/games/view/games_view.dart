@@ -14,6 +14,7 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
+import '../../../data/models/games/game_settings.dart';
 import '../../../data/repositories/daily_tour_store.dart';
 import '../../../data/repositories/games_repository.dart';
 import '../../../l10n/l10n.dart';
@@ -31,10 +32,11 @@ import '../widgets/hub/hub_sections.dart';
 import '../widgets/hub/hub_skeleton.dart';
 import '../widgets/hub/opened_games.dart';
 
-// DI'sız testlerde yoklar: sayfa turusuz / rekorsuz / "Yeni" kaydı tutmadan çalışır.
+// DI'sız testlerde yoklar: sayfa turusuz / rekorsuz / "Yeni" kaydı tutmadan / oyun ayarını yazmadan çalışır.
 DailyTourController? _tourOrNull() => sl.isRegistered<DailyTourController>() ? sl<DailyTourController>() : null;
 GameRecords? _recordsOrNull() => sl.isRegistered<GameRecords>() ? sl<GameRecords>() : null;
 OpenedGames? _openedOrNull() => sl.isRegistered<CacheStore>() ? OpenedGames(sl<CacheStore>()) : null;
+GameSettingsController? _settingsOrNull() => sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>() : null;
 
 /// F1 · Oyunlar — Keşfet sekmesi içinde (alt navigasyon görünür). Başlık, alt başlık ve kişisel özet; vitrinde
 /// Günün Turu; altında kategori süzgeçli oyun ızgarası (turda olmayanlar); en altta haftalık turnuva.
@@ -43,7 +45,7 @@ class GamesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => GamesViewModel(sl<GamesRepository>(), tour: _tourOrNull())..load(),
+    create: (_) => GamesViewModel(sl<GamesRepository>(), tour: _tourOrNull(), settings: _settingsOrNull())..load(),
     child: const _Body(),
   );
 }

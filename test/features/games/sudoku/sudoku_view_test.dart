@@ -2,6 +2,8 @@ import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/sudoku/data/sudoku_generator.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/sudoku/view/sudoku_view.dart';
@@ -131,7 +133,7 @@ void main() {
     expect(label('Satır 1, sütun 2, boş'), findsOneWidget);
   });
 
-  testWidgets('ızgara doğru dolunca sonuç paneli: süre, düzeltme, not, çözülmüş ızgara', (t) async {
+  testWidgets('ızgara doğru dolunca sonuç paneli: süre, hata, not, çözülmüş ızgara', (t) async {
     await pumpView(t, blanks: const [1, 8]);
     await t.tap(label('2'));
     await t.pump();
@@ -145,10 +147,12 @@ void main() {
     expect(find.text('Tebrikler!'), findsOneWidget);
     expect(find.text('Izgarayı 0:00 sürede çözdün.'), findsOneWidget);
     expect(label('Süre: 0:00'), findsOneWidget);
-    expect(label('Düzeltme: 0'), findsOneWidget);
+    expect(label('Hata: 0'), findsOneWidget);
     expect(label('Not: 0'), findsOneWidget);
     expect(label('Çözülmüş ızgara'), findsOneWidget);
     expect(find.text('Sonucu paylaş'), findsOneWidget);
+    // Hata eşiği tuttu: not yok.
+    expect(find.byType(GameThresholdNote), findsNothing);
     expect(find.byType(SudokuPlayArea), findsNothing);
     verify(() => repo.finish(GameIds.sudoku, any())).called(1);
     expect(t.takeException(), isNull);
@@ -200,6 +204,129 @@ void main() {
       );
     }
   }
+
+  group('"doğru" eşiği (en çok hatalı giriş)', () {
+    /// Panel eşiği (verilmezse kayıt yok → varsayılan 3).
+    void setThreshold(int value) => sl.registerSingleton<GameSettingsController>(
+      GameSettingsController()..settings = GameSettings.of([GameSetting(gameId: GameIds.sudoku, threshold: value)]),
+    );
+
+    /// Bugünden başlayarak sudokunun turda olduğu (ya da olmadığı) ilk günün turu.
+    void registerTour({required bool inTour}) {
+      var d = DateTime.now();
+      while (DailyTourController.pick(d, DailyTourController.pool).contains(GameIds.sudoku) != inTour) {
+        d = d.add(const Duration(days: 1));
+      }
+      sl.registerSingleton<DailyTourController>(DailyTourController(store, clock: () => d));
+    }
+
+    /// (0,1)'e çakışan 1 (hata), sonra doğrusu 2; (1,2)'ye 6: ızgara biter.
+    Future<void> solveWithOneMistake(WidgetTester t) async {
+      await t.tap(label('1, hepsi yerleşti'));
+      await t.pump();
+      await t.tap(label('2'));
+      await t.pump();
+      await t.tap(label('Satır 2, sütun 3, boş'));
+      await t.pump();
+      await t.tap(label('6'));
+      await t.pump();
+      await t.pump(GameScaffold.switchDuration);
+      await t.pump(GameScaffold.switchDuration);
+      await t.pump(const Duration(seconds: 3));
+    }
+
+    testWidgets('turdaysa oynarken "Tur için en çok 3 hata · şu an 0"; çakışan rakamla sayaç artar', (t) async {
+      registerTour(inTour: true);
+      await pumpView(t);
+      expect(find.text('Tur için en çok 3 hata · şu an 0'), findsOneWidget);
+      await t.tap(label('1, hepsi yerleşti'));
+      await t.pump();
+      expect(find.text('Tur için en çok 3 hata · şu an 1'), findsOneWidget);
+      // Düzeltmek sayacı geri almaz.
+      await t.tap(label('2'));
+      await t.pump();
+      expect(find.text('Tur için en çok 3 hata · şu an 1'), findsOneWidget);
+      expect(t.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isFalse);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('turda değilse oynarken şart satırı yok', (t) async {
+      registerTour(inTour: false);
+      await pumpView(t);
+      expect(find.byType(GameRuleHint), findsNothing);
+    });
+
+    testWidgets('eşik 0, turda: sınır geçilince çarpı ve "yine çözebilirsin"; sonuçta kutlama + nazik not', (t) async {
+      setThreshold(0);
+      registerTour(inTour: true);
+      await pumpView(t, blanks: const [1, 8]);
+      expect(find.text('Tur için hatasız çöz'), findsOneWidget);
+      await t.tap(label('1, hepsi yerleşti'));
+      await t.pump();
+      expect(find.text('Tur için hata sınırı geçildi (1 hata); bulmacayı yine çözebilirsin.'), findsOneWidget);
+      expect(t.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isTrue);
+      await t.tap(label('2'));
+      await t.pump();
+      await t.tap(label('Satır 2, sütun 3, boş'));
+      await t.pump();
+      await t.tap(label('6'));
+      await t.pump();
+      await t.pump(GameScaffold.switchDuration);
+      await t.pump(GameScaffold.switchDuration);
+      await t.pump(const Duration(seconds: 3));
+      expect(find.text('Tebrikler!'), findsOneWidget);
+      expect(label('Hata: 1'), findsOneWidget);
+      expect(find.text('Çözdün! Günün Turu için hatasız çözmen gerekiyordu, 1 hata yaptın.'), findsOneWidget);
+      final f = verify(() => repo.finish(GameIds.sudoku, captureAny())).captured.single as GameFinish;
+      expect(f.success, isFalse);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('turda değilse not turdan söz etmez; eşiğe eşit hata sayısında not yok', (t) async {
+      setThreshold(0);
+      await pumpView(t, blanks: const [1, 8]);
+      await solveWithOneMistake(t);
+      expect(find.text('Çözdün! Doğru sayılması için hatasız çözmen gerekiyordu, 1 hata yaptın.'), findsOneWidget);
+
+      await sl.reset();
+      SharedPreferences.setMockInitialValues({GameIntro.storeKey(GameIds.sudoku): true});
+      store = await CacheStore.create();
+      setThreshold(1);
+      await t.pumpWidget(const SizedBox());
+      await pumpView(t, blanks: const [1, 8]);
+      await solveWithOneMistake(t);
+      expect(find.text('Tebrikler!'), findsOneWidget);
+      expect(find.byType(GameThresholdNote), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('İngilizce, yazı 2.0, 320 px: şart satırı ve not taşmaz', (t) async {
+      setThreshold(0);
+      registerTour(inTour: true);
+      await pumpView(t, blanks: const [1, 8], scale: 2, locale: const Locale('en'), size: const Size(320, 640), reduceMotion: true);
+      expect(find.text('Solve with no mistakes for the Tour'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      Future<void> tapIt(Finder f) async {
+        await t.ensureVisible(f);
+        await t.pump();
+        await t.tap(f);
+        await t.pump();
+      }
+
+      await tapIt(label('1, all placed'));
+      expect(find.textContaining("Past the Tour's mistake limit (1 mistake)"), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await tapIt(label('2'));
+      await tapIt(find.bySemanticsLabel(RegExp(r'^Row 2, column 3, ')));
+      await tapIt(label('6'));
+      await t.pump(GameScaffold.switchDuration);
+      await t.pump(GameScaffold.switchDuration);
+      await t.pump(const Duration(seconds: 3));
+      expect(find.byType(GameResultPanel), findsOneWidget);
+      expect(find.text('Solved! The Daily Tour needed a mistake-free solve; you made 1.'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  });
 
   testWidgets('ilk açılışta "Nasıl oynanır?" bir kez açılır', (t) async {
     SharedPreferences.setMockInitialValues({});

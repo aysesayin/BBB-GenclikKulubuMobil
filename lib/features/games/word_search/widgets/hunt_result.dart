@@ -11,17 +11,28 @@ import 'hunt_style.dart';
 
 /// Sonuç: ortak panel. Süre, ipucu ve kelime sayısı; önizlemede çözülmüş ızgara (renkli kapsüllerle); Günün Turu
 /// düğmesi, paylaşım ("Kelime Avı 17 Aralık · Spor · 2:14 🔎"), puan satırı ve yeni bulmacaya kalan süre.
+///
+/// Bulmaca hep kutlanır; ipucu şartı tutmadıysa altında nazik not ([GameThresholdNote]): turdaysa "Günün Turu için en
+/// çok 2 ipucu gerekiyordu, 3 kullandın", değilse turdan söz etmeden.
 class HuntResult extends StatelessWidget {
-  const HuntResult({super.key, required this.vm, this.game});
+  const HuntResult({super.key, required this.vm, this.game, this.inTour = false});
 
   final WordSearchViewModel vm;
   final Game? game;
+
+  /// Oyun bugünün Günün Turu'nda (notun metni).
+  final bool inTour;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = huntThemeName(l, vm.theme);
     final time = GameStat.formatSeconds(vm.elapsed.inSeconds);
+    final note = !vm.missedThreshold
+        ? null
+        : inTour
+        ? l.gameHuntThresholdNoteTour(vm.threshold, vm.hints)
+        : l.gameHuntThresholdNote(vm.threshold, vm.hints);
     return GameResultPanel(
       success: true,
       headline: l.gameFrameWon,
@@ -32,6 +43,7 @@ class HuntResult extends StatelessWidget {
         GameStat(label: l.gameHuntStatWords, value: '${vm.foundCount}/${vm.total}'),
       ],
       preview: HuntGrid(puzzle: vm.puzzle, found: {...vm.found}, maxWidth: 300),
+      note: note == null ? null : GameThresholdNote(text: note),
       next: const TourNextButton(gameId: GameIds.wordSearch),
       shareText: l.gameHuntShareText(dayLabelOf(vm.day, l.localeName), theme, time, vm.hints),
       game: game,

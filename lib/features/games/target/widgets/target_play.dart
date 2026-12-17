@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/a11y.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
@@ -17,10 +18,17 @@ import 'target_icons.dart';
 
 /// Oyun alanı: hedef kartı, sayı ızgarası, yönlendirme satırı, işlem düğmeleri, Geri al / Baştan, adımlar ve "Pes et".
 /// Titreşim dokunuşun sonucuna göre: seçim, birleşme (orta), kural dışı (hata + sallanma), isabet (güçlü).
+///
+/// Oyun bugünün turundaysa ve panel eşiği > 0 ise hedef kartının altında şart satırı ("Tur için hedefe 3 yakınlık
+/// yeter"); en yakın sayı eşiğe girince satır bunu söyler ve "Pes et"in yerine "310 ile bitir" gelir (onaylı; gün doğru
+/// sayılarak biter). Turda değilse oyun klasik: yalnız tam isabet.
 class TargetPlay extends StatelessWidget {
-  const TargetPlay({super.key, required this.vm});
+  const TargetPlay({super.key, required this.vm, this.inTour = false});
 
   final TargetViewModel vm;
+
+  /// Oyun bugünün Günün Turu'nda: eşik satırı ve "… ile bitir" yalnız o zaman.
+  final bool inTour;
 
   void _tapNumber(BuildContext context, int slot) {
     switch (vm.tapNumber(slot)) {
@@ -43,8 +51,26 @@ class TargetPlay extends StatelessWidget {
 
   Future<void> _giveUp(BuildContext context) async {
     GameFeedback.tap();
-    final ok = await AppSheet.show<bool>(context, builder: (_) => const _GiveUpSheet());
+    final l = context.l10n;
+    final ok = await AppSheet.show<bool>(
+      context,
+      builder: (_) => _ConfirmSheet(title: l.gameTargetGiveUpTitle, body: l.gameTargetGiveUpBody, confirm: l.gameTargetGiveUpConfirm),
+    );
     if (ok ?? false) await vm.giveUp();
+  }
+
+  /// "310 ile bitir": onaylanınca gün doğru sayılarak biter (kazanma titreşimi).
+  Future<void> _settle(BuildContext context) async {
+    GameFeedback.tap();
+    final l = context.l10n;
+    final value = Fmt.number(vm.closest);
+    final ok = await AppSheet.show<bool>(
+      context,
+      builder: (_) => _ConfirmSheet(title: l.gameTargetSettleTitle(value), body: l.gameTargetSettleBody, confirm: l.gameTargetSettleConfirm),
+    );
+    if (!(ok ?? false) || !vm.canSettle) return;
+    GameFeedback.win();
+    await vm.settle();
   }
 
   @override
@@ -52,10 +78,17 @@ class TargetPlay extends StatelessWidget {
     final l = context.l10n;
     final selected = vm.selected;
     final steps = vm.steps;
+    final rule = inTour && vm.threshold > 0;
+    final settle = rule && vm.canSettle;
+    final closest = Fmt.number(vm.closest);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TargetBoard(target: vm.target, nearest: vm.nearest),
+        if (rule) ...[
+          const SizedBox(height: 10),
+          GameRuleHint(text: settle ? l.gameTargetRuleReached(closest) : l.gameTargetRule(Fmt.number(vm.threshold))),
+        ],
         const SizedBox(height: 16),
         GameShake(
           trigger: vm.invalidCount,
@@ -92,7 +125,11 @@ class TargetPlay extends StatelessWidget {
           StepList(title: l.gameTargetSteps, steps: steps, target: vm.target),
         ],
         const SizedBox(height: 10),
-        AppButton.text(label: l.gameTargetGiveUp, icon: TargetIcons.flag, onPressed: () => unawaited(_giveUp(context))),
+        // Eşiğe girilince "Pes et" yerine "… ile bitir": pes etmek doğru sonucu boşa harcardı; çözüm bitince de görünür.
+        if (settle)
+          AppButton.outline(label: l.gameTargetSettle(closest), icon: AppIcons.check, onPressed: () => unawaited(_settle(context)))
+        else
+          AppButton.text(label: l.gameTargetGiveUp, icon: TargetIcons.flag, onPressed: () => unawaited(_giveUp(context))),
       ],
     );
   }
@@ -130,9 +167,11 @@ class _UndoRow extends StatelessWidget {
   }
 }
 
-/// "Pes et" onayı: oyun biter, çözüm gösterilir. true → onaylandı.
-class _GiveUpSheet extends StatelessWidget {
-  const _GiveUpSheet();
+/// Günü bitiren eylemin onayı ("Pes et", "… ile bitir"): oyun biter, çözüm gösterilir. true → onaylandı.
+class _ConfirmSheet extends StatelessWidget {
+  const _ConfirmSheet({required this.title, required this.body, required this.confirm});
+
+  final String title, body, confirm;
 
   @override
   Widget build(BuildContext context) {
@@ -144,13 +183,13 @@ class _GiveUpSheet extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(l.gameTargetGiveUpTitle, style: AppTypography.display(24, color: p.ink)),
+          child: Text(title, style: AppTypography.display(24, color: p.ink)),
         ),
         const SizedBox(height: 8),
-        Text(l.gameTargetGiveUpBody, style: AppTypography.body(15, color: p.mut, height: 1.4)),
+        Text(body, style: AppTypography.body(15, color: p.mut, height: 1.4)),
         const SizedBox(height: 22),
         AppButton(
-          label: l.gameTargetGiveUpConfirm,
+          label: confirm,
           size: AppButtonSize.medium,
           onPressed: () => Navigator.of(context).pop(true),
         ),

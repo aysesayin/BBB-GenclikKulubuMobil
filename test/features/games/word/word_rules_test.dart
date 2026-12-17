@@ -1,23 +1,11 @@
-import 'package:bbb_genclik_kulubu_app/features/games/word/data/word_list.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/word/data/word_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _h = LetterState.hit, _p = LetterState.present, _a = LetterState.absent;
 
+// Havuzun veri testleri (uzunluk, harfler, sıra, geçiş günü, tekrar) word_list_test.dart'ta.
 void main() {
-  group('kelime havuzu', () {
-    test('en az 60 kelime, hepsi 5 Türkçe harf, tekrarsız', () {
-      const words = DailyWordList.answers;
-      expect(words.length, greaterThanOrEqualTo(60));
-      for (final w in words) {
-        expect(w.runes.length, WordRules.length, reason: w);
-        expect(w.split('').length, WordRules.length, reason: w);
-        expect(w.split('').every(isTurkishLetter), isTrue, reason: w);
-        expect(trUpper(w), w, reason: '$w Türkçe büyük harfle yazılmalı');
-      }
-      expect(words.toSet().length, words.length);
-    });
-
+  group('alfabe', () {
     test('alfabe 29 harf', () {
       expect(WordRules.alphabet.length, 29);
       for (final ch in ['Q', 'W', 'X', 'i', 'ı', '1', 'AB', '']) {

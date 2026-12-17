@@ -27,5 +27,9 @@
   "gameWordSending": "Sending your result…",
   "gameWordSendFailed": "Your result couldn’t be sent. Check your connection and try again.",
   "gameWordShare": "Share result",
-  "gameWordShareText": "Daily Word {date} · {score}\n{grid}"
+  "gameWordShareText": "Daily Word {date} · {score}\n{grid}",
+  "gameWordRuleHint": "{count, plural, =1{Tour: get it on the first guess} other{Tour: {count} guesses at most}}",
+  "gameWordRuleExceeded": "Past the tour limit; you can still find it.",
+  "gameWordThresholdNoteTour": "You found it! The Daily Tour needed it in {max, plural, =1{1 guess} other{{max} guesses}} or fewer; you took {used}.",
+  "gameWordThresholdNote": "You found it! To count as correct it needed {max, plural, =1{1 guess} other{{max} guesses}} or fewer; you took {used}."
 }

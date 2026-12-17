@@ -51,10 +51,19 @@ List<LetterState> evaluateGuess(String guess, String answer) {
   return out;
 }
 
-/// Herkese aynı gün aynı kelime: gün sayısı mod liste uzunluğu.
-String dailyAnswer(DateTime local, {List<String> answers = DailyWordList.answers}) {
-  final n = dayNumberOf(local) % answers.length; // Dart'ta % pozitif bölende negatif vermez.
-  return answers[n];
+/// Herkese aynı gün aynı kelime ([dailyIndex]).
+String dailyAnswer(DateTime local, {List<String> answers = DailyWordList.answers}) => answers[dailyIndex(dayNumberOf(local), answers.length)];
+
+/// [day]. günün ([dayNumberOf]) [length] uzunluğundaki havuzdaki dizini. Havuz eski boyundan
+/// ([DailyWordList.legacyLength]) büyükse [DailyWordList.grownOn] gününden önce eski döngü `gün % 74` sürer (geçmiş günler
+/// değişmez); o günden başlayarak döngü 74. kelimeden devam eder: önce eklenen kelimeler gelir, eski kelimeler ancak
+/// (uzunluk − 74) gün sonra döner. Daha kısa listeler (testler) düz döner: `gün % uzunluk`.
+/// Dart'ta % pozitif bölende negatif vermez (başlangıçtan önceki günler de geçerli dizin alır).
+int dailyIndex(int day, int length) {
+  const legacy = DailyWordList.legacyLength;
+  if (length <= legacy) return day % length;
+  final grown = dayNumberOf(DailyWordList.grownOn);
+  return day < grown ? day % legacy : (legacy + day - grown) % length;
 }
 
 /// Ertesi günün yerel gece yarısı (yeni kelimenin geldiği an).

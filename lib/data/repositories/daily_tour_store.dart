@@ -4,17 +4,22 @@ import '../../core/storage/cache_store.dart';
 import '../../core/utils/day_key.dart' show dayKeyOf, dayNumberOf;
 import '../models/games/game.dart';
 import '../models/games/tour_reward.dart';
+import 'game_seen_store.dart';
 
 /// Günün Turu'nun bir adımı: oyun ve (bittiyse) sonucu.
 @immutable
 class TourStep {
-  const TourStep({required this.gameId, this.finished = false, this.success = false, this.summary});
+  const TourStep({required this.gameId, this.finished = false, this.success = false, this.summary, this.repeat = false});
 
   final String gameId;
 
   /// Bugün bitirildi (kazanılsın kaybedilsin).
   final bool finished;
   final bool success;
+
+  /// Tekrar (karar 17 Ara): doğru bitti ama içerik daha önceki bir günde de doğru çözülmüştü ([GameSeenStore]). Adım
+  /// turda doğru sayılır, gün yine de tur puanı almaz ve hafta şeridinde hatasız sayılmaz ([DailyTour.rewardable]).
+  final bool repeat;
 
   /// Oyunun özeti, ör. "Günün Kelimesi · 4/6" ([GameFinish.summary]).
   final String? summary;
@@ -50,8 +55,14 @@ class DailyTour {
   /// Tüm adımlar bitti.
   bool get complete => steps.isNotEmpty && steps.every((s) => s.finished);
 
-  /// Tüm adımlar doğru bitti: günün tur puanı hak edildi.
+  /// Tüm adımlar doğru bitti (tekrar olsa da).
   bool get perfect => complete && steps.every((s) => s.success);
+
+  /// Doğru biten bir adım tekrar: daha önceki bir günde çözülen içerik geldi.
+  bool get hasRepeat => steps.any((s) => s.finished && s.success && s.repeat);
+
+  /// Günün tur puanı hak edildi: tüm adımlar doğru bitti ve hiçbiri tekrar değil. Hafta şeridinde de hatasız gün budur.
+  bool get rewardable => perfect && !hasRepeat;
 
   /// Bir adım kaybedildi: tur sürse de bugünün tur puanı kaçtı.
   bool get lost => steps.any((s) => s.finished && !s.success);
@@ -81,9 +92,10 @@ class DailyTour {
 ///
 /// Turun oyunları her gün yeniden seçilir ([pick]); bitirilen oyunlar güne özgü anahtarda (`user.game.tour.<gün>`)
 /// tutulur. Havuzdaki her günlük oyun kaydedilir (turda olmasa da): Oyunlar sayfasındaki "Bugün oynandı" buradan gelir.
-/// `user.` önekli: çıkışta ve hesap değişiminde silinir.
+/// Doğru çözülen içerikler ([GameFinish.contentKey]) [GameSeenStore]'da: daha önceki bir günde çözülen içerik yeniden
+/// gelirse adım tekrar sayılır ([TourStep.repeat]). `user.` önekli: çıkışta ve hesap değişiminde silinir.
 class DailyTourController extends ChangeNotifier {
-  DailyTourController(this._store, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  DailyTourController(this._store, {DateTime Function()? clock}) : _clock = clock ?? DateTime.now, _seen = GameSeenStore(_store);
 
   static const keyPrefix = 'user.game.tour.';
 
@@ -108,6 +120,7 @@ class DailyTourController extends ChangeNotifier {
 
   final CacheStore _store;
   final DateTime Function() _clock;
+  final GameSeenStore _seen;
 
   List<Game>? _catalog;
 
@@ -138,7 +151,23 @@ class DailyTourController extends ChangeNotifier {
 
   static String keyOf(DateTime day) => '$keyPrefix${dayKeyOf(day)}';
 
+  /// Bugünün turunun oyunları. Kayıtta günün oyunları ([saved]) varsa onlar, sırasıyla: bitirilen oyun ([finished])
+  /// katalogdan çıksa da (panelde kapatıldı) turda kalır; bitmemiş ve katalogda olmayan oyun düşer (oynanamaz, günü
+  /// kilitlemesin; yeniden açılırsa geri gelir). Kayıt yoksa [day]'in seçimi.
+  static List<String> todayIds(DateTime day, List<String>? saved, Set<String> finished, List<Game>? catalog) {
+    final available = availableIn(catalog);
+    if (saved == null) return pick(day, available);
+    return List.unmodifiable([
+      for (final id in saved)
+        if (finished.contains(id) || available.contains(id)) id,
+    ]);
+  }
+
   /// Bugünün turu (gün değiştiyse yeni günün turu). Havuzdan hiçbir oyun yoksa null.
+  ///
+  /// Bir adım bittiyse tur günün kaydındaki oyunlardan (`games`) kurulur: panelden gün içinde açılan / kapatılan oyun
+  /// bugünün turunu değiştirmez, bitirilen adım turdan düşmez ([todayIds]). Kayıt yoksa günün seçimi ([pick]). Katalog
+  /// yüklenmeden (derin bağlantı) yazılan liste geçicidir (`fromPool`): katalog gelince tur yine katalogdan seçilir.
   DailyTour? get today {
     final now = _clock();
     final day = dayKeyOf(now);
@@ -147,8 +176,9 @@ class DailyTourController extends ChangeNotifier {
       _cacheDay = day;
       _cacheRaw = raw;
       _cacheCatalog = _catalog;
-      final ids = pick(now, availableIn(_catalog));
-      final done = _done(_read(now));
+      final j = _read(now);
+      final done = _done(j);
+      final ids = todayIds(now, _savedGames(j), done.keys.toSet(), _catalog);
       _cache = ids.isEmpty
           ? null
           : DailyTour(
@@ -156,7 +186,7 @@ class DailyTourController extends ChangeNotifier {
               steps: [
                 for (final id in ids)
                   switch (done[id]) {
-                    final d? => TourStep(gameId: id, finished: true, success: d.success, summary: d.summary),
+                    final d? => TourStep(gameId: id, finished: true, success: d.success, summary: d.summary, repeat: d.repeat),
                     null => TourStep(gameId: id),
                   },
               ],
@@ -182,26 +212,38 @@ class DailyTourController extends ChangeNotifier {
     return null;
   }
 
-  /// Katalogla turu kur ve eski günlerin kayıtlarını sil.
+  /// Katalogla turu kur, eski günlerin kayıtlarını ve bir yıldan eski çözülen içerikleri sil.
   Future<void> load(List<Game> catalog) async {
     _catalog = List.unmodifiable(catalog);
     notifyListeners();
-    await _cleanup();
+    await Future.wait([_cleanup(), _seen.prune(pool, _clock())]);
   }
 
   /// Oyun bugün bitti (kazanıldı ya da kaybedildi). Havuz dışı oyun yok sayılır; aynı gün ikinci bitiş ilk sonucu
   /// değiştirmez (yeniden gönderim, pratik oyun).
+  ///
+  /// Tekrar koruması: doğru biten oyunun içerik anahtarı ([GameFinish.contentKey]) daha önceki bir günde de doğru
+  /// çözüldüyse adım `repeat` yazılır. Doğru çözülen anahtar (ikinci bitişte de) çözülenlere eklenir; ilk tarihi korunur.
   Future<void> markFinished(String gameId, GameFinish r) async {
     if (!pool.contains(gameId)) return;
     final now = _clock();
+    final key = switch (r.contentKey?.trim()) {
+      final k? when r.success && k.isNotEmpty => k,
+      _ => null,
+    };
     final j = _read(now) ?? <String, dynamic>{};
     final done = (j['done'] is Map) ? Map<String, dynamic>.from(j['done'] as Map) : <String, dynamic>{};
-    if (done.containsKey(gameId)) return;
+    if (done.containsKey(gameId)) {
+      if (key != null) await _seen.add(gameId, key, now);
+      return;
+    }
     final summary = r.summary?.trim();
-    done[gameId] = {'success': r.success, if (summary != null && summary.isNotEmpty) 'summary': summary};
-    // Günün oyunları da yazılır: hafta şeridi geçmiş günü katalog değişse de aynı oyunlarla değerlendirir.
-    final games = j['games'] ?? [for (final s in today?.steps ?? const <TourStep>[]) s.gameId];
-    await _store.writeJson(keyOf(now), {...j, 'v': 1, 'games': games, 'done': done});
+    final repeat = key != null && _seen.solvedBefore(gameId, key, now);
+    done[gameId] = {'success': r.success, if (summary != null && summary.isNotEmpty) 'summary': summary, if (repeat) 'repeat': true};
+    // Günün oyunları da yazılır: bugünün turu gün içinde katalog değişse de aynı kalır ([today]), hafta şeridi geçmiş günü
+    // aynı oyunlarla değerlendirir.
+    await _store.writeJson(keyOf(now), {..._withGames(now, {...j, 'done': done}), 'v': 1});
+    if (key != null) await _seen.add(gameId, key, now);
     notifyListeners();
   }
 
@@ -219,7 +261,8 @@ class DailyTourController extends ChangeNotifier {
   }
 
   /// Bu haftanın şeridi (pazartesi–pazar; sunucunun haftalık dönemi de pazartesi başlar). Geçmiş günler cihazdaki
-  /// kayıttan: o günün turu kayıttaki oyunlar (`games`), yoksa [pick] ile yeniden kurulur.
+  /// kayıttan: o günün turu kayıttaki oyunlar (`games`), yoksa [pick] ile yeniden kurulur. Tekrarlı gün
+  /// ([TourDayState.repeat]) hatasız sayılmaz; kayıp varsa gün kaçmıştır (kayıp önce gelir).
   TourWeek get week {
     final now = _clock();
     final day = DateTime(now.year, now.month, now.day);
@@ -233,9 +276,11 @@ class DailyTourController extends ChangeNotifier {
   TourWeekDay _weekDay(DateTime date, DateTime day, DailyTour? tour) {
     if (date.isAfter(day)) return TourWeekDay(date: date, state: TourDayState.future);
     if (date == day) {
+      // Tekrar, tur sürerken de bilinir (kayıp gibi): gün hatasız olamaz.
       final state = switch (tour) {
-        DailyTour(perfect: true) => TourDayState.perfect,
+        DailyTour(rewardable: true) => TourDayState.perfect,
         DailyTour(lost: true) => TourDayState.missed,
+        DailyTour(hasRepeat: true) => TourDayState.repeat,
         _ => TourDayState.open,
       };
       return TourWeekDay(date: date, state: state, isToday: true);
@@ -246,7 +291,15 @@ class DailyTourController extends ChangeNotifier {
     // Yalnız turda olmayan günlük oyun oynandıysa tur hiç oynanmadı.
     if (!ids.any(done.containsKey)) return TourWeekDay(date: date, state: TourDayState.empty);
     final perfect = ids.every((id) => done[id]?.success ?? false);
-    return TourWeekDay(date: date, state: perfect ? TourDayState.perfect : TourDayState.missed);
+    final repeat = ids.any((id) => done[id]?.repeat ?? false);
+    return TourWeekDay(
+      date: date,
+      state: !perfect
+          ? TourDayState.missed
+          : repeat
+          ? TourDayState.repeat
+          : TourDayState.perfect,
+    );
   }
 
   // Kaydedilmeyen sonuçlar (misafirde "giriş yap"): girişten sonra yeniden denensin diye yalnız bellekte, güne bağlı.
@@ -265,12 +318,14 @@ class DailyTourController extends ChangeNotifier {
     );
   }
 
-  /// Günlük tur puanı istenmeli: bugünün turu hatasız bitti, kural var, sonuç henüz yok.
-  bool get dailyClaimDue => (today?.perfect ?? false) && _rules.daily != null && claim.daily == null;
+  /// Günlük tur puanı istenmeli: bugünün turu hatasız ve tekrarsız bitti ([DailyTour.rewardable]), kural var, sonuç
+  /// henüz yok.
+  bool get dailyClaimDue => (today?.rewardable ?? false) && _rules.daily != null && claim.daily == null;
 
-  /// Haftalık bonus istenmeli: bugün hatasız, haftanın eşiği tuttu, kural var ve bu hafta hiçbir günde bonus sonucu yok.
+  /// Haftalık bonus istenmeli: bugün hatasız ve tekrarsız, haftanın eşiği tuttu, kural var ve bu hafta hiçbir günde
+  /// bonus sonucu yok.
   bool get weeklyClaimDue {
-    if (!(today?.perfect ?? false) || _rules.weekly == null || claim.weekly != null) return false;
+    if (!(today?.rewardable ?? false) || _rules.weekly == null || claim.weekly != null) return false;
     final w = week;
     if (!w.bonusEarned) return false;
     for (final d in w.days) {
@@ -303,7 +358,7 @@ class DailyTourController extends ChangeNotifier {
     final j = _read(now) ?? <String, dynamic>{};
     final c = (j['claim'] is Map) ? Map<String, dynamic>.from(j['claim'] as Map) : <String, dynamic>{};
     c[kind.name] = result.toJson();
-    await _store.writeJson(keyOf(now), {...j, 'v': 1, 'claim': c});
+    await _store.writeJson(keyOf(now), {..._withGames(now, j, persistDrops: true), 'v': 1, 'claim': c});
     notifyListeners();
   }
 
@@ -317,18 +372,38 @@ class DailyTourController extends ChangeNotifier {
     }
   }
 
+  /// Kayıttaki günün oyunları (havuz dışı atlanır); yoksa ya da boşsa null.
   static List<String>? _gamesOf(Map<String, dynamic>? j) => switch (j?['games']) {
-    final List<dynamic> l when l.isNotEmpty => [for (final e in l) '$e'],
+    final List<dynamic> l when l.any((e) => pool.contains('$e')) => [
+      for (final e in l)
+        if (pool.contains('$e')) '$e',
+    ],
     _ => null,
   };
 
-  /// Tamamlanan turun kutlaması gösterildi (bir kez).
+  /// Tamamlanan turun kutlaması gösterildi (bir kez). Turun son hâli de yazılır ([_withGames]).
   Future<void> markCelebrated() async {
     final now = _clock();
     final j = _read(now);
     if (j == null || j['celebrated'] == true) return;
-    await _store.writeJson(keyOf(now), {...j, 'celebrated': true});
+    await _store.writeJson(keyOf(now), {..._withGames(now, j, persistDrops: true), 'celebrated': true});
     notifyListeners();
+  }
+
+  /// Kayıttaki günün oyunları, bugünün turu için: katalog yüklenmeden yazılan geçici liste (`fromPool`) katalog gelince
+  /// sayılmaz (tur katalogdan seçilir).
+  List<String>? _savedGames(Map<String, dynamic>? j) => j?['fromPool'] == true && _catalog != null ? null : _gamesOf(j);
+
+  /// Günün kaydı [j], turun oyunlarıyla (`games`). Kesinleşmiş liste olduğu gibi kalır; yoksa bugünün turu yazılır
+  /// (katalog yüklenmediyse havuzun seçimi, geçici: `fromPool`). [persistDrops] (tur tamamlandı / puanı istendi):
+  /// gün içinde kapatılıp turdan düşen bitmemiş oyun listeden de çıkar, hafta şeridi günü ertesi gün de aynı oyunlarla
+  /// değerlendirir.
+  Map<String, dynamic> _withGames(DateTime now, Map<String, dynamic> j, {bool persistDrops = false}) {
+    final saved = _savedGames(j);
+    if (saved != null && (!persistDrops || _catalog == null)) return j;
+    final ids = todayIds(now, saved, _done(j).keys.toSet(), _catalog);
+    if (ids.isEmpty) return j;
+    return {...Map.of(j)..remove('fromPool'), 'games': ids, if (_catalog == null) 'fromPool': true};
   }
 
   /// [gameId] bittikten sonra oynanacak adım: sonraki ilk bitmemiş adım (sonda bitince baştan; derin bağlantıyla
@@ -371,7 +446,7 @@ class DailyTourController extends ChangeNotifier {
 
   Map<String, dynamic>? _read(DateTime day) => _store.readJson(keyOf(day));
 
-  static Map<String, ({bool success, String? summary})> _done(Map<String, dynamic>? j) => {
+  static Map<String, ({bool success, String? summary, bool repeat})> _done(Map<String, dynamic>? j) => {
     if (j?['done'] case final Map<dynamic, dynamic> m)
       for (final e in m.entries)
         if (e.key is String && pool.contains(e.key))
@@ -383,6 +458,10 @@ class DailyTourController extends ChangeNotifier {
             summary: switch (e.value) {
               {'summary': final String s} when s.isNotEmpty => s,
               _ => null,
+            },
+            repeat: switch (e.value) {
+              {'repeat': true} => true,
+              _ => false,
             },
           ),
   };

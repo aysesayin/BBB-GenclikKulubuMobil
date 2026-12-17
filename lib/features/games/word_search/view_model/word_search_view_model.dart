@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/utils/day_key.dart' show dayNumberOf;
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
 import '../../view_model/daily_game_view_model.dart';
 import '../data/hunt_generator.dart';
 import '../data/hunt_puzzle.dart';
@@ -29,6 +30,9 @@ enum HuntPick {
 /// sayısı ve geçen süre günlük kaydedilir; hepsi bulununca gün biter, sonuç bir kez gönderilir (Günün Turu adımı).
 ///
 /// Süre ekran açıkken işler: uygulama arka plana geçince ya da "Nasıl oynanır?" açıkken [pause], dönünce [resume].
+///
+/// "Doğru" şartı panelden (karar 17 Ara, [GameThreshold]): en çok [threshold] ipucu. Oyun aynı oynanır (ipucu sınırsız);
+/// şart yalnız turdaki doğru/kaçtı'yı ([success]) belirler.
 class WordSearchViewModel extends DailyGameViewModel {
   WordSearchViewModel(
     super.repo,
@@ -36,12 +40,16 @@ class WordSearchViewModel extends DailyGameViewModel {
     super.clock,
     required String language,
     this.hintDuration = const Duration(seconds: 3),
+    int? threshold,
   }) : _language = HuntThemes.languageOf(language),
+       _preferredThreshold = _rule.clamp(threshold),
        super(gameId: GameIds.wordSearch, storagePrefix: storagePrefixValue) {
     startDay();
   }
 
   static const storagePrefixValue = 'user.game.wordsearch.';
+
+  static final _rule = GameThreshold.defaults[GameIds.wordSearch]!;
 
   /// İpucunun (kelimenin ilk harfi) vurgulu kaldığı süre.
   final Duration hintDuration;
@@ -49,10 +57,14 @@ class WordSearchViewModel extends DailyGameViewModel {
   /// Arayüz dili: yeni günün bulmacası bu dilde kurulur. Başlamış gün kaydındaki dille sürer.
   final String _language;
 
+  /// Paneldeki eşik (yeni gün bununla başlar).
+  final int _preferredThreshold;
+
   late HuntPuzzle _puzzle;
   final List<String> _found = [];
   int _hints = 0;
   int _misses = 0;
+  late int _threshold;
   bool _over = false;
   int _baseMs = 0;
   DateTime? _runningSince;
@@ -73,6 +85,22 @@ class WordSearchViewModel extends DailyGameViewModel {
 
   int get hints => _hints;
   int get misses => _misses;
+
+  /// Tur için "doğru" şartı: en çok kaç ipucu. Başlanmış gün kayıttaki eşikle sürer (panel arada değişse de gönderilen
+  /// sonuç ile ekrandaki not çelişmesin).
+  int get threshold => _threshold;
+
+  /// Tur için daha kaç ipucu alınabilir (şart aşıldıysa 0).
+  int get safeHintsLeft => (_threshold - _hints).clamp(0, _threshold);
+
+  /// Turda "doğru": tüm kelimeler bulundu ve en çok [threshold] ipucuyla.
+  bool get success => _over && _hints <= _threshold;
+
+  /// Bulmaca bitti ama ipucu şartı tutmadı: oyun kutlanır, sonuç ekranı nedenini nazikçe söyler.
+  bool get missedThreshold => _over && !success;
+
+  /// Tekrar koruması anahtarı ([GameFinish.contentKey]): ızgaradaki kelimeler, sıralı, `|` ile (kendi dilinde).
+  String get contentKey => ([for (final p in placements) p.word]..sort()).join('|');
 
   /// "İlk harfe dokun, son harfe dokun" seçiminde ilk harf.
   HuntCell? get anchor => _anchor;
@@ -106,6 +134,7 @@ class WordSearchViewModel extends DailyGameViewModel {
     _found.clear();
     _hints = 0;
     _misses = 0;
+    _threshold = _preferredThreshold;
     _over = false;
     _baseMs = 0;
     _runningSince = now;
@@ -132,6 +161,10 @@ class WordSearchViewModel extends DailyGameViewModel {
     if (json['hints'] case final int h when h >= 0) _hints = h;
     if (json['misses'] case final int m when m >= 0) _misses = m;
     if (json['elapsedMs'] case final int e when e >= 0) _baseMs = e;
+    // Başlanmış gün (kelime bulundu, ipucu alındı ya da yanlış seçim yapıldı) başladığı eşikle sürer; yalnız açılıp
+    // kapanan günde ya da eski kayıtta bugünkü eşik.
+    final started = _found.isNotEmpty || _hints > 0 || _misses > 0;
+    if (json['threshold'] case final int t when started) _threshold = _rule.clamp(t);
     _over = _found.length == total;
     if (_over) _runningSince = null;
   }
@@ -144,6 +177,7 @@ class WordSearchViewModel extends DailyGameViewModel {
     'hints': _hints,
     'misses': _misses,
     'elapsedMs': elapsed.inMilliseconds,
+    'threshold': _threshold,
   };
 
   @override
@@ -155,7 +189,9 @@ class WordSearchViewModel extends DailyGameViewModel {
       durationMs: elapsed.inMilliseconds,
       moves: _found.length + _misses,
       score: _found.length,
+      success: success,
       summary: 'Kelime Avı · ${theme.name} · $time · $_hints ipucu',
+      contentKey: contentKey,
     );
   }
 

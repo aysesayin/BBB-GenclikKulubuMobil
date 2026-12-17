@@ -174,5 +174,39 @@
         "type": "int"
       }
     }
+  },
+  "gameHuntRuleSafe": "{count, plural, =0{İpucu alırsan tur için doğru sayılmaz} other{{count} ipucu tur için güvenli}}",
+  "@gameHuntRuleSafe": {
+    "description": "Oynarken (yalnız oyun Günün Turu'ndaysa): tur için daha kaç ipucu alınabilir.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHuntRuleExceeded": "Tur için ipucu sınırını geçtin; bulmacayı yine bitirebilirsin.",
+  "gameHuntThresholdNoteTour": "{max, plural, =0{Tamamladın! Günün Turu için ipucusuz bitirmek gerekiyordu, {used} ipucu kullandın.} other{Tamamladın! Günün Turu için en çok {max} ipucu gerekiyordu, {used} kullandın.}}",
+  "@gameHuntThresholdNoteTour": {
+    "description": "Sonuç ekranı: bulmaca bitti ama turun ipucu şartı tutmadı (oyun turda).",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHuntThresholdNote": "{max, plural, =0{Tamamladın! Doğru sayılması için ipucusuz bitirmek gerekiyordu, {used} ipucu kullandın.} other{Tamamladın! Doğru sayılması için en çok {max} ipucu gerekiyordu, {used} kullandın.}}",
+  "@gameHuntThresholdNote": {
+    "description": "Sonuç ekranı: bulmaca bitti ama doğru şartı tutmadı (oyun bugünün turunda değil).",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
   }
 }

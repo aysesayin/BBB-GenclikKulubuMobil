@@ -264,4 +264,113 @@ void main() {
     expect(calls, hasLength(3));
     expect(calls.map((c) => c.sessionId).toSet(), {'word-2026-12-07'});
   });
+
+  group('"doğru" şartı (panel eşiği) ve tekrar anahtarı', () {
+    DailyWordViewModel withThreshold(int? threshold, {int max = 6}) =>
+        DailyWordViewModel(repo, store, maxGuesses: max, threshold: threshold, clock: () => now, answers: const ['KUBBE']);
+
+    test('eşik verilmezse varsayılan 6; sınırlara kırpılır (1–6)', () {
+      expect(make().threshold, 6);
+      expect(withThreshold(0).threshold, 1);
+      expect(withThreshold(99).threshold, 6);
+      expect(withThreshold(3).threshold, 3);
+    });
+
+    test('tam eşikte bulunca doğru: success, contentKey cevap', () async {
+      final vm = withThreshold(3);
+      await guess(vm, 'BEBEK');
+      await guess(vm, 'HAMAM');
+      expect(vm.overThreshold, isFalse);
+      await guess(vm, 'KUBBE');
+      expect(vm.status, WordStatus.won);
+      expect(vm.success, isTrue);
+      expect(vm.missedThreshold, isFalse);
+      final f = lastFinish();
+      expect(f.success, isTrue);
+      expect(f.contentKey, 'KUBBE');
+      expect(f.summary, 'Günün Kelimesi · 3/6');
+    });
+
+    test('eşikten bir fazlasında bulunca oyun "buldun" der ama tur için kaçtı', () async {
+      when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult()));
+      final vm = withThreshold(3);
+      for (final w in ['BEBEK', 'HAMAM', 'KALEM']) {
+        await guess(vm, w);
+      }
+      expect(vm.status, WordStatus.playing);
+      expect(vm.overThreshold, isTrue, reason: 'tur için hak kalmadı, oyun sürüyor');
+      await guess(vm, 'KUBBE');
+      expect(vm.status, WordStatus.won);
+      expect(vm.overThreshold, isFalse, reason: 'oyun bitti');
+      expect(vm.success, isFalse);
+      expect(vm.missedThreshold, isTrue);
+      final f = lastFinish();
+      expect(f.success, isFalse);
+      expect(f.contentKey, 'KUBBE');
+      expect(f.summary, 'Günün Kelimesi · 4/6');
+    });
+
+    test('Kolay Mod 8 hakla sürer; varsayılan eşikte 7. tahminde bulunan kelime kaçtı', () async {
+      final vm = withThreshold(null, max: 8);
+      for (var i = 0; i < 6; i++) {
+        await guess(vm, 'HAMAM');
+      }
+      expect(vm.status, WordStatus.playing);
+      expect(vm.guessesLeft, 2);
+      expect(vm.overThreshold, isTrue);
+      await guess(vm, 'KUBBE');
+      expect(vm.status, WordStatus.won);
+      expect(vm.missedThreshold, isTrue);
+      expect(lastFinish().success, isFalse);
+    });
+
+    test('bulunamayan kelime: kaçtı ama şart notu yok (oyunun kendisi kaybedildi)', () async {
+      final vm = withThreshold(2);
+      for (var i = 0; i < 6; i++) {
+        await guess(vm, 'HAMAM');
+      }
+      expect(vm.status, WordStatus.lost);
+      expect(vm.success, isFalse);
+      expect(vm.missedThreshold, isFalse);
+      expect(lastFinish().contentKey, 'KUBBE');
+    });
+
+    test('başlanmış gün başladığı eşikle sürer; biten gün panel değişse de aynı sonucu gösterir', () async {
+      final vm = withThreshold(2);
+      await guess(vm, 'BEBEK');
+      expect(store.readJson('${DailyWordViewModel.storagePrefix}2026-12-07')!['threshold'], 2);
+      final again = withThreshold(5);
+      expect(again.threshold, 2);
+      await guess(again, 'HAMAM');
+      await guess(again, 'KUBBE');
+      expect(again.missedThreshold, isTrue);
+
+      final reopened = withThreshold(6);
+      await pumpEventQueue();
+      expect(reopened.threshold, 2);
+      expect(reopened.missedThreshold, isTrue);
+      verify(() => repo.finish(any(), any())).called(1);
+    });
+
+    test('kayıttaki cevapla sürer: liste gün içinde değişse de tahminler eski kelimeye göre değerlendirilir', () async {
+      await guess(make(), 'BEBEK');
+      expect(store.readJson('${DailyWordViewModel.storagePrefix}2026-12-07')!['answer'], 'KUBBE');
+
+      // Uygulama güncellendi, bugünün kelimesi listede başka.
+      final updated = DailyWordViewModel(repo, store, clock: () => now, answers: const ['HAMAM']);
+      expect(updated.answer, 'KUBBE');
+      expect(updated.contentKey, 'KUBBE');
+      await guess(updated, 'KUBBE');
+      expect(updated.status, WordStatus.won);
+
+      // Cevapsız eski kayıt: bugünün kelimesi.
+      await store.writeJson('${DailyWordViewModel.storagePrefix}2026-12-07', {
+        'guesses': ['BEBEK'],
+        'max': 6,
+      });
+      final legacy = DailyWordViewModel(repo, store, clock: () => now, answers: const ['HAMAM']);
+      expect(legacy.answer, 'HAMAM');
+      expect(legacy.guesses, ['BEBEK']);
+    });
+  });
 }

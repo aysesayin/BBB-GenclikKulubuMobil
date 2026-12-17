@@ -6,6 +6,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
@@ -195,6 +196,91 @@ void main() {
       when(() => repo.tourRules()).thenAnswer((_) async => const Success(TourRewardRules.none));
       await vm.refreshQuietly();
       expect(tour.rules, TourRewardRules.none, reason: 'panelde kural kalktı');
+    });
+
+    group('panelin oyun ayarları', () {
+      late GameSettingsController settings;
+      final closedOlder = GameSettings.of(const [GameSetting(gameId: GameIds.older, enabled: false, threshold: 9)]);
+
+      setUp(() {
+        settings = GameSettingsController();
+        when(() => repo.games()).thenAnswer((_) async => const Success(catalog));
+      });
+
+      test('ayarlar oyunlarla aynı anda istenir, controller\'a yazılır; kapalı oyun listede ve turda yok', () async {
+        final list = Completer<ApiResult<List<Game>>>();
+        when(() => repo.games()).thenAnswer((_) => list.future);
+        when(() => repo.gameSettings()).thenAnswer((_) async => Success(closedOlder));
+        final vm = GamesViewModel(repo, tour: tour, settings: settings);
+        final loading = vm.load();
+        await pumpEventQueue();
+        verify(() => repo.gameSettings()).called(1);
+        list.complete(const Success(catalog));
+        await loading;
+
+        expect(settings.settings, closedOlder);
+        expect(settings.thresholdOf(GameIds.older), 9);
+        expect(vm.state.dataOrNull!.games.map((g) => g.id), [GameIds.dailyWord, GameIds.memory]);
+        expect(vm.gameById(GameIds.older), isNull);
+        expect(tour.today!.steps.map((s) => s.gameId), [GameIds.dailyWord], reason: 'tur kapalı oyunu seçmez');
+        expect(tour.gameOf(GameIds.older), isNull);
+      });
+
+      test('oyun yeniden açılınca listeye ve tura döner', () async {
+        when(() => repo.gameSettings()).thenAnswer((_) async => Success(closedOlder));
+        final vm = GamesViewModel(repo, tour: tour, settings: settings);
+        await vm.load();
+        expect(vm.gameById(GameIds.older), isNull);
+
+        when(() => repo.gameSettings()).thenAnswer((_) async => const Success(GameSettings.none));
+        await vm.refreshQuietly();
+        expect(settings.settings, GameSettings.none);
+        expect(vm.gameById(GameIds.older), isNotNull);
+        expect(tour.today!.steps.map((s) => s.gameId), [GameIds.dailyWord, GameIds.older]);
+      });
+
+      test('ayar gelmezse (hata ya da istisna) eldeki ayar kalır; hata önbellekteki son ayarı taşıyorsa o', () async {
+        settings.settings = closedOlder;
+        when(() => repo.gameSettings()).thenAnswer((_) async => const Failure(ServerException()));
+        final vm = GamesViewModel(repo, tour: tour, settings: settings);
+        await vm.load();
+        expect(vm.state, isA<ViewSuccess<GamesHub>>());
+        expect(settings.settings, closedOlder);
+        expect(vm.gameById(GameIds.older), isNull, reason: 'eldeki ayarla süzülür');
+
+        when(() => repo.gameSettings()).thenThrow(StateError('beklenmedik'));
+        await vm.refreshQuietly();
+        expect(settings.settings, closedOlder);
+        expect(vm.gameById(GameIds.older), isNull);
+
+        final closedWord = GameSettings.of(const [GameSetting(gameId: GameIds.dailyWord, enabled: false)]);
+        when(() => repo.gameSettings()).thenAnswer((_) async => Failure(const ServerException(), cached: closedWord));
+        await vm.refreshQuietly();
+        expect(settings.settings, closedWord);
+        expect(vm.state.dataOrNull!.games.map((g) => g.id), [GameIds.older, GameIds.memory]);
+      });
+
+      test('liste önbellekten gelince de kapalı oyun süzülür; controller yoksa gelen ayarla süzülür', () async {
+        when(() => repo.games()).thenAnswer((_) async => const Failure(NetworkException(), cached: catalog));
+        when(() => repo.gameSettings()).thenAnswer((_) async => Success(closedOlder));
+        final vm = GamesViewModel(repo, tour: tour);
+        await vm.load();
+        expect(vm.state, isA<ViewError<GamesHub>>());
+        expect(vm.state.dataOrPrevious!.games.map((g) => g.id), [GameIds.dailyWord, GameIds.memory]);
+        expect(tour.today!.steps.map((s) => s.gameId), [GameIds.dailyWord]);
+      });
+
+      test('kapalı oyunun turnuvası gizlenir', () async {
+        when(() => repo.tournament()).thenAnswer((_) async => Success(tournament.copyWith(gameId: GameIds.older)));
+        when(() => repo.gameSettings()).thenAnswer((_) async => Success(closedOlder));
+        final vm = GamesViewModel(repo, settings: settings);
+        await vm.load();
+        expect(vm.state.dataOrNull!.tournament, isNull);
+
+        when(() => repo.gameSettings()).thenAnswer((_) async => const Success(GameSettings.none));
+        await vm.refreshQuietly();
+        expect(vm.state.dataOrNull!.tournament!.gameId, GameIds.older);
+      });
     });
 
     test('liste hiç gelmezse tur kataloğu beklemeden havuzun tamamıyla kalır', () async {

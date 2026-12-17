@@ -16,6 +16,20 @@ String huntThemeName(AppLocalizations l, HuntTheme t) => switch (t) {
   HuntTheme.screen => l.gameHuntThemeScreen,
   HuntTheme.career => l.gameHuntThemeCareer,
   HuntTheme.travel => l.gameHuntThemeTravel,
+  HuntTheme.gaming => l.gameHuntThemeGaming,
+  HuntTheme.social => l.gameHuntThemeSocial,
+  HuntTheme.animals => l.gameHuntThemeAnimals,
+  HuntTheme.jobs => l.gameHuntThemeJobs,
+  HuntTheme.transport => l.gameHuntThemeTransport,
+  HuntTheme.school => l.gameHuntThemeSchool,
+  HuntTheme.art => l.gameHuntThemeArt,
+  HuntTheme.feelings => l.gameHuntThemeFeelings,
+  HuntTheme.weather => l.gameHuntThemeWeather,
+  HuntTheme.space => l.gameHuntThemeSpace,
+  HuntTheme.produce => l.gameHuntThemeProduce,
+  HuntTheme.home => l.gameHuntThemeHome,
+  HuntTheme.fashion => l.gameHuntThemeFashion,
+  HuntTheme.party => l.gameHuntThemeParty,
 };
 
 /// Bulunan kelimenin rengi: kapsül dolgusu ([fill], harfin altında; yazı `ink` ile okunur) ve kenarı ([edge]).

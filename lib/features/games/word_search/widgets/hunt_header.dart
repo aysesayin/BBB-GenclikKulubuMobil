@@ -10,12 +10,16 @@ import '../view_model/word_search_view_model.dart';
 import 'hunt_style.dart';
 
 /// Oyunun üstü: "GÜNÜN TEMASI", tema adı, bulunan x/7 ve süre çipleri, İpucu düğmesi. Büyük yazıda çipler ve düğme
-/// alt satıra iner.
+/// alt satıra iner. Oyun bugünün turundaysa ([inTour]) altında tur şartı satırı ([GameRuleHint]): "2 ipucu tur için
+/// güvenli", hak bitince "İpucu alırsan tur için doğru sayılmaz", aşılınca sınırın geçildiği.
 class HuntHeader extends StatelessWidget {
-  const HuntHeader({super.key, required this.vm, required this.onHint, this.onTick});
+  const HuntHeader({super.key, required this.vm, required this.onHint, this.onTick, this.inTour = false});
 
   final WordSearchViewModel vm;
   final VoidCallback? onHint;
+
+  /// Oyun bugünün Günün Turu'nda: şart satırı yalnız o zaman.
+  final bool inTour;
 
   /// Sayaç her saniye çağırır (gece yarısı yeni güne geçmek için `checkDay`).
   final VoidCallback? onTick;
@@ -61,6 +65,13 @@ class HuntHeader extends StatelessWidget {
             ),
           ],
         ),
+        if (inTour) ...[
+          const SizedBox(height: 10),
+          GameRuleHint(
+            text: vm.hints > vm.threshold ? l.gameHuntRuleExceeded : l.gameHuntRuleSafe(vm.safeHintsLeft),
+            exceeded: vm.hints > vm.threshold,
+          ),
+        ],
       ],
     );
   }

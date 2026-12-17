@@ -74,6 +74,10 @@ enum TourDayState {
   /// Oynandı ama hatasız bitmedi: bir oyun kaybedildi (bugünse tur sürse de puan kaçtı) ya da geçmiş günde yarım kaldı.
   missed,
 
+  /// Tekrar (karar 17 Ara): kayıp yok ama doğru biten bir oyunun içeriği daha önceki bir günde de çözülmüştü. Hatasız
+  /// sayılmaz, tur puanı yok (bugünse tur sürse de). Kayıp da varsa gün [missed].
+  repeat,
+
   /// Bugün, tur sürüyor ve henüz kayıp yok.
   open,
 
@@ -106,12 +110,13 @@ class TourWeek {
   /// Pazartesiden pazara.
   final List<TourWeekDay> days;
 
+  /// Hatasız gün sayısı (tekrarlı gün sayılmaz).
   int get perfectCount => days.where((d) => d.state == TourDayState.perfect).length;
 
   /// Eşiğe ulaşıldı.
   bool get bonusEarned => perfectCount >= bonusDays;
 
-  /// Kalan günlerin hepsi hatasız geçse eşiğe yetişir mi (kaçan gün varsa bu hafta bonus yok).
+  /// Kalan günlerin hepsi hatasız geçse eşiğe yetişir mi (kaçan ya da tekrarlı gün varsa bu hafta bonus yok).
   bool get bonusReachable =>
       perfectCount + days.where((d) => d.state == TourDayState.open || d.state == TourDayState.future).length >= bonusDays;
 }

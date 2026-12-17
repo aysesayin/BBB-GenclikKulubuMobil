@@ -7,6 +7,7 @@ import '../../../core/network/dio_client.dart';
 import '../../models/buan/buan_task.dart';
 import '../../models/games/bursa_question.dart';
 import '../../models/games/game.dart';
+import '../../models/games/game_settings.dart';
 import '../../models/games/tour_reward.dart';
 import '../games_service.dart';
 import 'mappers/buan_mappers.dart';
@@ -132,6 +133,49 @@ class LiveGamesService extends GamesService {
   @override
   Future<ApiResult<Tournament?>> tournament() async => const Success(null);
 
+  // ── Panelin oyun ayarları (karar 17 Ara) ──────────────────────────────────────────────────────────────────────
+
+  /// `GET oyunlar/ayarlar` (anonim; web `docs/entegrasyon/mobil-oyunlar.md`). Yol sabiti burada: [LiveEndpoints]
+  /// başka işlerle ortak.
+  static const settingsPath = '/oyunlar/ayarlar';
+
+  static const _settingsCacheKey = 'games.settings';
+
+  /// Oyun aç/kapat ve "doğru" eşikleri ([settingsOf]). Uç yoksa (404, eski sunucu) sessizce [GameSettings.none]: her
+  /// oyun açık, eşikler varsayılan. Ağ hatasında önbellekteki son yanıt döner; başka hata [Failure], varsa son yanıt
+  /// `cached`'te (Oyunlar sayfası eldeki ayarı bırakır).
+  @override
+  Future<ApiResult<GameSettings>> gameSettings() async {
+    final r = await _live.get(settingsPath, parse: settingsOf, cacheKey: _settingsCacheKey);
+    return switch (r) {
+      Failure(error: NotFoundException()) => const Success(GameSettings.none),
+      Failure(:final error) => Failure(error, cached: _live.cached(_settingsCacheKey, parse: settingsOf)),
+      Success() => r,
+    };
+  }
+
+  /// Ayarın tanındığı oyunlar: cihazdaki katalog. Bilinmeyen `kod` (uygulamada olmayan, ileride eklenecek oyun) yok sayılır.
+  static final _knownGameIds = {for (final g in catalog) g.id};
+
+  /// `{"oyunlar": [{"kod": "gunun-kelimesi", "aktif": true, "esik": 6}, …]}` (çıplak liste de okunur). `aktif` yalnız
+  /// `false` ise kapalı; `esik` sayı değilse null (varsayılan eşik). Listede olmayan oyun açık, eşiği varsayılan.
+  static GameSettings settingsOf(Object? d) {
+    final list = d is Map ? d['oyunlar'] : d;
+    return GameSettings.of([
+      for (final j in list is List ? list : const <Object?>[])
+        if (j is Map)
+          if ('${j['kod'] ?? ''}'.trim() case final code when code.isNotEmpty && _knownGameIds.contains(GameSettings.gameIdOf(code)))
+            GameSetting(
+              gameId: GameSettings.gameIdOf(code),
+              enabled: j['aktif'] != false,
+              threshold: switch (j['esik']) {
+                final num n => n.toInt(),
+                _ => null,
+              },
+            ),
+    ]);
+  }
+
   @override
   Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish f) => _complete(GameIds.taskCodeOf(gameId), key: f.sessionId, summary: f.summary);
 
@@ -206,6 +250,17 @@ class LiveGamesService extends GamesService {
     return r.map((rows) => pickPuzzlePhotos(rows, day: _clock()));
   }
 
+  /// Tesisin oyun fotoğrafı: galeri (`gorseller`, detay yanıtı) yoksa liste kapağı (`kapak: {medyaId}`). Canlı
+  /// `GET tesisler` listesi yalnız kapak döndürür; galeriye bakılsaydı Yapboz ve Nerede Bu? hiç fotoğraf bulamazdı.
+  /// Kapak tam genişlikte gösterildiği için 1600 boy istenir (sunucu yalnız 800 ve 1600 kabul eder).
+  static String? photoOf(Map<String, dynamic> j) {
+    final gallery = [for (final g in (j['gorseller'] as List?) ?? const []) ?PlaceMappers.galleryImage(g)].firstOrNull?.url;
+    if (gallery != null) return gallery;
+    final kapak = j['kapak'];
+    final medyaId = kapak is Map ? '${kapak['medyaId'] ?? ''}'.trim() : '';
+    return medyaId.isEmpty ? null : '${LiveEndpoints.mediaUrl(medyaId)}?boy=1600';
+  }
+
   /// Yapbozda en çok bu kadar aday fotoğraf (ilki yüklenemezse sıradaki denenir).
   static const puzzlePhotoCount = 5;
 
@@ -215,7 +270,7 @@ class LiveGamesService extends GamesService {
     final where = {for (final r in pickRounds(rows, day: day)) r.id};
     final photos = <PuzzlePhoto>[
       for (final j in rows)
-        if ([for (final g in (j['gorseller'] as List?) ?? const []) ?PlaceMappers.galleryImage(g)].firstOrNull?.url case final url?)
+        if (photoOf(j) case final url?)
           if ('${j['ad'] ?? ''}'.trim() case final title when title.isNotEmpty) PuzzlePhoto(id: PlaceMappers.id(j), title: title, imageUrl: url),
     ];
     final seed = day.year * 10000 + day.month * 100 + day.day;
@@ -231,7 +286,7 @@ class LiveGamesService extends GamesService {
         WhereRound(
           id: PlaceMappers.id(j),
           title: '${j['ad'] ?? ''}'.trim(),
-          imageUrl: [for (final g in (j['gorseller'] as List?) ?? const []) ?PlaceMappers.galleryImage(g)].firstOrNull?.url,
+          imageUrl: photoOf(j),
           lat: (j['enlem'] as num).toDouble(),
           lng: (j['boylam'] as num).toDouble(),
           hint: '${j['adres'] ?? ''}'.trim().isEmpty ? null : '${j['adres']}'.trim(),

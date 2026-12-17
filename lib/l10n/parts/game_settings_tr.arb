@@ -1,0 +1,9 @@
+{
+  "@@locale": "tr",
+  "gameSettingsClosedTitle": "Bu oyun şu an kapalı",
+  "@gameSettingsClosedTitle": {
+    "description": "Panelden kapatılan oyun bağlantıyla açılınca görünen ekranın başlığı."
+  },
+  "gameSettingsClosedBody": "Bir süreliğine oynanamıyor. Diğer oyunlar seni bekliyor.",
+  "gameSettingsBackToGames": "Oyunlara dön"
+}

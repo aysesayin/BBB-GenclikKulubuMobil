@@ -43,13 +43,14 @@ void main() {
     when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 40)));
   });
 
-  SudokuViewModel make() => SudokuViewModel(
+  SudokuViewModel make({int? threshold, SudokuPuzzle? puzzle}) => SudokuViewModel(
     repo,
     store,
     clock: () => now,
+    threshold: threshold,
     puzzleFor: (d) {
       days.add(d);
-      return _puzzle();
+      return puzzle ?? _puzzle();
     },
   );
 
@@ -88,11 +89,13 @@ void main() {
     expect(vm.isConflict(0), isTrue);
     expect(vm.moves, 1);
     expect(vm.fixes, 0);
-    // Doğrusu: çakışma kalkar, düzeltme sayılır.
+    expect(vm.mistakes, 1);
+    // Doğrusu: çakışma kalkar, düzeltme sayılır (hata sayısı geri gitmez).
     await vm.input(2);
     expect(vm.conflicts, isEmpty);
     expect(vm.fixes, 1);
     expect(vm.moves, 2);
+    expect(vm.mistakes, 1);
     // Aynı rakam yeniden: değişiklik yok.
     await vm.input(2);
     expect(vm.moves, 2);
@@ -180,6 +183,7 @@ void main() {
     expect(f.durationMs, 222000);
     expect(f.moves, _blanks.length);
     expect(f.success, isTrue);
+    expect(vm.mistakes, 0);
     expect(f.summary, 'Mini Sudoku · 3:42');
     now = now.add(const Duration(minutes: 1));
     expect(vm.elapsed, const Duration(minutes: 3, seconds: 42));
@@ -277,5 +281,115 @@ void main() {
     expect(vm.selected, 35);
     vm.moveSelection(1, 1);
     expect(vm.selected, 0);
+  });
+
+  group('hatalı giriş ve "doğru" eşiği', () {
+    test('yalnız yazıldığı anda çakışan rakam sayılır: not, silme, aynı rakam, doğru rakam sayılmaz', () async {
+      final vm = make();
+      // (0,1) boş; satırda 1 ipucu var → çakışma, hata 1.
+      await put(vm, 1, 1);
+      expect(vm.mistakes, 1);
+      // Aynı rakam yeniden: değişiklik yok, sayılmaz.
+      await vm.input(1);
+      expect(vm.mistakes, 1);
+      // Başka çakışan rakamla değiştirmek yeni bir hatalı giriş (satırda 3 ipucu var).
+      await vm.input(3);
+      expect(vm.mistakes, 2);
+      // Silmek sayılmaz.
+      await vm.erase();
+      expect(vm.mistakes, 2);
+      // Not modunda çakışan aday sayılmaz.
+      vm.toggleNotesMode();
+      await vm.input(1);
+      expect(vm.notesAt(1), [1]);
+      expect(vm.mistakes, 2);
+      vm.toggleNotesMode();
+      // Doğru rakam çakışmasız: sayılmaz.
+      await put(vm, 1, 2);
+      expect(vm.mistakes, 2);
+      expect(vm.conflicts, isEmpty);
+      // (1,2)'ye 2: aynı kutuda (0,1)=2 ve satırda ipucu 2 → çakışma, sayılır.
+      await put(vm, 8, 2);
+      expect(vm.isConflict(8), isTrue);
+      expect(vm.mistakes, 3);
+    });
+
+    test('çözüme uymayan ama çakışmayan rakam sayılmaz (sayaç gizli ipucu vermez)', () async {
+      // İlk iki satır boş: (0,0)'ın çözümü 1; 4 de sütunda / kutuda henüz yok → yanlış ama çakışmasız.
+      final givens = List.of(solution);
+      for (var i = 0; i < 2 * SudokuRules.size; i++) {
+        givens[i] = 0;
+      }
+      final vm = make(puzzle: SudokuPuzzle(solution: solution, givens: givens));
+      expect(solution[0], 1);
+      await put(vm, 0, 4);
+      expect(vm.conflicts, isEmpty);
+      expect(vm.mistakes, 0);
+      // Aynı satıra ikinci 4 → çakışma, sayılır.
+      await put(vm, 5, 4);
+      expect(vm.isConflict(5), isTrue);
+      expect(vm.mistakes, 1);
+    });
+
+    test('eşik sınırı: hata sayısı eşiğe eşitse doğru, bir fazlası kaçtı', () async {
+      Future<GameFinish> solveWith(int mistakes, int threshold) async {
+        SharedPreferences.setMockInitialValues({});
+        store = await CacheStore.create();
+        clearInteractions(repo);
+        final vm = make(threshold: threshold);
+        for (var k = 0; k < mistakes; k++) {
+          await put(vm, 1, k.isEven ? 1 : 3); // satırdaki ipucularla çakışır
+        }
+        await solve(vm);
+        expect(vm.finished, isTrue);
+        expect(vm.mistakes, mistakes);
+        expect(vm.threshold, threshold);
+        return verify(() => repo.finish(GameIds.sudoku, captureAny())).captured.single as GameFinish;
+      }
+
+      expect((await solveWith(1, 1)).success, isTrue);
+      expect((await solveWith(2, 1)).success, isFalse);
+      expect((await solveWith(0, 0)).success, isTrue);
+      expect((await solveWith(1, 0)).success, isFalse);
+    });
+
+    test('kaçan gün de biter: sonuç gönderilir, success false; vm.success aynı', () async {
+      final vm = make(threshold: 0);
+      await put(vm, 1, 1);
+      await solve(vm);
+      expect(vm.finished, isTrue);
+      expect(vm.success, isFalse);
+      final f = verify(() => repo.finish(GameIds.sudoku, captureAny())).captured.single as GameFinish;
+      expect(f.success, isFalse);
+      expect(f.contentKey, isNull);
+    });
+
+    test('eşik verilmezse varsayılan 3; sınır dışı değer kırpılır', () {
+      expect(make().threshold, 3);
+      expect(make(threshold: 99).threshold, 20);
+      expect(make(threshold: -4).threshold, 0);
+    });
+
+    test('hata sayısı kaydedilir; biten gün o günkü eşikle açılır (panel sonradan değişse de)', () async {
+      final vm = make(threshold: 3);
+      await put(vm, 1, 1);
+      await put(vm, 1, 3);
+      final half = make(threshold: 3);
+      expect(half.mistakes, 2);
+
+      await solve(vm);
+      expect(vm.success, isTrue);
+      final again = make(threshold: 1);
+      expect(again.finished, isTrue);
+      expect(again.mistakes, 2);
+      expect(again.threshold, 3, reason: 'bitişteki eşik');
+      expect(again.success, isTrue);
+
+      // Başlanmamış ertesi gün yeni eşikle.
+      now = now.add(const Duration(days: 1));
+      again.checkDay();
+      expect(again.threshold, 1);
+      expect(again.mistakes, 0);
+    });
   });
 }

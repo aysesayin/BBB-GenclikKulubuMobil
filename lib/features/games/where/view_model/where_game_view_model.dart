@@ -8,6 +8,7 @@ import '../../../../core/network/api_result.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../../../../core/utils/day_key.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../data/services/live/mappers/place_mappers.dart';
 import '../where_scoring.dart';
@@ -29,11 +30,15 @@ class WhereRoundResult {
 /// Turlar herkese gün boyu aynı (canlıda gün tohumlu, mock'ta sabit). Cevabı açılan turların kimliği güne özgü
 /// anahtarla cihazda saklanır; dağıtılan turlardan biri bugün zaten açıldıysa oyun [practice] olur ve puan istenmez
 /// (yoksa kaybedip cevapları gören kullanıcı aynı turları yeniden oynayıp tam puan alırdı).
+///
+/// "Doğru" şartı panelden ([threshold], en çok puanın en az yüzde kaçı; verilmezse varsayılan %50): Günün Turu'ndaki
+/// doğru/kaçtı ve sonuç ekranının kutlaması buna göre.
 class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
-  WhereGameViewModel(this._repo, {CacheStore? store, math.Random? random, DateTime Function()? clock})
+  WhereGameViewModel(this._repo, {CacheStore? store, math.Random? random, DateTime Function()? clock, int? threshold})
     : _store = store,
       _random = random ?? math.Random(),
-      _clock = clock ?? DateTime.now;
+      _clock = clock ?? DateTime.now,
+      threshold = GameThreshold.defaults[GameIds.whereIsIt]!.clamp(threshold);
 
   /// `user.` önekli: çıkışta ve hesap değişiminde ([CacheStore.clearApiCache]) silinir, başka kullanıcıya geçmez.
   static const storagePrefix = 'user.game.where.';
@@ -44,6 +49,9 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
   final CacheStore? _store;
   final math.Random _random;
   final DateTime Function() _clock;
+
+  /// "Doğru" için en çok puanın en az yüzde kaçı (sınırlara kırpılmış).
+  final int threshold;
 
   /// [_seenDay] günü cevabı açılmış tur anahtarları.
   final Set<String> _seen = {};
@@ -82,7 +90,10 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
   bool get finished => _finished;
   int get total => _results.fold(0, (s, r) => s + r.score);
   int get maxTotal => WhereScoring.maxTotal(roundCount);
-  bool get success => WhereScoring.isSuccess(total, roundCount);
+
+  /// "Doğru" için gereken en az toplam puan (ör. 3 tur, %50 → 1.500).
+  int get goal => WhereScoring.goal(roundCount, threshold);
+  bool get success => WhereScoring.isSuccess(total, roundCount, percent: threshold);
   bool get canConfirm => _guess != null && !revealed && !_finished;
 
   bool get submitting => _submitting;
@@ -142,6 +153,12 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
 
   /// Turun saklanan anahtarı: kimlik; boşsa ad ve konum.
   static String _roundKey(WhereRound r) => r.id.isNotEmpty ? r.id : '${r.title}@${r.lat},${r.lng}';
+
+  /// Tekrar koruması anahtarı (`GameFinish.contentKey`): günün yerlerinin anahtarları, sıralı, `|` ile. Aynı yerler
+  /// başka sırayla gelse de aynı anahtar; dilden bağımsız (kimlik). Tur yoksa null.
+  static String? contentKeyOf(List<WhereRound> rounds) => rounds.isEmpty ? null : ([for (final r in rounds) _roundKey(r)]..sort()).join('|');
+
+  String? get contentKey => contentKeyOf(rounds);
 
   /// Gün değiştiyse bugünün kaydını okur, bir önceki günün kaydını siler.
   void _syncDay() {
@@ -253,6 +270,7 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
         score: total,
         success: success,
         summary: WhereScoring.summary(total),
+        contentKey: contentKey,
       ),
     );
     if (isDisposed) return;

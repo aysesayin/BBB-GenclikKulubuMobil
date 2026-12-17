@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math' show Random;
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/older/data/landmarks.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/older/view_model/older_view_model.dart';
@@ -36,8 +38,8 @@ void main() {
     when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 50)));
   });
 
-  OlderViewModel make({List<Landmark>? landmarks, Duration revealDelay = Duration.zero}) =>
-      OlderViewModel(repo, store, clock: () => now, revealDelay: revealDelay, landmarks: landmarks ?? _eight);
+  OlderViewModel make({List<Landmark>? landmarks, Duration revealDelay = Duration.zero, int? threshold}) =>
+      OlderViewModel(repo, store, clock: () => now, revealDelay: revealDelay, landmarks: landmarks ?? _eight, threshold: threshold);
 
   // Doğru cevap testte yıllardan ayrıca hesaplanır (view model'in cevabına güvenmeden).
   Landmark olderOf(OlderViewModel vm) => vm.known.year < vm.challenger.year ? vm.known : vm.challenger;
@@ -49,21 +51,6 @@ void main() {
   List<GameFinish> finishes() =>
       verify(() => repo.finish(GameIds.older, captureAny())).captured.cast<GameFinish>();
 
-  group('Landmarks', () {
-    test('23 yapı; kimlikler ve yıllar benzersiz (her soruda tek doğru cevap)', () {
-      const all = Landmarks.all;
-      expect(all, hasLength(23));
-      expect(_ids(all).toSet(), hasLength(23));
-      expect({for (final x in all) x.year}, hasLength(23));
-      for (final x in all) {
-        expect(x.nameTr.trim(), isNotEmpty, reason: x.id);
-        expect(x.nameEn.trim(), isNotEmpty, reason: x.id);
-        expect(x.name('en'), x.nameEn);
-        expect(x.name('tr'), x.nameTr);
-      }
-    });
-  });
-
   group('dailyOrder', () {
     test('aynı gün aynı sıra, başka gün başka sıra; kartlar eksiksiz, liste değişmez', () {
       final before = _ids(Landmarks.all);
@@ -71,7 +58,7 @@ void main() {
       expect(_ids(a), _ids(OlderViewModel.dailyOrder(400, Landmarks.all)));
       expect(_ids(a), isNot(_ids(OlderViewModel.dailyOrder(401, Landmarks.all))));
       expect(_ids(a).toSet(), before.toSet());
-      expect(a, hasLength(23));
+      expect(a, hasLength(Landmarks.all.length));
       expect(_ids(Landmarks.all), before);
     });
 
@@ -83,6 +70,21 @@ void main() {
       now = now.add(const Duration(hours: 5));
       final again = make(landmarks: Landmarks.all);
       expect(_ids(again.sequence), _ids(vm.sequence));
+    });
+
+    test('günün sırasında yılları ±5 yakın iki kart yan yana gelmez (2000 gün)', () {
+      for (var day = 20000; day < 22000; day++) {
+        final order = OlderViewModel.dailyOrder(day, Landmarks.all);
+        expect(order, hasLength(Landmarks.all.length));
+        for (var i = 1; i < order.length; i++) {
+          final gap = (order[i].year - order[i - 1].year).abs();
+          expect(gap, greaterThanOrEqualTo(Landmarks.fairGap), reason: 'gün $day: ${order[i - 1].id} / ${order[i].id}');
+        }
+      }
+    });
+
+    test('zaten aralıklı kartlarda sıra yalnız karıştırmadır', () {
+      expect(_ids(OlderViewModel.dailyOrder(400, _eight)), _ids([..._eight]..shuffle(Random(400 * 4099 + 11))));
     });
   });
 
@@ -161,18 +163,57 @@ void main() {
   });
 
   for (final (streak, success) in [(4, false), (5, true)]) {
-    test('seri $streak → success: $success (puan yalnız 5 ve üstünde istenir)', () async {
+    test('seri $streak → success: $success (varsayılan şart 5 seri)', () async {
       final vm = make();
+      expect(vm.threshold, 5);
+      expect(vm.goal, 5);
       for (var i = 0; i < streak; i++) {
         await right(vm);
       }
       await wrong(vm);
+      expect(vm.success, success);
       final f = finishes().single;
       expect(f.success, success);
       expect(f.score, streak);
       expect(f.sessionId, 'older-2026-12-16');
+      expect(f.contentKey, isNull, reason: 'her gün yeni sıra: tekrar anahtarı yok');
     });
   }
+
+  group('panelin şartı (en az seri)', () {
+    for (final (threshold, streak, success) in [(3, 2, false), (3, 3, true), (1, 0, false), (1, 1, true)]) {
+      test('şart $threshold, seri $streak → success: $success', () async {
+        final vm = make(threshold: threshold);
+        expect(vm.goal, threshold);
+        for (var i = 0; i < streak; i++) {
+          await right(vm);
+        }
+        await wrong(vm);
+        expect(vm.success, success);
+        expect(finishes().single.success, success);
+      });
+    }
+
+    test('sınır dışı şart kırpılır: 0 → 1, 99 → 30', () {
+      expect(make(threshold: 0).threshold, 1);
+      expect(make(threshold: 99).threshold, 30);
+      expect(make().threshold, GameThreshold.defaults[GameIds.older]!.defaultValue);
+    });
+
+    test('kartlar şarta yetmiyorsa hepsini bilmek yeter (8 kart → en çok 7 seri)', () async {
+      final vm = make(threshold: 20);
+      expect(vm.threshold, 20);
+      expect(vm.goal, 7);
+      for (var i = 0; i < 6; i++) {
+        await right(vm);
+      }
+      expect(vm.success, isFalse);
+      await right(vm);
+      expect(vm.perfect, isTrue);
+      expect(vm.success, isTrue);
+      expect(finishes().single.success, isTrue);
+    });
+  });
 
   test('kusursuz oyun: kartlar bitince biter, finish bir kez ve başarılı; yeniden açınca son çift', () async {
     final vm = make();

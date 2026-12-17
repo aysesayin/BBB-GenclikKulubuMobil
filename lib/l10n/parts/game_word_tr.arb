@@ -143,5 +143,39 @@
         "type": "String"
       }
     }
+  },
+  "gameWordRuleHint": "{count, plural, =1{Tur için ilk tahminde bul} other{Tur için en çok {count} tahmin}}",
+  "@gameWordRuleHint": {
+    "description": "Oynarken (yalnız oyun Günün Turu'ndaysa ve şart hak sayısından azsa): turun doğru şartı. count = panel eşiği.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameWordRuleExceeded": "Tur sınırını geçtin; kelimeyi yine bul.",
+  "gameWordThresholdNoteTour": "Buldun! Günün Turu için en çok {max} tahminde bulman gerekiyordu, {used} tahminde buldun.",
+  "@gameWordThresholdNoteTour": {
+    "description": "Sonuç ekranı: kelime bulundu ama turun tahmin şartı tutmadı (oyun turda).",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "gameWordThresholdNote": "Buldun! Doğru sayılması için en çok {max} tahminde bulman gerekiyordu, {used} tahminde buldun.",
+  "@gameWordThresholdNote": {
+    "description": "Sonuç ekranı: kelime bulundu ama doğru şartı tutmadı (oyun bugünün turunda değil).",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
   }
 }

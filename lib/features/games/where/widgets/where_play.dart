@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
 import '../view_model/where_game_view_model.dart';
+import '../where_scoring.dart';
 import 'where_map.dart';
 import 'where_parts.dart';
 
-/// Oyun alanı: üstte tur şeridi (Tur 2/5, bölümler, toplam puan) ve soru kartı (fotoğraf + karartmalı soru ya da yerin
+/// Oyun alanı: üstte tur şeridi (Tur 2/5, bölümler, toplam puan; turdaysa altında "Tur için en az 1.500 puan") ve soru kartı (fotoğraf + karartmalı soru ya da yerin
 /// adı); ortada kalan alanı dolduran harita; altta yönerge ya da turun sonuç kartı. Büyük yazıda üst bölüm (en çok
 /// %34, fotoğraflı turda %38) ve alt bölüm (en çok %30) kendi içinde kayar; harita aradaki alanı hep alır. Ana düğme
 /// çerçevenin alt şeridinde.
 class WherePlay extends StatelessWidget {
-  const WherePlay({super.key, required this.vm, required this.showTiles, required this.misses});
+  const WherePlay({super.key, required this.vm, required this.showTiles, required this.misses, this.inTour = false});
 
   final WhereGameViewModel vm;
   final bool showTiles;
+
+  /// Oyun bugünün Günün Turu'nda: şartın satırı ([GameRuleHint]) görünür.
+  final bool inTour;
 
   /// Puansız tahmin sayısı: değişince harita sallanır.
   final int misses;
@@ -64,6 +69,8 @@ class WherePlay extends StatelessWidget {
                     results: vm.results,
                     total: vm.total,
                   ),
+                  // Günün Turu'nun şartı yalnız oyun bugünün turundaysa (pratikte puan istenmez, yazmaz).
+                  if (inTour && !vm.practice) ...[const SizedBox(height: 8), _GoalHint(vm: vm)],
                   const SizedBox(height: 12),
                   if (vm.practice) ...[const WherePracticeNote(), const SizedBox(height: 10)],
                   AnimatedSwitcher(
@@ -138,6 +145,30 @@ class WherePlay extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Günün Turu şartı: "Tur için en az 1.500 puan"; hedefe varınca "Tur hedefi tamam", kalan turların tam puanı da
+/// yetmeyecekse çarpı ve "bu sefer yetişemezsin; oyunu yine bitirebilirsin".
+class _GoalHint extends StatelessWidget {
+  const _GoalHint({required this.vm});
+
+  final WhereGameViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final goal = Fmt.number(vm.goal);
+    final reached = vm.total >= vm.goal;
+    final out = !reached && vm.total + (vm.roundCount - vm.results.length) * WhereScoring.maxPerRound < vm.goal;
+    return GameRuleHint(
+      text: reached
+          ? l.gameWhereGoalReached(goal)
+          : out
+          ? l.gameWhereGoalOut(goal)
+          : l.gameWhereGoal(goal),
+      exceeded: out,
     );
   }
 }

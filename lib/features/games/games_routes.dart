@@ -1,7 +1,14 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/di/locator.dart';
 import '../../core/router/navigator_keys.dart';
+import '../../core/router/routes.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/widgets.dart';
 import '../../data/models/games/game.dart';
+import '../../data/models/games/game_settings.dart';
+import '../../l10n/l10n.dart';
 import 'groups/view/groups_view.dart';
 import 'math_sprint/view/math_sprint_view.dart';
 import 'older/view/older_view.dart';
@@ -12,6 +19,7 @@ import 'sudoku/view/sudoku_view.dart';
 import 'target/view/target_view.dart';
 import 'view/games_view.dart';
 import 'where/view/where_is_it_view.dart';
+import 'widgets/game_reward_note.dart';
 import 'widgets/memory_game_view.dart';
 import 'word/view/daily_word_view.dart';
 import 'word_search/view/word_search_view.dart';
@@ -53,66 +61,70 @@ abstract final class GameRoutes {
 /// F · Oyunlar — Keşfet sekmesinin alt rotası (`/kesfet/oyunlar`, sekme çubuğu görünür).
 final List<RouteBase> gamesKesfetRoutes = [GoRoute(path: 'oyunlar', builder: (_, _) => const GamesView())];
 
-/// Oyun ekranları: kök gezginde tam ekran.
+/// Oyun ekranları: kök gezginde tam ekran. Panelden kapatılan oyun ekran yerine "şu an kapalı" der ([GameClosedGate]).
 final List<RouteBase> gamesRootRoutes = [
-  GoRoute(
-    path: GameRoutes.dailyWord,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => DailyWordView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.whereIsIt,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => WhereIsItView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.quiz,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => BursaQuizView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.puzzle,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => PuzzleView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.groups,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => GroupsView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.older,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => OlderView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.memory,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => MemoryGameView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.wordSearch,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => WordSearchView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.target,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => TargetView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.sudoku,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => SudokuView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.speedTap,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => SpeedTapView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
-  GoRoute(
-    path: GameRoutes.mathSprint,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (_, s) => MathSprintView(game: s.extra is Game ? s.extra! as Game : null),
-  ),
+  _game(GameRoutes.dailyWord, GameIds.dailyWord, (g) => DailyWordView(game: g)),
+  _game(GameRoutes.whereIsIt, GameIds.whereIsIt, (g) => WhereIsItView(game: g)),
+  _game(GameRoutes.quiz, GameIds.quiz, (g) => BursaQuizView(game: g)),
+  _game(GameRoutes.puzzle, GameIds.puzzle, (g) => PuzzleView(game: g)),
+  _game(GameRoutes.groups, GameIds.groups, (g) => GroupsView(game: g)),
+  _game(GameRoutes.older, GameIds.older, (g) => OlderView(game: g)),
+  _game(GameRoutes.memory, GameIds.memory, (g) => MemoryGameView(game: g)),
+  _game(GameRoutes.wordSearch, GameIds.wordSearch, (g) => WordSearchView(game: g)),
+  _game(GameRoutes.target, GameIds.target, (g) => TargetView(game: g)),
+  _game(GameRoutes.sudoku, GameIds.sudoku, (g) => SudokuView(game: g)),
+  _game(GameRoutes.speedTap, GameIds.speedTap, (g) => SpeedTapView(game: g)),
+  _game(GameRoutes.mathSprint, GameIds.mathSprint, (g) => MathSprintView(game: g)),
 ];
+
+GoRoute _game(String path, String gameId, Widget Function(Game? game) screen) => GoRoute(
+  path: path,
+  parentNavigatorKey: rootNavigatorKey,
+  builder: (_, s) => GameClosedGate(gameId: gameId, child: screen(s.extra is Game ? s.extra! as Game : null)),
+);
+
+/// Panelden kapatılan oyun (karar 17 Ara): derin bağlantı, bildirim, BU'AN görevi ya da turnuva açarsa oyun yerine
+/// "şu an kapalı" ekranı, Oyunlar'a dönüş düğmesiyle. Ayar [GameSettingsController]'dan (Oyunlar sayfası doldurur);
+/// bilinmiyorsa (sayfa hiç açılmadı, DI'sız test) oyun açık sayılır. Karar ekran açılınca bir kez verilir: oyun sürerken
+/// ayar tazelenirse oyun kesilmez.
+class GameClosedGate extends StatefulWidget {
+  const GameClosedGate({super.key, required this.gameId, required this.child, this.settings});
+
+  final String gameId;
+  final Widget child;
+
+  /// Verilmezse DI'daki controller (kayıtlı değilse açık).
+  final GameSettingsController? settings;
+
+  @override
+  State<GameClosedGate> createState() => _GameClosedGateState();
+}
+
+class _GameClosedGateState extends State<GameClosedGate> {
+  late final bool _open = _settings?.enabledOf(widget.gameId) ?? true;
+
+  GameSettingsController? get _settings =>
+      widget.settings ?? (sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>() : null);
+
+  @override
+  Widget build(BuildContext context) {
+    if (_open) return widget.child;
+    final l = context.l10n;
+    return Scaffold(
+      backgroundColor: context.palette.bg,
+      body: Column(
+        children: [
+          AppBackHeader(title: Game(id: widget.gameId, title: '').localTitle(l), titleSize: 24),
+          Expanded(
+            child: EmptyState(
+              title: l.gameSettingsClosedTitle,
+              message: l.gameSettingsClosedBody,
+              ctaLabel: l.gameSettingsBackToGames,
+              onCta: () => context.go(Routes.games),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

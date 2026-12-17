@@ -9,6 +9,8 @@ import '../../../../core/utils/a11y.dart';
 import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
@@ -25,6 +27,10 @@ import '../widgets/hunt_word_list.dart';
 /// Kelime Avı — oyun çerçevesinde ([GameScaffold]) tam ekran. Üstte günün teması, bulunan x/7, süre ve İpucu; ortada
 /// 8×8 harf ızgarası (parmakla düz çizgi çekilir ya da ilk ve son harfe dokunulur); altta aranan kelimeler. Bulunan
 /// kelime ızgarada renkli kapsülle kalır, listede ✓ ve üstü çizili olur. Hepsi bulununca ortak sonuç paneli.
+///
+/// "Doğru" şartı (en çok kaç ipucu) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Oyun bugünün
+/// turundaysa İpucu düğmesinin altında küçük satır ("2 ipucu tur için güvenli"); şart aşılıp bulmaca bitince sonuç
+/// ekranı oyunu kutlar, altında nedenini nazikçe söyler.
 class WordSearchView extends StatelessWidget {
   const WordSearchView({
     super.key,
@@ -58,11 +64,15 @@ class WordSearchView extends StatelessWidget {
         language: language,
         hintDuration: hintDuration,
         clock: clock,
+        threshold: sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>().thresholdOf(GameIds.wordSearch) : null,
       ),
       child: _Body(game: game, store: store),
     );
   }
 }
+
+/// Oyun bugünün Günün Turu'nda mı (tur kayıtlı değilse — testlerde — hayır): şart satırı ve notun metni buna göre.
+bool _inTodaysTour() => sl.isRegistered<DailyTourController>() && (sl<DailyTourController>().today?.contains(GameIds.wordSearch) ?? false);
 
 class _Body extends StatefulWidget {
   const _Body({this.game, this.store});
@@ -178,6 +188,7 @@ class _BodyState extends State<_Body> {
   Widget build(BuildContext context) {
     final vm = context.watch<WordSearchViewModel>();
     final done = vm.finished;
+    final inTour = _inTodaysTour();
     return GameScaffold(
       title: _title(context),
       subtitle: dayLabelOf(vm.day, context.l10n.localeName),
@@ -186,16 +197,17 @@ class _BodyState extends State<_Body> {
       // Izgara geniş olsun diye oyunda kenar boşluğu dar; başlık ve liste kendi iç boşluğuyla hizalanır.
       padding: done ? null : const EdgeInsets.fromLTRB(12, 8, 12, 24),
       body: done
-          ? HuntResult(vm: vm, game: widget.game)
-          : _Playing(vm: vm, onSelect: _onSelect, onTapCell: _onTapCell, onHint: _hint),
+          ? HuntResult(vm: vm, game: widget.game, inTour: inTour)
+          : _Playing(vm: vm, inTour: inTour, onSelect: _onSelect, onTapCell: _onTapCell, onHint: _hint),
     );
   }
 }
 
 class _Playing extends StatelessWidget {
-  const _Playing({required this.vm, required this.onSelect, required this.onTapCell, required this.onHint});
+  const _Playing({required this.vm, required this.inTour, required this.onSelect, required this.onTapCell, required this.onHint});
 
   final WordSearchViewModel vm;
+  final bool inTour;
   final void Function(HuntCell, HuntCell) onSelect;
   final ValueChanged<HuntCell> onTapCell;
   final VoidCallback onHint;
@@ -208,7 +220,7 @@ class _Playing extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: HuntHeader(vm: vm, onHint: onHint, onTick: vm.checkDay),
+          child: HuntHeader(vm: vm, onHint: onHint, onTick: vm.checkDay, inTour: inTour),
         ),
         const SizedBox(height: 16),
         GameShake(

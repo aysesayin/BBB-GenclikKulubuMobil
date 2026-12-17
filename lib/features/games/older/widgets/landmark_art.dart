@@ -18,6 +18,10 @@ String landmarkIcon(LandmarkKind kind) => switch (kind) {
   LandmarkKind.rail =>
     'M6 4h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM4 11h16M8 18l-2 3M16 18l2 3M8 15h.01M16 15h.01',
   LandmarkKind.stadium => 'M3 10c0-2.8 4-5 9-5s9 2.2 9 5v4c0 2.8-4 5-9 5s-9-2.2-9-5zM3 10c0 2.8 4 5 9 5s9-2.2 9-5',
+  LandmarkKind.bridge => 'M2 8h20M4 8v11M20 8v11M4 19a4 5 0 0 1 8 0M12 19a4 5 0 0 1 8 0M2 21h20',
+  LandmarkKind.bath => 'M3 21h18M5 21v-7h14v7M6 14a6 5 0 0 1 12 0M10 21v-3a2 2 0 0 1 4 0v3M9 7q1.5-1.5 0-3M15 7q1.5-1.5 0-3',
+  LandmarkKind.church => 'M12 2v4M10 4h4M6 21V11l6-5 6 5v10M3 21h18M10 21v-4a2 2 0 0 1 4 0v4',
+  LandmarkKind.civic => 'M4 21V7h16v14M3 21h18M4 7l2-3h12l2 3M8 10h2M14 10h2M8 14h2M14 14h2M11 21v-4h2v4',
 };
 
 /// Yapı türünün çizimi: pastel gökyüzü, yer ve koyu çizgili düz renkli yapı (uygulamanın çıkartma çizim dili).
@@ -201,6 +205,54 @@ class _Colors {
           '<circle cx="62" cy="56" r="6.5" fill="${c.t2}" $s/><circle cx="78" cy="51.5" r="6.5" fill="${c.t2}" $s/>'
           '<circle cx="63" cy="55" r="2.4" fill="${c.ink}"/><circle cx="79" cy="50.5" r="2.4" fill="${c.ink}"/>'
           '<path d="M50 74l3.5 4 3.5-4 3.5 4 3.5-4 3.5 4 3.5-4" fill="$p" $s/>',
+    ),
+    // Taş kemer köprü: üç göz, korkuluk, iki yanda ağaç.
+    LandmarkKind.bridge => (
+      c.t4,
+      c.t2,
+      '<path d="M30 88v-14M210 88v-14" fill="none" $s/><circle cx="30" cy="66" r="8" fill="${c.t2}" $s/>'
+          '<circle cx="210" cy="68" r="7" fill="${c.t2}" $s/>'
+          '<path d="M56 88V56H184V88H176A16 14 0 0 0 144 88H136A16 18 0 0 0 104 88H96A16 14 0 0 0 64 88Z" fill="$p" $s/>'
+          '<rect x="52" y="50" width="136" height="6" rx="1" fill="${c.t3}" $s/>'
+          '<path d="M100 56v6M140 56v6M78 56v4M162 56v4" fill="none" stroke="${c.ink}" stroke-opacity=".45" stroke-width="1.6"/>',
+    ),
+    // Hamam: biri büyük üç kubbe (büyükte ışık delikleri), kapı, pencereler, buhar.
+    LandmarkKind.bath => (
+      c.t5,
+      c.t2,
+      '<rect x="66" y="62" width="108" height="26" fill="$p" $s/>'
+          '<path d="M70 62a22 18 0 0 1 44 0z" fill="${c.t3}" $s/><path d="M92 44v-5" fill="none" $s/>'
+          '<path d="M120 62a12 10 0 0 1 24 0zM146 62a12 10 0 0 1 24 0z" fill="${c.t3}" $s/>'
+          '<circle cx="84" cy="55" r="1.8" fill="$p"/><circle cx="92" cy="51" r="1.8" fill="$p"/><circle cx="100" cy="55" r="1.8" fill="$p"/>'
+          '<path d="M86 88V76a6 6 0 0 1 12 0v12z" ${c.hole}/>'
+          '<path d="M126 80v-6a3 3 0 0 1 6 0v6zM152 80v-6a3 3 0 0 1 6 0v6z" ${c.hole}/>'
+          '<path d="M154 46q-4-4 0-8t0-8M164 48q-4-4 0-8t0-8" fill="none" stroke="${c.ink}" stroke-opacity=".45" '
+          'stroke-width="1.6" stroke-linecap="round"/>',
+    ),
+    // Kilise: üçgen alınlıklı nef, yuvarlak pencere, yanda haçlı çan kulesi.
+    LandmarkKind.church => (
+      c.t6,
+      c.t5,
+      '<path d="M44 88v-14" fill="none" $s/><circle cx="44" cy="66" r="8" fill="${c.t2}" $s/>'
+          '<rect x="72" y="56" width="72" height="32" fill="$p" $s/><path d="M68 56l40-22 40 22z" fill="${c.t1}" $s/>'
+          '<circle cx="108" cy="47" r="4" fill="${c.t6}" $s/>'
+          '<path d="M100 88V76a8 8 0 0 1 16 0v12z" ${c.hole}/>'
+          '<path d="M80 74v-8a4 4 0 0 1 8 0v8zM128 74v-8a4 4 0 0 1 8 0v8z" ${c.hole}/>'
+          '<rect x="152" y="40" width="20" height="48" fill="$p" $s/><path d="M150 40l12-14 12 14z" fill="${c.t1}" $s/>'
+          '<path d="M157 56v-6a5 5 0 0 1 10 0v6z" ${c.hole}/><path d="M162 26v-10M158 20h8" fill="none" $s/>',
+    ),
+    // Kamu binası (okul, otel, hastane): iki katlı, ortası alınlıklı ve bayraklı, sıra pencereler.
+    LandmarkKind.civic => (
+      c.t5,
+      c.t2,
+      '<rect x="60" y="48" width="120" height="40" fill="$p" $s/>'
+          '<rect x="58" y="44" width="124" height="4" rx="1" fill="${c.t3}" $s/>'
+          '<rect x="100" y="40" width="40" height="48" fill="$p" $s/><path d="M96 40l24-14 24 14z" fill="${c.t3}" $s/>'
+          '<path d="M66 54h8v8h-8zM80 54h8v8h-8zM152 54h8v8h-8zM166 54h8v8h-8z'
+          'M66 70h8v8h-8zM80 70h8v8h-8zM152 70h8v8h-8zM166 70h8v8h-8z" fill="${c.t6}" $s/>'
+          '<path d="M114 62v-6a6 6 0 0 1 12 0v6z" fill="${c.t6}" $s/>'
+          '<path d="M112 88V76a8 8 0 0 1 16 0v12z" ${c.hole}/>'
+          '<path d="M120 26v-12" fill="none" $s/><path d="M120 14h12l-3 3.5 3 3.5h-12z" fill="${c.t1}" $s/>',
     ),
   };
 }

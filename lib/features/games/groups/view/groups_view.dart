@@ -9,6 +9,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
@@ -26,6 +28,10 @@ export '../widgets/word_tile.dart' show twoLines;
 /// Dörtlü Bul — ortak oyun çerçevesinde ([GameScaffold]). Üstte hata hakkı ve ödül çipleri, bulunan gruplar renkli
 /// şerit, altta 4 sütun kelime, uyarı hapı ve yan düğmeler; Gönder alt şeritte. Bitince ortak sonuç paneli
 /// ([GameResultPanel]).
+///
+/// "Doğru" şartı (en çok kaç hata) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Şart oyunun kendi
+/// sınırından sıkıysa ve oyun bugünün turundaysa oynarken küçük satırla görünür; 4 grup bulunup şart tutmadıysa sonuç
+/// ekranı oyunu kutlar, altında nedenini nazikçe söyler ([GameThresholdNote]).
 class GroupsView extends StatelessWidget {
   const GroupsView({super.key, this.game, this.repository, this.store});
 
@@ -37,10 +43,17 @@ class GroupsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => GroupsViewModel(repository ?? sl<GamesRepository>(), store ?? sl<CacheStore>()),
+    create: (_) => GroupsViewModel(
+      repository ?? sl<GamesRepository>(),
+      store ?? sl<CacheStore>(),
+      threshold: sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>().thresholdOf(GameIds.groups) : null,
+    ),
     child: _Body(game: game, store: store),
   );
 }
+
+/// Oyun bugünün Günün Turu'nda mı (tur kayıtlı değilse — testlerde — hayır): şart satırı ve notun metni buna göre.
+bool _inTodaysTour() => sl.isRegistered<DailyTourController>() && (sl<DailyTourController>().today?.contains(GameIds.groups) ?? false);
 
 class _Body extends StatefulWidget {
   const _Body({this.game, this.store});
@@ -100,7 +113,9 @@ class _BodyState extends State<_Body> {
           : AppButton(label: l.gameGroupsSubmit, onPressed: vm.canSubmit ? () => unawaited(_relay.submit()) : null),
       // Oyunda kenar boşluğu dar: 4 sütun karo geniş olsun, uzun kelime küçülmeden okunsun.
       padding: vm.finished ? null : const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      body: vm.finished ? _result(context, vm) : GroupsPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0, relay: _relay),
+      body: vm.finished
+          ? _result(context, vm)
+          : GroupsPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0, relay: _relay, inTour: _inTodaysTour()),
     );
   }
 
@@ -108,6 +123,12 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     const size = GroupBank.groupCount;
     final found = vm.solvedGroups.length;
+    // 4 grup bulundu ama hata şartı tutmadı: oyun kutlanır, altında nazik not (turda değilse turdan söz etmez).
+    final note = !vm.missedThreshold
+        ? null
+        : _inTodaysTour()
+        ? l.gameGroupsThresholdNoteTour(vm.threshold, vm.mistakes)
+        : l.gameGroupsThresholdNote(vm.threshold, vm.mistakes);
     return GameResultPanel(
       success: vm.won,
       headline: vm.won ? l.gameFrameWon : l.gameFrameTryTomorrow,
@@ -118,6 +139,7 @@ class _BodyState extends State<_Body> {
         GameStat.time(label: l.gameFrameStatTime, value: vm.duration),
       ],
       preview: GroupResultBands(vm: vm),
+      note: note == null ? null : GameThresholdNote(text: note),
       next: const TourNextButton(gameId: GameIds.groups),
       shareText: l.gameGroupsShareText(dayLabelOf(vm.day, l.localeName), vm.shareGrid),
       game: widget.game,

@@ -60,12 +60,16 @@ class _OlderStatChipsState extends State<OlderStatChips> with SingleTickerProvid
   }
 }
 
-/// Ödüle giden yol: [goal] parçalı çubuk (seri kadarı dolu) ve altında "Üst üste 5 doğruya +20 BUAN". Hedefe
-/// ulaşınca çubuk yeşile döner ve ✓ çıkar. Çubuk süs: ekran okuyucu yalnız yazıyı okur.
+/// Ödüle giden yol: [goal] parçalı çubuk (seri kadarı dolu; hedef panelden, 10'dan büyükse tek parça dolan çubuk) ve
+/// altında "Üst üste 5 doğruya +20 BUAN". Hedefe ulaşınca çubuk yeşile döner ve ✓ çıkar. Çubuk süs: ekran okuyucu
+/// yalnız yazıyı okur.
 class OlderRewardTrack extends StatelessWidget {
   const OlderRewardTrack({super.key, required this.streak, required this.goal, required this.reward});
 
   final int streak, goal, reward;
+
+  /// Bundan fazla hedefte parçalar çok incelir: tek çubuk.
+  static const maxSegments = 10;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +78,12 @@ class OlderRewardTrack extends StatelessWidget {
     final done = streak >= goal;
     final filled = math.min(streak, goal);
     final d = context.reduceMotion ? Duration.zero : GameSurface.toneDuration;
+    final fill = done ? p.success : p.buanFill;
+    Widget bar(Color color) => AnimatedContainer(
+      duration: d,
+      height: 6,
+      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadii.pill)),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -82,19 +92,20 @@ class OlderRewardTrack extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 240),
             child: Row(
               children: [
-                for (var i = 0; i < goal; i++) ...[
-                  if (i > 0) const SizedBox(width: 4),
+                if (goal <= maxSegments)
+                  for (var i = 0; i < goal; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    Expanded(child: bar(i < filled ? fill : p.line)),
+                  ]
+                else
                   Expanded(
-                    child: AnimatedContainer(
-                      duration: d,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: i < filled ? (done ? p.success : p.buanFill) : p.line,
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
-                      ),
+                    child: Stack(
+                      children: [
+                        bar(p.line),
+                        FractionallySizedBox(widthFactor: filled / goal, child: bar(fill)),
+                      ],
                     ),
                   ),
-                ],
                 const SizedBox(width: 8),
                 AppIcon(done ? AppIcons.check : AppIcons.gift, size: 16, color: done ? p.successText : p.buanFill, strokeWidth: 2.4),
               ],

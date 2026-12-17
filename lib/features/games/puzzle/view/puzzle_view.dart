@@ -12,6 +12,8 @@ import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
@@ -22,6 +24,7 @@ import '../data/puzzle_scenes.dart';
 import '../view_model/puzzle_view_model.dart';
 import '../widgets/puzzle_board.dart';
 import '../widgets/puzzle_controls.dart';
+import '../widgets/puzzle_hud.dart' show puzzleLimitText;
 import '../widgets/puzzle_motion.dart';
 import '../widgets/puzzle_picture.dart';
 import '../widgets/puzzle_playing.dart';
@@ -30,6 +33,10 @@ import '../widgets/puzzle_playing.dart';
 /// tepsideki kare yapboz, altta örnek resim ve "Göz at"; çözülünce aralıklar kapanır, resim bir an bütün görünür, sonra
 /// [GameResultPanel]: hamle ve süre, büyük resim, yerin adı, Günün Turu'nda sıradaki oyun, paylaşım, puan satırı ve
 /// yeni bulmacaya kalan süre. İlk açılışta "Nasıl oynanır?" ([GameIntro]).
+///
+/// "Doğru" şartı (en çok saniye, 0 = yok) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Oyun bugünün
+/// turundaysa şeritte "Tur için 5 dk içinde bitir"; süre dolsa da yapboz biter, sonuçta resim kutlanır ve altında nazik
+/// not. Süre yalnız ekran açıkken işler (arka planda, "?" açıkken durur).
 class PuzzleView extends StatelessWidget {
   const PuzzleView({super.key, this.game, this.repository, this.store});
 
@@ -51,6 +58,7 @@ class PuzzleView extends StatelessWidget {
         repository ?? sl<GamesRepository>(),
         s,
         size: Provider.of<UiPrefsController?>(c, listen: false)?.easyMode ?? false ? PuzzleViewModel.easySize : PuzzleViewModel.normalSize,
+        threshold: sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>().thresholdOf(GameIds.puzzle) : null,
       )..loadPhoto(),
       child: _Body(game: game, store: s),
     );
@@ -67,8 +75,9 @@ class _Body extends StatefulWidget {
   State<_Body> createState() => _BodyState();
 }
 
-/// Gün denetimi (gece yarısı ya da uygulamaya dönünce yeni gün), ilk açılış tanıtımı ve "Göz at" durumu. Bu oturumda
-/// çözülen günde sonuç, tahtadaki bütün resim gösterildikten sonra gelir ("Hareketi azalt"ta hemen).
+/// Gün denetimi ve süre (uygulama arka plana geçince süre durur, dönünce yeni gün ya da kaldığı yerden), ilk açılış
+/// tanıtımı ve "Göz at" durumu. Bu oturumda çözülen günde sonuç, tahtadaki bütün resim gösterildikten sonra gelir
+/// ("Hareketi azalt"ta hemen).
 class _BodyState extends State<_Body> {
   AppLifecycleListener? _lifecycle;
 
@@ -83,7 +92,7 @@ class _BodyState extends State<_Body> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => mounted ? _vm.checkDay() : null);
+    _lifecycle = AppLifecycleListener(onResume: _vm.resumeClock, onInactive: _vm.pauseClock, onHide: _vm.pauseClock);
     _vm.addListener(_onVm);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -107,6 +116,16 @@ class _BodyState extends State<_Body> {
 
   String _title(AppLocalizations l) => widget.game?.localTitle(l) ?? l.gameNamePuzzle;
 
+  /// Oyun bugünün Günün Turu'nda mı (tur DI'da yoksa — testlerde — değil).
+  static bool get _inTour => sl.isRegistered<DailyTourController>() && sl<DailyTourController>().today?.stepOf(GameIds.puzzle) != null;
+
+  /// "?": kurallar okunurken süre durur.
+  Future<void> _help(String title, AppLocalizations l) async {
+    _vm.pauseClock();
+    await GameIntro.show(context, title: title, steps: _steps(l));
+    if (mounted) _vm.resumeClock();
+  }
+
   List<GameIntroStep> _steps(AppLocalizations l) => [
     GameIntroStep(icon: GameIcons.puzzle, text: l.gamePuzzleIntro1),
     GameIntroStep(icon: puzzleSwapIcon, text: l.gamePuzzleIntro2),
@@ -129,7 +148,7 @@ class _BodyState extends State<_Body> {
     return GameScaffold(
       title: title,
       subtitle: dayLabelOf(vm.day, l.localeName),
-      onHelp: () => GameIntro.show(context, title: title, steps: _steps(l)),
+      onHelp: () => unawaited(_help(title, l)),
       overlay: IgnorePointer(child: CelebrationOverlay(play: vm.finishedNow && showResult, haptic: false)),
       scrollable: showResult,
       padding: showResult ? null : const EdgeInsets.fromLTRB(AppSpacing.screenH, 6, AppSpacing.screenH, 16),
@@ -150,6 +169,7 @@ class _BodyState extends State<_Body> {
               key: const ValueKey('play'),
               vm: vm,
               reward: widget.game?.earnableReward ?? 0,
+              inTour: _inTour,
               peek: _peek && canPeek,
               onRevealed: () {
                 if (mounted) setState(() => _revealedDay = vm.day);
@@ -165,6 +185,8 @@ class _BodyState extends State<_Body> {
       PuzzleScene.city => l.gamePuzzleSceneCity,
     };
     final time = Duration(milliseconds: vm.durationMs);
+    final limit = puzzleLimitText(l, vm.threshold);
+    final spent = GameStat.formatSeconds(time.inSeconds);
     return GameResultPanel(
       key: const ValueKey('result'),
       success: true,
@@ -176,6 +198,10 @@ class _BodyState extends State<_Body> {
         GameStat.time(label: l.gameFrameStatTime, value: time),
       ],
       preview: _SolvedPicture(vm: vm, place: place),
+      // Süre şartı tutmadı: resim yine kutlanır, altında nazik not (turda değilse turdan söz etmez).
+      note: vm.success
+          ? null
+          : GameThresholdNote(text: _inTour ? l.gamePuzzleThresholdTour(limit, spent) : l.gamePuzzleThresholdPlain(limit, spent)),
       next: const TourNextButton(gameId: GameIds.puzzle),
       shareText: l.gamePuzzleShareText(dayLabelOf(vm.day, l.localeName), vm.moves, Fmt.mmss(time)),
       game: widget.game,

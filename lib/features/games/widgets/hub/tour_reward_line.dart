@@ -9,6 +9,7 @@ import '../../../../data/models/games/game.dart';
 import '../../../../data/models/games/tour_reward.dart';
 import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../l10n/l10n.dart';
+import 'tour_step_row.dart' show TourRepeatTag;
 
 /// Günün Turu kartındaki günlük puan satırının durumu (karar 17 Ara: üç oyun da doğru biterse günlük tur puanı).
 enum TourRewardStatus {
@@ -20,6 +21,9 @@ enum TourRewardStatus {
 
   /// Bir oyun kaybedildi: bugün tur puanı yok (tur yine bitirilir).
   lost,
+
+  /// Doğru biten bir oyunun içeriği daha önceki bir günde de çözülmüştü (tekrar koruması): bugün tur puanı yok.
+  repeat,
 
   /// Üçü de doğru bitti, sonuç henüz gelmedi (istek arka planda).
   processing,
@@ -36,7 +40,8 @@ enum TourRewardStatus {
   /// Puan panel onayından sonra yüklenecek.
   pending;
 
-  /// Sonuç varsa o söyler (kural sonradan kapansa da kazanılan puan gösterilir); yoksa kural ve turun durumu.
+  /// Sonuç varsa o söyler (kural sonradan kapansa da kazanılan puan gösterilir); yoksa kural ve turun durumu. Kayıp
+  /// tekrardan önce gelir (ikisi birden varsa "bir oyun kaçtı").
   static TourRewardStatus of({required DailyTour tour, TourRewardRule? rule, GameScoreResult? result}) {
     if (result != null) {
       if (result.awarded > 0) return won;
@@ -48,12 +53,13 @@ enum TourRewardStatus {
     if (rule == null) return none;
     if (!rule.available) return claimed;
     if (tour.lost) return lost;
+    if (tour.hasRepeat) return repeat;
     if (tour.perfect) return processing;
     return earn;
   }
 }
 
-/// Günün Turu kartında günlük tur puanının satırı: ne kazanılır, kaçtı mı, kazanıldı mı. Kural yoksa ve sonuç yoksa
+/// Günün Turu kartında günlük tur puanının satırı: ne kazanılır, kaçtı mı, tekrar mı, kazanıldı mı. Kural yoksa ve sonuç yoksa
 /// hiçbir şey çizmez. Kazanılan puan mor hapta coin ile ([GameRewardNote] dili); diğerleri sade bilgi satırı.
 /// Kolay Modda coin ve hap yok, düz cümle.
 class TourRewardLine extends StatelessWidget {
@@ -82,6 +88,12 @@ class TourRewardLine extends StatelessWidget {
         icon: AppIcons.refresh,
         text: l.gameTourRewardLost,
         sub: tour.complete ? l.gameTourRewardLostTomorrow : l.gameTourRewardLostKeepGoing,
+      ),
+      TourRewardStatus.repeat => _Info(
+        icon: TourRepeatTag.icon,
+        text: l.gameTourRepeatLine,
+        sub: tour.complete ? l.gameTourRepeatLineTomorrow : l.gameTourRepeatLineKeepGoing,
+        iconColor: p.warningText,
       ),
       TourRewardStatus.processing => _Info(icon: AppIcons.clock, text: l.gameTourRewardProcessing),
       TourRewardStatus.won => _Won(text: l.gameTourRewardWon(amount), coin: !easy),

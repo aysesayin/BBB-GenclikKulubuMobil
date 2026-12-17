@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 
+import '../../../data/models/games/game_settings.dart';
 import '../../../data/repositories/daily_tour_store.dart';
 import '../../../data/repositories/games_repository.dart';
 import '../../../data/services/games_service.dart';
@@ -21,6 +22,8 @@ void registerGamesModule(GetIt sl) {
     ..registerLazySingleton<DailyTourController>(() => DailyTourController(sl<CacheStore>()))
     // Puansız oyunların kişisel rekorları (Hızlı Parmak, Hızlı Hesap): oyun yazar, Oyunlar sayfası dinler.
     ..registerLazySingleton<GameRecords>(() => GameRecords(sl<CacheStore>()))
+    // Panelden gelen oyun ayarları (aç/kapat, "doğru" eşiği): Oyunlar sayfası yazar, oyun ekranları okur.
+    ..registerLazySingleton<GameSettingsController>(GameSettingsController.new)
     ..registerLazySingleton<GamesRepository>(
       () => GamesRepositoryImpl(sl(), isGuest: () => sl<SessionController>().isGuest, tour: sl<DailyTourController>()),
     );

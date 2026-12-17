@@ -217,4 +217,87 @@ void main() {
     expect(en.elapsed, Duration.zero);
     expect(en.theme, HuntGenerator.themeOf(dayNumberOf(now)));
   });
+
+  group('"doğru" şartı (panel eşiği) ve tekrar anahtarı', () {
+    WordSearchViewModel withThreshold(int? threshold) =>
+        WordSearchViewModel(repo, store, clock: () => now, language: 'tr', hintDuration: Duration.zero, threshold: threshold);
+
+    Future<GameFinish> finishWith(WordSearchViewModel vm, int hints) async {
+      for (var i = 0; i < hints; i++) {
+        vm.hint();
+      }
+      for (final p in vm.placements) {
+        vm.select(p.start, p.end);
+      }
+      await vm.settled;
+      return verify(() => repo.finish(GameIds.wordSearch, captureAny())).captured.last as GameFinish;
+    }
+
+    test('eşik verilmezse varsayılan 2; sınırlara kırpılır (0–10)', () {
+      expect(make().threshold, 2);
+      expect(withThreshold(-1).threshold, 0);
+      expect(withThreshold(50).threshold, 10);
+    });
+
+    test('tam eşikte (2 ipucu) doğru; güvenli ipucu sayısı azalır', () async {
+      final vm = withThreshold(2);
+      expect(vm.safeHintsLeft, 2);
+      vm.hint();
+      expect(vm.safeHintsLeft, 1);
+      final f = await finishWith(vm, 1);
+      expect(vm.hints, 2);
+      expect(vm.safeHintsLeft, 0);
+      expect(vm.success, isTrue);
+      expect(vm.missedThreshold, isFalse);
+      expect(f.success, isTrue);
+    });
+
+    test('eşikten bir fazla ipucuyla biten bulmaca tur için kaçtı', () async {
+      final vm = withThreshold(2);
+      final f = await finishWith(vm, 3);
+      expect(vm.finished, isTrue);
+      expect(vm.success, isFalse);
+      expect(vm.missedThreshold, isTrue);
+      expect(vm.safeHintsLeft, 0);
+      expect(f.success, isFalse);
+      expect(f.summary, contains('3 ipucu'));
+    });
+
+    test('eşik 0: ipucusuz doğru, tek ipucu kaçtı', () async {
+      final clean = withThreshold(0);
+      expect((await finishWith(clean, 0)).success, isTrue);
+
+      now = now.add(const Duration(days: 1));
+      final hinted = withThreshold(0);
+      expect((await finishWith(hinted, 1)).success, isFalse);
+    });
+
+    test('contentKey: ızgaranın kelimeleri sıralı, | ile; gönderime girer', () async {
+      final vm = make();
+      final expected = ([for (final p in vm.placements) p.word]..sort()).join('|');
+      expect(vm.contentKey, expected);
+      expect(vm.contentKey.split('|'), hasLength(vm.total));
+      final f = await finishWith(vm, 0);
+      expect(f.contentKey, expected);
+
+      // Aynı gün aynı dil aynı anahtar; başka dilde o dilin kelimeleri.
+      expect(make().contentKey, expected);
+      now = now.add(const Duration(days: 1));
+      final en = make(language: 'en');
+      expect(en.contentKey, ([for (final p in en.placements) p.word]..sort()).join('|'));
+    });
+
+    test('başlanmış gün başladığı eşikle sürer (panel arada değişse de)', () async {
+      final vm = withThreshold(1);
+      vm.hint();
+      await vm.settled;
+      expect(store.readJson(keyOf(now))!['threshold'], 1);
+      final again = withThreshold(5);
+      expect(again.threshold, 1);
+      expect(again.safeHintsLeft, 0);
+      final f = await finishWith(again, 1);
+      expect(again.hints, 2);
+      expect(f.success, isFalse);
+    });
+  });
 }

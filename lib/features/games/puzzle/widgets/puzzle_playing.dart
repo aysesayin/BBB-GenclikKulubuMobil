@@ -19,12 +19,16 @@ class PuzzlePlaying extends StatelessWidget {
     super.key,
     required this.vm,
     required this.reward,
+    this.inTour = false,
     required this.peek,
     required this.onRevealed,
   });
 
   final PuzzleViewModel vm;
   final int reward;
+
+  /// Oyun bugünün Günün Turu'nda: şeritte süre şartı.
+  final bool inTour;
   final bool peek;
   final VoidCallback onRevealed;
 
@@ -76,7 +80,7 @@ class PuzzlePlaying extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PuzzleHud(vm: vm, reward: reward),
+                PuzzleHud(vm: vm, reward: reward, inTour: inTour),
                 const SizedBox(height: 16),
                 Expanded(
                   child: _IntrinsicHeightOf(height: math.min(box.maxWidth, minBoard), child: board),

@@ -12,13 +12,17 @@ import '../data/sudoku_rules.dart';
 import '../view_model/sudoku_view_model.dart';
 
 /// Izgaranın üstündeki durum satırı: solda tek durum çipi (dolu kare sayısı; çakışma varsa yerine kırmızı, ikonlu
-/// çakışma sayısı), sağda işleyen süre; altında puan ipucu ya da (ızgara dolu ama çakışmalıysa) düzeltme çağrısı.
-/// Satır kısa tutulur: büyük yazıda ve yatay ekranda da ızgaraya ve tuşlara yer kalsın.
+/// çakışma sayısı), sağda işleyen süre; oyun bugünün turundaysa altında hata şartı ("Tur için en çok 3 hata · şu an 1";
+/// aşılınca çarpı ikonu ve "yine çözebilirsin"); en altta puan ipucu ya da (ızgara dolu ama çakışmalıysa) düzeltme
+/// çağrısı. Satır kısa tutulur: büyük yazıda ve yatay ekranda da ızgaraya ve tuşlara yer kalsın.
 class SudokuStatus extends StatelessWidget {
-  const SudokuStatus({super.key, required this.vm, this.reward = 0});
+  const SudokuStatus({super.key, required this.vm, this.reward = 0, this.inTour = false});
 
   final SudokuViewModel vm;
   final int reward;
+
+  /// Oyun bugünün Günün Turu'nda: hata şartı satırı görünür.
+  final bool inTour;
 
   /// Uyarı üçgeni (çakışma).
   static const alertIcon = 'M12 3.5 21.5 20h-19zM12 10v4.5M12 17.2h.01';
@@ -53,6 +57,15 @@ class SudokuStatus extends StatelessWidget {
               SudokuClock(vm: vm),
             ],
           ),
+          if (inTour) ...[
+            const SizedBox(height: 8),
+            GameRuleHint(
+              text: vm.mistakes > vm.threshold
+                  ? l.gameSudokuRuleExceeded(vm.mistakes)
+                  : l.gameSudokuRule(vm.threshold, vm.mistakes),
+              exceeded: vm.mistakes > vm.threshold,
+            ),
+          ],
           if (full) ...[
             const SizedBox(height: 8),
             Semantics(

@@ -96,7 +96,6 @@
     }
   },
   "gameSudokuStatNotes": "Not",
-  "gameSudokuStatFixes": "Düzeltme",
   "gameSudokuSolvedGrid": "Çözülmüş ızgara",
   "gameSudokuShareText": "Mini Sudoku {date} · {time} 🧩",
   "@gameSudokuShareText": {
@@ -106,6 +105,51 @@
       },
       "time": {
         "type": "String"
+      }
+    }
+  },
+  "gameSudokuRule": "{max, plural, =0{Tur için hatasız çöz} other{Tur için en çok {max} hata · şu an {count}}}",
+  "@gameSudokuRule": {
+    "description": "Oynarken Günün Turu şartı (yalnız oyun bugünün turundaysa). max = panel eşiği, count = şu anki hatalı giriş.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuRuleExceeded": "Tur için hata sınırı geçildi ({count} hata); bulmacayı yine çözebilirsin.",
+  "@gameSudokuRuleExceeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuStatMistakes": "Hata",
+  "gameSudokuThresholdTour": "{max, plural, =0{Çözdün! Günün Turu için hatasız çözmen gerekiyordu, {count} hata yaptın.} other{Çözdün! Günün Turu için en çok {max} hata gerekiyordu, {count} yaptın.}}",
+  "@gameSudokuThresholdTour": {
+    "description": "Sonuç notu: çözüldü ama hata eşiği aşıldı, oyun bugünün turunda.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuThresholdPlain": "{max, plural, =0{Çözdün! Doğru sayılması için hatasız çözmen gerekiyordu, {count} hata yaptın.} other{Çözdün! Doğru sayılması için en çok {max} hata gerekiyordu, {count} yaptın.}}",
+  "@gameSudokuThresholdPlain": {
+    "description": "Sonuç notu: çözüldü ama hata eşiği aşıldı, oyun bugünün turunda değil.",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
       }
     }
   }

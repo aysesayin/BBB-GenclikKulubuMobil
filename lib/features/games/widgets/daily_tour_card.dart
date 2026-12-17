@@ -19,6 +19,7 @@ import 'hub/tour_week_strip.dart';
 /// hafta şeridi ([TourWeekStrip]). Tur bitince özet kartı olur: adımlar ✓/✗ ve özetle, tek Paylaş düğmesi.
 ///
 /// Puan turdan gelir (karar 17 Ara): üç oyun da doğru biterse günlük tur puanı, haftanın 7 günü hatasızsa bonus.
+/// Daha önceki bir günde çözülen içerik yeniden gelirse adımda "Tekrar" etiketi, puan satırında açıklama; o gün puan yok.
 /// Tutarlar panel kuralından ([rules]); kural yoksa puan satırı çizilmez, şerit tutarsız görünür. Kart yalnız gösterir:
 /// puan isteği [DailyTourController] tarafında.
 class DailyTourCard extends StatelessWidget {

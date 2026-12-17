@@ -34,5 +34,9 @@
   "gameHuntResultBody": "You found all {count} words in {theme}.",
   "gameHuntStatHints": "Hints",
   "gameHuntStatWords": "Words",
-  "gameHuntShareText": "Word Hunt {day} · {theme} · {time}{hints, plural, =0{} =1{ · 1 hint} other{ · {hints} hints}} 🔎"
+  "gameHuntShareText": "Word Hunt {day} · {theme} · {time}{hints, plural, =0{} =1{ · 1 hint} other{ · {hints} hints}} 🔎",
+  "gameHuntRuleSafe": "{count, plural, =0{Taking a hint won't count for the tour} =1{1 hint is safe for the tour} other{{count} hints are safe for the tour}}",
+  "gameHuntRuleExceeded": "You've passed the tour's hint limit; you can still finish the puzzle.",
+  "gameHuntThresholdNoteTour": "{max, plural, =0{Done! The Daily Tour needed no hints; you used {used}.} =1{Done! The Daily Tour allowed at most 1 hint; you used {used}.} other{Done! The Daily Tour allowed at most {max} hints; you used {used}.}}",
+  "gameHuntThresholdNote": "{max, plural, =0{Done! To count as correct it needed no hints; you used {used}.} =1{Done! To count as correct it allowed at most 1 hint; you used {used}.} other{Done! To count as correct it allowed at most {max} hints; you used {used}.}}"
 }

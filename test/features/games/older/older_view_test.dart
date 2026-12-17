@@ -6,6 +6,7 @@ import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/older/data/landmarks.dart';
@@ -72,6 +73,7 @@ void main() {
     bool dark = false,
     String locale = 'tr',
     Size size = const Size(360, 640),
+    Game game = const Game(id: GameIds.older, title: 'Hangisi Daha Eski?', kind: GameKind.older),
   }) async {
     await prefs.setEasyMode(easy);
     t.view
@@ -96,7 +98,7 @@ void main() {
             child: child!,
           ),
           home: OlderView(
-            game: const Game(id: GameIds.older, title: 'Hangisi Daha Eski?', kind: GameKind.older),
+            game: game,
             repository: repo,
             store: store,
           ),
@@ -347,4 +349,103 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  group('Günün Turu şartı', () {
+    /// Panelin şartını kaydeder.
+    void setThreshold(int v) => sl.registerSingleton<GameSettingsController>(
+      GameSettingsController()..settings = GameSettings.of([GameSetting(gameId: GameIds.older, threshold: v)]),
+    );
+
+    /// Bitmiş günü [streak] seriyle açar ve sonuç panelini bekler.
+    Future<void> pumpOver(WidgetTester t, int streak) async {
+      await store.writeJson('${OlderViewModel.storagePrefixValue}${dayKeyOf(DateTime.now())}', {'v': 1, 'streak': streak, 'over': true});
+      await pumpView(t);
+      await t.pump(AppDurations.countUp);
+    }
+
+    for (final (streak, text) in [
+      (2, 'Günün Turu için en az 5 seri gerekiyordu, sen 2 seri yaptın.'),
+      (0, 'Günün Turu için en az 5 seri gerekiyordu, bu sefer ilk soruda kaldın.'),
+    ]) {
+      testWidgets('şart tutmadı (seri $streak): sonuçta nazik not', (t) async {
+        await pumpOver(t, streak);
+        expect(find.byType(GameThresholdNote), findsOneWidget);
+        expect(find.text(text), findsOneWidget);
+        expect(t.takeException(), isNull);
+      });
+    }
+
+    testWidgets('şart tuttu (seri 5): not yok', (t) async {
+      await pumpOver(t, 5);
+      expect(find.text('Üst üste 5 doğru!'), findsOneWidget);
+      expect(find.byType(GameThresholdNote), findsNothing);
+    });
+
+    testWidgets('panelin şartı: 2 seri, şart 2 → not yok; şart 3 → "en az 3 seri"', (t) async {
+      setThreshold(2);
+      await pumpOver(t, 2);
+      expect(find.byType(GameThresholdNote), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      sl.unregister<GameSettingsController>();
+      setThreshold(3);
+      await pumpOver(t, 2);
+      expect(find.text('Günün Turu için en az 3 seri gerekiyordu, sen 2 seri yaptın.'), findsOneWidget);
+    });
+
+    testWidgets('panelin şartı gönderime gider: 3 seriyle success (şart 3)', (t) async {
+      setThreshold(3);
+      final order = todayOrder();
+      await store.writeJson('${OlderViewModel.storagePrefixValue}${dayKeyOf(DateTime.now())}', {'v': 1, 'streak': 3, 'over': false});
+      await pumpView(t, reduceMotion: true);
+      final known = order[3];
+      final challenger = order[4];
+      final newer = known.year < challenger.year ? challenger : known;
+      await t.ensureVisible(find.text(newer.nameTr));
+      await t.tap(find.text(newer.nameTr));
+      await t.pump();
+      await t.pump(const Duration(seconds: 2));
+      final f = verify(() => repo.finish(GameIds.older, captureAny())).captured.single as GameFinish;
+      expect(f.score, 3);
+      expect(f.success, isTrue);
+      expect(f.contentKey, isNull);
+      await t.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('oyun turdaysa oynarken "Hedef: 5 seri"; panel şartı 7 ise "Hedef: 7 seri"', (t) async {
+      sl.registerSingleton<DailyTourController>(_Tour(store, const [TourStep(gameId: GameIds.older), TourStep(gameId: GameIds.dailyWord)]));
+      await pumpView(t);
+      expect(find.byType(GameRuleHint), findsOneWidget);
+      expect(find.text('Hedef: 5 seri'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      setThreshold(7);
+      await pumpView(t);
+      expect(find.text('Hedef: 7 seri'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('oyun turda değilse şart satırı yok', (t) async {
+      sl.registerSingleton<DailyTourController>(_Tour(store, const [TourStep(gameId: GameIds.dailyWord)]));
+      await pumpView(t);
+      expect(find.byType(GameRuleHint), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      sl.unregister<DailyTourController>();
+      await pumpView(t);
+      expect(find.byType(GameRuleHint), findsNothing);
+    });
+
+    testWidgets('oyunun kendi puanı varsa ödül yolu panelin şartıyla: "Üst üste 3 doğruya +20 BUAN"', (t) async {
+      setThreshold(3);
+      sl.registerSingleton<DailyTourController>(_Tour(store, const [TourStep(gameId: GameIds.older)]));
+      await pumpView(t, game: const Game(id: GameIds.older, title: 'Hangisi Daha Eski?', kind: GameKind.older, reward: 20));
+      expect(find.text('Üst üste 3 doğruya +20 BUAN'), findsOneWidget);
+      expect(find.byType(GameRuleHint), findsNothing, reason: 'ödül yolu hedefi zaten söylüyor');
+    });
+
+    testWidgets('320 px, yazı 2.0, turda: şart satırıyla taşma yok', (t) async {
+      sl.registerSingleton<DailyTourController>(_Tour(store, const [TourStep(gameId: GameIds.older)]));
+      await pumpView(t, scale: 2, size: const Size(320, 640));
+      expect(find.text('Hedef: 5 seri'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  });
 }

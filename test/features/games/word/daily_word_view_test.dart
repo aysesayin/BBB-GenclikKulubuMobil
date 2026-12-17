@@ -4,6 +4,8 @@ import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
@@ -343,5 +345,95 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+  });
+
+  group('"doğru" şartı: oyun ekranındaki satır ve sonuç notu', () {
+    String key() => '${DailyWordViewModel.storagePrefix}${dayKeyOf(DateTime.now())}';
+
+    /// Günün Kelimesi'nin (ve Nerede Bu?'nun) olduğu tur; puan kuralı var ki tur kartı "kaçtı"yı yazsın.
+    Future<DailyTourController> registerTour() async {
+      final tour = DailyTourController(store);
+      await tour.load(const [Game(id: GameIds.dailyWord, title: 'Kelime'), Game(id: GameIds.whereIsIt, title: 'Nerede')]);
+      tour.rules = const TourRewardRules(daily: TourRewardRule(amount: 15));
+      sl.registerSingleton<DailyTourController>(tour);
+      return tour;
+    }
+
+    void registerThreshold(int value) => sl.registerSingleton<GameSettingsController>(
+      GameSettingsController()..settings = GameSettings.of([GameSetting(gameId: GameIds.dailyWord, threshold: value)]),
+    );
+
+    // Kelime 3. tahminde bulundu, şart 2 tahmin.
+    Future<void> seedLate() => store.writeJson(key(), {
+      'guesses': [wrongWord(), wrongWord(), today()],
+      'max': 6,
+      'threshold': 2,
+      'result': const GameScoreResult().toJson(),
+    });
+
+    testWidgets('turda: şarttan sonra bulunan kelime kutlanır, altında tur notu; tur kartı da "kaçtı" der', (t) async {
+      final tour = await registerTour();
+      await tour.markFinished(GameIds.dailyWord, const GameFinish(sessionId: 'word', durationMs: 1, success: false));
+      await seedLate();
+      await pumpView(t);
+      await t.pump(AppDurations.countUp);
+      expect(find.text('Tebrikler!'), findsOneWidget);
+      expect(find.text('Buldun! Günün Turu için en çok 2 tahminde bulman gerekiyordu, 3 tahminde buldun.'), findsOneWidget);
+      expect(find.textContaining('kaçtı'), findsWidgets);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('turda değil: not turdan söz etmez', (t) async {
+      await seedLate();
+      await pumpView(t);
+      await t.pump(AppDurations.countUp);
+      expect(find.text('Tebrikler!'), findsOneWidget);
+      expect(find.text('Buldun! Doğru sayılması için en çok 2 tahminde bulman gerekiyordu, 3 tahminde buldun.'), findsOneWidget);
+      expect(find.textContaining('Günün Turu için'), findsNothing);
+    });
+
+    testWidgets('şart tuttuysa ya da kelime bulunamadıysa not yok', (t) async {
+      await seedFinished([wrongWord(), today()]);
+      await pumpView(t);
+      await t.pump(AppDurations.countUp);
+      expect(find.byType(GameThresholdNote), findsNothing);
+
+      await t.pumpWidget(const SizedBox());
+      await store.writeJson(key(), {'guesses': List.filled(6, wrongWord()), 'max': 6, 'threshold': 2, 'result': const GameScoreResult().toJson()});
+      await pumpView(t);
+      expect(find.text('Yarın yine dene'), findsOneWidget);
+      expect(find.byType(GameThresholdNote), findsNothing);
+    });
+
+    testWidgets('oynarken: şart hak sayısına eşitse satır yok; Kolay Modda (8 hak) "en çok 6 tahmin"', (t) async {
+      await registerTour();
+      await pumpView(t);
+      expect(find.byType(GameRuleHint), findsNothing);
+
+      await t.pumpWidget(const SizedBox());
+      await pumpView(t, easy: true);
+      expect(find.text('Tur için en çok 6 tahmin'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('oynarken: panel eşiği satıra gelir; turda değilse satır yok', (t) async {
+      registerThreshold(3);
+      await pumpView(t);
+      expect(find.byType(GameRuleHint), findsNothing, reason: 'tur kayıtlı değil');
+
+      await t.pumpWidget(const SizedBox());
+      await registerTour();
+      await pumpView(t);
+      expect(find.text('Tur için en çok 3 tahmin'), findsOneWidget);
+    });
+
+    testWidgets('oynarken: tur hakkı bitince satır sınırın geçildiğini söyler; 320 px yazı 2.0 Kolay Modda taşmaz', (t) async {
+      await registerTour();
+      await store.writeJson(key(), {'guesses': List.filled(6, wrongWord()), 'max': 8});
+      await pumpView(t, easy: true, scale: 2, size: const Size(320, 568));
+      expect(find.text('Tur sınırını geçtin; kelimeyi yine bul.'), findsOneWidget);
+      expect(find.byType(WordTile), findsNWidgets(5 * 8));
+      expect(t.takeException(), isNull);
+    });
   });
 }

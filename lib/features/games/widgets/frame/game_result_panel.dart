@@ -74,6 +74,7 @@ class GameResultPanel extends StatefulWidget {
     this.caption,
     this.stats = const [],
     this.preview,
+    this.note,
     this.shareText,
     this.game,
     this.nextAt,
@@ -96,6 +97,10 @@ class GameResultPanel extends StatefulWidget {
   final String? caption;
   final List<GameStat> stats;
   final Widget? preview;
+
+  /// İstatistiklerin (ve [preview]'ün) altında kısa açıklama; ör. oyun bitti ama Günün Turu'nun "doğru" şartı tutmadı:
+  /// `GameThresholdNote`. [success] oyunun kendi başarısıdır, not onu bozmaz.
+  final Widget? note;
 
   /// Verilirse "Sonucu paylaş" düğmesi bunu paylaşır.
   final String? shareText;
@@ -199,6 +204,7 @@ class _GameResultPanelState extends State<GameResultPanel> {
         (6, Text(caption, textAlign: TextAlign.center, style: AppTypography.body(15, color: p.mut, height: 1.45))),
       if (w.stats.isNotEmpty) (22, _StatsGrid(stats: w.stats)),
       if (w.preview case final preview?) (20, preview),
+      if (w.note case final note?) (16, note),
       // [next] hiçbir şey çizmezse (ör. oyun bugünün turunda değil) üstündeki boşluk da düşer, paylaş her zamanki yerinde.
       if (w.next case final next?)
         (0, GameGapColumn(top: 20, spacing: 10, children: [next, ?shareButton]))

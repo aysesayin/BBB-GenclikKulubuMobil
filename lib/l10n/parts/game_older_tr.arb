@@ -94,5 +94,26 @@
         "type": "int"
       }
     }
+  },
+  "gameOlderGoal": "Hedef: {count} seri",
+  "@gameOlderGoal": {
+    "description": "Oyunda: Günün Turu'nda doğru sayılmak için gereken en az seri (panelin şartı).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameOlderGoalMissed": "{count, plural, =0{Günün Turu için en az {goal} seri gerekiyordu, bu sefer ilk soruda kaldın.} other{Günün Turu için en az {goal} seri gerekiyordu, sen {count} seri yaptın.}}",
+  "@gameOlderGoalMissed": {
+    "description": "Sonuç ekranı: şart tutmadı.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
   }
 }

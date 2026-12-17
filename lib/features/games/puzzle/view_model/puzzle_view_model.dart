@@ -3,15 +3,23 @@ import 'dart:math' as math;
 
 import '../../../../core/utils/day_key.dart' show dayNumberOf;
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
 import '../../view_model/daily_game_view_model.dart';
 import '../data/puzzle_scenes.dart';
 
 /// Bursa Yapbozu: günün fotoğrafı n×n karışık parçada (Normal 4×4, Kolay Mod 3×3). İki parçaya sırayla dokununca
 /// ya da biri ötekinin üstüne sürüklenince yer değiştirirler; doğru yerine gelen parça oturur, bir daha kımıldamaz.
 /// Herkese aynı gün aynı fotoğraf ve aynı karışık başlangıç.
+///
+/// Süre ilk hamleyle başlar ve yalnız ekran açıkken işler: ekran arka plana geçince [pauseClock], dönünce
+/// [resumeClock]; ekran kapanınca da kaydedilir (uygulama dışında geçen zaman sayılmaz).
+///
+/// "Doğru" şartı (karar 17 Ara, panelden): resim tamamlandı ve süre en çok [threshold] saniye (0 = süre şartı yok).
+/// Şart yalnız turdaki doğru/kaçtı'yı (`GameFinish.success`) belirler; yapboz süre dolsa da aynı oynanır ve biter.
 class PuzzleViewModel extends DailyGameViewModel {
-  PuzzleViewModel(super.repo, super.store, {int size = normalSize, super.clock})
+  PuzzleViewModel(super.repo, super.store, {int size = normalSize, super.clock, int? threshold})
     : _preferredSize = math.max(2, size),
+      _panelThreshold = _limits.clamp(threshold),
       super(gameId: GameIds.puzzle, storagePrefix: storagePrefixValue) {
     startDay();
   }
@@ -19,14 +27,26 @@ class PuzzleViewModel extends DailyGameViewModel {
   static const storagePrefixValue = 'user.game.puzzle.';
   static const normalSize = 4;
   static const easySize = 3;
+  static final _limits = GameThreshold.defaults[GameIds.puzzle]!;
 
   final int _preferredSize;
+
+  /// Panelin şu anki süre şartı (saniye, sınırlara kırpılmış; verilmezse varsayılan).
+  final int _panelThreshold;
+
+  /// Gün bittiğinde geçerli olan şart (kayıtta): panel sonradan değişse de biten günün sonucu aynı kalır.
+  int? _finishThreshold;
 
   int _size = normalSize;
   List<int> _order = const [];
   int? _selected;
   int _moves = 0;
-  DateTime? _startedAt;
+
+  /// Ekranın açık kaldığı, ilk hamleden beri biriken süre (son duraklamaya kadar).
+  int _elapsedMs = 0;
+
+  /// Süre şu an işliyorsa başladığı an.
+  DateTime? _runningSince;
   int? _durationMs;
 
   PuzzlePhoto? _photo;
@@ -50,15 +70,29 @@ class PuzzleViewModel extends DailyGameViewModel {
   int get moves => _moves;
   int get durationMs => _durationMs ?? 0;
 
-  /// Oyun sürerken gösterilen süre: ilk hamleden şimdiye (hamle yoksa 0); çözülünce gönderilen süre.
+  /// Oyun sürerken gösterilen süre: ilk hamleden beri ekranın açık kaldığı süre (hamle yoksa 0); çözülünce gönderilen
+  /// süre.
   Duration get elapsed {
     if (_durationMs case final d?) return Duration(milliseconds: d);
-    final start = _startedAt;
-    return start == null ? Duration.zero : now.difference(start);
+    final since = _runningSince;
+    final ms = since == null ? 0 : now.difference(since).inMilliseconds;
+    return Duration(milliseconds: _elapsedMs + (ms < 0 ? 0 : ms));
   }
 
-  /// Süre işliyor mu (ilk hamle yapıldı, resim henüz tamamlanmadı).
-  bool get timing => _startedAt != null && !finished;
+  /// Süre işliyor mu (ilk hamle yapıldı, resim henüz tamamlanmadı; ekran arka plandayken de true, değer durur).
+  bool get timing => _moves > 0 && !finished;
+
+  /// "Doğru" şartı: en çok kaç saniye (0 = süre şartı yok); biten günde o günkü şart.
+  int get threshold => _finishThreshold ?? _panelThreshold;
+
+  /// Süre şartı var.
+  bool get hasTimeLimit => threshold > 0;
+
+  /// Süre şartı geçildi (oyun sürerken de: "Tur süresi doldu"). Ekrandaki gibi tam saniyeyle karşılaştırılır.
+  bool get overTime => hasTimeLimit && elapsed.inSeconds > threshold;
+
+  /// Turda doğru sayılır: resim tamamlandı ve süre şartı tuttu.
+  bool get success => solved && !overTime;
 
   /// Günün fotoğrafı; null → [scene] çizimi.
   PuzzlePhoto? get photo => _photo;
@@ -91,8 +125,10 @@ class PuzzleViewModel extends DailyGameViewModel {
     _order = shuffled(n, _size);
     _selected = null;
     _moves = 0;
-    _startedAt = null;
+    _elapsedMs = 0;
+    _runningSince = null;
     _durationMs = null;
+    _finishThreshold = null;
     _photo = null;
     _candidates = const [];
     _photoLocked = false;
@@ -122,8 +158,16 @@ class PuzzleViewModel extends DailyGameViewModel {
     _size = size;
     _order = list;
     if (json['moves'] case final int m when m >= 0) _moves = m;
-    if (json['startedAt'] case final int s) _startedAt = DateTime.fromMillisecondsSinceEpoch(s);
+    if (json['elapsedMs'] case final int e when e >= 0) _elapsedMs = e;
     if (json['durationMs'] case final int d) _durationMs = d;
+    if (solved) {
+      // Biten günün süresi kayıttaki; eski kayıtta yoksa biriken süre.
+      _durationMs ??= _elapsedMs;
+      if (json['threshold'] case final int t) _finishThreshold = _limits.clamp(t);
+    } else if (_moves > 0) {
+      // Başlanmış gün: ekran açıldı, süre kaldığı yerden işler.
+      _runningSince = now;
+    }
     if (json['photo'] case {'id': final String id, 'title': final String title, 'url': final String url}) {
       _photo = PuzzlePhoto(id: id, title: title, imageUrl: url);
       _photoLocked = true;
@@ -139,8 +183,9 @@ class PuzzleViewModel extends DailyGameViewModel {
     'size': _size,
     'order': _order,
     'moves': _moves,
-    if (_startedAt case final s?) 'startedAt': s.millisecondsSinceEpoch,
+    if (_moves > 0) 'elapsedMs': elapsed.inMilliseconds,
     'durationMs': ?_durationMs,
+    'threshold': ?_finishThreshold,
     if (_photo case final p?) 'photo': {'id': p.id, 'title': p.title, 'url': p.imageUrl},
   };
 
@@ -150,6 +195,7 @@ class PuzzleViewModel extends DailyGameViewModel {
     durationMs: _durationMs ?? 0,
     moves: _moves,
     score: _moves,
+    success: success,
     summary: 'Bursa Yapbozu · $_moves hamle',
   );
 
@@ -225,7 +271,8 @@ class PuzzleViewModel extends DailyGameViewModel {
   /// sonuç gönderimi beklenir.
   Future<void> swap(int a, int b) async {
     if (!_playable || a == b || !_valid(a) || !_valid(b) || isPlaced(a) || isPlaced(b)) return;
-    _startedAt ??= now;
+    // Süre ilk hamleyle başlar (duraklamış olsa da hamle süreyi yeniden işletir).
+    _runningSince ??= now;
     _photoLocked = true;
     final next = [..._order];
     final t = next[a];
@@ -235,11 +282,36 @@ class PuzzleViewModel extends DailyGameViewModel {
     _moves++;
     _selected = null;
     if (solved) {
-      _durationMs = now.difference(_startedAt!).inMilliseconds;
+      _durationMs = elapsed.inMilliseconds;
+      _runningSince = null;
+      _finishThreshold = _panelThreshold;
       await complete();
       return;
     }
     notify();
     await save();
+  }
+
+  /// Ekran arka plana geçti (ya da kurallar okunuyor): süre durur, kaydedilir.
+  void pauseClock() {
+    if (finished || _runningSince == null) return;
+    _elapsedMs = elapsed.inMilliseconds;
+    _runningSince = null;
+    unawaited(save());
+  }
+
+  /// Ekrana dönüldü: gün değiştiyse yeni bulmaca, değilse başlanmış oyunun süresi kaldığı yerden işler.
+  void resumeClock() {
+    checkDay();
+    if (!finished && _moves > 0 && _runningSince == null) {
+      _runningSince = now;
+      notify();
+    }
+  }
+
+  @override
+  void dispose() {
+    pauseClock();
+    super.dispose();
   }
 }

@@ -6,6 +6,7 @@ import '../../core/network/api_result.dart';
 import '../../core/utils/day_key.dart' show dayKeyOf;
 import '../models/games/bursa_question.dart';
 import '../models/games/game.dart';
+import '../models/games/game_settings.dart';
 import '../models/games/tour_reward.dart';
 import '../services/games_service.dart';
 import 'daily_tour_store.dart';
@@ -21,6 +22,10 @@ abstract interface class GamesRepository {
 
   /// Günün Turu puan kuralları (panelde `oyun-gunun-turu`, `oyun-haftalik-tur`); kural yoksa [TourRewardRules.none].
   Future<ApiResult<TourRewardRules>> tourRules();
+
+  /// Panelin oyun ayarları: aç/kapat ve "doğru" eşiği. Uç yoksa [GameSettings.none]; hata [Failure] (varsa son ayar
+  /// `cached`'te).
+  Future<ApiResult<GameSettings>> gameSettings();
 
   /// Hak edilen ve henüz istenmeyen tur puanını ister: bugünün turu hatasız bittiyse günlük, haftanın 7 günü de
   /// hatasızsa haftalık bonus. Sonuç [DailyTourController.saveClaim] ile güne yazılır (controller dinleyenlere bildirir).
@@ -67,6 +72,9 @@ class GamesRepositoryImpl implements GamesRepository {
     if (_isGuest()) return const Success(GameScoreResult(signInRequired: true));
     return _s.finish(gameId, result);
   }
+
+  @override
+  Future<ApiResult<GameSettings>> gameSettings() => _s.gameSettings();
 
   @override
   Future<ApiResult<TourRewardRules>> tourRules() async {
