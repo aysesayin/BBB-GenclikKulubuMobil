@@ -219,6 +219,13 @@ void main() {
       expect(vm.rounds.every((r) => r.question.id.startsWith('srv-')), isTrue);
     });
 
+    test('sunucunun sırası korunur (zorluk kolaydan zora): sorular karıştırılmaz', () async {
+      when(() => repo.quizQuestions(count: 10, language: 'tr')).thenAnswer((_) async => Success([for (var i = 0; i < 10; i++) q(i)]));
+      final vm = make(remote: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.rounds.map((r) => r.question.id), [for (var i = 0; i < 10; i++) 'srv-$i']);
+    });
+
     test('hata ya da eksik soru → uygulamadaki banka', () async {
       when(() => repo.quizQuestions(count: 10, language: 'tr')).thenAnswer((_) async => const Failure(NetworkException()));
       final vm = make(remote: true);

@@ -28,8 +28,9 @@ class BursaQuizRound {
   }
 }
 
-/// "Bursa Bilgi Yarışması" — cihaz içinde oynanır. Sorular sunucu havuzundan rastgele gelir ([remote]); havuz
-/// alınamazsa ya da [questionCount]'tan az soru dönerse uygulamadaki [bank] kullanılır. [questionCount] soru, karışık şıklar,
+/// "Bursa Bilgi Yarışması" — cihaz içinde oynanır. Sorular sunucu havuzundan rastgele gelir ([remote]); sunucu zorlukları
+/// karıştırıp kolaydan zora sıralar, sorular bu sırayla sorulur. Havuz alınamazsa ya da [questionCount]'tan az soru dönerse
+/// uygulamadaki [bank] karıştırılarak kullanılır. [questionCount] soru, karışık şıklar,
 /// soru başına [secondsPerQuestion] sn (Kolay Mod'da [timed] false → sayaç yok). Süre biterse yanlış sayılır.
 /// Bitince sonuç bir kez bildirilir; puan sunucuda (BU'AN görevinde) belirlenir.
 class BursaQuizViewModel extends BaseViewModel {
@@ -130,12 +131,17 @@ class BursaQuizViewModel extends BaseViewModel {
     if (isDisposed) return;
     final fetched = r.dataOrNull ?? const <BursaQuestion>[];
     _loading = false;
-    _deal(fetched.length >= questionCount ? fetched : bank);
+    // Sunucunun sırası korunur (kolaydan zora; web `docs/entegrasyon/mobil-bilgi-yarismasi.md`).
+    if (fetched.length >= questionCount) {
+      _deal(fetched, keepOrder: true);
+    } else {
+      _deal(bank);
+    }
     notify();
   }
 
-  void _deal(List<BursaQuestion> source) {
-    final picks = [...source]..shuffle(_random);
+  void _deal(List<BursaQuestion> source, {bool keepOrder = false}) {
+    final picks = keepOrder ? source : ([...source]..shuffle(_random));
     _rounds = [
       for (final q in picks.take(questionCount)) BursaQuizRound(q, [for (var i = 0; i < q.optionsTr.length; i++) i]..shuffle(_random)),
     ];
