@@ -1,0 +1,10 @@
+{
+  "@@locale": "en",
+  "profileFavoritesAll": "All",
+  "profileFavoritesGroupFacilities": "Facilities",
+  "profileFavoritesGroupPrograms": "Programmes",
+  "profileFavoritesGroupInstructors": "Instructors",
+  "profileFavoritesGroupSportBranches": "Sports",
+  "profileFavoritesTabCount": "{label} · {count}",
+  "@profileFavoritesTabCount": {"placeholders": {"label": {"type": "String"}, "count": {"type": "int"}}}
+}

@@ -1,0 +1,10 @@
+{
+  "@@locale": "tr",
+  "profileFavoritesAll": "Tümü",
+  "profileFavoritesGroupFacilities": "Tesisler",
+  "profileFavoritesGroupPrograms": "Programlar",
+  "profileFavoritesGroupInstructors": "Eğitmenler",
+  "profileFavoritesGroupSportBranches": "Spor dalları",
+  "profileFavoritesTabCount": "{label} · {count}",
+  "@profileFavoritesTabCount": {"placeholders": {"label": {"type": "String"}, "count": {"type": "int"}}}
+}

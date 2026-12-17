@@ -1,4 +1,5 @@
 import '../home/app_link.dart';
+import '../services/registration_status.dart';
 
 /// Favori hedef türleri (`FavoriHedefTipi`). Bilinmeyen tür sunucudaki koduyla gösterilir.
 abstract final class FavoriteType {
@@ -6,6 +7,9 @@ abstract final class FavoriteType {
   static const instructor = 'EGITMEN';
   static const program = 'PROGRAM';
   static const sportBranch = 'SPOR_DALI';
+
+  /// Favorilerim'deki sıra (sekmeler ve "Tümü"ndeki bölümler; site `favoriGruplama.ts`).
+  static const order = [facility, program, instructor, sportBranch];
 }
 
 /// Favori kaydı (`GET favorilerim` → `FavoriOzeti`). Kaldırma aynı hedefle aç/kapa (`POST favori`), ayrı silme yok.
@@ -17,7 +21,11 @@ class FavoriteItem {
     this.name,
     this.createdAt,
     this.link,
-  });
+    bool? published,
+    this.imageUrl,
+    this.subtitle,
+    this.registration,
+  }) : published = published ?? name != null;
 
   /// Mock sözleşmesi (`/users/me/favorites`): `{id, type, targetId, name, createdAt, link: {type, id}}`.
   factory FavoriteItem.fromJson(Map<String, dynamic> j) {
@@ -32,6 +40,9 @@ class FavoriteItem {
       },
       createdAt: j['createdAt'] is String ? DateTime.tryParse(j['createdAt'] as String)?.toLocal() : null,
       link: link is Map ? AppLink.fromJson(link.cast<String, dynamic>()) : null,
+      published: j['published'] is bool ? j['published'] as bool : null,
+      imageUrl: j['imageUrl'] is String ? j['imageUrl'] as String : null,
+      subtitle: j['subtitle'] is String ? j['subtitle'] as String : null,
     );
   }
 
@@ -51,4 +62,16 @@ class FavoriteItem {
 
   /// Uygulamadaki sayfası. Hedef yayında değilse ya da uygulamada sayfası yoksa (eğitmen, branş) null: satır açılmaz.
   final AppLink? link;
+
+  /// Hedef vatandaşa görünür mü (`yayindaMi`; eski sunucuda adın gelmesi). Değilse kart soluk, "Artık yayında değil".
+  final bool published;
+
+  /// Kartın küçük görseli (tesis ve programda; 400 px varyant), yoksa null → türün ikonu.
+  final String? imageUrl;
+
+  /// Alt bilgi: tesiste adres, programda "kategori · tesis", eğitmende branşlar (`altBilgi`).
+  final String? subtitle;
+
+  /// Yalnız program: kayıt durumu (kart rozeti; site `KayitDurumRozeti`).
+  final RegistrationStatus? registration;
 }

@@ -13,6 +13,7 @@ import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/favorite.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/registration_status.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/favorite_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/favorite_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/favorite_mappers.dart';
@@ -40,6 +41,7 @@ final _facility = FavoriteItem(
   name: 'Millet Gençlik Spor Merkezi',
   createdAt: DateTime(2026, 12, 12),
   link: const AppLink(type: 'place', id: 'millet-gsm'),
+  subtitle: 'Millet Cd. Nilüfer',
 );
 final _branch = FavoriteItem(id: 'f2', type: FavoriteType.sportBranch, targetId: 'g-dal', name: 'Voleybol', createdAt: DateTime(2026, 11, 20));
 final _gone = FavoriteItem(id: 'f3', type: FavoriteType.program, targetId: 'g-eski', createdAt: DateTime(2026, 6, 2));
@@ -79,11 +81,60 @@ void main() {
       expect(FavoriteMappers.link('https://ornek.com/x'), isNull);
     });
 
+    test('kart alanları (web 4d7cfa53): görsel tam adres, alt bilgi, programda kayıt durumu', () {
+      final now = DateTime(2026, 12, 16, 10);
+      final f = FavoriteMappers.item(const {
+        'id': 'fav',
+        'hedefTipi': 'PROGRAM',
+        'hedefId': 'p-1',
+        'hedefAdi': 'Yetişkin Yüzme',
+        'hedefYolu': '/havuzlar/mihrapli/yetiskin-yuzme',
+        'yayindaMi': true,
+        'gorselUrl': '/api/v1/medya/m-1/icerik?boy=400',
+        'altBilgi': 'Yüzme · Mihraplı Havuzu',
+        'kayitAlinabilirMi': false,
+        'kayitModeli': 'DONEMLIK',
+        'kayitDurumu': {'kod': 'HENUZ_BASLAMADI', 'satisBaslangici': '2026-12-20T07:00:00Z', 'acilisaKalanSaniye': 3600},
+        'doluluk': 'YER_VAR',
+      }, now: now);
+      expect(f.published, isTrue);
+      expect(f.imageUrl, endsWith('/api/v1/medya/m-1/icerik?boy=400'));
+      expect(f.imageUrl, startsWith('http'));
+      expect(f.subtitle, 'Yüzme · Mihraplı Havuzu');
+      expect(f.link, const AppLink(type: 'sessions', id: 'yetiskin-yuzme')); // ad seans ekranında kimliğe çevrilir
+      expect(f.registration?.code, RegistrationCode.notYetOpen);
+      expect(f.registration?.opensAt, now.add(const Duration(hours: 1)));
+
+      // Tesiste kayıt durumu yok; eski sunucu (alan yok) adla yayında sayılır.
+      final old = FavoriteMappers.item(const {'id': 'f', 'hedefTipi': 'TESIS', 'hedefId': 't', 'hedefAdi': 'GSM', 'hedefYolu': '/tesisler/gsm'});
+      expect(old.published, isTrue);
+      expect(old.registration, isNull);
+      expect(old.imageUrl, isNull);
+    });
+
+    test('yayında olmayan hedef: ad kalabilir ama kart alanları ve bağlantı yok', () {
+      final f = FavoriteMappers.item(const {
+        'id': 'fav',
+        'hedefTipi': 'PROGRAM',
+        'hedefId': 'p-1',
+        'hedefAdi': 'Eski Kurs',
+        'hedefYolu': '/programlar/eski-kurs',
+        'yayindaMi': false,
+        'gorselUrl': null,
+        'kayitAlinabilirMi': null,
+      });
+      expect(f.published, isFalse);
+      expect(f.name, 'Eski Kurs');
+      expect(f.link, isNull);
+      expect(f.registration, isNull);
+    });
+
     test('silinmiş hedef: ad null, satır açılmaz', () {
       final f = FavoriteMappers.item(const {'id': 'fav', 'hedefTipi': 'egitmen', 'hedefId': 'g', 'hedefAdi': null, 'hedefYolu': null});
       expect(f.type, FavoriteType.instructor);
       expect(f.name, isNull);
       expect(f.link, isNull);
+      expect(f.published, isFalse);
     });
   });
 
@@ -123,6 +174,27 @@ void main() {
       final empty = FavoritesViewModel(repo);
       await empty.load();
       expect(empty.state, isA<ViewEmpty<List<FavoriteItem>>>());
+    });
+
+    test('türe göre gruplar sabit sırayla (tesis, program, eğitmen, branş); grupta en yeni üstte; sekme', () async {
+      final older = FavoriteItem(id: 'f4', type: FavoriteType.facility, targetId: 'g4', name: 'Eski Tesis', createdAt: DateTime(2026, 1, 1));
+      when(repo.mine).thenAnswer((_) async => Success([_branch, older, _gone, _facility]));
+      await vm.load();
+      expect(vm.groups.map((g) => g.type), [FavoriteType.facility, FavoriteType.program, FavoriteType.sportBranch]);
+      expect(vm.groups.first.items, [_facility, older]);
+      expect(vm.showTabs, isTrue);
+      expect(vm.tab, isNull);
+      expect(vm.visibleGroups, hasLength(3));
+
+      vm.setTab(FavoriteType.sportBranch);
+      expect(vm.visibleGroups.single.items, [_branch]);
+
+      // Seçili türün son favorisi çıkınca Tümü'ne düşer; tek tür kalınca şerit yok.
+      when(() => repo.toggle(any())).thenAnswer((_) async => const Success(false));
+      await vm.remove(_branch);
+      expect(vm.tab, isNull);
+      await vm.remove(_gone);
+      expect(vm.showTabs, isFalse);
     });
 
     test('uç hata verirse hata durumu', () async {
@@ -265,15 +337,34 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
 
-    testWidgets('ad, tür · tarih; silinmiş hedef "Artık yayında değil"', (tester) async {
+    Finder heart(String label) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == label);
+
+    testWidgets('sekmeler, Tümü\'nde türe göre bölümler; ad, tür · alt bilgi; silinmiş hedef "Artık yayında değil"', (tester) async {
       await pump(tester);
       expect(tester.takeException(), isNull);
       expect(find.text('Favorilerim'), findsOneWidget);
+      expect(find.text('Tümü · 3'), findsOneWidget);
+      expect(find.text('Tesisler · 1'), findsOneWidget);
+      expect(find.text('Programlar · 1'), findsOneWidget);
+      expect(find.text('Spor dalları · 1'), findsOneWidget);
+      expect(find.text('Tesisler'), findsOneWidget); // bölüm başlığı
       expect(find.text('Millet Gençlik Spor Merkezi'), findsOneWidget);
-      expect(find.text('Tesis · 12 Ara 2026'), findsOneWidget);
-      expect(find.text('Branş · 20 Kas 2026'), findsOneWidget);
+      expect(find.text('Tesis · Millet Cd. Nilüfer'), findsOneWidget);
+      expect(find.text('Branş'), findsOneWidget);
       expect(find.text('Artık yayında değil'), findsOneWidget);
-      expect(find.text('Kaldır'), findsNWidgets(3));
+      expect(heart('Millet Gençlik Spor Merkezi favorilerden çıkar'), findsOneWidget);
+      expect(heart('Bu kaydı favorilerden çıkar'), findsOneWidget);
+    });
+
+    testWidgets('tür sekmesi yalnız o türü gösterir, bölüm başlığı yok', (tester) async {
+      await pump(tester);
+      await tester.ensureVisible(find.text('Spor dalları · 1')); // şerit yatay kayar
+      await tester.pump();
+      await tester.tap(find.text('Spor dalları · 1'));
+      await tester.pump();
+      expect(find.text('Voleybol'), findsOneWidget);
+      expect(find.text('Millet Gençlik Spor Merkezi'), findsNothing);
+      expect(find.text('Spor dalları'), findsNothing);
     });
 
     testWidgets('sayfası olan favori dokununca açılır', (tester) async {
@@ -284,10 +375,10 @@ void main() {
       expect(find.text('yer millet-gsm'), findsOneWidget);
     });
 
-    testWidgets('Kaldır → "Geri al" ile satır geri gelir', (tester) async {
+    testWidgets('kalp → favoriden çıkar, "Geri al" ile satır geri gelir', (tester) async {
       when(() => repo.toggle(any())).thenAnswer((_) async => const Success(false));
       await pump(tester);
-      await tester.tap(find.text('Kaldır').first);
+      await tester.tap(heart('Millet Gençlik Spor Merkezi favorilerden çıkar'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Millet Gençlik Spor Merkezi'), findsNothing);
@@ -302,10 +393,32 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('"Geri al" bildirimi çarpıyla kapanır; dokunulmazsa süre dolunca kendiliğinden kapanır', (tester) async {
+      when(() => repo.toggle(any())).thenAnswer((_) async => const Success(false));
+      await pump(tester);
+      const removed = 'Millet Gençlik Spor Merkezi favorilerden çıkarıldı.';
+
+      await tester.tap(heart('Millet Gençlik Spor Merkezi favorilerden çıkar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(removed), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+
+      await tester.tap(heart('Bu kaydı favorilerden çıkar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
     testWidgets('kaldırma hatası mesajla bildirilir, satır kalır', (tester) async {
       when(() => repo.toggle(any())).thenAnswer((_) async => const Failure(ConflictException(serverMessage: 'Favori kaldırılamadı.')));
       await pump(tester);
-      await tester.tap(find.text('Kaldır').first);
+      await tester.tap(heart('Millet Gençlik Spor Merkezi favorilerden çıkar'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Favori kaldırılamadı.'), findsOneWidget);

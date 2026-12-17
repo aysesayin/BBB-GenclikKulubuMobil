@@ -13,12 +13,62 @@ class RemovedFavorite {
   final int index;
 }
 
+/// Bir türün favorileri (Favorilerim'de bir sekme ve "Tümü"nde bir bölüm).
+class FavoriteGroup {
+  const FavoriteGroup(this.type, this.items);
+
+  /// [FavoriteType] kodu (bilinmeyen tür sunucudaki koduyla, en sonda).
+  final String type;
+  final List<FavoriteItem> items;
+}
+
 /// Profil › Favorilerim (web `hesabim/favoriler`). Kaldırma sunucuda aç/kapa (`POST favori`); hemen yazılır,
 /// "Geri al" aynı hedefi yeniden ekler.
+///
+/// Sekmeler (site `favoriGruplama.ts`): Tümü + favorisi olan her tür, sabit sırayla ([FavoriteType.order]); şerit
+/// yalnız en az iki tür varken çizilir. Seçili tür boşalırsa "Tümü"ne düşer. Her grupta en son eklenen üstte.
 class FavoritesViewModel extends LoadableViewModel<List<FavoriteItem>> {
   FavoritesViewModel(this._repo);
 
   final FavoriteRepository _repo;
+
+  String? _tab;
+
+  /// Seçili tür; null → Tümü. Seçili tür artık listede yoksa (son favorisi çıkarıldı) Tümü.
+  String? get tab => groups.any((g) => g.type == _tab) ? _tab : null;
+
+  void setTab(String? type) {
+    if (type == tab) return;
+    _tab = type;
+    notify();
+  }
+
+  /// Dolu türler, sabit sırayla; bilinmeyen türler sonda. Grup içinde en son eklenen üstte (tarihsiz en altta).
+  List<FavoriteGroup> get groups {
+    final byType = <String, List<FavoriteItem>>{};
+    for (final f in _items) {
+      (byType[f.type] ??= []).add(f);
+    }
+    final types = [
+      ...FavoriteType.order.where(byType.containsKey),
+      ...byType.keys.where((t) => !FavoriteType.order.contains(t)),
+    ];
+    return [
+      for (final t in types)
+        FavoriteGroup(t, [...byType[t]!]..sort((a, b) => (b.createdAt ?? _epoch).compareTo(a.createdAt ?? _epoch))),
+    ];
+  }
+
+  static final _epoch = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Sekme şeridi gerekli mi (tek türde "Tümü" aynı içerik olurdu).
+  bool get showTabs => groups.length >= 2;
+
+  /// Ekrandaki gruplar: Tümü'nde hepsi, türde yalnız o.
+  List<FavoriteGroup> get visibleGroups {
+    final selected = tab;
+    return selected == null ? groups : groups.where((g) => g.type == selected).toList();
+  }
 
   /// İşlemdeki favori kaydı (kaldırma ya da geri alma sürerken o satırın düğmesi kilitli).
   String? _busy;
