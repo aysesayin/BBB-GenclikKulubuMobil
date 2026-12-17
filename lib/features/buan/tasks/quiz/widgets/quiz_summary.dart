@@ -76,7 +76,14 @@ class _QuizSummaryState extends State<QuizSummary> {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      Blob(shape: BlobShape.f, color: p.mint, width: 260),
+                      Container(
+                        width: 230,
+                        height: 230,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(colors: [p.mint, p.mint.withValues(alpha: 0)], stops: const [.45, 1]),
+                        ),
+                      ),
                       Mascot(mood: won ? MascotMood.celebrate : MascotMood.happy, size: 160),
                     ],
                   ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -68,30 +70,46 @@ class _BodyState extends State<_Body> {
         backgroundColor: p.night,
         body: Stack(
           children: [
-            Positioned(
-              top: 160,
-              left: -34,
-              child: SvgArt(
-                '<svg viewBox="0 0 460 460"><path d="M240 20c120 0 210 80 200 200s-100 220-220 210S10 330 30 210 120 20 240 20z" fill="${p.buanFill.hex}"/></svg>',
-                width: 460,
-                height: 460,
+            // Zemin: üstte hafif mor, aşağı doğru gece rengi; ortada çarkın arkasında yumuşak ışık.
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color.lerp(p.night, p.buanFill, .38)!, p.night, p.night],
+                    stops: const [0, .55, 1],
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: const Alignment(0, -.15),
+                    radius: .75,
+                    colors: [p.buanFill.withValues(alpha: .28), p.buanFill.withValues(alpha: 0)],
+                  ),
+                ),
               ),
             ),
             Column(
               children: [
-                AppBackHeader(
-                  title: l.taskSpinTitle,
-                  color: p.onNight,
-                  trailing: [if (vm.status != null) SpinChanceChip(label: available ? l.taskSpinChanceToday : l.taskSpinChanceUsed)],
-                ),
+                AppBackHeader(title: l.taskSpinTitle, color: p.onNight),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
                   child: SpinModeTabs(
                     labels: [l.taskSpinTabWheel, l.taskSpinTabShake],
                     index: vm.mode.index,
                     onChanged: (i) => vm.setMode(SpinMode.values[i]),
                   ),
                 ),
+                if (vm.status != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: SpinChanceChip(label: available ? l.taskSpinChanceToday : l.taskSpinChanceUsed, active: available),
+                  ),
                 Expanded(child: _state(context, vm)),
               ],
             ),
@@ -135,12 +153,13 @@ class _WheelBody extends StatelessWidget {
     final l = context.l10n;
     final locked = !data.available && !vm.spinning;
     final next = data.nextSpinAt;
-    final onNight = AppTypography.body(14, color: p.onNight.withValues(alpha: .9));
+    final soft = AppTypography.body(14, color: p.onNight.withValues(alpha: .75), height: 1.35);
+    final amounts = [for (final s in data.slices) s.amount];
     return Column(
       children: [
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(36, 24, 36, 8),
+            padding: const EdgeInsets.fromLTRB(28, 20, 28, 8),
             child: SpinWheel(
               slices: data.slices,
               targetIndex: vm.pendingResult?.sliceIndex,
@@ -151,34 +170,67 @@ class _WheelBody extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(24, 8, 24, 44 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.paddingOf(context).bottom),
           child: Column(
             children: [
-              if (!locked)
-                Text(l.taskSpinDailyNote, textAlign: TextAlign.center, style: onNight)
-              else ...[
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l.taskSpinLockedTitle,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.display(20, color: p.onNight),
-                  ),
-                ),
-                if (data.lastAmount case final a? when a > 0) ...[
-                  const SizedBox(height: 4),
-                  Text(l.taskSpinLockedWon(l.buanAmount(Fmt.signed(a))), textAlign: TextAlign.center, style: onNight),
-                ],
-                if (next != null) ...[
-                  const SizedBox(height: 4),
-                  TickingCountdown(
-                    deadline: next,
-                    onFinished: vm.load,
-                    builder: (_, hms) => Text(l.taskSpinNextIn(hms), style: AppTypography.number(15, color: p.glow)),
-                  ),
-                ],
-              ],
-              const SizedBox(height: 10),
+              SpinInfoPanel(
+                child: !locked
+                    ? Row(
+                        children: [
+                          AppIcon(AppIcons.sparkle, size: 20, color: p.cta, fill: p.cta),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(l.taskSpinDailyNote, style: soft)),
+                          if (amounts.isNotEmpty) ...[
+                            const SizedBox(width: 10),
+                            BuanPointsBadge.text(
+                              '${Fmt.number(amounts.reduce(math.min))}–${Fmt.number(amounts.reduce(math.max))}',
+                              height: 28,
+                              background: p.cta.withValues(alpha: .16),
+                              foreground: p.cta,
+                            ),
+                          ],
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              l.taskSpinLockedTitle,
+                              textAlign: TextAlign.center,
+                              style: AppTypography.display(18, color: p.onNight),
+                            ),
+                          ),
+                          if (data.lastAmount case final a? when a > 0) ...[
+                            const SizedBox(height: 4),
+                            Text(l.taskSpinLockedWon(l.buanAmount(Fmt.signed(a))), textAlign: TextAlign.center, style: soft),
+                          ],
+                          if (next != null) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                              decoration: BoxDecoration(color: p.glow.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AppIcon(AppIcons.clock, size: 16, color: p.glow),
+                                  const SizedBox(width: 8),
+                                  // Büyük yazıda dar kalırsa alt satıra iner, taşmaz.
+                                  Flexible(
+                                    child: TickingCountdown(
+                                      deadline: next,
+                                      onFinished: vm.load,
+                                      builder: (_, hms) => Text(l.taskSpinNextIn(hms), style: AppTypography.number(14, color: p.glow)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 14),
               AppButton(
                 label: vm.spinning ? l.taskSpinSpinning : l.taskSpinCta,
                 busy: vm.spinning && vm.pendingResult == null,

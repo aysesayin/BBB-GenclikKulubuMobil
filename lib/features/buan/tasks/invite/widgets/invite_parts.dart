@@ -6,7 +6,7 @@ import '../../../../../core/widgets/widgets.dart';
 import '../../../../../data/models/buan_tasks/referral.dart';
 import '../../../../../l10n/l10n.dart';
 
-/// Üst kahraman alanı: tile4 zemin, pembe blob, başlık + ödül açıklaması + maskot.
+/// Üst kahraman alanı: tile4 zemin, sağ altta yumuşak halkalar, başlık + ödül açıklaması + maskot.
 class InviteHero extends StatelessWidget {
   const InviteHero({super.key, required this.inviterReward, required this.inviteeReward, this.live = false});
 
@@ -30,13 +30,16 @@ class InviteHero extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
+            // Sağ altta iç içe yumuşak halkalar (eski pembe blob yerine).
             Positioned(
-              right: -80,
-              bottom: -66,
+              right: -90,
+              bottom: -110,
               child: SvgArt(
-                '<svg viewBox="0 0 240 220"><path d="M130 10c60 0 105 45 100 105s-50 100-110 100S10 165 18 105 70 10 130 10z" fill="${p.tile1.hex}"/></svg>',
-                width: 240,
-                height: 220,
+                '<svg viewBox="0 0 260 260"><circle cx="130" cy="130" r="128" fill="${p.paper.hex}" opacity=".35"/>'
+                '<circle cx="130" cy="130" r="92" fill="${p.paper.hex}" opacity=".35"/>'
+                '<circle cx="130" cy="130" r="56" fill="${p.paper.hex}" opacity=".45"/></svg>',
+                width: 260,
+                height: 260,
               ),
             ),
             Column(

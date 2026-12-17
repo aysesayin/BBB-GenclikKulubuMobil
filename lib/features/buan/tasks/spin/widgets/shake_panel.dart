@@ -120,41 +120,58 @@ class _ShakePanelState extends State<ShakePanel> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    // Telefon: ince beyaz kenar, mor degrade ekran, ortada jeton; iki yanda altın hareket izleri.
     final phone = SvgArt(
-      '<svg viewBox="0 0 150 220"><rect x="20" y="10" width="110" height="200" rx="22" fill="${p.onTile.hex}" stroke="${p.glow.hex}" stroke-width="4"/>'
-      '<rect x="32" y="30" width="86" height="150" rx="10" fill="${p.coinMark.hex}"/><path d="M62 85l30 20-30 20z" fill="${p.paper.hex}"/>'
-      '<path d="M6 60 Q-4 110 6 160M144 60 Q154 110 144 160" stroke="${p.cta.hex}" stroke-width="5" fill="none" stroke-linecap="round"/></svg>',
-      width: 150,
-      height: 220,
+      '<svg viewBox="0 0 160 200"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">'
+      '<stop offset="0" stop-color="${p.buanGradStart.hex}"/><stop offset="1" stop-color="${p.buanGradEnd.hex}"/></linearGradient></defs>'
+      '<rect x="44" y="20" width="72" height="150" rx="16" fill="${p.night.hex}" stroke="${p.paper.hex}" stroke-width="3"/>'
+      '<rect x="52" y="34" width="56" height="122" rx="9" fill="url(#s)"/>'
+      '<rect x="70" y="26" width="20" height="3" rx="1.5" fill="${p.paper.hex}" opacity=".5"/>'
+      '<circle cx="80" cy="95" r="17" fill="${p.cta.hex}"/><circle cx="80" cy="95" r="12" fill="none" stroke="${p.paper.hex}" stroke-width="1.5" opacity=".7"/>'
+      '<path d="M76 88l9 7-9 7z" fill="${p.paper.hex}"/>'
+      '<path d="M28 62 Q16 95 28 128M14 52 Q-2 95 14 138M132 62 Q144 95 132 128M146 52 Q162 95 146 138" '
+      'stroke="${p.cta.hex}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/></svg>',
+      width: 160,
+      height: 200,
     );
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
+      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
       child: Column(
         children: [
-          // Sonsuz sallanma kendi katmanında: sayfanın geri kalanı her karede yeniden çizilmez.
-          RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: _wiggle,
-              child: phone,
-              builder: (_, child) => Transform.rotate(angle: (_wiggle.value * 2 - 1) * 8 * math.pi / 180, child: child),
+          Container(
+            width: 250,
+            height: 250,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(colors: [p.paper.withValues(alpha: .1), p.paper.withValues(alpha: .02)]),
+              border: Border.all(color: p.paper.withValues(alpha: .1)),
+            ),
+            // Sonsuz sallanma kendi katmanında: sayfanın geri kalanı her karede yeniden çizilmez.
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _wiggle,
+                child: phone,
+                builder: (_, child) => Transform.rotate(angle: (_wiggle.value * 2 - 1) * 8 * math.pi / 180, child: child),
+              ),
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 26),
           Semantics(
             header: true,
             child: Text(
               l.taskSpinShakeTitle,
               textAlign: TextAlign.center,
-              style: AppTypography.display(28, color: p.onNight),
+              style: AppTypography.display(24, color: p.onNight),
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 8),
           Text(
             l.taskSpinShakeHint,
             textAlign: TextAlign.center,
-            style: AppTypography.body(15, color: p.onNight.withValues(alpha: .9)),
+            style: AppTypography.body(14, color: p.onNight.withValues(alpha: .75), height: 1.4),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           AppButton(label: l.taskSpinShakeCta, onPressed: widget.enabled ? widget.onShake : null),
         ],
       ),
