@@ -36,13 +36,13 @@ void main() {
   test('ders sayısı ve gün seçenekleri gruplardan', () {
     final l = lookupAppLocalizations(const Locale('tr'));
     final groups = ProgramApplicationMappers.application(program).groups.take(2).toList();
-    expect(GroupFormat.lessonCount(l, groups), 'Gruba göre 6–8 ders');
+    expect(GroupFormat.lessonCount(l, groups), 'Seansa göre 6–8 ders');
     expect(GroupFormat.lessonCount(l, [groups[1]]), '8 ders');
     expect(GroupFormat.daySets(groups), [
       [2, 4],
       [6, 7],
     ]);
-    expect(GroupFormat.timeSummary(l, groups), 'Saat gruba göre');
+    expect(GroupFormat.timeSummary(l, groups), 'Saat seansa göre');
     expect(GroupFormat.timeSummary(l, [groups[0]]), '11:00–12:00');
     expect(GroupFormat.rhythm(l, groups[1]), 'Haftada 2 gün · 8 ders');
   });
