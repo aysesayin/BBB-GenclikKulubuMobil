@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/games/game.dart';
+import '../../../data/models/games/tour_reward.dart';
 import '../../../data/repositories/daily_tour_store.dart';
 import '../../../data/repositories/games_repository.dart';
 import '../widgets/hub/game_category.dart';
@@ -14,7 +17,8 @@ class GamesHub {
 }
 
 /// F1 · Oyunlar. Turnuva alınamazsa liste yine gösterilir. Gelen katalog Günün Turu'na verilir (turun oyunları
-/// katalogdaki günlük oyunlardan seçilir). Kategori süzgecinin seçimi de burada (sayfa açıkken kalır).
+/// katalogdaki günlük oyunlardan seçilir); tur puanı kuralları da (karar 17 Ara). Kategori süzgecinin seçimi de burada
+/// (sayfa açıkken kalır).
 class GamesViewModel extends LoadableViewModel<GamesHub> {
   GamesViewModel(this._repo, {DailyTourController? tour}) : _tour = tour;
 
@@ -37,15 +41,21 @@ class GamesViewModel extends LoadableViewModel<GamesHub> {
 
   @override
   Future<ApiResult<GamesHub>> fetch() async {
+    final tour = _tour;
     final gamesF = _repo.games();
     final tournamentF = _repo.tournament();
+    // Tur kuralları oyunlarla aynı anda (canlıda aynı `buan/gorevler` yanıtı, istek birleşir).
+    final rulesF = tour == null ? null : _tourRules();
     final games = await gamesF;
     final tournament = (await tournamentF).dataOrNull;
+    if (await rulesF case final rules?) tour!.rules = rules;
     final catalog = switch (games) {
       Success(:final data) => data,
       Failure(:final cached) => cached,
     };
-    if (catalog != null) await _tour?.load(catalog);
+    if (catalog != null) await tour?.load(catalog);
+    // Hak edilip istenmemiş tur puanı (ör. ağ hatasıyla kalan) arka planda yeniden istenir; liste beklemez.
+    if (tour != null) unawaited(Future.sync(_repo.claimTourIfDue).catchError((Object _) {}));
     return switch (games) {
       Success(:final data, :final fromCache) => Success(GamesHub(games: data, tournament: tournament), fromCache: fromCache),
       Failure(:final error, :final cached) => Failure(
@@ -53,6 +63,15 @@ class GamesViewModel extends LoadableViewModel<GamesHub> {
         cached: cached == null ? null : GamesHub(games: cached, tournament: tournament),
       ),
     };
+  }
+
+  /// Tur puanı isteğe bağlı: kurallar alınamazsa (hata ya da istisna) eldeki kurallar kalır, liste yine gelir.
+  Future<TourRewardRules?> _tourRules() async {
+    try {
+      return (await _repo.tourRules()).dataOrNull;
+    } on Object {
+      return null;
+    }
   }
 
   @override

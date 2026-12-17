@@ -4,6 +4,7 @@ import 'package:bbb_genclik_kulubu_app/core/router/app_router.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_games_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/games_routes.dart';
@@ -11,7 +12,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Canlı Oyunlar: cihaz içi katalog + BU'AN Oyun görevi (`OYUN`, `oyun-*` kodlu; `BEYAN` geriye uyum) ile puan.
+/// Canlı Oyunlar: cihaz içi katalog + BU'AN Oyun görevi (`OYUN`, `oyun-*` kodlu; `BEYAN` geriye uyum) ile puan; Günün
+/// Turu puanı `oyun-gunun-turu` / `oyun-haftalik-tur` görevlerinden.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late List<RequestOptions> calls;
@@ -224,6 +226,78 @@ void main() {
     expect(await run({'durum': 'YAZILAMADI', 'tutar': 150}), const GameScoreResult(pending: true), reason: 'panelden yeniden denenir');
     expect(await run({'durum': 'ONAY_BEKLIYOR', 'tutar': 150}), const GameScoreResult(pending: true));
     expect(await run({'durum': 'YENI_BIR_DURUM', 'tutar': 150}), const GameScoreResult(awarded: 150), reason: 'boş sonuca düşmez');
+  });
+
+  group('Günün Turu puanı', () {
+    const daily = 'oyun-gunun-turu', weekly = 'oyun-haftalik-tur';
+
+    Future<TourRewardRules> rulesOf(List<Map<String, dynamic>> rows) async {
+      final s = await service({'GET /buan/gorevler': (_) => rows});
+      return (await s.tourRules()).dataOrNull!;
+    }
+
+    test('kurallar tur görevlerinden: tutar, dönem hakkı, yenilenme; OYUN ve geriye uyum BEYAN', () async {
+      final r = await rulesOf([
+        gorev(daily, tutar: 15, tur: 'OYUN'),
+        {...gorev(weekly, tutar: 95, durum: 'TAMAMLANDI', yapilan: 1), 'siklikTuru': 'HAFTADA_N'},
+        gorev('oyun-gunun-kelimesi', tur: 'OYUN'),
+      ]);
+      expect(r.daily, const TourRewardRule(amount: 15));
+      expect(r.weekly, TourRewardRule(amount: 95, available: false, nextAvailableAt: DateTime.utc(2026, 12, 7, 21)), reason: 'BEYAN, hak dolu');
+      expect(r.any, isTrue);
+    });
+
+    test('onay bekleyen: hak yok; yaş kilidi, otomatik görev, başka tür ya da tutar 0 → kural yok', () async {
+      expect((await rulesOf([gorev(daily, tur: 'OYUN', durum: 'ONAY_BEKLIYOR')])).daily!.available, isFalse);
+      expect(await rulesOf([gorev(daily, tur: 'OYUN', durum: 'UYGUN_DEGIL')]), TourRewardRules.none);
+      expect(await rulesOf([{...gorev(daily, tur: 'OYUN'), 'otomatik': true}]), TourRewardRules.none);
+      expect(await rulesOf([gorev(daily, tur: 'SANS'), gorev(weekly, tur: 'OYUN', tutar: 0)]), TourRewardRules.none);
+      expect(await rulesOf([gorev('oyun-gunun-kelimesi', tur: 'OYUN')]), TourRewardRules.none, reason: 'tur görevi yok');
+    });
+
+    test('liste alınamazsa hata (eldeki kurallar kalır); oyunlar yine puansız gelir', () async {
+      final s = await service({'GET /buan/gorevler': (_) => {'status': 500}});
+      expect(await s.tourRules(), isA<Failure<TourRewardRules>>());
+      expect((await s.games()).dataOrNull, hasLength(LiveGamesService.catalog.length));
+    });
+
+    test('Oyunlar sayfası açılışı: oyunlar ve kurallar aynı anda istenince buan/gorevler bir kez iner', () async {
+      final s = await service({
+        'GET /buan/gorevler': (_) => [gorev(daily, tutar: 15, tur: 'OYUN'), gorev('oyun-gunun-kelimesi', tur: 'OYUN')],
+      });
+      final (games, rules) = await (s.games(), s.tourRules()).wait;
+      expect(calls.where((c) => c.path == '/buan/gorevler'), hasLength(1));
+      expect(rules.dataOrNull!.daily!.amount, 15);
+      final list = games.dataOrNull!;
+      expect((list.length, list.first.reward), (LiveGamesService.catalog.length, 100), reason: 'tur görevi oyun kartı olmaz');
+    });
+
+    test('puan isteği: tur görevinin tamamla ucu, dönemin anahtarı ve özet', () async {
+      final s = await service({'POST /buan/gorevler/$daily/tamamla': (_) => {'tamamlamaId': 't1', 'durum': 'YAZILDI', 'tutar': 15}});
+      final r = await s.claimTour(TourRewardKind.daily, key: 'tour-2026-12-07', summary: 'Günün Turu · 3/3');
+      expect(r.dataOrNull, const GameScoreResult(awarded: 15));
+      expect(calls.single.method, 'POST');
+      expect(calls.single.path, '/buan/gorevler/$daily/tamamla');
+      expect(calls.single.headers['Idempotency-Key'], 'tour-2026-12-07');
+      expect(calls.single.data, {'metin': 'Günün Turu · 3/3'});
+    });
+
+    test('puan isteğinin hataları oyun bitişi gibi: hak dolu, onay, görev yok, yaş, oturum yok; sunucu hatası yeniden denenir', () async {
+      Future<ApiResult<GameScoreResult>> run(Object body) async {
+        final s = await service({'POST /buan/gorevler/$weekly/tamamla': (_) => body});
+        return s.claimTour(TourRewardKind.weekly, key: 'tour-week-2026-12-07');
+      }
+
+      expect((await run({'status': 422, 'kod': 'buan.donem_hakki_doldu'})).dataOrNull, const GameScoreResult(alreadyClaimed: true));
+      expect(calls.single.data, isEmpty, reason: 'özet yoksa metin yok');
+      expect((await run({'status': 422, 'kod': 'buan.onay_bekliyor'})).dataOrNull, const GameScoreResult(pending: true));
+      expect((await run({'durum': 'ONAY_BEKLIYOR', 'tutar': 95})).dataOrNull, const GameScoreResult(pending: true));
+      expect((await run({'status': 404, 'kod': 'buan.gorev_bulunamadi'})).dataOrNull, const GameScoreResult());
+      expect((await run({'status': 422, 'kod': 'buan.yas_uygun_degil'})).dataOrNull, const GameScoreResult());
+      expect((await run({'status': 422, 'kod': 'buan.puan_kapali'})).dataOrNull, const GameScoreResult());
+      expect((await run({'status': 401, 'kod': 'yetki'})).dataOrNull, const GameScoreResult(signInRequired: true));
+      expect(await run({'status': 500}), isA<Failure<GameScoreResult>>());
+    });
   });
 
   test('depo: misafir ve başarısız oyunda istek yok', () async {

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/storage/cache_store.dart';
 import '../../core/utils/day_key.dart' show dayKeyOf, dayNumberOf;
 import '../models/games/game.dart';
+import '../models/games/tour_reward.dart';
 
 /// Günün Turu'nun bir adımı: oyun ve (bittiyse) sonucu.
 @immutable
@@ -28,7 +29,8 @@ class TourStep {
   }
 }
 
-/// Günün Turu: her gün herkese aynı (en çok) 3 günlük oyun, sırayla. Biri bitince sıradaki açılır; tur puan vermez.
+/// Günün Turu: her gün herkese aynı (en çok) 3 günlük oyun, sırayla. Biri bitince sıradaki açılır. Puan turdan gelir
+/// (karar 17 Ara): üç oyun da doğru biterse günlük tur puanı, haftanın her günü hatasızsa bonus ([TourRewardKind]).
 @immutable
 class DailyTour {
   const DailyTour({required this.date, required this.steps});
@@ -42,8 +44,17 @@ class DailyTour {
 
   int get doneCount => steps.where((s) => s.finished).length;
 
+  /// Doğru (kazanılmış) biten adım sayısı.
+  int get correctCount => steps.where((s) => s.finished && s.success).length;
+
   /// Tüm adımlar bitti.
   bool get complete => steps.isNotEmpty && steps.every((s) => s.finished);
+
+  /// Tüm adımlar doğru bitti: günün tur puanı hak edildi.
+  bool get perfect => complete && steps.every((s) => s.success);
+
+  /// Bir adım kaybedildi: tur sürse de bugünün tur puanı kaçtı.
+  bool get lost => steps.any((s) => s.finished && !s.success);
 
   /// İlk bitmemiş adımın sırası (her zaman açıktır); tur bittiyse null.
   int? get currentIndex {
@@ -188,9 +199,128 @@ class DailyTourController extends ChangeNotifier {
     if (done.containsKey(gameId)) return;
     final summary = r.summary?.trim();
     done[gameId] = {'success': r.success, if (summary != null && summary.isNotEmpty) 'summary': summary};
-    await _store.writeJson(keyOf(now), {...j, 'v': 1, 'done': done});
+    // Günün oyunları da yazılır: hafta şeridi geçmiş günü katalog değişse de aynı oyunlarla değerlendirir.
+    final games = j['games'] ?? [for (final s in today?.steps ?? const <TourStep>[]) s.gameId];
+    await _store.writeJson(keyOf(now), {...j, 'v': 1, 'games': games, 'done': done});
     notifyListeners();
   }
+
+  // ── Tur puanı (karar 17 Ara) ──────────────────────────────────────────────────────────────────────────────────
+
+  TourRewardRules _rules = TourRewardRules.none;
+
+  /// Panelin tur puanı kuralları ([GamesViewModel] Oyunlar sayfası yüklenince verir). Yoksa [TourRewardRules.none].
+  TourRewardRules get rules => _rules;
+
+  set rules(TourRewardRules value) {
+    if (value == _rules) return;
+    _rules = value;
+    notifyListeners();
+  }
+
+  /// Bu haftanın şeridi (pazartesi–pazar; sunucunun haftalık dönemi de pazartesi başlar). Geçmiş günler cihazdaki
+  /// kayıttan: o günün turu kayıttaki oyunlar (`games`), yoksa [pick] ile yeniden kurulur.
+  TourWeek get week {
+    final now = _clock();
+    final day = DateTime(now.year, now.month, now.day);
+    final monday = DateTime(day.year, day.month, day.day - (day.weekday - DateTime.monday));
+    final tour = today;
+    return TourWeek(
+      days: [for (var i = 0; i < 7; i++) _weekDay(DateTime(monday.year, monday.month, monday.day + i), day, tour)],
+    );
+  }
+
+  TourWeekDay _weekDay(DateTime date, DateTime day, DailyTour? tour) {
+    if (date.isAfter(day)) return TourWeekDay(date: date, state: TourDayState.future);
+    if (date == day) {
+      final state = switch (tour) {
+        DailyTour(perfect: true) => TourDayState.perfect,
+        DailyTour(lost: true) => TourDayState.missed,
+        _ => TourDayState.open,
+      };
+      return TourWeekDay(date: date, state: state, isToday: true);
+    }
+    final j = _read(date);
+    final done = _done(j);
+    final ids = _gamesOf(j) ?? pick(date, availableIn(_catalog));
+    // Yalnız turda olmayan günlük oyun oynandıysa tur hiç oynanmadı.
+    if (!ids.any(done.containsKey)) return TourWeekDay(date: date, state: TourDayState.empty);
+    final perfect = ids.every((id) => done[id]?.success ?? false);
+    return TourWeekDay(date: date, state: perfect ? TourDayState.perfect : TourDayState.missed);
+  }
+
+  // Kaydedilmeyen sonuçlar (misafirde "giriş yap"): girişten sonra yeniden denensin diye yalnız bellekte, güne bağlı.
+  final Map<TourRewardKind, GameScoreResult> _volatile = {};
+  String? _volatileDay;
+
+  /// Bugünün tur puanı sonuçları (henüz istenmeyen null).
+  TourClaim get claim {
+    final now = _clock();
+    final c = _read(now)?['claim'];
+    final saved = c is Map ? c : const <String, dynamic>{};
+    final volatile = _volatileDay == dayKeyOf(now) ? _volatile : const <TourRewardKind, GameScoreResult>{};
+    return TourClaim(
+      daily: _resultOf(saved[TourRewardKind.daily.name]) ?? volatile[TourRewardKind.daily],
+      weekly: _resultOf(saved[TourRewardKind.weekly.name]) ?? volatile[TourRewardKind.weekly],
+    );
+  }
+
+  /// Günlük tur puanı istenmeli: bugünün turu hatasız bitti, kural var, sonuç henüz yok.
+  bool get dailyClaimDue => (today?.perfect ?? false) && _rules.daily != null && claim.daily == null;
+
+  /// Haftalık bonus istenmeli: bugün hatasız, haftanın eşiği tuttu, kural var ve bu hafta hiçbir günde bonus sonucu yok.
+  bool get weeklyClaimDue {
+    if (!(today?.perfect ?? false) || _rules.weekly == null || claim.weekly != null) return false;
+    final w = week;
+    if (!w.bonusEarned) return false;
+    for (final d in w.days) {
+      if (d.isToday) continue;
+      if (_read(d.date)?['claim'] case {'weekly': final Object _}) return false;
+    }
+    return true;
+  }
+
+  /// Giriş yapıldı: bellekteki "giriş yap" sonuçları düşer, hak edilen tur puanı yeniden istenebilir
+  /// ([GamesRepository.claimTourIfDue] oturum açıkken çağırır).
+  void clearSignInRequired() {
+    if (_volatile.isEmpty) return;
+    _volatile.clear();
+    notifyListeners();
+  }
+
+  /// İstenen tur puanının sonucunu bugünün kaydına yaz: bir daha istenmez. "Giriş yap" sonucu yalnız bellekte tutulur
+  /// (girişten sonra yeniden denenir). Ağ hatası buraya gelmemeli: yazılmayan sonuç sonra yeniden istenir.
+  Future<void> saveClaim(TourRewardKind kind, GameScoreResult result) async {
+    final now = _clock();
+    if (result.signInRequired) {
+      final day = dayKeyOf(now);
+      if (_volatileDay != day) _volatile.clear();
+      _volatileDay = day;
+      _volatile[kind] = result;
+      notifyListeners();
+      return;
+    }
+    final j = _read(now) ?? <String, dynamic>{};
+    final c = (j['claim'] is Map) ? Map<String, dynamic>.from(j['claim'] as Map) : <String, dynamic>{};
+    c[kind.name] = result.toJson();
+    await _store.writeJson(keyOf(now), {...j, 'v': 1, 'claim': c});
+    notifyListeners();
+  }
+
+  /// Kayıttaki sonuç; bozuksa null (hata vermez, puan yeniden istenir: dönemin anahtarı çift puan vermez).
+  static GameScoreResult? _resultOf(Object? v) {
+    if (v is! Map) return null;
+    try {
+      return GameScoreResult.fromJson(Map<String, dynamic>.from(v));
+    } on Object {
+      return null;
+    }
+  }
+
+  static List<String>? _gamesOf(Map<String, dynamic>? j) => switch (j?['games']) {
+    final List<dynamic> l when l.isNotEmpty => [for (final e in l) '$e'],
+    _ => null,
+  };
 
   /// Tamamlanan turun kutlaması gösterildi (bir kez).
   Future<void> markCelebrated() async {
@@ -257,11 +387,13 @@ class DailyTourController extends ChangeNotifier {
           ),
   };
 
-  /// Bugünden önceki [cleanupDays] günün kayıtlarını siler (yalnız var olanları: bellekte bakılır).
+  /// Bu haftadan (pazartesiden) önceki kayıtları [cleanupDays] gün geriye dek siler (yalnız var olanları: bellekte
+  /// bakılır). Haftanın geçmiş günleri kalır: hafta şeridi ve haftalık bonus onlardan.
   Future<void> _cleanup() async {
     final now = _clock();
+    final sinceMonday = now.weekday - DateTime.monday;
     final old = [
-      for (var i = 1; i <= cleanupDays; i++)
+      for (var i = sinceMonday + 1; i <= cleanupDays; i++)
         if (keyOf(DateTime(now.year, now.month, now.day - i)) case final k when _store.readString(k) != null) k,
     ];
     if (old.isEmpty) return;

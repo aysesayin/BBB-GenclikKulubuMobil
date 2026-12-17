@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
@@ -6,6 +7,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/interceptors/mock_data.g.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/games_service.dart';
@@ -18,20 +20,26 @@ class _Service extends Mock implements GamesService {}
 
 class _BrokenTour extends Mock implements DailyTourController {}
 
-/// Oyun bitişi: sonuç ne olursa olsun (kazandı, kaybetti, misafir, sunucu hatası) Günün Turu'nda adım biter.
+/// Oyun bitişi: sonuç ne olursa olsun (kazandı, kaybetti, misafir, sunucu hatası) Günün Turu'nda adım biter. Tur
+/// hatasız biterse tur puanı arka planda istenir.
 void main() {
   late _Service service;
+  late CacheStore cache;
   late DailyTourController tour;
   var guest = false;
   // 17 Aralık 2026'nın turu (8 oyunluk havuz, 350*3 % 8 = 2): Bursa Yapbozu, Dörtlü Bul, Hangisi Daha Eski?
   const win = GameFinish(sessionId: 'puzzle-2026-12-17', durationMs: 1000, moves: 12, summary: 'Bursa Yapbozu · 12 hamle');
 
-  setUpAll(() => registerFallbackValue(win));
+  setUpAll(() {
+    registerFallbackValue(win);
+    registerFallbackValue(TourRewardKind.daily);
+  });
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     service = _Service();
-    tour = DailyTourController(await CacheStore.create(), clock: () => DateTime(2026, 12, 17, 10));
+    cache = await CacheStore.create();
+    tour = DailyTourController(cache, clock: () => DateTime(2026, 12, 17, 10));
     guest = false;
   });
 
@@ -98,6 +106,163 @@ void main() {
     expect((await repo().puzzlePhotos()).dataOrNull, [photo]);
   });
 
+  group('Günün Turu puanı', () {
+    const rules = TourRewardRules(daily: TourRewardRule(amount: 15), weekly: TourRewardRule(amount: 95));
+
+    void claimWith(Future<ApiResult<GameScoreResult>> Function(TourRewardKind kind) answer) => when(
+      () => service.claimTour(any(), key: any(named: 'key'), summary: any(named: 'summary')),
+    ).thenAnswer((i) => answer(i.positionalArguments.first as TourRewardKind));
+
+    setUp(() {
+      when(() => service.tourRules()).thenAnswer((_) async => const Success(rules));
+      when(() => service.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult()));
+      claimWith((kind) async => Success(GameScoreResult(awarded: rules.of(kind)!.amount)));
+    });
+
+    /// Turun oyunlarını sırayla bitir (tur kaydına doğrudan); [lose] kaybedilir.
+    Future<void> play(DailyTourController t, {String? lose}) async {
+      for (final s in t.today!.steps) {
+        await t.markFinished(s.gameId, win.copyWith(sessionId: s.gameId, success: s.gameId != lose));
+      }
+    }
+
+    test('üçüncü doğru oyun turu bitirir: kurallar bir kez istenir, günlük puan istenir ve güne yazılır', () async {
+      final r = repo();
+      await r.finish(GameIds.puzzle, win);
+      await r.finish(GameIds.groups, win.copyWith(sessionId: 'groups'));
+      await r.claimTourIfDue();
+      verifyNever(() => service.tourRules());
+      verifyNever(() => service.claimTour(any(), key: any(named: 'key'), summary: any(named: 'summary')));
+
+      await r.finish(GameIds.older, win.copyWith(sessionId: 'older'));
+      await r.claimTourIfDue(); // bitişin başlattığı isteği bekler
+      verify(() => service.tourRules()).called(1);
+      verify(() => service.claimTour(TourRewardKind.daily, key: 'tour-2026-12-17', summary: 'Günün Turu · 3/3')).called(1);
+      verifyNever(() => service.claimTour(TourRewardKind.weekly, key: any(named: 'key'), summary: any(named: 'summary')));
+      expect((tour.rules, tour.claim.daily, tour.dailyClaimDue), (rules, const GameScoreResult(awarded: 15), false));
+      expect((cache.readJson('user.game.tour.2026-12-17')!['claim'] as Map)['daily'], containsPair('awarded', 15));
+
+      await r.claimTourIfDue();
+      verifyNever(() => service.tourRules());
+      verifyNever(() => service.claimTour(any(), key: any(named: 'key'), summary: any(named: 'summary')));
+    });
+
+    test('oyunun sonucu tur puanını beklemez', () async {
+      final pending = Completer<ApiResult<GameScoreResult>>();
+      claimWith((_) => pending.future);
+      when(() => service.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 100)));
+      final r = repo();
+      await play(tour);
+      // Tur zaten hatasız; son bitiş yine sonucunu hemen döndürür.
+      expect((await r.finish(GameIds.older, win)).dataOrNull!.awarded, 100);
+      expect(tour.claim.daily, isNull, reason: 'tur puanı yolda');
+      pending.complete(const Success(GameScoreResult(awarded: 15)));
+      await r.claimTourIfDue();
+      expect(tour.claim.daily!.awarded, 15);
+    });
+
+    test('bir oyun kaybedilirse tur puanı istenmez', () async {
+      await play(tour, lose: GameIds.groups);
+      await repo().claimTourIfDue();
+      verifyNever(() => service.tourRules());
+      verifyNever(() => service.claimTour(any(), key: any(named: 'key'), summary: any(named: 'summary')));
+      expect(tour.claim.daily, isNull);
+    });
+
+    test('misafir: istek yok, "giriş yap" yalnız bellekte; giriş yapınca puan istenir', () async {
+      guest = true;
+      final r = repo();
+      await play(tour);
+      await r.claimTourIfDue();
+      verifyNever(() => service.claimTour(any(), key: any(named: 'key'), summary: any(named: 'summary')));
+      expect(tour.claim.daily!.signInRequired, isTrue);
+      expect(cache.readJson('user.game.tour.2026-12-17'), isNot(contains('claim')));
+
+      guest = false;
+      await r.claimTourIfDue();
+      verify(() => service.claimTour(TourRewardKind.daily, key: 'tour-2026-12-17', summary: any(named: 'summary'))).called(1);
+      expect(tour.claim.daily, const GameScoreResult(awarded: 15));
+      verify(() => service.tourRules()).called(1);
+    });
+
+    test('ağ hatası yazılmaz, sonraki çağrıda aynı anahtarla yeniden istenir; hak doldu sonucu yazılır', () async {
+      claimWith((_) async => const Failure(NetworkException()));
+      final r = repo();
+      await play(tour);
+      await r.claimTourIfDue();
+      expect((tour.claim.daily, tour.dailyClaimDue), (null, true));
+
+      claimWith((_) async => const Success(GameScoreResult(alreadyClaimed: true)));
+      await r.claimTourIfDue();
+      expect(tour.claim.daily!.alreadyClaimed, isTrue);
+      verify(() => service.claimTour(TourRewardKind.daily, key: 'tour-2026-12-17', summary: any(named: 'summary'))).called(2);
+    });
+
+    test('aynı anda ikinci çağrı yeni istek açmaz, süreni bekler', () async {
+      final pending = Completer<ApiResult<GameScoreResult>>();
+      claimWith((_) => pending.future);
+      final r = repo();
+      await play(tour);
+      final a = r.claimTourIfDue();
+      final b = r.claimTourIfDue();
+      expect(identical(a, b), isTrue);
+      pending.complete(const Success(GameScoreResult(awarded: 15)));
+      await Future.wait([a, b]);
+      await r.claimTourIfDue();
+      verify(() => service.tourRules()).called(1);
+      verify(() => service.claimTour(any(), key: any(named: 'key'), summary: any(named: 'summary'))).called(1);
+    });
+
+    test('kurallar alındıysa (kural yok da olsa) yeniden istenmez; kural yoksa puan istenmez', () async {
+      when(() => service.tourRules()).thenAnswer((_) async => const Success(TourRewardRules.none));
+      final r = repo();
+      expect((await r.tourRules()).dataOrNull, TourRewardRules.none);
+      await play(tour);
+      await r.claimTourIfDue();
+      await r.claimTourIfDue();
+      verify(() => service.tourRules()).called(1);
+      verifyNever(() => service.claimTour(any(), key: any(named: 'key'), summary: any(named: 'summary')));
+    });
+
+    test('kurallar alınamazsa puan istenmez, sonraki çağrıda kurallar yeniden istenir', () async {
+      when(() => service.tourRules()).thenAnswer((_) async => const Failure(NetworkException()));
+      final r = repo();
+      await play(tour);
+      await r.claimTourIfDue();
+      verifyNever(() => service.claimTour(any(), key: any(named: 'key'), summary: any(named: 'summary')));
+      when(() => service.tourRules()).thenAnswer((_) async => const Success(rules));
+      await r.claimTourIfDue();
+      verify(() => service.tourRules()).called(2);
+      expect(tour.claim.daily!.awarded, 15);
+    });
+
+    test('pazar, 7/7 hatasız: günlük ve haftalık bonus istenir (hafta anahtarı pazartesi)', () async {
+      final sunday = DailyTourController(cache, clock: () => DateTime(2026, 12, 20, 21));
+      const games = [GameIds.puzzle, GameIds.groups, GameIds.older];
+      for (var i = 14; i <= 19; i++) {
+        await cache.writeJson(DailyTourController.keyOf(DateTime(2026, 12, i)), {
+          'v': 1,
+          'games': games,
+          'done': {for (final id in games) id: {'success': true}},
+        });
+      }
+      await play(sunday);
+      await repo(store: sunday).claimTourIfDue();
+      verify(() => service.claimTour(TourRewardKind.daily, key: 'tour-2026-12-20', summary: 'Günün Turu · 3/3')).called(1);
+      verify(() => service.claimTour(TourRewardKind.weekly, key: 'tour-week-2026-12-14', summary: 'Haftalık Tur · 7/7')).called(1);
+      expect((sunday.claim.daily!.awarded, sunday.claim.weekly!.awarded, sunday.claim.awarded), (15, 95, 110));
+      expect(sunday.weeklyClaimDue, isFalse);
+    });
+
+    test('tur yoksa hiçbir şey yapmaz; tur kaydı bozuksa hata dışarı çıkmaz', () async {
+      await GamesRepositoryImpl(service).claimTourIfDue();
+      final broken = _BrokenTour();
+      when(() => broken.today).thenThrow(StateError('bozuk'));
+      await repo(store: broken).claimTourIfDue();
+      verifyNever(() => service.tourRules());
+    });
+  });
+
   group('mock servis: yapboz fotoğrafları Nerede Bu? turlarından', () {
     Future<GamesService> mock(Map<String, dynamic> rounds) async {
       final dio = Dio(BaseOptions(baseUrl: 'https://mock.test/api/v1'));
@@ -110,6 +275,14 @@ void main() {
       );
       return GamesService(DioClient(dio: dio, cache: await CacheStore.create()));
     }
+
+    test('tur puanı: sabit kurallar (günlük 15, haftalık 95) ve kuralın tutarı, ağsız', () async {
+      final s = await mock(const {});
+      expect((await s.tourRules()).dataOrNull, GamesService.mockTourRules);
+      expect(GamesService.mockTourRules.daily, const TourRewardRule(amount: 15));
+      expect((await s.claimTour(TourRewardKind.daily, key: 'tour-2026-12-17')).dataOrNull, const GameScoreResult(awarded: 15));
+      expect((await s.claimTour(TourRewardKind.weekly, key: 'tour-week-2026-12-14')).dataOrNull, const GameScoreResult(awarded: 95));
+    });
 
     test('mock turlarında görsel yok → boş (oyun uygulamadaki çizimle oynanır)', () async {
       final json = jsonDecode(mockData['assets/mock/games._.rounds.json']!) as Map<String, dynamic>;

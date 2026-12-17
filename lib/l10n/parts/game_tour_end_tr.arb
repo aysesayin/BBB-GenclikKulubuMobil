@@ -1,0 +1,116 @@
+{
+  "@@locale": "tr",
+  "gameTourEndStatus": "Günün Turu: {correct}/{total} doğru",
+  "@gameTourEndStatus": {
+    "description": "Oyun sonu ekranındaki tur kartının başlık satırı.",
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTourEndStatusLabel": "Günün Turu: {total} oyundan {correct} tanesi doğru",
+  "@gameTourEndStatusLabel": {
+    "description": "Başlık satırının ekran okuyucu metni; ardından gameTourEndStatusLost / gameTourEndStatusLeft virgülle eklenir.",
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTourEndStatusLost": "{count} tanesi kaçtı",
+  "@gameTourEndStatusLost": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTourEndStatusLeft": "{count} tanesi sırada",
+  "@gameTourEndStatusLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTourEndGoal": "{total} oyunun hepsi doğru biterse +{amount} BUAN.",
+  "@gameTourEndGoal": {
+    "description": "Tur sürüyor, kayıp yok. amount = günlük tur puanı (Fmt.number).",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTourEndLostThis": "Bu oyun kaçtı: bugün tur puanı yok. Turu yine bitirebilirsin.",
+  "gameTourEndLostEarlier": "Bir oyun kaçtı: bugün tur puanı yok. Turu yine bitirebilirsin.",
+  "gameTourEndDoneMissed": "Tur bitti. Bugün puan yok, yarın yeni tur.",
+  "gameTourEndProcessing": "Tur puanın işleniyor…",
+  "gameTourEndAlreadyClaimed": "Bugünün tur puanını zaten almıştın.",
+  "gameTourEndBonus": "{amount} BUAN hafta bonusu",
+  "@gameTourEndBonus": {
+    "description": "amount işaretli tutar (Fmt.signed), ör. +95.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTourEndWeekProcessing": "Hafta bonusun işleniyor…",
+  "gameTourEndWeekPending": "Hafta bonusun onaydan sonra yüklenecek.",
+  "gameTourEndWeek": "Bu hafta {count}/{days} hatasız gün",
+  "@gameTourEndWeek": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTourEndWeekBonus": "{days}/{days} olursa +{amount} bonus",
+  "@gameTourEndWeekBonus": {
+    "description": "Hafta satırının ikinci parçası (' · ' ile eklenir). amount = haftalık bonus (Fmt.number).",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTourEndWeekLabel": "Bu hafta {days} günden {count} günü hatasız",
+  "@gameTourEndWeekLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTourEndWeekBonusLabel": "{days} günün hepsi hatasız olursa +{amount} BUAN bonus",
+  "@gameTourEndWeekBonusLabel": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
+}

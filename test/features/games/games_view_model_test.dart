@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
@@ -5,6 +6,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view_model/games_view_model.dart';
@@ -35,6 +37,8 @@ void main() {
       expect(vm.state.dataOrNull!.tournament, tournament);
       expect(vm.gameById('g1')!.kind, GameKind.quiz);
       expect(vm.gameById('x'), isNull);
+      verifyNever(() => repo.tourRules());
+      verifyNever(() => repo.claimTourIfDue());
     });
 
     test('turnuva hatası listeyi engellemez', () async {
@@ -115,6 +119,8 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       tour = DailyTourController(await CacheStore.create(), clock: () => DateTime(2026, 12, 16, 10));
       when(() => repo.tournament()).thenAnswer((_) async => const Success(null));
+      when(() => repo.tourRules()).thenAnswer((_) async => const Success(TourRewardRules.none));
+      when(() => repo.claimTourIfDue()).thenAnswer((_) async {});
     });
 
     test('gelen katalog tura verilir: tur katalogdaki günlük oyunlardan, katalog sırasıyla', () async {
@@ -136,6 +142,59 @@ void main() {
       expect(vm.state, isA<ViewError<GamesHub>>());
       expect(tour.gameOf(GameIds.dailyWord), isNotNull);
       expect(tour.today!.steps, hasLength(2));
+    });
+
+    test('tur kuralları oyunlarla aynı anda istenir ve tura verilir; katalogla tur kurulunca tur puanı beklenmeden tetiklenir', () async {
+      const rules = TourRewardRules(daily: TourRewardRule(amount: 15), weekly: TourRewardRule(amount: 95));
+      final list = Completer<ApiResult<List<Game>>>();
+      final claim = Completer<void>();
+      bool? catalogReady;
+      when(() => repo.games()).thenAnswer((_) => list.future);
+      when(() => repo.tourRules()).thenAnswer((_) async => const Success(rules));
+      when(() => repo.claimTourIfDue()).thenAnswer((_) {
+        catalogReady = tour.gameOf(GameIds.dailyWord) != null;
+        return claim.future;
+      });
+      final vm = GamesViewModel(repo, tour: tour);
+      final loading = vm.load();
+      await pumpEventQueue();
+      verify(() => repo.tourRules()).called(1);
+      verifyNever(() => repo.claimTourIfDue());
+
+      list.complete(const Success(catalog));
+      await loading; // tur puanı isteği (claim) hâlâ yolda: liste beklemez
+      expect(vm.state, isA<ViewSuccess<GamesHub>>());
+      expect(tour.rules, rules);
+      expect(catalogReady, isTrue);
+      verify(() => repo.claimTourIfDue()).called(1);
+
+      when(() => repo.games()).thenAnswer((_) async => const Success(catalog));
+      await vm.refreshQuietly();
+      verify(() => repo.tourRules()).called(1);
+      // Oyundan dönünce kalan puan yeniden denenir.
+      verify(() => repo.claimTourIfDue()).called(1);
+      claim.complete();
+    });
+
+    test('kurallar alınamazsa eldeki kurallar kalır; kural ve tur puanı hatası listeyi bozmaz', () async {
+      const rules = TourRewardRules(daily: TourRewardRule(amount: 15));
+      tour.rules = rules;
+      when(() => repo.games()).thenAnswer((_) async => const Success(catalog));
+      when(() => repo.tourRules()).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = GamesViewModel(repo, tour: tour);
+      await vm.load();
+      expect(vm.state, isA<ViewSuccess<GamesHub>>());
+      expect(tour.rules, rules);
+
+      when(() => repo.tourRules()).thenThrow(StateError('beklenmedik'));
+      when(() => repo.claimTourIfDue()).thenThrow(StateError('beklenmedik'));
+      await vm.refreshQuietly();
+      expect(vm.state, isA<ViewSuccess<GamesHub>>());
+      expect(tour.rules, rules);
+
+      when(() => repo.tourRules()).thenAnswer((_) async => const Success(TourRewardRules.none));
+      await vm.refreshQuietly();
+      expect(tour.rules, TourRewardRules.none, reason: 'panelde kural kalktı');
     });
 
     test('liste hiç gelmezse tur kataloğu beklemeden havuzun tamamıyla kalır', () async {

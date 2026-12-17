@@ -9,13 +9,15 @@ import 'package:bbb_genclik_kulubu_app/features/games/games_routes.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/daily_tour_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/tour_next_button.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/tour_result_note.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Oyun sonu "Sıradaki" düğmesi: turda olmayan oyunda yok, sıradaki adıma geçer, tur bitince özete götürür.
+/// Oyun sonu "Sıradaki" düğmesi: turda olmayan oyunda yok, sıradaki adıma geçer, tur bitince özete götürür; üstünde
+/// turun durumu (ayrıntısı `tour_result_note_test.dart`).
 ///
 /// Turun oyunları havuzdan güne göre seçilir (havuz büyüdükçe değişir): adımlar sabit yazılmaz, `DailyTourController.pick`
 /// ile hesaplanır.
@@ -62,14 +64,22 @@ void main() {
             body: TextButton(onPressed: () => c.push(GameRoutes.of(first)!), child: const Text('ana')),
           ),
         ),
-        GoRoute(path: Routes.games, builder: (_, _) => const Scaffold(body: Text('oyunlar sayfası'))),
+        GoRoute(
+          path: Routes.games,
+          builder: (_, _) => const Scaffold(body: Text('oyunlar sayfası')),
+        ),
         for (final id in DailyTourController.pool)
           GoRoute(
             path: GameRoutes.of(id)!,
             builder: (_, s) {
               extras.add(s.extra);
               return Scaffold(
-                body: Column(children: [Text('oyun:$id'), TourNextButton(gameId: id)]),
+                body: Column(
+                  children: [
+                    Text('oyun:$id'),
+                    TourNextButton(gameId: id),
+                  ],
+                ),
               );
             },
           ),
@@ -126,6 +136,21 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('ana'), findsOneWidget);
     expect(find.text('oyun:$first'), findsNothing);
+  });
+
+  testWidgets('düğmenin üstünde turun durumu (TourResultNote), 12 px arayla; düğme aynı', (t) async {
+    await t.runAsync(() => tour.load(catalog));
+    final [first, second, _] = withCatalog;
+    await pumpGame(t, first);
+    expect(t.getSize(find.byType(TourNextButton)).height, 0, reason: 'oyun bitmeden not da yok');
+
+    await finish(t, first);
+    await t.pump();
+    expect(find.descendant(of: find.byType(TourNextButton), matching: find.byType(TourResultNote)), findsOneWidget);
+    expect(find.text('Günün Turu: 1/3 doğru'), findsOneWidget);
+    expect(find.byType(AppButton), findsOneWidget);
+    expect(find.text(nextLabel(second)), findsOneWidget);
+    expect(t.getRect(find.byType(AppButton)).top - t.getRect(find.byType(TourResultNote)).bottom, 12);
   });
 
   testWidgets('derin bağlantıyla atlanan adımdan sonra sıradaki bitmemiş adım; katalogsuz da çalışır', (t) async {

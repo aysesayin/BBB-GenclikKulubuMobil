@@ -6,18 +6,43 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
+import '../../../data/models/games/tour_reward.dart';
 import '../../../data/repositories/daily_tour_store.dart';
 import '../../../l10n/l10n.dart';
 import 'game_reward_note.dart';
+import 'hub/tour_reward_line.dart';
 import 'hub/tour_step_row.dart';
+import 'hub/tour_week_strip.dart';
 
-/// Günün Turu kartı (Oyunlar sayfasının vitrini): marka gradyanı üstünde başlık, gün, "1/3" ilerleme halkası ve
-/// numaralı adımlar — biten (✓/✗ + özet), sıradaki (▶ Oyna), kilitli (kilit). Tur bitince özet kartı olur: adımlar
-/// ✓/✗ ve özetle, tek Paylaş düğmesi. Tur puan vermez: kartta puan sözü yok.
+/// Günün Turu kartı (Oyunlar sayfasının vitrini): marka gradyanı üstünde başlık, gün, "1/3" ilerleme halkası, günlük
+/// tur puanı satırı ([TourRewardLine]), numaralı adımlar — biten (✓/✗ + özet), sıradaki (▶ Oyna), kilitli (kilit) — ve
+/// hafta şeridi ([TourWeekStrip]). Tur bitince özet kartı olur: adımlar ✓/✗ ve özetle, tek Paylaş düğmesi.
+///
+/// Puan turdan gelir (karar 17 Ara): üç oyun da doğru biterse günlük tur puanı, haftanın 7 günü hatasızsa bonus.
+/// Tutarlar panel kuralından ([rules]); kural yoksa puan satırı çizilmez, şerit tutarsız görünür. Kart yalnız gösterir:
+/// puan isteği [DailyTourController] tarafında.
 class DailyTourCard extends StatelessWidget {
-  const DailyTourCard({super.key, required this.tour, required this.onOpen, required this.onLocked, required this.onShare});
+  const DailyTourCard({
+    super.key,
+    required this.tour,
+    this.week,
+    this.rules = TourRewardRules.none,
+    this.claim = TourClaim.empty,
+    required this.onOpen,
+    required this.onLocked,
+    required this.onShare,
+  });
 
   final DailyTour tour;
+
+  /// Bu haftanın şeridi; null ise şerit yok.
+  final TourWeek? week;
+
+  /// Panelin tur puanı kuralları.
+  final TourRewardRules rules;
+
+  /// Bugünün tur puanı sonuçları.
+  final TourClaim claim;
 
   /// Açık (sıradaki ya da biten) adımın oyununu aç.
   final ValueChanged<String> onOpen;
@@ -55,10 +80,11 @@ class DailyTourCard extends StatelessWidget {
                 children: [
                   _Head(tour: tour),
                   const SizedBox(height: 10),
-                  Text(
-                    complete ? l.gameTourDoneBody : l.gameTourHint,
-                    style: AppTypography.body(13.5, height: 1.35, color: p.ink),
-                  ),
+                  Text(complete ? l.gameTourDoneBody : l.gameTourHint, style: AppTypography.body(13.5, height: 1.35, color: p.ink)),
+                  if (TourRewardStatus.of(tour: tour, rule: rules.daily, result: claim.daily) != TourRewardStatus.none) ...[
+                    const SizedBox(height: 12),
+                    TourRewardLine(tour: tour, rule: rules.daily, result: claim.daily),
+                  ],
                   const SizedBox(height: 14),
                   for (var i = 0; i < total; i++) ...[
                     if (i > 0) const SizedBox(height: 8),
@@ -75,6 +101,7 @@ class DailyTourCard extends StatelessWidget {
                       onTap: () => tour.isLocked(i) ? onLocked(i) : onOpen(tour.steps[i].gameId),
                     ),
                   ],
+                  if (week case final week?) ...[const SizedBox(height: 12), TourWeekStrip(week: week, rule: rules.weekly, result: claim.weekly)],
                   if (complete) ...[
                     const SizedBox(height: 16),
                     AppButton(label: l.commonShare, icon: AppIcons.share, size: AppButtonSize.medium, onPressed: onShare),
@@ -119,10 +146,7 @@ class _Head extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: UnbrokenText(
-                  complete ? l.gameTourDoneTitle : l.gameTourTitle,
-                  style: AppTypography.display(27, height: 1.05, color: p.ink),
-                ),
+                child: UnbrokenText(complete ? l.gameTourDoneTitle : l.gameTourTitle, style: AppTypography.display(27, height: 1.05, color: p.ink)),
               ),
               const SizedBox(height: 4),
               Row(

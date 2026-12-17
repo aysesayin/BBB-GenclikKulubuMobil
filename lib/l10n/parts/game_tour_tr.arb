@@ -15,7 +15,7 @@
     }
   },
   "gameTourTitle": "Günün Turu",
-  "gameTourHint": "Her gün 3 oyun. Biri bitince sıradaki açılır.",
+  "gameTourHint": "Her gün 3 oyun, sırayla açılır. Hepsi doğru biterse gün hatasız sayılır.",
   "gameTourProgressLabel": "{total} oyundan {done} tanesi bitti",
   "@gameTourProgressLabel": {
     "placeholders": {
@@ -60,7 +60,7 @@
   },
   "gameTourSeeSummary": "Tur tamam · Özeti gör",
   "gameTourDoneTitle": "Tur tamam!",
-  "gameTourDoneBody": "Yarın yeni bir tur seni bekliyor.",
+  "gameTourDoneBody": "Yarın yeni bir tur seni bekliyor. Her hatasız gün haftana işlenir.",
   "gameTourShareTitle": "Bursa Günün Turu · {date}",
   "@gameTourShareTitle": {
     "placeholders": {

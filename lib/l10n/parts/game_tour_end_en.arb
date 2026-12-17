@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "gameTourEndStatus": "Daily Tour: {correct}/{total} right",
+  "gameTourEndStatusLabel": "Daily Tour: {correct} of {total} games right",
+  "gameTourEndStatusLost": "{count} missed",
+  "gameTourEndStatusLeft": "{count} to go",
+  "gameTourEndGoal": "Get all {total} games right for +{amount} BUAN.",
+  "gameTourEndLostThis": "This one got away: no tour points today. You can still finish the tour.",
+  "gameTourEndLostEarlier": "One game got away: no tour points today. You can still finish the tour.",
+  "gameTourEndDoneMissed": "Tour done. No points today, a new tour tomorrow.",
+  "gameTourEndProcessing": "Processing your tour points…",
+  "gameTourEndAlreadyClaimed": "You already got today's tour points.",
+  "gameTourEndBonus": "{amount} BUAN weekly bonus",
+  "gameTourEndWeekProcessing": "Processing your weekly bonus…",
+  "gameTourEndWeekPending": "Your weekly bonus will be added after approval.",
+  "gameTourEndWeek": "This week: {count}/{days} perfect days",
+  "gameTourEndWeekBonus": "+{amount} bonus at {days}/{days}",
+  "gameTourEndWeekLabel": "This week: {count} of {days} days perfect",
+  "gameTourEndWeekBonusLabel": "+{amount} BUAN bonus if all {days} days are perfect"
+}

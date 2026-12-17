@@ -238,7 +238,8 @@ class _BodyState extends State<_Body> {
   Widget _content(GamesHub hub, GamesViewModel vm, {required Widget header, required bool offline, required double bottom}) {
     final l = context.l10n;
     final t = hub.tournament;
-    final tour = _tour?.today;
+    final tourC = _tour;
+    final tour = tourC?.today;
     _maybeCelebrate(tour);
     // Uygulamada oynanamayan oyun (ekranı yok) çizilmez ("Yakında" yok). Turdakiler yalnız turda.
     final sections = GameHubSections.of(hub.games, playable: _Body.playable, tour: tour, category: vm.category);
@@ -254,11 +255,15 @@ class _BodyState extends State<_Body> {
         header,
         if (offline) const OfflineBanner(),
         GameHubIntro(stats: stats, tour: tour),
-        if (tour != null)
+        // Puan satırı ve hafta şeridi deponun kural/sonuçlarından; depo değişince (_onChange) yeniden çizilir.
+        if (tourC != null && tour != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
             child: DailyTourCard(
               tour: tour,
+              week: tourC.week,
+              rules: tourC.rules,
+              claim: tourC.claim,
               onOpen: _openById,
               onLocked: (i) => _showLocked(tour, i),
               onShare: () => unawaited(_share(tour)),

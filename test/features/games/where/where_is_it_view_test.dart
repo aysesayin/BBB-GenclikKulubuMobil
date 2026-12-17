@@ -474,10 +474,11 @@ void main() {
       addTearDown(() => sl.unregister<DailyTourController>());
       await finishGame(tester, tour: tour);
       expect(find.textContaining('Sıradaki'), findsOneWidget);
-      // Görünen tur düğmesi: listeye 20, altındaki Pratik yap'a 10 boşluk.
-      final tourButton = button(tester, find.textContaining('Sıradaki'));
-      expect(tourButton.top - tester.getRect(find.byType(WhereRoundList)).bottom, 20);
-      expect(button(tester, find.text('Pratik yap')).top - tourButton.bottom, 10);
+      // Tur bloğu (tur notu + Sıradaki düğmesi): listeye 20, altındaki Pratik yap'a 10 boşluk.
+      final tourBlock = tester.getRect(find.byType(TourNextButton));
+      expect(tourBlock.top - tester.getRect(find.byType(WhereRoundList)).bottom, 20);
+      expect(button(tester, find.text('Pratik yap')).top - tourBlock.bottom, 10);
+      expect(button(tester, find.textContaining('Sıradaki')).bottom, tourBlock.bottom);
       expect(tester.takeException(), isNull);
       await _dispose(tester);
     });

@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/data/game_records.dart';
@@ -38,6 +39,8 @@ void main() {
   setUp(() async {
     repo = _Repo();
     when(() => repo.tournament()).thenAnswer((_) async => const Success(null));
+    when(() => repo.tourRules()).thenAnswer((_) async => const Success(TourRewardRules.none));
+    when(() => repo.claimTourIfDue()).thenAnswer((_) async {});
     await sl.reset();
     sl.registerSingleton<GamesRepository>(repo);
   });
@@ -218,7 +221,8 @@ void main() {
         expect(find.descendant(of: find.byType(DailyTourCard), matching: find.text(name)), findsOneWidget);
       }
       expect(find.textContaining('Bilgi'), findsNothing);
-      expect(find.textContaining('BUAN'), findsNothing, reason: 'tur puan sözü vermez');
+      expect(find.textContaining('BUAN'), findsNothing, reason: 'panelde tur kuralı yok: puan sözü yok');
+      expect(find.text('Bu hafta 0/7 hatasız gün'), findsOneWidget, reason: 'hafta şeridi kuralsız da görünür');
       // Sıra: tur, diğer oyunlar, turnuva (yok).
       expect(t.getRect(find.byType(DailyTourCard)).bottom, lessThan(t.getRect(find.text('Diğer oyunlar')).top));
     });
@@ -332,6 +336,70 @@ void main() {
         });
       }
     }
+
+    // Tur puanı (karar 17 Ara): kart panel kuralını, haftayı ve bugünün sonucunu depodan okur; depo değişince güncellenir.
+    group('puan satırı ve hafta şeridi', () {
+      const rules = TourRewardRules(daily: TourRewardRule(amount: 15), weekly: TourRewardRule(amount: 95));
+
+      setUp(() => when(() => repo.tourRules()).thenAnswer((_) async => const Success(rules)));
+
+      /// Bu haftanın geçmiş [days] gününü (pazartesiden) hatasız bitmiş say: o günün saatiyle ayrı bir tur deposu yazar.
+      Future<void> perfectDays(WidgetTester t, int days) => t.runAsync(() async {
+        for (var i = 0; i < days; i++) {
+          final day = DateTime(2026, 12, 14 + i, 10);
+          final past = DailyTourController(await CacheStore.create(), clock: () => day);
+          for (final s in past.today!.steps) {
+            await past.markFinished(s.gameId, GameFinish(sessionId: s.gameId, durationMs: 1, success: true));
+          }
+        }
+      });
+
+      testWidgets('kural gelince: "Üçünü de doğru bitir +15 BUAN"; pazartesi ve salı hatasızsa "7/7 olursa +95 BUAN bonus"', (t) async {
+        await perfectDays(t, 2);
+        await pumpGames(t);
+        expect(tour.rules, rules);
+        expect(find.text('Üçünü de doğru bitir'), findsOneWidget);
+        expect(find.text('+15 BUAN'), findsOneWidget);
+        expect(find.text('Bu hafta 2/7 hatasız gün'), findsOneWidget);
+        expect(find.text('7/7 olursa +95 BUAN bonus'), findsOneWidget);
+      });
+
+      testWidgets('bir oyun kaybedilince bugün tur puanı yok, tur sürer; geçmiş gün oynanmadıysa hafta bonusu kaçtı', (t) async {
+        await pumpGames(t);
+        expect(find.text('Bu haftanın bonusu kaçtı, pazartesi yeniden'), findsOneWidget, reason: 'pazartesi ve salı oynanmadı');
+
+        await finish(t, GameIds.puzzle, success: false);
+        await t.pumpAndSettle();
+        expect(find.text('Bir oyun kaçtı: bugün tur puanı yok'), findsOneWidget);
+        expect(find.text('Turu yine bitirebilirsin, yarın yeni şans var.'), findsOneWidget);
+        expect(find.text('Oyna'), findsOneWidget, reason: 'sıradaki adım açık');
+        expect(find.text('Bu hafta 0/7 hatasız gün'), findsOneWidget);
+      });
+
+      testWidgets('üçü de doğru: işleniyor → sonuç kaydedilince "+15 BUAN kazandın"', (t) async {
+        await pumpGames(t);
+        await finish(t, GameIds.puzzle);
+        await finish(t, GameIds.groups);
+        await finish(t, GameIds.older);
+        await t.pumpAndSettle();
+        expect(find.text('Tur puanın işleniyor…'), findsOneWidget);
+        expect(find.text('Bu hafta 1/7 hatasız gün'), findsOneWidget);
+
+        await t.runAsync(() => tour.saveClaim(TourRewardKind.daily, const GameScoreResult(awarded: 15)));
+        await t.pumpAndSettle();
+        expect(find.text('+15 BUAN kazandın'), findsOneWidget);
+        expect(find.text('Tur puanın işleniyor…'), findsNothing);
+      });
+
+      testWidgets('misafir: "Tur puanı için giriş yap"', (t) async {
+        await finish(t, GameIds.puzzle);
+        await finish(t, GameIds.groups);
+        await finish(t, GameIds.older);
+        await t.runAsync(() => tour.saveClaim(TourRewardKind.daily, const GameScoreResult(signInRequired: true)));
+        await pumpGames(t);
+        expect(find.text('Tur puanı için giriş yap'), findsOneWidget);
+      });
+    });
   });
 
   group('Oyun merkezi: süzgeç, rekor, Yeni', () {

@@ -1,0 +1,93 @@
+{
+  "@@locale": "tr",
+  "gameTourRewardDaily": "Üçünü de doğru bitir: +{amount} BUAN",
+  "@gameTourRewardDaily": {
+    "description": "Günün Turu kartı, tur sürüyor ve kayıp yok. amount = günlük tur puanı (Fmt.number).",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTourRewardDailyLead": "Üçünü de doğru bitir",
+  "@gameTourRewardDailyLead": {
+    "description": "gameTourRewardDaily'nin görünen ilk parçası; tutar yanında mor hapta yazar."
+  },
+  "gameTourRewardLost": "Bir oyun kaçtı: bugün tur puanı yok",
+  "gameTourRewardLostKeepGoing": "Turu yine bitirebilirsin, yarın yeni şans var.",
+  "gameTourRewardLostTomorrow": "Yarın yeni tur, yeni şans!",
+  "gameTourRewardProcessing": "Tur puanın işleniyor…",
+  "gameTourRewardWon": "+{amount} BUAN kazandın",
+  "@gameTourRewardWon": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTourRewardSignIn": "Tur puanı için giriş yap",
+  "gameTourRewardClaimed": "Bugünün tur puanı alındı",
+  "gameTourRewardPending": "Tur puanın onaydan sonra yüklenecek",
+  "gameTourRewardWeekCount": "Bu hafta {count}/{total} hatasız gün",
+  "@gameTourRewardWeekCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTourRewardWeekBonus": "{total}/{total} olursa +{amount} BUAN bonus",
+  "@gameTourRewardWeekBonus": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTourRewardWeekMissed": "Bu haftanın bonusu kaçtı, pazartesi yeniden",
+  "gameTourRewardWeekWon": "+{amount} BUAN hafta bonusu kazandın",
+  "@gameTourRewardWeekWon": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTourRewardWeekProcessing": "Hafta bonusun işleniyor…",
+  "gameTourRewardWeekSignIn": "Hafta bonusu için giriş yap",
+  "gameTourRewardWeekClaimed": "Bu haftanın bonusu alındı",
+  "gameTourRewardWeekPending": "Hafta bonusun onaydan sonra yüklenecek",
+  "gameTourRewardDay": "{day}: {state}",
+  "@gameTourRewardDay": {
+    "description": "Hafta şeridinin ekran okuyucu özetinde bir gün; day = tam gün adı, state = gameTourRewardDay* durumu.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTourRewardDayToday": "{day}, bugün: {state}",
+  "@gameTourRewardDayToday": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTourRewardDayPerfect": "hatasız",
+  "gameTourRewardDayMissed": "kaçtı",
+  "gameTourRewardDayOpen": "sürüyor",
+  "gameTourRewardDayEmpty": "oynanmadı"
+}

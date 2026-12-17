@@ -7,6 +7,7 @@ import '../../../core/network/dio_client.dart';
 import '../../models/buan/buan_task.dart';
 import '../../models/games/bursa_question.dart';
 import '../../models/games/game.dart';
+import '../../models/games/tour_reward.dart';
 import '../games_service.dart';
 import 'mappers/buan_mappers.dart';
 import 'mappers/place_mappers.dart';
@@ -20,6 +21,9 @@ import 'mappers/place_mappers.dart';
 /// kapalıysa oyun puansız oynanır. Eski plan olan `oyun-<ad>` kodlu **BEYAN** görevi geriye uyum için kabul edilir
 /// (web Genel Beyan'ı 10 Ara'da kaldırdı, canlıda gelmez). Sonuç sunucuda doğrulanamaz; kötüye kullanım görevin dönem
 /// hakkı ve tavanlarıyla sınırlıdır.
+///
+/// Günün Turu puanı (karar 17 Ara) aynı yoldan: `oyun-gunun-turu` (günlük) ve `oyun-haftalik-tur` (haftalık bonus)
+/// görevleri ([tourRules], [claimTour]).
 class LiveGamesService extends GamesService {
   LiveGamesService(super.live, {DateTime Function()? clock}) : _live = live, _clock = clock ?? DateTime.now;
 
@@ -49,41 +53,69 @@ class LiveGamesService extends GamesService {
   /// "Nerede Bu?" bir oyunda en çok bu kadar tur.
   static const whereRoundCount = 3;
 
+  /// Liste alınamazsa oyunlar puansız görünür, yine oynanır.
   @override
   Future<ApiResult<List<Game>>> games() async {
-    final tasks = await _gameTasks();
+    final tasks = (await _gameTasks()).dataOrNull ?? const <String, Map<String, dynamic>>{};
     return Success([for (final g in catalog) _withTask(g, tasks[GameIds.taskCodeOf(g.id)])]);
   }
+
+  /// Günün Turu puan kuralları: `oyun-gunun-turu` ve `oyun-haftalik-tur` görevleri ([tourRuleOf]). Görev yoksa kural
+  /// yok (tur puansız); liste alınamazsa hata (eldeki kurallar kalır, sonra yeniden istenir).
+  @override
+  Future<ApiResult<TourRewardRules>> tourRules() async => (await _gameTasks()).map(
+    (tasks) => TourRewardRules(
+      daily: tourRuleOf(tasks[TourRewardKind.daily.taskCode]),
+      weekly: tourRuleOf(tasks[TourRewardKind.weekly.taskCode]),
+    ),
+  );
 
   /// Oyun puanı görevinin türleri: `OYUN` (web 16 Ara) ve geriye uyum için `BEYAN`.
   static const taskTypes = {'OYUN', BuanMappers.declareType};
 
-  /// Oyun görevleri (`oyun-*`, tür [taskTypes]) koduna göre. Liste alınamazsa boş: oyunlar puansız görünür, yine oynanır.
-  Future<Map<String, Map<String, dynamic>>> _gameTasks() async {
+  /// Oyun görevleri (`oyun-*`, tür [taskTypes]; tur görevleri de) koduna göre. Oyunlar sayfası [games] ile [tourRules]'u
+  /// aynı anda ister: [DioClient] eş zamanlı aynı GET'i birleştirir, `buan/gorevler` bir kez iner.
+  Future<ApiResult<Map<String, Map<String, dynamic>>>> _gameTasks() async {
     final r = await _live.get(LiveEndpoints.buanTasks, parse: BuanMappers.rows);
-    return {
-      for (final j in r.dataOrNull ?? const <Map<String, dynamic>>[])
-        if (GameIds.gameIdOfTask('${j['kod']}') != null && taskTypes.contains('${j['tur']}'.toUpperCase())) '${j['kod']}': j,
-    };
+    return r.map(
+      (rows) => {
+        for (final j in rows)
+          if (GameIds.gameIdOfTask('${j['kod']}') != null && taskTypes.contains('${j['tur']}'.toUpperCase())) '${j['kod']}': j,
+      },
+    );
   }
 
-  static Game _withTask(Game g, Map<String, dynamic>? j) {
-    if (j == null) return g;
+  /// Görev ve bu dönemin hakkı. Kişi göreve uygun değilse (yaş: `UYGUN_DEGIL`) ya da görev olayla tamamlanıyorsa
+  /// `tamamla` puan vermez (`buan.yas_uygun_degil` / `buan.otomatik_gorev`): null, oyun ve tur puansız. Bursa Hesabı bağı
+  /// ve puan kapısı listede görünmez; onlar yalnız tamamlamada anlaşılır (puansız sonuç).
+  static ({BuanTask task, int quota, int left})? _taskState(Map<String, dynamic> j) {
     final t = BuanMappers.task(j);
-    // Kişi göreve uygun değilse (yaş: `UYGUN_DEGIL`) ya da görev olayla tamamlanıyorsa `tamamla` puan vermez
-    // (`buan.yas_uygun_degil` / `buan.otomatik_gorev`): oyun puansız pratik görünür, "+100 · 0/1 hak" yazmaz.
-    // Bursa Hesabı bağı ve puan kapısı listede görünmez; onlar yalnız bitişte anlaşılır (puansız sonuç).
-    if (t.lock == BuanTaskLock.age || t.automatic) return g;
+    if (t.lock == BuanTaskLock.age || t.automatic) return null;
     final quota = (j['donemHakki'] as num?)?.toInt() ?? 1;
     final used = (j['donemdeTamamlanan'] as num?)?.toInt() ?? 0;
-    final left = t.status == BuanTaskStatus.available ? math.max(0, quota - used) : 0;
+    return (task: t, quota: quota, left: t.status == BuanTaskStatus.available ? math.max(0, quota - used) : 0);
+  }
+
+  /// Puansız görev oyunu pratik bırakır: "+100 · 0/1 hak" yazmaz.
+  static Game _withTask(Game g, Map<String, dynamic>? j) {
+    if (j == null) return g;
+    final s = _taskState(j);
+    if (s == null) return g;
     return g.copyWith(
-      reward: t.points,
-      playsPerDay: quota,
-      playsLeft: left,
+      reward: s.task.points,
+      playsPerDay: s.quota,
+      playsLeft: s.left,
       period: periodOf(j['siklikTuru'], (j['siklikDegeri'] as num?)?.toInt() ?? 1),
-      nextAvailableAt: t.availableAt,
+      nextAvailableAt: s.task.availableAt,
     );
+  }
+
+  /// Tur puanı kuralı: tutar görevin puanı, hak bu dönemde kalan hak (başka cihazda alındıysa yok), yenilenme
+  /// `sonrakiZaman`. Görev yoksa, puansızsa ([_taskState]) ya da tutarı 0 ise null: tur puansız oynanır.
+  static TourRewardRule? tourRuleOf(Map<String, dynamic>? j) {
+    final s = j == null ? null : _taskState(j);
+    if (s == null || s.task.points <= 0) return null;
+    return TourRewardRule(amount: s.task.points, available: s.left > 0, nextAvailableAt: s.task.availableAt);
   }
 
   /// Görev sıklığı → kartın dönemi: "Günde 1" gün, "Haftada N" ve "Haftada 1" hafta, "Ayda N" ay; "3 günde 1",
@@ -101,14 +133,21 @@ class LiveGamesService extends GamesService {
   Future<ApiResult<Tournament?>> tournament() async => const Success(null);
 
   @override
-  Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish f) async {
-    final code = GameIds.taskCodeOf(gameId);
-    final summary = f.summary;
+  Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish f) => _complete(GameIds.taskCodeOf(gameId), key: f.sessionId, summary: f.summary);
+
+  /// Günün Turu puanı: tur görevini tamamlar; sonuç ve hatalar oyun bitişiyle aynı okunur ([_complete]).
+  @override
+  Future<ApiResult<GameScoreResult>> claimTour(TourRewardKind kind, {required String key, String? summary}) =>
+      _complete(kind.taskCode, key: key, summary: summary);
+
+  /// `POST buan/gorevler/{kod}/tamamla {metin: özet}` ([key] `Idempotency-Key`; OYUN'da sunucu metni yok sayar).
+  /// Puan vermeyen durumlar puansız sonuçtur; yalnız ağ/sunucu hatası [Failure] (yeniden denenir).
+  Future<ApiResult<GameScoreResult>> _complete(String code, {required String key, String? summary}) async {
     final r = await _live.post(
       LiveEndpoints.buanTaskComplete(code),
       body: {if (summary != null && summary.isNotEmpty) 'metin': summary.length > 200 ? summary.substring(0, 200) : summary},
       parse: Json.map,
-      headers: {'Idempotency-Key': f.sessionId},
+      headers: {'Idempotency-Key': key},
     );
     return switch (r) {
       Success(:final data) => Success(_result(data)),

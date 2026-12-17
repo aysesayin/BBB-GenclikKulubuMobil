@@ -1,11 +1,13 @@
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/word/data/word_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Günün Turu: günün seçimi, kilit, bitiş kaydı, gün değişimi, paylaşım ve eski kayıtların silinmesi.
+/// Günün Turu: günün seçimi, kilit, bitiş kaydı, gün değişimi, paylaşım, eski kayıtların silinmesi; tur puanı için
+/// hafta şeridi, hatasız gün ve puan sonuçları.
 void main() {
   const pool = DailyTourController.pool;
   const catalog = [
@@ -140,6 +142,7 @@ void main() {
       expect((step.finished, step.success, step.summary, step.detail), (true, true, 'Bursa Yapbozu · 1:24', '1:24'));
       expect(store.readJson('user.game.tour.2026-12-16'), {
         'v': 1,
+        'games': [GameIds.puzzle, GameIds.groups, GameIds.older],
         'done': {
           GameIds.puzzle: {'success': true, 'summary': 'Bursa Yapbozu · 1:24'},
         },
@@ -228,16 +231,239 @@ void main() {
           reason: 'özetteki Türkçe ad yerelleştirilmiş adla değişir');
     });
 
-    test('yüklemede eski günlerin kayıtları silinir; bugünün ve başka anahtarlar kalır', () async {
-      await store.writeJson('user.game.tour.2026-12-15', {'done': <String, dynamic>{}});
-      await store.writeJson('user.game.tour.2026-11-20', {'done': <String, dynamic>{}});
-      await store.writeJson('user.game.tour.2026-12-16', {'done': <String, dynamic>{}});
-      await store.writeJson('user.game.puzzle.2026-12-15', {'x': 1});
+    test('yüklemede bu haftadan önceki kayıtlar silinir; haftanın günleri (şerit ve bonus için) ve başka anahtarlar kalır', () async {
+      for (final d in ['2026-12-16', '2026-12-15', '2026-12-14', '2026-12-13', '2026-11-20']) {
+        await store.writeJson('user.game.tour.$d', {'done': <String, dynamic>{}});
+      }
+      await store.writeJson('user.game.puzzle.2026-12-13', {'x': 1});
       await c.load(catalog);
-      expect(store.readString('user.game.tour.2026-12-15'), isNull);
+      expect(store.readString('user.game.tour.2026-12-13'), isNull, reason: 'geçen haftanın pazarı');
       expect(store.readString('user.game.tour.2026-11-20'), isNull);
-      expect(store.readString('user.game.tour.2026-12-16'), isNotNull);
-      expect(store.readString('user.game.puzzle.2026-12-15'), isNotNull);
+      for (final d in ['2026-12-16', '2026-12-15', '2026-12-14']) {
+        expect(store.readString('user.game.tour.$d'), isNotNull, reason: d);
+      }
+      expect(store.readString('user.game.puzzle.2026-12-13'), isNotNull);
+
+      // Pazartesi açılışta önceki günlerin hepsi geçen haftanın.
+      now = DateTime(2026, 12, 21, 9);
+      await c.load(catalog);
+      expect(store.readString('user.game.tour.2026-12-16'), isNull);
+    });
+  });
+
+  group('Tur puanı', () {
+    late CacheStore store;
+    late DateTime now;
+    late DailyTourController c;
+    const rules = TourRewardRules(daily: TourRewardRule(amount: 15), weekly: TourRewardRule(amount: 95));
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      store = await CacheStore.create();
+      now = wed;
+      c = DailyTourController(store, clock: () => now);
+      await c.load(catalog);
+    });
+
+    DateTime d(int day) => DateTime(2026, 12, day);
+
+    /// Geçmiş günün kaydı: [won] kazanılan, [lost] kaybedilen oyunlar; [games] verilirse günün tur oyunları.
+    Future<void> day(int day, {List<String> won = const [], List<String> lost = const [], List<String>? games, Map<String, dynamic>? claim}) =>
+        store.writeJson(DailyTourController.keyOf(d(day)), {
+          'v': 1,
+          'games': ?games,
+          'done': {
+            for (final id in won) id: {'success': true},
+            for (final id in lost) id: {'success': false},
+          },
+          'claim': ?claim,
+        });
+
+    /// Bugünün turunu bitir; [lose] kaybedilir.
+    Future<void> play({String? lose}) async {
+      for (final s in c.today!.steps) {
+        await c.markFinished(s.gameId, fin('${s.gameId} · 1', success: s.gameId != lose));
+      }
+    }
+
+    test('hatasız tur: doğru sayısı, kayıp ve hatasız', () async {
+      var t = c.today!;
+      expect((t.correctCount, t.lost, t.perfect), (0, false, false));
+      await c.markFinished(GameIds.puzzle, fin('Bursa Yapbozu · 1:24'));
+      await c.markFinished(GameIds.groups, fin('Dörtlü Bul · 4 hata', success: false));
+      t = c.today!;
+      expect((t.correctCount, t.lost, t.perfect, t.complete), (1, true, false, false), reason: 'kayıp tur sürerken de bilinir');
+      await c.markFinished(GameIds.older, fin('Hangisi Daha Eski? · 6 seri'));
+      t = c.today!;
+      expect((t.correctCount, t.lost, t.perfect, t.complete), (2, true, false, true), reason: 'bitti ama hatasız değil');
+
+      now = d(17).add(const Duration(hours: 10));
+      await play();
+      t = c.today!;
+      expect((t.correctCount, t.lost, t.perfect), (3, false, true));
+    });
+
+    test('hafta pazartesi başlar: bugün, gelecek ve oynanmamış geçmiş günler', () {
+      final w = c.week;
+      expect(w.days.map((x) => x.date), [for (var i = 14; i <= 20; i++) d(i)]);
+      expect(w.days.map((x) => x.isToday), [false, false, true, false, false, false, false]);
+      expect(w.days.map((x) => x.state), [
+        TourDayState.empty,
+        TourDayState.empty,
+        TourDayState.open,
+        TourDayState.future,
+        TourDayState.future,
+        TourDayState.future,
+        TourDayState.future,
+      ]);
+      expect((w.perfectCount, w.bonusEarned, w.bonusReachable), (0, false, false), reason: 'iki gün kaçtı');
+
+      now = DateTime(2026, 12, 14, 0, 1);
+      expect((c.week.days.first.date, c.week.days.first.isToday), (d(14), true), reason: 'pazartesi kendi haftası');
+      expect(c.week.bonusReachable, isTrue, reason: 'pazartesi her şey açık');
+      now = DateTime(2026, 12, 20, 23, 59);
+      expect((c.week.days.first.date, c.week.days.last.isToday), (d(14), true), reason: 'pazar haftanın son günü');
+      now = DateTime(2026, 12, 21, 0, 1);
+      expect(c.week.days.first.date, d(21), reason: 'yeni hafta');
+    });
+
+    test('geçmiş gün kayıttaki oyunlarla, yoksa günün seçimiyle değerlendirilir; bugün kayıpta kaçtı', () async {
+      // Pazartesinin seçimi bu katalogda Nerede Bu?, Yapboz, Dörtlü Bul; kayıttaki oyunlar ise başka (katalog değişmiş).
+      expect(DailyTourController.pick(d(14), DailyTourController.availableIn(catalog)), [GameIds.whereIsIt, GameIds.puzzle, GameIds.groups]);
+      await day(14, games: [GameIds.dailyWord, GameIds.whereIsIt, GameIds.older], won: [GameIds.dailyWord, GameIds.whereIsIt, GameIds.older]);
+      // Salı: kayıtta oyun yok → günün seçimi (Hangisi Daha Eski?, Günün Kelimesi, Nerede Bu?); biri kaybedildi.
+      final tue = DailyTourController.pick(d(15), DailyTourController.availableIn(catalog));
+      await day(15, won: tue.take(2).toList(), lost: [tue.last]);
+      var w = c.week;
+      expect(w.days.take(3).map((x) => x.state), [TourDayState.perfect, TourDayState.missed, TourDayState.open]);
+
+      await c.markFinished(GameIds.puzzle, fin('Bursa Yapbozu · 1:24', success: false));
+      expect(c.week.days[2].state, TourDayState.missed, reason: 'bugün bir oyun kaybedildi: tur sürse de kaçtı');
+
+      // Salı yalnız turda olmayan oyun oynandıysa tur oynanmamış sayılır; yarım kalan tur kaçmış.
+      final outside = DailyTourController.availableIn(catalog).firstWhere((id) => !tue.contains(id));
+      await day(15, won: [outside]);
+      expect(c.week.days[1].state, TourDayState.empty);
+      await day(15, won: [tue.first]);
+      expect(c.week.days[1].state, TourDayState.missed);
+
+      now = d(16).add(const Duration(hours: 23));
+      w = c.week;
+      expect(w.perfectCount, 1);
+    });
+
+    test('bugün hatasızsa şeritte hatasız; bonus için 7/7 gerekir', () async {
+      await play();
+      final w = c.week;
+      expect(w.days[2].state, TourDayState.perfect);
+      expect((w.perfectCount, w.bonusEarned), (1, false));
+      expect(TourWeek.bonusDays, 7);
+    });
+
+    test('günlük tur puanı: hatasız tur + kural + sonuç yok; sonuç güne yazılınca bir daha istenmez', () async {
+      await play(lose: GameIds.groups);
+      c.rules = rules;
+      expect(c.dailyClaimDue, isFalse, reason: 'kayıp var');
+
+      now = d(17).add(const Duration(hours: 10));
+      c.rules = TourRewardRules.none;
+      await c.markFinished(c.today!.steps.first.gameId, fin('x · 1'));
+      c.rules = rules;
+      expect(c.dailyClaimDue, isFalse, reason: 'tur bitmedi');
+      await play();
+      expect(c.dailyClaimDue, isTrue);
+      c.rules = const TourRewardRules(weekly: TourRewardRule(amount: 95));
+      expect(c.dailyClaimDue, isFalse, reason: 'günlük kural yok');
+      c.rules = rules;
+
+      var notified = 0;
+      c.addListener(() => notified++);
+      await c.saveClaim(TourRewardKind.daily, const GameScoreResult(awarded: 15));
+      expect((c.dailyClaimDue, c.claim.daily, c.claim.awarded, notified), (false, const GameScoreResult(awarded: 15), 15, 1));
+      expect((store.readJson('user.game.tour.2026-12-17')!['claim'] as Map)['daily'], containsPair('awarded', 15));
+      expect(store.readJson('user.game.tour.2026-12-17')!['done'], hasLength(3), reason: 'bitiş kaydı korunur');
+    });
+
+    test('bozuk puan sonucu hata vermez: istenmemiş sayılır', () async {
+      c.rules = rules;
+      await play();
+      await store.writeJson('user.game.tour.2026-12-16', {
+        ...store.readJson('user.game.tour.2026-12-16')!,
+        'claim': {
+          'daily': {'awarded': 'çok'},
+          'weekly': 'evet',
+        },
+      });
+      expect((c.claim.daily, c.claim.weekly, c.dailyClaimDue), (null, null, true));
+    });
+
+    test('kural değişince bildirir, aynı kural bildirmez', () {
+      var notified = 0;
+      c.addListener(() => notified++);
+      c.rules = rules;
+      c.rules = const TourRewardRules(daily: TourRewardRule(amount: 15), weekly: TourRewardRule(amount: 95));
+      expect((c.rules, notified), (rules, 1));
+      c.rules = TourRewardRules.none;
+      expect(notified, 2);
+    });
+
+    group('haftalık bonus (pazar, 2026-12-20)', () {
+      const games = [GameIds.puzzle, GameIds.groups, GameIds.older];
+
+      setUp(() async {
+        now = DateTime(2026, 12, 20, 10);
+        c.rules = rules;
+        for (var i = 14; i <= 19; i++) {
+          await day(i, games: games, won: games);
+        }
+      });
+
+      test('7 günün hepsi hatasız ve bugün de bitti: istenir; sonuç yazılınca istenmez', () async {
+        expect(c.weeklyClaimDue, isFalse, reason: 'bugün henüz bitmedi');
+        expect(c.week.bonusReachable, isTrue);
+        await play();
+        final w = c.week;
+        expect((w.perfectCount, w.bonusEarned), (7, true));
+        expect(c.weeklyClaimDue, isTrue);
+        c.rules = const TourRewardRules(daily: TourRewardRule(amount: 15));
+        expect(c.weeklyClaimDue, isFalse, reason: 'haftalık kural yok');
+        c.rules = rules;
+        await c.saveClaim(TourRewardKind.weekly, const GameScoreResult(awarded: 95));
+        expect((c.weeklyClaimDue, c.claim.weekly!.awarded), (false, 95));
+        expect(c.dailyClaimDue, isTrue, reason: 'günlük ayrı istenir');
+      });
+
+      test('bir gün kaçtıysa bonus yok', () async {
+        await day(17, games: games, won: games.take(2).toList(), lost: [games.last]);
+        await play();
+        expect((c.week.perfectCount, c.week.bonusReachable, c.weeklyClaimDue), (6, false, false));
+      });
+
+      test('bu hafta başka günde bonus sonucu varsa yeniden istenmez', () async {
+        await day(18, games: games, won: games, claim: {'weekly': const GameScoreResult(alreadyClaimed: true).toJson()});
+        await play();
+        expect(c.week.bonusEarned, isTrue);
+        expect(c.weeklyClaimDue, isFalse);
+      });
+    });
+
+    test('"giriş yap" sonucu yalnız bellekte: kayda yazılmaz, gün değişince ya da girişte düşer', () async {
+      c.rules = rules;
+      await play();
+      var notified = 0;
+      c.addListener(() => notified++);
+      await c.saveClaim(TourRewardKind.daily, const GameScoreResult(signInRequired: true));
+      expect((c.claim.daily!.signInRequired, c.dailyClaimDue, notified), (true, false, 1));
+      expect(store.readJson('user.game.tour.2026-12-16'), isNot(contains('claim')));
+
+      c.clearSignInRequired();
+      expect((c.claim.daily, c.dailyClaimDue, notified), (null, true, 2));
+      c.clearSignInRequired();
+      expect(notified, 2, reason: 'düşecek sonuç yoksa bildirmez');
+
+      await c.saveClaim(TourRewardKind.daily, const GameScoreResult(signInRequired: true));
+      now = d(17).add(const Duration(hours: 1));
+      expect(c.claim.daily, isNull, reason: 'yeni gün');
     });
   });
 }
