@@ -108,6 +108,8 @@ abstract final class ContentMappers {
       tags: _tags(j),
       icon: iconForProgram(j, catLabel),
       tone: toneKey(catId),
+      coverUrl: coverUrl(j),
+      sport: str(j['sporDaliSlug']),
       // Özet DTO'da bayrak yok; dolu + bekleyen varsa bekleme listesi açık sayılır.
       waitlistOpen: j['beklemeListesiAcikMi'] == true || (int_(j['kalanKontenjan']) <= 0 && int_(j['beklemeSayisi']) > 0),
       checkInBuan: _reward(j),

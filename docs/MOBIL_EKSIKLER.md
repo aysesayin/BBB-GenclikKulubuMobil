@@ -41,7 +41,7 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 | A2 | Grup seçimi yoktu | ✅ program detayındaki gruplar başvuru akışında seçiliyor |
 | A3 | Ödemede kupon kodu girilemiyordu | ✅ Satın al ekranında `kupon/dogrula`, onaylamada `kuponKodu` |
 | A4 | Bekleme listesine kullanıcıya sormadan düşülüyordu | ✅ `beklemeyeDus` yalnız kullanıcı onayıyla; önce `rezervasyon/on-denetim` |
-| A5 | Program ve etkinlik görselleri gösterilmiyordu | ⚠️ detayda kapak ve vitrin görselleri (`medya/{id}/icerik`) var; liste kartları tasarım gereği ikonlu, `kapakMedyaId` okunmuyor |
+| A5 | Program ve etkinlik görselleri gösterilmiyordu | ⚠️ detayda kapak ve vitrin görselleri (`medya/{id}/icerik`) var; etkinlik liste kartı da kapağı (`kapakMedyaId`) gösterir, yoksa branşa ya da etkinlik kategorisine göre gömülü fotoğraf (canlıdaki 12 kategorinin hepsinde var), o da yoksa renkli bant |
 
 Ödeme de değişti: kart formu uygulamada, 3D doğrulama WebView'de; taksit yok, ödeme ekranında ekran görüntüsü engelli.
 

@@ -435,7 +435,7 @@ class _Content extends StatelessWidget {
     final cta = vm.cta;
     final placeId = e.placeId;
     final openPlace = placeId == null ? null : () => context.push(Routes.place(placeId));
-    final photo = SportPhotos.of(sport: e.sport, icon: e.icon, cover: e.cover);
+    final photo = SportPhotos.of(sport: e.sport, icon: e.icon, cover: e.cover, category: e.categoryLabel);
     final drawn = e.coverUrl == null && photo == null;
     final blocked = const {
       EventCta.full,

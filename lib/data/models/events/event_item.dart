@@ -35,6 +35,12 @@ abstract class EventItem with _$EventItem {
 
     /// Kart zemini: palette adı (tile1…tile6).
     @Default('tile4') String tone,
+
+    /// Kapak görseli (panelden yüklenen, `kapakMedyaId`); yoksa kartta branş / tür fotoğrafı ya da renkli bant.
+    String? coverUrl,
+
+    /// Spor dalı (`sporDaliSlug`): kapak yokken branş fotoğrafını seçer.
+    @Default('') String sport,
     @Default(false) bool waitlistOpen,
 
     /// Check-in'de kazanılacak BUAN (kapak rozeti; null → rozet yok).

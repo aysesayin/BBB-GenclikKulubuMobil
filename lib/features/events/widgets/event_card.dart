@@ -1,7 +1,9 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/events/event_item.dart';
 import '../../../l10n/l10n.dart';
@@ -9,8 +11,9 @@ import '../../services/widgets/registration_notice.dart';
 import 'discover_palette.dart';
 import 'event_format.dart';
 import 'events_icons.dart';
+import 'sport_photos.dart';
 
-/// G1 etkinlik kartı: 110 px renkli üst bant + başlık, yer, kontenjan çubuğu + metin, etiketler (check-in kazancı dahil).
+/// G1 etkinlik kartı: 110 px üst bant (kapak görseli / tür fotoğrafı, yoksa renkli) + başlık, yer, kontenjan çubuğu + metin, etiketler (check-in kazancı dahil).
 class EventCard extends StatelessWidget {
   const EventCard({super.key, required this.event, required this.onTap});
 
@@ -79,8 +82,85 @@ class EventCard extends StatelessWidget {
   }
 }
 
+/// Kartın üst bandı. Kapak görseli (panelden yüklenen) ya da gömülü fotoğraf (`SportPhotos`: spor dalı, yoksa
+/// etkinlik kategorisi) varsa fotoğraf; ikisi de yoksa renkli zemin + dalga + ikon. Görsel yüklenirken / açılamazsa
+/// fotoğraf ya da renkli bant yer tutar.
 class _Banner extends StatelessWidget {
   const _Banner({required this.event});
+
+  final EventItem event;
+
+  static const _height = 110.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final band = _Band(event: event);
+    final photo = SportPhotos.of(sport: event.sport, icon: event.icon, category: event.categoryLabel);
+    final url = event.coverUrl;
+    Widget? image;
+    if (url != null || photo != null) {
+      final cacheWidth = imageCacheWidth(context, height: _height);
+      final local = photo == null
+          ? band
+          : Image.asset(
+              photo,
+              fit: BoxFit.cover,
+              cacheWidth: cacheWidth,
+              excludeFromSemantics: true,
+              // İlk kare çözülene kadar boş kalmaz, renkli bant görünür.
+              frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : band,
+              errorBuilder: (_, _, _) => band,
+            );
+      image = url == null
+          ? local
+          : CachedNetworkImage(
+              imageUrl: url,
+              fit: BoxFit.cover,
+              memCacheWidth: cacheWidth,
+              placeholder: (_, _) => local,
+              errorWidget: (_, _, _) => local,
+            );
+    }
+    return SizedBox(
+      height: _height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          image ?? band,
+          // Fotoğrafın üstü ve altı hafifçe koyulaşır: etiketler her fotoğrafta seçilsin.
+          if (image != null)
+            const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x33000000), Color(0x00000000), Color(0x4D000000)],
+                  ),
+                ),
+              ),
+            ),
+          Positioned(left: 14, top: 14, child: TagBadge(label: event.categoryLabel, fontSize: 12)),
+          Positioned(
+            left: 14,
+            bottom: 14,
+            child: TagBadge(
+              label: EventFormat.cardWhen(context, event.startsAt, event.endsAt),
+              fontSize: 12,
+              background: p.paper.withValues(alpha: .9),
+              foreground: p.onTile,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Görselsiz bant: ton zemin + açık dalga + sağda ikon.
+class _Band extends StatelessWidget {
+  const _Band({required this.event});
 
   final EventItem event;
 
@@ -90,32 +170,18 @@ class _Banner extends StatelessWidget {
     final wave =
         '<svg viewBox="0 0 353 110" preserveAspectRatio="none"><path d="M-20 110 C60 40 130 80 190 50 S300 20 380 60 L380 110 Z" '
         'fill="${p.paper.hex}" fill-opacity=".35"/></svg>';
-    return SizedBox(
-      height: 110,
-      child: ColoredBox(
-        color: paletteColor(p, event.tone),
-        child: Stack(
-          children: [
-            Positioned.fill(child: SvgArt(wave, fit: BoxFit.fill)),
-            Positioned(
-              right: 22,
-              top: 0,
-              bottom: 0,
-              child: Center(child: AppIcon(EventIcons.forKey(event.icon), size: 54, color: p.onTile, strokeWidth: 1.8)),
-            ),
-            Positioned(left: 14, top: 14, child: TagBadge(label: event.categoryLabel, fontSize: 12)),
-            Positioned(
-              left: 14,
-              bottom: 14,
-              child: TagBadge(
-                label: EventFormat.cardWhen(context, event.startsAt, event.endsAt),
-                fontSize: 12,
-                background: p.paper.withValues(alpha: .9),
-                foreground: p.onTile,
-              ),
-            ),
-          ],
-        ),
+    return ColoredBox(
+      color: paletteColor(p, event.tone),
+      child: Stack(
+        children: [
+          Positioned.fill(child: SvgArt(wave, fit: BoxFit.fill)),
+          Positioned(
+            right: 22,
+            top: 0,
+            bottom: 0,
+            child: Center(child: AppIcon(EventIcons.forKey(event.icon), size: 54, color: p.onTile, strokeWidth: 1.8)),
+          ),
+        ],
       ),
     );
   }

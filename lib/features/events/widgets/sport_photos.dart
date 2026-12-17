@@ -1,11 +1,13 @@
-/// Program sayfasının üst görseli için branş fotoğrafları: Unsplash'ten seçildi (Unsplash Lisansı, ticari kullanım
-/// serbest), uygulamaya gömülü. Fotoğrafçılar ve bağlantılar `docs/GORSEL_KAYNAKLARI.md`'de. Programın kendi kapağı
-/// varsa (panelden yüklenen, `EventDetail.coverUrl`) o gösterilir; bu fotoğraf yüklenirken yer tutar.
+/// Program sayfasının ve etkinlik kartının üst görseli için branş / etkinlik türü fotoğrafları: Unsplash'ten seçildi
+/// (Unsplash Lisansı, ticari kullanım serbest), uygulamaya gömülü. Fotoğrafçılar ve bağlantılar
+/// `docs/GORSEL_KAYNAKLARI.md`'de. Programın kendi kapağı varsa (panelden yüklenen, `coverUrl`) o gösterilir; bu
+/// fotoğraf yüklenirken yer tutar.
 abstract final class SportPhotos {
   static const _dir = 'assets/images/sports';
 
-  /// Spor dalı (`sporDaliSlug`), yoksa yürüyüş / kamp ikonu → fotoğraf yolu; eşi yoksa null (çizim kapak).
-  static String? of({required String sport, String icon = '', String cover = ''}) {
+  /// Fotoğraf yolu; eşi yoksa null (çizim kapak / renkli bant). Sıra: spor dalı (`sporDaliSlug`), etkinlik kategorisi
+  /// adı ([category], ör. "Zumba / Egzersiz Etkinliği", "Şehiriçi Gezi"), son olarak kart ikonu ([icon], [cover]).
+  static String? of({required String sport, String icon = '', String cover = '', String category = ''}) {
     final name = switch (sport.trim().toLowerCase()) {
       'basketbol' => 'basketbol',
       'voleybol' => 'voleybol',
@@ -21,10 +23,39 @@ abstract final class SportPhotos {
       'okculuk' => 'okculuk',
       'aticilik' => 'aticilik',
       'kamp' || 'genclik-kampi' => 'kamp',
-      _ when cover == 'mountain' || icon == 'mountain' => 'yuruyus',
-      _ when icon == 'tent' => 'kamp',
-      _ => null,
+      _ => _byCategory(category) ?? _byIcon(icon, cover),
     };
     return name == null ? null : '$_dir/$name.webp';
   }
+
+  /// Panelde tanımlı etkinlik kategorileri adından (büyük/küçük harf ve Türkçe İ/I farkı gözetilmez).
+  static String? _byCategory(String category) {
+    final c = category.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
+    if (c.trim().isEmpty) return null;
+    bool has(List<String> words) => words.any(c.contains);
+    if (has(['kamp'])) return 'kamp';
+    if (has(['yürüyüş', 'doğa', 'macera'])) return 'yuruyus';
+    if (has(['oryantiring'])) return 'oryantiring';
+    if (has(['zumba', 'egzersiz', 'fitness'])) return 'zumba';
+    if (has(['kariyer'])) return 'kariyer';
+    if (has(['teknik', 'robot', 'kodlama', 'arduino'])) return 'teknik';
+    if (has(['bilim', 'teknoloji'])) return 'bilim';
+    if (has(['şehiriçi', 'şehir içi', 'kent gezisi'])) return 'sehir_ici_gezi';
+    if (has(['gezi', 'şehirdışı', 'şehir dışı'])) return 'sehir_disi_gezi';
+    if (has(['kültür', 'sanat', 'tiyatro', 'konser', 'müzik'])) return 'kultur_sanat';
+    if (has(['eğlence'])) return 'eglence';
+    return null;
+  }
+
+  /// Kategori adı yokken kart ikonundan (`ContentMappers.iconFor`).
+  static String? _byIcon(String icon, String cover) => switch (icon) {
+    _ when cover == 'mountain' || icon == 'mountain' => 'yuruyus',
+    'tent' => 'kamp',
+    'briefcase' => 'kariyer',
+    'chip' => 'teknik',
+    'compass' => 'oryantiring',
+    'bus' => 'sehir_disi_gezi',
+    'sparkle' => 'bilim',
+    _ => null,
+  };
 }
