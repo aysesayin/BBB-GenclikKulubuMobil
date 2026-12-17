@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -57,6 +59,32 @@ void main() {
     final vm = PoolsViewModel(repo);
     await vm.load();
     expect(vm.items, isA<ViewEmpty<List<ServiceItem>>>());
+  });
+
+  test('yeniden açılınca havuzlar ve hizmetler bellekten hemen çizilir; hizmetler havuz listesini beklemez', () async {
+    await PoolsViewModel(repo).load();
+    clearInteractions(repo);
+    final pools = Completer<ApiResult<PoolCatalog>>();
+    when(() => repo.pools()).thenAnswer((_) => pools.future);
+    final vm = PoolsViewModel(repo);
+    final loading = vm.load();
+    expect(vm.state, isA<ViewSuccess<PoolCatalog>>());
+    expect(vm.items.dataOrNull, fethiye);
+    verify(() => repo.items('fac-fethiye')).called(1);
+    pools.complete(const Success(catalog));
+    await loading;
+    verifyNever(() => repo.items(any()));
+    expect(vm.items, isA<ViewSuccess<List<ServiceItem>>>());
+  });
+
+  test('bellekteki havuz yeni listede yoksa ilk havuzun hizmetleri istenir', () async {
+    await PoolsViewModel(repo).load();
+    clearInteractions(repo);
+    when(() => repo.pools()).thenAnswer((_) async => const Success(PoolCatalog(items: [Pool(id: 'fac-mihrapli', name: 'Mihraplı')])));
+    final vm = PoolsViewModel(repo);
+    await vm.load();
+    expect(vm.selectedId, 'fac-mihrapli');
+    expect(vm.items.dataOrNull, mihrapli);
   });
 
   test('havuz listesi hatası → ViewError, hizmet isteği yok', () async {

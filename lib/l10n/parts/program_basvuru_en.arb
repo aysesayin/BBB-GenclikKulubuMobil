@@ -23,10 +23,7 @@
   "@pbCtaOpensAt": {"placeholders": {"date": {"type": "String"}}},
 
   "pbSelfBlockedTitle": "You can't apply for yourself",
-  "pbKidsCanApply": "You can apply for {names}.",
-  "@pbKidsCanApply": {"placeholders": {"names": {"type": "String"}}},
   "pbAddChildHint": "Add your child and apply on their behalf.",
-  "pbAnd": "and",
 
   "pbWhoTitle": "Who are you applying for?",
   "pbFits": "Eligible",
@@ -84,8 +81,6 @@
   "pbDetails": "Details",
   "pbAbout": "About the program",
   "pbPlace": "Venue and getting there",
-  "pbReadMore": "Read more",
-  "pbReadLess": "Show less",
 
   "pbProgramAges": "This program is for ages {range}.",
   "@pbProgramAges": {"placeholders": {"range": {"type": "String"}}},

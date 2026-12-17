@@ -26,7 +26,7 @@ final _data = MapPinsData(
     _pin('tiyatro', MapLayer.places, 'tiyatro'),
     _pin('fethiye', MapLayer.places, 'spor'),
     _pin('zumba', MapLayer.events, 'spor'),
-    _pin('kafe', MapLayer.opportunities, 'sosyal'),
+    _pin('konser', MapLayer.events, 'sosyal'),
   ],
 );
 
@@ -75,7 +75,7 @@ void main() {
     await pumpEventQueue();
 
     expect(vm.selectedPin, isNull);
-    expect(vm.visiblePins.map((p) => p.id), ['zumba']);
+    expect(vm.visiblePins.map((p) => p.id), ['zumba', 'konser']);
   });
 
   test('kategori çipi filtreler, tekrar dokunmak kaldırır; gizlenen seçim temizlenir', () async {
@@ -97,11 +97,11 @@ void main() {
   });
 
   test('başlangıç katmanı / kategorisi rota sorgusundan', () async {
-    vm = MapViewModel(repo, location, initialLayer: MapLayer.opportunities, initialCategory: 'sosyal');
+    vm = MapViewModel(repo, location, initialLayer: MapLayer.events, initialCategory: 'sosyal');
     stubPins(Success(_data));
     await vm.load();
-    expect(vm.visiblePins.map((p) => p.id), ['kafe']);
-    verify(() => repo.pins(layer: MapLayer.opportunities, categoryId: 'sosyal', bounds: null)).called(1);
+    expect(vm.visiblePins.map((p) => p.id), ['konser']);
+    verify(() => repo.pins(layer: MapLayer.events, categoryId: 'sosyal', bounds: null)).called(1);
   });
 
   test('görünür alan değişmezse yeniden istemez', () async {

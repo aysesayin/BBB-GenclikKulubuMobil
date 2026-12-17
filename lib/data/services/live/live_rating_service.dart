@@ -57,6 +57,9 @@ class LiveRatingService extends RatingService {
   Future<ApiResult<String>> _resolve(RatingTarget target, String id) async {
     if (target != RatingTarget.facility || CatalogMappers.isGuid(id)) return Success(id);
     if (_idBySlug[id] case final known?) return Success(known);
+    // Tesis sayfası detayı az önce aynı anahtarla sakladı: slug'ın GUID'i değişmez, ikinci kez istenmez.
+    final saved = _live.cached('place.$id', parse: (d) => ContentMappers.str(Json.map(d)['id']));
+    if (saved != null && saved.isNotEmpty) return Success(_idBySlug[id] = saved);
     final r = await _live.get(LiveEndpoints.facility(id), parse: (d) => ContentMappers.str(Json.map(d)['id']), cacheKey: 'place.$id');
     if (r case Success(:final data) when data.isNotEmpty) return Success(_idBySlug[id] = data);
     return switch (r) {

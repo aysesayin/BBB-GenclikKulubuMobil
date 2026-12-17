@@ -143,7 +143,7 @@ class ApiEndpoints {
   static String applyEvent(String id) => '/events/$id/apply';
   static const placesNearby = '/places/nearby';
   static String placeDetail(String id) => '/places/$id';
-  static const mapPins = '/map/pins'; // ?layer=places|events|opportunities&bbox=
+  static const mapPins = '/map/pins'; // ?layer=places|events&bbox=
   /// Yol tarifi (url_launcher, harici uygulama). `{lat}` / `{lng}` yer tutucuları doldurulur.
   /// TODO(varsayım): Google Maps evrensel bağlantısı; kurum tercihi (Apple/Yandex) netleşince değişebilir.
   static const directionsUrlTemplate = 'https://www.google.com/maps/dir/?api=1&destination={lat},{lng}';

@@ -53,6 +53,7 @@ void main() {
       when(() => repo.news(kind: NewsKind.news, offset: 20, limit: 20)).thenAnswer((_) async => Success([_n(19), _n(20)]));
       final vm = NewsViewModel(repo);
       await vm.load();
+      await pumpEventQueue(); // kategoriler listeyi bekletmez, ayrıca gelir
       expect(vm.categories.single.slug, 'spor');
       expect(vm.canLoadMore, isTrue);
       await vm.loadMore();

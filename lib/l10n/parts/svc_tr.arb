@@ -2,17 +2,6 @@
   "@@locale": "tr",
   "svcPoolsTitle": "Havuzlar",
   "svcPoolPickerLabel": "Havuz seç",
-  "svcPoolSubtitle": "{district} · {type}",
-  "@svcPoolSubtitle": {
-    "placeholders": {
-      "district": {
-        "type": "String"
-      },
-      "type": {
-        "type": "String"
-      }
-    }
-  },
   "svcPoolRulesNote": "{minAge}–{guardianUntil} yaş velisiyle, {permissionFrom}–{permissionUntil} yaş veli izin belgesiyle.",
   "@svcPoolRulesNote": {
     "placeholders": {
@@ -31,14 +20,6 @@
     }
   },
   "svcPoolSwimNote": "Günlük girişte yüzme bilme onayı istenir.",
-  "svcPoolServicesTitle": "{pool} · hizmetler",
-  "@svcPoolServicesTitle": {
-    "placeholders": {
-      "pool": {
-        "type": "String"
-      }
-    }
-  },
   "svcUnitSession": "seans",
   "svcUnitTerm": "dönem",
   "svcUnitMonthly": "aylık",
@@ -484,7 +465,6 @@
   "svcApplyGroupLeft": "{count} yer",
   "@svcApplyGroupLeft": {"placeholders": {"count": {"type": "String"}}},
   "svcApplyGroupFull": "Dolu",
-  "svcApplyGroupFullWaitlist": "Dolu · bekleme listesi açık",
   "svcApplyQuestions": "Sorular",
   "svcApplyConsents": "Onaylar",
   "svcApplyConsentRead": "Oku",
@@ -560,7 +540,6 @@
   "svcCardVerifying": "Ödemen doğrulanıyor…",
   "svcCardVerifyingSub": "Bankadan gelen sonuç sunucuda teyit ediliyor.",
   "svcBankTitle": "3D Secure doğrulaması",
-  "svcBankClose": "Doğrulamayı kapat",
   "svcBankLeaveTitle": "Ödemeden çıkılsın mı?",
   "svcBankLeaveBody": "Bankanın doğrulaması bitmeden çıkarsan ödeme tamamlanmaz.",
   "svcBankLeave": "Çık",
@@ -628,17 +607,6 @@
   "svcDetAcceptedAt": "Onay: {date}",
   "@svcDetAcceptedAt": {"placeholders": {"date": {"type": "String"}}},
   "svcDetRefund": "İade",
-  "svcDetRefundAsk": "İade iste",
-  "svcDetRefundCalc": "Hesaplanan iade",
-  "svcDetRefundPaid": "Ödenen: {amount}",
-  "@svcDetRefundPaid": {"placeholders": {"amount": {"type": "String"}}},
-  "svcDetRefundDeduction": "Kesinti: {amount}",
-  "@svcDetRefundDeduction": {"placeholders": {"amount": {"type": "String"}}},
-  "svcDetRefundLessons": "{attended} / {total} derse katıldın",
-  "@svcDetRefundLessons": {"placeholders": {"attended": {"type": "int"}, "total": {"type": "int"}}},
-  "svcDetRefundCoupon": "İade kupon olarak verilir.",
-  "svcDetRefundConfirm": "İadeyi talep et",
-  "svcDetRefundSent": "İade talebin alındı.",
   "svcDetRefundCouponCode": "Kupon kodu: {code}",
   "@svcDetRefundCouponCode": {"placeholders": {"code": {"type": "String"}}},
   "svcReqRequested": "Talep edildi",

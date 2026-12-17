@@ -64,6 +64,8 @@ class LiveEventService extends EventService {
   /// [id] program kimliği (GUID) ya da CMS bağlantısından gelen adres adı (`/programlar/{slug}` → `programlar/slug/{slug}`).
   @override
   Future<ApiResult<EventDetail>> detail(String id) async {
+    // Kayıt listesi detayı beklemez: program kimliği (GUID) belliyse ikisi aynı anda istenir (iki tur yerine tek tur).
+    final early = _guid.hasMatch(id) && _isAuthenticated() ? _myStatus(id) : null;
     final r = await _live.get(
       _guid.hasMatch(id) ? LiveEndpoints.program(id) : LiveEndpoints.programBySlug(id),
       parse: (d) => ContentMappers.eventDetail(ContentMappers.programBySlug(Json.map(d))),
@@ -71,7 +73,7 @@ class LiveEventService extends EventService {
     );
     final d = r.dataOrNull;
     if (d == null || d.hasApplied || d.isWaitlisted || !_isAuthenticated()) return r;
-    final mine = await _myStatus(d.id);
+    final mine = await (early != null && d.id == id ? early : _myStatus(d.id));
     return mine == null ? r : Success(d.copyWith(applicationStatus: mine));
   }
 

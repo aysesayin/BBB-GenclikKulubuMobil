@@ -23,10 +23,7 @@
   "@pbCtaOpensAt": {"placeholders": {"date": {"type": "String"}}},
 
   "pbSelfBlockedTitle": "Kendi adına başvuramazsın",
-  "pbKidsCanApply": "{names} için başvurabilirsin.",
-  "@pbKidsCanApply": {"placeholders": {"names": {"type": "String"}}},
   "pbAddChildHint": "Çocuğunu ekleyip onun adına başvurabilirsin.",
-  "pbAnd": "ve",
 
   "pbWhoTitle": "Kimin için başvuruyorsun?",
   "pbFits": "Uygun",
@@ -84,8 +81,6 @@
   "pbDetails": "Ayrıntılar",
   "pbAbout": "Program hakkında",
   "pbPlace": "Tesis ve ulaşım",
-  "pbReadMore": "Devamını oku",
-  "pbReadLess": "Daha az göster",
 
   "pbProgramAges": "Bu program {range} yaş için.",
   "@pbProgramAges": {"placeholders": {"range": {"type": "String"}}},

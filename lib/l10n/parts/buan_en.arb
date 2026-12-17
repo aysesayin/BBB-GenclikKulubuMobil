@@ -1,7 +1,6 @@
 {
   "@@locale": "en",
   "buanHomeTitle": "BU'AN",
-  "buanHomeWalletLabel": "BUAN wallet",
   "buanHomeHistory": "History",
   "buanHomeHistorySemantics": "My transaction history",
   "buanHomeSectionsLabel": "BUAN sections",
@@ -26,7 +25,6 @@
   "buanEarnAgeMax": "Age {age} and under",
   "buanEarnRange": "+{min}–{max}",
   "buanEarnRangeSemantics": "{min} to {max} BUAN",
-  "buanEarnCardSemantics": "{title}. {subtitle}. Status: {status}",
   "buanEarnSheetRules": "Rules",
   "buanEarnSheetFrequency": "Frequency: {value}",
   "buanEarnSheetLocked": "Not available now: {reason}",

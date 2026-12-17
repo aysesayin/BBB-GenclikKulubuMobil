@@ -4,7 +4,6 @@
   "mapLayersLabel": "Katman",
   "mapLayerPlaces": "Yerler",
   "mapLayerEvents": "Etkinlikler",
-  "mapLayerOpportunities": "Fırsatlar",
   "mapMyLocation": "Konumun",
   "mapGoToMyLocation": "Konumuma git",
   "mapDetail": "Detay",
@@ -33,11 +32,9 @@
   "mapDirectionsFailed": "Harita uygulaması açılamadı.",
   "mapLayerEmpty": "Bu bölgede gösterilecek nokta yok.",
   "mapLayerEmptyEvents": "Şu an haritada gösterilecek etkinlik yok.",
-  "mapLayerEmptyOpportunities": "Konumu girilmiş fırsat yok; tüm fırsatlar listede.",
   "mapLayerOpenList": "Listeye git",
   "mapNearestTitle": "En yakın yerler",
   "mapNearestSemantics": "{name}, {category}, {distance}. Haritada göstermek için dokun",
   "@mapNearestSemantics": {"placeholders": {"name": {"type": "String"}, "category": {"type": "String"}, "distance": {"type": "String"}}},
-  "mapCategoriesHint": "Kategoriye göre süzmek için bir katman seç",
   "mapEasyNearbyCta": "Yakınımdaki yerler listesi"
 }

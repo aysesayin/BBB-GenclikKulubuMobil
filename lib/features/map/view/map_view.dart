@@ -115,7 +115,6 @@ class _BodyState extends State<_Body> {
     context.push(switch (pin.layer) {
       MapLayer.places => Routes.place(id),
       MapLayer.events => Routes.event(id),
-      MapLayer.opportunities => Routes.opportunity(id),
     });
   }
 
@@ -127,16 +126,7 @@ class _BodyState extends State<_Body> {
 
   Color _colorOf(MapPin pin) {
     final p = context.palette;
-    final fallback = switch (pin.layer) {
-      MapLayer.places => p.primary,
-      MapLayer.events => p.primary,
-      MapLayer.opportunities => p.hotFill,
-    };
-    // Fırsat iğnesinin kendi rengi her fırsatta aynı (pembe): kategorinin rengi öne geçer, çipteki noktayla eşleşir.
-    final color = pin.layer == MapLayer.opportunities
-        ? _vm.categoryOf(pin)?.color ?? pin.color
-        : pin.color ?? _vm.categoryOf(pin)?.color;
-    return paletteColor(p, color, fallback: fallback);
+    return paletteColor(p, pin.color ?? _vm.categoryOf(pin)?.color, fallback: p.primary);
   }
 
   String _artOf(MapPin pin) => MapArt.ofPin(pin, categoryLabel: _vm.categoryOf(pin)?.label);
@@ -167,12 +157,11 @@ class _BodyState extends State<_Body> {
     final padding = MediaQuery.paddingOf(context);
     final bottomInset = math.max(padding.bottom, AppSpacing.tabBarHeight);
     _fitPins(vm, padding, bottomInset);
-    // Etkinlik ve fırsat katmanının liste karşılığı: haritayı kullanamayan da aynı içeriğe ulaşır (WCAG 1.3.1, 2.5.1).
+    // Etkinlik katmanının liste karşılığı: haritayı kullanamayan da aynı içeriğe ulaşır (WCAG 1.3.1, 2.5.1).
     // Yerlerin listesi üstteki "Yakınımdaki yerler"de; boş katmanda bağlantıyı durum hapı gösterir.
     final listRoute = switch (vm.layer) {
       MapLayer.places => null,
       MapLayer.events => Routes.events,
-      MapLayer.opportunities => Routes.opportunities,
     };
     final showList = listRoute != null && !_StatusPill.offersList(vm);
     return Scaffold(
@@ -298,7 +287,7 @@ class _BodyState extends State<_Body> {
   }
 }
 
-/// Haritanın altında, etkinlik / fırsat katmanında aynı içeriğin listesine götüren düğme.
+/// Haritanın altında, etkinlik katmanında aynı içeriğin listesine götüren düğme.
 class _ListButton extends StatelessWidget {
   const _ListButton({required this.label, required this.onTap});
 
@@ -337,9 +326,9 @@ class _StatusPill extends StatelessWidget {
 
   final MapViewModel vm;
 
-  /// Boş etkinlik / fırsat katmanında hap "Listeye git" bağlantısını kendisi gösterir.
+  /// Boş etkinlik katmanında hap "Listeye git" bağlantısını kendisi gösterir.
   static bool offersList(MapViewModel vm) =>
-      vm.state is ViewSuccess && vm.visiblePins.isEmpty && vm.categoryId == null && vm.layer != MapLayer.places;
+      vm.state is ViewSuccess && vm.visiblePins.isEmpty && vm.categoryId == null && vm.layer == MapLayer.events;
 
   @override
   Widget build(BuildContext context) {
@@ -355,19 +344,18 @@ class _StatusPill extends StatelessWidget {
           ],
         ),
       ViewError() => const OfflineBanner(margin: EdgeInsets.zero),
-      // Etkinlik ve fırsat katmanı bölgeden değil veriden boş kalır (etkinlik yok / fırsatlara şube konumu girilmemiş):
-      // mesaj bunu söyler ve listeye götürür.
+      // Etkinlik katmanı bölgeden değil veriden boş kalır (bitmemiş etkinlik yok): mesaj bunu söyler ve listeye götürür.
       ViewSuccess() when offersList(vm) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
               child: Text(
-                vm.layer == MapLayer.events ? l.mapLayerEmptyEvents : l.mapLayerEmptyOpportunities,
+                l.mapLayerEmptyEvents,
                 style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink),
               ),
             ),
             TextButton(
-              onPressed: () => context.go(vm.layer == MapLayer.events ? Routes.events : Routes.opportunities),
+              onPressed: () => context.go(Routes.events),
               child: Text(l.mapLayerOpenList, style: AppTypography.body(13, weight: FontWeight.w900, color: p.teal)),
             ),
           ],

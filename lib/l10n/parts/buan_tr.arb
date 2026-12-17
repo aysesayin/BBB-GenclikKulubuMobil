@@ -1,7 +1,6 @@
 {
   "@@locale": "tr",
   "buanHomeTitle": "BU'AN",
-  "buanHomeWalletLabel": "BUAN cüzdan",
   "buanHomeHistory": "Geçmiş",
   "buanHomeHistorySemantics": "Geçmiş işlemlerim",
   "buanHomeSectionsLabel": "BUAN bölümleri",
@@ -114,20 +113,6 @@
         "type": "String"
       },
       "max": {
-        "type": "String"
-      }
-    }
-  },
-  "buanEarnCardSemantics": "{title}. {subtitle}. Durum: {status}",
-  "@buanEarnCardSemantics": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "subtitle": {
-        "type": "String"
-      },
-      "status": {
         "type": "String"
       }
     }

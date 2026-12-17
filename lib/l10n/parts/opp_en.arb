@@ -78,7 +78,6 @@
   "oppClaimRewardNote": "Added to your account when used at the till",
   "oppClaimRewardSemantics": "{amount} BUAN is added to your account when used at the till",
   "oppScanAtCounterCta": "Scan the QR at the till",
-  "oppScanAtCounterNote": "Scan the QR the staff shows at the till; the discount applies right away.",
   "oppShortCodeCta": "Camera not working? Enter the short code",
   "oppShortCodeTitle": "Enter the short code",
   "oppShortCodeHint": "6-digit code on the staff’s screen",

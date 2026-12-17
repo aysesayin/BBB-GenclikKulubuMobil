@@ -13,32 +13,12 @@
       }
     }
   },
-  "pdSpotsLeft": "{left} / {total} yer boş",
-  "@pdSpotsLeft": {
-    "placeholders": {
-      "left": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "pdGroupsTitle": "Seanslar",
-  "pdGroupsHint": "Her seans ayrı gün ve saatte ders yapar. Başvurmak için birine dokun.",
   "pdGroupsCount": "{count} seans",
   "@pdGroupsCount": {
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "pdGroupApply": "{group}. Bu seansa başvur",
-  "@pdGroupApply": {
-    "placeholders": {
-      "group": {
-        "type": "String"
       }
     }
   },
@@ -70,7 +50,6 @@
       }
     }
   },
-  "pdGroupHintSingle": "Tüm dersler bu seansın gün ve saatinde yapılır.",
   "pdGroupStep": "Seansını seç",
   "pdGroupStepHint": "Seanslar aynı programın farklı gün ve saatleridir. Dönem boyunca yalnız seçtiğin seansın derslerine katılırsın.",
   "pdPerWeek": "Haftada {count} gün",

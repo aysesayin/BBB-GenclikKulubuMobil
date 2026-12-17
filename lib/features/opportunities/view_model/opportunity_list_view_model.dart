@@ -91,9 +91,29 @@ class OpportunityListViewModel extends BaseViewModel {
 
   bool get isEmpty => _state.dataOrNull != null && visible.isEmpty;
 
+  /// Bu ekran kurulduğundaki bellek kaydı kuşağı ([ScreenMemo]).
+  final int _memoGen = ScreenMemo.generation;
+
+  /// Kategori + filtre başına ilk sayfanın bellek kaydı: sekme yeniden açılınca iskelet yerine son liste hemen
+  /// çizilir, istek arkada sürer ve taze yanıt yerini alır.
+  Object get _memoSlot => (OpportunityListViewModel, _category, _filter);
+  Object? _shownSlot;
+
   Future<void> load() async {
     final gen = ++_gen;
-    _state = ViewLoading(previous: _state.dataOrNull);
+    final shown = _state.dataOrNull;
+    // Kategori ya da filtre değişince de o seçimin son listesi hemen çizilir; aynı listenin yenilemesinde (yüklenmiş
+    // sonraki sayfalar kaybolmasın diye) kullanılmaz.
+    final slot = _memoSlot;
+    final memo = shown == null || slot != _shownSlot ? ScreenMemo.recall(slot, _memoGen) : null;
+    _shownSlot = slot;
+    if (memo case final List<Opportunity> items) {
+      _items = items;
+      _hasMore = false; // sonraki sayfa taze yanıttan sonra
+      _state = ViewSuccess(items);
+    } else {
+      _state = ViewLoading(previous: shown);
+    }
     // Yarıda kalan sayfa isteği eski nesle ait; bayrağı burada bırakmazsak sonraki loadMore hiç çalışmaz.
     _loadingMore = false;
     _loadMoreFailed = false;
@@ -108,6 +128,7 @@ class OpportunityListViewModel extends BaseViewModel {
         _hasMore = !fromCache && (meta?.hasMore ?? false);
         _total = meta?.total;
         _state = ViewSuccess(_items, fromCache: fromCache);
+        if (!fromCache) ScreenMemo.remember(_memoSlot, _items.isEmpty ? null : _items, _memoGen);
       case Failure(:final error, :final cached):
         if (cached != null) _items = cached;
         _hasMore = false;

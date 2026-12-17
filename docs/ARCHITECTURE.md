@@ -43,7 +43,10 @@ UI üstte `OfflineBanner` gösterir.
 **Anında açılış:** okuma ekranı `LoadableViewModel.memoKey`'i ezer (parametresizse `''`, ayrıntıda kayıt kimliği,
 süzgeçli listede süzgeç). Ekran yeniden açılınca son verisi iskelet yerine hemen `ViewSuccess` olarak çizilir, istek
 arkada sürer. Kayıtlar girişte / çıkışta / dil değişince silinir (`locator.dart`). Form, ödeme, sepet, QR ve sayaçlı
-görev ekranları `memoKey` vermez. Ağ görseline `memCacheWidth: imageCacheWidth(context, …)` verin
+görev ekranları `memoKey` vermez. İkinci aşamada yüklenen parça (ör. seçili havuzun hizmetleri) `recallPart` /
+`rememberPart` ile, kendi yüklemesini yapan sayfalı listeler (Fırsatlar, Haberler) `ScreenMemo` ile aynı kaydı kullanır.
+Birbirini beklemeyen istekler aynı turda başlar (ör. detay + kayıt listesi); konum listeyi bekletmez, liste önce
+çizilir, konum gelince yeniden sıralanır. Ağ görseline `memCacheWidth: imageCacheWidth(context, …)` verin
 (`lib/core/utils/image_sizing.dart`): görsel kaynak çözünürlüğünde değil kutu boyunda çözülür.
 
 ## Ağ

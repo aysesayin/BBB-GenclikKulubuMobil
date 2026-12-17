@@ -4,7 +4,6 @@
   "mapLayersLabel": "Layer",
   "mapLayerPlaces": "Places",
   "mapLayerEvents": "Events",
-  "mapLayerOpportunities": "Deals",
   "mapMyLocation": "Your location",
   "mapGoToMyLocation": "Go to my location",
   "mapDetail": "Details",
@@ -33,11 +32,9 @@
   "mapDirectionsFailed": "Couldn't open a maps app.",
   "mapLayerEmpty": "Nothing to show in this area.",
   "mapLayerEmptyEvents": "No events to show on the map right now.",
-  "mapLayerEmptyOpportunities": "No offers with a location yet; see them all in the list.",
   "mapLayerOpenList": "Open list",
   "mapNearestTitle": "Nearest places",
   "mapNearestSemantics": "{name}, {category}, {distance}. Tap to show on the map",
   "@mapNearestSemantics": {"placeholders": {"name": {"type": "String"}, "category": {"type": "String"}, "distance": {"type": "String"}}},
-  "mapCategoriesHint": "Pick a layer to filter by category",
   "mapEasyNearbyCta": "List of places near me"
 }

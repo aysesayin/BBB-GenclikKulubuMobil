@@ -272,7 +272,6 @@
     }
   },
   "oppScanAtCounterCta": "Kasada QR’ı okut",
-  "oppScanAtCounterNote": "Kasada yetkilinin gösterdiği QR’ı okut; indirim o an uygulanır.",
   "oppShortCodeCta": "Kamera açılmıyor mu? Kısa kodu gir",
   "oppShortCodeTitle": "Kısa kodu gir",
   "oppShortCodeHint": "Yetkilinin ekranındaki 6 haneli kod",

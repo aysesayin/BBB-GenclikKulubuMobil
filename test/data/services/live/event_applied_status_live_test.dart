@@ -95,10 +95,11 @@ void main() {
       expect(calls, isNot(contains('/kayitlarim')));
     });
 
-    test('sunucu durumu verdiyse kayitlarim istenmez; liste alınamazsa sunucunun durumu kalır', () async {
+    test('sunucu durumu verdiyse o kalır; kayitlarim detayla aynı anda istenir; liste alınamazsa sunucunun durumu kalır', () async {
       final (given, calls) = await _service(detail: _detail({'basvuruDurumu': 'ONAYLANDI'}), registrations: []);
       expect((await given.detail(_id) as Success).data.applicationStatus, 'applied');
-      expect(calls, isNot(contains('/kayitlarim')));
+      // Kayıt listesi detay yanıtını beklemez (tek tur): ikisi de detay gelmeden gönderilir.
+      expect(calls.take(2), containsAll(['/programlar/$_id', '/kayitlarim']));
 
       final (failing, _) = await _service(detail: _detail());
       final r = await failing.detail(_id);

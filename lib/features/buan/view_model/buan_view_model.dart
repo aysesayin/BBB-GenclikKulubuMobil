@@ -111,16 +111,15 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
 
   @override
   Future<ApiResult<BuanHomeData>> fetch() async {
-    final (wallet, level, streak, tasks) = await (_repo.wallet(), _repo.level(), _repo.streak(), _repo.tasks()).wait;
+    final (levelF, streakF, tasksF) = (_repo.level(), _repo.streak(), _repo.tasks());
+    // Canlıda cüzdan ucu yok (ağa çıkmadan hemen döner): puan görevlerle aynı turda Bursa Hesabı'ndan okunur.
+    final wallet = await _repo.wallet();
+    final gift = switch (wallet) {
+      Failure(error: UnavailableException()) => _giftPoints(),
+      _ => Future<(bool, int?)>.value((false, null)),
+    };
+    final (level, streak, tasks, (marketOpen, earned)) = await (levelF, streakF, tasksF, gift).wait;
     if (tasks case Failure(:final error)) return Failure(error);
-    // Canlıda cüzdan ucu yok: puan Bursa Hesabı'ndan (pazar açıksa harcanabilir), değilse `puanlarim` toplamı.
-    int? earned;
-    var marketOpen = false;
-    if (wallet case Failure(error: UnavailableException())) {
-      marketOpen = await _repo.giftMarketEnabled();
-      if (marketOpen) await _repo.loadGiftBalance();
-      if (_repo.balance.value == null) earned = (await _repo.points()).dataOrNull?.earned;
-    }
     final extras = <ApiResult<Object>>[wallet, level, streak];
     for (final r in extras) {
       if (r case Failure(:final error) when error is! UnavailableException) return Failure(error);
@@ -137,6 +136,15 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
       ),
       fromCache: [...extras, tasks].any((r) => r is Success<Object> && r.fromCache),
     );
+  }
+
+  /// Pazar açıksa harcanabilir bakiye ([BuanRepository.balance]), değilse ya da okunamazsa `puanlarim` toplamı (earned).
+  /// Pazar durumu ve bakiye aynı anda istenir (iki tur yerine tek): pazar kapalıyken bakiye ucu 503 `hediye.kapali`
+  /// döner, bakiye yazılmaz.
+  Future<(bool, int?)> _giftPoints() async {
+    final (marketOpen, _) = await (_repo.giftMarketEnabled(), _repo.loadGiftBalance()).wait;
+    if (_repo.balance.value != null) return (marketOpen, null);
+    return (marketOpen, (await _repo.points()).dataOrNull?.earned);
   }
 
   /// Tüm bölümlerdeki sunucu görevleri tek listede (yenileme sürerken önceki veriden).

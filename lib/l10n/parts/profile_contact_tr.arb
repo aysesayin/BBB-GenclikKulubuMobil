@@ -91,7 +91,6 @@
   "contactChgReconnectCta": "Yeniden giriş yap",
   "contactChgClosedTitle": "Telefon ve e-posta değişimi şu an kapalı",
   "contactChgClosedBody": "Telefonunu ve e-postanı şu an buradan değiştiremiyorsun. Daha sonra yeniden dene.",
-  "contactChgPasswordValue": "••••••••",
   "contactErrCodeRequired": "Doğrulama kodunu gir.",
   "contactErrPhoneInvalid": "Telefon numarası geçersiz.",
   "contactErrPhoneSame": "Yeni numara mevcut numaranla aynı.",

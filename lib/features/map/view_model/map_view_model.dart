@@ -9,7 +9,7 @@ import '../../../data/repositories/map_repository.dart';
 import '../location/location_provider.dart';
 import '../utils/pin_clustering.dart';
 
-/// G3 · Katmanlı harita: Yerler / Etkinlikler / Fırsatlar + kategori çipleri + pin önizlemesi.
+/// G3 · Katmanlı harita: Yerler / Etkinlikler + kategori çipleri + pin önizlemesi.
 ///
 /// Sunucuya `?layer=&cat=&bbox=` gönderilir; mock sorgu parametrelerini yok saydığından katman ve
 /// kategori filtresi istemcide de uygulanır.

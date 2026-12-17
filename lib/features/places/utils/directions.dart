@@ -34,6 +34,10 @@ Future<void> openDirections(BuildContext context, Uri? uri, {required String fai
 String formatDistance(BuildContext context, int meters) {
   final l = context.l10n;
   if (meters < 1000) return l.mapDistanceMeters((meters / 10).round() * 10);
-  final km = NumberFormat('0.#', Localizations.localeOf(context).languageCode).format(meters / 1000);
+  final lang = Localizations.localeOf(context).languageCode;
+  // Liste satırı başına çağrılır: biçimci dil başına bir kez kurulur.
+  final km = _kmFormats.putIfAbsent(lang, () => NumberFormat('0.#', lang)).format(meters / 1000);
   return l.mapDistanceKm(km);
 }
+
+final _kmFormats = <String, NumberFormat>{};

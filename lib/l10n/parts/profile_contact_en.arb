@@ -29,7 +29,6 @@
   "contactChgReconnectCta": "Sign in again",
   "contactChgClosedTitle": "Changing phone and e-mail is closed right now",
   "contactChgClosedBody": "You can't change your phone and e-mail here right now. Please try again later.",
-  "contactChgPasswordValue": "••••••••",
   "contactErrCodeRequired": "Enter the verification code.",
   "contactErrPhoneInvalid": "The phone number is invalid.",
   "contactErrPhoneSame": "The new number is the same as your current number.",

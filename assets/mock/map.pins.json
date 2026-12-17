@@ -35,14 +35,7 @@
       {"id": "pin-evt-uludag", "layer": "events", "name": "Uludağ Doğa Yürüyüşü", "lat": 40.1047, "lng": 29.1225, "categoryId": "spor", "subtitle": "18 Eki · Sarıalan", "status": "34/50 kontenjan", "tone": "tile2", "icon": "calendar", "targetId": "evt-uludag-yuruyus"},
       {"id": "pin-evt-tayyare", "layer": "events", "name": "Gençlik Konseri", "lat": 40.1856, "lng": 29.0593, "categoryId": "kultur", "subtitle": "20 Eki · Tayyare KM", "status": "120/300 kontenjan", "tone": "tile4", "icon": "calendar", "targetId": "evt-zumba"},
       {"id": "pin-evt-kozahan", "layer": "events", "name": "Kozahan Fotoğraf Yürüyüşü", "lat": 40.1838, "lng": 29.0641, "categoryId": "kultur", "subtitle": "19 Eki · Kozahan", "status": "18/25 kontenjan", "tone": "tile4", "icon": "calendar", "targetId": "evt-zumba"},
-      {"id": "pin-evt-tiyatro", "layer": "events", "name": "Gençlere Prova Ziyareti", "lat": 40.1921, "lng": 29.0566, "categoryId": "tiyatro", "subtitle": "23 Eki · Şehir Tiyatrosu", "status": "Son 4 kişi", "statusTone": "warn", "tone": "tile1", "icon": "calendar", "targetId": "evt-zumba"},
-
-      {"id": "pin-opp-kitap", "layer": "opportunities", "name": "Kitap Durağı %20", "lat": 40.1880, "lng": 29.0602, "categoryId": "sosyal", "subtitle": "Kitap · 1,1 km", "status": "31 gün kaldı", "color": "hotFill", "tone": "tile1", "icon": "tag", "targetId": "opp-kitapduragi"},
-      {"id": "pin-opp-kafe", "layer": "opportunities", "name": "[Kafe adı] %10", "lat": 40.1902, "lng": 29.0645, "categoryId": "sosyal", "subtitle": "Yemek · 650 m", "status": "3 gün kaldı · son 6 kod", "statusTone": "warn", "color": "hotFill", "tone": "tile6", "icon": "tag", "targetId": "opp-kafe"},
-      {"id": "pin-opp-teleferik", "layer": "opportunities", "name": "Teleferik gençlik bileti", "lat": 40.1752, "lng": 29.0901, "categoryId": "spor", "subtitle": "Ulaşım · Teferrüç · 3 km", "status": "12 gün kaldı", "color": "hotFill", "tone": "tile4", "icon": "tag", "targetId": "opp-teleferik"},
-      {"id": "pin-opp-extrempark", "layer": "opportunities", "name": "Extrempark %25", "lat": 40.2342, "lng": 29.0108, "categoryId": "spor", "subtitle": "Macera · 5 km", "status": "20 gün kaldı", "color": "hotFill", "tone": "tile5", "icon": "tag", "targetId": "opp-extrempark"},
-      {"id": "pin-opp-burulas", "layer": "opportunities", "name": "BURULAŞ öğrenci kart", "lat": 40.1985, "lng": 29.0601, "categoryId": "sosyal", "subtitle": "Ulaşım · Kent Meydanı", "status": "Süresiz", "color": "hotFill", "tone": "tile3", "icon": "tag", "targetId": "opp-burulas"},
-      {"id": "pin-opp-dil", "layer": "opportunities", "name": "Dil okulu %15", "lat": 40.2101, "lng": 28.9922, "categoryId": "kultur", "subtitle": "Eğitim · 2,6 km", "status": "45 gün kaldı", "color": "hotFill", "tone": "tile4", "icon": "tag", "targetId": "opp-dilokulu"}
+      {"id": "pin-evt-tiyatro", "layer": "events", "name": "Gençlere Prova Ziyareti", "lat": 40.1921, "lng": 29.0566, "categoryId": "tiyatro", "subtitle": "23 Eki · Şehir Tiyatrosu", "status": "Son 4 kişi", "statusTone": "warn", "tone": "tile1", "icon": "calendar", "targetId": "evt-zumba"}
     ]
   },
   "message": "",

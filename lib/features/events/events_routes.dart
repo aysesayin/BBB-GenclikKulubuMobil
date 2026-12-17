@@ -10,7 +10,7 @@ import 'view/event_detail_view.dart';
 import 'view/event_list_view.dart';
 
 /// G · Keşfet sekmesi içindeki alt rotalar (alt navigasyon görünür):
-/// `/kesfet/etkinlikler`, `/kesfet/harita?layer=places|events|opportunities&cat=<kategori>`, `/kesfet/genclik-merkezleri`.
+/// `/kesfet/etkinlikler`, `/kesfet/harita?layer=places|events&cat=<kategori>`, `/kesfet/genclik-merkezleri`.
 final List<RouteBase> eventsKesfetRoutes = [
   GoRoute(path: 'etkinlikler', builder: (_, _) => const EventListView()),
   GoRoute(path: 'genclik-merkezleri', builder: (_, _) => const YouthCentersView()),

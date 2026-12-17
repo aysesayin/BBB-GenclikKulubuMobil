@@ -20,6 +20,10 @@ class CalendarViewModel extends LoadableViewModel<List<CalendarDay>> {
   late DateTime _selected;
   DateTime get selected => _selected;
 
+  /// Takvim yeniden açılınca seçili günün (açılışta bugün) penceresi bellekten hemen çizilir, istek arkada tazeler.
+  @override
+  Object? get memoKey => _selected;
+
   @override
   Future<ApiResult<List<CalendarDay>>> fetch() => _repo.calendar(date: _selected);
 

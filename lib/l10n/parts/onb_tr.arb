@@ -167,7 +167,6 @@
     }
   },
   "onbSummitInWallet": "BUAN cüzdanında",
-  "onbSummitAddWallet": "Cüzdana Ekle",
   "onbSummitInvite": "Arkadaşını Davet Et · {amount} BUAN",
   "@onbSummitInvite": {
     "placeholders": {

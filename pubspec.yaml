@@ -119,20 +119,17 @@ flutter:
           weight: 800
         - asset: assets/fonts/Nunito-900.ttf
           weight: 900
+    # Başlıklar yalnız 800 ağırlıkta (AppTypography.display); başka ağırlık istenirse en yakın olarak 800 çizilir.
     - family: Baloo2
       fonts:
-        - asset: assets/fonts/Baloo2-500.ttf
-          weight: 500
-        - asset: assets/fonts/Baloo2-600.ttf
-          weight: 600
-        - asset: assets/fonts/Baloo2-700.ttf
-          weight: 700
         - asset: assets/fonts/Baloo2-800.ttf
           weight: 800
     - family: Anton
       fonts:
         - asset: assets/fonts/Anton-400.ttf
           weight: 400
+    # Yalnız marka şehri yazısında (brandCity). Latin + Türkçe harflere kırpıldı (fontTools subset); başka bir harf
+    # gerekirse Google Fonts'taki özgün Caveat Bold'dan yeniden kırpın.
     - family: Caveat
       fonts:
         - asset: assets/fonts/Caveat-700.ttf

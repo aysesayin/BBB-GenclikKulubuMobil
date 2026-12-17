@@ -55,8 +55,19 @@ class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
   List<SportBranch> get _allBranches => state.dataOrPrevious?.branches ?? const [];
   List<AgeGroup> get ageGroups => state.dataOrPrevious?.ageGroups ?? const [];
 
-  /// Dönemde grubu olan branş sayısı (yaştan bağımsız).
-  int branchCountOf(String termId) => _allBranches.where((b) => b.offers.any((o) => o.termId == termId)).length;
+  /// Dönemde grubu olan branş sayısı (yaştan bağımsız). Dönem listesi, sıralama ve varsayılan dönem her çizimde bunu
+  /// dönem başına defalarca sorar: sonuç katalog değişene kadar saklanır.
+  int branchCountOf(String termId) {
+    final data = state.dataOrPrevious;
+    if (!identical(data, _countsOf)) {
+      _countsOf = data;
+      _counts.clear();
+    }
+    return _counts[termId] ??= _allBranches.where((b) => b.offers.any((o) => o.termId == termId)).length;
+  }
+
+  SportsCatalog? _countsOf;
+  final _counts = <String, int>{};
 
   /// Seçilebilir dönemler: grubu olanlar; hiçbirinde grup yoksa hepsi.
   List<SportTerm> get terms {
@@ -101,7 +112,10 @@ class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
     return best?.id;
   }
 
-  SportTerm? get term => terms.where((t) => t.id == termId).firstOrNull;
+  SportTerm? get term {
+    final id = termId; // döngüde her dönem için yeniden hesaplanmasın
+    return terms.where((t) => t.id == id).firstOrNull;
+  }
 
   /// Seçili yaş grubu; null → tüm yaşlar.
   String? get ageGroupId => ageGroups.any((a) => a.id == _ageGroupId) ? _ageGroupId : null;

@@ -886,37 +886,6 @@ void main() {
       expect(data.pins.firstWhere((p) => p.id == 'masa').categoryIds, ['spor'], reason: 'masa tenisi kort sayılmaz');
     });
 
-    test('Fırsatlar katmanı: koordinatlı şube → iğne; çevrimiçi fırsat ve açılamayan detay atlanır', () async {
-      final live = _FakeServer({
-        'GET /firsatlar': (_) => {
-          'kayitlar': [
-            {'id': 'f1', 'kategori': 'YEMEK'},
-            {'id': 'f2', 'kategori': 'KITAP'},
-            {'id': 'f3', 'kategori': 'EGITIM'},
-          ],
-        },
-        'GET /firsatlar/f1': (_) => {
-          'id': 'f1',
-          'baslik': 'Menüde indirim',
-          'kategori': 'YEMEK',
-          'indirimEtiketi': '%10',
-          'isOrtagi': {'ad': 'Kafe'},
-          'subeler': [
-            {'ad': 'Nilüfer', 'enlem': 40.21, 'boylam': 28.98},
-            {'ad': 'Konumsuz', 'enlem': null, 'boylam': null},
-            {'ad': 'Osmangazi', 'enlem': 40.19, 'boylam': 29.06},
-          ],
-        },
-        'GET /firsatlar/f2': (_) => {'id': 'f2', 'kategori': 'KITAP', 'subeler': <Object?>[]},
-        // f3: rota yok → 404
-      });
-      final data = ((await LiveMapService(await live.client()).pins(layer: MapLayer.opportunities)) as Success<MapPinsData>).data;
-      expect(data.pins.map((p) => (p.id, p.targetId, p.lat)), [('opp-f1-0', 'f1', 40.21), ('opp-f1-1', 'f1', 40.19)]);
-      final first = data.pins.first;
-      expect((first.name, first.subtitle, first.icon, first.color), ('Kafe %10', 'Menüde indirim · Nilüfer', 'tag', 'hotFill'));
-      expect(data.categories.map((c) => (c.id, c.label)), [('YEMEK', 'Yemek')]);
-    });
-
     test('Etkinlikler katmanı: tesis koordinatına iğne; bitmiş / koordinatsız / tesissiz elenir; kategoriler', () async {
       Map<String, Object?> event(String id, String slug, String day, {int quota = 20, int taken = 5, String cat = 'k1', String catName = 'Konser'}) => {
         'id': id,

@@ -33,7 +33,6 @@
   "kytCancelPaid": "Amount you paid",
   "kytCancelCoupon": "Your {amount} coupon will be restored.",
   "kytCancelBalance": "{amount} will be returned to your balance.",
-  "kytCancelRefundSeparately": "Money is not refunded automatically; after cancelling you can request a refund from the registration details.",
   "kytCancelRefundToBalance": "Once approved, your refund is added to your {institution} balance; it cannot be converted to cash.",
   "kytCancelEscort": "The accompanying parent registration will also be cancelled.",
   "kytCancelWaitlist": "Your place goes to the next person on the waiting list.",

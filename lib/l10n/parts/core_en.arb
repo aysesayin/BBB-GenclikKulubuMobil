@@ -3,7 +3,6 @@
   "appName": "Bursa Metropolitan Youth Club",
   "brandCity": "Bursa Metropolitan",
   "brandClub": "YOUTH CLUB",
-  "brandTagline": "Everything the city offers, in your pocket",
   "buanSlogan": "Earn your BU'AN, spend your BU'AN",
   "commonBack": "Back",
   "commonClose": "Close",
@@ -11,7 +10,6 @@
   "commonAll": "All",
   "commonContinue": "Continue",
   "commonCancel": "Cancel",
-  "commonConfirm": "Confirm",
   "commonSave": "Save",
   "commonRetry": "Try again",
   "commonRetrying": "Retrying…",
@@ -22,7 +20,6 @@
   "commonLoading": "Loading content",
   "commonDone": "Done",
   "commonUnread": "Unread",
-  "buanUnit": "BUAN",
   "buanAmount": "{amount} BUAN",
   "buanBalanceSemantics": "Your BUAN balance {amount}",
   "streakSemantics": "Your streak is {days} days",
@@ -65,9 +62,6 @@
   "rewardToastSemantics": "{label}, you earned {amount} BUAN",
   "mascotName": "Buancık",
   "ageLocked": "This content is for ages {min}–{max}",
-  "easyModeTitle": "Easy Mode",
-  "easyModeSubtitle": "Large text, simple screens, no animations",
   "easyModeOnToast": "Easy Mode is on",
-  "commonSeeMore": "See more",
-  "commonCall": "Call"
+  "commonSeeMore": "See more"
 }

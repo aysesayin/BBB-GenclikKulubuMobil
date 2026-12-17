@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/more_backoff.dart';
 import '../../../core/base/view_state.dart';
@@ -33,24 +35,47 @@ class NewsViewModel extends BaseViewModel {
 
   int _seq = 0;
 
+  /// Bu ekran kurulduğundaki bellek kaydı kuşağı ([ScreenMemo]).
+  final int _memoGen = ScreenMemo.generation;
+
+  /// Tür + kategori başına ilk sayfanın bellek kaydı: sayfa yeniden açılınca iskelet yerine son liste hemen çizilir.
+  Object get _memoSlot => (NewsViewModel, kind, _category);
+
   Future<void> load() async {
     final seq = ++_seq;
-    _state = ViewLoading(previous: _state.dataOrNull);
+    final shown = _state.dataOrNull;
+    final memo = shown == null ? ScreenMemo.recall(_memoSlot, _memoGen) : null;
+    if (memo case final List<NewsItem> items) {
+      _hasMore = false; // sonraki sayfa taze yanıttan sonra
+      _state = ViewSuccess(items);
+    } else {
+      _state = ViewLoading(previous: shown);
+    }
     _more.reset();
     notify();
     final newsF = _repo.news(kind: kind, category: _category, limit: pageSize);
-    final categoriesF = _categories.isEmpty ? _repo.newsCategories(kind) : null;
+    // Kategoriler listeyi bekletmez: gelince süzgeç satırı ayrıca çizilir.
+    if (_categories.isEmpty) unawaited(_loadCategories());
     final r = await newsF;
-    final c = await categoriesF;
     if (isDisposed || seq != _seq) return;
-    if (c case Success(:final data)) _categories = data;
     _state = switch (r) {
       Success(:final data) when data.isEmpty => const ViewEmpty(),
       Success(:final data, :final fromCache) => ViewSuccess(data, fromCache: fromCache),
       Failure(:final error, :final cached) => ViewError(error, cached: cached),
     };
+    if (r case Success(:final data, fromCache: false)) ScreenMemo.remember(_memoSlot, data.isEmpty ? null : data, _memoGen);
     _hasMore = r is Success<List<NewsItem>> && r.data.length >= pageSize;
     notify();
+  }
+
+  Future<void> _loadCategories() async {
+    final at = kind;
+    final c = await _repo.newsCategories(at);
+    if (isDisposed || kind != at) return;
+    if (c case Success(:final data)) {
+      _categories = data;
+      notify();
+    }
   }
 
   Future<void> selectCategory(String? slug) async {

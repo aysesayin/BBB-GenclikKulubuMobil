@@ -184,13 +184,16 @@ class LiveHomeService extends HomeService {
   }
 
   /// Başlıktaki BU'AN puanı (BU'AN ekranının üstündekiyle aynı kaynak): hediye pazarı açıksa harcanabilir bakiye,
-  /// değilse ya da okunamazsa `puanlarim` kazanılan toplam. Hata akışı bozmaz → null (çip çizilmez).
+  /// değilse ya da okunamazsa `puanlarim` kazanılan toplam. Hata akışı bozmaz → null (çip çizilmez). Pazar durumu ve
+  /// bakiye aynı anda istenir (pazar kapalıyken bakiye ucu 503 döner, kullanılmaz).
   Future<int?> _points() async {
     if (_currentUser() == null || !LiveFeatures.on(LiveDomain.buan)) return null;
-    final market = await _live.get(LiveEndpoints.giftMarket, parse: Json.map);
+    final (market, balance) = await (
+      _live.get(LiveEndpoints.giftMarket, parse: Json.map),
+      _live.get(LiveEndpoints.giftBalance, parse: (d) => (Json.map(d)['harcanabilir'] as num?)?.toInt()),
+    ).wait;
     if (market.dataOrNull?['etkin'] == true) {
-      final r = await _live.get(LiveEndpoints.giftBalance, parse: (d) => (Json.map(d)['harcanabilir'] as num?)?.toInt());
-      if (r.dataOrNull case final int balance) return balance;
+      if (balance.dataOrNull case final int balance) return balance;
     }
     final r = await _live.get(
       LiveEndpoints.myPoints,

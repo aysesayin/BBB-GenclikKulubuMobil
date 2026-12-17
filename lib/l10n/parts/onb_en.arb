@@ -71,7 +71,6 @@
   "onbSummitOnboarding": "Onboarding {amount}",
   "onbSummitWelcome": "Welcome {amount}",
   "onbSummitInWallet": "BUAN in your wallet",
-  "onbSummitAddWallet": "Add to Wallet",
   "onbSummitInvite": "Invite a Friend · {amount} BUAN",
   "onbSummitInviteShort": "Invite a Friend",
   "onbSummitStart": "Start Exploring",

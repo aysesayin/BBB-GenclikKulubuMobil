@@ -33,6 +33,10 @@ class RatingsSectionViewModel extends LoadableViewModel<RatingPage> {
     return p != null && p.items.length < p.total;
   }
 
+  /// Detay sayfası bellekten anında açılırken bölüm de son yorumlarla hemen çizilir (iskelet ve kayma yok).
+  @override
+  Object? get memoKey => (target, targetId);
+
   @override
   Future<ApiResult<RatingPage>> fetch() {
     _page = 1;

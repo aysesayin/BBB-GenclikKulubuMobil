@@ -79,13 +79,49 @@ class GeolocatorLocationProvider implements LocationProvider {
       } on Object {
         p = null; // web: desteklenmez
       }
-      p ??= await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: quickFixLimit),
-      );
+      if (p == null) return await _quickFix();
       _remember(p.latitude, p.longitude);
       return (p.latitude, p.longitude);
     } on Object {
       return null;
     }
+  }
+
+  /// Anlık konum denemesi en çok bu kadar sürer; çağıran yalnız [quickFixLimit] bekler, deneme arkada sürer.
+  static const fixTimeLimit = Duration(seconds: 20);
+
+  /// Konum bulunamadıysa (kapalı alan, uydu yok) yeni deneme bu süre geçmeden başlamaz: her ekran açılışı yeniden
+  /// [quickFixLimit] beklemez.
+  static const fixRetryAfter = Duration(minutes: 1);
+
+  static Future<(double, double)?>? _fixing;
+  static DateTime _fixStarted = DateTime(0);
+  static DateTime _fixFailed = DateTime(0);
+
+  /// Düşük doğrulukla anlık konum. Aynı anda gelen çağrılar tek denemeyi paylaşır; deneme [quickFixLimit]'i aşarsa
+  /// çağıran null alır ama deneme sürer, bulunan konum [_recent]'e yazılır (sonraki ekran beklemeden kullanır). Süre
+  /// dolmuş bir denemeyi yeni çağıran beklemez.
+  static Future<(double, double)?> _quickFix() async {
+    final now = DateTime.now();
+    if (now.difference(_fixFailed) < fixRetryAfter) return null;
+    var fixing = _fixing;
+    if (fixing == null) {
+      _fixStarted = now;
+      fixing = _fixing = Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: fixTimeLimit),
+      ).then<(double, double)?>(
+        (p) {
+          _remember(p.latitude, p.longitude);
+          return (p.latitude, p.longitude);
+        },
+        onError: (Object _) {
+          _fixFailed = DateTime.now();
+          return null;
+        },
+      ).whenComplete(() => _fixing = null);
+    }
+    final left = quickFixLimit - now.difference(_fixStarted);
+    if (left <= Duration.zero) return null;
+    return fixing.timeout(left, onTimeout: () => null);
   }
 }

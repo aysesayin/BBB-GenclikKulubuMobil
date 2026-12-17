@@ -2,7 +2,6 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../../models/home/home_items.dart';
-import '../../../models/map/map_pin.dart';
 import '../../../models/opportunities/claim.dart';
 import '../../../models/opportunities/counter_use.dart';
 import '../../../models/opportunities/opportunity.dart';
@@ -120,50 +119,6 @@ abstract final class OpportunityMappers {
       // Yalnız KASADA_QR: kasada okutunca kazanılan BU'AN (boş = ücretsiz, ödülsüz).
       buanReward: _int(j['buanKazanim']) ?? 0,
       tone: _tone(category),
-    );
-  }
-
-  /// Harita "Fırsatlar" katmanı: `FirsatDetayi` listesi → koordinatlı her şube bir iğne (tasarımdaki gibi etiket
-  /// iğnesi, pembe). Ad "İş ortağı indirim", alt satır "Fırsat başlığı · şube"; dokununca fırsat detayı açılır.
-  /// Çipler iğnesi olan fırsat kategorilerinden, sitedeki kategori sırasıyla.
-  static MapPinsData mapPins(List<Map<String, dynamic>> details) {
-    final pins = <MapPin>[];
-    final cats = <String>{};
-    for (final j in details) {
-      final o = summary(j);
-      if (o.id.isEmpty) continue;
-      var n = 0;
-      for (final b in (j['subeler'] as List?) ?? const <Object?>[]) {
-        final m = _map(b);
-        final lat = _dbl(m['enlem']), lng = _dbl(m['boylam']);
-        if (lat == null || lng == null) continue;
-        if (o.categoryId.isNotEmpty) cats.add(o.categoryId);
-        pins.add(
-          MapPin(
-            id: 'opp-${o.id}-${n++}',
-            layer: MapLayer.opportunities,
-            name: [o.brand, o.discountLabel].where((s) => s.isNotEmpty).join(' '),
-            lat: lat,
-            lng: lng,
-            categoryId: o.categoryId,
-            subtitle: [o.title, _str(m['ad'])].where((s) => s.isNotEmpty).join(' · '),
-            color: 'hotFill',
-            tone: 'tile${o.tone.clamp(1, 6)}',
-            icon: 'tag',
-            targetId: o.id,
-          ),
-        );
-      }
-    }
-    final order = _categories.keys.toList();
-    int rank(String id) => order.contains(id) ? order.indexOf(id) : order.length;
-    final sorted = cats.toList()..sort((a, b) => rank(a).compareTo(rank(b)));
-    const colors = ['hotFill', 'primary', 'cta', 'buanFill', 'secondary', 'teal'];
-    return MapPinsData(
-      pins: pins,
-      categories: [
-        for (final id in sorted) MapCategory(id: id, label: categoryLabel(id), color: colors[(_tone(id) - 1).clamp(0, 5)]),
-      ],
     );
   }
 

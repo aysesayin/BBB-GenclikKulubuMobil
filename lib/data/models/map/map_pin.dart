@@ -4,18 +4,17 @@ part 'map_pin.freezed.dart';
 part 'map_pin.g.dart';
 
 /// Harita katmanı (G3 segmenti). Değer API `?layer=` parametresidir.
+///
+/// Fırsat katmanı yok: bir fırsatın birden çok şubesi (konumu) olabilir; fırsatlar listede ve detayda.
 enum MapLayer {
   @JsonValue('places')
   places,
   @JsonValue('events')
-  events,
-  @JsonValue('opportunities')
-  opportunities;
+  events;
 
   String get apiValue => switch (this) {
         MapLayer.places => 'places',
         MapLayer.events => 'events',
-        MapLayer.opportunities => 'opportunities',
       };
 
   static MapLayer? tryParse(String? v) => MapLayer.values.where((l) => l.apiValue == v).firstOrNull;
@@ -29,7 +28,7 @@ abstract class MapCategory with _$MapCategory {
   factory MapCategory.fromJson(Map<String, dynamic> json) => _$MapCategoryFromJson(json);
 }
 
-/// Haritadaki tek nokta. [targetId] katmana göre yer / etkinlik / fırsat kimliğidir.
+/// Haritadaki tek nokta. [targetId] katmana göre yer / etkinlik kimliğidir.
 @freezed
 abstract class MapPin with _$MapPin {
   const factory MapPin({

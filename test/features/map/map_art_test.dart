@@ -4,15 +4,13 @@ import 'package:bbb_genclik_kulubu_app/features/map/utils/map_art.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Haritadaki renkli çizimler: yer, etkinlik ve fırsat iğnesi ile kategori çipi doğru çizimi alır; her çizim çözülür.
+/// Haritadaki renkli çizimler: yer ve etkinlik iğnesi ile kategori çipi doğru çizimi alır; her çizim çözülür.
 void main() {
   MapPin pin(MapLayer layer, String name, {String icon = 'pin', String categoryId = ''}) =>
       MapPin(id: name, layer: layer, name: name, lat: 40.19, lng: 29.06, categoryId: categoryId, icon: icon);
   String place(String name, String icon) => MapArt.ofPin(pin(MapLayer.places, name, icon: icon));
   String event(String name, {String? category}) =>
       MapArt.ofPin(pin(MapLayer.events, name, icon: 'calendar'), categoryLabel: category);
-  String opportunity(String name, {String categoryId = '', String? category}) =>
-      MapArt.ofPin(pin(MapLayer.opportunities, name, icon: 'tag', categoryId: categoryId), categoryLabel: category);
 
   test('yer: tesis türü; spor tesisi ve gençlik merkezinde branş adından', () {
     expect(place('Bursa Şehir Tiyatrosu', 'theatre'), 'theatre');
@@ -46,18 +44,6 @@ void main() {
     expect(event('Hafta Sonu Programı'), 'calendar');
   });
 
-  test('fırsat: sunucu kategorisi, yoksa adı, yoksa indirim etiketi', () {
-    expect(opportunity('Mavi %10', categoryId: 'ULASIM'), 'bus');
-    expect(opportunity('Mavi %10', categoryId: 'TEKNOLOJI'), 'phone');
-    expect(opportunity('Mavi %10', categoryId: 'GUZELLIK'), 'sparkle');
-    expect(opportunity('Kitap Durağı %20', categoryId: 'sosyal'), 'book');
-    expect(opportunity('[Kafe adı] %10'), 'food');
-    expect(opportunity('Extrempark %25'), 'game');
-    expect(opportunity('BURULAŞ öğrenci kart'), 'bus');
-    expect(opportunity('Dil okulu %15'), 'cap');
-    expect(opportunity('Mavi %10'), 'tag');
-  });
-
   test('kategori çipi: katmana göre', () {
     MapCategory c(String id, String label) => MapCategory(id: id, label: label);
     expect(MapArt.ofCategory(MapLayer.places, c('genclik-merkezi', 'Gençlik Merkezi')), 'building');
@@ -72,8 +58,6 @@ void main() {
     expect(MapArt.ofCategory(MapLayer.events, c('01a2-uuid', 'Kariyer Atölyeleri')), 'idea');
     expect(MapArt.ofCategory(MapLayer.events, c('01a2-uuid', 'Gençlik Kampı')), 'camp');
     expect(MapArt.ofCategory(MapLayer.events, c('01a2-uuid', 'Diğer')), 'calendar');
-    expect(MapArt.ofCategory(MapLayer.opportunities, c('YEMEK', 'Yemek')), 'food');
-    expect(MapArt.ofCategory(MapLayer.opportunities, c('YENI', 'Yeni')), 'tag');
   });
 
   test('her çizim anahtarının resmi var', () {

@@ -84,7 +84,8 @@ void main() {
     var vm = BuanViewModel(live);
     await vm.load();
     expect(vm.balance, 1250);
-    verifyNever(() => live.loadGiftBalance());
+    // Bakiye pazar durumuyla aynı turda istenir; pazar kapalıyken okunamaz (503), puanlarim toplamı gösterilir.
+    verify(() => live.loadGiftBalance()).called(1);
     vm.dispose();
 
     when(() => live.giftMarketEnabled()).thenAnswer((_) async => true);
@@ -99,6 +100,9 @@ void main() {
   test('cüzdan ucu yokken görev listesi hata verirse hata durumu', () async {
     when(() => repo.wallet()).thenAnswer((_) async => const Failure(UnavailableException()));
     when(() => repo.tasks()).thenAnswer((_) async => const Failure(NetworkException()));
+    // Puan bilgisi görevlerle aynı turda istenir.
+    when(() => repo.giftMarketEnabled()).thenAnswer((_) async => false);
+    when(() => repo.points(page: any(named: 'page'))).thenAnswer((_) async => const Failure(NetworkException()));
     final vm = BuanViewModel(repo);
     await vm.load();
     expect(vm.state, isA<ViewError<BuanHomeData>>());

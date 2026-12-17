@@ -76,34 +76,36 @@ abstract class LoadableViewModel<T> extends BaseViewModel {
   // --- Bellek kaydı (anında açılış) ---
 
   /// En çok bu kadar ekranın verisi tutulur; en uzun süredir açılmayan önce silinir.
-  static const memoLimit = 40;
-
-  static final Map<Object, Object> _memo = {}; // ekleme sırası = kullanım sırası
-  static int _generation = 0;
+  static const memoLimit = ScreenMemo.limit;
 
   /// Bu ViewModel kurulduktan sonra kayıtlar silindiyse ([clearMemo]) yazmaz: çıkıştan önce başlamış bir isteğin
   /// yanıtı yeni oturumun kaydına karışmaz.
-  final int _memoGeneration = _generation;
+  final int _memoGeneration = ScreenMemo.generation;
 
   /// Tüm ekran kayıtlarını siler: oturum (kişi) ya da arayüz dili değişince.
-  static void clearMemo() {
-    _memo.clear();
-    _generation++;
-  }
+  static void clearMemo() => ScreenMemo.clear();
 
   Object? get _slot {
-    if (_memoGeneration != _generation) return null;
     final key = memoKey;
     return key == null ? null : (runtimeType, key);
   }
 
+  /// Ekranın ana veriden sonra yüklediği ikinci parça (ör. seçili havuzun hizmetleri) için aynı bellek kaydı: [part]
+  /// ekran türüyle birlikte anahtardır, kayıtlar [clearMemo] ile birlikte silinir. [memoKey] null olsa da çalışır.
+  @protected
+  P? recallPart<P extends Object>(Object part) => switch (ScreenMemo.recall((runtimeType, #part, part), _memoGeneration)) {
+    final P value => value,
+    _ => null,
+  };
+
+  /// [recallPart]'ın kaydı: taze (önbellek dışı) veri yazılır; null kaydı siler (boş ya da kalıcı hata).
+  @protected
+  void rememberPart(Object part, Object? value) => ScreenMemo.remember((runtimeType, #part, part), value, _memoGeneration);
+
   T? _recall() {
     final slot = _slot;
     if (slot == null) return null;
-    final value = _memo.remove(slot);
-    if (value == null) return null;
-    _memo[slot] = value; // en yeni kullanılan sona
-    return switch (value) {
+    return switch (ScreenMemo.recall(slot, _memoGeneration)) {
       final T data => data,
       _ => null,
     };
@@ -114,17 +116,49 @@ abstract class LoadableViewModel<T> extends BaseViewModel {
     if (slot == null) return;
     switch (value) {
       case ViewSuccess(data: final Object data, fromCache: false):
-        _memo
-          ..remove(slot)
-          ..[slot] = data;
-        while (_memo.length > memoLimit) {
-          _memo.remove(_memo.keys.first);
-        }
+        ScreenMemo.remember(slot, data, _memoGeneration);
       case ViewEmpty():
-        _memo.remove(slot);
+        ScreenMemo.remember(slot, null, _memoGeneration);
       case ViewError(:final error) when error is! NetworkException:
-        _memo.remove(slot);
+        ScreenMemo.remember(slot, null, _memoGeneration);
       default:
+    }
+  }
+}
+
+/// Ekranların son başarılı verisinin bellek kaydı (anında açılış): [LoadableViewModel] ve kendi yüklemesini yapan
+/// ekranlar (ör. sayfalı listeler) ortak kullanır. Kayıtlar girişte, çıkışta ve dil değişince silinir ([clear]).
+abstract final class ScreenMemo {
+  /// En çok bu kadar kayıt tutulur; en uzun süredir kullanılmayan önce silinir.
+  static const limit = 40;
+
+  static final Map<Object, Object> _memo = {}; // ekleme sırası = kullanım sırası
+  static int _generation = 0;
+
+  /// Kayıtların kuşağı: ekran kurulurken okunur, [recall] / [remember]'a verilir. Arada [clear] çağrıldıysa eski
+  /// ekran okumaz ve yazmaz (çıkıştan önce başlamış isteğin yanıtı yeni oturumun kaydına karışmaz).
+  static int get generation => _generation;
+
+  static void clear() {
+    _memo.clear();
+    _generation++;
+  }
+
+  static Object? recall(Object slot, int generation) {
+    if (generation != _generation) return null;
+    final value = _memo.remove(slot);
+    if (value != null) _memo[slot] = value; // en yeni kullanılan sona
+    return value;
+  }
+
+  /// [value] null → kayıt silinir.
+  static void remember(Object slot, Object? value, int generation) {
+    if (generation != _generation) return;
+    _memo.remove(slot);
+    if (value == null) return;
+    _memo[slot] = value;
+    while (_memo.length > limit) {
+      _memo.remove(_memo.keys.first);
     }
   }
 }

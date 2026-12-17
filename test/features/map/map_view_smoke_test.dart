@@ -103,7 +103,7 @@ void main() {
     expect(find.text(name), findsWidgets);
   });
 
-  testWidgets('boş etkinlik ve fırsat katmanı nedenini söyler ve listeye götürür', (tester) async {
+  testWidgets('boş etkinlik katmanı nedenini söyler ve listeye götürür', (tester) async {
     await pumpDiscoverScreen(tester, const MapView());
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Listeye git'), findsNothing);
@@ -111,9 +111,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Şu an haritada gösterilecek etkinlik yok.'), findsOneWidget);
     expect(find.text('Listeye git'), findsOneWidget);
-    await tester.tap(find.text('Fırsatlar'));
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Konumu girilmiş fırsat yok; tüm fırsatlar listede.'), findsOneWidget);
     expect(find.text('Bu bölgede gösterilecek nokta yok.'), findsNothing);
   });
 

@@ -8,12 +8,10 @@ import '../../../data/models/map/map_pin.dart';
 ///   örnek verideki eski anahtarlarda (youth, sport) adından ayrıntı (okçuluk → hedef, havuz → can simidi …).
 /// - **Etkinlikler:** önce adı, sonra kategorisi (Konser → nota, Doğa Yürüyüşü → dağ, Kariyer Atölyesi → ampul …);
 ///   tanınmazsa takvim.
-/// - **Fırsatlar:** sunucu kategorisi (`ULASIM` → otobüs …), yoksa adı; tanınmazsa indirim etiketi.
 abstract final class MapArt {
   static String ofPin(MapPin pin, {String? categoryLabel}) => switch (pin.layer) {
     MapLayer.places => place(pin.icon, pin.name),
     MapLayer.events => _match(pin.name) ?? _match(categoryLabel ?? '') ?? 'calendar',
-    MapLayer.opportunities => _opportunity[pin.categoryId] ?? _match(pin.name) ?? _match(categoryLabel ?? '') ?? 'tag',
   };
 
   /// Yer listesindeki ve önizlemedeki tesis: tesis türü anahtarı (`MapPin.icon` / `NearbyPlace.icon`) ve adı.
@@ -29,28 +27,12 @@ abstract final class MapArt {
   static String ofCategory(MapLayer layer, MapCategory c) => switch (layer) {
     MapLayer.places => _match('${c.id} ${c.label}') ?? (trLower('${c.id} ${c.label}').contains('gençlik') ? 'building' : 'pin'),
     MapLayer.events => _match(c.label) ?? 'calendar',
-    MapLayer.opportunities => _opportunity[c.id] ?? _match(c.label) ?? 'tag',
   };
 
   /// Branşı adından belli tesis (okçuluk, havuz, tenis, kamp); genel spor adı sayılmaz.
   static String? _sport(String name) => switch (_match(name)) {
     final k? when const {'target', 'pool', 'tennis', 'camp'}.contains(k) => k,
     _ => null,
-  };
-
-  /// Sitedeki fırsat kategorileri (`OpportunityMappers` ile aynı enum adları).
-  static const _opportunity = <String, String>{
-    'ULASIM': 'bus',
-    'EGLENCE': 'game',
-    'YEMEK': 'food',
-    'KITAP': 'book',
-    'EGITIM': 'cap',
-    'SPOR': 'ball',
-    'TEKNOLOJI': 'phone',
-    'GUZELLIK': 'sparkle',
-    'SAGLIK': 'health',
-    'ALISVERIS': 'bag',
-    'TURIZM': 'globe',
   };
 
   /// Sırası önemli: önce ayrıntılı türler (okçuluk, havuz …), sonra genel olanlar (spor, eğitim).

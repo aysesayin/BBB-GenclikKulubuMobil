@@ -74,7 +74,7 @@ Sunucu kaynağı (bbbgenclikklulubu-web, ana dal) okunarak bulundu; **denenmedi*
 | # | Modül | Öneri |
 |---|---|---|
 | 3.1 | BUAN / puan | Kalan: cüzdan bakiyesi ve hareketleri için ayrı uç (bugün pazar açıkken `hediye-bakiyem` + `puan-hareketlerim`); üretimde puan yazımının açık olduğunun teyidi (`buan.puan_kapali` dönmemeli); Cevapla / Fikrin ile / Çek Kazan uçlarının (web main `016e02d53`) sunucuya kurulması. Seviye, seri, Pazar, Lig, Rozetler, İzle / Adım / Davet ve BU'AN bildirimleri karşılandı |
-| 3.2 | Fırsatlar | Kalan: fırsat favorisi (mobil cihazda tutuyor), `FirsatOzeti`'nde şube `enlem/boylam`'ı (harita fırsat katmanı bugün her fırsat için ayrı istek), fırsat bildirimleri (yeni fırsat, kodun süresi doluyor). Arama `arama` içindeki `firsat` grubuyla çözüldü |
+| 3.2 | Fırsatlar | Kalan: fırsat favorisi (mobil cihazda tutuyor), fırsat bildirimleri (yeni fırsat, kodun süresi doluyor). Arama `arama` içindeki `firsat` grubuyla çözüldü |
 
 ## Teyit edilecek varsayımlar
 

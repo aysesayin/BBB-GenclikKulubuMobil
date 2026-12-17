@@ -129,7 +129,6 @@ class _LayerSegment extends StatelessWidget {
     final labels = {
       MapLayer.places: l.mapLayerPlaces,
       MapLayer.events: l.mapLayerEvents,
-      MapLayer.opportunities: l.mapLayerOpportunities,
     };
     return Semantics(
       label: l.mapLayersLabel,

@@ -142,7 +142,7 @@ class _List extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 8)),
-          for (final s in vm.sections) ...[
+          for (final s in sections) ...[
             Padding(
               padding: const EdgeInsets.only(top: 10, bottom: 2),
               child: Semantics(

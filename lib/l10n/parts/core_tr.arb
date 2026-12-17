@@ -3,7 +3,6 @@
   "appName": "Bursa Büyükşehir Gençlik Kulübü",
   "brandCity": "Bursa Büyükşehir",
   "brandClub": "GENÇLİK KULÜBÜ",
-  "brandTagline": "Şehrin tüm imkânları cebinde",
   "buanSlogan": "BU'anı kazan, BU'anı değerlendir",
   "commonBack": "Geri",
   "commonClose": "Kapat",
@@ -11,7 +10,6 @@
   "commonAll": "Tümü",
   "commonContinue": "Devam",
   "commonCancel": "Vazgeç",
-  "commonConfirm": "Onayla",
   "commonSave": "Kaydet",
   "commonRetry": "Tekrar dene",
   "commonRetrying": "Deneniyor…",
@@ -22,7 +20,6 @@
   "commonLoading": "İçerik yükleniyor",
   "commonDone": "Tamam",
   "commonUnread": "Okunmadı",
-  "buanUnit": "BUAN",
   "buanAmount": "{amount} BUAN",
   "@buanAmount": {
     "placeholders": {
@@ -120,9 +117,6 @@
       }
     }
   },
-  "easyModeTitle": "Kolay Mod",
-  "easyModeSubtitle": "Büyük yazı, sade ekranlar, animasyon yok",
   "easyModeOnToast": "Kolay Mod açık",
-  "commonSeeMore": "Daha fazla",
-  "commonCall": "Ara"
+  "commonSeeMore": "Daha fazla"
 }

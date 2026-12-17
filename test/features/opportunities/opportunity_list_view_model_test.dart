@@ -49,6 +49,20 @@ void main() {
     expect(vm.count, 4);
   });
 
+  test('yeniden açılınca ilk sayfa bellekten hemen çizilir, taze yanıt yerini alır', () async {
+    await build().load();
+    final fresh = Completer<ApiResult<List<Opportunity>>>();
+    when(() => repo.list(category: any(named: 'category'), filter: any(named: 'filter'), page: 1)).thenAnswer((_) => fresh.future);
+    final vm = build();
+    final loading = vm.load();
+    expect(vm.state, isA<ViewSuccess<List<Opportunity>>>());
+    expect(vm.visible, hasLength(4));
+    expect(vm.hasMore, isFalse);
+    fresh.complete(Success(demoList.take(2).toList()));
+    await loading;
+    expect(vm.visible, hasLength(2));
+  });
+
   test('liste ekranı cüzdanı (Fırsatlarım) okumaz', () async {
     final vm = build();
     await vm.load();

@@ -1,6 +1,7 @@
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/services/facility.dart';
 import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/repositories/facility_repository.dart';
@@ -50,8 +51,19 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
 
   static String _keyOf(ServiceItem i) => i.termLabel.isNotEmpty ? i.termLabel : i.termId;
 
-  /// Dönemler başlangıç tarihine göre; hiçbir kalemin dönemi yoksa boş (seçim kutusu çizilmez).
+  /// Dönemler başlangıç tarihine göre; hiçbir kalemin dönemi yoksa boş (seçim kutusu çizilmez). Bir çizimde birkaç kez
+  /// okunur (seçili dönem, açılış şeridi, seçim kutusu): hizmet listesi değişene kadar saklanır.
   List<PoolTerm> get terms {
+    final items = _items;
+    if (identical(items, _termsOf)) return _terms;
+    _termsOf = items;
+    return _terms = _groupTerms();
+  }
+
+  ViewState<List<ServiceItem>>? _termsOf;
+  List<PoolTerm> _terms = const [];
+
+  List<PoolTerm> _groupTerms() {
     final byKey = <String, List<ServiceItem>>{};
     for (final i in _all) {
       final k = _keyOf(i);
@@ -122,13 +134,33 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
   @override
   bool isEmpty(PoolCatalog data) => data.items.isEmpty;
 
+  /// Havuz listesi ve seçili havuzun hizmetleri bellekte kalır: sayfa yeniden açılınca iki iskelet yerine son veriyle
+  /// hemen çizilir, iki istek de arkada tazelenir.
+  @override
+  Object? get memoKey => '';
+
   @override
   Future<void> load() async {
-    await super.load();
-    final pools = state.dataOrNull?.items ?? const <Pool>[];
-    if (pools.isEmpty || isDisposed) return;
+    // super.load ilk await'e kadar eşzamanlı çalışır: bellekte havuz listesi varsa durum şimdiden onu gösterir.
+    final catalog = super.load();
+    // Liste bellekten geldiyse seçili havuzun hizmetleri havuz isteğini beklemeden, onunla aynı anda istenir.
+    final items = _selectFrom(state.dataOrNull?.items) ? loadItems() : null;
+    await catalog;
+    // Bu arada kişi başka havuz seçtiyse onun isteği select'te başladı; seçim yalnız havuz listeden kalktıysa değişir.
+    final before = _selectedId;
+    if (isDisposed || !_selectFrom(state.dataOrNull?.items)) return;
+    if (items != null && _selectedId == before) {
+      await items;
+    } else {
+      await loadItems();
+    }
+  }
+
+  /// Seçim listede yoksa ilk havuz seçilir; liste boşsa false.
+  bool _selectFrom(List<Pool>? pools) {
+    if (pools == null || pools.isEmpty) return false;
     if (!pools.any((p) => p.id == _selectedId)) _selectedId = pools.first.id;
-    await loadItems();
+    return true;
   }
 
   Future<void> select(String id) async {
@@ -156,14 +188,23 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
     final id = _selectedId;
     if (id == null) return;
     final request = ++_request;
-    _items = const ViewLoading();
+    final memo = recallPart<List<ServiceItem>>(id);
+    _items = memo != null ? ViewSuccess(memo) : const ViewLoading();
+    if (memo != null) _pickTerm();
     notify();
     final result = await _repo.items(id);
     if (isDisposed || request != _request) return;
     _items = switch (result) {
       Success(:final data, :final fromCache) => data.isEmpty ? const ViewEmpty() : ViewSuccess(data, fromCache: fromCache),
-      Failure(:final error, :final cached) => ViewError(error, cached: cached),
+      Failure(:final error, :final cached) => ViewError(error, cached: cached ?? (error is NetworkException ? memo : null)),
     };
+    switch (result) {
+      case Success(:final data, fromCache: false):
+        rememberPart(id, data.isEmpty ? null : data);
+      case Failure(:final error) when error is! NetworkException:
+        rememberPart(id, null);
+      default:
+    }
     _pickTerm();
     notify();
   }
