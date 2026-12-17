@@ -37,7 +37,7 @@ class LiveFacilityService extends FacilityService {
       _live.get(LiveEndpoints.facilities, query: const {'sayfa': 1, 'boyut': _pageSize}, parse: (d) => d, cacheKey: 'live.tesisler'),
       _live.get(
         LiveEndpoints.programs,
-        query: const {'sadeceKayitAcik': true, 'sayfa': 1, 'boyut': _pageSize},
+        query: _openPrograms,
         parse: (d) => d,
         cacheKey: 'live.programlar.acik',
       ),
@@ -58,7 +58,7 @@ class LiveFacilityService extends FacilityService {
   @override
   Future<ApiResult<List<ServiceItem>>> items(String facilityId) => _live.get(
     LiveEndpoints.programs,
-    query: {'tesisId': facilityId, 'sayfa': 1, 'boyut': _pageSize},
+    query: {'tesisId': facilityId, 'projeDisi': true, 'sayfa': 1, 'boyut': _pageSize},
     parse: (d) => FacilityMappers.poolOrder(
       _rows(d).where(FacilityMappers.isSwim),
     ).map((j) => FacilityMappers.serviceItem(j, facilityId: facilityId)).toList(),
@@ -234,8 +234,10 @@ class LiveFacilityService extends FacilityService {
     }
   }
 
-  static const _openPrograms = {'sadeceKayitAcik': true, 'sayfa': 1, 'boyut': _pageSize};
-  static const _tennisPrograms = {'sporDali': _tennisBranch, 'sayfa': 1, 'boyut': _pageSize};
+  /// `projeDisi`: etkin bir projeye bağlı programlar havuz, spor okulu ve tenis listelerinde yok, yalnız projede görünür
+  /// (site de böyle sorar). Eski sunucu bilmediği süzgeci yok sayar.
+  static const _openPrograms = {'sadeceKayitAcik': true, 'projeDisi': true, 'sayfa': 1, 'boyut': _pageSize};
+  static const _tennisPrograms = {'sporDali': _tennisBranch, 'projeDisi': true, 'sayfa': 1, 'boyut': _pageSize};
 
   /// [sportsCatalog]'un diskte saklı son yanıtlarından katalog (ağa çıkmaz); zorunlu dört yanıttan biri yoksa null.
   @override

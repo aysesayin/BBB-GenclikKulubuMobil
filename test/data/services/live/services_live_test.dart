@@ -441,16 +441,20 @@ void main() {
       expect((pools as Success<PoolCatalog>).data.items.length, 2);
       expect(call('GET', '/tesisler').queryParameters, {'sayfa': 1, 'boyut': 100});
       expect(call('GET', '/programlar').queryParameters['sadeceKayitAcik'], true); // kartlardaki açık hizmet sayısı
+      // Etkin projeye bağlı programlar havuz, spor okulu ve tenis listelerinde yok (site de böyle sorar).
+      expect(call('GET', '/programlar').queryParameters['projeDisi'], true);
 
       calls.clear();
       final items = await s.items('0193a000-0000-7000-8000-000000000001');
       expect(items.dataOrNull?.length, 2); // yalnız yüzme programları (tenis kursu elenir)
       expect(call('GET', '/programlar').queryParameters['tesisId'], '0193a000-0000-7000-8000-000000000001');
+      expect(call('GET', '/programlar').queryParameters['projeDisi'], true);
 
       calls.clear();
       final tennis = await s.tennisProducts();
       expect(tennis.dataOrNull?.map((t) => t.name), ['Serbest Yüzme Seansı', 'Yüzme Kursu 6-9 Yaş', 'Tenis Yetişkin Kursu']);
       expect(call('GET', '/programlar').queryParameters['sporDali'], 'tenis');
+      expect(call('GET', '/programlar').queryParameters['projeDisi'], true);
     });
 
     test('sessions: takvim?tarih=hafta ortası + detay + profil + çocuklar', () async {
@@ -468,6 +472,7 @@ void main() {
       final c = await s.sportsCatalog();
       expect(c.dataOrNull?.branches.length, 2);
       expect(call('GET', '/programlar').queryParameters['sadeceKayitAcik'], true);
+      expect(call('GET', '/programlar').queryParameters['projeDisi'], true);
       final w = await s.joinWaitlist(program, sessionId: 'x');
       expect((w as Failure).error, isA<NotFoundException>().having((e) => e.code, 'code', 'live.yok'));
     });
