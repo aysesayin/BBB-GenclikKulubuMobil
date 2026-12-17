@@ -58,7 +58,7 @@ void main() {
 
   const finish = GameFinish(sessionId: 'word-2026-12-07', durationMs: 60000, moves: 4, summary: 'Günün Kelimesi · 4/6');
 
-  test('katalog her zaman dört oyun; yalnız oyun-* kodlu oyun görevleri puan verir', () async {
+  test('katalog her zaman on bir oyun (Bilgi Yarışması yok), puanlı iki oyun önde; yalnız oyun-* kodlu oyun görevleri puan verir', () async {
     final s = await service({
       'GET /buan/gorevler': (_) => [
         gorev('oyun-gunun-kelimesi', tutar: 150),
@@ -68,7 +68,46 @@ void main() {
       ],
     });
     final games = (await s.games()).dataOrNull!;
-    expect(games.map((g) => g.id), [GameIds.dailyWord, GameIds.whereIsIt, GameIds.quiz, GameIds.memory]);
+    expect(games.map((g) => g.id), [
+      GameIds.dailyWord,
+      GameIds.whereIsIt,
+      GameIds.puzzle,
+      GameIds.groups,
+      GameIds.older,
+      GameIds.wordSearch,
+      GameIds.target,
+      GameIds.sudoku,
+      GameIds.speedTap,
+      GameIds.mathSprint,
+      GameIds.memory,
+    ]);
+    expect(games.map((g) => g.kind), [
+      GameKind.dailyWord,
+      GameKind.whereIsIt,
+      GameKind.puzzle,
+      GameKind.groups,
+      GameKind.older,
+      GameKind.wordSearch,
+      GameKind.target,
+      GameKind.sudoku,
+      GameKind.speedTap,
+      GameKind.mathSprint,
+      GameKind.memory,
+    ]);
+    expect(games.map((g) => g.title), [
+      'Günün Kelimesi',
+      'Nerede Bu?',
+      'Bursa Yapbozu',
+      'Dörtlü Bul',
+      'Hangisi Daha Eski?',
+      'Kelime Avı',
+      'Hedef Sayı',
+      'Mini Sudoku',
+      'Hızlı Parmak',
+      'Hızlı Hesap',
+      'Hafıza Kartları',
+    ]);
+    expect(games.skip(2).take(3).every((g) => g.reward == 0 && g.playsPerDay == null), isTrue, reason: 'yeni oyunlar görev yoksa puansız');
     final word = games.first;
     expect((word.kind, word.reward, word.playsPerDay, word.playsLeft), (GameKind.dailyWord, 150, 1, 1));
     final where = games[1];
@@ -98,7 +137,7 @@ void main() {
     expect((where.reward, where.playsLeft, where.period), (100, 0, GamePeriod.week), reason: 'tür büyük/küçük harf duyarsız');
     expect(where.nextAvailableAt, DateTime.utc(2026, 12, 7, 21));
     expect(games[GameIds.memory]!.reward, 15, reason: 'BEYAN türlü eski oyun görevi de bağlanır');
-    expect((games[GameIds.quiz]!.reward, games[GameIds.quiz]!.playsPerDay), (0, null), reason: 'ANKET türü oyun görevi sayılmaz');
+    expect(games, isNot(contains(GameIds.quiz)), reason: 'Bilgi Yarışması katalogda yok; görevi de oyun sayılmaz');
 
     final r = (await s.finish(GameIds.dailyWord, finish)).dataOrNull!;
     expect(r, const GameScoreResult(awarded: 100));
@@ -129,7 +168,7 @@ void main() {
       'GET /buan/gorevler': (_) => [
         gorev('oyun-gunun-kelimesi', durum: 'UYGUN_DEGIL'),
         {...gorev('oyun-hafiza'), 'otomatik': true},
-        gorev('oyun-bursa-bilgi', durum: 'ONAY_BEKLIYOR'),
+        gorev('oyun-hangisi-daha-eski', durum: 'ONAY_BEKLIYOR'),
         gorev('oyun-nerede-bu', durum: 'TAMAMLANDI', yapilan: 1),
       ],
     });
@@ -137,8 +176,8 @@ void main() {
     final word = games[GameIds.dailyWord]!;
     expect((word.reward, word.playsPerDay, word.playsLeft, word.nextAvailableAt), (0, null, 0, null), reason: 'yaşa uygun değil');
     expect((games[GameIds.memory]!.reward, games[GameIds.memory]!.playsPerDay), (0, null), reason: 'tamamla otomatik görevi kabul etmez');
-    final quiz = games[GameIds.quiz]!;
-    expect((quiz.reward, quiz.playsLeft), (100, 0), reason: 'onay bekleyen: dönem hakkı kullanıldı, puan yine görünür');
+    final older = games[GameIds.older]!;
+    expect((older.reward, older.playsLeft), (100, 0), reason: 'onay bekleyen: dönem hakkı kullanıldı, puan yine görünür');
     final where = games[GameIds.whereIsIt]!;
     expect((where.reward, where.playsLeft, where.nextAvailableAt), (100, 0, DateTime.utc(2026, 12, 7, 21)), reason: 'sıklık kilidi');
   });
@@ -146,7 +185,7 @@ void main() {
   test('görev listesi alınamazsa oyunlar puansız görünür', () async {
     final s = await service({'GET /buan/gorevler': (_) => {'status': 500}});
     final games = (await s.games()).dataOrNull!;
-    expect(games, hasLength(4));
+    expect(games, hasLength(6));
     expect(games.every((g) => g.reward == 0 && g.playsPerDay == null), isTrue);
   });
 
@@ -222,10 +261,71 @@ void main() {
     expect(again.map((r) => r.id), rounds.map((r) => r.id));
   });
 
+  group('Bursa Yapbozu fotoğrafları', () {
+    Map<String, dynamic> tesis(String slug, {bool coords = true, bool image = true, String? ad}) => {
+      'slug': slug,
+      'ad': ad ?? 'Tesis $slug',
+      if (coords) ...{'enlem': 40.2, 'boylam': 29.0},
+      'gorseller': [if (image) 'https://genclik.bursa.bel.tr/depo/tesis/$slug.jpg'],
+    };
+    // Koordinatlı görselli a–d (Nerede Bu? bunlardan 3'ünü seçer), koordinatsız görselli e–f; g görselsiz, h/i adsız.
+    final rows = [
+      tesis('a'),
+      tesis('b'),
+      tesis('c'),
+      tesis('d'),
+      tesis('e', coords: false),
+      tesis('f', coords: false),
+      tesis('g', image: false),
+      tesis('h', coords: false, ad: '  '),
+      {...tesis('i', coords: false)}..remove('ad'),
+    ];
+    final day = DateTime(2026, 12, 7, 10);
+
+    test('yalnız görselli ve adlı tesisler, en çok 5; günün Nerede Bu? yerleri sonda', () {
+      final photos = LiveGamesService.pickPuzzlePhotos(rows, day: day);
+      expect(photos, hasLength(LiveGamesService.puzzlePhotoCount));
+      expect(photos.map((p) => p.id), everyElement(isIn(['a', 'b', 'c', 'd', 'e', 'f'])));
+      expect(photos.every((p) => p.imageUrl.endsWith('/${p.id}.jpg') && p.title == 'Tesis ${p.id}'), isTrue);
+      expect(photos.map((p) => p.id).toSet(), hasLength(5), reason: 'tekrar yok');
+
+      final where = {for (final r in LiveGamesService.pickRounds(rows, day: day)) r.id};
+      expect(where, hasLength(3));
+      // 6 adaydan 3'ü Nerede Bu? turu: önce diğer 3, sonra turlardan 2'si.
+      expect(photos.take(3).map((p) => p.id), everyElement(isNot(isIn(where))));
+      expect(photos.skip(3).map((p) => p.id), everyElement(isIn(where)));
+    });
+
+    test('herkese aynı gün aynı sıra; gün değişince sıra değişir', () {
+      List<String> ids(DateTime d) => [for (final p in LiveGamesService.pickPuzzlePhotos(rows, day: d)) p.id];
+      expect(ids(DateTime(2026, 12, 7, 23, 59)), ids(DateTime(2026, 12, 7)));
+      final week = {for (var i = 0; i < 7; i++) ids(DateTime(day.year, day.month, day.day + i)).join()};
+      expect(week.length, greaterThan(1));
+    });
+
+    test('görselli tesis yoksa boş (oyun uygulamadaki çizimle oynanır)', () {
+      expect(LiveGamesService.pickPuzzlePhotos([tesis('a', image: false), tesis('b', ad: '')], day: day), isEmpty);
+      expect(LiveGamesService.pickPuzzlePhotos(const [], day: day), isEmpty);
+    });
+
+    test('servis: tesis listesinden, Nerede Bu? ile aynı istek', () async {
+      final s = await service({
+        'GET /tesisler': (_) => {'kayitlar': rows},
+      });
+      final photos = (await s.puzzlePhotos()).dataOrNull!;
+      expect(photos.map((p) => p.id), LiveGamesService.pickPuzzlePhotos(rows, day: day).map((p) => p.id));
+      expect(calls.single.queryParameters, {'sayfa': 1, 'boyut': 100});
+    });
+  });
+
   test('BU\'AN listesindeki oyun görevi oyuna yönlenir', () {
     expect(GameIds.taskCodeOf(GameIds.whereIsIt), 'oyun-nerede-bu');
     expect(gameRouteForTask(Routes.task('oyun-gunun-kelimesi')), GameRoutes.dailyWord);
-    expect(gameRouteForTask(Routes.task('oyun-hafiza')), Routes.games);
+    expect(gameRouteForTask(Routes.task('oyun-bursa-yapbozu')), GameRoutes.puzzle);
+    expect(gameRouteForTask(Routes.task('oyun-dortlu-bul')), GameRoutes.groups);
+    expect(gameRouteForTask(Routes.task('oyun-hangisi-daha-eski')), GameRoutes.older);
+    expect(gameRouteForTask(Routes.task('oyun-hafiza')), GameRoutes.memory);
+    expect(gameRouteForTask(Routes.task('oyun-bilinmeyen')), Routes.games, reason: 'ekranı olmayan oyun → Oyunlar listesi');
     expect(gameRouteForTask(Routes.task('gunluk-kitap')), isNull);
     expect(gameRouteForTask(Routes.games), isNull);
   });

@@ -1,0 +1,14 @@
+{
+  "@@locale": "en",
+  "gameFrameGotIt": "Got it",
+  "gameFrameWon": "Well done!",
+  "gameFrameTryTomorrow": "Try again tomorrow",
+  "gameFrameStatTime": "Time",
+  "gameFrameStatMoves": "Moves",
+  "gameFrameStatCorrect": "Correct",
+  "gameFrameStatMistakes": "Mistakes",
+  "gameFrameStatScore": "Score",
+  "gameFrameStatStreak": "Streak",
+  "gameFrameStatBest": "Best",
+  "gameFrameStat": "{label}: {value}"
+}

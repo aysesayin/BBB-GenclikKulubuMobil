@@ -1,0 +1,24 @@
+{
+  "@@locale": "tr",
+  "gameFrameGotIt": "Anladım",
+  "gameFrameWon": "Tebrikler!",
+  "gameFrameTryTomorrow": "Yarın yine dene",
+  "gameFrameStatTime": "Süre",
+  "gameFrameStatMoves": "Hamle",
+  "gameFrameStatCorrect": "Doğru",
+  "gameFrameStatMistakes": "Hata",
+  "gameFrameStatScore": "Puan",
+  "gameFrameStatStreak": "Seri",
+  "gameFrameStatBest": "En iyi",
+  "gameFrameStat": "{label}: {value}",
+  "@gameFrameStat": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  }
+}

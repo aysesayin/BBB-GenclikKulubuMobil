@@ -51,6 +51,14 @@ extension GameTextX on Game {
     GameIds.whereIsIt => l.gameNameWhereIsIt,
     GameIds.quiz => l.gameNameQuiz,
     GameIds.memory => l.gameNameMemory,
+    GameIds.puzzle => l.gameNamePuzzle,
+    GameIds.groups => l.gameNameGroups,
+    GameIds.older => l.gameNameOlder,
+    GameIds.wordSearch => l.gameNameWordSearch,
+    GameIds.target => l.gameNameTarget,
+    GameIds.sudoku => l.gameNameSudoku,
+    GameIds.speedTap => l.gameNameSpeedTap,
+    GameIds.mathSprint => l.gameNameMathSprint,
     _ => title,
   };
 
@@ -59,6 +67,14 @@ extension GameTextX on Game {
     GameIds.whereIsIt => l.gameDescWhereIsIt,
     GameIds.quiz => l.gameDescQuiz,
     GameIds.memory => l.gameDescMemory,
+    GameIds.puzzle => l.gameDescPuzzle,
+    GameIds.groups => l.gameDescGroups,
+    GameIds.older => l.gameDescOlder,
+    GameIds.wordSearch => l.gameDescWordSearch,
+    GameIds.target => l.gameDescTarget,
+    GameIds.sudoku => l.gameDescSudoku,
+    GameIds.speedTap => l.gameDescSpeedTap,
+    GameIds.mathSprint => l.gameDescMathSprint,
     _ => description,
   };
 }

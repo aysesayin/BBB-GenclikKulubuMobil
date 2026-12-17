@@ -98,13 +98,23 @@ class _RewardToastState extends State<_RewardToast> with SingleTickerProviderSta
 /// Konfeti / coin yağmuru katmanı. [play] true olduğunda bir kez patlar.
 /// "Hareketi azalt" açıkken hiçbir şey çizmez.
 class CelebrationOverlay extends StatefulWidget {
-  const CelebrationOverlay({super.key, required this.play, this.coins = false, this.duration = AppDurations.confetti});
+  const CelebrationOverlay({
+    super.key,
+    required this.play,
+    this.coins = false,
+    this.duration = AppDurations.confetti,
+    this.haptic = true,
+  });
 
   final bool play;
 
   /// true → konfeti yerine BUAN jetonu yağmuru.
   final bool coins;
   final Duration duration;
+
+  /// Patlarken orta şiddette titreşim. Kendi kazanma titreşimini veren ekranlar (oyunlar, `GameFeedback.win`) false
+  /// verir: bir kazanç bir kez titrer.
+  final bool haptic;
 
   @override
   State<CelebrationOverlay> createState() => _CelebrationOverlayState();
@@ -127,7 +137,7 @@ class _CelebrationOverlayState extends State<CelebrationOverlay> {
 
   void _fire() {
     if (!mounted || (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) return;
-    Haptics.medium();
+    if (widget.haptic) Haptics.medium();
     _c.play();
   }
 

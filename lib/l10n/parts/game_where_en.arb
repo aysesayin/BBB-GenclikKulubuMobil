@@ -4,6 +4,9 @@
   "gameWhereQuestionPhoto": "Where in Bursa is this photo?",
   "gameWhereQuestionName": "Where is “{name}”?",
   "gameWherePhotoLabel": "Photo of the place to guess",
+  "gameWherePhotoOpenHint": "Tap to enlarge",
+  "gameWherePhotoClose": "Close photo",
+  "gameWherePhotoError": "Couldn't load the photo.",
   "gameWhereHint": "Hint: {hint}",
   "gameWhereShowHint": "Show hint",
   "gameWhereTapToGuess": "Tap a spot on the map to drop your pin.",
@@ -31,5 +34,11 @@
   "gameWhereRoundLine": "{title} · {distance}",
   "gameWhereAgain": "Play again",
   "gameWherePracticeNote": "You've seen today's places: this is practice, no points. New places tomorrow.",
-  "gameWherePracticeAgain": "Practice again"
+  "gameWherePracticeAgain": "Practice again",
+  "gameWhereIntro1": "The photo shows a place in Bursa. Tap the photo to see it larger.",
+  "gameWhereIntro2": "Find it on the map, tap to drop your pin, then press “Guess”.",
+  "gameWhereIntro3": "The closer you are, the more points: within {meters} you get the full {points}.",
+  "gameWhereStatClosest": "Closest",
+  "gameWhereStatAverage": "Average distance",
+  "gameWhereShareText": "Where Is It? · {date}\n📍 {score}/{max} points\n{grid}"
 }

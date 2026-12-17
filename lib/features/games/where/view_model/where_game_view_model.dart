@@ -6,10 +6,10 @@ import 'package:latlong2/latlong.dart';
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/storage/cache_store.dart';
+import '../../../../core/utils/day_key.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../data/services/live/mappers/place_mappers.dart';
-import '../../word/data/word_rules.dart';
 import '../where_scoring.dart';
 
 /// Bitmiş bir turun özeti.
@@ -95,6 +95,33 @@ class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
 
   /// "Tekrar oyna" pratik mi açar (bugün bu turlardan biri açıldı; gün değiştiyse yeni turlar puanlı gelir)?
   bool get restartIsPractice => dayKeyOf(_clock()) == _dealtDay && rounds.any((r) => _seen.contains(_roundKey(r)));
+
+  DateTime get now => _clock();
+
+  /// Turların gün anahtarı (`yyyy-MM-dd`; turlar dağıtılmadıysa boş). Başlık ve paylaşım etiketi `dayLabelOf` ile.
+  String get day => _dealtDay ?? '';
+
+  /// Yeni yerlerin geleceği an: turların gününün ertesi gece yarısı.
+  DateTime? get nextRoundsAt {
+    final d = DateTime.tryParse(_dealtDay ?? '');
+    return d == null ? null : DateTime(d.year, d.month, d.day + 1);
+  }
+
+  /// Biten turlardaki en kısa uzaklık (metre).
+  int? get closestMeters => _results.isEmpty ? null : _results.map((r) => r.meters).reduce(math.min);
+
+  /// Biten turların ortalama uzaklığı (metre).
+  int? get averageMeters => _results.isEmpty ? null : (_results.fold(0, (s, r) => s + r.meters) / _results.length).round();
+
+  /// Paylaşım ızgarası, tur başına bir kare: 🟩 en az 750 puan, 🟨 puan aldı, ⬜ puan yok.
+  String get shareGrid => [
+    for (final r in _results)
+      r.score * 4 >= WhereScoring.maxPerRound * 3
+          ? '🟩'
+          : r.score > 0
+          ? '🟨'
+          : '⬜',
+  ].join();
 
   @override
   Future<ApiResult<List<WhereRound>>> fetch() => _repo.whereRounds();

@@ -1,0 +1,19 @@
+{
+  "@@locale": "en",
+  "gamePuzzleIntro1": "Today’s Bursa photo is cut into shuffled pieces.",
+  "gamePuzzleIntro2": "Tap two pieces, or drag one onto another, to swap them.",
+  "gamePuzzleIntro3": "A piece in its right spot locks in place.",
+  "gamePuzzleIntro4": "Hold “Peek” to see the whole picture.",
+  "gamePuzzleInPlace": "{done}/{total} pieces in place",
+  "gamePuzzleReference": "Reference picture",
+  "gamePuzzlePeek": "Peek",
+  "gamePuzzlePeekHint": "Hold to see the whole picture",
+  "gamePuzzlePhotoFailed": "Today’s photo couldn’t be loaded. Check your connection and try again.",
+  "gamePuzzlePiece": "Piece {index}",
+  "gamePuzzlePieceDone": "Piece {index}, in place",
+  "gamePuzzlePieceSelected": "Piece {index}, selected",
+  "gamePuzzlePlace": "Today’s place: {name}",
+  "gamePuzzleSceneMountain": "Uludağ and the cable car",
+  "gamePuzzleSceneCity": "Bursa skyline",
+  "gamePuzzleShareText": "Bursa Puzzle · {date}\n🧩 {moves, plural, =1{1 move} other{{moves} moves}} · {time}"
+}

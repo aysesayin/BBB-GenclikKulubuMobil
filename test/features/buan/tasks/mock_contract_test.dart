@@ -40,9 +40,36 @@ void main() {
     expect(Json.list(_data('photo-reports.types.json'), PhotoReportType.fromJson), hasLength(3));
     expect(Json.list(_data('photo-reports.mine.json'), PhotoReport.fromJson).map((r) => r.status), ReportStatus.values);
     expect(PhotoReport.fromJson(Json.map(_data('photo-reports.post.json'))).status, ReportStatus.pending);
-    expect(Json.list(_data('games.json'), Game.fromJson).map((g) => g.kind), [GameKind.dailyWord, GameKind.quiz, GameKind.whereIsIt, GameKind.memory]);
+    final games = Json.list(_data('games.json'), Game.fromJson);
+    expect(games.map((g) => g.kind), [
+      GameKind.dailyWord,
+      GameKind.whereIsIt,
+      GameKind.puzzle,
+      GameKind.groups,
+      GameKind.older,
+      GameKind.wordSearch,
+      GameKind.target,
+      GameKind.sudoku,
+      GameKind.speedTap,
+      GameKind.mathSprint,
+      GameKind.memory,
+    ]);
+    // Yalnız Günün Kelimesi ve Nerede Bu? puanlı: haftada 1, 100 BU'AN; diğer oyunlar puansız.
+    expect({for (final g in games) g.id: (g.reward, g.playsPerDay, g.period)}, {
+      GameIds.dailyWord: (100, 1, GamePeriod.week),
+      GameIds.whereIsIt: (100, 1, GamePeriod.week),
+      GameIds.puzzle: (0, null, GamePeriod.day),
+      GameIds.groups: (0, null, GamePeriod.day),
+      GameIds.older: (0, null, GamePeriod.day),
+      GameIds.wordSearch: (0, null, GamePeriod.day),
+      GameIds.target: (0, null, GamePeriod.day),
+      GameIds.sudoku: (0, null, GamePeriod.day),
+      GameIds.speedTap: (0, null, GamePeriod.day),
+      GameIds.mathSprint: (0, null, GamePeriod.day),
+      GameIds.memory: (0, null, GamePeriod.day),
+    });
     expect(Tournament.fromJson(Json.map(_data('games.tournament.current.json'))).rank, 37);
-    expect(GameScoreResult.fromJson(Json.map(_data('games._.score.post.json'))).awarded, 80);
+    expect(GameScoreResult.fromJson(Json.map(_data('games._.score.post.json'))).awarded, 100);
     expect(TaskCompleteResult.fromJson(Json.map(_data('buan.tasks._.complete.post.json'))).status, BuanTaskStatus.pending);
     final groups = Json.list(Json.map(_data('buan.tasks.json'))['groups'], BuanTaskGroup.fromJson);
     final generic = [for (final g in groups) ...g.tasks].where(

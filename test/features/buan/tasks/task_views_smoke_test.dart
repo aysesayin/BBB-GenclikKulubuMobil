@@ -1,5 +1,6 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/router/navigator_keys.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/app_icon.dart';
@@ -18,10 +19,13 @@ import 'package:bbb_genclik_kulubu_app/features/buan/tasks/quiz/view/quiz_view.d
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/spin/view/daily_spin_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/steps/view/steps_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/watch/view/watch_earn_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/games_routes.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view/games_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/memory_game_view.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -150,7 +154,7 @@ void main() {
       ]),
     );
     when(games.games).thenAnswer(
-      (_) async => const Success([Game(id: 'g', title: 'Hafıza Kartları', description: 'Eşleştir', kind: GameKind.memory, reward: 80)]),
+      (_) async => const Success([Game(id: 'g', title: 'Hafıza Kartları', description: 'Eşleştir', kind: GameKind.memory)]),
     );
     when(games.tournament).thenAnswer(
       (_) async => Success(
@@ -217,6 +221,8 @@ void main() {
   testWidgets('Adım At', (tester) async {
     await pumpView(tester, const StepsView());
     expect(find.text('Hedefe 1.760 adım kaldı'), findsOneWidget);
+    // Sunucu haftası: payda sunucunun haftalık hedefi (6), çubuk sayısı (7) değil.
+    expect(find.textContaining('/ 6 gün hedefte'), findsOneWidget);
     await tester.pump(const Duration(seconds: 7));
     await tester.pumpWidget(const SizedBox());
   });
@@ -248,13 +254,31 @@ void main() {
     expect(find.text('Fikrin ile Kazan'), findsOneWidget);
   });
 
-  testWidgets('Oyunlar', (tester) async {
-    await pumpView(tester, const GamesView());
+  testWidgets('Oyunlar: Hafıza Kartları tam sayfa açılır', (tester) async {
+    final router = GoRouter(
+      navigatorKey: rootNavigatorKey,
+      routes: [GoRoute(path: '/', builder: (_, _) => const GamesView()), ...gamesRootRoutes],
+    );
+    addTearDown(router.dispose);
+    await tester.binding.setSurfaceSize(const Size(393, 852));
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: AppTheme.light,
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Bursa Bilgi Turnuvası'), findsOneWidget);
     expect(find.text('Sıran: 37 / 1.284'), findsOneWidget);
     await tester.tap(find.text('Hafıza Kartları'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('0 hamle'), findsOneWidget);
+    expect(find.byType(MemoryGameView), findsOneWidget);
+    expect(find.byType(MemoryGameBoard), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

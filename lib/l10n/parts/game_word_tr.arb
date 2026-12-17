@@ -96,18 +96,19 @@
     }
   },
   "gameWordHelpTitle": "Nasıl oynanır?",
-  "gameWordHelpBody": "Bursa’dan 5 harfli günün kelimesini {count} tahminde bul. Her tahmin 5 harfli olmalı; Gir’e basınca harfler renklenir. Herkes aynı gün aynı kelimeyi çözer.",
-  "@gameWordHelpBody": {
+  "gameWordIntroGoal": "Günün 5 harfli kelimesini {count} tahminde bul.",
+  "@gameWordIntroGoal": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "gameWordLegendHit": "Yeşil, köşesi işaretli: harf doğru yerde.",
-  "gameWordLegendPresent": "Sarı, noktalı çerçeveli: harf kelimede var ama başka yerde.",
-  "gameWordLegendAbsent": "Gri, düz: harf kelimede yok.",
-  "gameWordWonTitle": "Buldun!",
+  "gameWordIntroColors": "Gir’e basınca kutular dönüp renklenir:",
+  "gameWordIntroDaily": "Herkes aynı kelimeyi çözer; gece yarısı yenisi gelir.",
+  "gameWordLegendHit": "Doğru yerde",
+  "gameWordLegendPresent": "Başka yerde",
+  "gameWordLegendAbsent": "Kelimede yok",
   "gameWordWonBody": "Günün kelimesini {score} tahminde bildin.",
   "@gameWordWonBody": {
     "placeholders": {
@@ -116,20 +117,11 @@
       }
     }
   },
-  "gameWordLostTitle": "Bu sefer olmadı",
-  "gameWordLostBody": "Günün kelimesi buydu, yarın yeni bir kelime seni bekliyor:",
+  "gameWordStatGuesses": "Tahmin",
   "gameWordAnswer": "Günün kelimesi: {word}",
   "@gameWordAnswer": {
     "placeholders": {
       "word": {
-        "type": "String"
-      }
-    }
-  },
-  "gameWordNextIn": "Yeni kelime {time} sonra",
-  "@gameWordNextIn": {
-    "placeholders": {
-      "time": {
         "type": "String"
       }
     }

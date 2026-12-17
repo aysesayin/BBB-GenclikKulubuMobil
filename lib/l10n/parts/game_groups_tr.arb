@@ -1,0 +1,52 @@
+{
+  "@@locale": "tr",
+  "gameGroupsIntro1": "16 kelimenin içinde 4 gizli grup var, her grupta 4 kelime.",
+  "gameGroupsIntro2": "Aynı gruptan olduğunu düşündüğün 4 kelimeyi seç ve Gönder'e bas.",
+  "gameGroupsIntro3": "4 hata hakkın var. Gruplar kolaydan (sarı) zora (pembe) gider; bazı kelimeler iki gruba da uyar gibi görünür.",
+  "gameGroupsHelpBody": "16 kelimenin içinde 4 gizli grup var, her grupta 4 kelime. Aynı gruptan olduğunu düşündüğün 4 kelimeyi seç ve Gönder'e bas. 4 hata hakkın var. Gruplar kolaydan (sarı) zora (pembe) gider; bazı kelimeler birden çok gruba uyar gibi görünür, dikkat!",
+  "gameGroupsSubmit": "Gönder",
+  "gameGroupsShuffle": "Karıştır",
+  "gameGroupsClear": "Seçimi kaldır",
+  "gameGroupsMistakesLeft": "{count, plural, =0{Hata hakkın kalmadı} =1{1 hata hakkın kaldı} other{{count} hata hakkın kaldı}}",
+  "@gameGroupsMistakesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGroupsMistakesLabel": "Hata hakkı",
+  "gameGroupsOneAway": "Bir kelime eksik!",
+  "gameGroupsAlreadyTried": "Bunu zaten denedin.",
+  "gameGroupsWrong": "Bu dördü aynı grupta değil.",
+  "gameGroupsWordSelected": "{word}, seçili",
+  "@gameGroupsWordSelected": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "gameGroupsWonTitle": "Hepsini buldun!",
+  "gameGroupsWonBody": "{mistakes, plural, =0{Hiç hata yapmadan!} other{{mistakes} hatayla buldun.}}",
+  "@gameGroupsWonBody": {
+    "placeholders": {
+      "mistakes": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGroupsLostTitle": "Bu sefer olmadı",
+  "gameGroupsLostBody": "Gruplar aşağıda. Yarın yeni bulmaca!",
+  "gameGroupsShareText": "Dörtlü Bul · {date}\n{grid}",
+  "@gameGroupsShareText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "grid": {
+        "type": "String"
+      }
+    }
+  }
+}

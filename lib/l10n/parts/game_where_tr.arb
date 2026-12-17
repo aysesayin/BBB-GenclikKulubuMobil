@@ -21,6 +21,9 @@
     }
   },
   "gameWherePhotoLabel": "Tahmin edilecek yerin fotoğrafı",
+  "gameWherePhotoOpenHint": "Büyütmek için dokun",
+  "gameWherePhotoClose": "Fotoğrafı kapat",
+  "gameWherePhotoError": "Fotoğraf yüklenemedi.",
   "gameWhereHint": "İpucu: {hint}",
   "@gameWhereHint": {
     "placeholders": {
@@ -107,5 +110,37 @@
   },
   "gameWhereAgain": "Tekrar oyna",
   "gameWherePracticeNote": "Bugünkü yerleri gördün: bu tur pratik, puan yok. Yarın yeni yerler.",
-  "gameWherePracticeAgain": "Pratik yap"
+  "gameWherePracticeAgain": "Pratik yap",
+  "gameWhereIntro1": "Fotoğraftaki yer Bursa'da bir yerde. Fotoğrafa dokunup büyütebilirsin.",
+  "gameWhereIntro2": "Haritada yerini bul, dokunup iğneni bırak, sonra «Tahmin et»e bas.",
+  "gameWhereIntro3": "Ne kadar yakınsan o kadar puan: {meters} içinde tam {points} puan.",
+  "@gameWhereIntro3": {
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      },
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhereStatClosest": "En yakın",
+  "gameWhereStatAverage": "Ortalama uzaklık",
+  "gameWhereShareText": "Nerede Bu? · {date}\n📍 {score}/{max} puan\n{grid}",
+  "@gameWhereShareText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "grid": {
+        "type": "String"
+      }
+    }
+  }
 }

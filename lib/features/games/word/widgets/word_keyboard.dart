@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
+import '../../../../core/utils/haptics.dart' show MotionX;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 import '../data/word_rules.dart';
@@ -66,6 +67,8 @@ class WordKeyboard extends StatelessWidget {
   }
 }
 
+/// Tek tuş: ince çerçeveli düz yüzey. Durum rengi kısa bir geçişle gelir; basılıyken küçülür, koyulaşır ve
+/// çerçevesi belirginleşir ("Hareketi azalt"ta küçülme ve geçiş yok).
 class _Key extends StatelessWidget {
   const _Key({required this.label, required this.onTap, this.state, this.icon, this.wide = false});
 
@@ -89,35 +92,55 @@ class _Key extends StatelessWidget {
       LetterState.absent => l.gameWordKeyAbsent(label),
     };
     const radius = 10.0;
+    final shape = BorderRadius.circular(radius);
     final ic = icon;
+    final fade = context.reduceMotion ? Duration.zero : AppDurations.fast;
     return Pressable(
       onTap: onTap,
       scale: PressScale.small,
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: shape,
       semanticLabel: semantic,
-      child: ExcludeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(radius)),
-          child: WordStateDecoration(
-            state: s,
-            radius: radius,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-              child: Center(
-                child: ic != null
-                    ? AppIcon(ic, size: 22, color: fg, strokeWidth: 2)
-                    : FittedBox(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          style: wide ? AppTypography.body(15, weight: FontWeight.w900, color: fg) : AppTypography.display(19, color: fg, height: 1),
-                        ),
-                      ),
+      builder: (context, states) {
+        final pressed = states.contains(WidgetState.pressed);
+        return ExcludeSemantics(
+          child: DecoratedBox(
+            // Basılı çerçeve anında gelir (dokunuş kısa); durum rengi alttaki kutuda solarak değişir.
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: shape,
+              border: Border.all(color: pressed ? p.ink.withValues(alpha: .45) : const Color(0x00000000), width: 1.5),
+            ),
+            child: AnimatedContainer(
+              duration: fade,
+              curve: Curves.easeOut,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: shape,
+                border: Border.all(color: s == null ? p.line : bg),
+              ),
+              child: WordStateDecoration(
+                state: s,
+                radius: radius,
+                animate: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                  child: Center(
+                    child: ic != null
+                        ? AppIcon(ic, size: 22, color: fg, strokeWidth: 2)
+                        : FittedBox(
+                            child: AnimatedDefaultTextStyle(
+                              duration: fade,
+                              style: wide ? AppTypography.body(15, weight: FontWeight.w900, color: fg) : AppTypography.display(19, color: fg, height: 1),
+                              child: Text(label, maxLines: 1),
+                            ),
+                          ),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

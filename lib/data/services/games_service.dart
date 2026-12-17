@@ -34,6 +34,15 @@ class GamesService {
   Future<ApiResult<List<WhereRound>>> whereRounds() =>
       _client.get('${ApiEndpoints.games}/${GameIds.whereIsIt}/rounds', parse: (d) => Json.list(d, WhereRound.fromJson));
 
+  /// Bursa Yapbozu fotoğrafları: mock backend'de ayrı uç yok, görselli "Nerede Bu?" turları kullanılır (yoksa boş →
+  /// oyun uygulamadaki çizimle oynanır).
+  Future<ApiResult<List<PuzzlePhoto>>> puzzlePhotos() async => (await whereRounds()).map(
+    (rounds) => [
+      for (final r in rounds)
+        if (r.imageUrl case final url? when url.isNotEmpty) PuzzlePhoto(id: r.id, title: r.title, imageUrl: url),
+    ],
+  );
+
   /// Bilgi yarışması soruları. Mock backend'de havuz yok: boş liste → oyun uygulamadaki bankayla oynanır.
   Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language}) async => const Success([]);
 }

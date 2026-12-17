@@ -35,7 +35,14 @@ class LiveGamesService extends GamesService {
       kind: GameKind.dailyWord,
     ),
     Game(id: GameIds.whereIsIt, title: 'Nerede Bu?', description: 'Fotoğraftaki yeri haritada işaretle.', kind: GameKind.whereIsIt),
-    Game(id: GameIds.quiz, title: 'Bursa Bilgi Yarışması', description: '10 soru, 15’er saniye. Ne kadar Bursalısın?', kind: GameKind.quiz),
+    Game(id: GameIds.puzzle, title: 'Bursa Yapbozu', description: 'Günün Bursa fotoğrafını parçaları yer değiştirerek tamamla.', kind: GameKind.puzzle),
+    Game(id: GameIds.groups, title: 'Dörtlü Bul', description: '16 kelimeyi dörder dörder grupla. 4 hata hakkın var.', kind: GameKind.groups),
+    Game(id: GameIds.older, title: 'Hangisi Daha Eski?', description: 'İki Bursa yapısından eskisini seç, serini uzat.', kind: GameKind.older),
+    Game(id: GameIds.wordSearch, title: 'Kelime Avı', description: 'Harf ızgarasında günün temasındaki kelimeleri bul.', kind: GameKind.wordSearch),
+    Game(id: GameIds.target, title: 'Hedef Sayı', description: 'Altı sayı ve dört işlemle günün hedefine ulaş.', kind: GameKind.target),
+    Game(id: GameIds.sudoku, title: 'Mini Sudoku', description: '6×6 ızgarayı her satır, sütun ve kutuda 1–6 olacak şekilde doldur.', kind: GameKind.sudoku),
+    Game(id: GameIds.speedTap, title: 'Hızlı Parmak', description: '1’den 25’e sırayla dokun, rekorunu kır.', kind: GameKind.speedTap),
+    Game(id: GameIds.mathSprint, title: 'Hızlı Hesap', description: '60 saniyede olabildiğince çok işlem çöz.', kind: GameKind.mathSprint),
     Game(id: GameIds.memory, title: 'Hafıza Kartları', description: 'Bursa simgelerini eşleştir: Koza, Kılıç Kalkan, Karagöz…', kind: GameKind.memory),
   ];
 
@@ -151,6 +158,31 @@ class LiveGamesService extends GamesService {
       for (final j in (list as List?) ?? const <Object?>[])
         if (j is Map) j.cast<String, dynamic>(),
     ];
+  }
+
+  /// Bursa Yapbozu fotoğrafları: görselli tesisler (Nerede Bu? ile aynı liste, aynı önbellek).
+  @override
+  Future<ApiResult<List<PuzzlePhoto>>> puzzlePhotos() async {
+    final r = await _live.get(LiveEndpoints.facilities, query: const {'sayfa': 1, 'boyut': 100}, parse: _rows, cacheKey: 'games.whereRounds');
+    return r.map((rows) => pickPuzzlePhotos(rows, day: _clock()));
+  }
+
+  /// Yapbozda en çok bu kadar aday fotoğraf (ilki yüklenemezse sıradaki denenir).
+  static const puzzlePhotoCount = 5;
+
+  /// Herkese aynı gün aynı fotoğraf: gün tohumlu karıştırma (Nerede Bu?'dan farklı tohum). Günün Nerede Bu? yerleri
+  /// sona: yapboz bitince yerin adı görünür, aynı gün Nerede Bu?'nun cevabını vermesin.
+  static List<PuzzlePhoto> pickPuzzlePhotos(List<Map<String, dynamic>> rows, {required DateTime day}) {
+    final where = {for (final r in pickRounds(rows, day: day)) r.id};
+    final photos = <PuzzlePhoto>[
+      for (final j in rows)
+        if ([for (final g in (j['gorseller'] as List?) ?? const []) ?PlaceMappers.galleryImage(g)].firstOrNull?.url case final url?)
+          if ('${j['ad'] ?? ''}'.trim() case final title when title.isNotEmpty) PuzzlePhoto(id: PlaceMappers.id(j), title: title, imageUrl: url),
+    ];
+    final seed = day.year * 10000 + day.month * 100 + day.day;
+    photos.shuffle(math.Random(seed * 31 + 7));
+    // Sıralama yerine ayırma: karışık sıra iki grupta da korunur.
+    return [...photos.where((p) => !where.contains(p.id)), ...photos.where((p) => where.contains(p.id))].take(puzzlePhotoCount).toList();
   }
 
   /// Gün tohumlu karıştırma; görselliler önce, en çok [whereRoundCount].

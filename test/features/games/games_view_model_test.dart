@@ -3,13 +3,16 @@ import 'dart:math' as math;
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view_model/games_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view_model/memory_game_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_reward_note.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Repo extends Mock implements GamesRepository {}
 
@@ -79,6 +82,50 @@ void main() {
       final vm = GamesViewModel(repo);
       await vm.refreshQuietly();
       expect(vm.state.dataOrNull!.games, games);
+    });
+  });
+
+  group('GamesViewModel · Günün Turu', () {
+    late DailyTourController tour;
+    const catalog = [
+      Game(id: GameIds.dailyWord, title: 'Kelime', kind: GameKind.dailyWord),
+      Game(id: GameIds.older, title: 'Eski', kind: GameKind.older),
+      Game(id: GameIds.memory, title: 'Hafıza', kind: GameKind.memory),
+    ];
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      tour = DailyTourController(await CacheStore.create(), clock: () => DateTime(2026, 12, 16, 10));
+      when(() => repo.tournament()).thenAnswer((_) async => const Success(null));
+    });
+
+    test('gelen katalog tura verilir: tur katalogdaki günlük oyunlardan, katalog sırasıyla', () async {
+      when(() => repo.games()).thenAnswer((_) async => const Success(catalog));
+      var notified = 0;
+      tour.addListener(() => notified++);
+      final vm = GamesViewModel(repo, tour: tour);
+      await vm.load();
+      expect(notified, greaterThan(0));
+      expect(tour.today!.steps.map((s) => s.gameId), [GameIds.dailyWord, GameIds.older]);
+      expect(tour.gameOf(GameIds.older)!.title, 'Eski');
+      expect(tour.gameOf(GameIds.memory)!.title, 'Hafıza', reason: 'katalogdaki her oyun bulunur');
+    });
+
+    test('liste hata verip önbellekten gelince de tur önbellekteki katalogla kurulur', () async {
+      when(() => repo.games()).thenAnswer((_) async => const Failure(NetworkException(), cached: catalog));
+      final vm = GamesViewModel(repo, tour: tour);
+      await vm.load();
+      expect(vm.state, isA<ViewError<GamesHub>>());
+      expect(tour.gameOf(GameIds.dailyWord), isNotNull);
+      expect(tour.today!.steps, hasLength(2));
+    });
+
+    test('liste hiç gelmezse tur kataloğu beklemeden havuzun tamamıyla kalır', () async {
+      when(() => repo.games()).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = GamesViewModel(repo, tour: tour);
+      await vm.load();
+      expect(tour.gameOf(GameIds.dailyWord), isNull);
+      expect(tour.today!.steps, hasLength(3));
     });
   });
 

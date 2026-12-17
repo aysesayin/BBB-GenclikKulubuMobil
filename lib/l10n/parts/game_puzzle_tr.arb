@@ -1,0 +1,70 @@
+{
+  "@@locale": "tr",
+  "gamePuzzleIntro1": "Günün Bursa fotoğrafı karışık parçalara bölündü.",
+  "gamePuzzleIntro2": "İki parçaya sırayla dokun ya da birini ötekinin üstüne sürükle: yer değiştirirler.",
+  "gamePuzzleIntro3": "Doğru yerine gelen parça oturur, bir daha kımıldamaz.",
+  "gamePuzzleIntro4": "Resmin tamamını görmek için “Göz at”a basılı tut.",
+  "gamePuzzleInPlace": "{done}/{total} parça yerinde",
+  "@gamePuzzleInPlace": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gamePuzzleReference": "Örnek resim",
+  "gamePuzzlePeek": "Göz at",
+  "gamePuzzlePeekHint": "Basılı tuttukça resmin tamamı görünür",
+  "gamePuzzlePhotoFailed": "Günün fotoğrafı yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+  "gamePuzzlePiece": "Parça {index}",
+  "@gamePuzzlePiece": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "gamePuzzlePieceDone": "Parça {index}, yerinde",
+  "@gamePuzzlePieceDone": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "gamePuzzlePieceSelected": "Parça {index}, seçili",
+  "@gamePuzzlePieceSelected": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "gamePuzzlePlace": "Bugünün yeri: {name}",
+  "@gamePuzzlePlace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamePuzzleSceneMountain": "Uludağ ve teleferik",
+  "gamePuzzleSceneCity": "Bursa silueti",
+  "gamePuzzleShareText": "Bursa Yapbozu · {date}\n🧩 {moves} hamle · {time}",
+  "@gamePuzzleShareText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  }
+}

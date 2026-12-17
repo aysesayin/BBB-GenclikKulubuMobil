@@ -1,0 +1,21 @@
+{
+  "@@locale": "en",
+  "gameGroupsIntro1": "The 16 words hide 4 groups of 4.",
+  "gameGroupsIntro2": "Pick 4 words you think belong together and tap Submit.",
+  "gameGroupsIntro3": "You can make 4 mistakes. Groups go from easy (yellow) to hard (pink), and some words seem to fit two groups.",
+  "gameGroupsHelpBody": "The 16 words hide 4 groups of 4. Pick 4 words you think belong together and tap Submit. You can make 4 mistakes. Groups go from easy (yellow) to hard (pink), and some words seem to fit more than one group, so watch out!",
+  "gameGroupsSubmit": "Submit",
+  "gameGroupsShuffle": "Shuffle",
+  "gameGroupsClear": "Deselect all",
+  "gameGroupsMistakesLeft": "{count, plural, =0{No mistakes left} =1{1 mistake left} other{{count} mistakes left}}",
+  "gameGroupsMistakesLabel": "Mistakes left",
+  "gameGroupsOneAway": "One away!",
+  "gameGroupsAlreadyTried": "You already tried that.",
+  "gameGroupsWrong": "These four aren’t a group.",
+  "gameGroupsWordSelected": "{word}, selected",
+  "gameGroupsWonTitle": "You found them all!",
+  "gameGroupsWonBody": "{mistakes, plural, =0{Without a single mistake!} =1{With 1 mistake.} other{With {mistakes} mistakes.}}",
+  "gameGroupsLostTitle": "Not this time",
+  "gameGroupsLostBody": "Here are the groups. New puzzle tomorrow!",
+  "gameGroupsShareText": "Find the Four · {date}\n{grid}"
+}

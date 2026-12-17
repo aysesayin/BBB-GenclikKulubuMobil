@@ -1,0 +1,22 @@
+{
+  "@@locale": "en",
+  "gameOlderQuestion": "Which is older?",
+  "gameOlderIntro1": "Tap the older of two Bursa landmarks.",
+  "gameOlderIntro2": "The top card shows its year; the bottom one’s opens when you tap. The year is for the event on the card.",
+  "gameOlderIntro3": "Each right answer grows your streak; the first wrong one ends today’s game.",
+  "gameOlderStreak": "Streak: {count}",
+  "gameOlderBest": "Best: {count}",
+  "gameOlderRewardHint": "{count} in a row earns +{amount} BUAN",
+  "gameOlderCorrect": "Correct!",
+  "gameOlderWrong": "Wrong!",
+  "gameOlderYearOf": "{name}, {event}: {year}",
+  "gameOlderYearHidden": "{name}, {event}, year hidden",
+  "gameOlderOverTitle": "{count, plural, =0{Not this time} =1{You got the first one!} other{{count} in a row!}}",
+  "gameOlderPerfect": "You got them all! That’s it for today.",
+  "gameOlderAnswer": "The older one: {older}",
+  "gameOlderBuilt": "built",
+  "gameOlderOpened": "opened",
+  "gameOlderMuseum": "opened as a museum",
+  "gameOlderDeclared": "declared a national park",
+  "gameOlderShareText": "Which Is Older? · {date}\n🏛️ Streak: {count}"
+}

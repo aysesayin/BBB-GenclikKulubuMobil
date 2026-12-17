@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -8,7 +6,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
 import '../../../l10n/l10n.dart';
 import '../../buan/tasks/widgets/task_dates.dart';
-import '../../buan/tasks/widgets/task_icons.dart';
+import 'frame/game_surface.dart';
 import 'game_icons.dart';
 import 'game_reward_note.dart';
 
@@ -111,43 +109,57 @@ String? gameNextPlayText(AppLocalizations l, Game g, {DateTime? now}) {
   return days == 0 ? l.gameNextAt(Fmt.time(at.toLocal(), l.localeName)) : l.gameNextInDays(days);
 }
 
-/// Oyun kartı: eğik sticker karo + başlık/açıklama + ödül + hak (bittiyse yenilenme anı) + oynat butonu.
+/// Oyunun ikon karosu rengi: her oyunun kendi rengi (liste her gün değişse de oyun aynı renkte kalır).
+Color gameTileOf(AppPalette p, GameKind kind) => switch (kind) {
+  GameKind.dailyWord => p.tile6,
+  GameKind.whereIsIt => p.tile2,
+  GameKind.puzzle => p.tile4,
+  GameKind.groups => p.tile5,
+  GameKind.older => p.tile3,
+  GameKind.memory => p.tile1,
+  GameKind.wordSearch => p.tile5,
+  GameKind.target => p.tile6,
+  GameKind.sudoku => p.tile4,
+  GameKind.speedTap => p.tile1,
+  GameKind.mathSprint => p.tile2,
+  GameKind.quiz || GameKind.other => p.sf2,
+};
+
+/// Oyun kartı ("Diğer oyunlar"): ikon karosu, ad, kısa açıklama; puanlı oyunda ödül ve hak (bittiyse yenilenme anı);
+/// bugün bitirilen günlük oyunda "Bugün oynandı ✓". Eğim ve sticker görünümü yok: ince çerçeve, yumuşak gölge.
 class GameCard extends StatelessWidget {
-  const GameCard({super.key, required this.game, required this.tile, required this.tilt, required this.onTap});
+  const GameCard({super.key, required this.game, required this.tile, required this.onTap, this.playedToday = false});
 
   final Game game;
+
+  /// İkon karosunun rengi.
   final Color tile;
-  final double tilt;
   final VoidCallback onTap;
+
+  /// Günlük oyun bugün bitirildi (Günün Turu kaydından).
+  final bool playedToday;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
     final plays = game.reward <= 0
-        ? l.gameNoReward
+        ? null
         : game.playsPerDay == null
         ? l.gameUnlimited
         : l.gamePlaysLeft(game.playsLeft, game.playsPerDay!, game.period.name);
     final next = gameNextPlayText(l, game);
-    return AppCard(
-      radius: AppRadii.card,
-      padding: const EdgeInsets.all(12),
+    final meta = AppTypography.body(12, weight: FontWeight.w800, color: p.mut);
+    return GameSurface(
+      radius: AppRadii.lg,
+      padding: const EdgeInsets.all(14),
       onTap: onTap,
+      tapHaptic: false,
       semanticLabel: l.gamePlay(game.localTitle(l)),
       child: Row(
         children: [
-          Transform.rotate(
-            angle: tilt * math.pi / 180,
-            child: IconTile(
-              icon: GameIcons.of(game.kind),
-              color: tile,
-              size: 84,
-              radius: 22,
-              iconSize: 40,
-              border: Border.all(color: p.onTile, width: 3),
-              shadow: [BoxShadow(color: p.onTile, offset: const Offset(3, 3))],
-            ),
+          ExcludeSemantics(
+            child: IconTile(icon: GameIcons.of(game.kind), color: tile, size: 52, radius: 16, iconSize: 26),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -155,40 +167,60 @@ class GameCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Dar ekranda / büyük yazıda sözcükler harf ortasından bölünmez; gerekirse yazı biraz küçülür.
-                UnbrokenText(
-                  game.localTitle(l),
-                  style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
+                UnbrokenText(game.localTitle(l), style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink)),
+                const SizedBox(height: 2),
+                Text(
+                  game.localDescription(l),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.body(13, height: 1.3, color: p.mut),
                 ),
-                const SizedBox(height: 4),
-                UnbrokenText(game.localDescription(l), style: AppTypography.body(13, height: 1.3, color: p.mut)),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    if (game.reward > 0) ...[BuanPointsBadge(points: game.reward, minWidth: 56, height: 24), const SizedBox(width: 6)],
-                    Flexible(
-                      child: UnbrokenText(
-                        plays,
-                        style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
-                      ),
-                    ),
-                  ],
-                ),
-                if (next != null) ...[
-                  const SizedBox(height: 2),
-                  UnbrokenText(next, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
+                if (playedToday || plays != null || next != null) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (playedToday) _PlayedToday(label: l.gamePlayedToday),
+                      // Wrap çocuğa tüm genişliği verir: rozet içeriği kadar kalsın diye satırda.
+                      if (game.reward > 0)
+                        Row(mainAxisSize: MainAxisSize.min, children: [BuanPointsBadge(points: game.reward, minWidth: 52, height: 22, fontSize: 12)]),
+                      if (plays != null) UnbrokenText(plays, style: meta),
+                      if (next != null) UnbrokenText(next, style: meta),
+                    ],
+                  ),
                 ],
               ],
             ),
           ),
           const SizedBox(width: 8),
-          ExcludeSemantics(
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: p.cta, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: AppIcon(TaskIcons.play, size: 20, color: p.onCta, fill: p.onCta, strokeWidth: 1),
-            ),
+          ExcludeSemantics(child: AppIcon(AppIcons.chevronRight, size: 20, color: p.mut)),
+        ],
+      ),
+    );
+  }
+}
+
+/// "✓ Bugün oynandı" rozeti.
+class _PlayedToday extends StatelessWidget {
+  const _PlayedToday({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: p.successSoft, borderRadius: BorderRadius.circular(AppRadii.pill)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(child: AppIcon(AppIcons.check, size: 14, color: p.successText, strokeWidth: 3)),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(label, style: AppTypography.body(12, weight: FontWeight.w800, color: p.successText)),
           ),
         ],
       ),

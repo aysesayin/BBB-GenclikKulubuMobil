@@ -49,6 +49,8 @@ class DailyWordViewModel extends BaseViewModel {
   bool _submitFailed = false;
   GameScoreResult? _result;
   bool _finishedNow = false;
+  // Satır başına reddedilen giriş sayısı (eksik harf): yalnız o satır sallansın. Saklanmaz.
+  final Map<int, int> _rejects = {};
 
   String get day => _day;
   String get answer => _answer;
@@ -59,6 +61,12 @@ class DailyWordViewModel extends BaseViewModel {
   bool get submitting => _submitting;
   bool get submitFailed => _submitFailed;
   GameScoreResult? get result => _result;
+
+  /// Oyunun süresi (ilk harften bitişe); bitmemiş ya da eski kayıtta null.
+  int? get durationMs => _durationMs;
+
+  /// [row]. satırda (0'dan) eksik harfle Gir'e kaç kez basıldı: satırın sallanma tetiği.
+  int rejectsOn(int row) => _rejects[row] ?? 0;
 
   /// Bu oturumda bitti (kutlama yalnız o an oynar; ertesi açılışta tekrar etmez).
   bool get finishedNow => _finishedNow;
@@ -79,9 +87,12 @@ class DailyWordViewModel extends BaseViewModel {
   List<LetterState> evaluationOf(int row) => evaluateGuess(_guesses[row], _answer);
 
   /// Klavye renkleri: her harfin bugüne dek öğrenilen en iyi durumu.
-  Map<String, LetterState> get keyStates {
+  Map<String, LetterState> get keyStates => keyStatesOf(_guesses.length);
+
+  /// İlk [rows] tahminden öğrenilen klavye renkleri (son tahmin açılırken klavye o bitince renklensin diye).
+  Map<String, LetterState> keyStatesOf(int rows) {
     final out = <String, LetterState>{};
-    for (final g in _guesses) {
+    for (final g in _guesses.take(rows)) {
       final ev = evaluateGuess(g, _answer);
       final letters = g.split('');
       for (var i = 0; i < letters.length; i++) {
@@ -121,6 +132,7 @@ class DailyWordViewModel extends BaseViewModel {
     _submitFailed = false;
     _result = null;
     _finishedNow = false;
+    _rejects.clear();
     _restore();
     // Bir önceki günün kaydı artık gerekmez.
     _store.remove('$storagePrefix${dayKeyOf(DateTime(today.year, today.month, today.day - 1))}');
@@ -196,6 +208,7 @@ class DailyWordViewModel extends BaseViewModel {
     if (finished) return false;
     if (_current.length != WordRules.length) {
       _notice = WordNotice.tooShort;
+      _rejects.update(_guesses.length, (n) => n + 1, ifAbsent: () => 1);
       notify();
       return false;
     }

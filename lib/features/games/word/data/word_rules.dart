@@ -1,5 +1,7 @@
+import '../../../../core/utils/day_key.dart' show dayEpoch, dayNumberOf;
 import 'word_list.dart';
 
+export '../../../../core/utils/day_key.dart' show dayKeyOf, dayNumberOf;
 export '../../../../core/utils/formatters.dart' show trUpper;
 
 /// Günün Kelimesi kuralları: harf sayısı, Türkçe alfabe, büyük harf çevirimi, tahmin değerlendirmesi ve günün kelimesi.
@@ -13,8 +15,8 @@ abstract final class WordRules {
   /// Türk alfabesinin 29 harfi (Q, W, X yok).
   static const alphabet = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
 
-  /// Gün sayımının başlangıcı (yerel takvim günü).
-  static final epoch = DateTime.utc(2026);
+  /// Gün sayımının başlangıcı (yerel takvim günü); ortak [dayEpoch] ile aynı.
+  static final epoch = dayEpoch;
 }
 
 /// Bir harfin değerlendirme sonucu. Sıra önemli: klavyede en iyi bilgi kalır (isabet > var > yok).
@@ -48,13 +50,6 @@ List<LetterState> evaluateGuess(String guess, String answer) {
   }
   return out;
 }
-
-/// Yerel tarihin gün anahtarı: `2026-12-07`.
-String dayKeyOf(DateTime local) =>
-    '${local.year.toString().padLeft(4, '0')}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
-
-/// Başlangıçtan bu yana geçen takvim günü (yaz saatinden etkilenmesin diye UTC tarih üzerinden).
-int dayNumberOf(DateTime local) => DateTime.utc(local.year, local.month, local.day).difference(WordRules.epoch).inDays;
 
 /// Herkese aynı gün aynı kelime: gün sayısı mod liste uzunluğu.
 String dailyAnswer(DateTime local, {List<String> answers = DailyWordList.answers}) {

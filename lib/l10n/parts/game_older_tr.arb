@@ -1,0 +1,95 @@
+{
+  "@@locale": "tr",
+  "gameOlderQuestion": "Hangisi daha eski?",
+  "gameOlderIntro1": "İki Bursa yapısından daha eski olana dokun.",
+  "gameOlderIntro2": "Üstteki kartın yılı açık, alttakininki dokununca açılır. Yıl, kartta yazan olayın yılıdır.",
+  "gameOlderIntro3": "Bildikçe serin uzar; ilk yanlışta günün oyunu biter.",
+  "gameOlderStreak": "Seri: {count}",
+  "@gameOlderStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameOlderBest": "En iyi: {count}",
+  "@gameOlderBest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameOlderRewardHint": "Üst üste {count} doğruya +{amount} BUAN",
+  "@gameOlderRewardHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameOlderCorrect": "Doğru!",
+  "gameOlderWrong": "Yanlış!",
+  "gameOlderYearOf": "{name}, {event}: {year}",
+  "@gameOlderYearOf": {
+    "description": "Ekran okuyucu: yılı açık kart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "event": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "gameOlderYearHidden": "{name}, {event}, yılı gizli",
+  "@gameOlderYearHidden": {
+    "description": "Ekran okuyucu: yılı gizli kart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "event": {
+        "type": "String"
+      }
+    }
+  },
+  "gameOlderOverTitle": "{count, plural, =0{Bu sefer olmadı} =1{İlkini bildin!} other{Üst üste {count} doğru!}}",
+  "@gameOlderOverTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameOlderPerfect": "Hepsini bildin! Bugünlük bu kadar.",
+  "gameOlderAnswer": "Daha eski olan: {older}",
+  "@gameOlderAnswer": {
+    "placeholders": {
+      "older": {
+        "type": "String"
+      }
+    }
+  },
+  "gameOlderBuilt": "yapımı",
+  "gameOlderOpened": "açılışı",
+  "gameOlderMuseum": "müze olarak açılışı",
+  "gameOlderDeclared": "milli park ilanı",
+  "gameOlderShareText": "Hangisi Daha Eski? · {date}\n🏛️ Seri: {count}",
+  "@gameOlderShareText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

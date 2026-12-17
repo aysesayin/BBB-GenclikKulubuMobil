@@ -2,20 +2,23 @@ import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/games/game.dart';
+import '../../../data/repositories/daily_tour_store.dart';
 import '../../../data/repositories/games_repository.dart';
 
-/// Oyun merkezi verisi: oyunlar + (varsa) haftalık turnuva.
+/// Oyun merkezi verisi: oyunlar + (varsa) haftalık turnuva. Günün Turu [DailyTourController]'da (cihazda).
 class GamesHub {
   const GamesHub({required this.games, this.tournament});
   final List<Game> games;
   final Tournament? tournament;
 }
 
-/// F1 · Oyunlar. Turnuva alınamazsa liste yine gösterilir.
+/// F1 · Oyunlar. Turnuva alınamazsa liste yine gösterilir. Gelen katalog Günün Turu'na verilir (turun oyunları
+/// katalogdaki günlük oyunlardan seçilir).
 class GamesViewModel extends LoadableViewModel<GamesHub> {
-  GamesViewModel(this._repo);
+  GamesViewModel(this._repo, {DailyTourController? tour}) : _tour = tour;
 
   final GamesRepository _repo;
+  final DailyTourController? _tour;
 
   @override
   Object? get memoKey => '';
@@ -26,11 +29,13 @@ class GamesViewModel extends LoadableViewModel<GamesHub> {
     final tournamentF = _repo.tournament();
     final games = await gamesF;
     final tournament = (await tournamentF).dataOrNull;
+    final catalog = switch (games) {
+      Success(:final data) => data,
+      Failure(:final cached) => cached,
+    };
+    if (catalog != null) await _tour?.load(catalog);
     return switch (games) {
-      Success(:final data, :final fromCache) => Success(
-        GamesHub(games: data, tournament: tournament),
-        fromCache: fromCache,
-      ),
+      Success(:final data, :final fromCache) => Success(GamesHub(games: data, tournament: tournament), fromCache: fromCache),
       Failure(:final error, :final cached) => Failure(
         error,
         cached: cached == null ? null : GamesHub(games: cached, tournament: tournament),

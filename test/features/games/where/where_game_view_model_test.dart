@@ -294,4 +294,25 @@ void main() {
     await play(vm);
     expect(vm.hintOpen, isFalse);
   });
+
+  test('sonuç özeti: turların günü, yeni yerlerin saati, en yakın / ortalama uzaklık, paylaşım ızgarası', () async {
+    when(() => repo.whereRounds()).thenAnswer((_) async => const Success(_rounds));
+    when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult(awarded: 50)));
+    final vm = make();
+    expect(vm.day, '');
+    expect(vm.nextRoundsAt, isNull);
+    expect(vm.closestMeters, isNull);
+    await vm.load();
+    expect(vm.day, '2026-12-07');
+    expect(vm.nextRoundsAt, DateTime(2026, 12, 8));
+    expect(vm.now, now);
+
+    await play(vm); // 0 m → 1000
+    await play(vm, offset: .1); // ~11 km → 0
+    await play(vm, offset: .0135); // ~1,5 km → ~730
+    final m = [for (final r in vm.results) r.meters];
+    expect(vm.closestMeters, 0);
+    expect(vm.averageMeters, ((m[0] + m[1] + m[2]) / 3).round());
+    expect(vm.shareGrid, '🟩⬜🟨');
+  });
 }

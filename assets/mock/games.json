@@ -9,34 +9,72 @@
         "kind": "dailyWord",
         "reward": 100,
         "playsPerDay": 1,
-        "playsLeft": 1
-      },
-      {
-        "id": "game-bursa-bilgi",
-        "title": "Bursa Bilgi Yarışması",
-        "description": "10 soru, 15’er saniye. Ne kadar Bursalısın?",
-        "kind": "quiz",
-        "reward": 100,
-        "playsPerDay": 3,
-        "playsLeft": 2
+        "playsLeft": 1,
+        "period": "week"
       },
       {
         "id": "game-nerede-bu",
         "title": "Nerede Bu?",
         "description": "Fotoğraftaki Bursa köşesini haritada bul.",
         "kind": "whereIsIt",
-        "reward": 150,
+        "reward": 100,
         "playsPerDay": 1,
-        "playsLeft": 1
+        "playsLeft": 1,
+        "period": "week"
+      },
+      {
+        "id": "game-bursa-yapbozu",
+        "title": "Bursa Yapbozu",
+        "description": "Günün Bursa fotoğrafını parçaları yer değiştirerek tamamla.",
+        "kind": "puzzle"
+      },
+      {
+        "id": "game-dortlu-bul",
+        "title": "Dörtlü Bul",
+        "description": "16 kelimeyi dörder dörder grupla. 4 hata hakkın var.",
+        "kind": "groups"
+      },
+      {
+        "id": "game-hangisi-daha-eski",
+        "title": "Hangisi Daha Eski?",
+        "description": "İki Bursa yapısından eskisini seç, serini uzat.",
+        "kind": "older"
+      },
+      {
+        "id": "game-kelime-avi",
+        "title": "Kelime Avı",
+        "description": "Harf ızgarasında günün temasındaki kelimeleri bul.",
+        "kind": "wordSearch"
+      },
+      {
+        "id": "game-hedef-sayi",
+        "title": "Hedef Sayı",
+        "description": "Altı sayı ve dört işlemle günün hedefine ulaş.",
+        "kind": "target"
+      },
+      {
+        "id": "game-mini-sudoku",
+        "title": "Mini Sudoku",
+        "description": "6×6 ızgarayı her satır, sütun ve kutuda 1–6 olacak şekilde doldur.",
+        "kind": "sudoku"
+      },
+      {
+        "id": "game-hizli-parmak",
+        "title": "Hızlı Parmak",
+        "description": "1’den 25’e sırayla dokun, rekorunu kır.",
+        "kind": "speedTap"
+      },
+      {
+        "id": "game-hizli-hesap",
+        "title": "Hızlı Hesap",
+        "description": "60 saniyede olabildiğince çok işlem çöz.",
+        "kind": "mathSprint"
       },
       {
         "id": "game-hafiza",
         "title": "Hafıza Kartları",
         "description": "Bursa simgelerini eşleştir: Koza, Kılıç Kalkan, Karagöz…",
-        "kind": "memory",
-        "reward": 80,
-        "playsPerDay": null,
-        "playsLeft": 0
+        "kind": "memory"
       }
     ]
   },

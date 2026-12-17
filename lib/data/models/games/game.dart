@@ -13,6 +13,38 @@ enum GameKind {
   memory,
   @JsonValue('dailyWord')
   dailyWord,
+
+  /// Bursa Yapbozu: günün fotoğrafı karışık parçalarla.
+  @JsonValue('puzzle')
+  puzzle,
+
+  /// Dörtlü Bul: 16 kelimeyi 4'lü gruplara ayır.
+  @JsonValue('groups')
+  groups,
+
+  /// Hangisi Daha Eski?: iki Bursa yapısından eskisini seç, seri uzar.
+  @JsonValue('older')
+  older,
+
+  /// Kelime Avı: harf ızgarasında günün temasındaki kelimeleri bul.
+  @JsonValue('wordSearch')
+  wordSearch,
+
+  /// Hedef Sayı: altı sayı ve dört işlemle günün hedefine ulaş.
+  @JsonValue('target')
+  target,
+
+  /// Mini Sudoku: 6×6 günlük sudoku.
+  @JsonValue('sudoku')
+  sudoku,
+
+  /// Hızlı Parmak: karışık 1–25 sayılarına sırayla en kısa sürede dokun (sınırsız, kişisel rekor).
+  @JsonValue('speedTap')
+  speedTap,
+
+  /// Hızlı Hesap: 60 saniyede olabildiğince çok işlem (sınırsız, kişisel rekor).
+  @JsonValue('mathSprint')
+  mathSprint,
   @JsonValue('other')
   other,
 }
@@ -37,6 +69,14 @@ abstract final class GameIds {
   static const whereIsIt = 'game-nerede-bu';
   static const dailyWord = 'game-gunun-kelimesi';
   static const memory = 'game-hafiza';
+  static const puzzle = 'game-bursa-yapbozu';
+  static const groups = 'game-dortlu-bul';
+  static const older = 'game-hangisi-daha-eski';
+  static const wordSearch = 'game-kelime-avi';
+  static const target = 'game-hedef-sayi';
+  static const sudoku = 'game-mini-sudoku';
+  static const speedTap = 'game-hizli-parmak';
+  static const mathSprint = 'game-hizli-hesap';
 
   /// `game-nerede-bu` → `oyun-nerede-bu`.
   static String taskCodeOf(String gameId) => 'oyun-${gameId.startsWith('game-') ? gameId.substring(5) : gameId}';
@@ -123,6 +163,17 @@ abstract class GameScoreResult with _$GameScoreResult {
   }) = _GameScoreResult;
 
   factory GameScoreResult.fromJson(Map<String, dynamic> json) => _$GameScoreResultFromJson(json);
+}
+
+/// Bursa Yapbozu fotoğrafı (canlıda görselli tesis). Fotoğraf yoksa ya da yüklenemezse oyun uygulamadaki çizimle oynanır.
+class PuzzlePhoto {
+  const PuzzlePhoto({required this.id, required this.title, required this.imageUrl});
+
+  final String id;
+
+  /// Yerin adı (yapboz bitince gösterilir).
+  final String title;
+  final String imageUrl;
 }
 
 /// "Nerede Bu?" turu: fotoğraf (yoksa ad ipucu) + doğru konum. Konum istemcide; puan BU'AN görevinde sınırlı.

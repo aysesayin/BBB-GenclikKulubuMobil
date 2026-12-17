@@ -1,30 +1,43 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import '../../../core/base/base_view_model.dart';
 import '../../../core/network/api_result.dart';
+import '../../../core/storage/cache_store.dart';
 import '../../../data/models/games/game.dart';
 import '../../../data/repositories/games_repository.dart';
 
 /// "Hafıza Kartları" mini oyunu (yerleşik, Flame'siz). İstemci yalnız hamle
-/// sayısı ve süreyi bildirir; BUAN sunucuda hesaplanır.
+/// sayısı ve süreyi bildirir; BUAN sunucuda hesaplanır. Günlük değildir: istenildiği
+/// kadar oynanır. En az hamleli oyun (rekor) cihazda [bestKey] altında saklanır.
 class MemoryGameViewModel extends BaseViewModel {
   MemoryGameViewModel(
     this._repo, {
     required this.gameId,
     this.pairs = 6,
+    CacheStore? store,
     math.Random? random,
     DateTime Function()? clock,
     this.mismatchDelay = const Duration(milliseconds: 700),
-  }) : _random = random ?? math.Random(),
+  }) : _store = store,
+       _random = random ?? math.Random(),
        _clock = clock ?? DateTime.now {
+    final saved = int.tryParse(store?.readString(bestKey) ?? '');
+    _best = saved != null && saved > 0 ? saved : null;
     _deal();
   }
 
+  /// En az hamle rekoru (sayı metni). `user.` önekli: oturum kapanınca silinir.
+  static const bestKey = 'user.game.memory.best';
+
   final GamesRepository _repo;
+  final CacheStore? _store;
   final String gameId;
   final int pairs;
   final math.Random _random;
   final DateTime Function() _clock;
+
+  /// Eşleşmeyen iki kartın kapanmadan önce açık kaldığı süre.
   final Duration mismatchDelay;
 
   late List<int> _deck;
@@ -34,10 +47,14 @@ class MemoryGameViewModel extends BaseViewModel {
   bool _locked = false;
   int _moves = 0;
   DateTime? _startedAt;
+  DateTime? _endedAt;
   bool _submitting = false;
   GameScoreResult? _result;
   bool _submitFailed = false;
   String _sessionId = '';
+  int? _best;
+  bool _newBest = false;
+  int _round = 0;
 
   /// Kart → sembol indeksi (0..pairs-1).
   List<int> get deck => _deck;
@@ -47,8 +64,30 @@ class MemoryGameViewModel extends BaseViewModel {
   GameScoreResult? get result => _result;
   bool get submitFailed => _submitFailed;
 
+  /// Kaçıncı dağıtım (her [restart]'ta artar): ekran kartları yeni dağıtımda baştan (kapalı) kurar.
+  int get round => _round;
+
+  /// İlk kart açıldı, süre işliyor (ya da oyun bitti).
+  bool get started => _startedAt != null;
+
+  /// Geçen süre: ilk karttan şimdiye; oyun bitince son eşleşmede durur.
+  Duration get elapsed {
+    final start = _startedAt;
+    if (start == null) return Duration.zero;
+    return (_endedAt ?? _clock()).difference(start);
+  }
+
+  /// En az hamleli bitiş (bu oyun dahil); hiç bitirilmediyse null.
+  int? get best => _best;
+
+  /// Bu oyun önceki rekoru geçti (ilk bitiş rekor sayılmaz).
+  bool get isNewBest => _newBest;
+
   bool isFaceUp(int i) => _open.contains(i) || _matched.contains(i);
   bool isMatched(int i) => _matched.contains(i);
+
+  /// Eşleşmeyen çift kapanmayı bekliyor: bu kart o çiftten.
+  bool isMismatched(int i) => _locked && _open.contains(i);
 
   void _deal() {
     _deck = [
@@ -60,8 +99,11 @@ class MemoryGameViewModel extends BaseViewModel {
     _locked = false;
     _moves = 0;
     _startedAt = null;
+    _endedAt = null;
     _result = null;
     _submitFailed = false;
+    _newBest = false;
+    _round++;
     _sessionId = 'mem-${_clock().microsecondsSinceEpoch}-${_random.nextInt(1000000)}';
   }
 
@@ -87,8 +129,14 @@ class MemoryGameViewModel extends BaseViewModel {
         ..remove(first)
         ..remove(i);
       _matched.addAll([first, i]);
+      if (finished) _endedAt = _clock();
+      final record = finished && _takeBest();
       notify();
-      if (finished) await _submit();
+      if (finished) {
+        // Rekor yazımı beklenmez: skor gönderimi (ve "Yükleniyor") hemen başlar.
+        if (record) unawaited(_saveBest());
+        await _submit();
+      }
       return;
     }
     _locked = true;
@@ -100,6 +148,23 @@ class MemoryGameViewModel extends BaseViewModel {
       ..remove(i);
     _locked = false;
     notify();
+  }
+
+  /// Hamle sayısı rekordan azsa (ya da ilk bitişse) rekoru günceller; kaydedilecekse true.
+  bool _takeBest() {
+    final previous = _best;
+    if (previous != null && _moves >= previous) return false;
+    _best = _moves;
+    _newBest = previous != null;
+    return true;
+  }
+
+  Future<void> _saveBest() async {
+    try {
+      await _store?.writeString(bestKey, '$_moves');
+    } on Object {
+      // Rekor yalnız cihazda; yazılamazsa skor gönderimi yine yapılır.
+    }
   }
 
   Future<void> _submit() async {

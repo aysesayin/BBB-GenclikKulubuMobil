@@ -7,6 +7,31 @@ abstract final class GameIcons {
 
   /// Harf karoları (Günün Kelimesi).
   static const word = 'M3 7h5v5H3zM9.5 7h5v5h-5zM16 7h5v5h-5zM3 14h5v5H3zM5.5 9.5h.01M12 9.5h.01';
+
+  /// Yapboz parçası (Bursa Yapbozu).
+  static const puzzle = 'M5 8h3.5a2 2 0 1 1 4 0H16v3.5a2 2 0 1 1 0 4V19h-3.5a2 2 0 1 0-4 0H5v-3.5a2 2 0 1 0 0-4z';
+
+  /// Dört kare, biri işaretli (Dörtlü Bul).
+  static const groups = 'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8zM15.5 17l1.5 1.5 3-3';
+
+  /// Kum saati (Hangisi Daha Eski?).
+  static const older = 'M6 3h12M6 21h12M7 3v2a5 5 0 0 0 10 0V3M7 21v-2a5 5 0 0 1 10 0v2M12 10v4';
+
+  /// Büyüteç ve harf karoları (Kelime Avı).
+  static const wordSearch = 'M3 3h6v6H3zM3 13h6v6H3zM13 3h6v6h-6zM12 16.5a4 4 0 1 0 8 0a4 4 0 1 0-8 0M19 19.5l2.5 2.5';
+
+  /// Hedef tahtası (Hedef Sayı).
+  static const target = 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0';
+
+  /// 3×3 ızgara (Mini Sudoku).
+  static const sudoku = 'M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18';
+
+  /// Şimşek (Hızlı Parmak).
+  static const speedTap = 'M13 2L4 14h7l-1 8 9-12h-7z';
+
+  /// Artı, eksi, çarpı, bölü (Hızlı Hesap).
+  static const mathSprint = 'M4 7h6M7 4v6M14 7h6M5 15l4 4M9 15l-4 4M14 17h6M17 14h.01M17 20h.01';
+
   static const trophyArt = 'M90 60h60v30a30 30 0 0 1-60 0zM120 120v26M100 150h40';
 
   /// Hafıza kartı sembolleri: koza, kılıç-kalkan, Karagöz, kubbe, teleferik, kestane.
@@ -25,6 +50,14 @@ abstract final class GameIcons {
     GameKind.whereIsIt => AppIcons.pin,
     GameKind.memory => memory,
     GameKind.dailyWord => word,
+    GameKind.puzzle => puzzle,
+    GameKind.groups => groups,
+    GameKind.older => older,
+    GameKind.wordSearch => wordSearch,
+    GameKind.target => target,
+    GameKind.sudoku => sudoku,
+    GameKind.speedTap => speedTap,
+    GameKind.mathSprint => mathSprint,
     GameKind.other => AppIcons.game,
   };
 }

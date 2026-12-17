@@ -69,6 +69,30 @@
       }
     }
   },
+  "gameMemoryCardMatched": "{name}, eşleşti",
+  "@gameMemoryCardMatched": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameMemoryBestNone": "Henüz yok",
+  "gameMemoryNewBest": "Yeni rekor!",
+  "gameMemoryIntro1": "Bir karta dokunup çevir, sonra eşini bul.",
+  "gameMemoryIntro2": "Eşleşmeyen iki kart kısa süre sonra kapanır: yerlerini aklında tut.",
+  "gameMemoryIntro3": "Ne kadar az hamle, o kadar iyi. En iyi sonucun saklanır.",
+  "gameMemoryShareText": "Hafıza Kartları · Bursa\n🃏 {moves} hamle · {time}",
+  "@gameMemoryShareText": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "gameSymbolKoza": "Koza",
   "gameSymbolKilicKalkan": "Kılıç Kalkan",
   "gameSymbolKaragoz": "Karagöz",
