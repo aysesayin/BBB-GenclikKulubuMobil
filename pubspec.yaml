@@ -104,6 +104,7 @@ flutter:
     # assets/mock/*.json asset değildir: tool/codegen.dart koda gömer, canlı release derlemesine girmez.
     - assets/images/
     - assets/images/sports/ # Program sayfası üst görseli: branş fotoğrafları (kaynaklar docs/GORSEL_KAYNAKLARI.md)
+    - assets/images/app_icons/ # Ayarlar › Uygulama ikonu küçük görselleri (tool/branding/render_app_icons_test.dart)
   fonts:
     - family: Nunito
       fonts:

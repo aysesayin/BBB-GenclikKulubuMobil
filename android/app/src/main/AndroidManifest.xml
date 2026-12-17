@@ -43,9 +43,13 @@
               />
             <!-- Uygulama dış bağlantıyla açılmaz; Flutter'ın yerleşik derin bağlantı yönlendirmesi kapalı. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <!-- Ana ekran simgesi aşağıdaki AppIcon* takma adlarından gelir (uygulama ikonu seçimi). Bu süzgeç
+                 başlatıcıda görünmez (veri şeması ister, başlatıcının isteğinde veri yok): yalnız `flutter run`
+                 açılacak etkinliği bulabilsin diye var; Flutter aracı takma adlardaki LAUNCHER'ı okumuyor. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <data android:scheme="genclik-flutter-run"/>
             </intent-filter>
             <!-- Health Connect izin gerekçesi ekranı -->
             <intent-filter>
@@ -61,6 +65,64 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Uygulama ikonu (panel › Tema › Uygulama ikonu ya da Ayarlar › Görünüm): ana ekrandaki simge bu takma
+             adlardan hangisi açıksa onunkidir; aynı anda yalnız biri açık. MainActivity.AppIconChannel değiştirir.
+             Simgeler: tool/branding/render_app_icons_test.dart. -->
+        <activity-alias
+            android:name=".AppIconDefault"
+            android:exported="true"
+            android:enabled="true"
+            android:icon="@mipmap/ic_launcher"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".AppIconKis"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_kis"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".AppIconMilli"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_milli"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".AppIconDini"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_dini"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".AppIconKutlama"
+            android:exported="true"
+            android:enabled="false"
+            android:icon="@mipmap/ic_launcher_kutlama"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity-alias>
         <!-- Push: kanal belirtmeyen bildirim "Duyurular" kanalına düşer (kanallar MainActivity'de oluşturulur). -->

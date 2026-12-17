@@ -9,6 +9,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/interceptors/logging_interceptor.dart';
+import '../../../core/theme/app_icon_controller.dart';
 import '../../../core/theme/brand_colors.dart';
 import '../../models/app/app_config.dart';
 import '../app_service.dart';
@@ -113,6 +114,15 @@ class LiveAppService extends AppService {
     final vars = Json.map(Json.map(body)['cssDegiskenleri'] ?? const <String, dynamic>{});
     return BrandColors.fromHex(primary: vars['--c-primary'], secondary: vars['--c-secondary'], accent: vars['--c-cta']);
   }
+
+  /// Panel › Site içeriği › Tema › Uygulama ikonu: `GET tema` › `uygulamaIkonu`. Renklerle aynı anda istenir, ağa tek
+  /// istek çıkar (DioClient eş zamanlı GET'leri birleştirir).
+  @override
+  Future<ApiResult<AppIconChoice>> siteAppIcon() => _live.get(LiveEndpoints.siteTheme, parse: siteAppIconFrom);
+
+  /// Alan yoksa (sunucu eski) ya da bu sürümün tanımadığı bir ikonsa normal ikon.
+  static AppIconChoice siteAppIconFrom(Object? body) =>
+      AppIconChoice.byCode(Json.map(body)['uygulamaIkonu']) ?? AppIconChoice.standard;
 
   static ApiResult<String> _pick(List<Map<String, dynamic>> texts, String type) {
     String typeOf(Object? v) => v is num ? _typeByNumber[v.toInt()] ?? '' : '$v'.toUpperCase();

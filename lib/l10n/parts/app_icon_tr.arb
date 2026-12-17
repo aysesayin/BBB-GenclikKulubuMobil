@@ -1,0 +1,27 @@
+{
+  "@@locale": "tr",
+  "appIconTitle": "Uygulama ikonu",
+  "appIconAuto": "Otomatik",
+  "appIconAutoNote": "Gençlik Kulübü'nün seçtiği ikonu kullanır (şu an: {name}).",
+  "@appIconAutoNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appIconOwnNote": "{name}: yalnız bu telefonda geçerli.",
+  "@appIconOwnNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appIconAndroidNote": "İkon, uygulamadan çıkınca değişir.",
+  "appIconStandard": "Normal",
+  "appIconWinter": "Kış",
+  "appIconNational": "Milli günler",
+  "appIconReligious": "Dini günler",
+  "appIconCelebration": "Kutlama"
+}

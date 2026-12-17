@@ -20,6 +20,64 @@ import UIKit
     if let registrar = registry.registrar(forPlugin: "SecureScreenPlugin") {
       SecureScreenPlugin.register(with: registrar)
     }
+    if let registrar = registry.registrar(forPlugin: "AppIconPlugin") {
+      AppIconPlugin.register(with: registrar)
+    }
+  }
+}
+
+/// Uygulama ikonu (Dart: AppIconPlatform.channel). Kodlar paneldeki seçimle aynı (`VARSAYILAN|KIS|MILLI|DINI|KUTLAMA`);
+/// dönem ikonları Assets.xcassets'teki AppIcon-* takımlarıdır (ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES).
+/// iOS değişikliği uygulama öndeyken yapar ve kişiye kısa bir uyarı gösterir; arka plandaysa öne gelince uygulanır.
+final class AppIconPlugin: NSObject, FlutterPlugin {
+  private static let names: [String: String] = [
+    "KIS": "AppIcon-Kis", "MILLI": "AppIcon-Milli", "DINI": "AppIcon-Dini", "KUTLAMA": "AppIcon-Kutlama",
+  ]
+  private static let defaultCode = "VARSAYILAN"
+
+  /// Öne gelince uygulanacak ikon kodu.
+  private var pending: String?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "genclik/app_icon", binaryMessenger: registrar.messenger())
+    let instance = AppIconPlugin()
+    registrar.addMethodCallDelegate(instance, channel: channel)
+    NotificationCenter.default.addObserver(
+      instance, selector: #selector(didBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "current":
+      let name = UIApplication.shared.alternateIconName
+      result(Self.names.first(where: { $0.value == name })?.key ?? Self.defaultCode)
+    case "set":
+      guard let code = call.arguments as? String, code == Self.defaultCode || Self.names[code] != nil else {
+        result(FlutterError(code: "bilinmeyen-ikon", message: "Uygulama ikonu tanınmıyor", details: nil))
+        return
+      }
+      pending = code
+      apply()
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  @objc private func didBecomeActive() {
+    apply()
+  }
+
+  private func apply() {
+    let app = UIApplication.shared
+    guard let code = pending, app.supportsAlternateIcons, app.applicationState == .active else { return }
+    let name = Self.names[code]
+    pending = nil
+    guard app.alternateIconName != name else { return }
+    app.setAlternateIconName(name) { error in
+      // Olmazsa (ör. o an bir sistem penceresi açık) bir sonraki öne gelişte yeniden denenir.
+      if error != nil { self.pending = code }
+    }
   }
 }
 

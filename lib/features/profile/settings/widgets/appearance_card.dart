@@ -7,13 +7,14 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/app_icon_picker.dart';
 import '../../widgets/profile_ui.dart';
 import '../../widgets/theme_color_picker.dart';
 import '../../widgets/theme_mode_selector.dart';
 import 'settings_rows.dart';
 
 /// Görünüm kartı: en üstte Ekran görünümü satırı (Normal / Kolay seçimini açar), Hareketleri azalt ve Mesajlar
-/// kendiliğinden kapanmasın anahtarları, altında tema, tema rengi, dil segmenti ve yazı boyutu notu.
+/// kendiliğinden kapanmasın anahtarları, altında tema, tema rengi, uygulama ikonu, dil segmenti ve yazı boyutu notu.
 /// [languageIndex] null ise dil segmenti gizlenir (misafir).
 class AppearanceCard extends StatelessWidget {
   const AppearanceCard({super.key, this.languageIndex, this.onLanguage});
@@ -52,6 +53,8 @@ class AppearanceCard extends StatelessWidget {
               const ThemeModeSelector(),
               const SizedBox(height: 14),
               const ThemeColorPicker(),
+              const SizedBox(height: 14),
+              const AppIconPicker(),
               if (lang != null && onLang != null) ...[
                 const SizedBox(height: 14),
                 LabeledSegment(

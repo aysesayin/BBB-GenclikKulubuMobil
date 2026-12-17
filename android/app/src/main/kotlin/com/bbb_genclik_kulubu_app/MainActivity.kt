@@ -2,6 +2,9 @@ package com.bbb_genclik_kulubu_app
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -61,5 +64,83 @@ class MainActivity : FlutterFragmentActivity() {
             }
             result.success(null)
         }
+        // Uygulama ikonu (Dart: AppIconPlatform.channel).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AppIcons.CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "current" -> result.success(AppIcons.current(this))
+                "set" -> {
+                    val code = call.arguments as? String
+                    if (code == null || code !in AppIcons.aliases) {
+                        result.error("bilinmeyen-ikon", "Uygulama ikonu tanınmıyor: $code", null)
+                    } else {
+                        pendingIcon = code.takeIf { it != AppIcons.current(this) }
+                        result.success(null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /** Uygulamadan çıkınca uygulanacak ikon (null: değişiklik yok). */
+    private var pendingIcon: String? = null
+
+    // Görünen etkinliğin takma adını kapatmak Android'de etkinliği kapatır; ikon bu yüzden uygulama arka plandayken
+    // değiştirilir. Dönüşte uygulama baştan açılır.
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) return
+        pendingIcon?.let { AppIcons.apply(this, it) }
+        pendingIcon = null
+    }
+}
+
+/**
+ * Ana ekran simgesi: manifestteki AppIcon* takma adlarından açık olanınki. Kodlar paneldeki seçimle aynı
+ * (`VARSAYILAN|KIS|MILLI|DINI|KUTLAMA`).
+ */
+private object AppIcons {
+    const val CHANNEL = "genclik/app_icon"
+    private const val DEFAULT = "VARSAYILAN"
+
+    val aliases = mapOf(
+        DEFAULT to "AppIconDefault",
+        "KIS" to "AppIconKis",
+        "MILLI" to "AppIconMilli",
+        "DINI" to "AppIconDini",
+        "KUTLAMA" to "AppIconKutlama",
+    )
+
+    private fun component(context: Context, alias: String): ComponentName {
+        // Takma ad adları manifestte göreli (namespace'e göre); applicationId'den (".dev" eki) farklı olabilir.
+        val namespace = MainActivity::class.java.name.substringBeforeLast('.')
+        return ComponentName(context.packageName, "$namespace.$alias")
+    }
+
+    private fun isEnabled(context: Context, code: String): Boolean =
+        when (context.packageManager.getComponentEnabledSetting(component(context, aliases.getValue(code)))) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> code == DEFAULT // manifestte yalnız varsayılan açık
+            else -> false
+        }
+
+    fun current(context: Context): String = aliases.keys.firstOrNull { it != DEFAULT && isEnabled(context, it) } ?: DEFAULT
+
+    /** Önce yeni takma ad açılır, sonra ötekiler kapanır: arada simgesiz kalınmaz. Durumu zaten doğru olana dokunmaz. */
+    fun apply(context: Context, code: String) {
+        val pm = context.packageManager
+        fun set(other: String, on: Boolean) {
+            if (isEnabled(context, other) == on) return
+            // Manifestteki hâline dönüşte DEFAULT yazılır: varsayılana dönünce iz kalmaz.
+            val manifestOn = other == DEFAULT
+            val state = when {
+                on == manifestOn -> PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                on -> PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else -> PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
+            pm.setComponentEnabledSetting(component(context, aliases.getValue(other)), state, PackageManager.DONT_KILL_APP)
+        }
+        set(code, true)
+        aliases.keys.filter { it != code }.forEach { set(it, false) }
     }
 }

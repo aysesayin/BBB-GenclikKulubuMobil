@@ -31,6 +31,7 @@ import '../services/push/push_service.dart';
 import '../session/session_controller.dart';
 import '../storage/cache_store.dart';
 import '../storage/secure_storage.dart';
+import '../theme/app_icon_controller.dart';
 import '../theme/locale_controller.dart';
 import '../theme/theme_color_controller.dart';
 import '../theme/theme_controller.dart';
@@ -73,6 +74,18 @@ Future<void> setupLocator() async {
         cache,
         fetchSite: ApiConfig.isLive
             ? () async => switch (await sl<AppService>().siteTheme()) {
+                  Success(:final data) => data,
+                  Failure() => null,
+                }
+            : null,
+      ),
+    )
+    // Uygulama ikonu (panel ya da kişinin seçimi); açılışta GenclikApp panelinkini okuyup telefona bildirir.
+    ..registerSingleton<AppIconController>(
+      AppIconController(
+        cache,
+        fetchSite: ApiConfig.isLive
+            ? () async => switch (await sl<AppService>().siteAppIcon()) {
                   Success(:final data) => data,
                   Failure() => null,
                 }

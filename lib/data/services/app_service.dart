@@ -1,6 +1,7 @@
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/theme/app_icon_controller.dart';
 import '../../core/theme/brand_colors.dart';
 import '../models/app/app_config.dart';
 
@@ -22,4 +23,7 @@ class AppService {
 
   /// Site (panel) tema renkleri. Mock'ta site teması yok: uygulama kendi paletinde kalır.
   Future<ApiResult<BrandColors>> siteTheme() async => const Success(BrandColors.none);
+
+  /// Panelde seçilen uygulama ikonu. Mock'ta panel yok: normal ikon.
+  Future<ApiResult<AppIconChoice>> siteAppIcon() async => const Success(AppIconChoice.standard);
 }

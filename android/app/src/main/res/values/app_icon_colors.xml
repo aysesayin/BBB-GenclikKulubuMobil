@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dönem ikonlarının uyarlanabilir simge zeminleri. tool/branding/render_app_icons_test.dart üretir. -->
+<resources>
+    <color name="ic_launcher_kis_background">#3577D4</color>
+    <color name="ic_launcher_milli_background">#E30A17</color>
+    <color name="ic_launcher_dini_background">#243B87</color>
+    <color name="ic_launcher_kutlama_background">#7B4FD6</color>
+</resources>

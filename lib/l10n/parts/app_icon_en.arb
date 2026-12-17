@@ -1,0 +1,27 @@
+{
+  "@@locale": "en",
+  "appIconTitle": "App icon",
+  "appIconAuto": "Automatic",
+  "appIconAutoNote": "Uses the icon chosen by the Youth Club (now: {name}).",
+  "@appIconAutoNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appIconOwnNote": "{name}: applies to this phone only.",
+  "@appIconOwnNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appIconAndroidNote": "The icon changes when you leave the app.",
+  "appIconStandard": "Standard",
+  "appIconWinter": "Winter",
+  "appIconNational": "National days",
+  "appIconReligious": "Religious days",
+  "appIconCelebration": "Celebration"
+}
