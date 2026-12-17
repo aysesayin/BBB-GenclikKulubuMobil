@@ -2,6 +2,7 @@ import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
+import 'package:bbb_genclik_kulubu_app/core/utils/formatters.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/card/digital_card.dart';
@@ -14,6 +15,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart'
 import 'package:bbb_genclik_kulubu_app/data/repositories/opportunity_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/view/card_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/card_details.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/holo_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/opportunities/widgets/ticket_parts.dart';
 import 'package:flutter/material.dart';
@@ -43,7 +45,7 @@ void main() {
           memberNo: '0016 4821',
           level: 3,
           levelName: 'Kâşif',
-          userId: '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17',
+          userCode: 'K7M2X9PA',
           maskedTckn: '1234*****90',
           birthDate: DateTime(2007, 4, 23),
           memberSince: DateTime(2025, 9, 14),
@@ -92,6 +94,8 @@ void main() {
     await open(tester);
     expect(onCard('Ayşe Su'), findsOneWidget);
     expect(onCard('Sv 3 · Kâşif'), findsOneWidget);
+    // Sol üst köşede küçük QR simgesi (kartın arkasında QR olduğunu gösterir).
+    expect(tester.widget<HoloCard>(find.byType(HoloCard)).qrBadge, isTrue);
     expect(find.text('QR için kartı çevir'), findsOneWidget);
     expect(find.text('QR Okut'), findsNothing);
     expect(pin('8315'), findsNothing);
@@ -113,7 +117,7 @@ void main() {
     await disposeApp(tester);
   });
 
-  testWidgets('kart yüzünde kimlik yok, üyelik satırı var; kimlik, telefon, e-posta "Kart bilgileri"nde, kimlik kopyalanır', (tester) async {
+  testWidgets('kart yüzünde adın altında kullanıcı kodu; kod, telefon, e-posta "Kart bilgileri"nde, kod kopyalanır', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
@@ -121,32 +125,45 @@ void main() {
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await open(tester);
-    expect(onCard('Aktif üye'), findsOneWidget);
-    expect(onCard('Katılım: Eylül 2025'), findsOneWidget);
-    expect(find.textContaining('8f3c2a1e'), findsNothing);
+    // Adın altında, eski "Aktif üye · Katılım" satırının yerinde kullanıcı kodu; kod varken üye no yazmaz.
+    expect(onCard('KULLANICI KODU'), findsOneWidget);
+    expect(onCard('K7M2-X9PA'), findsOneWidget);
+    expect(find.textContaining('Aktif üye'), findsNothing);
+    expect(find.textContaining('Katılım'), findsNothing);
+    expect(find.textContaining('ÜYE NO'), findsNothing);
     expect(find.text('0532 *** ** 47'), findsNothing);
     await tester.tap(find.text('Kart bilgileri'));
     await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
-    expect(find.text('8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17'), findsOneWidget);
+    expect(find.text('Kullanıcı kodu'), findsOneWidget);
+    expect(find.descendant(of: find.byType(CardDetails), matching: find.text('K7M2-X9PA')), findsOneWidget);
     expect(find.text('1234*****90'), findsOneWidget);
     expect(find.text('23 Nisan 2007'), findsOneWidget);
     await tester.dragUntilVisible(find.text('ay****@example.com'), find.byType(SingleChildScrollView).last, const Offset(0, -200));
     expect(find.text('0532 *** ** 47'), findsOneWidget);
-    expect(find.text('Üyelik durumu'), findsOneWidget);
+    // Üyelik durumu ve başlangıcı kartta hiç yazmaz: "Kart bilgileri"nde de yok.
+    expect(find.text('Üyelik durumu'), findsNothing);
+    expect(find.text('Üyelik başlangıcı'), findsNothing);
+    expect(find.text('Aktif üye'), findsNothing);
+    expect(find.text('14 Eylül 2025'), findsNothing);
     await tester.dragUntilVisible(find.byTooltip('Kopyala'), find.byType(SingleChildScrollView).last, const Offset(0, 200));
     await tester.tap(find.byTooltip('Kopyala'));
     await tester.pump();
-    expect(copied, '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17');
+    expect(copied, 'K7M2-X9PA');
     await disposeApp(tester);
   });
 
-  testWidgets('askıdaki üyelik kartta görünür', (tester) async {
+  testWidgets('üyelik durumu (askıda da) ve başlangıcı ne kart yüzünde ne "Kart bilgileri"nde yazar', (tester) async {
     when(() => repo.card()).thenAnswer(
       (_) async =>
           Success(DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '', status: MemberStatus.suspended, memberSince: DateTime(2025, 9, 14))),
     );
     await open(tester);
-    expect(onCard('Üyelik askıda'), findsOneWidget);
+    expect(find.textContaining('Üyelik askıda'), findsNothing);
+    await tester.tap(find.text('Kart bilgileri'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
+    expect(find.textContaining('Üyelik askıda'), findsNothing);
+    expect(find.text('Üyelik başlangıcı'), findsNothing);
+    expect(find.text('14 Eylül 2025'), findsNothing);
     await disposeApp(tester);
   });
 
@@ -161,12 +178,13 @@ void main() {
     await disposeApp(tester);
   });
 
-  testWidgets('canlı kart yüzü: üye no ve seviye yoksa gizlenir', (tester) async {
+  testWidgets('canlı kart yüzü: kullanıcı kodu, üye no ve seviye yoksa gizlenir', (tester) async {
     when(() => repo.card()).thenAnswer((_) async => const Success(DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '', level: 0)));
     when(() => repo.token()).thenAnswer((_) async => const Success(CardToken(token: 'tok-1', pin: '004213')));
     await open(tester);
     expect(onCard('Ayşe Su'), findsOneWidget);
     expect(find.textContaining('ÜYE NO'), findsNothing);
+    expect(find.textContaining('KULLANICI KODU'), findsNothing);
     expect(find.textContaining('Sv '), findsNothing);
     expect(find.text('Yakında'), findsNothing);
     await flip(tester, 'Ayşe Su');
@@ -174,10 +192,14 @@ void main() {
     await disposeApp(tester);
   });
 
-  testWidgets('kartımla neler var: fırsat, hediye, kupon, indirim; kullanılmadı / kullanıldı süzgeci', (tester) async {
+  testWidgets('kartımla kullanılanlar: her kaynak tek satırda özetiyle; son günü yaklaşanlar sırayla', (tester) async {
+    final now = DateTime.now();
+    final soon = now.add(const Duration(days: 3)), later = now.add(const Duration(days: 20));
     when(() => opps.mine()).thenAnswer(
       (_) async => Success([
-        WalletItem(id: 'w1', opportunityId: 'o1', brand: 'Kafe', title: 'Kahve', expiresAt: DateTime(2027, 1, 5)),
+        WalletItem(id: 'w5', opportunityId: 'o5', brand: 'Sinema', title: 'Film bileti', expiresAt: later),
+        WalletItem(id: 'w1', opportunityId: 'o1', brand: 'Kafe', title: 'Kahve', expiresAt: soon),
+        WalletItem(id: 'w6', opportunityId: 'o6', brand: 'Müze', title: 'Giriş', expiresAt: now.add(const Duration(days: 90))),
         const WalletItem(id: 'w2', opportunityId: 'o2', brand: 'Teleferik', title: 'Bilet'),
         WalletItem(id: 'w3', opportunityId: 'o3', brand: 'Kitap Durağı', title: 'Kitap', status: WalletStatus.used, usedAt: DateTime(2026, 11, 2)),
         const WalletItem(id: 'w4', opportunityId: 'o4', brand: 'Dil Okulu', title: 'Kurs', status: WalletStatus.expired),
@@ -200,38 +222,67 @@ void main() {
     );
     when(() => profile.discounts()).thenAnswer((_) async => const Failure(UnavailableException()));
     await open(tester);
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    expect(find.text('1.250'), findsOneWidget); // BUAN bakiyesi, tek şeritte
+    expect(find.text('4'), findsOneWidget); // kullanılmamış fırsat
+    expect(find.text(Fmt.currency(150)), findsOneWidget); // kupon bakiyesi
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pump();
-    expect(find.text('Kartımla neler var'), findsOneWidget);
-    expect(find.text('1.250'), findsOneWidget); // BUAN bakiyesi
+    expect(find.text('Kartımla kullanılanlar'), findsOneWidget);
     expect(find.text('Fırsatlarım'), findsOneWidget);
-    expect(find.text('Kafe · Kahve'), findsOneWidget);
-    expect(find.text('Dil Okulu · Kurs'), findsOneWidget);
-    expect(find.text('Kullanılmadı · 2'), findsOneWidget);
-    await tester.ensureVisible(find.text('Kullanıldı · 1'));
+    expect(find.text('4 kullanılmadı · 1 kullanıldı'), findsOneWidget);
+    expect(find.text('Hediyelerim'), findsOneWidget);
+    expect(find.text('Matara kargoda'), findsOneWidget);
+    expect(find.text('Kuponlarım'), findsOneWidget);
+    expect(find.text('${Fmt.currency(150)} bakiye'), findsOneWidget);
+    expect(find.text('İndirimlerim'), findsNothing); // uç yok → satır çizilmez
+    // Ayrıntılı listeler ve süzgeçler artık kendi ekranlarında.
+    expect(find.textContaining('Tümü · '), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pump();
-    await tester.tap(find.text('Kullanıldı · 1'));
-    await tester.pump();
-    expect(find.text('Kitap Durağı · Kitap'), findsOneWidget);
-    expect(find.text('Kafe · Kahve'), findsNothing);
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
-    await tester.pump();
-    expect(find.text('Matara'), findsOneWidget);
-    expect(find.text('Kargoya verildi'), findsOneWidget);
-    expect(find.text('Havuz iadesi'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
-    await tester.pump();
-    expect(find.text('İndirimlerim'), findsNothing); // uç yok → bölüm çizilmez
+    expect(find.text('Son günü yaklaşanlar'), findsOneWidget);
+    expect(find.text('Kahve'), findsOneWidget);
+    expect(find.text('Film bileti'), findsOneWidget);
+    expect(find.text('Son gün ${Fmt.dayMonth(soon)}'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Kahve')).dy, lessThan(tester.getTopLeft(find.text('Film bileti')).dy));
+    expect(find.text('Giriş'), findsNothing); // son günü 30 günden uzak
+    expect(find.text('Bilet'), findsNothing); // son günü yok
     await disposeApp(tester);
   });
 
-  testWidgets('kartımla neler var: kaydı olmayan bölüm çizilmez', (tester) async {
+  testWidgets('kartımla kullanılanlar: kaydı olmayan satır da görünür, boş olduğunu yazar', (tester) async {
     await open(tester);
-    await tester.drag(find.byType(ListView), const Offset(0, -800));
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pump();
-    expect(find.text('Kartımla neler var'), findsOneWidget);
+    expect(find.text('BUAN bakiyem'), findsOneWidget);
+    expect(find.text('Kartımla kullanılanlar'), findsOneWidget);
+    expect(find.text('Henüz fırsat yakalamadın'), findsOneWidget);
+    expect(find.text('Henüz hediye almadın'), findsOneWidget);
+    expect(find.text('Kupon bakiyen yok'), findsOneWidget);
+    expect(find.text('İndirim başvurun yok'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pump();
+    expect(find.text('Son günü yaklaşanlar'), findsOneWidget);
+    expect(find.text('Son günü yaklaşan fırsatın yok'), findsOneWidget);
+    expect(find.text('Yakında'), findsNothing);
+    await disposeApp(tester);
+  });
+
+  testWidgets('kartımla kullanılanlar: indirimler adlarıyla; fırsat ucu yoksa satır ve son gün bölümü çizilmez', (tester) async {
+    when(() => opps.mine()).thenAnswer((_) async => const Failure(UnavailableException()));
+    when(() => profile.discounts()).thenAnswer(
+      (_) async => const Success([
+        UserDiscount(id: 'd1', typeId: 'ogrenci', typeName: 'Öğrenci indirimi', status: DiscountStatus.approved),
+        UserDiscount(id: 'd2', typeId: 'kardes', typeName: 'Kardeş indirimi'),
+      ]),
+    );
+    await open(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pump();
+    expect(find.text('Öğrenci indirimi · Kardeş indirimi bekliyor'), findsOneWidget);
     expect(find.text('Fırsatlarım'), findsNothing);
-    expect(find.text('Hediyelerim'), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pump();
+    expect(find.text('Son günü yaklaşanlar'), findsNothing);
     await disposeApp(tester);
   });
 

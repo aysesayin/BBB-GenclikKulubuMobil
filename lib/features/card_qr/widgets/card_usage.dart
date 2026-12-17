@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/view_state.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -13,476 +14,614 @@ import '../../../data/models/opportunities/claim.dart';
 import '../../../data/models/profile/coupon.dart';
 import '../../../data/models/profile/discount.dart';
 import '../../../l10n/l10n.dart';
+import '../../profile/widgets/profile_icons.dart';
 import '../view_model/card_usage_view_model.dart';
 
-/// Kartla ilgili bir kaydın durumu (filtre çipleri ve rozet rengi için ortak dil).
-enum UsageState { unused, pending, used, expired, closed }
-
-/// Listede tek satır: başlık, alt satır ve durum rozeti ([label] kaynağın kendi durum metni).
-class UsageEntry {
-  const UsageEntry({required this.title, this.subtitle, required this.state, required this.label});
-
-  final String title;
-  final String? subtitle;
-  final UsageState state;
-  final String label;
-}
-
-/// Kartım › butonların altı: "Kartımla neler var" — özet kutucukları (BUAN, kullanılmamış fırsat, kupon bakiyesi) ve
-/// Fırsatlarım / Hediyelerim / Kuponlarım / İndirimlerim listeleri; her biri kullanılmadı / kullanıldı / süresi doldu…
-/// diye süzülebilir. Uç canlıda yoksa bölüm "Yakında" der (mağaza derlemesinde gizli); kayıt yoksa bölüm çizilmez.
+/// Kartım › butonların altı (A tasarımı): tek kartta yan yana bakiyeler (BUAN, kullanılmamış fırsat, kupon),
+/// "Kartımla kullanılanlar" (Fırsatlarım / Hediyelerim / Kuponlarım / İndirimlerim: her satır kısa özetini yazar,
+/// dokununca kendi ekranına gider) ve "Son günü yaklaşanlar" (kullanılmamış fırsatlardan son günü en yakın ikisi).
+/// Bir yere bağlı satır kaydı olmasa da görünür, boş olduğunu kısaca yazar ("Henüz fırsat yakalamadın"); arkasında
+/// sistem olmayan satır ([notConnected]: ucu canlıda yok ya da sayfası canlıda açılmıyor) hiç çizilmez ("Yakında"
+/// yok). Değer yokken çizgi yerine iskelet, hata olursa "Tekrar dene".
 class CardUsage extends StatelessWidget {
   const CardUsage({super.key});
+
+  /// "Son günü yaklaşanlar"a girecek en uzak son gün (bugünden itibaren).
+  static const deadlineWindow = Duration(days: 30);
+
+  /// Son günü bu kadar gün (ya da daha az) kalan fırsatın tarihi uyarı renginde yazar.
+  static const urgentDays = 7;
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<CardUsageViewModel>();
     final l = context.l10n;
-    final locale = Localizations.localeOf(context).languageCode;
+    final p = context.palette;
     final now = DateTime.now();
-    String day(DateTime d) => Fmt.fullDate(d.toLocal(), locale);
 
     // Yükleme sürerken eldeki (ya da cihazda saklı) değer görünür; iskelet yalnız hiç değer yokken.
     final deals = vm.deals.dataOrPrevious;
-    final unusedDeals = deals?.where((d) => d.status == WalletStatus.active).length;
     final wallet = vm.buanWallet.dataOrPrevious;
-    final coupons = vm.couponWallet.dataOrPrevious;
+    final couponWallet = vm.couponWallet.dataOrPrevious;
+    final gifts = vm.gifts.dataOrPrevious;
+    final discounts = vm.discounts.dataOrPrevious;
+    final unusedDeals = deals?.where((d) => d.status == WalletStatus.active).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: l.cardUsageTitle, padding: const EdgeInsets.only(left: 4, bottom: 10)),
-        _StatRow(
-          tiles: [
-            _StatTile(
+        _StatStrip(
+          onRetry: vm.refresh,
+          cells: [
+            _StatCell(
               label: l.cardUsageBuanBalance,
               state: vm.buanWallet,
               value: wallet == null ? null : Fmt.number(wallet.balance),
-              leading: const BuanCoin(size: 20),
+              leading: const BuanCoin(size: 16),
               note: wallet != null && wallet.pending > 0 ? l.cardUsagePendingBuan(Fmt.number(wallet.pending)) : null,
-              color: context.palette.tile4,
-              onTap: () => context.push(Routes.history),
-              onRetry: vm.refresh,
+              route: Routes.history,
             ),
-            _StatTile(
+            _StatCell(
               label: l.cardUsageUnusedDeals,
               state: vm.deals,
               value: unusedDeals == null ? null : Fmt.number(unusedDeals),
-              color: context.palette.tile2,
-              onTap: () => context.push(Routes.myOpportunities),
-              onRetry: vm.refresh,
+              route: Routes.myOpportunities,
             ),
-            _StatTile(
+            _StatCell(
               label: l.cardUsageCouponBalance,
               state: vm.couponWallet,
-              value: coupons == null ? null : Fmt.currency(coupons.balance),
-              color: context.palette.tile3,
-              onTap: () => context.push(Routes.coupons),
-              onRetry: vm.refresh,
+              value: couponWallet == null ? null : Fmt.currency(couponWallet.balance),
+              route: Routes.coupons,
             ),
           ],
         ),
-        _UsageSection(
-          title: l.cardUsageDeals,
-          state: vm.deals,
-          route: Routes.myOpportunities,
+        _LinkGroup(
+          title: l.cardUsageTitle,
           onRetry: vm.refresh,
-          entries: (List<WalletItem> items) => [for (final d in items) _deal(l, d, day)],
+          rows: [
+            _LinkRow(
+              title: l.cardUsageDeals,
+              icon: AppIcons.tag,
+              tint: p.purS,
+              ink: p.purT,
+              state: vm.deals,
+              summary: deals == null ? null : dealSummary(l, deals),
+              route: Routes.myOpportunities,
+            ),
+            _LinkRow(
+              title: l.buanMyGifts,
+              icon: AppIcons.gift,
+              tint: p.pinkS,
+              ink: p.pinkT,
+              state: vm.gifts,
+              summary: gifts == null ? null : giftSummary(l, gifts),
+              route: Routes.myGifts,
+            ),
+            _LinkRow(
+              title: l.profileCouponsTitle,
+              icon: ProfileIcons.coupon,
+              tint: p.yelS,
+              ink: p.accentText,
+              state: vm.couponWallet,
+              summary: couponWallet == null ? null : couponSummary(l, couponWallet, now),
+              route: Routes.coupons,
+            ),
+            _LinkRow(
+              title: l.cardUsageDiscounts,
+              icon: ProfileIcons.percent,
+              tint: p.tealS,
+              ink: p.teal,
+              state: vm.discounts,
+              summary: discounts == null ? null : discountSummary(l, discounts, now),
+              route: Routes.discounts,
+            ),
+          ],
         ),
-        _UsageSection(
-          title: l.buanMyGifts,
-          state: vm.gifts,
-          route: Routes.myGifts,
-          onRetry: vm.refresh,
-          entries: (List<MyGift> items) => [for (final g in items) _gift(l, g, day)],
-        ),
-        _UsageSection(
-          title: l.profileCouponsTitle,
-          state: vm.couponWallet,
-          route: Routes.coupons,
-          onRetry: vm.refresh,
-          entries: (CouponWallet w) => [for (final c in w.items) _coupon(l, c, day, now)],
-        ),
-        _UsageSection(
-          title: l.cardUsageDiscounts,
-          state: vm.discounts,
-          route: Routes.discounts,
-          onRetry: vm.refresh,
-          entries: (List<UserDiscount> items) => [for (final d in items) _discount(l, d, day, now)],
-        ),
+        _Deadlines(state: vm.deals, deals: deals == null ? null : deadlines(deals, now), now: now),
       ],
     );
   }
 
-  static String stateLabel(AppLocalizations l, UsageState s) => switch (s) {
-    UsageState.unused => l.cardStateUnused,
-    UsageState.pending => l.cardStatePending,
-    UsageState.used => l.cardStateUsed,
-    UsageState.expired => l.cardStateExpired,
-    UsageState.closed => l.cardStateClosed,
-  };
-
-  static UsageEntry _deal(AppLocalizations l, WalletItem d, String Function(DateTime) day) {
-    final title = [d.brand, d.title].where((s) => s.isNotEmpty).join(' · ');
-    final (state, info) = switch (d.status) {
-      WalletStatus.active => (UsageState.unused, d.expiresAt == null ? null : l.cardUsageValidUntil(day(d.expiresAt!))),
-      WalletStatus.used => (UsageState.used, d.usedAt == null ? null : l.cardUsageUsedOn(day(d.usedAt!))),
-      WalletStatus.expired => (UsageState.expired, d.expiresAt == null ? null : l.cardUsageExpiredOn(day(d.expiresAt!))),
-    };
-    return UsageEntry(
-      title: title.isEmpty ? d.discountLabel : title,
-      subtitle: [if (d.discountLabel.isNotEmpty) d.discountLabel, ?info].join(' · '),
-      state: state,
-      label: stateLabel(l, state),
-    );
+  /// Satırın arkasında sistem yok: sayfası canlıda açılmıyor (ör. hediye pazarı kapalıyken Hediyelerim) ya da ucu
+  /// canlıda yok / bulunamadı. Böyle satır ve kutu çizilmez; bağlı olan, kaydı boş olsa da kalır.
+  static bool notConnected(String route, ViewState<Object?> state) {
+    if (ApiConfig.isLive && Routes.isLiveUnavailable(route)) return true;
+    return state is ViewError &&
+        state.cached == null &&
+        (state.error is UnavailableException || state.error is NotFoundException);
   }
 
-  static UsageEntry _gift(AppLocalizations l, MyGift g, String Function(DateTime) day) {
-    final (state, label) = switch (g.status) {
-      GiftStatus.received => (UsageState.used, l.buanGiftStatusReceived),
-      GiftStatus.delivered => (UsageState.used, l.buanGiftStatusDelivered),
-      GiftStatus.preparing => (UsageState.pending, l.buanGiftStatusPreparing),
-      GiftStatus.shipped => (UsageState.pending, l.buanGiftStatusShipped),
-      GiftStatus.readyForPickup => (UsageState.pending, l.buanGiftStatusReady),
-      GiftStatus.cancelled => (UsageState.closed, l.buanGiftStatusCancelled),
-      GiftStatus.unknown => (UsageState.pending, l.cardStatePending),
-    };
-    return UsageEntry(title: g.title, subtitle: '${l.cardUsageGiftPoints(Fmt.number(g.points))} · ${day(g.createdAt)}', state: state, label: label);
+  /// En fazla iki parça: "3 kullanılmadı · 2 kullanıldı" (süresi dolanlar, ilk ikiye girerse).
+  static String _join(List<String?> parts) => parts.whereType<String>().take(2).join(' · ');
+
+  static String dealSummary(AppLocalizations l, List<WalletItem> items) {
+    if (items.isEmpty) return l.cardSumNoDeals;
+    int count(WalletStatus s) => items.where((d) => d.status == s).length;
+    final unused = count(WalletStatus.active), used = count(WalletStatus.used), expired = count(WalletStatus.expired);
+    return _join([
+      if (unused > 0) l.cardSumUnused(unused),
+      if (used > 0) l.cardSumUsed(used),
+      if (expired > 0) l.cardSumExpired(expired),
+    ]);
   }
 
-  static UsageEntry _coupon(AppLocalizations l, Coupon c, String Function(DateTime) day, DateTime now) {
-    final expired = !c.used && c.expiresAt != null && c.expiresAt!.isBefore(now);
-    final state = c.used ? UsageState.used : (expired ? UsageState.expired : UsageState.unused);
-    final value = c.kind == CouponKind.percent ? '%${Fmt.number(c.value)}' : Fmt.currency(c.value);
-    final info = switch (state) {
-      UsageState.used when c.usedAt != null => l.cardUsageUsedOn(day(c.usedAt!)),
-      UsageState.expired => l.cardUsageExpiredOn(day(c.expiresAt!)),
-      UsageState.unused when c.expiresAt != null => l.cardUsageValidUntil(day(c.expiresAt!)),
-      _ => null,
-    };
-    return UsageEntry(
-      title: c.title,
-      subtitle: [value, if (c.source.isNotEmpty) c.source, ?info].join(' · '),
-      state: state,
-      label: stateLabel(l, state),
-    );
+  /// Yoldaki hediye varsa adı ve durumu ("Kulüp termosu kargoda"), yoksa hediye sayısı.
+  static String giftSummary(AppLocalizations l, List<MyGift> items) {
+    if (items.isEmpty) return l.cardSumNoGifts;
+    for (final g in items) {
+      final text = switch (g.status) {
+        GiftStatus.preparing => l.cardGiftPreparing(g.title),
+        GiftStatus.shipped => l.cardGiftShipped(g.title),
+        GiftStatus.readyForPickup => l.cardGiftReady(g.title),
+        _ => null,
+      };
+      if (text != null) return text;
+    }
+    return l.cardSumGifts(items.length);
   }
 
-  static UsageEntry _discount(AppLocalizations l, UserDiscount d, String Function(DateTime) day, DateTime now) {
-    final (state, label) = switch (d.effectiveStatus(now)) {
-      DiscountStatus.approved => (UsageState.unused, l.profileDiscountStatusApproved),
-      DiscountStatus.expiring => (UsageState.unused, l.profileDiscountStatusExpiring),
-      DiscountStatus.pending => (UsageState.pending, l.profileDiscountStatusPending),
-      DiscountStatus.rejected => (UsageState.closed, l.profileDiscountStatusRejected),
-      DiscountStatus.expired => (UsageState.expired, l.profileDiscountStatusExpired),
-    };
-    return UsageEntry(
-      title: d.typeName,
-      subtitle: switch (d.validUntil) {
-        final until? => l.cardUsageValidUntil(day(until)),
-        null => d.submittedAt == null ? null : l.cardUsageSubmitted(day(d.submittedAt!)),
-      },
-      state: state,
-      label: label,
-    );
+  /// Bakiye varsa "₺30 bakiye", yoksa kuponların durumu.
+  static String couponSummary(AppLocalizations l, CouponWallet w, DateTime now) {
+    if (w.balance > 0) return l.cardSumBalance(Fmt.currency(w.balance));
+    if (w.items.isEmpty) return l.cardSumNoCoupons;
+    bool expired(Coupon c) => !c.used && c.expiresAt != null && c.expiresAt!.isBefore(now);
+    final used = w.items.where((c) => c.used).length;
+    final gone = w.items.where(expired).length;
+    final unused = w.items.length - used - gone;
+    return _join([
+      if (unused > 0) l.cardSumUnused(unused),
+      if (used > 0) l.cardSumUsed(used),
+      if (gone > 0) l.cardSumExpired(gone),
+    ]);
+  }
+
+  /// Onaylı ve bekleyen indirimler adlarıyla ("Öğrenci indirimi · Kardeş indirimi bekliyor"); aynı durumdan birden
+  /// çoksa sayıyla. Canlıda indirim oranı gelmez, yazılmaz.
+  static String discountSummary(AppLocalizations l, List<UserDiscount> items, DateTime now) {
+    if (items.isEmpty) return l.cardSumNoDiscounts;
+    List<UserDiscount> where(bool Function(DiscountStatus) test) => [
+      for (final d in items)
+        if (test(d.effectiveStatus(now))) d,
+    ];
+    final approved = where((s) => s == DiscountStatus.approved || s == DiscountStatus.expiring);
+    final pending = where((s) => s == DiscountStatus.pending);
+    final expired = where((s) => s == DiscountStatus.expired);
+    String? name(UserDiscount d) => d.typeName.isEmpty ? null : d.typeName;
+    final text = _join([
+      if (approved.length == 1) ?name(approved.first) else if (approved.length > 1) l.cardSumApproved(approved.length),
+      if (pending.length == 1 && name(pending.first) != null)
+        l.cardSumNamedPending(name(pending.first)!)
+      else if (pending.isNotEmpty)
+        l.cardSumPending(pending.length),
+      if (expired.isNotEmpty) l.cardSumExpired(expired.length),
+    ]);
+    // Yalnız reddedilenler varsa ilk indirimin adı.
+    return text.isNotEmpty ? text : items.first.typeName;
+  }
+
+  /// Kullanılmamış ve son günü [deadlineWindow] içinde (ya da geçmiş ama sunucu hâlâ "aktif" diyor) olan fırsatlar,
+  /// son günü en yakın olan önce; en fazla iki.
+  static List<WalletItem> deadlines(List<WalletItem> items, DateTime now) {
+    final limit = now.add(deadlineWindow);
+    final list = [
+      for (final d in items)
+        if (d.status == WalletStatus.active && d.expiresAt != null && !d.expiresAt!.isAfter(limit)) d,
+    ]..sort((a, b) => a.expiresAt!.compareTo(b.expiresAt!));
+    return list.take(2).toList();
   }
 }
 
-/// Özet kutucukları yan yana; ucu canlıda olmayan kutucuk ([UnavailableException]) hiç çizilmez.
-class _StatRow extends StatelessWidget {
-  const _StatRow({required this.tiles});
+/// Yan yana özetler tek kartta, aralarında ince çizgi; ucu canlıda olmayan özet ([UnavailableException]) çizilmez.
+class _StatStrip extends StatelessWidget {
+  const _StatStrip({required this.cells, required this.onRetry});
 
-  final List<_StatTile> tiles;
+  final List<_StatCell> cells;
+  final Future<void> Function() onRetry;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final shown = [
-      for (final t in tiles)
-        if (!t.unavailable) t,
+      for (final c in cells)
+        if (!c.unavailable) c,
     ];
     if (shown.isEmpty) return const SizedBox.shrink();
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < shown.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: shown[i])],
-      ],
+    return AppCard(
+      padding: EdgeInsets.zero,
+      clip: true,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < shown.length; i++) ...[
+              if (i > 0) VerticalDivider(width: 1, thickness: 1, color: p.line),
+              Expanded(
+                child: _StatCellView(cell: shown[i], onRetry: onRetry),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
 
-/// Tek özet: değer (+ jeton), etiket, not. Değer yokken çizgi yerine: yüklenirken iskelet, hata olursa "Tekrar dene".
-class _StatTile extends StatelessWidget {
-  const _StatTile({
+class _StatCell {
+  const _StatCell({
     required this.label,
     required this.state,
     required this.value,
-    required this.color,
-    required this.onRetry,
+    required this.route,
     this.leading,
     this.note,
-    this.onTap,
   });
 
-  final String label;
+  final String label, route;
   final ViewState<Object?> state;
   final String? value, note;
   final Widget? leading;
-  final Color color;
-  final VoidCallback? onTap;
-  final Future<void> Function() onRetry;
 
-  bool get unavailable => value == null && state is ViewError && (state as ViewError).error is UnavailableException;
+  bool get failed => value == null && state is ViewError;
+  bool get unavailable => CardUsage.notConnected(route, state);
+}
+
+/// Tek özet: değer (+ jeton), etiket, not. Değer yokken çizgi yerine: yüklenirken iskelet, hata olursa "Tekrar dene".
+class _StatCellView extends StatelessWidget {
+  const _StatCellView({required this.cell, required this.onRetry});
+
+  final _StatCell cell;
+  final Future<void> Function() onRetry;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final failed = value == null && state is ViewError;
     final Widget top;
-    if (value case final v?) {
+    if (cell.value case final v?) {
       top = Row(
         children: [
-          if (leading != null) ...[leading!, const SizedBox(width: 6)],
+          if (cell.leading != null) ...[cell.leading!, const SizedBox(width: 4)],
           Flexible(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(v, maxLines: 1, style: AppTypography.number(22, color: p.onTile)),
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(v, maxLines: 1, style: AppTypography.number(20, color: p.ink)),
             ),
           ),
         ],
       );
-    } else if (failed) {
+    } else if (cell.failed) {
       top = SizedBox(
-        height: 28,
+        height: 26,
         child: Row(
           children: [
-            AppIcon(AppIcons.refresh, size: 16, color: p.onTile, strokeWidth: 2.4),
+            AppIcon(AppIcons.refresh, size: 15, color: p.teal, strokeWidth: 2.4),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
                 l.commonRetry,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.body(13, weight: FontWeight.w900, color: p.onTile),
+                style: AppTypography.body(13, weight: FontWeight.w900, color: p.teal),
               ),
             ),
           ],
         ),
       );
     } else {
-      top = const Shimmer(child: SkeletonBox(width: 64, height: 24, radius: 8));
+      top = const Shimmer(child: SkeletonBox(width: 56, height: 22, radius: 8));
     }
-    return AppCard(
-      onTap: failed ? onRetry : onTap,
-      color: color,
-      padding: const EdgeInsets.all(12),
-      semanticLabel: failed ? '$label: ${l.commonRetry}' : '$label: ${value ?? ''}',
+    return Pressable(
+      onTap: cell.failed ? onRetry : () => context.push(cell.route),
+      scale: PressScale.none,
+      semanticLabel: cell.failed ? '${cell.label}: ${l.commonRetry}' : '${cell.label}: ${cell.value ?? ''}',
       child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            top,
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.body(11, weight: FontWeight.w800, color: p.onTile.withValues(alpha: .75), height: 1.2),
-            ),
-            if (note != null)
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              top,
+              const SizedBox(height: 2),
               Text(
-                note!,
-                maxLines: 1,
+                cell.label,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.body(10, weight: FontWeight.w800, color: p.onTile.withValues(alpha: .65)),
+                style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut, height: 1.25),
               ),
-          ],
+              if (cell.note case final note?)
+                Text(
+                  note,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.body(11, weight: FontWeight.w800, color: p.warningText, height: 1.25),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Tek kaynak: başlık + "Tümü" (kendi ekranına), durum çipleri (Tümü / Kullanılmadı / Kullanıldı …, sayılarıyla) ve
-/// süzülmüş ilk [_shown] kayıt; fazlası "Tümünü gör" ile kaynağın ekranında.
-class _UsageSection<T> extends StatefulWidget {
-  const _UsageSection({required this.title, required this.state, required this.route, required this.entries, required this.onRetry});
+/// "Kartımla kullanılanlar": tek kartta alt alta satırlar; hiç satır kalmazsa bölüm çizilmez.
+class _LinkGroup extends StatelessWidget {
+  const _LinkGroup({required this.title, required this.rows, required this.onRetry});
 
-  final String title, route;
-  final ViewState<T> state;
-  final List<UsageEntry> Function(T data) entries;
+  final String title;
+  final List<_LinkRow> rows;
   final Future<void> Function() onRetry;
 
   @override
-  State<_UsageSection<T>> createState() => _UsageSectionState<T>();
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final shown = [
+      for (final r in rows)
+        if (!r.hidden) r,
+    ];
+    if (shown.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(title: title, padding: const EdgeInsets.only(left: 4, bottom: 10)),
+          AppCard(
+            padding: EdgeInsets.zero,
+            clip: true,
+            child: Column(
+              children: [
+                for (var i = 0; i < shown.length; i++) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: p.line),
+                  _LinkRowView(row: shown[i], onRetry: onRetry),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _UsageSectionState<T> extends State<_UsageSection<T>> {
-  static const _shown = 4;
-  UsageState? _filter;
+class _LinkRow {
+  const _LinkRow({
+    required this.title,
+    required this.icon,
+    required this.tint,
+    required this.ink,
+    required this.state,
+    required this.summary,
+    required this.route,
+  });
+
+  final String title, icon, route;
+  final Color tint, ink;
+  final ViewState<Object?> state;
+  final String? summary;
+
+  bool get failed => summary == null && state is ViewError;
+
+  /// Arkasında sistem yok ([CardUsage.notConnected]): satır hiç çizilmez. Kaydı yoksa satır görünür, özeti boş
+  /// olduğunu yazar.
+  bool get hidden => CardUsage.notConnected(route, state);
+}
+
+class _LinkRowView extends StatelessWidget {
+  const _LinkRowView({required this.row, required this.onRetry});
+
+  final _LinkRow row;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final Widget sub;
+    if (row.summary case final s?) {
+      sub = Text(
+        s,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut),
+      );
+    } else if (row.failed) {
+      sub = Text(
+        '${l.cardUsageError} · ${l.commonRetry}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.body(12, weight: FontWeight.w800, color: p.teal),
+      );
+    } else {
+      sub = const Padding(
+        padding: EdgeInsets.only(top: 3),
+        child: Shimmer(child: SkeletonBox(width: 120, height: 12, radius: 6)),
+      );
+    }
+    return Pressable(
+      onTap: row.failed ? onRetry : () => context.push(row.route),
+      scale: PressScale.none,
+      semanticLabel: [row.title, ?row.summary, if (row.failed) l.commonRetry].where((s) => s.isNotEmpty).join(', '),
+      child: ExcludeSemantics(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: row.tint, borderRadius: BorderRadius.circular(10)),
+                  alignment: Alignment.center,
+                  child: AppIcon(row.icon, size: 18, color: row.ink, strokeWidth: 2),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        row.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
+                      ),
+                      const SizedBox(height: 1),
+                      sub,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AppIcon(
+                  row.failed ? AppIcons.refresh : AppIcons.chevronRight,
+                  size: 18,
+                  color: p.mut,
+                  strokeWidth: 2.2,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Son günü yaklaşanlar": kullanılmamış fırsat kartları (marka, başlık, son gün); dokununca Fırsatlarım. Yoksa kısa
+/// not ve Fırsatlar'a bağlantı; yüklenirken iskelet; uç canlıda yoksa ya da hiç yüklenemediyse bölüm çizilmez.
+class _Deadlines extends StatelessWidget {
+  const _Deadlines({required this.state, required this.deals, required this.now});
+
+  final ViewState<Object?> state;
+  final List<WalletItem>? deals;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final p = context.palette;
-    final data = widget.state.dataOrPrevious;
-    Widget body;
-    if (data == null) {
-      switch (widget.state) {
-        // Ucu kapalı bölüm (ör. hediye pazarı kapalıyken Hediyelerim) hiç çizilmez ("Yakında" yok).
-        case ViewError(:final error) when error is UnavailableException:
-          return const SizedBox.shrink();
-        case ViewError():
-          body = Row(
+    final deals = this.deals;
+    // Hata "Kartımla kullanılanlar"daki Fırsatlarım satırında "Tekrar dene" der; burada ayrıca yazılmaz.
+    if ((deals == null && state is ViewError) || CardUsage.notConnected(Routes.myOpportunities, state)) {
+      return const SizedBox.shrink();
+    }
+    final Widget body;
+    if (deals == null) {
+      body = const Shimmer(child: SkeletonBox(height: 76, radius: 18));
+    } else if (deals.isEmpty) {
+      body = AppCard(
+        onTap: () => context.go(Routes.opportunities),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+        semanticLabel: '${l.cardDeadlinesEmpty}, ${l.cardDeadlinesBrowse}',
+        child: ExcludeSemantics(
+          child: Row(
             children: [
               Expanded(
-                child: Text(
-                  l.cardUsageError,
-                  style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.cardDeadlinesEmpty,
+                      style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l.cardDeadlinesBrowse,
+                      style: AppTypography.body(12, weight: FontWeight.w800, color: p.teal),
+                    ),
+                  ],
                 ),
               ),
-              AppButton.text(label: l.commonRetry, size: AppButtonSize.small, expand: false, onPressed: widget.onRetry),
+              const SizedBox(width: 8),
+              AppIcon(AppIcons.chevronRight, size: 18, color: p.mut, strokeWidth: 2.2),
             ],
-          );
-        default:
-          body = const Shimmer(child: SkeletonBox(height: 120, radius: 18));
-      }
+          ),
+        ),
+      );
     } else {
-      final all = widget.entries(data);
-      if (all.isEmpty) return const SizedBox.shrink();
-      body = _list(context, all);
+      body = _deadlineCards(context, deals);
     }
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
+      padding: const EdgeInsets.only(top: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(widget.title, style: AppTypography.sectionTitle.copyWith(color: p.ink, fontSize: 18)),
-                ),
-              ),
-              if (data != null)
-                TextButton(
-                  onPressed: () => context.push(widget.route),
-                  style: TextButton.styleFrom(minimumSize: const Size(44, 40), foregroundColor: p.teal),
-                  child: Text(
-                    l.commonSeeAll,
-                    style: AppTypography.body(14, weight: FontWeight.w800, color: p.teal),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
+          SectionHeader(title: l.cardDeadlinesTitle, padding: const EdgeInsets.only(left: 4, bottom: 10)),
           body,
         ],
       ),
     );
   }
 
-  Widget _list(BuildContext context, List<UsageEntry> all) {
+  Widget _deadlineCards(BuildContext context, List<WalletItem> deals) {
     final l = context.l10n;
     final p = context.palette;
-    final counts = <UsageState, int>{for (final s in UsageState.values) s: all.where((e) => e.state == s).length};
-    final present = [
-      for (final s in UsageState.values)
-        if (counts[s]! > 0) s,
-    ];
-    final filter = present.contains(_filter) ? _filter : null;
-    final filtered = filter == null ? all : all.where((e) => e.state == filter).toList();
+    final locale = Localizations.localeOf(context).languageCode;
+    final today = DateTime(now.year, now.month, now.day);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (present.length > 1) ...[
-          PillRow(
-            padding: EdgeInsets.zero,
-            children: [
-              FilterPill(label: l.cardUsageAll(all.length), selected: filter == null, onTap: () => setState(() => _filter = null)),
-              for (final s in present)
-                FilterPill(label: '${CardUsage.stateLabel(l, s)} · ${counts[s]}', selected: filter == s, onTap: () => setState(() => _filter = s)),
-            ],
-          ),
-          const SizedBox(height: 10),
-        ],
-        AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-          child: Column(
-            children: [
-              for (var i = 0; i < filtered.length && i < _shown; i++) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, color: p.line),
-                _EntryRow(entry: filtered[i]),
-              ],
-              if (filtered.length > _shown) ...[
-                Divider(height: 1, thickness: 1, color: p.line),
-                TextButton(
-                  onPressed: () => context.push(widget.route),
-                  style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44), foregroundColor: p.teal),
-                  child: Text(
-                    l.cardUsageSeeAll(filtered.length),
-                    style: AppTypography.body(14, weight: FontWeight.w800, color: p.teal),
+        for (var i = 0; i < deals.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Builder(
+            builder: (context) {
+              final d = deals[i];
+              final end = d.expiresAt!.toLocal();
+              final left = DateTime(end.year, end.month, end.day).difference(today).inDays;
+              final title = d.title.isNotEmpty ? d.title : d.discountLabel;
+              final until = l.cardUsageValidUntil(Fmt.dayMonth(end, locale));
+              return AppCard(
+                onTap: () => context.push(Routes.myOpportunities),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                semanticLabel: [if (d.brand.isNotEmpty) d.brand, title, until, l.cardStateUnused].join(', '),
+                child: ExcludeSemantics(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (d.brand.isNotEmpty)
+                              Text(
+                                d.brand,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                              ),
+                            Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
+                            ),
+                            Text(
+                              until,
+                              style: AppTypography.body(
+                                12,
+                                weight: FontWeight.w800,
+                                color: left <= CardUsage.urgentDays ? p.warningText : p.mut,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      TagBadge(
+                        label: l.cardStateUnused,
+                        background: p.successSoft,
+                        foreground: p.successText,
+                        fontSize: 11,
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ],
+              );
+            },
           ),
-        ),
+        ],
       ],
-    );
-  }
-}
-
-class _EntryRow extends StatelessWidget {
-  const _EntryRow({required this.entry});
-
-  final UsageEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final (bg, fg) = switch (entry.state) {
-      UsageState.unused => (p.successSoft, p.successText),
-      UsageState.pending => (p.warningSoft, p.warningText),
-      UsageState.used => (p.sf2, p.ink),
-      UsageState.expired => (p.sf2, p.mut),
-      UsageState.closed => (p.errorSoft, p.errorText),
-    };
-    final faded = entry.state == UsageState.expired || entry.state == UsageState.closed;
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    entry.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.body(14, weight: FontWeight.w800, color: faded ? p.mut : p.ink),
-                  ),
-                  if (entry.subtitle case final s? when s.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      s,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            TagBadge(label: entry.label, background: bg, foreground: fg, fontSize: 11),
-          ],
-        ),
-      ),
     );
   }
 }

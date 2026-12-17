@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/card/digital_card.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/opportunities/claim.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/opportunities/opportunity.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/user_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// assets/mock dosyaları modellere hatasız çözülmeli (mock demo güvencesi).
@@ -52,7 +53,11 @@ void main() {
   });
 
   test('kart, token, check-in', () {
-    expect(DigitalCard.fromJson(Json.map(data('users.me.card.json'))).maskedTckn, '1234*****90');
+    final card = DigitalCard.fromJson(Json.map(data('users.me.card.json')));
+    expect(card.maskedTckn, '1234*****90');
+    // Kartın kullanıcı kodu profildekiyle aynı (demo hesabı tek kişi).
+    expect(card.displayUserCode, 'K7M2-X9PA');
+    expect(UserProfile.fromJson(Json.map(data('users.me.json'))).displayUserCode, card.displayUserCode);
     expect(CardToken.fromJson(Json.map(data('users.me.card.token.json'))).pin, hasLength(4));
     expect(QrCheckInResult.fromJson(Json.map(data('buan.qr-checkin.post.json'))).buan, 300);
   });

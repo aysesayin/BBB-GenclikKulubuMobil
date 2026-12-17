@@ -17,15 +17,18 @@ class HoloCard extends StatefulWidget {
     super.key,
     required this.name,
     required this.memberNo,
+    this.userCode,
     this.levelLabel,
     required this.semanticLabel,
     this.live = true,
-    this.statusLabel,
-    this.statusColor,
-    this.sinceLabel,
+    this.qrBadge = false,
   });
 
   final String name, memberNo, semanticLabel;
+
+  /// Kullanıcı kodu, ekran biçiminde (`ABCD-EFGH`): adın altındaki satırda yazar. Yoksa orada üye no, o da yoksa satır
+  /// gizlenir. Üyelik durumu ve katılış tarihi kart yüzünde yok (yalnız "Kart bilgileri"nde).
+  final String? userCode;
 
   /// Seviye rozeti (BUAN); canlıda yok → gizlenir.
   final String? levelLabel;
@@ -33,11 +36,9 @@ class HoloCard extends StatefulWidget {
   /// false → sensör dinlenmez (sekme gizli, misafir önizlemesi).
   final bool live;
 
-  /// Adın altındaki üyelik satırı: "● Aktif üye · Katılım: Eylül 2025". İkisi de yoksa satır yok.
-  final String? statusLabel, sinceLabel;
-
-  /// Durum noktasının rengi (aktif yeşil, askıda sarı, kapalı kırmızı).
-  final Color? statusColor;
+  /// Sağ üst köşede (seviye rozetinin sağında) küçük QR simgesi: kartın arkasında QR olduğunu gösterir (kart zaten
+  /// dokununca döner; simge ayrı bir düğme değildir). Misafir önizlemesinde yok.
+  final bool qrBadge;
 
   @override
   State<HoloCard> createState() => _HoloCardState();
@@ -208,6 +209,7 @@ class _HoloCardState extends State<HoloCard> {
                                   ),
                                 ),
                               ),
+                            if (widget.qrBadge) ...[const SizedBox(width: 10), const _QrBadge()],
                           ],
                         ),
                         Column(
@@ -215,28 +217,17 @@ class _HoloCardState extends State<HoloCard> {
                           children: [
                             FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(widget.name, maxLines: 1, style: AppTypography.display(26, height: 1, color: p.onBuan)),
+                              child: Text(
+                                widget.name,
+                                maxLines: 1,
+                                style: AppTypography.display(26, height: 1, color: p.onBuan),
+                              ),
                             ),
-                            if (widget.statusLabel != null || widget.sinceLabel != null) ...[
-                              const SizedBox(height: 6),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: AlignmentDirectional.centerStart,
-                                child: _MemberLine(status: widget.statusLabel, dot: widget.statusColor, since: widget.sinceLabel),
-                              ),
-                            ],
-                            // Canlıda üye numarası yok: satır gizlenir.
-                            if (widget.memberNo.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                l.cardMemberNo(widget.memberNo),
-                                style: AppTypography.number(
-                                  13,
-                                  weight: FontWeight.w800,
-                                  color: p.onBuan.withValues(alpha: .9),
-                                ).copyWith(letterSpacing: 1.5),
-                              ),
-                            ],
+                            // Adın altında kullanıcı kodu; yoksa üye no (canlıda yok); ikisi de yoksa satır gizlenir.
+                            if (widget.userCode case final code? when code.isNotEmpty)
+                              _NumberLine(label: l.cardUserCodeLabel, value: code)
+                            else if (widget.memberNo.isNotEmpty)
+                              _NumberLine(label: l.cardMemberNoLabel, value: widget.memberNo),
                           ],
                         ),
                       ],
@@ -252,36 +243,70 @@ class _HoloCardState extends State<HoloCard> {
   }
 }
 
-/// Kart üstündeki üyelik satırı: renkli nokta + durum · katılım tarihi.
-class _MemberLine extends StatelessWidget {
-  const _MemberLine({this.status, this.dot, this.since});
-
-  final String? status, since;
-  final Color? dot;
+/// Sağ üst köşedeki küçük QR simgesi: buzlu cam kare içinde beyaz QR çizgisi.
+class _QrBadge extends StatelessWidget {
+  const _QrBadge();
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final style = AppTypography.body(13, weight: FontWeight.w800, color: p.onBuan.withValues(alpha: .92));
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (status != null) ...[
-          Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(
-              color: dot ?? p.onBuan,
-              shape: BoxShape.circle,
-              border: Border.all(color: p.paper.withValues(alpha: .8), width: 1.5),
+    return Container(
+      width: 34,
+      height: 34,
+      margin: const EdgeInsets.only(top: 2),
+      decoration: BoxDecoration(
+        color: p.onBuan.withValues(alpha: .14),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.onBuan.withValues(alpha: .28)),
+      ),
+      alignment: Alignment.center,
+      child: AppIcon(AppIcons.qr, size: 18, color: p.onBuan, strokeWidth: 2),
+    );
+  }
+}
+
+/// Adın altındaki numara: banka kartındaki gibi küçük, soluk etiket ("KULLANICI KODU") ve altında düzgün aralıklı,
+/// sabit genişlikli rakamlarla kod ("K7M2-X9PA"). Büyük yazıda kartı taşırmaz, küçülür.
+class _NumberLine extends StatelessWidget {
+  const _NumberLine({required this.label, required this.value});
+
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              style: AppTypography.body(
+                9,
+                weight: FontWeight.w800,
+                color: p.onBuan.withValues(alpha: .6),
+                height: 1.2,
+              ).copyWith(letterSpacing: 1.6),
             ),
-          ),
-          const SizedBox(width: 6),
-          Text(status!, maxLines: 1, style: style.copyWith(color: p.onBuan)),
-        ],
-        if (status != null && since != null) Text('  ·  ', style: style),
-        if (since != null) Text(since!, maxLines: 1, style: style),
-      ],
+            const SizedBox(height: 2),
+            Text(
+              value,
+              maxLines: 1,
+              style: AppTypography.number(
+                13,
+                weight: FontWeight.w700,
+                color: p.onBuan.withValues(alpha: .95),
+                height: 1.1,
+              ).copyWith(letterSpacing: 2.4),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -85,7 +85,7 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 | B34 | Firma paneli (`firma/*`, karar 0010) | ✅ `/firma` (yalnız yetkiliye menüde), dönen QR, günün kullanımları, eski kod, davet (QR okutucudan da) |
 | B35 | Giriş bağlantıları (`profil/giris-baglantilari`) | ✅ Ayarlar › Bağlı giriş yöntemleri (+ kaldırma) |
 | B36 | Kayıtta istenen belgeler (karar 0013: `rezervasyon/istenen-belgeler?programId=&cocukId=`, `kayitlarim/{id}/belgeler`) | ✅ 14 Ara: başvuru formunda belge yükleme (`varlikTipi=KAYIT`, yer-tut gövdesinde `istenenBelgeler`; boyut sınırını aşan dosya uyarıyla geri çevrilir), daha önce uygun bulunan belge yeniden istenmez; başvuru detayında belge durumu (incelemede / uygun / geri çevrildi) ve geri çevrilen belgeyi yeniden yükleme; `ApplicationStatus.documentReview` |
-| B37 | Kullanıcı kodu (`profil` → `kullaniciKodu`) | ✅ 14 Ara: profil başlığında, kopyalanabilir |
+| B37 | Kullanıcı kodu (`profil` → `kullaniciKodu`) | ✅ 14 Ara: profil başlığında, kopyalanabilir; 16 Ara: Kartım'da da (kart yüzünde adın altında, üyelik durumu ve katılış yerine; Kart bilgileri'nde iç kimlik `id` yerine) |
 
 **Mobile gerekmeyen** (gerekçeleri `WEB_MOBIL_API_ESLEME.md` §3): `tema`, `icerik/menu/{konum}`, `aktif-dil/*`, `captcha/*`,
 `profil/yetkilerim` (vatandaşta boş), `auth/giris-yontemleri`, `auth/cikis`, yönetim ve sunucu→sunucu uçları.

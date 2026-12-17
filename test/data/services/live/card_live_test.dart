@@ -27,12 +27,14 @@ void main() {
       final c = MemberCardMappers.card({'id': 'v1', 'ad': 'Ayşe', 'soyad': 'Su'});
       expect(c.fullName, 'Ayşe Su');
       expect((c.memberNo, c.level, c.maskedTckn), ('', 0, null));
-      expect(c.userId, 'v1');
+      // Kullanıcı kodu claim'i gelmediyse kartta kod satırı yok (iç kimlik `id` gösterilmez).
+      expect((c.userCode, c.displayUserCode), ('', null));
     });
 
-    test('profil → kart bilgileri: kullanıcı kimliği, maskeli TC, doğum tarihi, katılış', () {
+    test('profil → kart bilgileri: kullanıcı kodu, maskeli TC, doğum tarihi, katılış', () {
       final c = MemberCardMappers.card({
         'id': '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17',
+        'kullaniciKodu': 'K7M2X9PA',
         'ad': 'Ayşe',
         'soyad': 'Su',
         'tcNoMaskeli': '123*****901',
@@ -42,7 +44,7 @@ void main() {
         'telefonMaskeli': '0555***2233',
         'epostaMaskeli': 'ib****@example.com',
       });
-      expect(c.userId, '8f3c2a1e-5b7d-4c9a-9e21-4d6f0b8a3c17');
+      expect((c.userCode, c.displayUserCode), ('K7M2X9PA', 'K7M2-X9PA'));
       expect(c.maskedTckn, '123*****901');
       expect(c.birthDate, DateTime(2007, 4, 23));
       expect(c.memberSince, DateTime.utc(2025, 9, 14, 10, 32));

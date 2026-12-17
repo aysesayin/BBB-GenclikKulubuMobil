@@ -2,6 +2,7 @@ import '../../../models/card/digital_card.dart';
 import 'services_mappers.dart';
 
 /// `GET profil` (VatandasDto) → kart yüzü; `POST kartim/kod` (KartKoduSonucu) → dönen kod.
+/// Kartın kimlik satırı `kullaniciKodu`dur (profildeki kullanıcı kodu); claim gelmediyse boş → gizlenir.
 abstract final class MemberCardMappers {
   /// Sunucu kod ömrünü bildirmezse (eski sürüm) kullanılan varsayılan.
   static const defaultLifetimeSeconds = 60;
@@ -11,7 +12,7 @@ abstract final class MemberCardMappers {
     lastName: LiveJson.str(profil, 'soyad'),
     memberNo: '',
     level: 0,
-    userId: LiveJson.str(profil, 'id'),
+    userCode: LiveJson.str(profil, 'kullaniciKodu').trim(),
     maskedTckn: switch (LiveJson.str(profil, 'tcNoMaskeli')) {
       '' => null,
       final t => t,

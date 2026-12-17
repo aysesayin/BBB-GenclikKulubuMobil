@@ -7,26 +7,25 @@ import '../../../data/models/card/digital_card.dart';
 import '../../../l10n/l10n.dart';
 
 /// Kartım › "Kart bilgileri": kartın ayrıntıları alt alta. Değeri olmayan satır çizilmez (canlıda üye no / seviye yok).
-/// Kullanıcı kimliği satırı dokununca kopyalanır ([onCopyId]).
+/// Kullanıcı kodu satırının yanındaki düğme kodu kopyalar ([onCopyCode]).
 class CardDetails extends StatelessWidget {
-  const CardDetails({super.key, required this.card, this.onCopyId});
+  const CardDetails({super.key, required this.card, this.onCopyCode});
 
   final DigitalCard card;
-  final VoidCallback? onCopyId;
+  final VoidCallback? onCopyCode;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final locale = Localizations.localeOf(context).languageCode;
     final rows = <Widget>[
-      if (card.userId.isNotEmpty) _Row(label: l.cardDetailUserId, value: card.userId, mono: true, onCopy: onCopyId),
+      if (card.displayUserCode case final code?) _Row(label: l.cardDetailUserCode, value: code, mono: true, onCopy: onCopyCode),
       _Row(label: l.cardDetailName, value: card.fullName),
       if (card.memberNo.isNotEmpty) _Row(label: l.cardDetailMemberNo, value: card.memberNo, mono: true),
       if (card.level > 0) _Row(label: l.cardDetailLevel, value: l.cardLevelBadge(card.level, card.levelName)),
       if (card.maskedTckn case final t? when t.isNotEmpty) _Row(label: l.cardDetailTckn, value: t, mono: true),
       if (card.birthDate case final d?) _Row(label: l.cardDetailBirth, value: Fmt.fullDate(d, locale)),
-      if (card.memberSince case final d?) _Row(label: l.cardDetailSince, value: Fmt.fullDate(d.toLocal(), locale)),
-      if (memberStatusLabel(l, card.status) case final s?) _Row(label: l.cardDetailStatus, value: s),
+      // Üyelik durumu ("Aktif üye") ve üyelik başlangıcı kartta hiç yazmaz (16 Ara kullanıcı kararı).
       // Hesaba bağlı iletişim, maskeli: yalnız burada (kart yüzünde paylaşılabilir ekran görüntüsünde değil).
       if (card.phoneMasked.isNotEmpty) _Row(label: l.cardDetailPhone, value: card.phoneMasked, mono: true),
       if (card.emailMasked.isNotEmpty) _Row(label: l.cardDetailEmail, value: card.emailMasked),
@@ -94,11 +93,3 @@ class _Row extends StatelessWidget {
     return MergeSemantics(child: row);
   }
 }
-
-/// Üyelik durumunun metni; bilinmiyorsa `null` (gösterilmez).
-String? memberStatusLabel(AppLocalizations l, MemberStatus s) => switch (s) {
-  MemberStatus.active => l.cardStatusActive,
-  MemberStatus.suspended => l.cardStatusSuspended,
-  MemberStatus.banned => l.cardStatusBanned,
-  MemberStatus.unknown => null,
-};

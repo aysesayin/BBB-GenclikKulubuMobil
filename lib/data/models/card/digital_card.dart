@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../profile/user_profile.dart';
+
 part 'digital_card.freezed.dart';
 part 'digital_card.g.dart';
 
@@ -23,14 +25,15 @@ abstract class DigitalCard with _$DigitalCard {
     /// KVKK: yalnız maskeli TCKN gelir ("1234*****90").
     String? maskedTckn,
 
-    /// Kullanıcı kimliği (canlıda `profil.id`, Guid): kartta ve "Kart bilgileri"nde kopyalanabilir. Boşsa gizlenir.
-    @Default('') String userId,
+    /// Bursa Hesabı kullanıcı kodu (canlıda `profil.kullaniciKodu`, ortak karar 0056): saklanan biçim (ayraçsız,
+    /// 8 karakter). Kart yüzünde ve "Kart bilgileri"nde `ABCD-EFGH` biçiminde, kopyalanabilir. Boşsa gizlenir.
+    @Default('') String userCode,
     DateTime? birthDate,
 
-    /// Kulübe katılış (canlıda `profil.olusturmaTarihi`); kart ön yüzünde "Katılım: Eylül 2025".
+    /// Kulübe katılış (canlıda `profil.olusturmaTarihi`). Kartta yazmaz (ne yüzde ne "Kart bilgileri"nde).
     DateTime? memberSince,
 
-    /// Üyelik durumu (canlıda `profil.durum`: AKTIF / ASKIDA / YASAKLI); yoksa rozet çizilmez.
+    /// Üyelik durumu (canlıda `profil.durum`: AKTIF / ASKIDA / YASAKLI). Kartta yazmaz (ne yüzde ne "Kart bilgileri"nde).
     @JsonKey(unknownEnumValue: MemberStatus.unknown) @Default(MemberStatus.unknown) MemberStatus status,
 
     /// Hesaba bağlı iletişim, maskeli (`telefonMaskeli`, `epostaMaskeli`): yalnız "Kart bilgileri"nde.
@@ -41,6 +44,9 @@ abstract class DigitalCard with _$DigitalCard {
   factory DigitalCard.fromJson(Map<String, dynamic> json) => _$DigitalCardFromJson(json);
 
   String get fullName => lastName.isEmpty ? firstName : '$firstName $lastName';
+
+  /// [userCode]'un ekran (ve kopyalama) biçimi; kod yoksa null.
+  String? get displayUserCode => userCode.isEmpty ? null : UserProfile.formatUserCode(userCode);
 }
 
 /// `GET /users/me/card/token` — 30 sn'de bir dönen check-in jetonu + 4 haneli kod.

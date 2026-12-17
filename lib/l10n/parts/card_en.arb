@@ -2,7 +2,9 @@
   "@@locale": "en",
   "cardBrightnessUp": "Brightness up",
   "cardLevelBadge": "Lv {level} · {name}",
-  "cardMemberNo": "MEMBER NO · {no}",
+  "cardMemberNoLabel": "MEMBER NO",
+  "cardUserCodeLabel": "USER CODE",
+  "cardUserCodeSemantics": "user code {code}",
   "cardSemantics": "Digital Youth Card: {name}, member no {no}, level {level}",
   "cardRefreshIn": "Code refreshes in {seconds} s",
   "cardQrSemantics": "QR code to scan",
@@ -47,15 +49,14 @@
   "cardTurnstileAutoClose": "Closes by itself in {minutes} min",
   "cardTurnstileSeconds": "{seconds} s",
   "cardShowQr": "Show QR",
-  "cardUserIdCopied": "User ID copied",
+  "cardUserCodeCopied": "User code copied",
   "cardDetailsTitle": "Card details",
-  "cardDetailUserId": "User ID",
+  "cardDetailUserCode": "User code",
   "cardDetailName": "Full name",
   "cardDetailMemberNo": "Member no",
   "cardDetailLevel": "Level",
   "cardDetailTckn": "Turkish ID no",
   "cardDetailBirth": "Date of birth",
-  "cardDetailSince": "Member since",
   "cardFlipSemantics": "Flip the card: {side}",
   "cardFlipFront": "front",
   "cardFlipBack": "back, QR and code",
@@ -68,62 +69,35 @@
       }
     }
   },
-  "cardUsageTitle": "On my card",
+  "cardUsageTitle": "Used with my card",
   "cardUsageBuanBalance": "BUAN balance",
   "cardUsageUnusedDeals": "Unused deals",
   "cardUsageCouponBalance": "Coupon balance",
   "cardUsageDeals": "My deals",
   "cardUsageDiscounts": "My discounts",
-  "cardUsageAll": "All · {count}",
-  "cardUsageSeeAll": "See all ({count})",
   "cardStateUnused": "Unused",
-  "cardStatePending": "Pending",
-  "cardStateUsed": "Used",
-  "cardStateExpired": "Expired",
-  "cardStateClosed": "Cancelled / rejected",
   "cardUsageValidUntil": "Valid until {date}",
-  "cardUsageUsedOn": "Used on {date}",
-  "cardUsageExpiredOn": "Expired on {date}",
-  "cardUsageSubmitted": "Applied on {date}",
   "cardUsagePendingBuan": "+{amount} pending",
-  "cardUsageGiftPoints": "{points} BUAN",
   "cardUsageError": "Couldn't load right now",
-  "@cardUsageAll": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@cardUsageSeeAll": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "cardSumUnused": "{count} unused",
+  "cardSumUsed": "{count} used",
+  "cardSumExpired": "{count} expired",
+  "cardSumPending": "{count} pending",
+  "cardSumApproved": "{count} approved",
+  "cardSumGifts": "{count, plural, =1{1 gift} other{{count} gifts}}",
+  "cardSumBalance": "{amount} balance",
+  "cardDeadlinesTitle": "Ending soon",
+  "cardSumNoDeals": "No deals claimed yet",
+  "cardSumNoGifts": "No gifts yet",
+  "cardSumNoCoupons": "No coupon balance",
+  "cardSumNoDiscounts": "No discount applications",
+  "cardSumNamedPending": "{name} pending",
+  "cardGiftPreparing": "{title} is being prepared",
+  "cardGiftShipped": "{title} is on its way",
+  "cardGiftReady": "{title} is ready for pickup",
+  "cardDeadlinesEmpty": "No deals ending soon",
+  "cardDeadlinesBrowse": "Browse deals",
   "@cardUsageValidUntil": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@cardUsageUsedOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@cardUsageExpiredOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@cardUsageSubmitted": {
     "placeholders": {
       "date": {
         "type": "String"
@@ -137,18 +111,83 @@
       }
     }
   },
-  "@cardUsageGiftPoints": {
+  "cardDetailPhone": "Phone",
+  "cardDetailEmail": "Email",
+  "@cardSumUnused": {
     "placeholders": {
-      "points": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumUsed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumExpired": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumApproved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumGifts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumBalance": {
+    "placeholders": {
+      "amount": {
         "type": "String"
       }
     }
   },
-  "cardStatusActive": "Active member",
-  "cardStatusSuspended": "Membership suspended",
-  "cardStatusBanned": "Membership closed",
-  "cardJoined": "Joined {date}",
-  "cardDetailStatus": "Membership status",
-  "cardDetailPhone": "Phone",
-  "cardDetailEmail": "Email"
+  "@cardSumNamedPending": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardGiftPreparing": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardGiftShipped": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardGiftReady": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

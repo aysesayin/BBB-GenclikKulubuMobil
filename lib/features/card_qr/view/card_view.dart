@@ -9,7 +9,6 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/card/digital_card.dart';
@@ -29,10 +28,11 @@ import '../widgets/card_guest_wall.dart';
 import '../widgets/card_usage.dart';
 import '../widgets/holo_card.dart';
 
-/// D1 · Kartım sekmesi. Misafirde yumuşak duvar; üyede sırasıyla: çevrilebilir kart (ön yüz kopyalanabilir kullanıcı
-/// kimliği, arka yüz dinamik QR + kod; QR sayfada açık durmaz), "QR Oku" / "QR Göster" butonları, "Kartımla neler var"
-/// (fırsat, BUAN, hediye, kupon, indirim — kullanılmadı / kullanıldı …) ve "Kart bilgileri". Sekme her açıldığında kart
-/// eğik ve aşağıdan yerine oturur, altındakiler sırayla belirir ("hareketi azalt"ta animasyonsuz).
+/// D1 · Kartım sekmesi. Misafirde yumuşak duvar; üyede sırasıyla: çevrilebilir kart (ön yüz ad + kullanıcı kodu, sağ
+/// üstte küçük QR simgesi; arka yüz dinamik QR + kod; QR sayfada açık durmaz), "Kart bilgileri", "QR Oku" / "QR Göster",
+/// tek şeritte bakiyeler, "Kartımla kullanılanlar" (Fırsatlarım, Hediyelerim, Kuponlarım, İndirimlerim — her satır kendi
+/// ekranına) ve "Son günü yaklaşanlar". Sekme her açıldığında kart eğik ve aşağıdan yerine oturur, altındakiler sırayla
+/// belirir ("hareketi azalt"ta animasyonsuz).
 /// Kolay Mod: tam genişlik alt alta butonlar.
 class CardView extends StatelessWidget {
   const CardView({super.key});
@@ -157,22 +157,22 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
     }
   }
 
-  Future<void> _copyId(String id) async {
+  Future<void> _copyCode(String code) async {
     try {
-      await Clipboard.setData(ClipboardData(text: id));
+      await Clipboard.setData(ClipboardData(text: code));
     } on Object {
-      return; // pano erişilemezse (web izin vermezse) sessizce geç: kimlik "Kart bilgileri"nde seçilebilir metin
+      return; // pano erişilemezse (web izin vermezse) sessizce geç: kod "Kart bilgileri"nde seçilebilir metin
     }
     Haptics.selection();
     if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(context.l10n.cardUserIdCopied)));
+      ..showSnackBar(SnackBar(content: Text(context.l10n.cardUserCodeCopied)));
   }
 
   void _showDetails(DigitalCard card, VoidCallback? copy) => AppSheet.show<void>(
     context,
-    builder: (_) => CardDetails(card: card, onCopyId: copy),
+    builder: (_) => CardDetails(card: card, onCopyCode: copy),
   );
 
   @override
@@ -197,11 +197,15 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
     if (card != null && !_played) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _playIntro() : null);
     // Veri yokken (iskelet / hata) animasyon beklemez: altındakiler görünür.
     final intro = card == null || !_played ? kAlwaysCompleteAnimation : _intro;
-    VoidCallback? copy;
-    if (card != null && card.userId.isNotEmpty) copy = () => _copyId(card.userId);
-    final locale = Localizations.localeOf(context).languageCode;
-    final status = card == null ? null : memberStatusLabel(l, card.status);
-    final since = card?.memberSince == null ? null : l.cardJoined(Fmt.monthYear(card!.memberSince!.toLocal(), locale));
+    // Kullanıcı kodu ekrandaki biçimiyle (`ABCD-EFGH`) kopyalanır, profildeki gibi.
+    final code = card?.displayUserCode;
+    final VoidCallback? copy = code == null ? null : () => _copyCode(code);
+    final frontLabel = card == null
+        ? ''
+        : [
+            card.memberNo.isEmpty ? card.fullName : l.cardSemantics(card.fullName, card.memberNo, card.levelName),
+            if (code != null) l.cardUserCodeSemantics(code),
+          ].join(', ');
     return Scaffold(
       backgroundColor: p.bg,
       body: RefreshIndicator(
@@ -235,22 +239,12 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                     },
                     front: HoloCard(
                       live: vm.active && !_flipped,
+                      qrBadge: true,
                       name: card.fullName,
                       memberNo: card.memberNo,
-                      statusLabel: status,
-                      statusColor: switch (card.status) {
-                        MemberStatus.active => p.success,
-                        MemberStatus.suspended => p.warning,
-                        MemberStatus.banned => p.error,
-                        MemberStatus.unknown => null,
-                      },
-                      sinceLabel: since,
+                      userCode: code,
                       levelLabel: card.level > 0 ? l.cardLevelBadge(card.level, card.levelName) : null,
-                      semanticLabel: [
-                        card.memberNo.isEmpty ? card.fullName : l.cardSemantics(card.fullName, card.memberNo, card.levelName),
-                        ?status,
-                        ?since,
-                      ].join(', '),
+                      semanticLabel: frontLabel,
                     ),
                     back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.countdown, ttl: vm.ttl),
                   ),
@@ -293,7 +287,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
             _Reveal(
               animation: intro,
               begin: .52,
-              child: const Padding(padding: EdgeInsets.fromLTRB(20, 26, 20, 0), child: CardUsage()),
+              child: const Padding(padding: EdgeInsets.fromLTRB(20, 22, 20, 0), child: CardUsage()),
             ),
           ],
         ),

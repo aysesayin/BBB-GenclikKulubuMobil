@@ -8,15 +8,21 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import 'card_icons.dart';
 
-/// Kartım eylemleri: QR'ın hemen altında yan yana "QR Oku" (tesis girişi / check-in, `tesis-girisi` → BU'AN puanı) ve
-/// "QR Göster" (gişe görünümü: tam ekran, parlak QR). Kolay Mod: tam genişlik, alt alta.
+/// Kartım eylemleri: kartın hemen altında yan yana "QR Oku" (çerçeveli; tesis girişi, `tesis-girisi` → BU'AN puanı) ve
+/// "QR Göster" (sarı; gişe görünümü: tam ekran, parlak QR). Kolay Mod: tam genişlik, alt alta.
 class CardActions extends StatelessWidget {
   const CardActions({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final scan = AppButton.buan(label: l.cardScanCta, icon: CardIcons.scan, fontSize: 16, onPressed: () => context.push(Routes.qrScan));
+    final scan = AppButton(
+      label: l.cardScanCta,
+      icon: CardIcons.scan,
+      fontSize: 16,
+      variant: AppButtonVariant.outlineLine,
+      onPressed: () => context.push(Routes.qrScan),
+    );
     final show = AppButton(label: l.cardShowQr, icon: CardIcons.qrSmall, fontSize: 16, onPressed: () => context.push(Routes.turnstile));
     if (context.easyMode) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [scan, const SizedBox(height: 10), show]);

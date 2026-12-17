@@ -12,10 +12,12 @@
       }
     }
   },
-  "cardMemberNo": "ÜYE NO · {no}",
-  "@cardMemberNo": {
+  "cardMemberNoLabel": "ÜYE NO",
+  "cardUserCodeLabel": "KULLANICI KODU",
+  "cardUserCodeSemantics": "kullanıcı kodu {code}",
+  "@cardUserCodeSemantics": {
     "placeholders": {
-      "no": {
+      "code": {
         "type": "String"
       }
     }
@@ -112,15 +114,14 @@
     }
   },
   "cardShowQr": "QR Göster",
-  "cardUserIdCopied": "Kullanıcı kimliği kopyalandı",
+  "cardUserCodeCopied": "Kullanıcı kodu kopyalandı",
   "cardDetailsTitle": "Kart bilgileri",
-  "cardDetailUserId": "Kullanıcı kimliği",
+  "cardDetailUserCode": "Kullanıcı kodu",
   "cardDetailName": "Ad Soyad",
   "cardDetailMemberNo": "Üye no",
   "cardDetailLevel": "Seviye",
   "cardDetailTckn": "T.C. Kimlik No",
   "cardDetailBirth": "Doğum tarihi",
-  "cardDetailSince": "Üyelik başlangıcı",
   "cardFlipSemantics": "Kartı çevir: {side}",
   "cardFlipFront": "ön yüz",
   "cardFlipBack": "arka yüz, QR ve kod",
@@ -133,62 +134,35 @@
       }
     }
   },
-  "cardUsageTitle": "Kartımla neler var",
+  "cardUsageTitle": "Kartımla kullanılanlar",
   "cardUsageBuanBalance": "BUAN bakiyem",
   "cardUsageUnusedDeals": "Kullanılmamış fırsat",
   "cardUsageCouponBalance": "Kupon bakiyem",
   "cardUsageDeals": "Fırsatlarım",
   "cardUsageDiscounts": "İndirimlerim",
-  "cardUsageAll": "Tümü · {count}",
-  "cardUsageSeeAll": "Tümünü gör ({count})",
   "cardStateUnused": "Kullanılmadı",
-  "cardStatePending": "Bekliyor",
-  "cardStateUsed": "Kullanıldı",
-  "cardStateExpired": "Süresi doldu",
-  "cardStateClosed": "İptal / red",
   "cardUsageValidUntil": "Son gün {date}",
-  "cardUsageUsedOn": "{date} kullanıldı",
-  "cardUsageExpiredOn": "{date} doldu",
-  "cardUsageSubmitted": "{date} başvuruldu",
-  "cardUsagePendingBuan": "+{amount} onay bekliyor",
-  "cardUsageGiftPoints": "{points} BUAN",
+  "cardUsagePendingBuan": "+{amount} bekliyor",
   "cardUsageError": "Şu an yüklenemedi",
-  "@cardUsageAll": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@cardUsageSeeAll": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "cardSumUnused": "{count} kullanılmadı",
+  "cardSumUsed": "{count} kullanıldı",
+  "cardSumExpired": "{count} süresi doldu",
+  "cardSumPending": "{count} bekliyor",
+  "cardSumApproved": "{count} onaylı",
+  "cardSumGifts": "{count} hediye",
+  "cardSumBalance": "{amount} bakiye",
+  "cardDeadlinesTitle": "Son günü yaklaşanlar",
+  "cardSumNoDeals": "Henüz fırsat yakalamadın",
+  "cardSumNoGifts": "Henüz hediye almadın",
+  "cardSumNoCoupons": "Kupon bakiyen yok",
+  "cardSumNoDiscounts": "İndirim başvurun yok",
+  "cardSumNamedPending": "{name} bekliyor",
+  "cardGiftPreparing": "{title} hazırlanıyor",
+  "cardGiftShipped": "{title} kargoda",
+  "cardGiftReady": "{title} teslim almaya hazır",
+  "cardDeadlinesEmpty": "Son günü yaklaşan fırsatın yok",
+  "cardDeadlinesBrowse": "Fırsatlara göz at",
   "@cardUsageValidUntil": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@cardUsageUsedOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@cardUsageExpiredOn": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "@cardUsageSubmitted": {
     "placeholders": {
       "date": {
         "type": "String"
@@ -202,25 +176,83 @@
       }
     }
   },
-  "@cardUsageGiftPoints": {
-    "placeholders": {
-      "points": {
-        "type": "String"
-      }
-    }
-  },
-  "cardStatusActive": "Aktif üye",
-  "cardStatusSuspended": "Üyelik askıda",
-  "cardStatusBanned": "Üyelik kapalı",
-  "cardJoined": "Katılım: {date}",
-  "@cardJoined": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
-  "cardDetailStatus": "Üyelik durumu",
   "cardDetailPhone": "Telefon",
-  "cardDetailEmail": "E-posta"
+  "cardDetailEmail": "E-posta",
+  "@cardSumUnused": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumUsed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumExpired": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumApproved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumGifts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardSumBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardSumNamedPending": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardGiftPreparing": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardGiftShipped": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@cardGiftReady": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -68,7 +68,7 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 | `uploadDiscountDocument()` | `POST dosya/yukle` → imzalı URL'e PUT → `POST dosya/{id}/tamamla` (varlikTipi INDIRIM) | Eşlendi |
 | `logout()` | `AuthService.signOutRemote()` → `auth/bursa-hesap/cikis` | Eşlendi |
 | `CouponService.wallet()/movements()/redeem()` | `GET bakiyem`, `GET kuponlarim`, `GET bakiye/hareketler`, `POST kupon/ekle {kod}` | Eşlendi |
-| `CardService.card()/token()` | `GET profil` (kart yüzü + Kart bilgileri: `id` → kopyalanabilir kullanıcı kimliği, `tcNoMaskeli`, `dogumTarihi`, `olusturmaTarihi`) + `POST kartim/kod` (QR + kısa kod) → uç kapalıyken (404) genel hata ekranı ("Tekrar dene") | Eşlendi |
+| `CardService.card()/token()` | `GET profil` (kart yüzü: ad + `kullaniciKodu` → kullanıcı kodu `ABCD-EFGH`, yoksa satır yok; Kart bilgileri: kopyalanabilir kod, `tcNoMaskeli`, `dogumTarihi`; üyelik durumu ve başlangıcı kartta yazmaz) + `POST kartim/kod` (QR + kısa kod) → uç kapalıyken (404) genel hata ekranı ("Tekrar dene") | Eşlendi |
 
 ### Bildirim, destek, anket
 | Mobil | Canlı | Durum |
