@@ -138,9 +138,6 @@ class SearchViewModel extends BaseViewModel {
     unawaited(_repo.reportClick(query: q, category: SearchCategories.of(item), countAsPage: countAsPage));
   }
 
-  /// Adres adıyla gelen kurs/havuz/tenis sonucunun program kimliği (seans ekranı).
-  Future<String?> programId(String slug) => _repo.programIdForSlug(slug);
-
   Future<void> removeRecent(String value) async {
     _recent = await _repo.removeRecent(value);
     notify();

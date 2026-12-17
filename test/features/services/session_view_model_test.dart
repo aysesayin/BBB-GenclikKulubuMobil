@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
@@ -37,6 +38,59 @@ void main() {
     repo = MockFacilityRepository();
     clock = FakeClock(kNow);
     stubWeek(sessionWeek());
+  });
+
+  group('adresle gelen program adı (slug)', () {
+    test('ilk yüklemede bir kez kimliğe çevrilir; takvim, başvuru ve yenileme kimlikle gider', () async {
+      var calls = 0;
+      final vm = SessionViewModel(
+        repo,
+        itemId: 'yetiskin-yuzme-kursu',
+        resolveId: (slug) async {
+          calls++;
+          return slug == 'yetiskin-yuzme-kursu' ? const Success('p-guid') : const Failure(NotFoundException());
+        },
+        now: clock.call,
+        pollInterval: null,
+      );
+      await vm.load();
+      await vm.load();
+      expect(vm.itemId, 'p-guid');
+      expect(calls, 1);
+      verify(() => repo.sessions('p-guid', from: any(named: 'from'), to: any(named: 'to'))).called(2);
+      verifyNever(() => repo.sessions('yetiskin-yuzme-kursu', from: any(named: 'from'), to: any(named: 'to')));
+    });
+
+    test('çevrilemezse hata gösterilir, takvim istenmez; yeniden denemede çeviri tekrarlanır', () async {
+      ApiResult<String> answer = const Failure(NotFoundException());
+      final vm = SessionViewModel(
+        repo,
+        itemId: 'yok',
+        resolveId: (_) async => answer,
+        now: clock.call,
+        pollInterval: null,
+      );
+      await vm.load();
+      expect(vm.state, isA<ViewError<SessionWeek>>().having((s) => s.error, 'error', isA<NotFoundException>()));
+      verifyNever(() => repo.sessions(any(), from: any(named: 'from'), to: any(named: 'to')));
+      answer = const Success('p-guid');
+      await vm.load();
+      expect(vm.state.dataOrNull, isNotNull);
+      expect(vm.itemId, 'p-guid');
+    });
+
+    test('bağlantı yokken çevrilemezse "bulunamadı" değil bağlantı hatası gösterilir', () async {
+      final vm = SessionViewModel(
+        repo,
+        itemId: 'yetiskin-yuzme-kursu',
+        resolveId: (_) async => const Failure(NetworkException()),
+        now: clock.call,
+        pollInterval: null,
+      );
+      await vm.load();
+      expect(vm.state, isA<ViewError<SessionWeek>>().having((s) => s.error, 'error', isA<NetworkException>()));
+      verifyNever(() => repo.sessions(any(), from: any(named: 'from'), to: any(named: 'to')));
+    });
   });
 
   group('ızgara', () {

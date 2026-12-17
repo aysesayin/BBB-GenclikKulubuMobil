@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
+import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/search/search_response.dart';
 import '../../models/search/search_result.dart';
@@ -66,16 +67,22 @@ class LiveSearchService extends SearchService {
     );
   }
 
-  /// `/programlar/{slug}` sonucu: seans ekranı için kimlik `programlar/slug/{slug}`'dan (`detay.id`).
+  /// `/programlar/{slug}` sonucu: seans ekranı için kimlik `programlar/slug/{slug}`'dan (`detay.id`). Kimliksiz yanıt
+  /// [NotFoundException]; bağlantı hatası olduğu gibi döner. Çevrilen ad saklanır: bağlantısızken daha önce açılmış
+  /// program önbellekten çözülür (seans ekranı da kendi önbelleğine düşer).
   @override
-  Future<String?> programIdForSlug(String slug) async {
-    if (_guid.hasMatch(slug)) return slug;
+  Future<ApiResult<String>> programIdForSlug(String slug) async {
+    if (_guid.hasMatch(slug)) return Success(slug);
     final r = await _live.get(
       LiveEndpoints.programBySlug(slug),
       parse: (d) => ContentMappers.str(ContentMappers.programBySlug(Json.map(d))['id']),
+      cacheKey: 'live.programId.$slug',
     );
-    final id = r.dataOrNull;
-    return id == null || id.isEmpty ? null : id;
+    return switch (r) {
+      Success(:final data, :final fromCache) when data.isNotEmpty => Success(data, fromCache: fromCache),
+      Success() => const Failure(NotFoundException()),
+      Failure(:final error) => Failure(error),
+    };
   }
 
   /// Sık arananlar (sabitlenenler + çok arananlar). Boş ya da hata → bölüm çizilmez (yer tutucu yok).

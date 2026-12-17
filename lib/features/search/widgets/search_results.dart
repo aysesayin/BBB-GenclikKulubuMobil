@@ -11,12 +11,12 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/a11y.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/home/app_link.dart';
 import '../../../data/models/search/search_response.dart';
 import '../../../data/models/search/search_result.dart';
 import '../../../l10n/l10n.dart';
 import '../../home/home_links.dart';
 import '../../home/widgets/home_icons.dart';
-import '../../services/widgets/svc_navigation.dart';
 import '../view_model/search_view_model.dart';
 import 'search_empty.dart';
 
@@ -235,15 +235,16 @@ class _ResultRow extends StatelessWidget {
     _ => (AppIcons.info, p.tile3),
   };
 
-  Future<void> _open(BuildContext context) async {
+  void _open(BuildContext context) {
     vm.onResultTap(item);
     Haptics.selection();
     final link = item.link;
-    // Kurs / havuz / tenis: hizmet ekranlarıyla aynı giriş (seans ekranı; misafire giriş daveti).
-    if (item.type == SearchResultType.program) {
-      final id = link?.type == 'sessions' ? link?.id : await vm.programId(link?.id ?? item.id);
-      if (!context.mounted) return;
-      if (id != null) return openSessions(context, id);
+    // Kurs / havuz / tenis: sitedeki gibi program sayfası (adres adıyla açılır, beklemeden); seansla satılan programda
+    // (kort kiralama) Başvur seans ekranına geçer. Doğrudan seans ekranı açılmaz: seans ucu adı tanımaz (havuz sonucu
+    // hata verirdi), dönemlik programın (kurs, spor okulu) takviminde de seans yoktur.
+    if (link case AppLink(type: 'sessions' || 'event', :final id?) when item.type == SearchResultType.program) {
+      context.push(Routes.event(id));
+      return;
     }
     if (link != null) return openLink(context, link);
     // Mock sözleşmesi: bağlantısız sonuç türüne göre açılır.

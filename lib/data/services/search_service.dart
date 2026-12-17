@@ -57,7 +57,7 @@ class SearchService {
   Future<void> reportClick({required String query, required String category, bool countAsPage = false}) async {}
 
   /// Adres adıyla (slug) gelen programın kimliği (seans ekranı kimlik ister). Mock'ta slug kimliktir.
-  Future<String?> programIdForSlug(String slug) async => slug;
+  Future<ApiResult<String>> programIdForSlug(String slug) async => Success(slug);
 
   Future<ApiResult<List<String>>> popular() => _client.get(
     ApiEndpoints.searchPopular,

@@ -13,8 +13,9 @@ abstract interface class SearchRepository {
   /// Sonuca dokunma (Arama raporu; arka planda, hata yutulur).
   Future<void> reportClick({required String query, required String category, bool countAsPage = false});
 
-  /// Adres adıyla gelen programın kimliği (seans ekranı için).
-  Future<String?> programIdForSlug(String slug);
+  /// Adres adıyla gelen programın kimliği (seans ekranı için). Program yoksa `NotFoundException`; bağlantı hatası
+  /// olduğu gibi döner (ekran "bulunamadı" değil, bağlantı hatası gösterir).
+  Future<ApiResult<String>> programIdForSlug(String slug);
 
   Future<ApiResult<List<String>>> popularTags();
 
@@ -61,7 +62,7 @@ class SearchRepositoryImpl implements SearchRepository {
   }
 
   @override
-  Future<String?> programIdForSlug(String slug) => _service.programIdForSlug(slug);
+  Future<ApiResult<String>> programIdForSlug(String slug) => _service.programIdForSlug(slug);
 
   @override
   Future<ApiResult<List<String>>> popularTags() => _service.popular();

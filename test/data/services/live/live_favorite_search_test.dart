@@ -140,10 +140,11 @@ void main() {
         'GET /programlar/slug/yuzme-kursu': (_) => {'id': 'p-guid', 'ad': 'Yüzme'},
       });
       final s = LiveSearchService(await server.client());
-      expect(await s.programIdForSlug('3-acik-kort-kiralama'), 'k-guid');
-      expect(await s.programIdForSlug('yuzme-kursu'), 'p-guid');
-      expect(await s.programIdForSlug('0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b'), '0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b');
-      expect(await s.programIdForSlug('yok'), isNull);
+      expect((await s.programIdForSlug('3-acik-kort-kiralama')).dataOrNull, 'k-guid');
+      expect((await s.programIdForSlug('yuzme-kursu')).dataOrNull, 'p-guid');
+      expect((await s.programIdForSlug('0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b')).dataOrNull, '0b9f4a8e-2c1d-4e5f-9a7b-1c2d3e4f5a6b');
+      // Bilinmeyen ad: "bulunamadı" (bağlantı hatası değil).
+      expect((await s.programIdForSlug('yok')).errorOrNull, isA<NotFoundException>());
     });
   });
 

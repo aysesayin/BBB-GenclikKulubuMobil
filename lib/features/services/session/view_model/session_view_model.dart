@@ -22,12 +22,15 @@ export 'session_rules.dart';
 class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationWatch<SessionWeek> {
   SessionViewModel(
     this._repo, {
-    required this.itemId,
+    required String itemId,
+    Future<ApiResult<String>> Function(String itemId)? resolveId,
     Clock? now,
     // TODO(varsayım): Canlı kontenjan için WebSocket paketi yok; 30 sn'de bir sessiz yenileme yapılır.
     Duration? pollInterval = const Duration(seconds: 30),
     Future<void> Function(Duration)? delay,
-  })  : _now = now ?? DateTime.now {
+  })  : _itemId = itemId,
+        _resolveId = resolveId,
+        _now = now ?? DateTime.now {
     _weekStart = mondayOf(_now());
     _focusDay = _day(_now());
     registrationRefresher = RegistrationRefresher<SessionWeek>(
@@ -41,8 +44,15 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   }
 
   final FacilityRepository _repo;
-  final String itemId;
   final Clock _now;
+
+  /// Programın kimliği. Sitedeki havuz adresi (`/havuzlar/{tesis}/{program}`) program kimliği yerine adını (slug)
+  /// taşıyabilir: [_resolveId] verildiyse ilk yüklemede bir kez kimliğe çevrilir (kimlik olduğu gibi döner).
+  String _itemId;
+  final Future<ApiResult<String>> Function(String itemId)? _resolveId;
+  bool _idResolved = false;
+
+  String get itemId => _itemId;
 
   late DateTime _weekStart;
   late DateTime _focusDay;
@@ -68,7 +78,27 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   bool get joiningWaitlist => _joiningWaitlist;
 
   @override
-  Future<ApiResult<SessionWeek>> fetch() => _repo.sessions(itemId, from: _weekStart, to: weekEnd);
+  Future<ApiResult<SessionWeek>> fetch() async {
+    if (await _ensureId() case final error?) return Failure(error);
+    return _repo.sessions(itemId, from: _weekStart, to: weekEnd);
+  }
+
+  /// Ad (slug) kimliğe çevrilemezse hatası: program yoksa [NotFoundException], bağlantı yoksa bağlantı hatası (ekran
+  /// "bulunamadı" demez). Ekran hata ve "Tekrar dene" gösterir; yeniden denemede çeviri tekrarlanır. Çevrildiyse null.
+  Future<AppException?> _ensureId() async {
+    final resolve = _resolveId;
+    if (resolve == null || _idResolved) return null;
+    switch (await resolve(_itemId)) {
+      case Success(:final data) when data.isNotEmpty:
+        _itemId = data;
+        _idResolved = true;
+        return null;
+      case Success():
+        return const NotFoundException();
+      case Failure(:final error):
+        return error;
+    }
+  }
 
   @override
   Future<void> load() async {

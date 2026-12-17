@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../data/repositories/facility_repository.dart';
+import '../../../../data/repositories/search_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../series/widgets/program_periods_section.dart';
 import '../../widgets/services_icons.dart';
@@ -27,7 +29,12 @@ class SessionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => SessionViewModel(sl<FacilityRepository>(), itemId: itemId)..load(),
+        create: (_) => SessionViewModel(
+          sl<FacilityRepository>(),
+          itemId: itemId,
+          // Canlıda havuz bağlantısı programın adını (slug) taşıyabilir: `programlar/slug/{slug}` ile kimliğe çevrilir.
+          resolveId: ApiConfig.isLive ? sl<SearchRepository>().programIdForSlug : null,
+        )..load(),
         child: const _PollWhileVisible(child: _Body()),
       );
 }
