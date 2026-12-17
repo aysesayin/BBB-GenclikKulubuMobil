@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -19,13 +21,46 @@ import '../widgets/waitlist_offer_card.dart';
 
 /// H5 · Başvurularım (Profil sekmesi içinde).
 class ApplicationsView extends StatelessWidget {
-  const ApplicationsView({super.key});
+  const ApplicationsView({super.key, this.initialTab = ApplicationsTab.active});
+
+  /// Bağlantının açtığı sekme (`/profil/basvurularim?durum=`, bkz. [ApplicationsTab.fromQuery]).
+  final ApplicationsTab initialTab;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => ApplicationsViewModel(sl<ApplicationRepository>(), payment: sl<PaymentLauncher>())..load(),
-        child: const _Body(),
+        create: (_) =>
+            ApplicationsViewModel(sl<ApplicationRepository>(), payment: sl<PaymentLauncher>(), initialTab: initialTab)..load(),
+        child: _LinkedTab(tab: initialTab, child: const _Body()),
       );
+}
+
+/// Sayfa açıkken gelen bağlantı başka sekme isterse (ör. Başvurularım açıkken iptal bildirimi → Geçmiş) o sekmeye
+/// geçer: go_router aynı sayfayı yeniden kullanır, görünüm modeli yeniden kurulmaz ([ApplicationsView.initialTab]
+/// yalnız ilk kurulumda okunurdu).
+class _LinkedTab extends StatefulWidget {
+  const _LinkedTab({required this.tab, required this.child});
+
+  final ApplicationsTab tab;
+  final Widget child;
+
+  @override
+  State<_LinkedTab> createState() => _LinkedTabState();
+}
+
+class _LinkedTabState extends State<_LinkedTab> {
+  @override
+  void didUpdateWidget(_LinkedTab old) {
+    super.didUpdateWidget(old);
+    if (widget.tab == old.tab) return;
+    final tab = widget.tab;
+    // Derleme sırasında yükleme (ve bildirim) başlamasın: bir sonraki karede.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(context.read<ApplicationsViewModel>().setTab(tab));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Body extends StatelessWidget {

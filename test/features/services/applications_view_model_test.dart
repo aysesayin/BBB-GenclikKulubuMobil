@@ -99,6 +99,24 @@ void main() {
     verify(() => repo.list(status: 'past')).called(1);
   });
 
+  test('bağlantıdaki sekme (?durum=): iptal / iade Geçmiş\'i açar, aktif sayısı ayrıca okunur', () async {
+    expect(ApplicationsTab.fromQuery('iptal-iade'), ApplicationsTab.past);
+    expect(ApplicationsTab.fromQuery('gecmis'), ApplicationsTab.past);
+    expect(ApplicationsTab.fromQuery('aktif'), ApplicationsTab.active);
+    expect(ApplicationsTab.fromQuery('yedek'), ApplicationsTab.active);
+    expect(ApplicationsTab.fromQuery(null), ApplicationsTab.active);
+
+    final vm = ApplicationsViewModel(repo, payment: payment, now: clock.call, initialTab: ApplicationsTab.past);
+    await vm.load();
+    await Future<void>.delayed(Duration.zero);
+    expect(vm.tab, ApplicationsTab.past);
+    expect(vm.visible.map((a) => a.id), ['a4', 'a5']);
+    expect(vm.activeCount, 3);
+    verify(() => repo.list(status: 'past')).called(1);
+    verify(() => repo.list(status: 'active')).called(1);
+    verifyNever(() => repo.offers());
+  });
+
   test('bilet aç / kapa', () async {
     final vm = build();
     await vm.load();

@@ -14,6 +14,8 @@ String? routeForLink(AppLink link) {
   final id = link.id;
   final hasId = id != null && id.isNotEmpty;
   return switch (link.type) {
+    // Keşfet sekmesi (bildirimde sitenin `/programlar` listesi).
+    'home' => Routes.home,
     'opportunity' => hasId ? Routes.opportunity(id) : Routes.opportunities,
     'opportunities' => Routes.opportunities,
     // Yakalanan fırsatın kodu (hikâyede "Kodu göster"); kimliksiz → Fırsatlarım.
@@ -49,7 +51,8 @@ String? routeForLink(AppLink link) {
     'history' => Routes.history,
     'story' => hasId ? Routes.story(id) : null,
     'card' => Routes.card,
-    'applications' => Routes.applications,
+    // Kimlik sitedeki sekme (`?durum=`, bildirim bağlantısı) olabilir; başka kimlik (ör. teklif) liste açar.
+    'applications' => _applicationTabs.contains(id) ? '${Routes.applications}?durum=$id' : Routes.applications,
     'profile' => Routes.profile,
     // Slayttaki üyelik butonu ("Hemen Üye Ol"; yalnız misafirde gelir): misafir profilindeki gibi ilgi alanlarıyla başlar.
     'register' => Routes.interests,
@@ -70,6 +73,9 @@ String? routeForLink(AppLink link) {
     _ => null,
   };
 }
+
+/// Başvurularım sekmeleri, sitedeki `?durum=` değerleri (web `docs/entegrasyon/mobil-bildirim.md`).
+const _applicationTabs = {'aktif', 'gecmis', 'iptal-iade', 'yedek'};
 
 const _tabRoots = {Routes.home, Routes.opportunities, Routes.card, Routes.buan, Routes.profile};
 

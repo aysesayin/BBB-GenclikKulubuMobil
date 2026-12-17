@@ -28,6 +28,11 @@ abstract final class NotificationMappers {
     '/hesabim/kuponlar': 'coupons',
     '/hesabim/bakiye': 'coupons',
     '/hesabim/indirim': 'discounts',
+    // Genel duyuru (GENEL_DUYURU): yöneticinin panelde seçtiği liste sayfası.
+    '/etkinlikler': 'events',
+    '/programlar': 'home', // sitedeki program listesi; mobilde Keşfet
+    '/firsatlar': 'opportunities',
+    '/duyurular': 'announcements',
   };
 
   /// Sunucunun hedef bağlantı yazmadığı olaylar (`olayKodu`) → [AppLink] türü. Kayıt belgesi kararları (proje kararı
@@ -39,11 +44,16 @@ abstract final class NotificationMappers {
   };
 
   /// Önce `hedefBaglanti`, yoksa eski `hedefTipi/hedefId`, o da yoksa olay kodu → [AppLink]; bilinmeyen / boş hedef →
-  /// null. Kimlik yalnız detay hedefinde (PROGRAM) taşınır.
+  /// null. Kimlik yalnız detay hedefinde (PROGRAM) ve Başvurularım sekmesinde (`?durum=iptal-iade`: iptal ve iade
+  /// bildirimleri) taşınır.
   static AppLink? link(Map<String, dynamic> j) {
-    final path = _s(j['hedefBaglanti']).split('?').first.split('#').first;
+    final raw = _s(j['hedefBaglanti']).split('#').first;
+    final path = raw.split('?').first;
     final clean = path.length > 1 && path.endsWith('/') ? path.substring(0, path.length - 1) : path;
-    if (targetLinks[clean] case final t?) return AppLink(type: t);
+    if (targetLinks[clean] case final t?) {
+      final tab = t == 'applications' ? Uri.tryParse(raw)?.queryParameters['durum'] : null;
+      return AppLink(type: t, id: tab == null || tab.isEmpty ? null : tab);
+    }
     final type = linkTypes[_s(j['hedefTipi']).toUpperCase()];
     if (type == null) {
       final byEvent = eventLinks[_s(j['olayKodu']).toUpperCase()];

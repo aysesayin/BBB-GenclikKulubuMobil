@@ -37,6 +37,15 @@ void main() {
       expect(PushPayload.fromData({'hedefBaglanti': '/hesabim/kuponlar'}).route, Routes.coupons);
     });
 
+    test('Başvurularım sekmesi (?durum=) korunur: iptal / iade bildirimi Geçmiş\'i açar; bilinmeyen değer düşer', () {
+      expect(
+        PushPayload.fromData({'olayKodu': 'KAYIT_IPTAL', 'hedefBaglanti': '/hesabim/basvurular?durum=iptal-iade'}).route,
+        '${Routes.applications}?durum=iptal-iade',
+      );
+      expect(PushPayload.fromData({'hedefBaglanti': '/hesabim/basvurular?durum=aktif'}).route, '${Routes.applications}?durum=aktif');
+      expect(PushPayload.fromData({'hedefBaglanti': '/hesabim/basvurular?durum=xyz'}).route, Routes.applications);
+    });
+
     test('tanınmayan yol bildirim merkezine düşer', () {
       expect(PushPayload.fromData({'hedefBaglanti': '/bilinmeyen'}).route, Routes.notifications);
     });

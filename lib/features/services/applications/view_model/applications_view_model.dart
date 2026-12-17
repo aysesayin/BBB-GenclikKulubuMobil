@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
@@ -9,17 +11,31 @@ import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../payment/registration_payment.dart';
 
-enum ApplicationsTab { active, past }
+enum ApplicationsTab {
+  active,
+  past;
+
+  /// Sitedeki Başvurularım sekmesi (`/hesabim/basvurular?durum=`): `gecmis` ve `iptal-iade` (iptal ve iade bildirimleri)
+  /// Geçmiş'tir; `aktif`, `yedek` ve bilinmeyen değer Aktif'e düşer (site de geçersiz değerde Devam eden'i açar).
+  static ApplicationsTab fromQuery(String? durum) => switch (durum) {
+    'gecmis' || 'iptal-iade' => past,
+    _ => active,
+  };
+}
 
 /// H5 · Başvurularım: Aktif / Geçmiş filtresi, QR bilet aç-kapa, ödeme bekleyen kaydın ödemesi, onaylı iptal.
 class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
-  ApplicationsViewModel(this._repo, {required PaymentLauncher payment, Clock? now}) : _payment = payment, _now = now ?? DateTime.now;
+  /// [initialTab]: bağlantının açtığı sekme (iptal / iade bildirimi Geçmiş'i açar; bkz. [ApplicationsTab.fromQuery]).
+  ApplicationsViewModel(this._repo, {required PaymentLauncher payment, Clock? now, ApplicationsTab initialTab = ApplicationsTab.active})
+    : _payment = payment,
+      _now = now ?? DateTime.now,
+      _tab = initialTab;
 
   final ApplicationRepository _repo;
   final PaymentLauncher _payment;
   final Clock _now;
 
-  ApplicationsTab _tab = ApplicationsTab.active;
+  ApplicationsTab _tab;
   String? _openTicketId;
   bool _ticketTouched = false;
   final Set<String> _busy = {};
@@ -72,6 +88,8 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
     final all = state.dataOrNull;
     if (all != null && _tab == ApplicationsTab.active) _activeCount = all.where((a) => a.isActive).length;
     if (_tab == ApplicationsTab.active && state is ViewEmpty) _activeCount = 0;
+    // Geçmiş sekmesiyle açıldıysa "Aktif · N" sayısı ayrıca okunur (liste sekmeye göre süzülerek gelir).
+    if (_activeCount == null && _tab != ApplicationsTab.active) unawaited(_countActive());
     if (!_ticketTouched) _openTicketId = visible.where((a) => a.ticket != null).firstOrNull?.id;
     notify();
   }
@@ -90,6 +108,15 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
       Failure(:final error) => error,
       Success() => null,
     };
+  }
+
+  Future<void> _countActive() async {
+    final r = await _repo.list(status: ApplicationsTab.active.name);
+    if (isDisposed || _activeCount != null) return;
+    final all = r.dataOrNull;
+    if (all == null) return;
+    _activeCount = all.where((a) => a.isActive).length;
+    notify();
   }
 
   Future<void> setTab(ApplicationsTab t) async {

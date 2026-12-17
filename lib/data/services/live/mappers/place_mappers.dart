@@ -678,7 +678,7 @@ abstract final class HomeContentMappers {
       'firsatlar' => const AppLink(type: 'opportunities'),
       'buan' => const AppLink(type: 'buan'),
       'hesabim' when second == 'kart' => const AppLink(type: 'card'),
-      'hesabim' when second == 'basvurular' => const AppLink(type: 'applications'),
+      'hesabim' when second == 'basvurular' => AppLink(type: 'applications', id: uri.queryParameters['durum']),
       'hesabim' => const AppLink(type: 'profile'),
       // Sitenin giriş/kayıt sayfası Bursa Hesabı'na yönlendirir: uygulamada kendi giriş/üyelik akışı açılır.
       'giris' => const AppLink(type: 'login'),

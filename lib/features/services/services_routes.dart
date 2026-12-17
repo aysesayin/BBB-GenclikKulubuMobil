@@ -5,6 +5,7 @@ import '../../data/models/services/application.dart';
 import '../../data/models/services/payment.dart';
 import 'applications/view/application_detail_view.dart';
 import 'applications/view/applications_view.dart';
+import 'applications/view_model/applications_view_model.dart';
 import 'apply/view/application_form_view.dart';
 import 'apply/view_model/application_form_view_model.dart';
 import 'cart/view/cart_view.dart';
@@ -27,7 +28,8 @@ final List<RouteBase> servicesKesfetRoutes = [
 final List<RouteBase> servicesProfileRoutes = [
   GoRoute(
     path: 'basvurularim',
-    builder: (_, _) => const ApplicationsView(),
+    // `?durum=` sitedeki gibi açılacak sekme (iptal / iade bildirimi → Geçmiş).
+    builder: (_, s) => ApplicationsView(initialTab: ApplicationsTab.fromQuery(s.uri.queryParameters['durum'])),
     routes: [
       // Kayıt listeden taşınır; dışarıdan gelen bağlantı listeye döner.
       GoRoute(

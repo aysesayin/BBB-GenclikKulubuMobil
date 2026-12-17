@@ -1,7 +1,9 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_celebration.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/opportunities/counter_use.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_buan_tasks_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_coupon_service.dart';
@@ -10,6 +12,7 @@ import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/application_de
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/cart_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/notification_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/opportunity_mappers.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/home_links.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -162,7 +165,15 @@ void main() {
   group('Bildirim alanı', () {
     test('hedefBaglanti → ekran; bilinmeyen yol eski hedefTipi\'ne düşer', () {
       expect(NotificationMappers.link({'hedefBaglanti': '/hesabim/bakiye'})!.type, 'coupons');
-      expect(NotificationMappers.link({'hedefBaglanti': '/hesabim/basvurular/'})!.type, 'applications');
+      expect(NotificationMappers.link({'hedefBaglanti': '/hesabim/basvurular/'}), const AppLink(type: 'applications'));
+      // İptal / iade ve ders iptali bildirimleri Başvurularım'ın sekmesini taşır (web 862bb9b1).
+      expect(
+        NotificationMappers.link({'olayKodu': 'GEC_ODEME_GERI_ODENDI', 'hedefBaglanti': '/hesabim/basvurular?durum=iptal-iade'}),
+        const AppLink(type: 'applications', id: 'iptal-iade'),
+      );
+      expect(routeForLink(const AppLink(type: 'applications', id: 'iptal-iade')), '${Routes.applications}?durum=iptal-iade');
+      // Başka kimlik (ör. bekleme teklifi) sekme sayılmaz.
+      expect(routeForLink(const AppLink(type: 'applications', id: 'teklif-1')), Routes.applications);
       expect(NotificationMappers.link({'hedefBaglanti': '/hesabim/hediyelerim'})!.type, 'myGifts');
       expect(NotificationMappers.link({'hedefBaglanti': '/bilinmiyor', 'hedefTipi': 'TICKET'})!.type, 'support');
       expect(NotificationMappers.link({'hedefBaglanti': null}), isNull);

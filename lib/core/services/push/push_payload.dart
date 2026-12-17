@@ -1,3 +1,4 @@
+import '../../../data/models/home/app_link.dart';
 import '../../../data/services/live/mappers/notification_mappers.dart';
 import '../../../features/home/home_links.dart';
 import '../../router/routes.dart';
@@ -21,11 +22,15 @@ class PushPayload {
     );
   }
 
-  /// Sunucunun site yolu (`hedefBaglanti`) → mobil ekran; tanınmayan yol → null (bildirim merkezi açılır).
+  /// Sunucunun site yolu (`hedefBaglanti`) → mobil ekran; tanınmayan yol → null (bildirim merkezi açılır). Sorgu
+  /// yalnız Başvurularım'da okunur: `?durum=` açılacak sekmedir (iptal ve iade bildirimleri `iptal-iade`).
   static String? routeForTarget(String? path) {
     if (path == null || path.isEmpty) return null;
-    final clean = path.split('?').first.split('#').first;
-    return _targets[clean.endsWith('/') && clean.length > 1 ? clean.substring(0, clean.length - 1) : clean];
+    final noFragment = path.split('#').first;
+    final clean = noFragment.split('?').first;
+    final route = _targets[clean.endsWith('/') && clean.length > 1 ? clean.substring(0, clean.length - 1) : clean];
+    if (route != Routes.applications) return route;
+    return routeForLink(AppLink(type: 'applications', id: Uri.tryParse(noFragment)?.queryParameters['durum']));
   }
 
   static const _targets = {
@@ -37,6 +42,11 @@ class PushPayload {
     '/hesabim/kuponlar': Routes.coupons,
     '/hesabim/bakiye': Routes.coupons, // bakiyeye iade (IADE_BAKIYEYE_EKLENDI); bakiye Kuponlarım'da
     '/hesabim/indirim': Routes.discounts,
+    // Genel duyuru (GENEL_DUYURU): yöneticinin panelde seçtiği liste sayfası.
+    '/etkinlikler': Routes.events,
+    '/programlar': Routes.home, // sitedeki program listesi; mobilde Keşfet
+    '/firsatlar': Routes.opportunities,
+    '/duyurular': Routes.announcements,
   };
 
   /// Bildirim merkezi kaydının kimliği (açılınca okundu yapılır).
