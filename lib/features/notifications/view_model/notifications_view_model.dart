@@ -19,6 +19,9 @@ class NotificationSection {
 /// Liste bir kez (tümü) yüklenir, kategori çipleri yalnız ekranda süzer: canlı uç da tümünü getirip istemcide
 /// süzüyor. Çip başına yeniden yüklemede eski kategorinin listesi yeni kategoriye göre süzülüp boş kalıyor, yanıt
 /// gelene kadar "Hepsi bu kadar" uyarısı bir an görünüp kayboluyordu.
+///
+/// Aşağı çekip yenilerken de eldeki liste kalır ([ViewLoading.previous]): liste yalnız [ViewSuccess]'ten okunduğunda
+/// yanıt gelene kadar boş sayılıyor, kaydırırken "Hepsi bu kadar" gelip gidiyor, "Tümünü okundu yap" sönüyordu.
 class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
   NotificationsViewModel(this._repo, {DateTime Function()? clock, UnreadNotifications? badge})
     : _clock = clock ?? DateTime.now,
@@ -51,9 +54,12 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
     notify();
   }
 
+  /// Ekrandaki liste: yenileme sürerken bir önceki yanıt.
+  List<AppNotification>? get _items => state.dataOrPrevious;
+
   /// Seçili kategorideki bildirimler (liste tümü olarak yüklenir).
   List<AppNotification> get visible {
-    final all = state.dataOrNull ?? const <AppNotification>[];
+    final all = _items ?? const <AppNotification>[];
     return _category == null ? all : all.where((n) => n.category == _category).toList();
   }
 
@@ -69,20 +75,26 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
     ];
   }
 
-  bool get hasUnread => (state.dataOrNull ?? const []).any((n) => n.unread);
+  bool get hasUnread => (_items ?? const []).any((n) => n.unread);
 
   /// İyimser güncelleme; sunucu hatasında eski liste geri yüklenir. Başarı → true.
+  /// Yenileme arada taze listeyi getirdiyse hata o listeyi geri almaz (eski "yükleniyor" durumu geri gelmez).
   Future<bool> readAll() async {
     final before = state;
-    final data = before.dataOrNull;
+    final data = _items;
     if (data == null || !hasUnread || _readingAll) return false;
     _readingAll = true;
     _replace(before, [for (final n in data) n.copyWith(unread: false)]);
+    final optimistic = state;
     final r = await _repo.readAll();
     _readingAll = false;
     if (isDisposed) return false;
     if (r is Failure) {
-      state = before;
+      if (identical(state, optimistic)) {
+        state = before;
+      } else {
+        notify();
+      }
       return false;
     }
     _badge?.clear();
@@ -93,7 +105,7 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
   /// Satır açıldığında okundu: ekranda ve zilde hemen, kalıcı olarak arkadan (canlıda uç yayında değilse cihazda saklanır).
   /// Kayıt hatası ekranı geri almaz; bildirim sonraki yenilemede yine okunmamış görünebilir.
   Future<void> markRead(String id) async {
-    final data = state.dataOrNull;
+    final data = _items;
     if (data == null || !data.any((n) => n.id == id && n.unread)) return;
     _replace(state, [for (final n in data) n.id == id ? n.copyWith(unread: false) : n]);
     _badge?.decrement();
@@ -104,6 +116,7 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
     state = switch (from) {
       ViewSuccess(:final fromCache) => ViewSuccess(next, fromCache: fromCache),
       ViewError(:final error) => ViewError(error, cached: next),
+      ViewLoading() => ViewLoading(previous: next),
       _ => ViewSuccess(next),
     };
   }

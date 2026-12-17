@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -81,6 +82,49 @@ void main() {
     vm.selectCategory(null);
     expect(vm.visible.length, 5);
     verify(() => repo.list()).called(1);
+  });
+
+  test('aşağı çekip yenilerken liste kalır ("Hepsi bu kadar" gelip gitmez)', () async {
+    final vm = build();
+    await vm.load();
+    final pending = Completer<ApiResult<List<AppNotification>>>();
+    when(() => repo.list(category: any(named: 'category'))).thenAnswer((_) => pending.future);
+
+    final refreshing = vm.refresh();
+    expect(vm.state, isA<ViewLoading<List<AppNotification>>>());
+    expect(vm.sections, isNotEmpty);
+    expect(vm.visible.length, 5);
+    expect(vm.hasUnread, isTrue, reason: '"Tümünü okundu yap" yenilemede sönmez');
+
+    // Yenileme sürerken açılan satır da okundu işaretlenir.
+    await vm.markRead('n1');
+    expect(vm.state, isA<ViewLoading<List<AppNotification>>>());
+    expect(vm.visible.firstWhere((n) => n.id == 'n1').unread, isFalse);
+
+    pending.complete(Success(_items));
+    await refreshing;
+    expect(vm.state, isA<ViewSuccess<List<AppNotification>>>());
+    expect(vm.visible.length, 5);
+  });
+
+  test('tümünü okundu yap yenileme sürerken de çalışır; hatada yenilemenin getirdiği liste geri alınmaz', () async {
+    final vm = build();
+    await vm.load();
+    final list = Completer<ApiResult<List<AppNotification>>>();
+    final readAll = Completer<ApiResult<void>>();
+    when(() => repo.list(category: any(named: 'category'))).thenAnswer((_) => list.future);
+    when(() => repo.readAll()).thenAnswer((_) => readAll.future);
+
+    final refreshing = vm.refresh();
+    final reading = vm.readAll();
+    expect(vm.hasUnread, isFalse, reason: 'iyimser');
+
+    list.complete(Success(_items));
+    await refreshing;
+    readAll.complete(const Failure<void>(NetworkException()));
+    expect(await reading, isFalse);
+    expect(vm.state, isA<ViewSuccess<List<AppNotification>>>(), reason: 'eski "yükleniyor" durumu geri gelmez');
+    expect(vm.hasUnread, isTrue);
   });
 
   test('tümünü okundu yap — iyimser, başarı', () async {
