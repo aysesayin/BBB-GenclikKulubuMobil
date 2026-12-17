@@ -13,7 +13,8 @@ import '../../l10n/l10n.dart';
 
 /// Bildirim iznini vermeyen kişiye (izin destesinde "Şimdi değil" dedi ya da sistem isteminde reddetti) ilk
 /// başvurudan sonra bir kez daha sorulur: o an iznin neden işe yaradığı açıktır (ödeme, kayıt onayı, ders değişikliği).
-/// Bu kurulumda yalnız bir kez gösterilir; yine "Şimdi değil" denirse bir daha sorulmaz.
+/// Bu kurulumda yalnız bir kez gösterilir; yine "Şimdi değil" denirse bir daha sorulmaz. "İzin ver"de sistem istemi
+/// açılmıyorsa (kalıcı ret, Android 12 ve öncesinde kapalı bildirim) Ayarlar açılır: düğme boşa basılmış olmaz.
 abstract final class PushReprompt {
   @visibleForTesting
   static const shownKey = 'pref.pushRepromptShown';
@@ -40,11 +41,21 @@ abstract final class PushReprompt {
     final blocked = state == PushPermission.blocked;
     final allow = await AppSheet.show<bool>(ctx, builder: (_) => PushRepromptBody(blocked: blocked));
     if (allow != true) return;
-    if (blocked) {
-      // iOS istemi bir daha açmaz: uygulamanın Ayarlar sayfası (Bildirimler oradan açılır).
-      await (openSettings ?? () async => unawaited(Geolocator.openAppSettings()))();
-    } else {
-      await p.requestPermission();
+    // Sistem istemi bir daha açılmıyorsa tek yol uygulamanın Ayarlar sayfası (Bildirimler oradan açılır).
+    final settings = openSettings ?? () async => unawaited(Geolocator.openAppSettings());
+    if (blocked || !await _requestWithPrompt(p)) await settings();
+  }
+
+  /// İzni ister. İzin verildiyse ya da sistem istemi göründüyse (kişi kendisi karar verdi) true. İstem hiç görünmeden
+  /// red döndüyse false: Android 12 ve öncesinde kapalı bildirim (çalışma anı izni yok) ya da izlenmemiş kalıcı ret.
+  /// İstem açılınca uygulama öndeliğini kaybeder (`inactive`); ona bakılır.
+  static Future<bool> _requestWithPrompt(PushService p) async {
+    var prompted = false;
+    final watch = AppLifecycleListener(onInactive: () => prompted = true);
+    try {
+      return await p.requestPermission() || prompted;
+    } finally {
+      watch.dispose();
     }
   }
 }

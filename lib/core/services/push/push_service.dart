@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart' show Permission, PermissionCheckShortcuts;
 
 import '../../../features/home/home_links.dart';
 import '../../router/navigator_keys.dart';
@@ -38,11 +39,12 @@ enum PushPermission {
   /// Verildi (iOS geçici izni dahil).
   granted,
 
-  /// Verilmedi ama istem açılabilir: iOS'ta hiç sorulmadı; Android'de kapalı (13+ istem iki kez açılır, sonra
-  /// sistem kendisi yok sayar).
+  /// Verilmedi, istem açılabilir görünüyor: iOS'ta hiç sorulmadı; Android'de kapalı ve kalıcı ret bilinmiyor. Android
+  /// 12 ve öncesinde (çalışma anı izni yok) ya da izlenmemiş kalıcı retten sonra istem yine açılmayabilir: soran taraf
+  /// istem görünmezse Ayarlar'a geçer (bkz. `PushReprompt`).
   askable,
 
-  /// iOS'ta reddedildi: istem bir daha açılmaz, yalnız Ayarlar'dan açılır.
+  /// Reddedildi, istem bir daha açılmaz (iOS'ta ret; Android 13+ iki ret): yalnız Ayarlar'dan açılır.
   blocked,
 
   /// Push bu derlemede kurulu değil ya da Firebase başlamadı.
@@ -165,8 +167,11 @@ class FirebasePushService implements PushService {
     try {
       final s = (await fcm.getNotificationSettings()).authorizationStatus;
       if (_granted(s)) return PushPermission.granted;
-      final ios = defaultTargetPlatform == TargetPlatform.iOS;
-      return ios && s == AuthorizationStatus.denied ? PushPermission.blocked : PushPermission.askable;
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        return s == AuthorizationStatus.denied ? PushPermission.blocked : PushPermission.askable;
+      }
+      // Android 13+: iki retten sonra sistem istemi açmaz (permission_handler bunu izler).
+      return await _androidPermanentlyDenied() ? PushPermission.blocked : PushPermission.askable;
     } on Object catch (e) {
       debugPrint('[push] settings: $e');
       return PushPermission.unavailable;
@@ -184,6 +189,14 @@ class FirebasePushService implements PushService {
   }
 
   static bool _granted(AuthorizationStatus s) => s == AuthorizationStatus.authorized || s == AuthorizationStatus.provisional;
+
+  static Future<bool> _androidPermanentlyDenied() async {
+    try {
+      return await Permission.notification.isPermanentlyDenied;
+    } on Object {
+      return false; // bilinemedi: istem denenir, açılmazsa soran taraf Ayarlar'a geçer
+    }
+  }
 
   void _onSession() {
     final now = _session.isAuthenticated;

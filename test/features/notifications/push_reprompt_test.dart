@@ -8,10 +8,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../events/discover_test_app.dart';
 
 class _FakePush implements PushService {
-  _FakePush(this.state);
+  _FakePush(this.state, {this.grant = true, this.onRequest});
 
   PushPermission state;
   int requests = 0;
+
+  /// requestPermission'ın sonucu.
+  final bool grant;
+
+  /// İstek sırasında (ör. sistem isteminin uygulamayı `inactive` yapması).
+  final void Function()? onRequest;
 
   @override
   bool get available => true;
@@ -22,7 +28,8 @@ class _FakePush implements PushService {
   @override
   Future<bool> requestPermission() async {
     requests++;
-    return true;
+    onRequest?.call();
+    return grant;
   }
 
   @override
@@ -91,6 +98,38 @@ void main() {
     await (await ask(tester, push)).$1;
     expect(find.text('Başvurunla ilgili haberleri kaçırma'), findsNothing);
     expect(cache.readBool(PushReprompt.shownKey), isNull);
+  });
+
+  testWidgets('istem hiç açılmadan red (Android kalıcı ret / 12 ve öncesi): "İzin ver" Ayarlar\'ı açar', (tester) async {
+    await open(tester);
+    final push = _FakePush(PushPermission.askable, grant: false);
+
+    final (f,) = await ask(tester, push);
+    await tester.tap(find.text('Bildirimlere izin ver'));
+    await tester.pumpAndSettle();
+    await f;
+    expect(push.requests, 1);
+    expect(settingsOpened, 1);
+  });
+
+  testWidgets('sistem istemi göründü ve reddedildi: Ayarlar açılmaz', (tester) async {
+    await open(tester);
+    final binding = tester.binding;
+    final push = _FakePush(
+      PushPermission.askable,
+      grant: false,
+      onRequest: () {
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      },
+    );
+
+    final (f,) = await ask(tester, push);
+    await tester.tap(find.text('Bildirimlere izin ver'));
+    await tester.pumpAndSettle();
+    await f;
+    expect(push.requests, 1);
+    expect(settingsOpened, 0);
   });
 
   testWidgets('iOS\'ta reddedilmişse düğme Ayarlar\'ı açar', (tester) async {
