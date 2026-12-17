@@ -9,6 +9,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/app_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../settings/widgets/appearance_card.dart';
+import 'app_info_footer.dart';
 import 'legal_links.dart';
 import 'profile_header.dart';
 import 'profile_icons.dart';
@@ -96,12 +97,13 @@ class GuestProfileBody extends StatelessWidget {
             // Ekran görünümü (Normal / Kolay) misafire de açık: ilk açılıştaki seçim buradan yeniden açılır
             // (ayarlar sayfası oturum ister).
             const DividedCard(
-              margin: EdgeInsets.fromLTRB(20, 0, 20, 28),
+              margin: EdgeInsets.fromLTRB(20, 0, 20, 20),
               children: [
                 AppearanceModeRow(),
                 Padding(padding: EdgeInsets.all(16), child: ThemeModeSelector()),
               ],
             ),
+            const AppInfoFooter(margin: EdgeInsets.fromLTRB(20, 0, 20, 28)),
           ],
         ),
       ),

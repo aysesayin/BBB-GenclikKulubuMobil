@@ -75,7 +75,7 @@ jobs:
       # --split-per-abi: her işlemci mimarisine ayrı APK (tek dosyalık APK'nın üçte biri). Telefonlara
       # app-arm64-v8a-release.apk kurulur; app-armeabi-v7a yalnız eski 32 bit cihazlar, x86_64 emülatör içindir.
       - name: APK (${{ matrix.env }})
-        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols/apk-${{ matrix.env }} --build-number=${{ github.run_number }} --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }} --dart-define-from-file=push.ci.json
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols/apk-${{ matrix.env }} --build-number=${{ github.run_number }} --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }} --dart-define-from-file=push.ci.json --dart-define=BUILD_DATE=$(date +%F)
       - uses: actions/upload-artifact@v4
         with:
           name: apk-${{ matrix.env }}
@@ -87,7 +87,7 @@ jobs:
       # Google Play yalnız App Bundle (.aab) kabul eder → mağaza (prod) derlemesi ayrıca paketlenir.
       - name: App Bundle (Google Play)
         if: matrix.env == 'prod'
-        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/aab-prod --build-number=${{ github.run_number }} --dart-define=ENV=prod --dart-define=BACKEND=live --dart-define-from-file=push.ci.json
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols/aab-prod --build-number=${{ github.run_number }} --dart-define=ENV=prod --dart-define=BACKEND=live --dart-define-from-file=push.ci.json --dart-define=BUILD_DATE=$(date +%F)
       - uses: actions/upload-artifact@v4
         if: matrix.env == 'prod'
         with:
@@ -118,4 +118,4 @@ jobs:
           if [ -z "$PUSH_PROD_JSON" ]; then echo "::warning::PUSH_PROD_JSON sırrı yok; pakette push kapalı."; echo '{}' > push.ci.json; exit 0; fi
           printf '%s' "$PUSH_PROD_JSON" > push.ci.json
       - name: iOS (imzasız)
-        run: flutter build ios --release --no-codesign --obfuscate --split-debug-info=build/symbols/ios --dart-define=ENV=staging --dart-define=BACKEND=live --dart-define-from-file=push.ci.json
+        run: flutter build ios --release --no-codesign --obfuscate --split-debug-info=build/symbols/ios --dart-define=ENV=staging --dart-define=BACKEND=live --dart-define-from-file=push.ci.json --dart-define=BUILD_DATE=$(date +%F)

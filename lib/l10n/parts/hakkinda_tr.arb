@@ -1,0 +1,20 @@
+{
+  "@@locale": "tr",
+  "aboutVersion": "Sürüm {version}",
+  "@aboutVersion": {"placeholders": {"version": {"type": "String"}}},
+  "aboutReleaseDate": "Yayın tarihi: {date}",
+  "@aboutReleaseDate": {"placeholders": {"date": {"type": "String"}}},
+  "aboutA11yTitle": "Erişilebilirlik",
+  "aboutA11yRowSub": "WCAG 2.2 AA'ya uygun",
+  "aboutA11yIntro": "Gençlik Kulübü uygulaması, Web İçeriği Erişilebilirlik Yönergeleri (WCAG) 2.2'nin AA düzeyine uygun olarak hazırlandı.",
+  "aboutA11yFeaturesTitle": "Uygulamada neler var?",
+  "aboutA11yFeatureReader": "Ekran okuyucuyla (TalkBack, VoiceOver) kullanılabilir; düğmelerin ve görsellerin adı okunur.",
+  "aboutA11yFeatureTextSize": "Yazılar iki katına kadar büyütülebilir; telefon yan çevrildiğinde de kullanılabilir.",
+  "aboutA11yFeatureContrast": "Yazı ve düğme renkleri zeminden yeterince ayrışır.",
+  "aboutA11yFeatureTargets": "Dokunulan alanlar büyüktür; klavyeyle de gezinilebilir.",
+  "aboutA11yFeatureOptions": "Hareketi azaltma, mesajları açık tutma ve Kolay görünüm seçenekleri vardır.",
+  "aboutA11yReviewed": "Son değerlendirme: {date}",
+  "@aboutA11yReviewed": {"placeholders": {"date": {"type": "String"}}},
+  "aboutA11yFeedback": "Bir engelle karşılaşırsan Destek'ten bize yaz; en kısa sürede düzeltelim.",
+  "aboutA11yContact": "Destek'e yaz"
+}

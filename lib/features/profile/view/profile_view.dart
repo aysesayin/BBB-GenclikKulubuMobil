@@ -21,6 +21,7 @@ import '../../firm/view_model/firm_entry_view_model.dart';
 import '../favorites/view_model/favorites_entry_view_model.dart';
 import '../interests/view_model/interests_entry_view_model.dart';
 import '../view_model/profile_view_model.dart';
+import '../widgets/app_info_footer.dart';
 import '../widgets/confirm_sheet.dart';
 import '../widgets/document_picker.dart';
 import '../widgets/easy_profile_menu.dart';
@@ -93,6 +94,7 @@ class _MemberBody extends StatelessWidget {
                   ProfileMenu(label: context.l10n.profileMenuLabel, items: _items(context, data)),
                 ],
                 const FaqSection(category: FaqCategory.membership),
+                const AppInfoFooter(),
               ],
             ),
           ),

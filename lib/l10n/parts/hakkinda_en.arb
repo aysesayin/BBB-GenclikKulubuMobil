@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "aboutVersion": "Version {version}",
+  "aboutReleaseDate": "Released: {date}",
+  "aboutA11yTitle": "Accessibility",
+  "aboutA11yRowSub": "Conforms to WCAG 2.2 AA",
+  "aboutA11yIntro": "The Youth Club app is built to conform to level AA of the Web Content Accessibility Guidelines (WCAG) 2.2.",
+  "aboutA11yFeaturesTitle": "What the app offers",
+  "aboutA11yFeatureReader": "Works with screen readers (TalkBack, VoiceOver); buttons and images have spoken names.",
+  "aboutA11yFeatureTextSize": "Text can be enlarged up to twice its size, and the app works in landscape too.",
+  "aboutA11yFeatureContrast": "Text and button colours stand out clearly from the background.",
+  "aboutA11yFeatureTargets": "Touch targets are large, and you can also navigate with a keyboard.",
+  "aboutA11yFeatureOptions": "Reduce motion, keep messages open and Easy view are available.",
+  "aboutA11yReviewed": "Last reviewed: {date}",
+  "aboutA11yFeedback": "If something gets in your way, write to us via Support and we'll fix it as soon as we can.",
+  "aboutA11yContact": "Contact support"
+}
