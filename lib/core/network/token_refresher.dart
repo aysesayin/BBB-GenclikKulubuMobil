@@ -7,10 +7,11 @@ enum RefreshResult {
   /// Yeni jetonlar güvenli depoya yazıldı.
   refreshed,
 
-  /// Sunucu yenileme jetonunu reddetti (geçersiz, süresi dolmuş ya da hesap kapalı) → oturum kapatıldı.
+  /// Sunucu yenileme jetonunu açıkça reddetti (geçersiz, süresi dolmuş ya da hesap kapalı) → oturum kapatıldı.
   rejected,
 
-  /// Ağ ya da sunucu hatası (bağlantı yok, zaman aşımı, 5xx) → oturum korunur; sonraki istek yeniden dener.
+  /// Geçici hata (bağlantı yok, zaman aşımı, 429, 5xx, ara katmanın başka 4xx'i) → oturum korunur; sonraki istek
+  /// yeniden dener.
   failed,
 }
 
@@ -63,7 +64,7 @@ class TokenRefresher {
       final res = await _dio.post<Map<String, dynamic>>(path, data: {'refreshToken': sent});
       data = envelope ? (res.data?['data'] as Map?)?.cast<String, dynamic>() : res.data;
     } on DioException catch (e) {
-      return isRejection(e.response?.statusCode) ? _reject(sent) : RefreshResult.failed;
+      return isRejection(e.response?.statusCode, _code(e.response?.data)) ? _reject(sent) : RefreshResult.failed;
     }
     // Yenileme sürerken çıkış yapıldıysa (ya da başka hesapla girildiyse) gelen jetonlar yazılmaz.
     if (await _secure.refreshToken != sent) return RefreshResult.failed;
@@ -81,8 +82,18 @@ class TokenRefresher {
     return RefreshResult.rejected;
   }
 
-  /// 4xx: jeton geçersiz ya da süresi dolmuş (401 `oturum.gecersiz`), hesap kapalı (403). 408 ve 429 geçicidir.
-  static bool isRejection(int? status) => status != null && status >= 400 && status < 500 && status != 408 && status != 429;
+  /// Oturumu kapatan kesin ret (site ve panelle aynı kural, web `oturum-yenileyici.ts`): 401 (jeton geçersiz ya da
+  /// süresi dolmuş) ya da hesabın kapalı olduğunu söyleyen 403 ([rejectingCodes]). Başka 4xx (WAF'ın 403'ü, 429,
+  /// 400…) geçicidir: jeton korunur, bir sonraki istek yeniden dener.
+  static bool isRejection(int? status, [String? code]) => status == 401 || (status == 403 && rejectingCodes.contains(code));
+
+  /// Kesin ret sayılan 403 kodları (`vatandas.yasakli`: hesap kullanıma kapalı, `kullanici.pasif`: hesap aktif değil).
+  static const rejectingCodes = {'vatandas.yasakli', 'kullanici.pasif'};
+
+  static String? _code(Object? body) => switch (body) {
+    {'kod': final String kod} => kod,
+    _ => null,
+  };
 
   /// Yenileme yanıtını güvenli depoya yazar (`TokenYaniti`). Yanıtta erişim jetonu yoksa [StateError].
   static Future<void> saveFrom(Map<String, dynamic>? data, SecureStorage secure, {required String fallbackRefresh}) async {

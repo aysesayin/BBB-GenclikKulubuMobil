@@ -31,6 +31,9 @@ class _Server implements HttpClientAdapter {
   int? refreshStatus;
   static const offline = -1;
 
+  /// Hata yanıtındaki `kod` (null → gövdede kod yok, ör. WAF'ın düz 403'ü).
+  String? refreshCode = 'oturum.gecersiz';
+
   /// Bu yollar geçerli jetonla da 500 döner.
   final failing = <String>{};
 
@@ -54,7 +57,7 @@ class _Server implements HttpClientAdapter {
     refreshCalls++;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     if (refreshStatus == offline) throw DioException.connectionError(requestOptions: o, reason: 'çevrimdışı');
-    if (refreshStatus case final status?) return _json(status, {'status': status, 'kod': 'oturum.gecersiz'});
+    if (refreshStatus case final status?) return _json(status, {'status': status, 'kod': ?refreshCode});
     if ((o.data as Map)['refreshToken'] != validRefresh) return _json(401, {'status': 401, 'kod': 'oturum.gecersiz'});
     validAccess = 'a$refreshCalls';
     validRefresh = 'r$refreshCalls';
@@ -180,12 +183,13 @@ void main() {
       expect(session.isAuthenticated, isTrue);
     });
 
-    for (final status in [401, 403]) {
-      test('yenileme reddedilirse ($status) oturum kapanır, istek 401 ile döner', () async {
+    for (final (status, code) in [(401, 'oturum.gecersiz'), (403, 'vatandas.yasakli'), (403, 'kullanici.pasif')]) {
+      test('yenileme kesin reddedilirse ($status $code) oturum kapanır, istek 401 ile döner', () async {
         await signedIn();
         server
           ..validAccess = null
-          ..refreshStatus = status;
+          ..refreshStatus = status
+          ..refreshCode = code;
         final e = await failure('/profil');
         expect(e.response?.statusCode, 401);
         expect(session.isGuest, isTrue);
@@ -193,12 +197,20 @@ void main() {
       });
     }
 
-    for (final (name, status) in [('bağlantı yok', _Server.offline), ('sunucu hatası', 503)]) {
+    for (final (name, status, code) in [
+      ('bağlantı yok', _Server.offline, null),
+      ('sunucu hatası', 503, null),
+      ('hız sınırı', 429, 'istek.cok_fazla'),
+      ('kodsuz 403 (WAF)', 403, null),
+      ('başka kodlu 403', 403, 'yetki.yok'),
+      ('400', 400, null),
+    ]) {
       test('yenilemede $name: oturum korunur, istek hatayla döner', () async {
         await signedIn();
         server
           ..validAccess = null
-          ..refreshStatus = status;
+          ..refreshStatus = status
+          ..refreshCode = code;
         final e = await failure('/profil');
         expect(e.response?.statusCode, 401);
         expect(session.isAuthenticated, isTrue);
