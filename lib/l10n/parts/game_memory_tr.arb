@@ -1,0 +1,13 @@
+{
+  "@@locale": "tr",
+  "gameMemoryStatPairs": "Eşleşme",
+  "gameMemoryMovesUnit": "{count, plural, other{hamle}}",
+  "@gameMemoryMovesUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameMemoryPairsUnit": "çift"
+}

@@ -142,5 +142,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "gameWherePointsUnit": "puan",
+  "gameWhereTierClose": "Çok yakın!",
+  "gameWhereTierNear": "Yaklaştın",
+  "gameWhereTierFar": "Uzak kaldın"
 }

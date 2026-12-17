@@ -6,12 +6,12 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../map/widgets/map_markers.dart';
 import '../../widgets/frame/frame.dart';
 import '../where_scoring.dart';
+import 'where_map_overlays.dart';
 
 /// Cevap açılışının zamanlaması: kamera iki iğneyi kapsayacak biçimde kayar, çizgi tahminden cevaba uzar, doğru
 /// konumun iğnesi yaylanarak belirir. Alt çubuktaki uzaklık sayacı çizgiyle aynı anda sayar.
@@ -43,6 +43,7 @@ class WhereMap extends StatefulWidget {
     required this.answer,
     required this.answerLabel,
     required this.onTap,
+    this.distanceLabel,
     this.showTiles = true,
   });
 
@@ -54,6 +55,9 @@ class WhereMap extends StatefulWidget {
   final LatLng? answer;
   final String answerLabel;
   final ValueChanged<LatLng> onTap;
+
+  /// Cevaptan sonra çizginin ortasında gösterilen uzaklık ("1,7 km"); null → etiket yok.
+  final String? distanceLabel;
 
   /// Testte false: karolar ağa gitmez.
   final bool showTiles;
@@ -295,9 +299,10 @@ class _WhereMapState extends State<WhereMap> with TickerProviderStateMixin {
               ),
           ],
         ),
+        if ((guess, answer, widget.distanceLabel) case (final g?, final a?, final d?))
+          WhereDistanceTag(from: g, to: a, text: d, progress: _pop),
       ],
     );
-    final zoomSize = context.easyMode ? 56.0 : 44.0;
     return Stack(
       children: [
         Positioned.fill(
@@ -310,55 +315,8 @@ class _WhereMapState extends State<WhereMap> with TickerProviderStateMixin {
             child: map,
           ),
         ),
-        // Yakınlaştırma: ince çerçeveli tek hap, iki düğme arasında ayırıcı çizgi.
-        Positioned(
-          right: 10,
-          bottom: 10,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: p.sf,
-              borderRadius: BorderRadius.circular(AppRadii.pill),
-              border: Border.all(color: p.line),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppIconButton(
-                  icon: AppIcons.plus,
-                  semanticLabel: l.gameWhereZoomIn,
-                  onPressed: () => _zoom(1),
-                  color: p.ink,
-                  size: zoomSize,
-                  iconSize: zoomSize * .45,
-                ),
-                Container(width: zoomSize * .5, height: 1, color: p.line),
-                AppIconButton(
-                  icon: AppIcons.minus,
-                  semanticLabel: l.gameWhereZoomOut,
-                  onPressed: () => _zoom(-1),
-                  color: p.ink,
-                  size: zoomSize,
-                  iconSize: zoomSize * .45,
-                ),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          left: 8,
-          bottom: 6,
-          child: IgnorePointer(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(color: p.sf.withValues(alpha: .8), borderRadius: BorderRadius.circular(6)),
-              child: Text(
-                l.mapAttribution,
-                style: AppTypography.body(10, weight: FontWeight.w600, color: p.mut),
-                textScaler: TextScaler.noScaling,
-              ),
-            ),
-          ),
-        ),
+        Positioned(right: 10, bottom: 10, child: WhereZoomControl(onZoomIn: () => _zoom(1), onZoomOut: () => _zoom(-1))),
+        const Positioned(left: 8, bottom: 6, child: WhereMapAttribution()),
       ],
     );
   }

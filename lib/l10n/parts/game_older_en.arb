@@ -1,6 +1,9 @@
 {
   "@@locale": "en",
-  "gameOlderQuestion": "Which is older?",
+  "gameOlderChipStreak": "streak",
+  "gameOlderChipBest": "best",
+  "gameOlderVersus": "VS",
+  "gameOlderQuestion": "Tap the older one",
   "gameOlderIntro1": "Tap the older of two Bursa landmarks.",
   "gameOlderIntro2": "The top card shows its year; the bottom one’s opens when you tap. The year is for the event on the card.",
   "gameOlderIntro3": "Each right answer grows your streak; the first wrong one ends today’s game.",

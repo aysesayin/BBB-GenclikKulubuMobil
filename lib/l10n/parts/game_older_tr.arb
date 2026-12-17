@@ -1,6 +1,9 @@
 {
   "@@locale": "tr",
-  "gameOlderQuestion": "Hangisi daha eski?",
+  "gameOlderChipStreak": "seri",
+  "gameOlderChipBest": "en iyi",
+  "gameOlderVersus": "VS",
+  "gameOlderQuestion": "Daha eski olana dokun",
   "gameOlderIntro1": "İki Bursa yapısından daha eski olana dokun.",
   "gameOlderIntro2": "Üstteki kartın yılı açık, alttakininki dokununca açılır. Yıl, kartta yazan olayın yılıdır.",
   "gameOlderIntro3": "Bildikçe serin uzar; ilk yanlışta günün oyunu biter.",

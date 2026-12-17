@@ -1,0 +1,112 @@
+{
+  "@@locale": "tr",
+  "gameSudokuIntro1": "Her satıra, sütuna ve kalın çizgili kutuya 1'den 6'ya kadar her rakamı bir kez yerleştir.",
+  "gameSudokuIntro2": "Bir kareye dokun, alttaki tuşlardan rakamı seç. Kalın rakamlar ipucudur, değişmez.",
+  "gameSudokuIntro3": "Emin değilsen Not'u aç, küçük adaylar yaz. Çakışan rakam kırmızı ve altı çizili görünür.",
+  "gameSudokuCell": "Satır {row}, sütun {col}, {state}",
+  "@gameSudokuCell": {
+    "description": "Ekran okuyucu: ızgaradaki kare.",
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSudokuEmpty": "boş",
+  "gameSudokuGiven": "ipucu {value}",
+  "@gameSudokuGiven": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuConflict": "{value}, çakışma",
+  "@gameSudokuConflict": {
+    "description": "Ekran okuyucu: çakışan kare; value rakam ya da \"ipucu 4\".",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSudokuNotesOf": "notlar {notes}",
+  "@gameSudokuNotesOf": {
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSudokuErase": "Sil",
+  "gameSudokuNotes": "Not",
+  "gameSudokuNotesMode": "Not modu",
+  "gameSudokuOn": "Açık",
+  "gameSudokuOff": "Kapalı",
+  "gameSudokuKeyNote": "{value}, not olarak",
+  "@gameSudokuKeyNote": {
+    "description": "Ekran okuyucu: not modunda rakam tuşu.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuKeyDone": "{value}, hepsi yerleşti",
+  "@gameSudokuKeyDone": {
+    "description": "Ekran okuyucu: altı kez doğru yerleşmiş rakamın tuşu.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuFilled": "{filled}/{total} dolu",
+  "@gameSudokuFilled": {
+    "placeholders": {
+      "filled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuConflicts": "{count, plural, =1{1 çakışma} other{{count} çakışma}}",
+  "@gameSudokuConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSudokuFullWithConflicts": "Izgara doldu; kırmızı rakamları düzelt.",
+  "gameSudokuWonBody": "Izgarayı {time} sürede çözdün.",
+  "@gameSudokuWonBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSudokuStatNotes": "Not",
+  "gameSudokuStatFixes": "Düzeltme",
+  "gameSudokuSolvedGrid": "Çözülmüş ızgara",
+  "gameSudokuShareText": "Mini Sudoku {date} · {time} 🧩",
+  "@gameSudokuShareText": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  }
+}

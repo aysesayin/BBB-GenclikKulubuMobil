@@ -15,5 +15,8 @@
   "gamePuzzlePlace": "Today’s place: {name}",
   "gamePuzzleSceneMountain": "Uludağ and the cable car",
   "gamePuzzleSceneCity": "Bursa skyline",
-  "gamePuzzleShareText": "Bursa Puzzle · {date}\n🧩 {moves, plural, =1{1 move} other{{moves} moves}} · {time}"
+  "gamePuzzleShareText": "Bursa Puzzle · {date}\n🧩 {moves, plural, =1{1 move} other{{moves} moves}} · {time}",
+  "gamePuzzleInPlaceUnit": "pieces in place",
+  "gamePuzzleMovesUnit": "{count, plural, =1{move} other{moves}}",
+  "gamePuzzleSolvedBadge": "Solved"
 }

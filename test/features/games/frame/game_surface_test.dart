@@ -1,4 +1,5 @@
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
+import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,4 +100,78 @@ void main() {
     await t.pumpAndSettle();
     expect(t.getTopLeft(find.byKey(k)), before);
   });
+
+  testWidgets('dokunulabilir düz karo denetim sınırı rengiyle (borderStrong) çizilir; verilen borderColor öncelikli', (t) async {
+    for (final dark in [false, true]) {
+      final p = dark ? AppPalette.dark : AppPalette.light;
+      await t.pumpWidget(frameTestApp(Center(child: GameSurface(onTap: () {}, child: const Text('A'))), dark: dark));
+      await t.pumpAndSettle();
+      expect(border(t), p.borderStrong);
+      // Seçili / doğru gibi tonlar kendi çerçevesiyle.
+      await t.pumpWidget(frameTestApp(Center(child: GameSurface(tone: GameSurfaceTone.correct, onTap: () {}, child: const Text('A'))), dark: dark));
+      await t.pumpAndSettle();
+      expect(border(t), p.success);
+    }
+    await t.pumpWidget(frameTestApp(Center(child: GameSurface(onTap: () {}, borderColor: Colors.indigo, child: const Text('A')))));
+    await t.pumpAndSettle();
+    expect(border(t), Colors.indigo);
+  });
+
+  testWidgets('mark: tonun işareti köşede (✓ ✕ kilit), düz ve sönükte yok; badge işaretin yerine geçer', (t) async {
+    Finder icon(String path) => find.descendant(of: find.byType(GameSurface), matching: find.byWidgetPredicate((w) => w is AppIcon && w.path == path));
+    for (final tone in GameSurfaceTone.values) {
+      await t.pumpWidget(frameTestApp(Center(child: GameSurface(tone: tone, mark: true, child: const SizedBox(width: 80, height: 60)))));
+      await t.pumpAndSettle();
+      final path = GameSurface.markIconOf(tone);
+      expect(find.descendant(of: find.byType(GameSurface), matching: find.byType(AppIcon)), path == null ? findsNothing : findsOneWidget, reason: '$tone');
+      if (path != null) expect(icon(path), findsOneWidget, reason: '$tone');
+    }
+    expect(GameSurface.markIconOf(GameSurfaceTone.wrong), AppIcons.close);
+    expect(GameSurface.markIconOf(GameSurfaceTone.locked), AppIcons.lock);
+
+    await t.pumpWidget(
+      frameTestApp(const Center(child: GameSurface(tone: GameSurfaceTone.correct, mark: true, badge: Text('3'), child: SizedBox(width: 80, height: 60)))),
+    );
+    expect(find.text('3'), findsOneWidget);
+    expect(find.descendant(of: find.byType(GameSurface), matching: find.byType(AppIcon)), findsNothing);
+  });
+
+  testWidgets('mark açıkken ton değişimi içeriği yeniden kurmaz (içerideki durum korunur)', (t) async {
+    final inits = <int>[];
+    Widget app(GameSurfaceTone tone) => frameTestApp(Center(child: GameSurface(tone: tone, mark: true, child: _Probe(onInit: () => inits.add(1)))));
+    await t.pumpWidget(app(GameSurfaceTone.plain));
+    await t.pumpWidget(app(GameSurfaceTone.correct));
+    await t.pumpAndSettle();
+    await t.pumpWidget(app(GameSurfaceTone.wrong));
+    await t.pumpAndSettle();
+    expect(inits, hasLength(1));
+  });
+
+  testWidgets('hareketi azalt: işaret hemen, ölçek / saydamlık geçişi yok', (t) async {
+    await t.pumpWidget(
+      frameTestApp(const Center(child: GameSurface(tone: GameSurfaceTone.wrong, mark: true, child: SizedBox(width: 80, height: 60))), reduceMotion: true),
+    );
+    expect(find.descendant(of: find.byType(GameSurface), matching: find.byType(ScaleTransition)), findsNothing);
+    expect(find.descendant(of: find.byType(GameSurface), matching: find.byType(AppIcon)), findsOneWidget);
+  });
+}
+
+class _Probe extends StatefulWidget {
+  const _Probe({required this.onInit});
+
+  final VoidCallback onInit;
+
+  @override
+  State<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends State<_Probe> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 80, height: 60);
 }

@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
 import '../../../l10n/l10n.dart';
 
-/// Oyun sonundaki puan satırı (tüm oyunlar ortak): kazanılan BUAN, onay, dönemin (gün/hafta) puanı alındı ya da giriş
-/// çağrısı.
+/// Oyun sonundaki puan satırı (tüm oyunlar ortak): kazanılan BUAN (mor hap içinde coin + tutar), ya da bilgi kutusu:
+/// dönemin (gün/hafta) puanı alındı, puan işleniyor, giriş çağrısı.
 /// Puansız oyunda (görev tanımlı değil) hiçbir şey çizmez.
 class GameRewardNote extends StatelessWidget {
   const GameRewardNote({super.key, required this.result});
@@ -20,20 +21,55 @@ class GameRewardNote extends StatelessWidget {
     if (result.awarded > 0) {
       return Semantics(
         liveRegion: true,
-        child: Text(l.buanAmount(Fmt.signed(result.awarded)), textAlign: TextAlign.center, style: AppTypography.number(28, color: p.buanFill)),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
+            decoration: BoxDecoration(
+              color: p.purS,
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              border: Border.all(color: p.buanGlow),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ExcludeSemantics(child: BuanCoin(size: 32, ring: true)),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    l.buanAmount(Fmt.signed(result.awarded)),
+                    textAlign: TextAlign.center,
+                    style: AppTypography.number(24, color: p.purT, height: 1.15),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
-    final text = result.signInRequired
-        ? l.gameRewardSignIn
+    final (text, icon) = result.signInRequired
+        ? (l.gameRewardSignIn, AppIcons.user)
         : result.pending
-        ? l.gameRewardPending
+        ? (l.gameRewardPending, AppIcons.clock)
         : result.alreadyClaimed
-        ? l.gameRewardAlreadyClaimed
-        : null;
-    if (text == null) return const SizedBox.shrink();
+        ? (l.gameRewardAlreadyClaimed, AppIcons.check)
+        : (null, null);
+    if (text == null || icon == null) return const SizedBox.shrink();
     return Semantics(
       liveRegion: true,
-      child: Text(text, textAlign: TextAlign.center, style: AppTypography.body(14, weight: FontWeight.w800, color: p.mut, height: 1.35)),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(AppRadii.md)),
+        child: Row(
+          children: [
+            ExcludeSemantics(child: AppIcon(icon, size: 20, color: p.mut, strokeWidth: 2.3)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(text, style: AppTypography.body(14, weight: FontWeight.w800, color: p.mut, height: 1.35)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

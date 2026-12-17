@@ -16,37 +16,54 @@ void main() {
     Game(id: GameIds.older, title: 'Hangisi Daha Eski?', kind: GameKind.older),
     Game(id: GameIds.memory, title: 'Hafıza Kartları', kind: GameKind.memory),
   ];
-  // 16 Aralık 2026: gün sayısı 349, 349*3 % 5 = 2 → Yapboz, Dörtlü Bul, Hangisi Daha Eski?
+  // Bu katalogda havuzun 5 oyunu var (yeni bulmacalar yok): 16 Aralık 2026, gün 349, 349*3 % 5 = 2 → Yapboz, Dörtlü Bul,
+  // Hangisi Daha Eski?
   final wed = DateTime(2026, 12, 16, 10);
   GameFinish fin(String summary, {bool success = true}) => GameFinish(sessionId: summary, durationMs: 1000, success: success, summary: summary);
 
   group('günün seçimi', () {
     test('herkese aynı gün aynı 3 oyun: (d*3) % n\'den başlayan ardışık oyunlar, döngüsel', () {
       expect(dayNumberOf(wed), 349);
-      expect(DailyTourController.pick(wed, pool), [GameIds.puzzle, GameIds.groups, GameIds.older]);
+      expect(pool, hasLength(8));
+      // 349*3 % 8 = 7 → sondan başa döner
+      expect(DailyTourController.pick(wed, pool), [GameIds.sudoku, GameIds.dailyWord, GameIds.whereIsIt]);
       expect(DailyTourController.pick(DateTime(2026, 12, 16, 23, 59), pool), DailyTourController.pick(wed, pool), reason: 'gün içinde değişmez');
-      // 350*3 % 5 = 0
-      expect(DailyTourController.pick(DateTime(2026, 12, 17), pool), [GameIds.dailyWord, GameIds.whereIsIt, GameIds.puzzle]);
-      // 351*3 % 5 = 3 → sondan başa döner
-      expect(DailyTourController.pick(DateTime(2026, 12, 18), pool), [GameIds.groups, GameIds.older, GameIds.dailyWord]);
+      // 350*3 % 8 = 2
+      expect(DailyTourController.pick(DateTime(2026, 12, 17), pool), [GameIds.puzzle, GameIds.groups, GameIds.older]);
+      // 351*3 % 8 = 5
+      expect(DailyTourController.pick(DateTime(2026, 12, 18), pool), [GameIds.wordSearch, GameIds.target, GameIds.sudoku]);
+      // Eski 5 oyunluk katalogda: 349*3 % 5 = 2
+      final five = DailyTourController.availableIn(catalog);
+      expect(DailyTourController.pick(wed, five), [GameIds.puzzle, GameIds.groups, GameIds.older]);
     });
 
-    test('dengeli: art arda her 5 günde her oyun tam 3 kez, her gün 3 farklı oyun', () {
+    test('dengeli: art arda havuz boyu (8) günde her oyun tam 3 kez, her gün 3 farklı oyun', () {
       for (var start = 0; start < 40; start++) {
         final counts = <String, int>{};
-        for (var i = 0; i < 5; i++) {
+        for (var i = 0; i < pool.length; i++) {
           final ids = DailyTourController.pick(DateTime(2026, 11, 1 + start + i), pool);
           expect(ids.toSet(), hasLength(3));
           for (final id in ids) {
             counts[id] = (counts[id] ?? 0) + 1;
           }
         }
-        expect(counts, {for (final id in pool) id: 3}, reason: '${start + 1}. günden başlayan 5 gün');
+        expect(counts, {for (final id in pool) id: 3}, reason: '${start + 1}. günden başlayan ${pool.length} gün');
       }
     });
 
-    test('havuz katalogla kesişir, katalog sırası korunur; Hafıza ve Bilgi Yarışması turda yok', () {
-      expect(DailyTourController.availableIn(catalog), pool);
+    test('havuz katalogla kesişir, katalog sırası korunur; Hafıza, rekor oyunları ve Bilgi Yarışması turda yok', () {
+      expect(DailyTourController.availableIn(catalog), pool.take(5));
+      expect(
+        DailyTourController.availableIn(const [
+          ...catalog,
+          Game(id: GameIds.wordSearch, title: 'Kelime Avı', kind: GameKind.wordSearch),
+          Game(id: GameIds.target, title: 'Hedef Sayı', kind: GameKind.target),
+          Game(id: GameIds.sudoku, title: 'Mini Sudoku', kind: GameKind.sudoku),
+          Game(id: GameIds.speedTap, title: 'Hızlı Parmak', kind: GameKind.speedTap),
+          Game(id: GameIds.mathSprint, title: 'Hızlı Hesap', kind: GameKind.mathSprint),
+        ]),
+        pool,
+      );
       expect(
         DailyTourController.availableIn(const [
           Game(id: GameIds.memory, title: 'H'),

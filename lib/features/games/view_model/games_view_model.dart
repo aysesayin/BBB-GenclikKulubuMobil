@@ -4,6 +4,7 @@ import '../../../core/network/api_result.dart';
 import '../../../data/models/games/game.dart';
 import '../../../data/repositories/daily_tour_store.dart';
 import '../../../data/repositories/games_repository.dart';
+import '../widgets/hub/game_category.dart';
 
 /// Oyun merkezi verisi: oyunlar + (varsa) haftalık turnuva. Günün Turu [DailyTourController]'da (cihazda).
 class GamesHub {
@@ -13,7 +14,7 @@ class GamesHub {
 }
 
 /// F1 · Oyunlar. Turnuva alınamazsa liste yine gösterilir. Gelen katalog Günün Turu'na verilir (turun oyunları
-/// katalogdaki günlük oyunlardan seçilir).
+/// katalogdaki günlük oyunlardan seçilir). Kategori süzgecinin seçimi de burada (sayfa açıkken kalır).
 class GamesViewModel extends LoadableViewModel<GamesHub> {
   GamesViewModel(this._repo, {DailyTourController? tour}) : _tour = tour;
 
@@ -22,6 +23,17 @@ class GamesViewModel extends LoadableViewModel<GamesHub> {
 
   @override
   Object? get memoKey => '';
+
+  GameCategory? _category;
+
+  /// Süzgeçte seçili kategori (null = Tümü).
+  GameCategory? get category => _category;
+
+  void selectCategory(GameCategory? category) {
+    if (category == _category) return;
+    _category = category;
+    notify();
+  }
 
   @override
   Future<ApiResult<GamesHub>> fetch() async {

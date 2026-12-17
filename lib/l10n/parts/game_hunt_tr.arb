@@ -1,0 +1,178 @@
+{
+  "@@locale": "tr",
+  "gameHuntIntro1": "Izgarada günün temasından {count} kelime saklı.",
+  "@gameHuntIntro1": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHuntIntro2": "Parmağını ilk harften son harfe kaydır. Kelimeler soldan sağa, yukarıdan aşağıya ya da çapraz yazılır.",
+  "gameHuntIntro3": "İstersen önce ilk harfe, sonra son harfe dokun. Takılırsan İpucu bir kelimenin ilk harfini gösterir.",
+  "gameHuntThemeOfDay": "Günün teması",
+  "gameHuntThemeSport": "Spor",
+  "gameHuntThemeMusic": "Müzik",
+  "gameHuntThemeScience": "Bilim",
+  "gameHuntThemeTech": "Teknoloji",
+  "gameHuntThemeNature": "Doğa",
+  "gameHuntThemeBursa": "Bursa",
+  "gameHuntThemeKitchen": "Mutfak",
+  "gameHuntThemeScreen": "Sinema & Dizi",
+  "gameHuntThemeCareer": "Kariyer",
+  "gameHuntThemeTravel": "Seyahat",
+  "gameHuntFoundChip": "{found}/{total} bulundu",
+  "@gameHuntFoundChip": {
+    "placeholders": {
+      "found": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHuntTimeLabel": "Süre {time}",
+  "@gameHuntTimeLabel": {
+    "description": "Ekran okuyucu: oyun sayacı.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHuntHint": "İpucu",
+  "gameHuntHintHelp": "Bir kelimenin ilk harfini gösterir",
+  "gameHuntHintShown": "İpucu: {letter} harfi, satır {row}, sütun {col}",
+  "@gameHuntHintShown": {
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      },
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHuntGrid": "Harf ızgarası, {size} satır, {size} sütun",
+  "@gameHuntGrid": {
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHuntCell": "Satır {row}, sütun {col}, {letter}",
+  "@gameHuntCell": {
+    "description": "Ekran okuyucu: ızgaradaki tek harf.",
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      },
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHuntCellFound": "{cell}, bulunan kelimede",
+  "@gameHuntCellFound": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHuntCellHint": "{cell}, ipucu",
+  "@gameHuntCellHint": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHuntStart": "Başlangıç {letter}. Şimdi son harfe dokun.",
+  "@gameHuntStart": {
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHuntStartCleared": "Seçim kaldırıldı",
+  "gameHuntFoundWord": "{word} bulundu, {found}/{total}",
+  "@gameHuntFoundWord": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "found": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHuntAlready": "{word} zaten bulundu",
+  "@gameHuntAlready": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHuntWrong": "Bu kelime listede yok",
+  "gameHuntWords": "Aranan kelimeler",
+  "gameHuntWordOpen": "{word}, aranıyor",
+  "@gameHuntWordOpen": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHuntWordDone": "{word}, bulundu",
+  "@gameHuntWordDone": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHuntResultBody": "{theme} temasının {count} kelimesini de buldun.",
+  "@gameHuntResultBody": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHuntStatHints": "İpucu",
+  "gameHuntStatWords": "Kelime",
+  "gameHuntShareText": "Kelime Avı {day} · {theme} · {time}{hints, plural, =0{} other{ · {hints} ipucu}} 🔎",
+  "@gameHuntShareText": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "theme": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "hints": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "@@locale": "en",
+  "gameTargetIntro1": "Combine the six numbers with the four operations to reach the target at the top.",
+  "gameTargetIntro2": "Tap a number, an operation, then a second number: the two merge into a new number.",
+  "gameTargetIntro3": "Each number is used once and every result must be a positive whole number. Stuck? Undo or start over.",
+  "gameTargetLabel": "Target",
+  "gameTargetSpoken": "Target number {target}",
+  "@gameTargetSpoken": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetBelow": "Closest {nearest} · {count} to go",
+  "@gameTargetBelow": {
+    "placeholders": {
+      "nearest": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetAbove": "Closest {nearest} · {count} over",
+  "@gameTargetAbove": {
+    "placeholders": {
+      "nearest": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetHit": "Bullseye!",
+  "gameTargetNumber": "Number {value}",
+  "@gameTargetNumber": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetNumberSelected": "Number {value}, selected",
+  "@gameTargetNumberSelected": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetOpAdd": "Plus",
+  "gameTargetOpSubtract": "Minus",
+  "gameTargetOpMultiply": "Times",
+  "gameTargetOpDivide": "Divided by",
+  "gameTargetOps": "Operations",
+  "gameTargetHintNumber": "Tap a number",
+  "gameTargetHintOp": "Now pick an operation",
+  "gameTargetHintSecond": "Now tap a second number",
+  "gameTargetErrNegative": "No negative results: subtract the smaller from the bigger.",
+  "gameTargetErrZero": "The result can't be zero.",
+  "gameTargetErrNotWhole": "That doesn't divide evenly; whole results only.",
+  "gameTargetUndo": "Undo",
+  "gameTargetRestart": "Start over",
+  "gameTargetSteps": "Your steps",
+  "gameTargetStepSpoken": "{a} {op} {b} equals {result}",
+  "@gameTargetStepSpoken": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetGiveUp": "Give up · show solution",
+  "gameTargetGiveUpTitle": "Show the solution?",
+  "gameTargetGiveUpBody": "Today's game ends; a new target arrives tomorrow.",
+  "gameTargetGiveUpConfirm": "Show solution",
+  "gameTargetGiveUpCancel": "Keep playing",
+  "gameTargetWonBody": "{count, plural, =1{You hit the target in 1 step.} other{You hit the target in {count} steps.}}",
+  "@gameTargetWonBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTargetLostBody": "Your closest was {nearest}, {count} away from the target.",
+  "@gameTargetLostBody": {
+    "placeholders": {
+      "nearest": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetStatTarget": "Target",
+  "gameTargetStatSteps": "Steps",
+  "gameTargetStatNearest": "Closest",
+  "gameTargetYourSolution": "Your solution",
+  "gameTargetDaySolution": "Today's solution",
+  "gameTargetShareWon": "{name} {day} · 🎯 {target} · {count} steps",
+  "@gameTargetShareWon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTargetShareLost": "{name} {day} · 🎯 {target} · closest {nearest}",
+  "@gameTargetShareLost": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "nearest": {
+        "type": "String"
+      }
+    }
+  }
+}

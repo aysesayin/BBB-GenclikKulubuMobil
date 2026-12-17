@@ -81,9 +81,15 @@ class GameStatChip extends StatelessWidget {
               child: Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(text: value, style: AppTypography.number(16, color: fg, height: 1.2)),
+                    TextSpan(
+                      text: value,
+                      style: AppTypography.number(16, color: fg, height: 1.2),
+                    ),
                     if (text != null && text.isNotEmpty)
-                      TextSpan(text: ' $text', style: AppTypography.body(13, weight: FontWeight.w800, color: alert ? fg : p.mut)),
+                      TextSpan(
+                        text: ' $text',
+                        style: AppTypography.body(13, weight: FontWeight.w800, color: alert ? fg : p.mut),
+                      ),
                   ],
                 ),
                 maxLines: 1,

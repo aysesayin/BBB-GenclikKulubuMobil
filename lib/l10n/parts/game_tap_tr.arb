@@ -1,0 +1,130 @@
+{
+  "@@locale": "tr",
+  "gameTapIntro1": "1’den 25’e kadar sayılara sırayla, olabildiğince hızlı dokun.",
+  "gameTapIntro2": "Yanlış sayıya dokunursan süreye 1 saniye eklenir.",
+  "gameTapIntro3": "En iyi süren rekor olarak saklanır. Kendi rekorunu kır!",
+  "gameTapStartTitle": "Ne kadar hızlısın?",
+  "gameTapStartBody": "Sayılar her turda karışık dizilir. Geri sayım bitince süre başlar.",
+  "gameTapBest": "En iyi: {time} sn",
+  "@gameTapBest": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTapNoRecord": "Henüz rekor yok",
+  "gameTapPlaysLabel": "Oynama",
+  "gameTapPlays": "{count, plural, =0{Henüz oynamadın} other{{count} kez oynadın}}",
+  "@gameTapPlays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTapStart": "Başla",
+  "gameTapRestart": "Baştan başla",
+  "gameTapInterrupted": "Uygulamadan çıkınca tur iptal oldu. Hazır olunca yeniden başla.",
+  "gameTapGetReady": "Hazır ol",
+  "gameTapNext": "Sıradaki",
+  "gameTapNextValue": "Sıradaki: {number}",
+  "@gameTapNextValue": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTapSeconds": "{time} sn",
+  "@gameTapSeconds": {
+    "description": "Süre ve birimi (ör. 18,42 sn).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTapSecondsUnit": "sn",
+  "gameTapPenalty": "+1 sn",
+  "gameTapWrongAnnounce": "Yanlış sayı, 1 saniye ceza",
+  "gameTapTile": "Sayı {number}",
+  "@gameTapTile": {
+    "description": "Ekran okuyucu: henüz dokunulmamış karo.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTapTileDone": "{number}, tamamlandı",
+  "@gameTapTileDone": {
+    "description": "Ekran okuyucu: sırası geçmiş, dokunulmuş karo.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTapProgress": "{done}/{total}",
+  "@gameTapProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTapProgressLabel": "Tamamlanan sayılar",
+  "gameTapNewRecord": "Yeni rekor!",
+  "gameTapFinished": "Bitirdin!",
+  "gameTapCaptionFirst": "İlk rekorun kaydedildi. Şimdi sıra onu kırmakta!",
+  "gameTapCaptionBeat": "Önceki en iyin {time} sn idi.",
+  "@gameTapCaptionBeat": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTapCaptionBehind": "Rekoruna {time} sn kaldı. Bir tur daha?",
+  "@gameTapCaptionBehind": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTapCaptionTie": "Rekorunla aynı süre! Bir tur daha?",
+  "gameTapRecordRibbon": "En iyi süren artık {time} sn",
+  "@gameTapRecordRibbon": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTapPlayAgain": "Tekrar oyna",
+  "gameTapShareText": "Hızlı Parmak · {time} sn ⚡\n1’den 25’e sırayla dokundum. Sen kaç saniyede yaparsın?",
+  "@gameTapShareText": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTapResultAnnounce": "{mistakes, plural, =0{{time} saniye, hatasız} other{{time} saniye, {mistakes} hata}}",
+  "@gameTapResultAnnounce": {
+    "description": "Ekran okuyucu: oyun bitince süre ve hata sayısı.",
+    "placeholders": {
+      "mistakes": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  }
+}

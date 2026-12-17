@@ -6,24 +6,38 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/base/base_view.dart';
+import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
+import '../../../core/storage/cache_store.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
 import '../../../data/repositories/daily_tour_store.dart';
 import '../../../data/repositories/games_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../data/game_records.dart';
 import '../games_routes.dart';
 import '../view_model/games_view_model.dart';
 import '../widgets/daily_tour_card.dart';
 import '../widgets/game_cards.dart';
+import '../widgets/hub/category_filter.dart';
+import '../widgets/hub/game_card_info.dart';
+import '../widgets/hub/game_category.dart';
+import '../widgets/hub/game_grid.dart';
+import '../widgets/hub/hub_intro.dart';
+import '../widgets/hub/hub_sections.dart';
+import '../widgets/hub/hub_skeleton.dart';
+import '../widgets/hub/opened_games.dart';
 
-/// Kayıtlıysa Günün Turu (DI'sız testlerde yok: sayfa turusuz liste gösterir).
+// DI'sız testlerde yoklar: sayfa turusuz / rekorsuz / "Yeni" kaydı tutmadan çalışır.
 DailyTourController? _tourOrNull() => sl.isRegistered<DailyTourController>() ? sl<DailyTourController>() : null;
+GameRecords? _recordsOrNull() => sl.isRegistered<GameRecords>() ? sl<GameRecords>() : null;
+OpenedGames? _openedOrNull() => sl.isRegistered<CacheStore>() ? OpenedGames(sl<CacheStore>()) : null;
 
-/// F1 · Oyunlar — Keşfet sekmesi içinde (alt navigasyon görünür). Üstte Günün Turu, altında "Diğer oyunlar"
-/// (turda olmayanlar, Hafıza Kartları dahil), en altta haftalık turnuva.
+/// F1 · Oyunlar — Keşfet sekmesi içinde (alt navigasyon görünür). Başlık, alt başlık ve kişisel özet; vitrinde
+/// Günün Turu; altında kategori süzgeçli oyun ızgarası (turda olmayanlar); en altta haftalık turnuva.
 class GamesView extends StatelessWidget {
   const GamesView({super.key});
 
@@ -50,6 +64,8 @@ class _Body extends StatefulWidget {
 
 class _BodyState extends State<_Body> {
   final DailyTourController? _tour = _tourOrNull();
+  final GameRecords? _records = _recordsOrNull();
+  final OpenedGames? _opened = _openedOrNull();
 
   /// Sayfa görünüyor mu (üstünde oyun ekranı yokken ve sekmesi açıkken; kapalıyken `TickerMode` kapalı).
   bool? _visible;
@@ -65,16 +81,19 @@ class _BodyState extends State<_Body> {
   @override
   void initState() {
     super.initState();
-    _tour?.addListener(_onTour);
+    _tour?.addListener(_onChange);
+    _records?.addListener(_onChange);
   }
 
   @override
   void dispose() {
-    _tour?.removeListener(_onTour);
+    _tour?.removeListener(_onChange);
+    _records?.removeListener(_onChange);
     super.dispose();
   }
 
-  void _onTour() {
+  /// Tur ya da rekor değişti (oyun bitti): tur kartı, kartlardaki "En iyi" / "Bugün oynandı" ve özet hemen güncellenir.
+  void _onChange() {
     if (_visible == false) _stale = true;
     if (mounted) setState(() {});
   }
@@ -96,19 +115,20 @@ class _BodyState extends State<_Body> {
 
   Future<void> _open(Game game) async {
     // Hak bitince de oynanır (pratik); puan BU'AN görevinin dönem hakkıyla sınırlı. Günün Kelimesi günde bir kelime.
-    switch (game.kind) {
-      case GameKind.memory:
-        // Tek ekranı var: katalogdaki kimliği ne olursa olsun Hafıza Kartları sayfası açılır.
-        _stale = true;
-        unawaited(context.push<void>(GameRoutes.memory, extra: game));
-      case GameKind.other:
-        return;
-      default:
-        final route = GameRoutes.of(game.id);
-        if (route == null) return;
-        _stale = true;
-        unawaited(context.push<void>(route, extra: game));
-    }
+    if (!_Body.playable(game)) return;
+    if (GameKindInfo.newKinds.contains(game.kind)) unawaited(_markOpened(game.id));
+    _stale = true;
+    // Hafıza'nın tek ekranı var: katalogdaki kimliği ne olursa olsun Hafıza Kartları sayfası açılır.
+    final route = game.kind == GameKind.memory ? GameRoutes.memory : GameRoutes.of(game.id)!;
+    unawaited(context.push<void>(route, extra: game));
+  }
+
+  /// Açılan yeni oyunun "Yeni" rozeti bir daha çıkmaz.
+  Future<void> _markOpened(String gameId) async {
+    final opened = _opened;
+    if (opened == null || opened.contains(gameId)) return;
+    await opened.add(gameId);
+    if (mounted) setState(() {});
   }
 
   void _openById(String gameId) {
@@ -127,9 +147,10 @@ class _BodyState extends State<_Body> {
   void _showLocked(DailyTour tour, int index) {
     final l = context.l10n;
     final first = tour.steps[tour.currentIndex ?? (index - 1)].gameId;
+    final text = l.gameTourLocked(DailyTourCard.nameOf(l, first));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(l.gameTourLocked(DailyTourCard.nameOf(l, first)))));
+      ..showSnackBar(SnackBar(persist: context.keepMessagesOpen, content: Text(text)));
   }
 
   Future<void> _share(DailyTour tour) async {
@@ -160,31 +181,45 @@ class _BodyState extends State<_Body> {
     });
   }
 
+  Widget _card(Game game, {required bool wide, required double coverHeight}) {
+    final record = _records?.of(game.id);
+    final played = _tour?.playedToday(game.id) ?? false;
+    return GameCard(
+      game: game,
+      wide: wide,
+      coverHeight: coverHeight,
+      playedToday: played,
+      record: record,
+      isNew: GameCardInfo.isNewFor(game, record: record, playedToday: played, opened: _opened?.contains(game.id) ?? false),
+      onTap: () => unawaited(_open(game)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
     final vm = context.watch<GamesViewModel>();
     final bottom = AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom;
     final header = AppBackHeader(title: l.gameTitle, titleSize: 28);
+    // Liste hiç gelmediyse de sayfa adı ve geri düğmesi kalır.
+    if (vm.state case ViewError<GamesHub>(cached: null, :final error)) {
+      return Scaffold(
+        body: Column(
+          children: [
+            header,
+            Expanded(child: ErrorStateView(error: error, onRetry: vm.load)),
+            SizedBox(height: bottom),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       body: Stack(
         children: [
           ViewStateBuilder<GamesHub>(
             state: vm.state,
             onRetry: vm.load,
-            skeleton: (_) => Shimmer(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 64, 20, bottom),
-                children: const [
-                  SkeletonBox(height: 300, radius: AppRadii.card),
-                  SizedBox(height: 24),
-                  SkeletonBox(height: 96, radius: AppRadii.lg),
-                  SizedBox(height: 10),
-                  SkeletonBox(height: 96, radius: AppRadii.lg),
-                ],
-              ),
-            ),
+            skeleton: (_) => GameHubSkeleton(header: header, bottom: bottom),
             empty: (_) => Column(
               children: [
                 header,
@@ -192,54 +227,71 @@ class _BodyState extends State<_Body> {
                 SizedBox(height: bottom),
               ],
             ),
-            builder: (context, hub, {required offline}) {
-              final t = hub.tournament;
-              final tour = _tour?.today;
-              _maybeCelebrate(tour);
-              // Uygulamada oynanamayan oyun (ekranı yok) listede çizilmez ("Yakında" yok). Turdakiler yalnız turda.
-              final others = [
-                for (final g in hub.games)
-                  if (_Body.playable(g) && !(tour?.contains(g.id) ?? false)) g,
-              ];
-              return ListView(
-                padding: EdgeInsets.only(bottom: bottom + 24),
-                children: [
-                  header,
-                  if (offline) const OfflineBanner(),
-                  if (tour != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                      child: DailyTourCard(
-                        tour: tour,
-                        onOpen: _openById,
-                        onLocked: (i) => _showLocked(tour, i),
-                        onShare: () => unawaited(_share(tour)),
-                      ),
-                    ),
-                  if (others.isNotEmpty && tour != null)
-                    SectionHeader(title: l.gameOtherGames, padding: const EdgeInsets.fromLTRB(20, 24, 20, 0)),
-                  for (var i = 0; i < others.length; i++)
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(20, i == 0 ? (tour == null ? 18 : 10) : 10, 20, 0),
-                      child: GameCard(
-                        game: others[i],
-                        tile: gameTileOf(p, others[i].kind),
-                        playedToday: _tour?.playedToday(others[i].id) ?? false,
-                        onTap: () => unawaited(_open(others[i])),
-                      ),
-                    ),
-                  if (t != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                      child: TournamentCard(tournament: t, onTap: () => _openById(t.gameId)),
-                    ),
-                ],
-              );
-            },
+            builder: (context, hub, {required offline}) => _content(hub, vm, header: header, offline: offline, bottom: bottom),
           ),
           Positioned.fill(child: IgnorePointer(child: CelebrationOverlay(play: _celebrate))),
         ],
       ),
+    );
+  }
+
+  Widget _content(GamesHub hub, GamesViewModel vm, {required Widget header, required bool offline, required double bottom}) {
+    final l = context.l10n;
+    final t = hub.tournament;
+    final tour = _tour?.today;
+    _maybeCelebrate(tour);
+    // Uygulamada oynanamayan oyun (ekranı yok) çizilmez ("Yakında" yok). Turdakiler yalnız turda.
+    final sections = GameHubSections.of(hub.games, playable: _Body.playable, tour: tour, category: vm.category);
+    final stats = GameHubStats.of(
+      hub.games.where(_Body.playable),
+      playedToday: (id) => _tour?.playedToday(id) ?? false,
+      recordOf: (id) => _records?.of(id),
+      now: DateTime.now(),
+    );
+    return ListView(
+      padding: EdgeInsets.only(bottom: bottom + 24),
+      children: [
+        header,
+        if (offline) const OfflineBanner(),
+        GameHubIntro(stats: stats, tour: tour),
+        if (tour != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            child: DailyTourCard(
+              tour: tour,
+              onOpen: _openById,
+              onLocked: (i) => _showLocked(tour, i),
+              onShare: () => unawaited(_share(tour)),
+            ),
+          ),
+        if (sections.hasOthers) ...[
+          SectionHeader(
+            title: tour != null ? l.gameOtherGames : l.gameHubAllGames,
+            padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+          ),
+          if (sections.showFilter)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: GameCategoryFilter(
+                categories: sections.categories,
+                selected: sections.category,
+                onSelect: vm.selectCategory,
+                wrap: GameGrid.singleColumn(context),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: sections.games.isEmpty
+                ? GameCategoryEmpty(inTour: sections.emptyBecauseTour)
+                : GameGrid(games: sections.games, cardOf: _card),
+          ),
+        ],
+        if (t != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+            child: TournamentCard(tournament: t, onTap: () => _openById(t.gameId)),
+          ),
+      ],
     );
   }
 }

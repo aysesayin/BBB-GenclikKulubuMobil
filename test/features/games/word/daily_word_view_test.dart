@@ -128,7 +128,7 @@ void main() {
   for (final (name, perDay, left, shown) in [('hak var', 1, 1, true), ('hak bitti', 1, 0, false), ('sınırsız', null, 0, true)]) {
     testWidgets('"Kazanırsan +X" ipucu: $name', (t) async {
       await pumpView(t, game: Game(id: GameIds.dailyWord, title: 'Günün Kelimesi', reward: 20, playsPerDay: perDay, playsLeft: left));
-      expect(find.text('Kazanırsan +20 BUAN'), shown ? findsOneWidget : findsNothing);
+      expect(find.bySemanticsLabel('Kazanırsan +20 BUAN'), shown ? findsOneWidget : findsNothing);
     });
   }
 
@@ -238,6 +238,7 @@ void main() {
     expect(find.text('Tebrikler!'), findsNothing);
     await t.pump(const Duration(milliseconds: WordReveal.wonTotal));
     await t.pump(GameScaffold.switchDuration);
+    await t.pump(GameScaffold.switchDuration); // giden oyun gövdesi (üstteki "+20 BUAN" çipiyle) ağaçtan çıkar
     expect(find.text('Tebrikler!'), findsOneWidget);
     expect(find.text('Sonucu paylaş'), findsOneWidget);
     expect(find.text('+20 BUAN'), findsOneWidget);
@@ -315,9 +316,21 @@ void main() {
   });
 
   group('Günün Turu düğmesi', () {
-    // 16 Aralık 2026 turu: Bursa Yapbozu, Dörtlü Bul, Hangisi Daha Eski? (Günün Kelimesi yok).
-    // 17 Aralık 2026 turu: Günün Kelimesi, Nerede Bu?, Bursa Yapbozu.
-    for (final (name, day, shown) in [('turda değil → yok', DateTime(2026, 12, 16, 10), false), ('turda → Sıradaki', DateTime(2026, 12, 17, 10), true)]) {
+    // Tur havuzu büyüse de: Günün Kelimesi'nin turda olmadığı ilk gün ve turda olup sıradakinin Nerede Bu? olduğu ilk gün.
+    DateTime dayWhere(bool Function(List<String> steps) ok) {
+      for (var i = 0; i < 60; i++) {
+        final d = DateTime(2026, 12, 1 + i, 10);
+        if (ok(DailyTourController.pick(d, DailyTourController.pool))) return d;
+      }
+      throw StateError('uygun gün yok');
+    }
+
+    final notInTour = dayWhere((s) => !s.contains(GameIds.dailyWord));
+    final inTour = dayWhere((s) {
+      final i = s.indexOf(GameIds.dailyWord);
+      return i >= 0 && s[(i + 1) % s.length] == GameIds.whereIsIt;
+    });
+    for (final (name, day, shown) in [('turda değil → yok', notInTour, false), ('turda → Sıradaki', inTour, true)]) {
       testWidgets(name, (t) async {
         final tour = DailyTourController(store, clock: () => day);
         sl.registerSingleton<DailyTourController>(tour);

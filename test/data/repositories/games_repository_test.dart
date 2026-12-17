@@ -23,15 +23,15 @@ void main() {
   late _Service service;
   late DailyTourController tour;
   var guest = false;
-  // 16 Aralık 2026'nın turu: Bursa Yapbozu, Dörtlü Bul, Hangisi Daha Eski?
-  const win = GameFinish(sessionId: 'puzzle-2026-12-16', durationMs: 1000, moves: 12, summary: 'Bursa Yapbozu · 12 hamle');
+  // 17 Aralık 2026'nın turu (8 oyunluk havuz, 350*3 % 8 = 2): Bursa Yapbozu, Dörtlü Bul, Hangisi Daha Eski?
+  const win = GameFinish(sessionId: 'puzzle-2026-12-17', durationMs: 1000, moves: 12, summary: 'Bursa Yapbozu · 12 hamle');
 
   setUpAll(() => registerFallbackValue(win));
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     service = _Service();
-    tour = DailyTourController(await CacheStore.create(), clock: () => DateTime(2026, 12, 16, 10));
+    tour = DailyTourController(await CacheStore.create(), clock: () => DateTime(2026, 12, 17, 10));
     guest = false;
   });
 

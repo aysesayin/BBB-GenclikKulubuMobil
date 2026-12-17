@@ -135,7 +135,8 @@ void main() {
     final backs = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_CardBack');
     Finder backOf(int i) => find.descendant(of: card(i), matching: backs);
     final checks = find.descendant(of: board, matching: find.byWidgetPredicate((w) => w is AppIcon && w.path == AppIcons.check));
-    final help = find.byWidgetPredicate((w) => w is AppIconButton && w.icon == AppIcons.question);
+    // Üst şeritteki "?" düğmesinin ikonu (düğmenin türünden bağımsız).
+    final help = find.byWidgetPredicate((w) => w is AppIcon && w.path == AppIcons.question);
     const intro1 = 'Bir karta dokunup çevir, sonra eşini bul.';
 
     Iterable<Transform> transforms(WidgetTester t, int i) => t.widgetList<Transform>(find.descendant(of: card(i), matching: find.byType(Transform)));

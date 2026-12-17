@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart' show MotionX;
+import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
 
@@ -22,8 +23,8 @@ String twoLines(String w) {
   return w[best] == '-' ? '${w.substring(0, best + 1)}\n${w.substring(best + 1)}' : '${w.substring(0, best)}\n${w.substring(best + 1)}';
 }
 
-/// Dörtlü Bul karosu: ortak [GameSurface] (sade yüzey, ince çerçeve; seçilince turkuaz ton). Seçili karo biraz büyür ve
-/// yumuşak gölgeyle kalkar. [tint] verilince (doğru grup bir araya toplanırken) grubun rengine döner. [hop] gönderimdeki
+/// Dörtlü Bul karosu: ortak [GameSurface] (sade yüzey, ince çerçeve; seçilince turkuaz ton). Seçili karo biraz büyür,
+/// yumuşak gölgeyle kalkar ve köşesinde ✓ rozeti çıkar (seçim yalnız renkle anlaşılmasın). [tint] verilince (doğru grup bir araya toplanırken) grubun rengine döner. [hop] gönderimdeki
 /// kısa sıçrama (0 → 1; yerde başlar, yerde biter). "Hareketi azalt"ta renk ve boy hemen değişir.
 class WordTile extends StatelessWidget {
   const WordTile({
@@ -63,6 +64,36 @@ class WordTile extends StatelessWidget {
     // Grup renkleri pastel: üstündeki yazı her temada koyu.
     final ink = tint == null ? GameSurface.colorsOf(p, tone).foreground : p.onTile;
     final shadow = p.shadowColor.withValues(alpha: p.isDark ? .5 : .16);
+    final surface = AnimatedContainer(
+      duration: d,
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(color: lifted ? shadow : shadow.withValues(alpha: 0), blurRadius: 12, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: GameSurface(
+        tone: tone,
+        color: tint,
+        borderColor: tint,
+        radius: radius,
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+        onTap: onTap,
+        tapHaptic: tapHaptic,
+        semanticLabel: selected ? l.gameGroupsWordSelected(word) : word,
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: AnimatedDefaultTextStyle(
+              duration: d,
+              style: AppTypography.body(15, weight: FontWeight.w800, color: ink, height: 1.15),
+              child: Text(twoLines(word), textAlign: TextAlign.center),
+            ),
+          ),
+        ),
+      ),
+    );
     return AnimatedBuilder(
       animation: hop ?? kAlwaysDismissedAnimation,
       builder: (context, child) {
@@ -73,36 +104,33 @@ class WordTile extends StatelessWidget {
         scale: lifted ? liftScale : 1,
         duration: d,
         curve: Curves.easeOutCubic,
-        // Kalkan karonun ek gölgesi (yüzeyin kendi gölgesinin altında, daha yumuşak ve geniş).
-        child: AnimatedContainer(
-          duration: d,
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(radius),
-            boxShadow: [
-              BoxShadow(color: lifted ? shadow : shadow.withValues(alpha: 0), blurRadius: 12, offset: const Offset(0, 4)),
-            ],
-          ),
-          child: GameSurface(
-            tone: tone,
-            color: tint,
-            borderColor: tint,
-            radius: radius,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            onTap: onTap,
-            tapHaptic: tapHaptic,
-            semanticLabel: selected ? l.gameGroupsWordSelected(word) : word,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: AnimatedDefaultTextStyle(
-                  duration: d,
-                  style: AppTypography.body(15, weight: FontWeight.w900, color: ink, height: 1.15),
-                  child: Text(twoLines(word), textAlign: TextAlign.center),
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.passthrough,
+          children: [
+            surface,
+            // Seçim rozeti: karonun köşesine taşar (yazının üstüne binmez); süs, seçimi etiket söyler.
+            Positioned(
+              top: -6,
+              right: -6,
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: AnimatedScale(
+                    scale: selected ? 1 : 0,
+                    duration: d,
+                    curve: Curves.easeOutBack,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: p.teal, shape: BoxShape.circle, border: Border.all(color: p.sf, width: 2)),
+                      child: AppIcon(AppIcons.check, size: 11, color: p.sf, strokeWidth: 3.2),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

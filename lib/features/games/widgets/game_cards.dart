@@ -6,9 +6,12 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
 import '../../../l10n/l10n.dart';
 import '../../buan/tasks/widgets/task_dates.dart';
+import '../data/game_records.dart';
 import 'frame/game_surface.dart';
 import 'game_icons.dart';
 import 'game_reward_note.dart';
+import 'hub/game_card_bodies.dart';
+import 'hub/game_card_info.dart';
 
 /// Haftalık turnuva kartı (chip zemin, mor blob + kupa).
 class TournamentCard extends StatelessWidget {
@@ -54,14 +57,15 @@ class TournamentCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 220),
-                    child: Text(t.title, style: AppTypography.display(26, height: 1.05, color: fg)),
+                    // Büyük yazıda sözcük ortasından bölünmez ("Tur|nuvası"); gerekirse yazı küçülür.
+                    child: UnbrokenText(t.title, style: AppTypography.display(26, height: 1.05, color: fg)),
                   ),
                   const SizedBox(height: 6),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 220),
                     child: Text(
                       sub,
-                      style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
+                      style: AppTypography.body(13, weight: FontWeight.w800, color: fg),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -82,7 +86,7 @@ class TournamentCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               l.gameTournamentRank(Fmt.number(rank), Fmt.number(t.participants)),
-                              style: AppTypography.body(13, weight: FontWeight.w800, color: fg.withValues(alpha: .9)),
+                              style: AppTypography.body(13, weight: FontWeight.w800, color: fg),
                             ),
                           ),
                         ],
@@ -109,121 +113,75 @@ String? gameNextPlayText(AppLocalizations l, Game g, {DateTime? now}) {
   return days == 0 ? l.gameNextAt(Fmt.time(at.toLocal(), l.localeName)) : l.gameNextInDays(days);
 }
 
-/// Oyunun ikon karosu rengi: her oyunun kendi rengi (liste her gün değişse de oyun aynı renkte kalır).
+
+/// Oyunun kendi rengi (kart kapağı, tur adımı karosu): liste her gün değişse de oyun aynı renkte kalır. Renkler iki
+/// temada da aynı kalan açık tonlar; üstündeki çizim `onTile`. Aynı kategoride iki oyun aynı rengi almaz.
 Color gameTileOf(AppPalette p, GameKind kind) => switch (kind) {
+  // Kelime: sarı, açık yeşil, limon.
   GameKind.dailyWord => p.tile6,
+  GameKind.groups => p.tile5,
+  GameKind.wordSearch => p.grn,
+  // Zekâ: lila, gök mavisi.
+  GameKind.target => p.buanGlow,
+  GameKind.sudoku => p.tile3,
+  // Hız: kehribar, neon turkuaz.
+  GameKind.speedTap => p.cta,
+  GameKind.mathSprint => p.glow,
+  // Bursa: nane, açık turkuaz, kiremit, pembe.
   GameKind.whereIsIt => p.tile2,
   GameKind.puzzle => p.tile4,
-  GameKind.groups => p.tile5,
-  GameKind.older => p.tile3,
+  GameKind.older => Color.lerp(p.cta, p.tile1, .5)!,
   GameKind.memory => p.tile1,
-  GameKind.wordSearch => p.tile5,
-  GameKind.target => p.tile6,
-  GameKind.sudoku => p.tile4,
-  GameKind.speedTap => p.tile1,
-  GameKind.mathSprint => p.tile2,
   GameKind.quiz || GameKind.other => p.sf2,
 };
 
-/// Oyun kartı ("Diğer oyunlar"): ikon karosu, ad, kısa açıklama; puanlı oyunda ödül ve hak (bittiyse yenilenme anı);
-/// bugün bitirilen günlük oyunda "Bugün oynandı ✓". Eğim ve sticker görünümü yok: ince çerçeve, yumuşak gölge.
+/// Oyun kartı: ızgarada kapaklı dikey kart, Kolay Modda / büyük yazıda yatay kart ([wide]). Ad, kısa tanıtım,
+/// "Günlük" / "Sınırsız", kişisel rekor, "Bugün oynandı", "Yeni"; puanlı oyunda BU'AN rozeti ve hak (bittiyse
+/// yenilenme anı). Kartın tamamı tek dokunulabilir öğe; ekran okuyucu adı, kategoriyi ve durumu okur.
 class GameCard extends StatelessWidget {
-  const GameCard({super.key, required this.game, required this.tile, required this.onTap, this.playedToday = false});
+  const GameCard({
+    super.key,
+    required this.game,
+    required this.onTap,
+    this.playedToday = false,
+    this.record,
+    this.isNew = false,
+    this.wide = false,
+    this.coverHeight = 96,
+  });
 
   final Game game;
-
-  /// İkon karosunun rengi.
-  final Color tile;
   final VoidCallback onTap;
 
   /// Günlük oyun bugün bitirildi (Günün Turu kaydından).
   final bool playedToday;
 
+  /// Kişisel rekor (rekor oyunlarında).
+  final GameRecord? record;
+
+  /// "Yeni" rozeti ([GameCardInfo.isNewFor]).
+  final bool isNew;
+
+  /// Yatay kart (tek sütun).
+  final bool wide;
+
+  /// Izgara kartında kapağın yüksekliği.
+  final double coverHeight;
+
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
-    final plays = game.reward <= 0
-        ? null
-        : game.playsPerDay == null
-        ? l.gameUnlimited
-        : l.gamePlaysLeft(game.playsLeft, game.playsPerDay!, game.period.name);
-    final next = gameNextPlayText(l, game);
-    final meta = AppTypography.body(12, weight: FontWeight.w800, color: p.mut);
+    final info = GameCardInfo.of(l, game, record: record, playedToday: playedToday, isNew: isNew);
     return GameSurface(
-      radius: AppRadii.lg,
-      padding: const EdgeInsets.all(14),
+      radius: wide ? AppRadii.lg : AppRadii.card,
+      padding: wide ? const EdgeInsets.all(14) : EdgeInsets.zero,
+      clipBehavior: wide ? Clip.none : Clip.antiAlias,
       onTap: onTap,
       tapHaptic: false,
-      semanticLabel: l.gamePlay(game.localTitle(l)),
-      child: Row(
-        children: [
-          ExcludeSemantics(
-            child: IconTile(icon: GameIcons.of(game.kind), color: tile, size: 52, radius: 16, iconSize: 26),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Dar ekranda / büyük yazıda sözcükler harf ortasından bölünmez; gerekirse yazı biraz küçülür.
-                UnbrokenText(game.localTitle(l), style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink)),
-                const SizedBox(height: 2),
-                Text(
-                  game.localDescription(l),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.body(13, height: 1.3, color: p.mut),
-                ),
-                if (playedToday || plays != null || next != null) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (playedToday) _PlayedToday(label: l.gamePlayedToday),
-                      // Wrap çocuğa tüm genişliği verir: rozet içeriği kadar kalsın diye satırda.
-                      if (game.reward > 0)
-                        Row(mainAxisSize: MainAxisSize.min, children: [BuanPointsBadge(points: game.reward, minWidth: 52, height: 22, fontSize: 12)]),
-                      if (plays != null) UnbrokenText(plays, style: meta),
-                      if (next != null) UnbrokenText(next, style: meta),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          ExcludeSemantics(child: AppIcon(AppIcons.chevronRight, size: 20, color: p.mut)),
-        ],
-      ),
-    );
-  }
-}
-
-/// "✓ Bugün oynandı" rozeti.
-class _PlayedToday extends StatelessWidget {
-  const _PlayedToday({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: p.successSoft, borderRadius: BorderRadius.circular(AppRadii.pill)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ExcludeSemantics(child: AppIcon(AppIcons.check, size: 14, color: p.successText, strokeWidth: 3)),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(label, style: AppTypography.body(12, weight: FontWeight.w800, color: p.successText)),
-          ),
-        ],
-      ),
+      semanticLabel: info.semanticLabel(l),
+      child: wide
+          ? GameWideCardBody(kind: game.kind, info: info, description: game.localDescription(l))
+          : GameGridCardBody(kind: game.kind, info: info, coverHeight: coverHeight),
     );
   }
 }

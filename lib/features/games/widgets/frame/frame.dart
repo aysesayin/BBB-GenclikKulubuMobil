@@ -1,14 +1,16 @@
 /// Oyunların ortak çerçevesi: üst şerit + gövde ([GameScaffold]), karo ([GameSurface]), sonuç ekranı
-/// ([GameResultPanel]), gizli parçanın boşluğunu bırakmayan sütun ([GameGapColumn]), titreşim ([GameFeedback]),
-/// hareket ([GameShake], [GamePopIn], [GameCountUp]) ve "Nasıl oynanır?" ([GameIntro]). Kullanım: aynı klasördeki
-/// README.md.
+/// ([GameResultPanel]), oyun üstü bilgi çipi ([GameStatChip]), gizli parçanın boşluğunu bırakmayan sütun
+/// ([GameGapColumn]), titreşim ([GameFeedback]), hareket ([GameShake], [GamePopIn], [GameCountUp]), "Nasıl oynanır?"
+/// ([GameIntro]) ve oyunun ikon / rengi ([GameLook]). Kullanım: aynı klasördeki README.md.
 library;
 
 export 'game_feedback.dart';
 export 'game_gap_column.dart';
 export 'game_intro.dart';
+export 'game_look.dart';
 export 'game_motion.dart';
 export 'game_result_panel.dart';
 export 'game_scaffold.dart';
 export 'game_stat_chip.dart';
 export 'game_surface.dart';
+export 'game_top_bar.dart';

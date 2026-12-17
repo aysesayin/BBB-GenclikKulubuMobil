@@ -5,6 +5,7 @@ import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/utils/haptics.dart' show MotionX;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/frame/frame.dart';
 import '../data/word_rules.dart';
 import 'word_tile.dart';
 
@@ -52,7 +53,7 @@ class WordKeyboard extends StatelessWidget {
           row(letters(rows[1])),
           const SizedBox(height: 7),
           row([
-            Expanded(flex: 3, child: _Key(label: l.gameWordEnter, wide: true, onTap: onEnter)),
+            Expanded(flex: 3, child: _Key(label: l.gameWordEnter, wide: true, primary: true, onTap: onEnter)),
             const SizedBox(width: gap),
             ...letters(rows[2]),
             const SizedBox(width: gap),
@@ -67,15 +68,19 @@ class WordKeyboard extends StatelessWidget {
   }
 }
 
-/// Tek tuş: ince çerçeveli düz yüzey. Durum rengi kısa bir geçişle gelir; basılıyken küçülür, koyulaşır ve
-/// çerçevesi belirginleşir ("Hareketi azalt"ta küçülme ve geçiş yok).
+/// Tek tuş: ince çerçeveli, yumuşak gölgeli beyaz yüzey; Gir ana eylem renginde, Sil gri. Durum rengi (gölgesiz düz
+/// dolgu + şekil işareti) kısa bir geçişle gelir; basılıyken küçülür ve çerçevesi belirginleşir ("Hareketi azalt"ta
+/// küçülme ve geçiş yok).
 class _Key extends StatelessWidget {
-  const _Key({required this.label, required this.onTap, this.state, this.icon, this.wide = false});
+  const _Key({required this.label, required this.onTap, this.state, this.icon, this.wide = false, this.primary = false});
 
   final String label;
   final LetterState? state;
   final String? icon;
   final bool wide;
+
+  /// Ana eylem (Gir): CTA rengi.
+  final bool primary;
   final VoidCallback onTap;
 
   @override
@@ -83,8 +88,9 @@ class _Key extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final s = state;
-    final bg = s == null ? p.sf2 : WordColors.fill(p, s);
-    final fg = s == null ? p.ink : WordColors.text(p, s);
+    final bg = s != null ? WordColors.fill(p, s) : (primary ? p.cta : (wide ? p.sf2 : p.sf));
+    final fg = s != null ? WordColors.text(p, s) : (primary ? p.onCta : p.ink);
+    final raised = s == null && !wide;
     final semantic = switch (s) {
       null => label,
       LetterState.hit => l.gameWordKeyHit(label),
@@ -116,7 +122,8 @@ class _Key extends StatelessWidget {
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: shape,
-                border: Border.all(color: s == null ? p.line : bg),
+                border: Border.all(color: s == null && !primary ? p.line : bg),
+                boxShadow: raised ? GameSurface.softShadow(p) : const [],
               ),
               child: WordStateDecoration(
                 state: s,

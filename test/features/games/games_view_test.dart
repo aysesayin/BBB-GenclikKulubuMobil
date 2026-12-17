@@ -7,6 +7,7 @@ import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/data/game_records.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/games_routes.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view/games_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/daily_tour_card.dart';
@@ -209,6 +210,7 @@ void main() {
       expect(find.text('Günün Turu'), findsOneWidget);
       expect(find.text('16 Aralık'), findsOneWidget);
       expect(find.text('0/3'), findsOneWidget);
+      expect(find.text('Tur 0/3'), findsOneWidget, reason: 'özet şeridi');
       expect(find.text('Oyna'), findsOneWidget);
       expect(find.text('Diğer oyunlar'), findsOneWidget);
       expect(otherGames(t), [GameIds.dailyWord, GameIds.whereIsIt, GameIds.memory]);
@@ -293,6 +295,7 @@ void main() {
       await pumpGames(t);
       expect(find.byType(DailyTourCard), findsNothing);
       expect(find.text('Diğer oyunlar'), findsNothing);
+      expect(find.text('Tüm oyunlar'), findsOneWidget);
       expect(otherGames(t), [for (final g in catalog) g.id]);
     });
 
@@ -329,6 +332,149 @@ void main() {
         });
       }
     }
+  });
+
+  group('Oyun merkezi: süzgeç, rekor, Yeni', () {
+    late DailyTourController tour;
+    late GameRecords records;
+    // 16 Aralık 2026'nın turu (8 günlük oyunlu katalog): Mini Sudoku, Günün Kelimesi, Nerede Bu?
+    final now = DateTime(2026, 12, 16, 10);
+    const full = [
+      word,
+      Game(id: GameIds.whereIsIt, title: 'Nerede Bu?', kind: GameKind.whereIsIt),
+      Game(id: GameIds.puzzle, title: 'Bursa Yapbozu', kind: GameKind.puzzle),
+      Game(id: GameIds.groups, title: 'Dörtlü Bul', kind: GameKind.groups),
+      Game(id: GameIds.older, title: 'Hangisi Daha Eski?', kind: GameKind.older),
+      Game(id: GameIds.wordSearch, title: 'Kelime Avı', kind: GameKind.wordSearch),
+      Game(id: GameIds.target, title: 'Hedef Sayı', kind: GameKind.target),
+      Game(id: GameIds.sudoku, title: 'Mini Sudoku', kind: GameKind.sudoku),
+      Game(id: GameIds.speedTap, title: 'Hızlı Parmak', kind: GameKind.speedTap),
+      Game(id: GameIds.mathSprint, title: 'Hızlı Hesap', kind: GameKind.mathSprint),
+      Game(id: GameIds.memory, title: 'Hafıza Kartları', kind: GameKind.memory),
+    ];
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      final store = await CacheStore.create();
+      tour = DailyTourController(store, clock: () => now);
+      records = GameRecords(store);
+      sl
+        ..registerSingleton<CacheStore>(store)
+        ..registerSingleton<DailyTourController>(tour)
+        ..registerSingleton<GameRecords>(records);
+      when(() => repo.games()).thenAnswer((_) async => const Success(full));
+    });
+
+    Future<void> pumpHub(WidgetTester t) async {
+      t.view
+        ..physicalSize = const Size(400, 3200) * 3
+        ..devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      final router = GoRouter(
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const GamesView()),
+          for (final id in [...DailyTourController.pool, GameIds.speedTap, GameIds.mathSprint])
+            GoRoute(path: GameRoutes.of(id)!, builder: (c, s) => _FakeGame(id: id, tour: tour)),
+        ],
+      );
+      addTearDown(router.dispose);
+      await t.pumpWidget(
+        MaterialApp.router(
+          theme: AppTheme.light,
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(disableAnimations: true), child: child!),
+          routerConfig: router,
+        ),
+      );
+      await t.pumpAndSettle();
+    }
+
+    List<String> grid(WidgetTester t) => [for (final c in t.widgetList<GameCard>(find.byType(GameCard))) c.game.id];
+
+    Future<void> select(WidgetTester t, String label) async {
+      final pill = find.widgetWithText(FilterPill, label);
+      await t.ensureVisible(pill);
+      await t.pumpAndSettle();
+      await t.tap(pill);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('kategori süzgeci: Tümü · Kelime · Zekâ · Hız · Bursa; turdakiler hiçbir kategoride ızgarada yok', (t) async {
+      await pumpHub(t);
+      final all = [
+        GameIds.puzzle,
+        GameIds.groups,
+        GameIds.older,
+        GameIds.wordSearch,
+        GameIds.target,
+        GameIds.speedTap,
+        GameIds.mathSprint,
+        GameIds.memory,
+      ];
+      expect(grid(t), all);
+      expect(t.widget<FilterPill>(find.widgetWithText(FilterPill, 'Tümü')).selected, isTrue);
+
+      await select(t, 'Kelime');
+      expect(grid(t), [GameIds.groups, GameIds.wordSearch]);
+      expect(t.widget<FilterPill>(find.widgetWithText(FilterPill, 'Kelime')).selected, isTrue);
+      await select(t, 'Zekâ');
+      expect(grid(t), [GameIds.target], reason: 'Mini Sudoku bugün turda');
+      await select(t, 'Hız');
+      expect(grid(t), [GameIds.speedTap, GameIds.mathSprint]);
+      await select(t, 'Bursa');
+      expect(grid(t), [GameIds.puzzle, GameIds.older, GameIds.memory]);
+      await select(t, 'Tümü');
+      expect(grid(t), all);
+    });
+
+    testWidgets('seçili kategorinin bütün oyunları turdaysa kısa boş durum', (t) async {
+      // 7 oyunlu katalogda tur: Dörtlü Bul, Hangisi Daha Eski?, Mini Sudoku → Zekâ'nın tek oyunu turda.
+      when(() => repo.games()).thenAnswer(
+        (_) async => Success([...full.take(5), full[10], full[7]]),
+      );
+      await pumpHub(t);
+      expect(tour.today!.steps.map((s) => s.gameId), [GameIds.groups, GameIds.older, GameIds.sudoku]);
+      await select(t, 'Zekâ');
+      expect(find.byType(GameCard), findsNothing);
+      expect(find.text('Bu kategorinin oyunları bugün Günün Turu’nda. Yukarıdan oyna!'), findsOneWidget);
+      expect(find.text('Diğer oyunlar'), findsOneWidget, reason: 'başlık ve süzgeç kalır');
+    });
+
+    testWidgets('rekor kartta ve özette; rekor değişince kart hemen güncellenir', (t) async {
+      await t.runAsync(() async {
+        await records.submit(GameIds.speedTap, 18420, lowerIsBetter: true);
+        await records.submit(GameIds.mathSprint, 32);
+      });
+      await pumpHub(t);
+      expect(find.text('En iyi 18,42 sn'), findsOneWidget);
+      expect(find.text('Rekor 32 doğru'), findsOneWidget);
+      expect(find.text('2 rekor'), findsOneWidget);
+      expect(find.text('Bugün 2 oyun'), findsOneWidget);
+      expect(find.text('Tur 0/3'), findsOneWidget);
+
+      await t.runAsync(() => records.submit(GameIds.speedTap, 15004, lowerIsBetter: true));
+      await t.pump();
+      expect(find.text('En iyi 15,00 sn'), findsOneWidget);
+    });
+
+    testWidgets('"Yeni" rozeti hiç oynanmamış yeni oyunlarda; açılınca kalkar', (t) async {
+      await t.runAsync(() => records.submit(GameIds.speedTap, 18420, lowerIsBetter: true));
+      await pumpHub(t);
+      String? newOn(Element e) => (e.widget as GameCard).isNew ? (e.widget as GameCard).game.id : null;
+      List<String> fresh() => [for (final e in find.byType(GameCard).evaluate()) ?newOn(e)];
+      // Mini Sudoku turda, Hızlı Parmak oynandı.
+      expect(fresh(), [GameIds.wordSearch, GameIds.target, GameIds.mathSprint]);
+      expect(find.text('YENİ'), findsNWidgets(3));
+
+      await t.tap(find.text('Hedef Sayı'));
+      await t.pumpAndSettle();
+      expect(find.text('oyun:${GameIds.target}'), findsOneWidget);
+      await t.tap(find.text('geri'));
+      await t.pumpAndSettle();
+      expect(fresh(), [GameIds.wordSearch, GameIds.mathSprint], reason: 'açılan oyun bitmese de yeni değil');
+    });
   });
 
   group('yenilenme metni', () {
@@ -378,6 +524,7 @@ class _FakeGame extends StatelessWidget {
         Text('oyun:$id'),
         TextButton(onPressed: () => _finish(context, success: true), child: const Text('kazan')),
         TextButton(onPressed: () => _finish(context, success: false), child: const Text('kaybet')),
+        TextButton(onPressed: () => context.pop(), child: const Text('geri')),
         TourNextButton(gameId: id),
       ],
     ),

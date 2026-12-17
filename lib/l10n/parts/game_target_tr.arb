@@ -1,0 +1,152 @@
+{
+  "@@locale": "tr",
+  "gameTargetIntro1": "Altı sayıyı dört işlemle birleştirip üstteki hedef sayıya ulaş.",
+  "gameTargetIntro2": "Bir sayıya, bir işleme, sonra ikinci sayıya dokun: ikisi birleşir, sonuç yeni bir sayı olur.",
+  "gameTargetIntro3": "Her sayı bir kez kullanılır, sonuç pozitif tam sayı olmalı. Takılırsan geri al ya da baştan başla.",
+  "gameTargetLabel": "Hedef",
+  "gameTargetSpoken": "Hedef sayı {target}",
+  "@gameTargetSpoken": {
+    "description": "Ekran okuyucu: hedef kartı.",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetBelow": "En yakın {nearest} · hedefe {count} kaldı",
+  "@gameTargetBelow": {
+    "placeholders": {
+      "nearest": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetAbove": "En yakın {nearest} · hedefi {count} aştın",
+  "@gameTargetAbove": {
+    "placeholders": {
+      "nearest": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetHit": "Tam isabet!",
+  "gameTargetNumber": "Sayı {value}",
+  "@gameTargetNumber": {
+    "description": "Ekran okuyucu: sayı karosu.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetNumberSelected": "Sayı {value}, seçili",
+  "@gameTargetNumberSelected": {
+    "description": "Ekran okuyucu: seçili sayı karosu.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetOpAdd": "Artı",
+  "gameTargetOpSubtract": "Eksi",
+  "gameTargetOpMultiply": "Çarpı",
+  "gameTargetOpDivide": "Bölü",
+  "gameTargetOps": "İşlemler",
+  "gameTargetHintNumber": "Bir sayıya dokun",
+  "gameTargetHintOp": "Şimdi bir işlem seç",
+  "gameTargetHintSecond": "Şimdi ikinci sayıya dokun",
+  "gameTargetErrNegative": "Sonuç eksi olamaz: büyük sayıdan küçüğü çıkar.",
+  "gameTargetErrZero": "Sonuç sıfır olamaz.",
+  "gameTargetErrNotWhole": "Bu bölme tam çıkmıyor; yalnız tam bölünen sayılar.",
+  "gameTargetUndo": "Geri al",
+  "gameTargetRestart": "Baştan",
+  "gameTargetSteps": "Adımların",
+  "gameTargetStepSpoken": "{a} {op} {b} eşittir {result}",
+  "@gameTargetStepSpoken": {
+    "description": "Ekran okuyucu: tek adım, ör. 50 çarpı 4 eşittir 200.",
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "op": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetGiveUp": "Pes et · çözümü göster",
+  "gameTargetGiveUpTitle": "Çözümü görmek istiyor musun?",
+  "gameTargetGiveUpBody": "Bugünün oyunu biter, yeni hedef yarın gelir.",
+  "gameTargetGiveUpConfirm": "Çözümü göster",
+  "gameTargetGiveUpCancel": "Oynamaya devam et",
+  "gameTargetWonBody": "{count, plural, =1{Hedefe 1 adımda ulaştın.} other{Hedefe {count} adımda ulaştın.}}",
+  "@gameTargetWonBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTargetLostBody": "En yakın {nearest} sayısına ulaştın, hedefe {count} uzaktaydın.",
+  "@gameTargetLostBody": {
+    "placeholders": {
+      "nearest": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gameTargetStatTarget": "Hedef",
+  "gameTargetStatSteps": "Adım",
+  "gameTargetStatNearest": "En yakın",
+  "gameTargetYourSolution": "Senin çözümün",
+  "gameTargetDaySolution": "Günün çözümü",
+  "gameTargetShareWon": "{name} {day} · 🎯 {target} · {count} adım",
+  "@gameTargetShareWon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameTargetShareLost": "{name} {day} · 🎯 {target} · en yakın {nearest}",
+  "@gameTargetShareLost": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      },
+      "nearest": {
+        "type": "String"
+      }
+    }
+  }
+}

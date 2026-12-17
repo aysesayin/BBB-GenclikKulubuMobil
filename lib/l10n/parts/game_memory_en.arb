@@ -1,0 +1,6 @@
+{
+  "@@locale": "en",
+  "gameMemoryStatPairs": "Pairs",
+  "gameMemoryMovesUnit": "{count, plural, =1{move} other{moves}}",
+  "gameMemoryPairsUnit": "pairs"
+}

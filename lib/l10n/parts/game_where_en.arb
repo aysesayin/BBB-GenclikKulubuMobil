@@ -40,5 +40,9 @@
   "gameWhereIntro3": "The closer you are, the more points: within {meters} you get the full {points}.",
   "gameWhereStatClosest": "Closest",
   "gameWhereStatAverage": "Average distance",
-  "gameWhereShareText": "Where Is It? · {date}\n📍 {score}/{max} points\n{grid}"
+  "gameWhereShareText": "Where Is It? · {date}\n📍 {score}/{max} points\n{grid}",
+  "gameWherePointsUnit": "pts",
+  "gameWhereTierClose": "So close!",
+  "gameWhereTierNear": "Getting warmer",
+  "gameWhereTierFar": "Too far"
 }

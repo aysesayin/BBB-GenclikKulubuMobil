@@ -5,15 +5,20 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../../../l10n/l10n.dart';
+import 'game_top_bar.dart';
 
 /// Her oyunun ortak çerçevesi: geri + başlık (+ küçük alt başlık) + sağda eylemler ve "?" düğmesi, aynı zemin ve kenar
 /// boşluğu, tablet / webde [maxWidth] genişlikte ortalanmış gövde ve güvenli alana oturan alt düğme şeridi.
 ///
+/// Üst şerit başta zeminle birdir; gövde kaydırılınca yüzey rengini, ince alt çizgiyi ve yumuşak gölgeyi alır. Zeminin
+/// üst kısmında [accent] renginde çok hafif bir ışık ve köşede soluk bir blob vardır ([decorated]); "Hareketi azalt"ta
+/// (Kolay Mod dahil) süs çizilmez, zemin düzdür.
+///
 /// Gövdenin türü (ya da anahtarı) değişince (oyun → sonuç) eski gövde yumuşakça kaybolur, yenisi belirir; her gövde
 /// kendi kaydırmasıyla gelir (sonuç ekranı en üstten başlar). "Hareketi azalt" açıksa geçiş anında olur. Testte:
-/// geçişten sonra `pump(GameScaffold.switchDuration)` ya da `pumpAndSettle()`; yoksa bir an iki gövde birden ağaçtadır.
-class GameScaffold extends StatelessWidget {
+/// değişimden sonra iki kez `pump(GameScaffold.switchSettle)` ya da `pumpAndSettle()`; yoksa bir an iki gövde birden
+/// ağaçtadır.
+class GameScaffold extends StatefulWidget {
   const GameScaffold({
     super.key,
     required this.title,
@@ -27,6 +32,9 @@ class GameScaffold extends StatelessWidget {
     this.padding,
     this.overlay,
     this.onBack,
+    this.accent,
+    this.decorated = true,
+    this.celebration,
   });
 
   final String title;
@@ -59,43 +67,95 @@ class GameScaffold extends StatelessWidget {
   /// Geri düğmesi; varsayılan `Navigator.maybePop`.
   final VoidCallback? onBack;
 
+  /// Zemindeki ışığın ve blob'un rengi (palette'ten; ör. `GameLook.tileOf(p, GameIds.groups)`); varsayılan `primary`.
+  final Color? accent;
+
+  /// false → zemin düz (süs yok). Fotoğraf / harita gibi kendi zemini olan oyunda.
+  final bool decorated;
+
+  /// Kutlama katmanı (ör. `CelebrationOverlay(play: vm.finishedNow && vm.won, haptic: false)`): zeminin üstünde ama
+  /// içeriğin ve üst şeridin ARKASINDA çizilir; konfeti başlığın, madalyanın ve yazıların üstüne binmez. Dokunulmaz.
+  /// [overlay]'den farkı yalnız katmanı: her şeyin üstünde olması gereken katman (geri sayım perdesi …) için [overlay].
+  final Widget? celebration;
+
   /// Gövdenin varsayılan kenar boşluğu (ekran yatay boşluğu 20).
   static const defaultPadding = EdgeInsets.fromLTRB(AppSpacing.screenH, 8, AppSpacing.screenH, 24);
 
   /// Gövde değişim (oyun → sonuç) geçişinin süresi.
   static const switchDuration = Duration(milliseconds: 260);
 
+  /// Testte geçişi kesin bitiren bekleme: [switchDuration]'dan biraz uzun (animasyon süreyi AŞINCA biter). Gövde bir
+  /// dokunuş / zamanlayıcı / Future ile değişiyorsa yeni gövde sonraki karede kurulup geçiş orada başlar; bu yüzden iki kez:
+  /// `await t.pump(GameScaffold.switchSettle); await t.pump(GameScaffold.switchSettle);`
+  static const switchSettle = Duration(milliseconds: 300);
+
+  @override
+  State<GameScaffold> createState() => _GameScaffoldState();
+}
+
+class _GameScaffoldState extends State<GameScaffold> {
+  // Gövde kaydırıldı: üst şerit yüzey rengini ve alt çizgiyi alır.
+  bool _scrolled = false;
+
+  Object _bodyKey(GameScaffold w) => w.body.key ?? w.body.runtimeType;
+
+  @override
+  void didUpdateWidget(GameScaffold old) {
+    super.didUpdateWidget(old);
+    // Yeni gövde en üstten başlar.
+    if (_bodyKey(old) != _bodyKey(widget)) _scrolled = false;
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final scrolled = n.metrics.pixels > n.metrics.minScrollExtent + .5;
+    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final w = widget;
     final p = context.palette;
-    final duration = context.reduceMotion ? Duration.zero : switchDuration;
-    final hasBar = bottomBar != null;
+    final reduce = context.reduceMotion;
+    final duration = reduce ? Duration.zero : GameScaffold.switchDuration;
+    final hasBar = w.bottomBar != null;
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _GameTopBar(title: title, subtitle: subtitle, onHelp: onHelp, actions: actions, onBack: onBack),
+        GameTopBar(
+          title: w.title,
+          subtitle: w.subtitle,
+          onHelp: w.onHelp,
+          actions: w.actions,
+          onBack: w.onBack,
+          raised: _scrolled,
+        ),
         Expanded(
-          child: AnimatedSwitcher(
-            duration: duration,
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeIn,
-            // Gövdeler kalan alanı tam doldurur (varsayılan Stack gevşek kısıtla ortalardı).
-            layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(begin: const Offset(0, .03), end: Offset.zero).animate(animation),
-                child: child,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: AnimatedSwitcher(
+              duration: duration,
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              // Gövdeler kalan alanı tam doldurur (varsayılan Stack gevşek kısıtla ortalardı).
+              layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, ?current]),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(begin: const Offset(0, .025), end: Offset.zero).animate(animation),
+                  child: child,
+                ),
               ),
-            ),
-            child: KeyedSubtree(
-              key: ValueKey<Object>(body.key ?? body.runtimeType),
-              child: _GameBody(
-                scrollable: scrollable,
-                maxWidth: maxWidth,
-                padding: padding ?? defaultPadding,
-                safeBottom: !hasBar,
-                child: body,
+              child: KeyedSubtree(
+                key: ValueKey<Object>(_bodyKey(w)),
+                child: _GameBody(
+                  scrollable: w.scrollable,
+                  maxWidth: w.maxWidth,
+                  padding: w.padding ?? GameScaffold.defaultPadding,
+                  safeBottom: !hasBar,
+                  child: w.body,
+                ),
               ),
             ),
           ),
@@ -108,70 +168,90 @@ class GameScaffold extends StatelessWidget {
             child: FadeTransition(opacity: animation, child: child),
           ),
           child: hasBar
-              ? StickyBottomBar(
+              ? _GameBottomBar(
                   key: const ValueKey('game-bottom-bar'),
                   child: Center(
-                    child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: bottomBar),
+                    child: ConstrainedBox(constraints: BoxConstraints(maxWidth: w.maxWidth), child: w.bottomBar),
                   ),
                 )
               : const SizedBox.shrink(key: ValueKey('game-no-bottom-bar')),
         ),
       ],
     );
+    final overlay = w.overlay;
+    final celebration = w.celebration;
     return Scaffold(
       backgroundColor: p.bg,
-      body: overlay == null ? content : Stack(children: [Positioned.fill(child: content), Positioned.fill(child: overlay!)]),
+      body: Stack(
+        children: [
+          if (w.decorated && !reduce) Positioned.fill(child: _Backdrop(accent: w.accent ?? p.primary)),
+          if (celebration != null) Positioned.fill(child: IgnorePointer(child: ExcludeSemantics(child: celebration))),
+          Positioned.fill(child: content),
+          if (overlay != null) Positioned.fill(child: overlay),
+        ],
+      ),
     );
   }
 }
 
-/// Üst şerit: [AppBackHeader] ile aynı ölçüler (güvenli alan + 8, 44 px düğmeler), başlık 24 px.
-class _GameTopBar extends StatelessWidget {
-  const _GameTopBar({required this.title, required this.subtitle, required this.onHelp, required this.actions, required this.onBack});
+/// Zemin süsü: üstte vurgu renginde çok hafif ışık, sağ üst köşede soluk blob. Dokunulmaz, ekran okuyucu görmez.
+class _Backdrop extends StatelessWidget {
+  const _Backdrop({required this.accent});
 
-  final String title;
-  final String? subtitle;
-  final VoidCallback? onHelp;
-  final List<Widget> actions;
-  final VoidCallback? onBack;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final l = context.l10n;
-    final sub = subtitle;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 12, 4),
-      child: Row(
-        children: [
-          AppIconButton(
-            icon: AppIcons.back,
-            semanticLabel: l.commonBack,
-            color: p.ink,
-            iconSize: 24,
-            onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.display(24, color: p.ink)),
+    final glow = p.isDark ? .14 : .10;
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 280,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [accent.withValues(alpha: glow), accent.withValues(alpha: 0)],
+                    ),
+                  ),
                 ),
-                if (sub != null && sub.isNotEmpty)
-                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(13, color: p.mut)),
-              ],
-            ),
+              ),
+              Positioned(top: -150, right: -130, child: Blob(shape: BlobShape.a, color: accent, opacity: glow, width: 300)),
+            ],
           ),
-          for (final a in actions) ...[const SizedBox(width: 4), a],
-          if (onHelp != null) ...[
-            const SizedBox(width: 4),
-            AppIconButton(icon: AppIcons.question, semanticLabel: l.gameWordHelpTitle, color: p.ink, onPressed: onHelp),
-          ],
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Alt şerit: yüzey rengi, ince üst çizgi, yukarı doğru çok hafif gölge; alttaki güvenli alanı bırakır.
+class _GameBottomBar extends StatelessWidget {
+  const _GameBottomBar({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.sf,
+        border: Border(top: BorderSide(color: p.line)),
+        boxShadow: [BoxShadow(color: p.shadowColor, blurRadius: 16, offset: const Offset(0, -4))],
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(AppSpacing.screenH, 12, AppSpacing.screenH, 12 + MediaQuery.paddingOf(context).bottom),
+        child: child,
       ),
     );
   }

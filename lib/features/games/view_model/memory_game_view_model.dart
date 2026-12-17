@@ -83,6 +83,9 @@ class MemoryGameViewModel extends BaseViewModel {
   /// Bu oyun önceki rekoru geçti (ilk bitiş rekor sayılmaz).
   bool get isNewBest => _newBest;
 
+  /// Bulunan çift sayısı (0..[pairs]).
+  int get matchedPairs => _matched.length ~/ 2;
+
   bool isFaceUp(int i) => _open.contains(i) || _matched.contains(i);
   bool isMatched(int i) => _matched.contains(i);
 

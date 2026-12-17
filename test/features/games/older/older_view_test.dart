@@ -106,6 +106,9 @@ void main() {
     await t.pump();
   }
 
+  // Seri çipi ("3 seri") ile en iyi çipi ekran okuyucuda tek düğüm: "Seri: 3, En iyi: 5".
+  Finder streakChip(int n) => find.bySemanticsLabel(RegExp('^Seri: $n, En iyi: \\d+\$'));
+
   List<Landmark> todayOrder() => OlderViewModel.dailyOrder(dayNumberOf(DateTime.now()), Landmarks.all);
 
   testWidgets('eskisine dokununca: gizli yıl ve "Doğru!" görünür, gösterimden sonra seri 1 ve alttaki kart üstte', (t) async {
@@ -115,7 +118,7 @@ void main() {
     final older = a.year < b.year ? a : b;
     await pumpView(t);
 
-    expect(find.text('Seri: 0'), findsOneWidget);
+    expect(streakChip(0), findsOneWidget);
     expect(find.bySemanticsLabel('Seri: 0, En iyi: 0'), findsOneWidget);
     expect(find.bySemanticsLabel('${a.nameTr}, ${_eventTr[a.event]}: ${a.year}'), findsOneWidget);
     expect(find.bySemanticsLabel('${b.nameTr}, ${_eventTr[b.event]}, yılı gizli'), findsOneWidget);
@@ -130,7 +133,7 @@ void main() {
 
     await t.pump(const Duration(milliseconds: 600)); // gösterim biter (1,3 sn)
     await t.pump(const Duration(milliseconds: 400)); // alttaki kart üste kayar, yenisi gelir
-    expect(find.text('Seri: 1'), findsOneWidget);
+    expect(streakChip(1), findsOneWidget);
     expect(find.text('Doğru!'), findsNothing);
     expect(find.bySemanticsLabel('${b.nameTr}, ${_eventTr[b.event]}: ${b.year}'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(order[2].nameTr)}, .*, yılı gizli\$')), findsOneWidget);
@@ -203,18 +206,18 @@ void main() {
     // Dönüş başında yıl ve sonuç henüz görünmez: seri eski, kart renksiz.
     expect(find.text('?'), findsOneWidget);
     expect(find.text('${b.year}'), findsNothing);
-    expect(find.text('Seri: 0'), findsOneWidget);
+    expect(streakChip(0), findsOneWidget);
     expect(cardColor(older.nameTr).toARGB32(), palette.sf.toARGB32());
 
     await t.pump(const Duration(milliseconds: 300));
     // Döndü: yıl yüzü sayıyor.
     expect(find.text('?'), findsNothing);
-    expect(find.text('Seri: 0'), findsOneWidget);
+    expect(streakChip(0), findsOneWidget);
 
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('${a.year}'), findsOneWidget);
     expect(find.text('${b.year}'), findsOneWidget);
-    expect(find.text('Seri: 1'), findsOneWidget);
+    expect(streakChip(1), findsOneWidget);
     await t.pump(GameSurface.toneDuration); // karo rengi yumuşakça gelir
     expect(cardColor(older.nameTr).toARGB32(), palette.successSoft.toARGB32());
     expect(t.takeException(), isNull);
@@ -237,7 +240,7 @@ void main() {
     expect(find.text('?'), findsNothing);
     expect(find.text('${a.year}'), findsOneWidget);
     expect(find.text('${b.year}'), findsOneWidget);
-    expect(find.text('Seri: 0'), findsOneWidget);
+    expect(streakChip(0), findsOneWidget);
     expect(cardColor(newer.nameTr).toARGB32(), palette.errorSoft.toARGB32());
     expect(cardColor(older.nameTr).toARGB32(), palette.successSoft.toARGB32());
     final feedback = t.widget<Opacity>(find.ancestor(of: find.text('Yanlış!'), matching: find.byType(Opacity)).first);
@@ -259,7 +262,7 @@ void main() {
     await t.tap(find.text(older.nameTr));
     await t.pump();
     expect(find.text('${b.year}'), findsOneWidget);
-    expect(find.text('Seri: 1'), findsOneWidget);
+    expect(streakChip(1), findsOneWidget);
     final feedback = t.widget<Opacity>(find.ancestor(of: find.text('Doğru!'), matching: find.byType(Opacity)).first);
     expect(feedback.opacity, 1);
 

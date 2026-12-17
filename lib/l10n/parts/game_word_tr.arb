@@ -1,5 +1,6 @@
 {
   "@@locale": "tr",
+  "gameWordChipLeft": "hak",
   "gameWordTooShort": "Kelime 5 harf olmalı",
   "gameWordEnter": "Gir",
   "gameWordDelete": "Sil",

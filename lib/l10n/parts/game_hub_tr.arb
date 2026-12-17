@@ -1,0 +1,94 @@
+{
+  "@@locale": "tr",
+  "gameHubSubtitle": "Her gün yeni bulmacalar, hız oyunları ve Bursa. Rekorunu kır!",
+  "gameHubAllGames": "Tüm oyunlar",
+  "gameHubCatAll": "Tümü",
+  "gameHubCatWord": "Kelime",
+  "gameHubCatBrain": "Zekâ",
+  "gameHubCatSpeed": "Hız",
+  "gameHubCatBursa": "Bursa",
+  "gameHubEmptyInTour": "Bu kategorinin oyunları bugün Günün Turu’nda. Yukarıdan oyna!",
+  "gameHubEmptyCategory": "Bu kategoride şu an oyun yok.",
+  "gameHubDaily": "Günlük",
+  "gameHubUnlimited": "Sınırsız",
+  "gameHubNew": "Yeni",
+  "gameHubBestTime": "En iyi {time}",
+  "@gameHubBestTime": {
+    "description": "Hızlı Parmak rekoru; time = gameTapSeconds (ör. 18,42 sn).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHubBestCorrect": "Rekor {count} doğru",
+  "@gameHubBestCorrect": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHubBestValue": "Rekor {value}",
+  "@gameHubBestValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "gameHubTourChip": "Tur {done}/{total}",
+  "@gameHubTourChip": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHubTodayChip": "Bugün {count} oyun",
+  "@gameHubTodayChip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHubTodayLabel": "Bugün {count} oyun oynadın",
+  "@gameHubTodayLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHubRecordsChip": "{count} rekor",
+  "@gameHubRecordsChip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHubRecordsLabel": "{count} oyunda kişisel rekorun var",
+  "@gameHubRecordsLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameHubTagDailyWord": "5 harf, 6 tahmin",
+  "gameHubTagWhereIsIt": "Fotoğraftaki yeri haritada bul",
+  "gameHubTagPuzzle": "Günün fotoğrafını tamamla",
+  "gameHubTagGroups": "16 kelime, 4 gizli grup",
+  "gameHubTagOlder": "Eskisini seç, seriyi uzat",
+  "gameHubTagWordSearch": "Izgaradaki gizli kelimeleri bul",
+  "gameHubTagTarget": "6 sayı, 4 işlem, 1 hedef",
+  "gameHubTagSudoku": "Her gün yeni 6×6 sudoku",
+  "gameHubTagSpeedTap": "1’den 25’e, en hızlı sen ol",
+  "gameHubTagMathSprint": "60 saniyede kaç işlem?",
+  "gameHubTagMemory": "Bursa simgelerini eşleştir"
+}

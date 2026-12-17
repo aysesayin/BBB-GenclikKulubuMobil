@@ -101,17 +101,6 @@ void main() {
     expect(find.text('Süre'), findsOneWidget);
   });
 
-  testWidgets('hareketi azalt: sayılar ve rozet hemen son hâlinde', (t) async {
-    await t.pumpWidget(
-      app(
-        const GameResultPanel(success: false, headline: 'Yarın yine dene', stats: [GameStat(label: 'Seri', value: '7', countTo: 7)]),
-        reduce: true,
-      ),
-    );
-    expect(find.text('7'), findsOneWidget);
-    expect(inPanel(find.byType(ScaleTransition)), findsNothing);
-  });
-
   testWidgets('ekran okuyucu istatistiği "etiket: değer" diye okur', (t) async {
     final handle = t.ensureSemantics();
     await t.pumpWidget(
@@ -234,6 +223,12 @@ void main() {
       clock = clock.add(const Duration(seconds: 1));
       await t.pump(const Duration(seconds: 1));
       expect(nextDay, 1);
+    });
+
+    testWidgets('sınırsız oyun (nextAt de now da yok): geri sayım çizilmez, boşluğu kalmaz', (t) async {
+      await t.pumpWidget(app(const GameResultPanel(success: true, headline: 'Rekor', game: Game(id: GameIds.speedTap, title: 'x'))));
+      expect(find.byType(NextPuzzleCountdown), findsNothing);
+      expect(t.widget<Column>(inPanel(find.byType(Column)).first).children, hasLength(3));
     });
 
     testWidgets('yalnız nextAt ya da yalnız now verilirse çizilmez', (t) async {

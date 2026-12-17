@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/storage/cache_store.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -18,8 +17,8 @@ import '../../widgets/game_reward_note.dart';
 import '../../widgets/tour_next_button.dart';
 import '../view_model/where_game_view_model.dart';
 import '../where_scoring.dart';
-import '../widgets/where_map.dart';
 import '../widgets/where_parts.dart';
+import '../widgets/where_play.dart';
 
 /// Nerede Bu? — fotoğraftaki (yoksa adı verilen) yeri Bursa haritasında işaretle; turlar bitince toplam skor.
 class WhereIsItView extends StatelessWidget {
@@ -115,9 +114,9 @@ class _BodyState extends State<_Body> {
           : ViewStateBuilder<List<WhereRound>>(
               state: vm.state,
               onRetry: vm.load,
-              skeleton: (_) => const _Skeleton(),
+              skeleton: (_) => const WhereSkeleton(),
               empty: (_) => EmptyState(title: l.gameWhereEmptyTitle, message: l.gameWhereEmptyBody),
-              builder: (context, _, {required offline}) => _Play(vm: vm, showTiles: widget.showTiles, misses: _misses),
+              builder: (context, _, {required offline}) => WherePlay(vm: vm, showTiles: widget.showTiles, misses: _misses),
             ),
     );
   }
@@ -170,138 +169,6 @@ class _BodyState extends State<_Body> {
               icon: AppIcons.refresh,
               onPressed: vm.submitting ? null : vm.restart,
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// İlk yükleme: oyunun düzeniyle aynı yerde ilerleme satırı, fotoğraflı soru kartı ve harita.
-class _Skeleton extends StatelessWidget {
-  const _Skeleton();
-
-  @override
-  Widget build(BuildContext context) => const Shimmer(
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              SkeletonBox(width: 64, height: 14),
-              Spacer(),
-              SkeletonBox(width: 76, height: 8, radius: 4),
-            ],
-          ),
-          SizedBox(height: 14),
-          SkeletonBox(height: 150, radius: AppRadii.tile),
-          SizedBox(height: 12),
-          SkeletonBox(width: 200, height: 18),
-          SizedBox(height: 14),
-          Expanded(child: SkeletonBox(height: double.infinity, radius: 24)),
-        ],
-      ),
-    ),
-  );
-}
-
-class _Play extends StatelessWidget {
-  const _Play({required this.vm, required this.showTiles, required this.misses});
-
-  final WhereGameViewModel vm;
-  final bool showTiles;
-
-  /// Puansız tahmin sayısı: değişince harita sallanır.
-  final int misses;
-
-  /// Tur geçişi: yeni tur sağdan kayarak, eski tur sola kayarak kaybolur.
-  static Widget Function(Widget, Animation<double>) _slide(Key current) => (child, animation) {
-    final incoming = child.key == current;
-    final offset = Tween(begin: Offset(incoming ? .08 : -.08, 0), end: Offset.zero).animate(animation);
-    return FadeTransition(
-      opacity: animation,
-      child: SlideTransition(position: offset, child: child),
-    );
-  };
-
-  /// Geçişteki iki çocuk üstten hizalı, tam genişlikte üst üste durur.
-  static Widget _stack(Widget? current, List<Widget> previous) => Stack(
-    alignment: Alignment.topCenter,
-    children: [...previous, ?current],
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final round = vm.current;
-    if (round == null) return const SizedBox.shrink();
-    final l = context.l10n;
-    final p = context.palette;
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    final roundKey = ValueKey(vm.index);
-    final result = vm.currentResult;
-    // Büyük yazıda soru (en çok %34) ve tur özeti (en çok %30) kendi içinde kayar; harita aradaki alanı hep alır.
-    // Ana düğme çerçevenin alt şeridinde.
-    return LayoutBuilder(
-      builder: (context, c) => Column(
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: c.maxHeight * .34),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  WhereRoundProgress(index: vm.index, count: vm.roundCount, revealed: vm.revealed),
-                  const SizedBox(height: 10),
-                  if (vm.practice) ...[const WherePracticeNote(), const SizedBox(height: 10)],
-                  AnimatedSwitcher(
-                    duration: reduce ? Duration.zero : const Duration(milliseconds: 280),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: _slide(roundKey),
-                    layoutBuilder: _stack,
-                    child: KeyedSubtree(
-                      key: roundKey,
-                      child: WhereQuestionCard(round: round, hintOpen: vm.hintOpen, onShowHint: vm.showHint),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: GameShake(
-              trigger: misses,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: DecoratedBox(
-                  position: DecorationPosition.foreground,
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), border: Border.all(color: p.line)),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
-                    child: WhereMap(
-                      round: vm.index,
-                      guess: vm.guess,
-                      answer: result?.answer,
-                      answerLabel: l.gameWhereAnswerPin(round.title),
-                      onTap: vm.placeGuess,
-                      showTiles: showTiles,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: c.maxHeight * .3),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-              child: result == null
-                  ? Text(l.gameWhereTapToGuess, textAlign: TextAlign.center, style: AppTypography.body(14, color: p.mut, height: 1.3))
-                  : GamePopIn(key: roundKey, child: WhereRoundSummary(result: result)),
-            ),
-          ),
         ],
       ),
     );

@@ -10,6 +10,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view_model/games_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view_model/memory_game_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_reward_note.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/hub/game_category.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +75,23 @@ void main() {
       await vm.refreshQuietly();
       expect(vm.state, isA<ViewSuccess<GamesHub>>());
       expect(vm.gameById(GameIds.dailyWord)!.playsLeft, 0);
+    });
+
+    test('kategori seçimi: başta Tümü, seçilince bildirir, aynı seçim bildirmez; yenilemede kalır', () async {
+      when(() => repo.games()).thenAnswer((_) async => const Success(games));
+      when(() => repo.tournament()).thenAnswer((_) async => const Success(null));
+      final vm = GamesViewModel(repo);
+      await vm.load();
+      expect(vm.category, isNull);
+      var notified = 0;
+      vm.addListener(() => notified++);
+      vm.selectCategory(GameCategory.speed);
+      vm.selectCategory(GameCategory.speed);
+      expect((vm.category, notified), (GameCategory.speed, 1));
+      await vm.refreshQuietly();
+      expect(vm.category, GameCategory.speed);
+      vm.selectCategory(null);
+      expect(vm.category, isNull);
     });
 
     test('sessiz yenileme: liste hiç yüklenmediyse normal yükleme', () async {

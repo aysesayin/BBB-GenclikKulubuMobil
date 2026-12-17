@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_icons.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,6 +51,69 @@ void main() {
     await t.tap(find.text('Anladım'));
     await t.pumpAndSettle();
     expect(find.text('Dörtlü Bul'), findsNothing);
+  });
+
+  testWidgets('başlık karosu oyunun ikonu ve rengiyle; adımlar numaralı; "?" (show) ile ilk tanıtım aynı', (t) async {
+    Finder headerIcon(String path) => find.byWidgetPredicate((w) => w is AppIcon && w.path == path);
+    await t.pumpWidget(host((c) => unawaited(GameIntro.show(c, title: 'Dörtlü Bul', steps: steps, gameId: GameIds.groups))));
+    await t.tap(find.text('aç'));
+    await t.pumpAndSettle();
+    expect(headerIcon(GameIcons.groups), findsOneWidget);
+    final tile = t.widget<Container>(find.ancestor(of: headerIcon(GameIcons.groups), matching: find.byType(Container)).first);
+    expect((tile.decoration! as BoxDecoration).color, GameLook.tileOf(AppPalette.light, GameIds.groups));
+    for (final n in ['1', '2', '3']) {
+      expect(find.text(n), findsOneWidget);
+    }
+    await t.tap(find.text('Anladım'));
+    await t.pumpAndSettle();
+
+    // maybeShowOnce da oyunun ikonunu gösterir.
+    await t.pumpWidget(host((c) => unawaited(GameIntro.maybeShowOnce(c, gameId: GameIds.sudoku, title: 'Mini Sudoku', steps: steps, store: store))));
+    await t.tap(find.text('aç'));
+    await t.pumpAndSettle();
+    expect(headerIcon(GameIcons.sudoku), findsOneWidget);
+    await t.tap(find.text('Anladım'));
+    await t.pumpAndSettle();
+
+    // icon / color verilirse onlar; gameId yoksa genel oyun ikonu.
+    await t.pumpWidget(host((c) => unawaited(GameIntro.show(c, title: 'Oyun', steps: steps, icon: AppIcons.trophy, color: AppPalette.light.tile1))));
+    await t.tap(find.text('aç'));
+    await t.pumpAndSettle();
+    expect(headerIcon(AppIcons.trophy), findsOneWidget);
+    await t.tap(find.text('Anladım'));
+    await t.pumpAndSettle();
+    await t.pumpWidget(host((c) => unawaited(GameIntro.show(c, title: 'Oyun', steps: steps))));
+    await t.tap(find.text('aç'));
+    await t.pumpAndSettle();
+    expect(headerIcon(AppIcons.game), findsOneWidget);
+  });
+
+  for (final (size, scale) in [(const Size(360, 640), 1.0), (const Size(360, 640), 2.0), (const Size(640, 360), 2.0)]) {
+    testWidgets('${size.width.round()}×${size.height.round()} yazı $scale: uzun adımlarda "Anladım" kaydırmadan görünür', (t) async {
+      setScreen(t, size);
+      final long = [
+        for (var i = 0; i < 4; i++)
+          GameIntroStep(icon: AppIcons.grid, text: 'Uzun bir adım açıklaması: kelimeleri seç, gruplarını bul, dört hata hakkını iyi kullan. $i'),
+      ];
+      await t.pumpWidget(host((c) => unawaited(GameIntro.show(c, title: 'Dörtlü Bul', steps: long, gameId: GameIds.groups)), scale: scale));
+      await t.tap(find.text('aç'));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      final button = t.getRect(find.widgetWithText(AppButton, 'Anladım'));
+      expect(button.bottom, lessThanOrEqualTo(size.height));
+      expect(button.top, greaterThan(0));
+      await t.tap(find.text('Anladım'));
+      await t.pumpAndSettle();
+      expect(find.text('Dörtlü Bul'), findsNothing);
+    });
+  }
+
+  testWidgets('"Anladım" büyük düğme (56 px)', (t) async {
+    await t.pumpWidget(host((c) => unawaited(GameIntro.show(c, title: 'Dörtlü Bul', steps: steps))));
+    await t.tap(find.text('aç'));
+    await t.pumpAndSettle();
+    expect(t.widget<AppButton>(find.widgetWithText(AppButton, 'Anladım')).size, AppButtonSize.large);
+    expect(t.getSize(find.widgetWithText(AppButton, 'Anladım')).height, greaterThanOrEqualTo(56));
   });
 
   testWidgets('başlık "Nasıl oynanır?" ise üst satır tekrar etmez', (t) async {

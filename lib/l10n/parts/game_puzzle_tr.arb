@@ -66,5 +66,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "gamePuzzleInPlaceUnit": "parça yerinde",
+  "gamePuzzleMovesUnit": "{count, plural, other{hamle}}",
+  "@gamePuzzleMovesUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamePuzzleSolvedBadge": "Tamamlandı"
 }

@@ -50,6 +50,16 @@ class PuzzleViewModel extends DailyGameViewModel {
   int get moves => _moves;
   int get durationMs => _durationMs ?? 0;
 
+  /// Oyun sürerken gösterilen süre: ilk hamleden şimdiye (hamle yoksa 0); çözülünce gönderilen süre.
+  Duration get elapsed {
+    if (_durationMs case final d?) return Duration(milliseconds: d);
+    final start = _startedAt;
+    return start == null ? Duration.zero : now.difference(start);
+  }
+
+  /// Süre işliyor mu (ilk hamle yapıldı, resim henüz tamamlanmadı).
+  bool get timing => _startedAt != null && !finished;
+
   /// Günün fotoğrafı; null → [scene] çizimi.
   PuzzlePhoto? get photo => _photo;
   PuzzleScene get scene => _scene;

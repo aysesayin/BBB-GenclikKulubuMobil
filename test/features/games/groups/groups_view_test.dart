@@ -300,6 +300,7 @@ void main() {
     expect(find.text('Anladım'), findsOneWidget);
     expect(find.text('16 kelimenin içinde 4 gizli grup var, her grupta 4 kelime.'), findsOneWidget);
     expect(store.readBool(GameIntro.storeKey(GameIds.groups)), isTrue);
+    await t.ensureVisible(find.text('Anladım'));
     await t.tap(find.text('Anladım'));
     await t.pumpAndSettle();
     expect(find.text('Anladım'), findsNothing);

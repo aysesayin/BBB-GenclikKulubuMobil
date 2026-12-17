@@ -2,21 +2,31 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/utils/image_sizing.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
+import 'where_photo_parts.dart';
+import 'where_photo_viewer.dart';
 
-/// Tur fotoğrafı: yüklenirken parıltılı iskelet, yüklenemezse açık bir "Tekrar dene"; yüklenince dokununca büyük açılır
-/// ([WherePhotoViewer], kahraman geçişiyle).
+export 'where_photo_parts.dart' show WherePhotoCaption, WherePhotoFallback;
+export 'where_photo_viewer.dart';
+
+/// Tur fotoğrafı: yüklenirken parıltılı iskelet, yüklenemezse sade bir yedek kart ("Tekrar dene"); yüklenince dokununca
+/// büyük açılır ([WherePhotoViewer], kahraman geçişiyle). [caption] (soru, ipucu) fotoğrafın altına koyu geçişli
+/// karartmanın üstüne yazılır; büyük yazıda kutu en az [height] kalır, gerekirse uzar.
 class WherePhoto extends StatefulWidget {
-  const WherePhoto({super.key, required this.url, required this.heroTag, this.height = 150});
+  const WherePhoto({super.key, required this.url, required this.heroTag, this.height = 150, this.caption});
 
   final String url;
 
   /// Turdan tura farklı olmalı (geçişte eski ve yeni kart bir an birlikte durur).
   final Object heroTag;
+
+  /// Fotoğraf alanının en küçük yüksekliği.
   final double height;
+
+  /// Fotoğrafın altındaki açık renkli yazı (koyu karartma üstünde). Yazı rengini [WherePhotoCaption.colorOf] verir.
+  final Widget? caption;
 
   @override
   State<WherePhoto> createState() => _WherePhotoState();
@@ -78,20 +88,21 @@ class _WherePhotoState extends State<WherePhoto> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
     final reduce = MediaQuery.disableAnimationsOf(context);
     return Image(
       key: ValueKey(_attempt),
       image: _thumb!,
-      height: widget.height,
-      width: double.infinity,
       fit: BoxFit.cover,
       excludeFromSemantics: true,
-      errorBuilder: (_, _, _) => _PhotoError(minHeight: widget.height, onRetry: _retry),
+      errorBuilder: (_, _, _) => WherePhotoFallback(minHeight: widget.height, caption: widget.caption, onRetry: _retry),
       frameBuilder: (context, child, frame, sync) {
         if (frame == null) {
-          return Shimmer(child: SkeletonBox(height: widget.height, radius: 0));
+          return _Framed(
+            height: widget.height,
+            caption: widget.caption,
+            photo: Shimmer(child: SkeletonBox(height: widget.height, radius: 0)),
+          );
         }
         Widget photo = Hero(tag: widget.heroTag, child: child);
         if (!sync && !reduce) {
@@ -102,34 +113,14 @@ class _WherePhotoState extends State<WherePhoto> {
             child: photo,
           );
         }
-        return Pressable(
-          onTap: _open,
-          semanticLabel: l.gameWherePhotoLabel,
-          child: Semantics(
-            hint: l.gameWherePhotoOpenHint,
-            child: Stack(
-              children: [
-                photo,
-                // Büyütülebildiğini gösteren küçük rozet.
-                PositionedDirectional(
-                  end: 8,
-                  bottom: 8,
-                  child: ExcludeSemantics(
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: p.sf.withValues(alpha: .92),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: p.line),
-                      ),
-                      child: AppIcon(AppIcons.search, size: 16, color: p.ink, strokeWidth: 2.4),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        return _Framed(
+          height: widget.height,
+          caption: widget.caption,
+          zoomBadge: true,
+          photo: Pressable(
+            onTap: _open,
+            semanticLabel: l.gameWherePhotoLabel,
+            child: Semantics(hint: l.gameWherePhotoOpenHint, child: photo),
           ),
         );
       },
@@ -137,140 +128,48 @@ class _WherePhotoState extends State<WherePhoto> {
   }
 }
 
-/// Fotoğraf yüklenemedi: simge, kısa açıklama ve "Tekrar dene" (büyük yazıda kutu uzar).
-class _PhotoError extends StatelessWidget {
-  const _PhotoError({required this.minHeight, required this.onRetry});
+/// Fotoğraf + (varsa) karartmalı yazı. Kutu en az [height]; yazı daha uzunsa yazıya göre uzar, fotoğraf arkada dolar.
+class _Framed extends StatelessWidget {
+  const _Framed({required this.height, required this.photo, this.caption, this.zoomBadge = false});
 
-  final double minHeight;
-  final VoidCallback onRetry;
+  final double height;
+  final Widget photo;
+  final Widget? caption;
 
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final l = context.l10n;
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: minHeight, minWidth: double.infinity),
-        child: ColoredBox(
-          color: p.sf2,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AppIcon(AppIcons.camera, size: 26, color: p.mut),
-                const SizedBox(height: 6),
-                Text(
-                  l.gameWherePhotoError,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body(14, weight: FontWeight.w700, color: p.mut, height: 1.3),
-                ),
-                const SizedBox(height: 8),
-                AppButton.outline(
-                  label: l.commonRetry,
-                  icon: AppIcons.refresh,
-                  size: AppButtonSize.small,
-                  expand: false,
-                  onPressed: onRetry,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Fotoğrafın büyük hâli: koyu zeminde bütün görünür, iki parmakla 4 kata dek yakınlaşır; sağ üstte Kapat (geri tuşu da
-/// kapatır). Kahraman geçişiyle karttaki yerinden büyür, kapanınca oraya döner.
-class WherePhotoViewer extends StatelessWidget {
-  const WherePhotoViewer({super.key, required this.heroTag, required this.image, this.detail, this.aspectRatio});
-
-  final Object heroTag;
-
-  /// Karttaki (yüklü) görsel: geçişte hemen görünür.
-  final ImageProvider image;
-
-  /// Yakınlaşınca keskin kalsın diye daha büyük çözülen kopya; yüklenince küçüğün üstüne biner.
-  final ImageProvider? detail;
-
-  /// Görselin en/boy oranı (bilinmiyorsa kutu ekranı doldurur, görsel sığdırılır).
-  final double? aspectRatio;
-
-  static Future<void> open(
-    BuildContext context, {
-    required Object heroTag,
-    required ImageProvider image,
-    ImageProvider? detail,
-    double? aspectRatio,
-  }) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
-    return Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        opaque: false,
-        transitionDuration: reduce ? Duration.zero : const Duration(milliseconds: 280),
-        reverseTransitionDuration: reduce ? Duration.zero : const Duration(milliseconds: 220),
-        pageBuilder: (_, _, _) => WherePhotoViewer(heroTag: heroTag, image: image, detail: detail, aspectRatio: aspectRatio),
-        transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOut), child: child),
-      ),
-    );
-  }
+  /// Sağ üstte "büyütülebilir" rozeti (fotoğraf yüklenince).
+  final bool zoomBadge;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final l = context.l10n;
-    final pad = MediaQuery.paddingOf(context);
-    final fit = aspectRatio == null ? BoxFit.contain : BoxFit.cover;
-    Widget picture = Stack(
-      fit: StackFit.expand,
-      children: [
-        Image(image: image, fit: fit, excludeFromSemantics: true),
-        if (detail case final detail?)
-          Image(
-            image: detail,
-            fit: fit,
-            excludeFromSemantics: true,
-            frameBuilder: (_, child, frame, sync) => AnimatedOpacity(
-              opacity: frame == null ? 0 : 1,
-              duration: sync || MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppDurations.fast,
-              child: child,
-            ),
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          ),
-      ],
-    );
-    picture = Hero(tag: heroTag, child: picture);
-    picture = aspectRatio == null ? SizedBox.expand(child: picture) : Center(child: AspectRatio(aspectRatio: aspectRatio!, child: picture));
-    final close = context.touchTarget;
-    return Material(
-      color: p.night,
+    final text = caption;
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height, minWidth: double.infinity),
       child: Stack(
+        alignment: Alignment.bottomCenter,
         children: [
-          Positioned.fill(
-            child: Semantics(
-              image: true,
-              label: l.gameWherePhotoLabel,
-              child: InteractiveViewer(minScale: 1, maxScale: 4, child: picture),
+          Positioned.fill(child: photo),
+          if (zoomBadge)
+            PositionedDirectional(
+              end: 10,
+              top: 10,
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: p.night.withValues(alpha: .55),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: p.onNight.withValues(alpha: .5)),
+                    ),
+                    child: AppIcon(AppIcons.search, size: 16, color: p.onNight, strokeWidth: 2.4),
+                  ),
+                ),
+              ),
             ),
-          ),
-          PositionedDirectional(
-            top: pad.top + 8,
-            end: 8,
-            child: AppIconButton(
-              icon: AppIcons.close,
-              semanticLabel: l.gameWherePhotoClose,
-              onPressed: () => Navigator.of(context).maybePop(),
-              background: p.onNight.withValues(alpha: .16),
-              color: p.onNight,
-              size: close,
-              iconSize: close * .45,
-            ),
-          ),
+          if (text != null) SizedBox(width: double.infinity, child: WherePhotoCaption(child: text)),
         ],
       ),
     );

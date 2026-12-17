@@ -185,7 +185,7 @@ void main() {
   test('görev listesi alınamazsa oyunlar puansız görünür', () async {
     final s = await service({'GET /buan/gorevler': (_) => {'status': 500}});
     final games = (await s.games()).dataOrNull!;
-    expect(games, hasLength(6));
+    expect(games, hasLength(LiveGamesService.catalog.length));
     expect(games.every((g) => g.reward == 0 && g.playsPerDay == null), isTrue);
   });
 

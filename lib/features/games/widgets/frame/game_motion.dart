@@ -67,15 +67,16 @@ class _GameShakeState extends State<GameShake> with SingleTickerProviderStateMix
       child: widget.child,
       builder: (context, child) {
         final t = _c.value;
-        // Üç gidiş-geliş, sönerek; başta ve sonda tam yerinde.
-        final dx = t <= 0 || t >= 1 ? 0.0 : math.sin(t * math.pi * 6) * widget.distance * (1 - t);
+        // İki buçuk gidiş-geliş, yumuşakça sönerek (genlik (1 - t)^1,6); başta ve sonda tam yerinde.
+        final dx = t <= 0 || t >= 1 ? 0.0 : math.sin(t * math.pi * 5) * widget.distance * math.pow(1 - t, 1.6).toDouble();
         return Transform.translate(offset: Offset(dx, 0), child: child);
       },
     );
   }
 }
 
-/// Bir kez büyüyerek ve belirerek gelir (sonuç rozeti, açılan karo, ipucu). [delay] ile sıralı girişler kurulur.
+/// Bir kez büyüyerek ve belirerek gelir (sonuç rozeti, açılan karo, ipucu). [delay] ile sıralı girişler kurulur;
+/// [rise] verilirse aşağıdan o kadar piksel yükselerek gelir (sonuç ekranı parçaları).
 ///
 /// Gecikme zamanlayıcı kurmaz (animasyonun içinde bekler): ekran erken kapanırsa geride iş kalmaz. Ekran okuyucu içeriği
 /// baştan görür. "Hareketi azalt" açıksa içerik hemen son hâliyle çizilir.
@@ -86,6 +87,7 @@ class GamePopIn extends StatefulWidget {
     this.delay = Duration.zero,
     this.duration = const Duration(milliseconds: 320),
     this.from = .85,
+    this.rise = 0,
   });
 
   final Widget child;
@@ -94,6 +96,12 @@ class GamePopIn extends StatefulWidget {
 
   /// Başlangıç ölçeği (1 = büyümeden yalnız belirir).
   final double from;
+
+  /// Başlangıçta içeriğin kaç piksel aşağıda olduğu (0 = yerinde büyür).
+  final double rise;
+
+  /// Ölçeğin yaylı eğrisi: hızlı çıkar, hafifçe taşar, yumuşakça yerine oturur (easeOutBack'ten daha az sert).
+  static const springCurve = Cubic(.34, 1.4, .64, 1);
 
   @override
   State<GamePopIn> createState() => _GamePopInState();
@@ -111,9 +119,9 @@ class _GamePopInState extends State<GamePopIn> with SingleTickerProviderStateMix
     super.initState();
     final total = (widget.delay + widget.duration).inMicroseconds;
     final begin = total == 0 ? 0.0 : widget.delay.inMicroseconds / total;
-    _scaleCurve = CurvedAnimation(parent: _c, curve: Interval(begin, 1, curve: Curves.easeOutBack));
+    _scaleCurve = CurvedAnimation(parent: _c, curve: Interval(begin, 1, curve: GamePopIn.springCurve));
     _scale = Tween<double>(begin: widget.from, end: 1).animate(_scaleCurve);
-    _fade = CurvedAnimation(parent: _c, curve: Interval(begin, begin + (1 - begin) * .6, curve: Curves.easeOut));
+    _fade = CurvedAnimation(parent: _c, curve: Interval(begin, begin + (1 - begin) * .55, curve: Curves.easeOutCubic));
   }
 
   @override
@@ -139,10 +147,19 @@ class _GamePopInState extends State<GamePopIn> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     if (context.reduceMotion) return widget.child;
+    final scaled = ScaleTransition(scale: _scale, child: widget.child);
     return FadeTransition(
       opacity: _fade,
       alwaysIncludeSemantics: true,
-      child: ScaleTransition(scale: _scale, child: widget.child),
+      child: widget.rise == 0
+          ? scaled
+          : AnimatedBuilder(
+              animation: _scaleCurve,
+              child: scaled,
+              // Yükselme ölçekle aynı eğride; taşma payı kırpılır (aşağı geri sekmez).
+              builder: (context, child) =>
+                  Transform.translate(offset: Offset(0, widget.rise * (1 - _scaleCurve.value.clamp(0.0, 1.0))), child: child),
+            ),
     );
   }
 }
@@ -204,7 +221,8 @@ class _GameCountUpState extends State<GameCountUp> with SingleTickerProviderStat
     }
   }
 
-  int _shown(int target) => (_from + (target - _from) * Curves.easeOutCubic.transform(_c.value)).round();
+  // Hızlı başlar, sona doğru uzun ve yumuşak yavaşlar: son rakamlar okunur.
+  int _shown(int target) => (_from + (target - _from) * Curves.easeOutQuart.transform(_c.value)).round();
 
   String _text(int n) => widget.format?.call(n) ?? Fmt.number(n);
 

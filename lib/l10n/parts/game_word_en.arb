@@ -1,5 +1,6 @@
 {
   "@@locale": "en",
+  "gameWordChipLeft": "left",
   "gameWordTooShort": "The word must have 5 letters",
   "gameWordEnter": "Enter",
   "gameWordDelete": "Delete",

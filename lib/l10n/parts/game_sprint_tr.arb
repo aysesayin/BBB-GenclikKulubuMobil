@@ -1,0 +1,241 @@
+{
+  "@@locale": "tr",
+  "gameSprintIntro1": "60 saniyen var. İşlemi çöz, doğru cevaba dokun.",
+  "gameSprintIntro2": "Her doğru +1. Yanlış cevap süreden 3 saniye götürür ve serini bozar.",
+  "gameSprintIntro3": "Doğru bildikçe işlemler zorlaşır: toplama, çıkarma, çarpma, bölme. Rekorunu kır!",
+  "gameSprintReadyTitle": "Hazır mısın?",
+  "gameSprintReadyBody": "60 saniyede olabildiğince çok işlem çöz. Doğru bildikçe seviye atlarsın.",
+  "gameSprintRecord": "Rekor: {count} doğru",
+  "@gameSprintRecord": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintNoRecord": "Henüz rekor yok",
+  "gameSprintRuleTime": "{seconds} sn",
+  "@gameSprintRuleTime": {
+    "description": "Başlangıç kartında süre kuralı.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintRuleCorrect": "Doğru +1",
+  "gameSprintRuleWrong": "Yanlış −{seconds} sn",
+  "@gameSprintRuleWrong": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintLevelsTitle": "Seviyeler",
+  "gameSprintLevel": "Seviye {level}",
+  "@gameSprintLevel": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintLevelAddSmall": "Toplama, çıkarma",
+  "gameSprintLevelAddLarge": "100’e kadar",
+  "gameSprintLevelTimes": "Çarpım tablosu",
+  "gameSprintLevelDivide": "Bölme",
+  "gameSprintLevelMixed": "Karışık",
+  "gameSprintStart": "Başla",
+  "gameSprintGetReady": "Hazır ol",
+  "gameSprintSecondsUnit": "sn",
+  "@gameSprintSecondsUnit": {
+    "description": "Kalan süre çipinde sayının yanındaki birim."
+  },
+  "gameSprintCorrectUnit": "doğru",
+  "@gameSprintCorrectUnit": {
+    "description": "Doğru sayısı çipinde sayının yanındaki etiket."
+  },
+  "gameSprintStreakUnit": "seri",
+  "@gameSprintStreakUnit": {
+    "description": "Seri çipinde sayının yanındaki etiket."
+  },
+  "gameSprintTimeLabel": "Kalan süre: {seconds} saniye",
+  "@gameSprintTimeLabel": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintCorrectCount": "{count} doğru",
+  "@gameSprintCorrectCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintStreak": "{count} seri",
+  "@gameSprintStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintHurry": "Son saniyeler!",
+  "gameSprintHurryAnnounce": "Son {seconds} saniye",
+  "@gameSprintHurryAnnounce": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintPenalty": "−{seconds} sn",
+  "@gameSprintPenalty": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintQuestionLabel": "{a} {op} {b} kaç?",
+  "@gameSprintQuestionLabel": {
+    "description": "Ekran okuyucu: \"7 çarpı 8 kaç?\"",
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "op": {
+        "type": "String"
+      },
+      "b": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintOpAdd": "artı",
+  "gameSprintOpSub": "eksi",
+  "gameSprintOpMul": "çarpı",
+  "gameSprintOpDiv": "bölü",
+  "gameSprintWrongAnnounce": "Yanlış, doğru cevap {answer}. {seconds} saniye ceza.",
+  "@gameSprintWrongAnnounce": {
+    "placeholders": {
+      "answer": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintOptionCorrect": "{value}, doğru cevap",
+  "@gameSprintOptionCorrect": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintOptionWrong": "{value}, yanlış",
+  "@gameSprintOptionWrong": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintPaused": "Duraklatıldı",
+  "gameSprintPausedBody": "Süre durdu. Hazır olunca devam et.",
+  "gameSprintResume": "Devam et",
+  "gameSprintPause": "Duraklat",
+  "gameSprintOverTitle": "Süre doldu!",
+  "gameSprintNewRecord": "Yeni rekor!",
+  "gameSprintCaptionNewRecord": "{count} doğruyla kendi rekorunu kırdın.",
+  "@gameSprintCaptionNewRecord": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintCaptionFirst": "İlk rekorun: {count} doğru. Şimdi bunu geç!",
+  "@gameSprintCaptionFirst": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintCaptionBest": "Rekorun {best} doğru. Bir tur daha?",
+  "@gameSprintCaptionBest": {
+    "placeholders": {
+      "best": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintCaptionZero": "Isınma turuydu. Bir daha dene!",
+  "gameSprintStatWrong": "Yanlış",
+  "gameSprintStatAccuracy": "Doğruluk",
+  "gameSprintPercent": "%{value}",
+  "@gameSprintPercent": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintPreviousRecord": "Önceki rekor: {count} doğru",
+  "@gameSprintPreviousRecord": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintToBeat": "Rekoru geçmek için {count} doğru daha",
+  "@gameSprintToBeat": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintBestStreak": "En uzun seri: {count}",
+  "@gameSprintBestStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintPlayAgain": "Tekrar oyna",
+  "gameSprintShareText": "Hızlı Hesap · {count} doğru · %{accuracy} 🧠",
+  "@gameSprintShareText": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "accuracy": {
+        "type": "int"
+      }
+    }
+  },
+  "gameSprintResultAnnounce": "{correct} doğru, {wrong} yanlış, doğruluk yüzde {accuracy}.",
+  "@gameSprintResultAnnounce": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "wrong": {
+        "type": "int"
+      },
+      "accuracy": {
+        "type": "int"
+      }
+    }
+  }
+}

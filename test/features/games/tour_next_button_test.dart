@@ -6,6 +6,8 @@ import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/games_routes.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/daily_tour_card.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/tour_next_button.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -14,9 +16,12 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Oyun sonu "Sıradaki" düğmesi: turda olmayan oyunda yok, sıradaki adıma geçer, tur bitince özete götürür.
+///
+/// Turun oyunları havuzdan güne göre seçilir (havuz büyüdükçe değişir): adımlar sabit yazılmaz, `DailyTourController.pick`
+/// ile hesaplanır.
 void main() {
   late DailyTourController tour;
-  // 16 Aralık 2026'nın turu: Bursa Yapbozu, Dörtlü Bul, Hangisi Daha Eski?
+  late AppLocalizations l;
   final now = DateTime(2026, 12, 16, 10);
   const catalog = [
     Game(id: GameIds.dailyWord, title: 'Günün Kelimesi', kind: GameKind.dailyWord, reward: 100, playsPerDay: 1, playsLeft: 1),
@@ -26,6 +31,13 @@ void main() {
     Game(id: GameIds.older, title: 'Hangisi Daha Eski?', kind: GameKind.older),
   ];
   late List<Object?> extras;
+
+  // Katalogsuz (derin bağlantı) tur: havuzun tamamından; katalogla: katalogdaki havuz oyunlarından.
+  final bare = DailyTourController.pick(now, DailyTourController.availableIn(null));
+  final withCatalog = DailyTourController.pick(now, DailyTourController.availableIn(catalog));
+  String nextLabel(String id) => l.gameTourNext(DailyTourCard.nameOf(l, id));
+
+  setUpAll(() async => l = await AppLocalizations.delegate.load(const Locale('tr')));
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -80,8 +92,9 @@ void main() {
   }
 
   testWidgets('turda olmayan oyun: bitse de düğme yok', (t) async {
-    await pumpGame(t, GameIds.dailyWord);
-    await finish(t, GameIds.dailyWord);
+    final outside = DailyTourController.pool.firstWhere((id) => !bare.contains(id));
+    await pumpGame(t, outside);
+    await finish(t, outside);
     await t.pump();
     expect(find.byType(AppButton), findsNothing);
     // Sonuç paneli boşluğunu yüksekliği 0 olan `next`e bakarak kaldırır.
@@ -90,46 +103,54 @@ void main() {
 
   testWidgets('turdaki oyun bitince "Sıradaki" görünür; dokununca bu ekran sıradaki oyunla değişir', (t) async {
     await t.runAsync(() => tour.load(catalog));
-    final router = await pumpGame(t, GameIds.puzzle);
+    final [first, second, _] = withCatalog;
+    final router = await pumpGame(t, first);
     expect(find.byType(AppButton), findsNothing, reason: 'oyun bitmeden yok');
 
-    await finish(t, GameIds.puzzle, success: false);
+    await finish(t, first, success: false);
     await t.pump();
-    expect(find.text('Sıradaki: Dörtlü Bul'), findsOneWidget, reason: 'bitiş çalışır çalışmaz, kayıp da sayılır');
+    expect(find.text(nextLabel(second)), findsOneWidget, reason: 'bitiş çalışır çalışmaz, kayıp da sayılır');
+    // Sıradaki oyunun ikonu solda, ok sağda.
+    final button = t.widget<AppButton>(find.byType(AppButton));
+    expect(button.icon, GameLook.iconOf(second));
+    expect(button.trailingIcon, AppIcons.chevronRight);
 
-    await t.tap(find.text('Sıradaki: Dörtlü Bul'));
+    await t.tap(find.text(nextLabel(second)));
     await t.pumpAndSettle();
-    expect(find.text('oyun:${GameIds.groups}'), findsOneWidget);
-    expect((extras.last! as Game).id, GameIds.groups, reason: 'katalogdaki oyun extra olarak gider');
-    expect(find.byType(AppButton), findsNothing, reason: 'Dörtlü Bul henüz bitmedi');
+    expect(find.text('oyun:$second'), findsOneWidget);
+    expect((extras.last! as Game).id, second, reason: 'katalogdaki oyun extra olarak gider');
+    expect(find.byType(AppButton), findsNothing, reason: 'ikinci oyun henüz bitmedi');
 
     // Geri: önceki oyuna değil, oyunun açıldığı sayfaya.
     router.pop();
     await t.pumpAndSettle();
     expect(find.text('ana'), findsOneWidget);
-    expect(find.text('oyun:${GameIds.puzzle}'), findsNothing);
+    expect(find.text('oyun:$first'), findsNothing);
   });
 
   testWidgets('derin bağlantıyla atlanan adımdan sonra sıradaki bitmemiş adım; katalogsuz da çalışır', (t) async {
-    await finish(t, GameIds.older);
-    await pumpGame(t, GameIds.older);
-    expect(find.text('Sıradaki: Bursa Yapbozu'), findsOneWidget);
-    await t.tap(find.text('Sıradaki: Bursa Yapbozu'));
+    final [first, _, last] = bare;
+    await finish(t, last);
+    await pumpGame(t, last);
+    expect(find.text(nextLabel(first)), findsOneWidget);
+    await t.tap(find.text(nextLabel(first)));
     await t.pumpAndSettle();
-    expect(find.text('oyun:${GameIds.puzzle}'), findsOneWidget);
+    expect(find.text('oyun:$first'), findsOneWidget);
     expect(extras.last, isNull, reason: 'katalog yüklenmediyse ekran extra\'sız açılır');
   });
 
   testWidgets('tur bitince "Tur tamam · Özeti gör" Oyunlar sayfasına götürür', (t) async {
-    await finish(t, GameIds.puzzle);
-    await finish(t, GameIds.groups);
-    await pumpGame(t, GameIds.older);
-    expect(find.text('Sıradaki: Hangisi Daha Eski?'), findsNothing);
+    final [first, second, last] = bare;
+    await finish(t, first);
+    await finish(t, second);
+    await pumpGame(t, last);
+    expect(find.textContaining('Sıradaki'), findsNothing);
     expect(find.byType(AppButton), findsNothing);
 
-    await finish(t, GameIds.older);
+    await finish(t, last);
     await t.pump();
     expect(find.text('Tur tamam · Özeti gör'), findsOneWidget);
+    expect(t.widget<AppButton>(find.byType(AppButton)).icon, AppIcons.trophy);
     await t.tap(find.text('Tur tamam · Özeti gör'));
     await t.pumpAndSettle();
     expect(find.text('oyunlar sayfası'), findsOneWidget);
