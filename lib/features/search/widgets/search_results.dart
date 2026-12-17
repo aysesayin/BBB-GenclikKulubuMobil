@@ -9,7 +9,6 @@ import '../../../core/base/view_state.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/a11y.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/search/search_response.dart';
@@ -169,7 +168,7 @@ class _ResultList extends StatelessWidget {
               child: Semantics(
                 header: true,
                 child: Text(
-                  trUpper(searchCategoryLabel(l, category)),
+                  context.upper(searchCategoryLabel(l, category)),
                   style: AppTypography.body(13, weight: FontWeight.w900, color: p.mut).copyWith(letterSpacing: .6),
                 ),
               ),

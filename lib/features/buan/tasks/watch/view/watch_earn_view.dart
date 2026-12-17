@@ -10,7 +10,6 @@ import '../../../../../core/base/view_state.dart';
 import '../../../../../core/di/locator.dart';
 import '../../../../../core/router/routes.dart';
 import '../../../../../core/theme/app_theme.dart';
-import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/widgets/widgets.dart';
 import '../../../../../data/models/buan_tasks/watch_video.dart';
 import '../../../../../data/repositories/buan_tasks_repository.dart';
@@ -237,7 +236,7 @@ class _Info extends StatelessWidget {
         children: [
           if (source.isNotEmpty)
             Text(
-              trUpper(source),
+              context.upper(source),
               style: AppTypography.body(12, weight: FontWeight.w900, color: p.mut).copyWith(letterSpacing: .5),
             ),
           const SizedBox(height: 6),

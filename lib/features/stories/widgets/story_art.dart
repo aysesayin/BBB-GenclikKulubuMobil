@@ -361,7 +361,7 @@ class _Logo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final short = text.isNotEmpty ? text : trUpper(brand.length > 3 ? brand.substring(0, 3) : brand);
+    final short = text.isNotEmpty ? text : context.upper(brand.length > 3 ? brand.substring(0, 3) : brand);
     final monogram = Text(
       short,
       maxLines: 1,
@@ -435,9 +435,9 @@ class _Ticket extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (at != null)
-                  Text(trUpper(Fmt.weekdayShort(at, lang)), style: _caps(12, _paper)),
+                  Text(context.upper(Fmt.weekdayShort(at, lang)), style: _caps(12, _paper)),
                 Text(day, style: AppTypography.display(60, color: _paper, height: 1.05)),
-                if (at != null) Text(trUpper(Fmt.monthShort(at, lang)), style: _caps(14, _paper)),
+                if (at != null) Text(Fmt.monthShort(at, lang), style: _caps(14, _paper)),
               ],
             ),
           ),
@@ -657,7 +657,7 @@ class _Course extends StatelessWidget {
                     children: [
                       for (var d = 1; d <= 7; d++)
                         _Day(
-                          letter: trUpper(Fmt.weekdayShort(DateTime(2026, 1, 4 + d), lang)).substring(0, 1),
+                          letter: context.upper(Fmt.weekdayShort(DateTime(2026, 1, 4 + d), lang)).substring(0, 1),
                           on: slide.weekdays.contains(d),
                           color: color,
                         ),

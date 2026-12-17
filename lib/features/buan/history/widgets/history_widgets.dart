@@ -12,10 +12,10 @@ String historyDayLabel(BuildContext context, DateTime day, {DateTime? now}) {
   final l = context.l10n;
   final today = DateUtils.dateOnly(now ?? DateTime.now());
   final diff = today.difference(day).inDays;
-  if (diff == 0) return trUpper(l.buanHistoryToday);
-  if (diff == 1) return trUpper(l.buanHistoryYesterday);
+  if (diff == 0) return context.upper(l.buanHistoryToday);
+  if (diff == 1) return context.upper(l.buanHistoryYesterday);
   final locale = Localizations.localeOf(context).languageCode;
-  return trUpper(Fmt.pattern('MMMMd', locale).format(day));
+  return context.upper(Fmt.pattern('MMMMd', locale).format(day));
 }
 
 /// Ay özeti: yeşil kazanç + mor harcama kartları.

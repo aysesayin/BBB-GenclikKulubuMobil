@@ -110,7 +110,7 @@ class TaskCard extends StatelessWidget {
     final showProgress = task.progress != null && !dim;
     final percent = ((task.progress ?? 0).clamp(0.0, 1.0) * 100).round();
     final how = buanTaskAutoHow(l, task);
-    final subtitle = task.subtitle.isNotEmpty || !task.automatic ? task.subtitle : '${trUpper(how.substring(0, 1))}${how.substring(1)}';
+    final subtitle = task.subtitle.isNotEmpty || !task.automatic ? task.subtitle : '${context.upper(how.substring(0, 1))}${how.substring(1)}';
     final semantics = l.taskCardSemantics(task.title, subtitle, buanTaskRewardLabel(l, task), label);
     // Tamamlanan / kilitli kart hâlâ açılır: metin soluklaştırılmaz (WCAG 1.4.3); durum rozetteki söz ve ikonla,
     // yalnız karo soluk.

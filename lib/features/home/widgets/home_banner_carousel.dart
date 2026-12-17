@@ -5,7 +5,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
@@ -542,7 +541,7 @@ class _Kicker extends StatelessWidget {
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            trUpper(text),
+            context.upper(text),
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.ellipsis,

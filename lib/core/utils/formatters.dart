@@ -36,9 +36,9 @@ abstract final class Fmt {
     return b.toString();
   }
 
-  /// "18 EKİ" kısaltması için ay (Türkçe büyük harf kuralıyla).
+  /// "18 EKİ" / "18 OCT" kısaltması için ay (dilin büyük harf kuralıyla).
   static String monthShort(DateTime d, [String locale = 'tr']) =>
-      trUpper(_date('MMM', locale, DateFormat.MMM).format(d)).replaceAll('.', '');
+      upperIn(_date('MMM', locale, DateFormat.MMM).format(d), locale).replaceAll('.', '');
 
   static String dayMonth(DateTime d, [String locale = 'tr']) => _date('MMMMd', locale, DateFormat.MMMMd).format(d);
   static String time(DateTime d, [String locale = 'tr']) => _date('Hm', locale, DateFormat.Hm).format(d);
@@ -82,8 +82,15 @@ abstract final class Fmt {
   }
 }
 
-/// Türkçe büyük harf dönüşümü: i → İ, ı → I (String.toUpperCase bunu yapmaz).
+/// Türkçe büyük harf dönüşümü: i → İ, ı → I (String.toUpperCase bunu yapmaz). Yalnız dili her zaman Türkçe olan
+/// metin için: kişi adı, Türkçe kelime oyunu harfi, kupon kodu. Ekrandaki çeviri ve sunucu metni dile göre büyür:
+/// widget'ta `context.upper(metin)`, context yoksa [upperIn].
 String trUpper(String s) => s.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
+
+/// Dilin kuralıyla büyük harf: Türkçede (`tr`, `tr_TR`) [trUpper], öteki dillerde düz `toUpperCase`
+/// (İngilizcede "solution" → "SOLUTION", "SOLUTİON" değil).
+String upperIn(String s, String locale) =>
+    locale.toLowerCase().split(RegExp('[_-]')).first == 'tr' ? trUpper(s) : s.toUpperCase();
 
 /// Türkçe küçük harf dönüşümü: İ → i, I → ı.
 String trLower(String s) => s.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();

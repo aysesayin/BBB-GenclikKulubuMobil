@@ -29,7 +29,7 @@ class UpNextList extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              trUpper(l.taskWatchUpNext),
+              context.upper(l.taskWatchUpNext),
               style: AppTypography.body(13, weight: FontWeight.w900, color: p.mut).copyWith(letterSpacing: .5),
             ),
           ),

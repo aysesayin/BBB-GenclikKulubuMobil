@@ -75,7 +75,7 @@ class _WaitlistCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        trUpper(l.storyWaitlistHeadline),
+                        context.upper(l.storyWaitlistHeadline),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: _caps(11.5, _coral),

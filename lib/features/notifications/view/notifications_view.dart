@@ -124,7 +124,7 @@ class _List extends StatelessWidget {
     if (sections.isEmpty) {
       return EmptyState(title: l.notifEmptyTitle, message: l.notifEmptyMessage);
     }
-    String header(NotificationGroup g) => trUpper(switch (g) {
+    String header(NotificationGroup g) => context.upper(switch (g) {
       NotificationGroup.today => l.notifGroupToday,
       NotificationGroup.yesterday => l.notifGroupYesterday,
       NotificationGroup.thisWeek => l.notifGroupThisWeek,

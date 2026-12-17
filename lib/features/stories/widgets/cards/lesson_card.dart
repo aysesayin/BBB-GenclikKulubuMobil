@@ -79,7 +79,7 @@ class _LessonCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (day.isNotEmpty) Text(trUpper(day), maxLines: 1, overflow: TextOverflow.ellipsis, style: _caps(13, color)),
+                      if (day.isNotEmpty) Text(context.upper(day), maxLines: 1, overflow: TextOverflow.ellipsis, style: _caps(13, color)),
                       if (date.isNotEmpty)
                         Text(
                           date,

@@ -50,7 +50,7 @@ class TournamentCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TagBadge(label: trUpper(l.gameTournamentTag), background: p.cta, foreground: p.onCta, fontSize: 11),
+                  TagBadge(label: context.upper(l.gameTournamentTag), background: p.cta, foreground: p.onCta, fontSize: 11),
                   const SizedBox(height: 10),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 220),
