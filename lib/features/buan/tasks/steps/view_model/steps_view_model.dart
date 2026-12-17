@@ -14,7 +14,7 @@ import 'step_source.dart';
 
 enum StepSensorState { starting, active, denied, unavailable }
 
-/// E9 · Bir Adım At. Cihaz adımını sunucuya `{date, steps}` olarak bildirir;
+/// E9 · Adım At. Cihaz adımını sunucuya `{date, steps}` olarak bildirir;
 /// günlük üst limiti ve ödülü sunucu uygular. Canlıda mobil BU'AN kapalıyken (`buan/mobil-durumu` `etkin:false` →
 /// [UnavailableException]) [soon]: sayfa açık durmaz (Kazan'a döner), sensör (Sağlık izni) hiç açılmaz.
 class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavailable<StepsSummary> {
@@ -50,10 +50,28 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
   bool get _dailyTotal => _sensor is DailyTotalSensor;
   AppException? _error;
 
+  /// Sağlık kaynağından okunan önceki 6 gün (sunucu özeti geçmiş vermezse grafik bundan çizilir) ve okunduğu gün.
+  List<StepDay> _deviceWeek = const [];
+  String? _deviceWeekDay;
+
+  /// Cihazdan son okuma anı ("Health Connect · 2 dk önce güncellendi").
+  DateTime? _readAt;
+
   StepSensorState get sensorState => _sensorState;
   bool get syncing => _syncing;
   DateTime? get syncedAt => _syncedAt;
+  DateTime? get readAt => _readAt;
   AppException? get error => _error;
+
+  /// Günlük toplamı Apple Sağlık / Health Connect'ten mi okunuyor (yoksa cihazın kendi adım sayarı).
+  bool get healthSource => _dailyTotal;
+
+  /// Haftalık grafiğin önceki günleri: sunucunun verdiği, yoksa sağlık kaynağından okunan.
+  List<StepDay> get week => weekFromServer ? summary!.week : _deviceWeek;
+
+  /// Önceki günler sunucudan mı (o zaman haftalık hedef gün sayısı da sunucunun: [StepsSummary.weeklyTargetDays]).
+  /// Sağlık kaynağından okunan haftada sunucunun hedefi yoktur; uydurulmaz.
+  bool get weekFromServer => summary?.week.isNotEmpty ?? false;
 
   /// Yeniden yüklenirken (gece yarısı, Tekrar dene) eski özet: halka boşalmaz, düğme "0 adım kaldı" demez.
   StepsSummary? get summary => state.dataOrPrevious;
@@ -71,7 +89,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
   int get activeMinutes => (todaySteps / 110).round();
 
   /// Hedefe ulaşılan gün sayısı (önceki günler + bugün).
-  int get goalDays => (summary?.week.where((d) => d.steps >= goal).length ?? 0) + (reached ? 1 : 0);
+  int get goalDays => week.where((d) => d.steps >= goal).length + (reached ? 1 : 0);
 
   @override
   Future<ApiResult<StepsSummary>> fetch() => _repo.summary();
@@ -145,7 +163,10 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
         final newDay = _resetIfNewDay(now);
         _device = _dailyTotal ? raw : _tracker.record(raw, now);
         _sensorState = StepSensorState.active;
+        _readAt = now;
         notify();
+        // İzin verildi, kaynak okunuyor: geçmiş günler de okunabilir (günde bir kez).
+        unawaited(_loadDeviceWeek());
         if (newDay) {
           unawaited(_newDay());
           return;
@@ -158,6 +179,37 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
         notify();
       },
     );
+  }
+
+  /// Sunucu geçmiş vermiyorsa önceki 6 günü sağlık kaynağından okur; gün başına bir kez.
+  Future<void> _loadDeviceWeek() async {
+    final sensor = _sensor;
+    final day = _day;
+    if (sensor is! DailyTotalSensor || day == null || _deviceWeekDay == day) return;
+    if (summary?.week.isNotEmpty ?? false) return;
+    _deviceWeekDay = day;
+    final days = await sensor.previousDays(6);
+    if (isDisposed || _day != day) return;
+    _deviceWeek = days;
+    notify();
+  }
+
+  /// "Adımlarımı güncelle": sağlık kaynağından bugünün toplamını hemen okur (akış birkaç dakikada bir okur), sonra
+  /// sunucuya bildirir. Cihaz sayarında son okunan değer bildirilir.
+  Future<void> updateSteps() async {
+    if (_syncing) return;
+    final sensor = _sensor;
+    if (sensor is DailyTotalSensor && _sensorState == StepSensorState.active) {
+      await _rollDay();
+      if (isDisposed) return;
+      final total = await sensor.todayTotal();
+      if (isDisposed) return;
+      if (total != null) {
+        _device = math.max(_device, total);
+        _readAt = _clock();
+      }
+    }
+    await sync();
   }
 
   /// Ayarlardan dönünce yeniden dene.

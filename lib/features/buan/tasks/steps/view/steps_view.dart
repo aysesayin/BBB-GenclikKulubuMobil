@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../../../../core/base/base_view.dart';
 import '../../../../../core/di/locator.dart';
-import '../../../../../core/network/api_endpoints.dart';
 import '../../../../../core/network/app_exception.dart';
 import '../../../../../core/network/live_features.dart';
 import '../../../../../core/router/routes.dart';
@@ -22,7 +21,7 @@ import '../view_model/steps_view_model.dart';
 import '../widgets/steps_parts.dart';
 import '../widgets/steps_week_chart.dart';
 
-/// E9 · Bir Adım At.
+/// E9 · Adım At.
 class StepsView extends StatelessWidget {
   const StepsView({super.key});
 
@@ -96,10 +95,21 @@ class _BodyState extends State<_Body> {
       child: Scaffold(
         body: Stack(
           children: [
+            // Üstten yumuşak yeşil degrade (eski blob yerine).
             Positioned(
-              top: -100,
-              left: -100,
-              child: Blob(shape: BlobShape.f, color: p.grnS),
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 360,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [p.grnS, p.grnS.withValues(alpha: 0)],
+                  ),
+                ),
+              ),
             ),
             ViewStateBuilder<StepsSummary>(
               state: vm.state,
@@ -115,6 +125,8 @@ class _BodyState extends State<_Body> {
   }
 }
 
+/// A tasarımı: beyaz kartta hedef halkası + durum hapı + kaynak satırı, üçlü bilgi kutusu, haftalık grafik; altta
+/// ödülün nasıl yazıldığı ve "Adımlarımı güncelle" (hedef tutup ödül alınmadıysa "750 BUAN'ı al").
 class _Content extends StatelessWidget {
   const _Content({required this.vm, required this.summary, required this.offline});
 
@@ -128,8 +140,10 @@ class _Content extends StatelessWidget {
     final l = context.l10n;
     final sensorOff = vm.sensorState == StepSensorState.denied || vm.sensorState == StepSensorState.unavailable;
     final km = Fmt.number(double.parse(vm.distanceKm.toStringAsFixed(1)));
-    // Canlı özet geçmiş günleri ve haftalık hedefi vermiyorsa (`week` boş) haftalık kart çizilmez; sayı uydurulmaz.
-    final noWeek = ApiConfig.isLive && summary.week.isEmpty;
+    // Önceki günler sunucudan ya da sağlık kaynağından gelmiyorsa haftalık kart çizilmez; sayı uydurulmaz.
+    final week = vm.week;
+    final days = [for (final d in week) (d.date, d.steps), (summary.date, vm.todaySteps)];
+    final claimable = vm.reached && !vm.claimed;
     return Column(
       children: [
         Expanded(
@@ -141,63 +155,108 @@ class _Content extends StatelessWidget {
                 trailing: [BuanPointsBadge(points: summary.reward, minWidth: 70, height: 32)],
               ),
               if (offline) const OfflineBanner(),
-              const SizedBox(height: 18),
-              Center(
-                child: StepsGoalRing(steps: vm.todaySteps, goal: summary.goal, progress: vm.progress),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                child: AppCard(
+                  radius: AppRadii.xl,
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                  child: Column(
+                    children: [
+                      StepsGoalRing(steps: vm.todaySteps, goal: summary.goal, progress: vm.progress),
+                      const SizedBox(height: 10),
+                      StepsStatusPill(
+                        label: vm.pendingApproval
+                            ? l.taskStepsPendingApproval
+                            : vm.claimed
+                            ? l.taskStepsClaimed
+                            : vm.reached
+                            ? l.taskStepsGoalReached
+                            : l.taskStepsRemaining(Fmt.number(vm.remaining)),
+                        done: vm.reached,
+                      ),
+                      if (!sensorOff) ...[const SizedBox(height: 10), _SourceLine(vm: vm)],
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  StepsStatChip(label: l.taskStepsKm(km)),
-                  const SizedBox(width: 10),
-                  StepsStatChip(label: l.taskStepsActive(vm.activeMinutes)),
-                ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: StepsMetricTile(icon: AppIcons.pin, iconColor: p.teal, value: l.taskStepsKm(km), label: l.taskStepsDistance),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: StepsMetricTile(
+                        icon: AppIcons.clock,
+                        iconColor: p.warningText,
+                        value: l.taskStepsMinutes(vm.activeMinutes),
+                        label: l.taskStepsActiveTime,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: StepsMetricTile(
+                        icon: AppIcons.trophy,
+                        iconColor: p.grnT,
+                        value: l.taskStepsPercent((vm.progress * 100).floor()),
+                        label: l.taskStepsGoalLabel,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (sensorOff)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   child: StepsSensorNotice(
                     denied: vm.sensorState == StepSensorState.denied,
                     onSettings: kIsWeb ? null : openAppSettings,
                     onRetry: vm.retrySensor,
                   ),
                 ),
-              if (!noWeek)
+              if (week.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  // Hedef gün: sunucu haftasında sunucunun haftalık hedefi; sağlık kaynağının haftasında (sunucu hedef
+                  // vermez) çizilen gün sayısı ("7 günün 4'ünde hedefte").
                   child: StepsWeekChart(
-                    days: [for (final d in summary.week) (d.date, d.steps), (summary.date, vm.todaySteps)],
+                    days: days,
                     goal: summary.goal,
                     goalDays: vm.goalDays,
-                    targetDays: summary.weeklyTargetDays,
+                    targetDays: vm.weekFromServer ? summary.weeklyTargetDays : days.length,
                   ),
                 ),
             ],
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(20, 8, 20, 40 + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + MediaQuery.paddingOf(context).bottom),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (vm.syncedAt case final at?)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(
-                    l.taskStepsSynced(_ago(l, at)),
-                    style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: AppIcon(AppIcons.info, size: 18, color: p.purT),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l.taskStepsRewardNote(Fmt.number(summary.goal), Fmt.number(summary.reward)),
+                      style: AppTypography.body(12, color: p.mut, height: 1.35),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               AppButton(
-                label: vm.pendingApproval
-                    ? l.taskStepsPendingApproval
-                    : vm.claimed
-                    ? l.taskStepsClaimed
-                    : vm.reached
-                    ? l.taskStepsClaim(Fmt.number(summary.reward))
-                    : l.taskStepsRemaining(Fmt.number(vm.remaining)),
+                label: claimable ? l.taskStepsClaim(Fmt.number(summary.reward)) : l.taskStepsRefresh,
                 busy: vm.syncing,
-                onPressed: vm.reached && !vm.claimed && !vm.syncing ? vm.claim : null,
+                onPressed: vm.syncing ? null : (claimable ? vm.claim : vm.updateSteps),
               ),
             ],
           ),
@@ -205,8 +264,41 @@ class _Content extends StatelessWidget {
       ],
     );
   }
+}
 
-  String _ago(AppLocalizations l, DateTime at) {
+/// "Health Connect · 2 dk önce güncellendi": verinin nereden ve ne zaman okunduğu.
+class _SourceLine extends StatelessWidget {
+  const _SourceLine({required this.vm});
+
+  final StepsViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final source = !vm.healthSource
+        ? l.taskStepsSourceDevice
+        : defaultTargetPlatform == TargetPlatform.iOS
+        ? l.taskStepsSourceApple
+        : l.taskStepsSourceHealthConnect;
+    final at = vm.readAt ?? vm.syncedAt;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        AppIcon(AppIcons.refresh, size: 14, color: p.mut),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            at == null ? source : l.taskStepsSourceUpdated(source, _ago(l, at)),
+            textAlign: TextAlign.center,
+            style: AppTypography.body(12, color: p.mut),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _ago(AppLocalizations l, DateTime at) {
     final m = DateTime.now().difference(at).inMinutes;
     return m < 1 ? l.taskStepsSyncedNow : l.taskStepsMinutesAgo(m);
   }

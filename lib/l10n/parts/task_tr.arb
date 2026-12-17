@@ -93,16 +93,55 @@
       }
     }
   },
-  "taskStepsActive": "{minutes} dk aktif",
-  "@taskStepsActive": {
+  "taskStepsMinutes": "{minutes} dk",
+  "@taskStepsMinutes": {
     "placeholders": {
       "minutes": {
         "type": "int"
       }
     }
   },
+  "taskStepsPercent": "%{percent}",
+  "@taskStepsPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "taskStepsDistance": "Mesafe",
+  "taskStepsActiveTime": "Aktif süre",
+  "taskStepsGoalLabel": "Hedef",
+  "taskStepsToday": "Bugün",
+  "taskStepsGoalReached": "Hedef tamam!",
+  "taskStepsSourceHealthConnect": "Health Connect",
+  "taskStepsSourceApple": "Apple Sağlık",
+  "taskStepsSourceDevice": "Adım sayar",
+  "taskStepsSourceUpdated": "{source} · {time} güncellendi",
+  "@taskStepsSourceUpdated": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "taskStepsRewardNote": "{goal} adımı geçince {reward} BU'AN kendiliğinden Bursa Hesabı'na yazılır. Günde bir kez.",
+  "@taskStepsRewardNote": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "taskStepsRefresh": "Adımlarımı güncelle",
   "taskStepsWeek": "Bu hafta",
-  "taskStepsWeekGoal": "Hedefe {done} / {target} gün",
+  "taskStepsWeekGoal": "{done} / {target} gün hedefte",
   "@taskStepsWeekGoal": {
     "placeholders": {
       "done": {
@@ -131,14 +170,6 @@
         "type": "String"
       },
       "steps": {
-        "type": "String"
-      }
-    }
-  },
-  "taskStepsSynced": "Adım sayarla eşitlendi · {time}",
-  "@taskStepsSynced": {
-    "placeholders": {
-      "time": {
         "type": "String"
       }
     }

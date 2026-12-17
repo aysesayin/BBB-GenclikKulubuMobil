@@ -20,8 +20,18 @@ class _Sensor implements StepSensor {
 
 class _Health extends _Sensor implements DailyTotalSensor {
   int? yesterday = 12000;
+  int? today;
+  List<StepDay> previous = const [];
+  int previousCalls = 0;
   @override
   Future<int?> yesterdayTotal() async => yesterday;
+  @override
+  Future<int?> todayTotal() async => today;
+  @override
+  Future<List<StepDay>> previousDays(int count) async {
+    previousCalls++;
+    return previous;
+  }
 }
 
 StepTracker _memoryTracker([String? initial]) {
@@ -229,6 +239,44 @@ void main() {
       health.controller.add(9000);
       await pumpEventQueue();
       verifyNever(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')));
+      vm.dispose();
+    });
+
+    test('sunucu geçmiş vermiyorsa haftalık günler sağlık kaynağından okunur (bir kez)', () async {
+      final health = _Health()
+        ..yesterday = null
+        ..previous = [StepDay(date: DateTime(2026, 10, 15), steps: 9000), StepDay(date: DateTime(2026, 10, 14), steps: 3000)];
+      when(() => repo.summary()).thenAnswer((_) async => Success(summary.copyWith(week: const [])));
+      when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')))
+          .thenAnswer((inv) async => Success(summary.copyWith(week: const [], steps: inv.namedArguments[#steps] as int)));
+      final vm = StepsViewModel(repo, sensor: health, tracker: _memoryTracker(), clock: () => now);
+      await vm.start();
+      expect(vm.week, isEmpty, reason: 'izin/okuma olmadan geçmiş yok');
+      health.controller.add(6500);
+      await pumpEventQueue();
+      expect(vm.week.map((d) => d.steps), [9000, 3000]);
+      expect(vm.goalDays, 1);
+      expect(vm.readAt, now);
+      health.controller.add(6600);
+      await pumpEventQueue();
+      expect(health.previousCalls, 1, reason: 'gün içinde yeniden okunmaz');
+      vm.dispose();
+    });
+
+    test('"Adımlarımı güncelle" kaynağı hemen okuyup bildirir', () async {
+      final health = _Health()
+        ..yesterday = null
+        ..today = 7100;
+      when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')))
+          .thenAnswer((inv) async => Success(summary.copyWith(steps: inv.namedArguments[#steps] as int)));
+      final vm = StepsViewModel(repo, sensor: health, tracker: _memoryTracker(), clock: () => now);
+      await vm.start();
+      health.controller.add(6300);
+      await pumpEventQueue();
+      clearInteractions(repo);
+      await vm.updateSteps();
+      verify(() => repo.report(date: '2026-10-16', steps: 7100)).called(1);
+      expect(vm.todaySteps, 7100);
       vm.dispose();
     });
 

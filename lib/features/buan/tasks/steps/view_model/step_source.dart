@@ -8,6 +8,7 @@ import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../../core/storage/cache_store.dart';
+import '../../../../../data/models/buan_tasks/steps.dart';
 import '../../widgets/task_dates.dart';
 
 /// Adım sensörü hatası: izin reddi veya donanım/platform desteği yok.
@@ -27,6 +28,13 @@ abstract interface class StepSensor {
 abstract interface class DailyTotalSensor implements StepSensor {
   /// Dünün son toplamı (gece yarısından sonra bir kez daha bildirilir); okunamazsa null.
   Future<int?> yesterdayTotal();
+
+  /// Bugünün toplamı hemen ("Adımlarımı güncelle"; akış birkaç dakikada bir okur); okunamazsa null.
+  Future<int?> todayTotal();
+
+  /// Bugünden önceki [count] günün toplamları, eskiden yeniye (haftalık grafik; sunucu geçmiş vermez). Ya [count]
+  /// günün hepsi (kaydı olmayan gün 0) ya da hiçbiri: bir gün bile okunamazsa ya da izin yoksa boş.
+  Future<List<StepDay>> previousDays(int count);
 }
 
 /// Canlı BU'AN adım görevi: HealthKit (iOS) / Health Connect (Android) günlük toplamı, açılışta ve 5 dakikada bir.
@@ -90,6 +98,35 @@ class HealthStepSensor implements DailyTotalSensor {
     } on Object {
       return null;
     }
+  }
+
+  @override
+  Future<int?> todayTotal() async {
+    try {
+      final now = DateTime.now();
+      return await _total(DateTime(now.year, now.month, now.day), now);
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<List<StepDay>> previousDays(int count) async {
+    final now = DateTime.now();
+    final days = <StepDay>[];
+    for (var i = count; i >= 1; i--) {
+      // Takvim günüyle (yaz saati geçişinde 24 saat çıkarmak günü kaydırırdı).
+      final from = DateTime(now.year, now.month, now.day - i);
+      try {
+        // Kayıt yoksa (null) o gün adım yok: bugünün toplamı gibi 0.
+        final total = await _total(from, DateTime(now.year, now.month, now.day - i + 1));
+        days.add(StepDay(date: from, steps: total ?? 0));
+      } on Object {
+        // Bir gün okunamadıysa hafta eksik kalır: grafik gün atlamasın, payda küçülmesin diye hiç çizilmez.
+        return const [];
+      }
+    }
+    return days;
   }
 }
 

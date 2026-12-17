@@ -29,7 +29,7 @@ void main() {
       ),
     );
     expect(find.text('Bu hafta'), findsOneWidget);
-    expect(find.text('Hedefe 1 / 6 gün'), findsOneWidget);
+    expect(find.text('1 / 6 gün hedefte'), findsOneWidget);
     expect(find.text('Yakında'), findsNothing);
   });
 }
