@@ -15,6 +15,10 @@ class NotificationSection {
 }
 
 /// B3 · Bildirim merkezi: kategori filtresi, gün grupları, tümünü okundu yap.
+///
+/// Liste bir kez (tümü) yüklenir, kategori çipleri yalnız ekranda süzer: canlı uç da tümünü getirip istemcide
+/// süzüyor. Çip başına yeniden yüklemede eski kategorinin listesi yeni kategoriye göre süzülüp boş kalıyor, yanıt
+/// gelene kadar "Hepsi bu kadar" uyarısı bir an görünüp kayboluyordu.
 class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
   NotificationsViewModel(this._repo, {DateTime Function()? clock, UnreadNotifications? badge})
     : _clock = clock ?? DateTime.now,
@@ -35,18 +39,19 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
   bool get readingAll => _readingAll;
 
   @override
-  Object? get memoKey => _category?.name ?? '';
+  Object? get memoKey => '';
 
   @override
-  Future<ApiResult<List<AppNotification>>> fetch() => _repo.list(category: _category);
+  Future<ApiResult<List<AppNotification>>> fetch() => _repo.list();
 
+  /// Yeniden yüklemez: eldeki liste hemen süzülür.
   void selectCategory(NotificationCategory? value) {
     if (_category == value) return;
     _category = value;
-    load();
+    notify();
   }
 
-  /// Seçili kategoriye göre (mock sorguyu yok saydığı için istemcide de süzülür).
+  /// Seçili kategorideki bildirimler (liste tümü olarak yüklenir).
   List<AppNotification> get visible {
     final all = state.dataOrNull ?? const <AppNotification>[];
     return _category == null ? all : all.where((n) => n.category == _category).toList();

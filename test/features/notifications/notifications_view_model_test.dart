@@ -62,18 +62,25 @@ void main() {
     expect(vm.hasUnread, isTrue);
   });
 
-  test('kategori seçimi sorguyla yeniden yükler ve istemcide süzer', () async {
+  test('kategori seçimi yeniden yüklemez, eldeki listeyi hemen süzer (boş uyarısı yanıp sönmez)', () async {
     final vm = build();
     await vm.load();
     vm.selectCategory(NotificationCategory.earn);
-    await untilCalled(() => repo.list(category: NotificationCategory.earn));
-    await Future<void>.delayed(Duration.zero);
     expect(vm.category, NotificationCategory.earn);
     expect(vm.visible.map((n) => n.id), ['n1', 'n5']);
 
+    // Kategoriden kategoriye geçişte liste bir an bile boş kalmaz.
+    vm.selectCategory(NotificationCategory.opportunity);
+    expect(vm.state, isA<ViewSuccess<List<AppNotification>>>());
+    expect(vm.visible.map((n) => n.id), ['n2']);
+    expect(vm.sections, isNotEmpty);
+
+    vm.selectCategory(NotificationCategory.event);
+    expect(vm.sections, isEmpty, reason: 'gerçekten boş kategori');
+
     vm.selectCategory(null);
-    await Future<void>.delayed(Duration.zero);
     expect(vm.visible.length, 5);
+    verify(() => repo.list()).called(1);
   });
 
   test('tümünü okundu yap — iyimser, başarı', () async {
