@@ -1,7 +1,17 @@
+import '../../../../data/models/services/application_details.dart';
 import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/program_conditions.dart';
 import '../../../../data/models/services/session.dart';
 import 'application_form_view_model.dart';
+
+/// Formda doldurulması gereken yerlerin kimlikleri: "Göster" ilk eksiğe kaydırır ([ApplyRules.missingTargets]).
+abstract final class ApplyTargetId {
+  static const group = 'group', swim = 'swim', waitlist = 'waitlist';
+  static String field(String key) => 'field:$key';
+  static String consent(String id) => 'consent:$id';
+  static String condition(String id) => 'cond:$id';
+  static String document(String id) => 'doc:$id';
+}
 
 /// Başvuru formunun kuralları: grup ve beyan biçimi, belge sahibi, bekleme listesi, eksikler, engel,
 /// gönderilebilirlik ve gönderim gövdesi. Yalnız [ApplicationFormViewModel]'in açık durumunu okur, değiştirmez.
@@ -33,25 +43,49 @@ extension ApplyRules on ApplicationFormViewModel {
   /// Gönderim bekleme listesine yazılmakla sonuçlanacak mı?
   bool get willWaitlist => isFull && waitlistOpen && waitlistConsent;
 
+  bool fieldMissing(ApplicationField f) => f.required && answer(f.key).trim().isEmpty;
+  bool consentMissing(ApplicationConsent c) => c.required && !consentChecked(c.id);
+
+  /// Zorunlu şart kutu bekliyor. Belge ve yaş gibi beyansız eksikler ön denetim nedenlerinde görünür.
+  bool conditionMissing(ConditionItem i) => i.required && i.declarations.isNotEmpty && !conditionMet(i);
+  bool documentMissing(RequiredDocument d) => d.required && d.needsUpload && uploadedDocument(d.id) == null;
+  bool get swimMissing => requiresSwim && !swimConfirmed;
+  bool get waitlistMissing => isFull && waitlistOpen && !waitlistConsent;
+
   ApplyMissing get missing => ApplyMissing(
     group: needsGroup && group == null,
     fields: [
       for (final f in fields)
-        if (f.required && answer(f.key).trim().isEmpty) f.label,
+        if (fieldMissing(f)) f.label,
     ],
     consents: [
       for (final c in consentItems)
-        if (c.required && !consentChecked(c.id)) c.title,
+        if (consentMissing(c)) c.title,
     ],
-    // Belge ve yaş gibi beyansız eksikler ön denetim nedenlerinde görünür.
     declarations: [
       for (final i in conditions?.items ?? const <ConditionItem>[])
-        if (i.required && i.declarations.isNotEmpty && !conditionMet(i)) i.title,
+        if (conditionMissing(i)) i.title,
     ],
-    swim: requiresSwim && !swimConfirmed,
-    waitlist: isFull && waitlistOpen && !waitlistConsent,
+    swim: swimMissing,
+    waitlist: waitlistMissing,
     documents: missingDocuments,
   );
+
+  /// Eksiklerin kimlikleri ([ApplyTargetId]), ekrandaki sırayla: kişi seans, sorular, onaylar, katılım şartları,
+  /// belgeler, bekleme listesi.
+  List<String> get missingTargets => [
+    if (needsGroup && group == null) ApplyTargetId.group,
+    for (final f in fields)
+      if (fieldMissing(f)) ApplyTargetId.field(f.key),
+    for (final c in consentItems)
+      if (consentMissing(c)) ApplyTargetId.consent(c.id),
+    for (final i in conditions?.items ?? const <ConditionItem>[])
+      if (conditionMissing(i)) ApplyTargetId.condition(i.id),
+    if (swimMissing) ApplyTargetId.swim,
+    for (final d in requiredDocuments)
+      if (documentMissing(d)) ApplyTargetId.document(d.id),
+    if (waitlistMissing) ApplyTargetId.waitlist,
+  ];
 
   bool get blocked =>
       closedCode != null ||

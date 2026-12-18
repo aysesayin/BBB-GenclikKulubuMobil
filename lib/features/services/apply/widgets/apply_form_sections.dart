@@ -9,9 +9,11 @@ import '../../../events/widgets/event_format.dart';
 import '../../../profile/consents/consent_gate.dart';
 import '../../widgets/group_format.dart';
 import '../../widgets/registration_notice.dart';
+import '../../widgets/services_icons.dart';
 import '../view_model/application_form_view_model.dart';
 import 'apply_parts.dart';
 import 'fit_parts.dart';
+import 'missing_parts.dart';
 
 /// Başvurulan program kartı: ad (tesis öneki atılmış) ve tesis.
 class ApplyProgramHeader extends StatelessWidget {
@@ -281,11 +283,18 @@ class ApplyDeclarations extends StatelessWidget {
               onChanged: (v) => vm.setParentConsent(value: v),
             ),
           if (vm.requiresSwim)
-            ApplyCheckRow(
-              label: l.svcApplyRequired(l.svcSwimConfirm),
-              semanticLabel: requiredFieldSemantics(l, l.svcSwimConfirm),
-              value: vm.swimConfirmed,
-              onChanged: (v) => vm.setSwimConfirmed(value: v),
+            ApplyTarget(
+              id: ApplyTargetId.swim,
+              child: ApplyAttentionFrame(
+                error: vm.showMissing && vm.swimMissing,
+                message: l.eksikCheckError,
+                child: ApplyCheckRow(
+                  label: l.svcApplyRequired(l.svcSwimConfirm),
+                  semanticLabel: requiredFieldSemantics(l, l.svcSwimConfirm),
+                  value: vm.swimConfirmed,
+                  onChanged: (v) => vm.setSwimConfirmed(value: v),
+                ),
+              ),
             ),
         ],
       ),
@@ -294,11 +303,14 @@ class ApplyDeclarations extends StatelessWidget {
 }
 
 /// Gönder çubuğu: sunucu hatası (ve çözüm düğmesi), eksikler listesi, gönder düğmesi.
+/// Eksik varken sarı kutu "Önce bunları tamamla: …" ve "Göster" yazar; kutuya ya da kapalı düğmeye dokununca
+/// [onShowMissing] ilk eksiğe götürür.
 class ApplySubmitBar extends StatelessWidget {
-  const ApplySubmitBar({super.key, required this.vm, required this.onSubmit, required this.onUploadDocs});
+  const ApplySubmitBar({super.key, required this.vm, required this.onSubmit, required this.onUploadDocs, this.onShowMissing});
 
   final ApplicationFormViewModel vm;
   final VoidCallback onSubmit;
+  final VoidCallback? onShowMissing;
 
   /// Uygunluk hatasında belge yükleme (Belgelerim).
   final VoidCallback onUploadDocs;
@@ -365,26 +377,70 @@ class ApplySubmitBar extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           if (items.isNotEmpty && vm.state.dataOrNull != null) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: AppIcon(AppIcons.info, size: 15, color: p.mut, strokeWidth: 2.4),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l.svcApplyMissing(items.join(', ')),
-                    style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+            _MissingBox(text: l.eksikBarText(items.join(', ')), onShow: onShowMissing),
+            const SizedBox(height: 8),
+          ],
+          // Eksik varken kapalı düğmeye dokunmak da eksiği gösterir (ekran okuyucuda "Göster" düğmesi var).
+          if (items.isNotEmpty && !vm.canSubmit && onShowMissing != null && !vm.submitting)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: onShowMissing,
+              child: AppButton(label: label, busy: vm.submitting, onPressed: null),
+            )
+          else
+            AppButton(label: label, busy: vm.submitting, onPressed: vm.canSubmit ? onSubmit : null),
+        ],
+      ),
+    );
+  }
+}
+
+/// Gönder çubuğundaki eksik kutusu: sarı zemin, uyarı ikonu, eksiklerin adları ve "Göster". Dokununca ilk eksiğe gider.
+class _MissingBox extends StatelessWidget {
+  const _MissingBox({required this.text, required this.onShow});
+
+  final String text;
+  final VoidCallback? onShow;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final br = BorderRadius.circular(14);
+    return Pressable(
+      onTap: onShow,
+      borderRadius: br,
+      semanticLabel: text,
+      semanticHint: onShow == null ? null : l.eksikBarShowHint,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(color: p.warningSoft, borderRadius: br),
+        child: ExcludeSemantics(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: AppIcon(SvcIcons.alert, size: 16, color: p.warningText, strokeWidth: 2.6),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(text, style: AppTypography.body(13, weight: FontWeight.w800, color: p.warningText, height: 1.35)),
+              ),
+              if (onShow != null) ...[
+                const SizedBox(width: 10),
+                Text(
+                  l.eksikBarShow,
+                  style: AppTypography.body(13, weight: FontWeight.w900, color: p.warningText).copyWith(
+                    decoration: TextDecoration.underline,
+                    decorationColor: p.warningText,
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-          ],
-          AppButton(label: label, busy: vm.submitting, onPressed: vm.canSubmit ? onSubmit : null),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

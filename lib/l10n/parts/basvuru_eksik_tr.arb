@@ -1,0 +1,16 @@
+{
+  "@@locale": "tr",
+  "eksikBarText": "Önce bunları tamamla: {items}",
+  "@eksikBarText": {"placeholders": {"items": {"type": "String"}}},
+  "eksikBarShow": "Göster",
+  "eksikBarShowHint": "doldurulacak ilk yere gider",
+  "eksikCondConfirm": "Onay gerekli",
+  "eksikCondConfirmed": "Onaylandı",
+  "eksikCondHintOne": "Devam etmek için aşağıdaki kutuyu işaretle.",
+  "eksikCondHintAll": "Devam etmek için aşağıdaki kutuların hepsini işaretle.",
+  "eksikCondHintAny": "Devam etmek için kutulardan birini işaretle.",
+  "eksikCheckError": "Bu kutuyu işaretlemen gerekiyor.",
+  "eksikFieldError": "Bu alanı doldurman gerekiyor.",
+  "eksikGroupError": "Bir seans seçmen gerekiyor.",
+  "eksikDocError": "Bu belgeyi yüklemen gerekiyor."
+}

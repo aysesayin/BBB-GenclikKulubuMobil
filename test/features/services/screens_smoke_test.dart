@@ -187,41 +187,118 @@ void main() {
       expect(find.text('Veli telefonu *'), findsOneWidget);
       AppButton submit() => tester.widget<AppButton>(find.widgetWithText(AppButton, 'Satın al'));
       expect(submit().onPressed, isNull);
-      expect(find.textContaining('Eksik:'), findsOneWidget);
+      expect(find.textContaining('Önce bunları tamamla:'), findsOneWidget);
 
       vm
         ..setAnswer('VELI_TELEFONU', '05550000000')
         ..setAnswer('soru:q-alerji', 'HAYIR')
         ..setConsent('mad-kvkk', value: true);
       await tester.pump();
-      expect(find.text('Eksik: Veli izni, Sağlık beyanı'), findsOneWidget);
+      expect(find.text('Önce bunları tamamla: Veli izni, Sağlık beyanı'), findsOneWidget);
       final list = find.byType(Scrollable).first;
       Finder inCard(String id, Finder f) => find.descendant(of: find.byKey(ValueKey('cond-$id')), matching: f);
       await tester.scrollUntilVisible(find.byKey(const ValueKey('cond-krt-yas')), 200, scrollable: list);
       expect(find.text('Katılım şartları'), findsOneWidget);
       expect(inCard('krt-yas', find.text('Sağlanıyor')), findsOneWidget);
       await tester.scrollUntilVisible(find.textContaining('eşlik edeceğimi'), 200, scrollable: list);
-      expect(inCard('krt-veli', find.text('Beyan gerekli')), findsOneWidget);
+      expect(inCard('krt-veli', find.text('Onay gerekli')), findsOneWidget);
       expect(inCard('krt-veli', find.text('Veli izin belgesi yükle ya da çocuğuna eşlik edeceğini beyan et.')), findsOneWidget);
       expect(inCard('krt-veli', find.text('Belge yükle')), findsOneWidget);
       // Satır alt çubuğun altında kalmasın.
-      await tester.drag(list, const Offset(0, -200));
+      await tester.ensureVisible(find.textContaining('eşlik edeceğimi'));
       await tester.pump();
       await tester.tap(find.textContaining('eşlik edeceğimi'));
       await tester.pump();
-      expect(inCard('krt-veli', find.text('Sağlanıyor')), findsOneWidget);
-      expect(find.text('Eksik: Sağlık beyanı'), findsOneWidget);
+      expect(inCard('krt-veli', find.text('Onaylandı')), findsOneWidget);
+      expect(find.text('Önce bunları tamamla: Sağlık beyanı'), findsOneWidget);
       await tester.scrollUntilVisible(find.byKey(const ValueKey('cond-krt-saglik')), 200, scrollable: list);
-      expect(inCard('krt-saglik', find.text('Beyan gerekli')), findsOneWidget);
+      expect(inCard('krt-saglik', find.text('Onay gerekli')), findsOneWidget);
+      expect(inCard('krt-saglik', find.text('Devam etmek için aşağıdaki kutuyu işaretle.')), findsOneWidget);
       vm.setDeclaration('SAGLIK_BEYANI', value: true);
       await tester.pump();
       await tester.scrollUntilVisible(find.text('Veli de kayıt olur'), 200, scrollable: list);
       expect(find.text('Veli kaydı ücretsiz'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Yakın saatte başka kaydın var.'), 200, scrollable: list);
       expect(find.text('Yakın saatte başka kaydın var.'), findsOneWidget);
-      expect(find.textContaining('Eksik:'), findsNothing);
+      expect(find.textContaining('Önce bunları tamamla:'), findsNothing);
       expect(submit().onPressed, isNotNull);
       expect(vm.submission.declarations, {'REFAKATCI', 'SAGLIK_BEYANI'});
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Başvuru bilgileri @$width: kapalı düğme ve "Göster" eksikleri kırmızıyla işaretler, ilk eksiğe kaydırır', (tester) async {
+      final cart = MockCartRepository();
+      when(() => cart.requiredDocuments(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success([]));
+      when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(), deadline: null)));
+      when(
+        () => cart.precheck(
+          programId: any(named: 'programId'),
+          participantId: any(named: 'participantId'),
+          groupId: any(named: 'groupId'),
+          sessionId: any(named: 'sessionId'),
+        ),
+      ).thenAnswer((_) async => const Success(Precheck()));
+      when(() => facility.programApplication(any())).thenAnswer(
+        (_) async => Success(ProgramApplication.fromJson(Json.map(_data('services.items.itm-mihrapli-kurs.application.json')))),
+      );
+      stubDemoConditions();
+      final args = ApplicationFormArgs(programId: 'itm-mihrapli-kurs', participantId: 'chd-deniz', slotStart: DateTime(2026, 10, 13, 17));
+      late ApplicationFormViewModel vm;
+      await pump(
+        tester,
+        ApplicationFormView(args: args, createViewModel: () => vm = ApplicationFormViewModel(
+          facility,
+          cart,
+          _MockEventRepository(),
+          applications: MockApplicationRepository(),
+          payment: MockPaymentLauncher(),
+          args: args,
+        )),
+        width,
+      );
+      Finder inCard(String id, Finder f) => find.descendant(of: find.byKey(ValueKey('cond-$id')), matching: f);
+      // Üstü ekranda ve alt çubuğun üstünde.
+      bool onScreen(Finder f) {
+        final top = tester.getTopLeft(f).dy;
+        return top >= 0 && top < tester.getTopLeft(find.byType(StickyBottomBar)).dy;
+      }
+
+      // Kaydırma çizimden sonra başlar; animasyonun ilk karesi süreyi sıfırdan sayar.
+      Future<void> settle() async {
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      // Dokunmadan önce hiçbir şey kırmızı değil.
+      expect(find.text('Bu alanı doldurman gerekiyor.'), findsNothing);
+      expect(find.text('Göster'), findsOneWidget);
+
+      // Kapalı düğme: ilk eksik (veli telefonu) ekrana gelir; boş zorunlu sorular ve KVKK onayı kırmızı.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+      await tester.pump();
+      expect(onScreen(find.text('Veli telefonu *')), isFalse);
+      await tester.tap(find.widgetWithText(AppButton, 'Satın al'));
+      await settle();
+      expect(vm.showMissing, isTrue);
+      expect(onScreen(find.text('Veli telefonu *')), isTrue);
+      expect(find.text('Bu alanı doldurman gerekiyor.'), findsNWidgets(2));
+      expect(find.text('Bu kutuyu işaretlemen gerekiyor.'), findsOneWidget);
+
+      // Doldurulan alanın kırmızısı kalkar; "Göster" sıradaki eksiğe, katılım şartına götürür.
+      vm
+        ..setAnswer('VELI_TELEFONU', '05550000000')
+        ..setAnswer('soru:q-alerji', 'HAYIR')
+        ..setConsent('mad-kvkk', value: true);
+      await tester.pump();
+      expect(find.text('Bu alanı doldurman gerekiyor.'), findsNothing);
+      expect(find.text('Bu kutuyu işaretlemen gerekiyor.'), findsNothing);
+      await tester.tap(find.text('Göster'));
+      await settle();
+      expect(onScreen(find.byKey(const ValueKey('cond-krt-veli'))), isTrue);
+      final card = tester.widget<AnimatedContainer>(inCard('krt-veli', find.byType(AnimatedContainer)).first);
+      final palette = tester.element(find.byKey(const ValueKey('cond-krt-veli'))).palette;
+      expect((card.decoration! as BoxDecoration).color, palette.errorSoft, reason: 'beyan bekleyen şart kırmızı');
       expect(tester.takeException(), isNull);
     });
 

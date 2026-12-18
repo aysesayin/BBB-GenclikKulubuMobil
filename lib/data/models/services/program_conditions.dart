@@ -53,6 +53,9 @@ abstract class ConditionItem with _$ConditionItem {
 
   bool get isCompetence => type == competenceType;
 
+  /// Kutulardan biri yeter (belgeye denk beyan, veli izni); değilse hepsi işaretlenmeli.
+  bool get anyDeclarationSuffices => declarationReplacesDocument || type == parentConsentType;
+
   /// Sunucu sağlandı dediyse ya da beyan kutuları işaretliyse: belgeye denk beyanda ve veli izninde biri, düz beyanda
   /// hepsi. [child]: başvuru çocuk adına mı (veli izninde eşlik beyanı yalnız o zaman sayılır).
   bool satisfied(Set<String> checked, {bool child = true}) {

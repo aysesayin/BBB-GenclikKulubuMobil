@@ -146,6 +146,17 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   bool get submitting => _submitting;
   AppException? get submitError => _submitError;
 
+  /// Kişi "Göster"e ya da kapalı düğmeye dokundu: kalan eksikler kırmızı çerçeve ve notla işaretlenir (WCAG 3.3.1).
+  /// Kişi değişince kalkar (şartlar ve beyanlar kişiye özgü).
+  bool get showMissing => _showMissing;
+  bool _showMissing = false;
+
+  void revealMissing() {
+    if (_showMissing) return;
+    _showMissing = true;
+    notify();
+  }
+
   // ---- Kişinin programa uyumu ("Kendi adına başvuramazsın") ----
   /// Uyum kuralının program bilgisi (yaş aralığı, seanslar).
   ProgramFitInfo? get fitInfo => switch (program) {
@@ -213,6 +224,7 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     if (id == _participantId || !participants.any((p) => p.id == id)) return;
     _participantId = id;
     _submitError = null;
+    _showMissing = false;
     _check.reset();
     _docs.reset();
     notify();

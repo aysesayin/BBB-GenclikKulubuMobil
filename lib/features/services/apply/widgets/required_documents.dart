@@ -8,6 +8,7 @@ import '../../../profile/widgets/document_picker.dart';
 import '../view_model/application_form_view_model.dart';
 import 'apply_form_sections.dart';
 import 'apply_parts.dart';
+import 'missing_parts.dart';
 
 /// Başvurudaki istenen belgeler (proje kararı 0013; site `IstenenBelgeler`): programın her belge şartı için ad,
 /// açıklama, zorunluluk ve dosya. Seçilen dosya hemen yüklenir; önceki geçerli kararla karşılanan şartta yükleme yok.
@@ -21,7 +22,11 @@ List<Widget> requiredDocumentsSection(BuildContext context, ApplicationFormViewM
     if (step != null) ApplyStepTitle(step: step(), text: l.kyiDocsTitle) else ApplySectionTitle(l.kyiDocsTitle),
     ApplyNotice(text: l.kyiFormDocsHint),
     const SizedBox(height: 10),
-    for (final d in docs) RequiredDocumentCard(key: ValueKey('reqdoc-${d.id}'), doc: d, vm: vm),
+    for (final d in docs)
+      ApplyTarget(
+        id: ApplyTargetId.document(d.id),
+        child: RequiredDocumentCard(key: ValueKey('reqdoc-${d.id}'), doc: d, vm: vm),
+      ),
   ];
 }
 
@@ -58,10 +63,17 @@ class RequiredDocumentCard extends StatelessWidget {
       _ when uploaded != null => (l.kyiFormDocReady(uploaded.name), p.grnT),
       _ => (null, p.mut),
     };
-    return Container(
+    // Kişi "Göster"e dokunduysa yüklenmemiş zorunlu belge kırmızı çerçeveli (kenar hep 2 px: içerik kaymaz).
+    final error = vm.showMissing && vm.documentMissing(doc);
+    return AnimatedContainer(
+      duration: AppDurations.chip,
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: error ? p.errorSoft : p.sf,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: error ? p.error : Colors.transparent, width: 2),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -79,6 +91,7 @@ class RequiredDocumentCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(d, style: AppTypography.body(12, color: p.mut, height: 1.35)),
             ),
+          if (error) ApplyMissingNote(l.eksikDocError),
           if (status != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),

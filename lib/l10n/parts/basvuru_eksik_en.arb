@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "eksikBarText": "Complete these first: {items}",
+  "eksikBarShow": "Show",
+  "eksikBarShowHint": "goes to the first thing to fill in",
+  "eksikCondConfirm": "Confirmation needed",
+  "eksikCondConfirmed": "Confirmed",
+  "eksikCondHintOne": "Tick the box below to continue.",
+  "eksikCondHintAll": "Tick all the boxes below to continue.",
+  "eksikCondHintAny": "Tick one of the boxes to continue.",
+  "eksikCheckError": "You need to tick this box.",
+  "eksikFieldError": "You need to fill in this field.",
+  "eksikGroupError": "You need to choose a session.",
+  "eksikDocError": "You need to upload this document."
+}

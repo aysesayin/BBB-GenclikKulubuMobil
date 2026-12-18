@@ -7,6 +7,7 @@ import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/program_conditions.dart';
 import '../../../../l10n/l10n.dart';
 import 'apply_parts.dart';
+import 'missing_parts.dart';
 
 /// Yaş bandı etiketi ("6–9 yaş", "16 yaş ve üzeri"); bantsız şartta null.
 String? conditionBand(AppLocalizations l, int? min, int? max) => switch ((min, max)) {
@@ -44,7 +45,8 @@ String exemptionGroup(AppLocalizations l, String code) => switch (code.replaceAl
 const competenceReasonCode = 'uygunluk.yeterlilik';
 
 /// Katılım şartı kartı: bant + başlık, durum rozeti, notlar, beyan kutuları ve "Belge yükle".
-/// Sağlanan şartta kutu gösterilmez (beyana gerek yok).
+/// Sağlanan şartta kutu gösterilmez (beyana gerek yok). Zorunlu şart kutu bekliyorsa kart sarı çerçeveli ve
+/// "Onay gerekli" + ne yapılacağı yazar; kişi "Göster"e dokunduysa ([attention]) kırmızıya döner.
 class ConditionCard extends StatelessWidget {
   const ConditionCard({
     super.key,
@@ -53,6 +55,7 @@ class ConditionCard extends StatelessWidget {
     required this.declared,
     required this.onDeclare,
     required this.onUpload,
+    this.attention = false,
   });
 
   final ConditionItem item;
@@ -63,25 +66,53 @@ class ConditionCard extends StatelessWidget {
   final void Function(String code, {required bool value}) onDeclare;
   final ValueChanged<String> onUpload;
 
+  /// Kalan eksikler işaretlensin (kişi "Göster"e ya da kapalı düğmeye dokundu).
+  final bool attention;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
     final band = conditionBand(l, item.ageMin, item.ageMax);
     final missing = item.status == ConditionStatus.missing;
-    final badge = met
-        ? (l.svcCondMet, p.successSoft, p.successText)
-        : missing
-        ? (item.declarations.isNotEmpty ? l.svcCondDeclare : l.svcCondMissing, item.required ? p.warningSoft : p.sf2, item.required ? p.warningText : p.mut)
-        : null;
+    // Başvuru bu kartın kutusunu bekliyor; kişi kutuyu işaretleyip karşıladıysa "Onaylandı".
+    final pending = item.required && !met && item.declarations.isNotEmpty;
+    final error = pending && attention;
+    final escortOrDoc = missing && item.documentType != null && item.declarationReplacesDocument;
+    final badge = switch (met) {
+      true when item.status != ConditionStatus.met => (l.eksikCondConfirmed, p.successSoft, p.successText),
+      true => (l.svcCondMet, p.successSoft, p.successText),
+      false when pending => (l.eksikCondConfirm, p.sf, error ? p.errorText : p.warningText),
+      false when missing => (
+        item.declarations.isNotEmpty ? l.eksikCondConfirm : l.svcCondMissing,
+        item.required ? p.warningSoft : p.sf2,
+        item.required ? p.warningText : p.mut,
+      ),
+      false => null,
+    };
+    final hint = !pending
+        ? null
+        : escortOrDoc
+        ? l.svcCondEscortOrDoc
+        : item.declarations.length == 1
+        ? l.eksikCondHintOne
+        : item.anyDeclarationSuffices
+        ? l.eksikCondHintAny
+        : l.eksikCondHintAll;
     Widget note(String text) => Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Text(text, style: AppTypography.body(12, color: p.mut, height: 1.35)),
     );
-    return Container(
+    return AnimatedContainer(
+      duration: AppDurations.chip,
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: error ? p.errorSoft : (pending ? p.warningSoft : p.sf),
+        borderRadius: BorderRadius.circular(18),
+        // Kenar hep 2 px (saydam): sarıya / kırmızıya dönünce içerik kaymaz.
+        border: Border.all(color: error ? p.error : (pending ? p.warning : Colors.transparent), width: 2),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -101,7 +132,7 @@ class ConditionCard extends StatelessWidget {
             ],
           ),
           if (item.isCompetence && item.status != ConditionStatus.met) note(l.svcCondCompetence),
-          if (missing && item.documentType != null && item.declarationReplacesDocument) note(l.svcCondEscortOrDoc),
+          if (hint != null) ApplyMissingNote(hint, error: error) else if (escortOrDoc) note(l.svcCondEscortOrDoc),
           if (item.status != ConditionStatus.met && item.declarations.isNotEmpty) ...[
             const SizedBox(height: 4),
             for (final d in item.declarations)

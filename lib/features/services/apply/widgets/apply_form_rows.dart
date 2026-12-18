@@ -69,6 +69,8 @@ class ApplyFieldInput extends StatelessWidget {
     final label = field.required ? l.svcApplyRequired(field.label) : field.label;
     // Ekran okuyucu "yıldız" değil "zorunlu" der (WCAG 1.3.1 / 3.3.2).
     final a11y = field.required ? requiredFieldSemantics(l, field.label) : null;
+    // Kişi "Göster"e dokunduysa boş zorunlu alanın altında hata (WCAG 3.3.1).
+    final error = vm.showMissing && vm.fieldMissing(field) ? l.eksikFieldError : null;
     void set(String v) => vm.setAnswer(field.key, v);
     return switch (field.type) {
       ApplicationFieldType.text => ApplyTextAnswer(
@@ -78,6 +80,7 @@ class ApplyFieldInput extends StatelessWidget {
         semanticLabel: a11y,
         initial: vm.answer(field.key),
         maxLength: field.maxLength,
+        errorText: error,
         onChanged: set,
       ),
       ApplicationFieldType.choice => ApplyChoice(
@@ -85,6 +88,7 @@ class ApplyFieldInput extends StatelessWidget {
         semanticLabel: a11y,
         options: field.options,
         value: vm.answer(field.key),
+        errorText: error,
         onChanged: set,
       ),
       // Sunucu yanıtı tam olarak "EVET" / "HAYIR" bekler.
@@ -94,6 +98,7 @@ class ApplyFieldInput extends StatelessWidget {
         options: const ['EVET', 'HAYIR'],
         labels: [l.svcApplyYes, l.svcApplyNo],
         value: vm.answer(field.key),
+        errorText: error,
         onChanged: set,
       ),
     };

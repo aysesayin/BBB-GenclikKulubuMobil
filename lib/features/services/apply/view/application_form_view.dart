@@ -26,6 +26,7 @@ import '../widgets/apply_form_sections.dart';
 import '../widgets/apply_parts.dart';
 import '../widgets/condition_parts.dart';
 import '../widgets/fit_parts.dart';
+import '../widgets/missing_parts.dart';
 import '../widgets/required_documents.dart';
 
 /// Başvuru bilgileri (tam ekran): `/basvuru/:programId`. Seans ekranından gelindiyse başarıda sepete geçer,
@@ -51,7 +52,11 @@ class ApplicationFormView extends StatelessWidget {
                   args: args,
                 ))
           ..load(),
-    child: ConsentGate(programId: args.programId, child: const _Body()),
+    // Doldurulacak yerlerin kaydırma anahtarları: "Göster" ilk eksiğe götürür.
+    child: Provider(
+      create: (_) => ApplyTargets(),
+      child: ConsentGate(programId: args.programId, child: const _Body()),
+    ),
   );
 }
 
@@ -74,6 +79,20 @@ class _Body extends StatelessWidget {
     }
     // Bildirim izni yoksa bir kez daha sorulur (sonraki ekranın üstünde).
     unawaited(PushReprompt.afterApplication());
+  }
+
+  /// "Göster" ya da kapalı düğme: kalan eksikler kırmızıyla işaretlenir, ekran ilkine kayar.
+  static void _showMissing(BuildContext context, ApplicationFormViewModel vm) {
+    final first = vm.missingTargets.firstOrNull;
+    final targets = context.read<ApplyTargets>();
+    Haptics.light();
+    vm.revealMissing();
+    if (first == null) return;
+    // İşaretler çizildikten sonra kaydırılır (kırmızı not kartı uzatır). İşaretler zaten açıksa yeni kare istenmez:
+    // kareyi kendimiz isteriz, yoksa ikinci dokunuşta kaydırma bir sonraki çizime kadar beklerdi.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => unawaited(targets.reveal(first)))
+      ..ensureVisualUpdate();
   }
 
   /// "Çocuğunu ekle" (U8): eklenen çocuk kişiler arasına gelir ve seçilir.
@@ -102,7 +121,12 @@ class _Body extends StatelessWidget {
       backgroundColor: p.bg,
       bottomNavigationBar: data == null
           ? null
-          : ApplySubmitBar(vm: vm, onSubmit: () => _submit(context, vm), onUploadDocs: () => _upload(context, vm)),
+          : ApplySubmitBar(
+              vm: vm,
+              onSubmit: () => _submit(context, vm),
+              onUploadDocs: () => _upload(context, vm),
+              onShowMissing: () => _showMissing(context, vm),
+            ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -139,8 +163,11 @@ class _Body extends StatelessWidget {
                     vm.requiredDocuments.any((d) => d.required) ||
                     (!vm.conditionsLoading && vm.conditions == null && vm.requiresSwim);
                 final selfBlock = vm.selfBlock;
-                return ListView(
+                // Tek sütun (tembel liste değil): "Göster" ekranda olmayan eksiğe de kaydırabilsin.
+                return SingleChildScrollView(
                 padding: const EdgeInsets.only(bottom: 24),
+                child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (offline) const OfflineBanner(),
                   ApplyProgramHeader(program: data.program),
@@ -160,7 +187,12 @@ class _Body extends StatelessWidget {
                       ),
                   ],
                   if (vm.groups.isNotEmpty) ...[
-                    ApplyStepTitle(step: step(), text: vm.groups.length > 1 ? l.pdGroupStep : l.svcApplyGroup),
+                    ApplyTarget(
+                      id: ApplyTargetId.group,
+                      child: ApplyStepTitle(step: step(), text: vm.groups.length > 1 ? l.pdGroupStep : l.svcApplyGroup),
+                    ),
+                    if (vm.showMissing && vm.group == null)
+                      ApplyMissingNote(l.eksikGroupError, padding: const EdgeInsets.fromLTRB(20, 0, 20, 10)),
                     // Grubun ne olduğu: aynı programın ayrı gün/saati; dönem boyunca yalnız o grubun derslerine gelinir.
                     if (vm.groups.length > 1)
                       Padding(
@@ -182,24 +214,33 @@ class _Body extends StatelessWidget {
                   if (vm.fields.isNotEmpty) ...[
                     ApplyStepTitle(step: step(), text: l.svcApplyQuestions),
                     if (vm.showsPrefillNote) ApplyNotice(text: l.kytPrefilled),
-                    for (final f in vm.fields) ApplyFieldInput(field: f, vm: vm),
+                    for (final f in vm.fields)
+                      ApplyTarget(id: ApplyTargetId.field(f.key), child: ApplyFieldInput(field: f, vm: vm)),
                   ],
                   if (vm.consentItems.isNotEmpty) ...[
                     ApplyStepTitle(step: step(), text: l.svcApplyConsents),
                     for (final c in vm.consentItems)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: ApplyCheckRow(
-                          label: c.required ? l.svcApplyRequired(c.title) : c.title,
-                          semanticLabel: c.required ? requiredFieldSemantics(l, c.title) : null,
-                          value: vm.consentChecked(c.id),
-                          onChanged: (v) => vm.setConsent(c.id, value: v),
-                          trailing: c.body.isEmpty
-                              ? null
-                              : TextButton(
-                                  onPressed: () => showConsentText(context, title: c.title, body: c.body),
-                                  child: Text(l.svcApplyConsentRead),
-                                ),
+                      ApplyTarget(
+                        id: ApplyTargetId.consent(c.id),
+                        child: Padding(
+                          // Çerçevenin kenarı (2 + 2 px) dahil kutu eskisi gibi 12 px içeride.
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: ApplyAttentionFrame(
+                            error: vm.showMissing && vm.consentMissing(c),
+                            message: l.eksikCheckError,
+                            child: ApplyCheckRow(
+                              label: c.required ? l.svcApplyRequired(c.title) : c.title,
+                              semanticLabel: c.required ? requiredFieldSemantics(l, c.title) : null,
+                              value: vm.consentChecked(c.id),
+                              onChanged: (v) => vm.setConsent(c.id, value: v),
+                              trailing: c.body.isEmpty
+                                  ? null
+                                  : TextButton(
+                                      onPressed: () => showConsentText(context, title: c.title, body: c.body),
+                                      child: Text(l.svcApplyConsentRead),
+                                    ),
+                            ),
+                          ),
                         ),
                       ),
                   ],
@@ -208,6 +249,7 @@ class _Body extends StatelessWidget {
                   ..._capacity(context, vm),
                   ..._precheck(context, vm),
                 ],
+                ),
               );
               },
             ),
@@ -232,13 +274,17 @@ class _Body extends StatelessWidget {
       if (c.items.isNotEmpty) ...[
         ApplyStepTitle(step: step(), text: l.svcCondTitle),
         for (final item in c.items)
-          ConditionCard(
-            key: ValueKey('cond-${item.id}'),
-            item: item,
-            met: vm.conditionMet(item),
-            declared: vm.declared,
-            onDeclare: vm.setDeclaration,
-            onUpload: (type) => _upload(context, vm, type),
+          ApplyTarget(
+            id: ApplyTargetId.condition(item.id),
+            child: ConditionCard(
+              key: ValueKey('cond-${item.id}'),
+              item: item,
+              met: vm.conditionMet(item),
+              declared: vm.declared,
+              onDeclare: vm.setDeclaration,
+              onUpload: (type) => _upload(context, vm, type),
+              attention: vm.showMissing,
+            ),
           ),
       ],
       if (c.feeExemption case final code?) ApplyNotice(text: l.svcCondFeeExemption(exemptionGroup(l, code))),
@@ -251,10 +297,19 @@ class _Body extends StatelessWidget {
     if (!vm.isFull) return const [];
     if (!vm.waitlistOpen) return [ApplyNotice(text: l.svcApplyFull, tone: NoticeTone.danger)];
     return [
-      ApplyNotice(
-        text: l.svcApplyFullWaitlist,
-        tone: NoticeTone.warning,
-        child: ApplyCheckRow(label: l.svcApplyWaitlistConsent, value: vm.waitlistConsent, onChanged: (v) => vm.setWaitlistConsent(value: v)),
+      ApplyTarget(
+        id: ApplyTargetId.waitlist,
+        child: ApplyNotice(
+          text: l.svcApplyFullWaitlist,
+          tone: NoticeTone.warning,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ApplyCheckRow(label: l.svcApplyWaitlistConsent, value: vm.waitlistConsent, onChanged: (v) => vm.setWaitlistConsent(value: v)),
+              if (vm.showMissing && vm.waitlistMissing) ApplyMissingNote(l.eksikCheckError, padding: const EdgeInsets.only(bottom: 4)),
+            ],
+          ),
+        ),
       ),
     ];
   }
