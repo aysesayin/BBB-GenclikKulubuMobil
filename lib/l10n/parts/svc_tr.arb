@@ -376,10 +376,10 @@
   "svcStatusApprovedPaid": "Onaylandı · ödendi",
   "svcStatusApproved": "Onaylandı",
   "svcStatusAccepted": "Kabul edildi",
-  "svcStatusPendingPayment": "Ödeme bekliyor · {hours} sa",
+  "svcStatusPendingPayment": "Ödeme bekliyor · {time} kaldı",
   "@svcStatusPendingPayment": {
     "placeholders": {
-      "hours": {
+      "time": {
         "type": "String"
       }
     }

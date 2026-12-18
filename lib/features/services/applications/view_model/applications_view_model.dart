@@ -179,14 +179,6 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
     return attempt;
   }
 
-  /// Ödeme son tarihine kalan saat (yukarı yuvarlanır); geçtiyse 0.
-  int? hoursLeft(Application a) {
-    final due = a.paymentDueAt;
-    if (due == null) return null;
-    final m = due.difference(_now()).inMinutes;
-    return m <= 0 ? 0 : (m / 60).ceil();
-  }
-
   /// İptalin sonuçları (`iptal-onizleme`); alınamazsa null (ekran düz onayı gösterir).
   Future<CancelPreview?> cancelPreview(String id) async => (await _repo.cancelPreview(id)).dataOrNull;
 

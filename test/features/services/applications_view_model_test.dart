@@ -223,14 +223,6 @@ void main() {
     });
   });
 
-  test('ödeme son tarihine kalan saat yukarı yuvarlanır', () async {
-    final vm = build();
-    expect(vm.hoursLeft(apps[2]), 23);
-    clock.advance(const Duration(days: 1));
-    expect(vm.hoursLeft(apps[2]), 0);
-    expect(vm.hoursLeft(apps[0]), isNull);
-  });
-
   test('iptal başarılı → durum güncellenir, aktiften düşer', () async {
     when(() => repo.cancel('a1')).thenAnswer((_) async => const Success(CancelResult(couponAmount: 100)));
     final vm = build();

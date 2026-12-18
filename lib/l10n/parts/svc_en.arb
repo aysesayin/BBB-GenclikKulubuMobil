@@ -122,7 +122,7 @@
   "svcStatusApprovedPaid": "Approved · paid",
   "svcStatusApproved": "Approved",
   "svcStatusAccepted": "Accepted",
-  "svcStatusPendingPayment": "Awaiting payment · {hours} h",
+  "svcStatusPendingPayment": "Awaiting payment · {time} left",
   "svcStatusPendingPaymentNoTime": "Awaiting payment",
   "svcStatusWaitlist": "On the waitlist",
   "svcStatusAttendedBuan": "Attended · +{amount} BUAN",

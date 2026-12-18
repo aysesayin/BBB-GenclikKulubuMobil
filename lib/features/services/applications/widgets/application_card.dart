@@ -51,7 +51,7 @@ class ApplicationCard extends StatelessWidget {
       ?_cancelRequestNote(context),
     ];
     final actions = _actions(context);
-    final header = ApplicationHeader(app: app, hoursLeft: vm.hoursLeft(app), icon: SvcIcons.of(app.icon));
+    final header = ApplicationHeader(app: app, icon: SvcIcons.of(app.icon), now: vm.now);
     return Container(
       decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.card), boxShadow: p.cardShadow),
       clipBehavior: Clip.antiAlias,

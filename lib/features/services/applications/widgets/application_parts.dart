@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -6,20 +8,77 @@ import '../../../../core/widgets/cached_qr.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../l10n/l10n.dart';
+import '../../pending_payment/view_model/pending_payments_view_model.dart' show formatPendingCountdown;
 import '../../widgets/escort_badge.dart';
 import '../../widgets/svc_format.dart';
 
 /// Durum rozeti: renk + ikon + metin (yalnız renge dayanmaz).
-class ApplicationStatusBadge extends StatelessWidget {
-  const ApplicationStatusBadge({super.key, required this.app, required this.hoursLeft});
+/// Ödeme bekleyen kayıtta kalan süre üstteki ödeme şeridiyle aynı saniyeli sayaçtır ("Ödeme bekliyor · 4:12 kaldı"):
+/// sunucunun ayırdığı süre dakikalar mertebesinde (sepet rezervi 5 dk), saate yuvarlanınca "1 sa" yazıyordu.
+class ApplicationStatusBadge extends StatefulWidget {
+  const ApplicationStatusBadge({super.key, required this.app, this.now = DateTime.now});
 
   final Application app;
-  final int? hoursLeft;
+  final DateTime Function() now;
+
+  @override
+  State<ApplicationStatusBadge> createState() => _ApplicationStatusBadgeState();
+}
+
+class _ApplicationStatusBadgeState extends State<ApplicationStatusBadge> {
+  Timer? _ticker;
+
+  /// Ödeme son anına kalan süre; ödeme beklemiyorsa ya da son an yoksa null.
+  Duration? get _left {
+    final due = widget.app.paymentDueAt;
+    if (widget.app.status != ApplicationStatus.pendingPayment || due == null) return null;
+    final d = due.difference(widget.now());
+    return d.isNegative ? Duration.zero : d;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(ApplicationStatusBadge old) {
+    super.didUpdateWidget(old);
+    _sync();
+  }
+
+  /// Süre akarken saniyede bir çizilir; sıfırda (ya da ödeme beklemiyorsa) durur.
+  void _sync() {
+    final ticking = (_left ?? Duration.zero) > Duration.zero;
+    if (ticking && _ticker == null) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() {});
+        if ((_left ?? Duration.zero) == Duration.zero) _stop();
+      });
+    } else if (!ticking) {
+      _stop();
+    }
+  }
+
+  void _stop() {
+    _ticker?.cancel();
+    _ticker = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    final app = widget.app;
+    final left = _left;
     final (Color bg, Color fg, String icon, String text) = switch (app.status) {
       ApplicationStatus.approved => (p.grnS, p.grnT, AppIcons.check, app.paid ? l.svcStatusApprovedPaid : l.svcStatusApproved),
       ApplicationStatus.accepted => (p.grnS, p.grnT, AppIcons.check, l.svcStatusAccepted),
@@ -27,7 +86,7 @@ class ApplicationStatusBadge extends StatelessWidget {
           p.yelS,
           p.warningText,
           AppIcons.clock,
-          hoursLeft == null ? l.svcStatusPendingPaymentNoTime : l.svcStatusPendingPayment('$hoursLeft'),
+          left == null || left == Duration.zero ? l.svcStatusPendingPaymentNoTime : l.svcStatusPendingPayment(formatPendingCountdown(left)),
         ),
       ApplicationStatus.waitlist => (p.yelS, p.warningText, AppIcons.clock, l.svcStatusWaitlist),
       ApplicationStatus.documentReview => (p.yelS, p.warningText, AppIcons.clock, l.kyiStatusDocumentReview),
@@ -148,11 +207,13 @@ class _DashedBorder extends CustomPainter {
 
 /// Kart başlığı: ikon karosu + başlık + alt satır + durum.
 class ApplicationHeader extends StatelessWidget {
-  const ApplicationHeader({super.key, required this.app, required this.hoursLeft, required this.icon});
+  const ApplicationHeader({super.key, required this.app, required this.icon, this.now = DateTime.now});
 
   final Application app;
-  final int? hoursLeft;
   final String icon;
+
+  /// Ödeme sayacının saati (testte sabit saat).
+  final DateTime Function() now;
 
   @override
   Widget build(BuildContext context) {
@@ -177,7 +238,7 @@ class ApplicationHeader extends StatelessWidget {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    ApplicationStatusBadge(app: app, hoursLeft: hoursLeft),
+                    ApplicationStatusBadge(app: app, now: now),
                     if (app.escort != Escort.none) EscortBadge(escort: app.escort),
                   ],
                 ),
