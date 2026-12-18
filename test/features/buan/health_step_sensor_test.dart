@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/steps/view_model/step_source.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health/health.dart';
 import 'package:mocktail/mocktail.dart';
@@ -34,14 +35,14 @@ class _FakeHistory extends PhoneStepHistory {
   }
 }
 
-/// Health Connect'te bir uygulamanın yazdığı adım kaydı.
-HealthDataPoint _steps(String source, num steps) => HealthDataPoint(
+/// Health Connect'te bir uygulamanın yazdığı adım kaydı ([minutes]: kaydın süresi; varsayılan saatlik kayıt).
+HealthDataPoint _steps(String source, num steps, {int minutes = 60}) => HealthDataPoint(
   uuid: '$source-$steps',
   value: NumericHealthValue(numericValue: steps),
   type: HealthDataType.STEPS,
   unit: HealthDataUnit.COUNT,
   dateFrom: DateTime(2026),
-  dateTo: DateTime(2026),
+  dateTo: DateTime(2026).add(Duration(minutes: minutes)),
   sourcePlatform: HealthPlatformType.googleHealthConnect,
   sourceDeviceId: '',
   sourceId: '',
@@ -61,6 +62,9 @@ void _stubAndroid(_MockHealth health, FutureOr<List<HealthDataPoint>> Function(D
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late _MockHealth health;
+  // Sabit saat: gün başındaki sınır (gece yarısından beri geçen süre) testi günün saatine bağlamasın. Okumalar arasında
+  // dakikalar geçtiğini göstermek için ileri alınır.
+  late DateTime clock;
 
   setUpAll(() {
     registerFallbackValue(DateTime(2026));
@@ -69,6 +73,7 @@ void main() {
   });
 
   setUp(() {
+    clock = DateTime(2026, 12, 18, 15);
     health = _MockHealth();
     when(() => health.configure()).thenAnswer((_) async {});
     when(() => health.isHealthConnectAvailable()).thenAnswer((_) async => true);
@@ -81,7 +86,7 @@ void main() {
   test('elle girilen adımlar sayılmaz: bugünün ve dünün toplamı manuel kayıtlar dışarıda okunur', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS; // Android'deki izin isteği eklenti ister
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final sensor = HealthStepSensor(health: health);
+    final sensor = HealthStepSensor(health: health, clock: () => clock);
     expect(await sensor.stepsSinceBoot().first, 4200);
     expect(await sensor.yesterdayTotal(), 4200);
     verify(() => health.getTotalStepsInInterval(any(), any(), includeManualEntry: false)).called(2);
@@ -97,8 +102,8 @@ void main() {
       starts.add(from);
       return starts.length == 2 ? null : 1000 * starts.length;
     });
-    final days = await HealthStepSensor(health: health).previousDays(3);
-    final now = DateTime.now();
+    final days = await HealthStepSensor(health: health, clock: () => clock).previousDays(3);
+    final now = clock;
     expect(starts, [for (var i = 3; i >= 1; i--) DateTime(now.year, now.month, now.day - i)]);
     expect(days.map((d) => (d.date, d.steps)), [(starts[0], 1000), (starts[1], 0), (starts[2], 3000)]);
   });
@@ -111,7 +116,7 @@ void main() {
       if (++calls == 2) throw StateError('okunamadı');
       return 5000;
     });
-    expect(await HealthStepSensor(health: health).previousDays(3), isEmpty);
+    expect(await HealthStepSensor(health: health, clock: () => clock).previousDays(3), isEmpty);
   });
 
   group('Android: Health Connect\'e adım gelmezse telefonun adım sayarı (Xiaomi)', () {
@@ -122,6 +127,7 @@ void main() {
 
     HealthStepSensor sensor({Duration phoneEvery = Duration.zero}) => HealthStepSensor(
       health: health,
+      clock: () => clock,
       tracker: tracker,
       phoneSteps: () => phone.stream,
       phonePermission: ({required ask}) async => phoneGranted,
@@ -150,6 +156,7 @@ void main() {
       await tick();
       phone.add(10000); // günün ilk okuması: çıpa
       await tick();
+      clock = clock.add(const Duration(minutes: 5)); // okumalar arasında dakikalar geçer
       phone.add(10450);
       await tick();
       await sub.cancel();
@@ -159,17 +166,18 @@ void main() {
 
     test('Health Connect toplamı büyükse o bildirilir: ikisi toplanmaz, yalnız okumadan sonraki adımlar eklenir', () async {
       _stubAndroid(health, (_) => [_steps('com.sec.android.app.shealth', 3000)]);
-      final now = DateTime.now();
+      final now = clock;
       tracker
-        ..record(10000, now)
+        ..record(10000, now.subtract(const Duration(hours: 1)))
         ..record(12000, now); // telefon sayarı bugün 2000 (Health Connect'in 3000'ü bunları zaten içerir)
       final got = <int>[];
       final sub = sensor().stepsSinceBoot().listen(got.add);
       await tick();
       expect(got, [3000], reason: '3000 + 2000 değil');
-      phone
-        ..add(12000)
-        ..add(12300); // okumadan sonra 300 adım
+      phone.add(12000);
+      await tick();
+      clock = clock.add(const Duration(minutes: 5)); // okumalar arasında dakikalar geçer
+      phone.add(12300); // okumadan sonra 300 adım
       await tick();
       await sub.cancel();
       expect(got, [3000, 3300]);
@@ -241,6 +249,7 @@ void main() {
       await tracker.markConsent(); // adım görevinde izin verildi
       final s = HealthStepSensor(
         health: health,
+        clock: () => clock,
         tracker: tracker,
         phoneSteps: () => Stream.value(5000),
         phonePermission: ({required ask}) async {
@@ -249,8 +258,10 @@ void main() {
         },
       );
       expect(await s.todayTotalSilently(), 0); // çıpa: günün ilk okuması
+      clock = clock.add(const Duration(minutes: 5)); // okumalar arasında dakikalar geçer
       final s2 = HealthStepSensor(
         health: health,
+        clock: () => clock,
         tracker: tracker,
         phoneSteps: () => Stream.value(5900),
         phonePermission: ({required ask}) async => true,
@@ -269,6 +280,7 @@ void main() {
       var listened = false;
       final s = HealthStepSensor(
         health: health,
+        clock: () => clock,
         tracker: tracker,
         phoneSteps: () {
           listened = true;
@@ -291,6 +303,7 @@ void main() {
       final silent = StreamController<int>(onCancel: () => cancelled = true);
       final s = HealthStepSensor(
         health: health,
+        clock: () => clock,
         tracker: tracker,
         phoneSteps: () => silent.stream,
         phonePermission: ({required ask}) async => true,
@@ -302,9 +315,9 @@ void main() {
 
     test('yalnız telefon sayarı: sayar ilk değeri geç verse de kayıtlı bugünkü değer hemen bildirilir', () async {
       when(() => health.isHealthConnectAvailable()).thenAnswer((_) async => false);
-      final now = DateTime.now();
+      final now = clock;
       tracker
-        ..record(1000, now)
+        ..record(1000, now.subtract(const Duration(minutes: 30)))
         ..record(1800, now);
       final got = <int>[];
       final sub = sensor().stepsSinceBoot().listen(got.add);
@@ -343,6 +356,7 @@ void main() {
       final got = <int>[];
       final s = HealthStepSensor(
         health: health,
+        clock: () => clock,
         tracker: tracker,
         phoneSteps: () => phone.stream,
         phonePermission: ({required ask}) async => true,
@@ -361,9 +375,10 @@ void main() {
       final s = sensor();
       final sub = s.stepsSinceBoot().listen((_) {});
       await tick();
-      phone
-        ..add(100)
-        ..add(400);
+      phone.add(100);
+      await tick();
+      clock = clock.add(const Duration(minutes: 5)); // okumalar arasında dakikalar geçer
+      phone.add(400);
       await tick();
       expect(s.phoneSource, isTrue);
       await sub.cancel();
@@ -377,10 +392,10 @@ void main() {
     });
 
     test('dünün toplamı: Health Connect boşsa telefon sayarının dün son okunan değeri', () async {
-      final now = DateTime.now();
+      final now = clock;
       final yesterday = DateTime(now.year, now.month, now.day - 1, 20);
       tracker
-        ..record(5000, yesterday)
+        ..record(5000, yesterday.subtract(const Duration(hours: 2)))
         ..record(11200, yesterday);
       expect(await sensor().yesterdayTotal(), 6200);
       tracker.record(11300, now); // bugünün ilk okuması: dün saklanır
@@ -397,6 +412,7 @@ void main() {
 
     HealthStepSensor sensor() => HealthStepSensor(
       health: health,
+      clock: () => clock,
       tracker: tracker,
       phoneSteps: () => phone.stream,
       phonePermission: ({required ask}) async => phoneGranted,
@@ -435,13 +451,14 @@ void main() {
       expect(got.first, 7400);
       expect(got.last, 7500, reason: 'geçmiş okumasından sonra yürünen 100 adım canlı eklenir');
       expect(s.phoneSource, isTrue);
-      final now = DateTime.now();
+      final now = clock;
       expect(history.asked.first, DateTime(now.year, now.month, now.day), reason: 'gece yarısından beri');
     });
 
     test('sonraki okuma gecikmeli kaynağı düşük yazsa da gösterilen sayı düşmez; yeni okumadan sonra artış yeniden', () async {
       final s = HealthStepSensor(
         health: health,
+        clock: () => clock,
         tracker: tracker,
         phoneSteps: () => phone.stream,
         phonePermission: ({required ask}) async => true,
@@ -452,9 +469,10 @@ void main() {
       final got = <int>[];
       final sub = s.stepsSinceBoot().listen(got.add);
       await tick(); // geçmiş 7400
-      phone
-        ..add(100)
-        ..add(400); // okumadan sonra 300 adım → 7700
+      phone.add(100);
+      await tick();
+      clock = clock.add(const Duration(minutes: 5)); // okumalar arasında dakikalar geçer
+      phone.add(400); // okumadan sonra 300 adım → 7700
       await tick();
       history.total = 7600; // geçmiş son dakikaları henüz yazmamış
       await Future<void>.delayed(const Duration(milliseconds: 70));
@@ -464,6 +482,48 @@ void main() {
       await sub.cancel();
       expect(got.last, 7700, reason: '7600 + 100: gösterilenin altında kalır, sayı yine düşmez');
       expect(got, orderedEquals([...got]..sort()));
+    });
+
+    test('ekran yeniden açılınca bugün en son okunan toplamın altında başlamaz (geçmiş gecikmeli yazar)', () async {
+      await tracker.rememberToday(8200, clock);
+      history.total = 7900;
+      final got = <int>[];
+      final sub = sensor().stepsSinceBoot().listen(got.add);
+      await tick();
+      await sub.cancel();
+      expect(got, [8200]);
+      history.total = 8600;
+      expect(await sensor().todayTotal(), 8600);
+      expect(tracker.knownToday(clock), 8600, reason: 'okunan toplam saklanır');
+    });
+
+    test('uygulama öne gelince hemen okunur; arka plandayken okunmaz', () async {
+      final binding = TestWidgetsFlutterBinding.instance;
+      final s = HealthStepSensor(
+        health: health,
+        clock: () => clock,
+        tracker: tracker,
+        phoneSteps: () => phone.stream,
+        phonePermission: ({required ask}) async => true,
+        history: history,
+        interval: const Duration(hours: 1),
+      );
+      final got = <int>[];
+      final sub = s.stepsSinceBoot().listen(got.add);
+      await tick();
+      expect(got, [7400]);
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        binding.handleAppLifecycleStateChanged(state);
+      }
+      history.total = 7900;
+      await tick();
+      expect(got, [7400], reason: 'bir saatlik aralık dolmadı, öne gelmedi');
+      for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        binding.handleAppLifecycleStateChanged(state);
+      }
+      await tick();
+      await sub.cancel();
+      expect(got, [7400, 7900]);
     });
 
     test('izin verilince kayıt başlatılır; izin yoksa başlatılmaz', () async {
@@ -505,6 +565,24 @@ void main() {
       expect(s.phoneSource, isFalse);
     });
 
+    test('Xiaomi: adım geçmişi tavanı aşarsa (hatalı kayıt) okunmamış sayılır; telefon sayarıyla devam, 500 bin gösterilmez', () async {
+      history.total = 500000;
+      final got = <int>[];
+      final sub = sensor().stepsSinceBoot().listen(got.add);
+      await tick();
+      phone
+        ..add(480000) // sayar aylardır sayıyor: taban
+        ..add(0); // dinleme başlarken bir kez 0
+      await tick();
+      clock = clock.add(const Duration(minutes: 5)); // okumalar arasında dakikalar geçer
+      phone.add(480250);
+      await tick();
+      await sub.cancel();
+      expect(got, [0, 250]);
+      expect(await sensor().yesterdayTotal(), 0, reason: 'dünün 500 bini de gönderilmez');
+      expect(await sensor().todayTotal(), 250);
+    });
+
     test('Play hizmetleri yoksa (Google\'sız Huawei) telefon sayarıyla devam', () async {
       history = _FakeHistory(state: PhoneStepHistory.unavailable);
       final got = <int>[];
@@ -521,7 +599,7 @@ void main() {
 
   test('Health Connect\'te hiçbir günde adım yoksa hafta çizilmez (sıfırlar uydurulmaz)', () async {
     _stubAndroid(health, (_) => const []);
-    expect(await HealthStepSensor(health: health).previousDays(6), isEmpty);
+    expect(await HealthStepSensor(health: health, clock: () => clock).previousDays(6), isEmpty);
   });
 
   group('Android: Health Connect toplamı', () {
@@ -538,12 +616,12 @@ void main() {
           _steps('com.google.android.apps.fitness', 500),
         ],
       );
-      expect(await HealthStepSensor(health: health).todayTotal(), 3000);
+      expect(await HealthStepSensor(health: health, clock: () => clock).todayTotal(), 3000);
     });
 
     test('elle girilen kayıtlar okunmaz; toplam paketin (tüm uygulamaları toplayan) yolundan okunmaz', () async {
       _stubAndroid(health, (_) => [_steps('android', 1234)]);
-      expect(await HealthStepSensor(health: health).yesterdayTotal(), 1234);
+      expect(await HealthStepSensor(health: health, clock: () => clock).yesterdayTotal(), 1234);
       verify(
         () => health.getHealthDataFromTypes(
           types: [HealthDataType.STEPS],
@@ -557,7 +635,36 @@ void main() {
 
     test('kayıt yoksa 0', () async {
       _stubAndroid(health, (_) => const []);
-      expect(await HealthStepSensor(health: health).todayTotal(), 0);
+      expect(await HealthStepSensor(health: health, clock: () => clock).todayTotal(), 0);
+    });
+
+    test('günlük tavanı aşan uygulama (hatalı kayıt) sayılmaz, diğerleri kalır', () async {
+      // Kayıtlar tek tek süresine göre olur ama uygulamanın günü 125 bin.
+      _stubAndroid(health, (_) => [for (var i = 0; i < 5; i++) _steps('com.mi.health', 25000, minutes: 1440), _steps('android', 6400)]);
+      expect(await HealthStepSensor(health: health, clock: () => clock).todayTotal(), 6400);
+    });
+
+    test('süresine göre olamayacak kayıt (birden 20 bin, 10 dakikada 30 bin) ve eksi kayıt sayılmaz; aynı uygulamanın diğerleri kalır', () async {
+      _stubAndroid(
+        health,
+        (_) => [
+          _steps('com.mi.health', 30000, minutes: 10),
+          _steps('com.mi.health', 20000, minutes: 1), // birden 20 bin
+          _steps('com.mi.health', -500, minutes: 5),
+          _steps('com.mi.health', 4200, minutes: 60),
+          _steps('com.mi.health', 15000, minutes: 1440), // saatin gün özeti: süresine göre olur
+        ],
+      );
+      expect(await HealthStepSensor(health: health, clock: () => clock).todayTotal(), 19200);
+    });
+
+    test('gün başında süreye göre olamayacak toplam sayılmaz (gece 00:30\'da 15 bin)', () async {
+      _stubAndroid(health, (_) => [_steps('com.mi.health', 300, minutes: 1), _steps('android', 9000, minutes: 30)]);
+      final history = _FakeHistory(total: 15000);
+      final s = HealthStepSensor(health: health, history: history, clock: () => DateTime(2026, 12, 18, 0, 30));
+      expect(await s.todayTotal(), 9000, reason: '30 dakikada en çok ~10 bin');
+      history.total = 10000;
+      expect(await s.todayTotal(), 10000);
     });
   });
 
@@ -603,7 +710,7 @@ void main() {
   group('iOS: Apple Sağlık izni reddedilirse (toplam hep 0) iPhone\'un kendi adım kaydı', () {
     late _FakeHistory motion;
 
-    HealthStepSensor sensor() => HealthStepSensor(health: health, history: motion);
+    HealthStepSensor sensor() => HealthStepSensor(health: health, history: motion, clock: () => clock);
 
     setUp(() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
@@ -619,7 +726,7 @@ void main() {
       final s = sensor();
       expect(await s.stepsSinceBoot().first, 3120);
       expect(s.phoneSource, isTrue);
-      final now = DateTime.now();
+      final now = clock;
       expect(motion.asked.last, DateTime(now.year, now.month, now.day), reason: 'gece yarısından beri');
     });
 
@@ -682,6 +789,15 @@ void main() {
       expect(await s.yesterdayTotal(), 6400);
       final week = await s.previousDays(6);
       expect(week.map((d) => d.steps), List.filled(6, 6400));
+    });
+
+    test('günlük tavanı aşan toplam (hatalı kayıt) okunmamış sayılır, diğer kaynak kalır', () async {
+      when(
+        () => health.getTotalStepsInInterval(any(), any(), includeManualEntry: any(named: 'includeManualEntry')),
+      ).thenAnswer((_) async => maxDailySteps + 1);
+      expect(await sensor().todayTotal(), 3120);
+      motion.total = 640000;
+      expect(await sensor().todayTotal(), isNull);
     });
   });
 }

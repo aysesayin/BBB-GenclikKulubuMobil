@@ -276,6 +276,45 @@ void main() {
     expect(bodies(), hasLength(n), reason: 'misafirde gönderilmez');
   });
 
+  test('adım raporlayıcısı: tavanı aşan toplam gönderilmez; dünün 422 tavan yanıtı her öne gelişte yinelenmez', () async {
+    var ceiling = false;
+    final s = await service({
+      'POST /buan/adim': (_) => ceiling
+          ? {'status': 422, 'kod': 'buan.adim_tavan_asildi', 'title': 'Tavan aşıldı'}
+          : {'adimSayisi': 0, 'kazanilanPuan': 0, 'gorevler': <Object?>[]},
+      'GET /buan/mobil-durumu': (_) => {'etkin': true},
+      'GET /buan/gorevler': (_) => [adim('adim-5000', 5000, 20, 'YAPILABILIR')],
+    }, now: DateTime(2026, 12, 6, 9));
+    final session = _Session();
+    when(() => session.isGuest).thenReturn(false);
+    when(() => session.user).thenReturn(const SessionUser(id: 'a', firstName: 'A', lastName: ''));
+    var now = DateTime(2026, 12, 6, 9);
+    var today = 500000;
+    var yesterday = 500000;
+    final reporter = BuanStepsReporter(
+      session: session,
+      cache: cache,
+      today: () async => today,
+      yesterday: () async => yesterday,
+      send: s.reportSteps,
+      clock: () => now,
+      minInterval: Duration.zero,
+    );
+    List<Object?> bodies() => [for (final c in calls.where((c) => c.path == '/buan/adim')) (c.data as Map)['adimSayisi']];
+
+    await reporter.report();
+    expect(bodies(), isEmpty, reason: '500 bin ne bugün ne dün için gönderilir');
+
+    // Sunucu yine de tavan derse dünün toplamı bir kez denenir, sonra gün kapanır.
+    ceiling = true;
+    yesterday = 90000;
+    today = 0;
+    now = DateTime(2026, 12, 7, 9);
+    await reporter.report();
+    await reporter.report();
+    expect(bodies(), [90000]);
+  });
+
   test('eşleyici: yeni API alanları (turVerisi eşiği, tamamlamaBicimi, yuzey, SANS onaysız)', () {
     final tasks = BuanMappers.groups([
       {'kod': 'adim-8000', 'tur': 'ADIM', 'ad': 'Günlük adım', 'grup': 'GUNLUK', 'tutar': 50, 'yuzey': 'UYGULAMA',

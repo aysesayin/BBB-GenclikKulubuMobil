@@ -7,6 +7,7 @@ import '../../../../core/session/session_controller.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../buan_task_events.dart';
 import '../widgets/task_dates.dart';
+import 'view_model/step_source.dart' show maxDailySteps;
 
 /// BU'AN adım görevi: adım ekranı açılmasa da uygulama açılınca ve öne gelince günün toplamı (Apple Sağlık / Health
 /// Connect) `POST buan/adim` ile bildirilir; eşiği geçen ADIM görevi sunucuda kendiliğinden tamamlanır (onaysız
@@ -75,7 +76,8 @@ class BuanStepsReporter {
     try {
       if (!await _sendYesterday(now, user)) return;
       final total = await _today();
-      if (total == null || total <= 0) return;
+      // Tavanı aşan toplam hatalı okumadır (kaynaklar zaten ayıklar): gönderilmez, sunucu da reddederdi.
+      if (total == null || total <= 0 || total > maxDailySteps) return;
       final prev = _cache.readString(_sentKey)?.split('|');
       final sent = prev != null && prev.length == 3 && '${prev[0]}|${prev[1]}' == day ? int.tryParse(prev[2]) ?? 0 : 0;
       if (total <= sent) return;
@@ -95,11 +97,13 @@ class BuanStepsReporter {
     final mark = '${isoDay(now)}|$user';
     if (_cache.readString(_yesterdayKey) == mark) return true;
     final total = await _yesterday();
-    if (total == null || total <= 0) return true;
+    if (total == null || total <= 0 || total > maxDailySteps) return true;
     final r = await _send(date: isoDay(now.subtract(const Duration(days: 1))), steps: total);
     final ok = await _settle(r, '${isoDay(now)}|$user');
-    // Tarih geçersiz (422) de kapanır: dün artık bildirilemez.
-    if (ok || (r is Failure && r.error.code == 'buan.adim_tarihi_gecersiz')) await _cache.writeString(_yesterdayKey, mark);
+    // Tarih geçersiz ya da tavan aşıldı (422) da kapanır: aynı değer her öne gelişte yeniden gönderilmez.
+    if (ok || (r is Failure && const {'buan.adim_tarihi_gecersiz', 'buan.adim_tavan_asildi'}.contains(r.error.code))) {
+      await _cache.writeString(_yesterdayKey, mark);
+    }
     if (ok) BuanTaskEvents.changed();
     return _cache.readString(_offKey) != '${isoDay(now)}|$user';
   }

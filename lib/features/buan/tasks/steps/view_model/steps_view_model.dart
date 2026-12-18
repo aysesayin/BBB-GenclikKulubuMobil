@@ -116,7 +116,9 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
   Future<void> start() async {
     final now = _clock();
     _day = isoDay(now);
-    _device = _tracker.today(now);
+    // Günlük toplam veren kaynakta bugün en son okunan toplam: okuma bitmeden düşük sayı (sunucunun eski değeri)
+    // görünmez.
+    _device = math.max(_tracker.today(now), _dailyTotal ? _tracker.knownToday(now) : 0);
     await load();
     if (isDisposed || soon) return;
     _listen();
@@ -154,7 +156,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
     final now = _clock();
     if (sensor is! DailyTotalSensor || state is! ViewSuccess || _channelBlocked || _tracker.yesterdaySent(now)) return;
     final total = await sensor.yesterdayTotal();
-    if (isDisposed || total == null || total <= 0) return;
+    if (isDisposed || total == null || total <= 0 || total > maxDailySteps) return;
     final r = await _repo.report(date: isoDay(now.subtract(const Duration(days: 1))), steps: total);
     if (isDisposed) return;
     if (r case Success(:final data)) {
@@ -176,6 +178,8 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
     });
     _sub = _sensor.stepsSinceBoot().listen(
       (raw) {
+        // Son savunma: günlük toplam tavanı aşamaz (kaynaklar zaten ayıklar; sunucu da reddeder, gösterilmez).
+        if (_dailyTotal && (raw < 0 || raw > maxDailySteps)) return;
         final now = _clock();
         final newDay = _resetIfNewDay(now);
         _device = _dailyTotal ? raw : _tracker.record(raw, now);
@@ -211,7 +215,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
     notify();
   }
 
-  /// "Adımlarımı güncelle": sağlık kaynağından bugünün toplamını hemen okur (akış birkaç dakikada bir okur), sonra
+  /// "Adımlarımı güncelle": sağlık kaynağından bugünün toplamını hemen okur (akış dakikada bir okur), sonra
   /// sunucuya bildirir. Cihaz sayarında son okunan değer bildirilir.
   Future<void> updateSteps() async {
     if (_syncing) return;
@@ -221,7 +225,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
       if (isDisposed) return;
       final total = await sensor.todayTotal();
       if (isDisposed) return;
-      if (total != null) {
+      if (total != null && total >= 0 && total <= maxDailySteps) {
         _device = math.max(_device, total);
         _readAt = _clock();
       }

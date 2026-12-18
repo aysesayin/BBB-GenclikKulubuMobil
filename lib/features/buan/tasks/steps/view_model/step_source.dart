@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:health/health.dart';
 import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -11,6 +12,28 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../../../../core/storage/cache_store.dart';
 import '../../../../../data/models/buan_tasks/steps.dart';
 import '../../widgets/task_dates.dart';
+
+/// Günlük adım tavanı: sunucu üstünü kabul etmez (`buan.adim_tavan_asildi`). Bir günde bundan fazlası sayarın hatalı
+/// okumasıdır (Xiaomi Redmi Note 11'de 500 bin göründü; bkz. [StepTracker.record]); hiçbir kaynaktan kabul edilmez.
+/// Gösterilseydi her bildirim reddedilir, o gün puan da yazılmazdı. Gösterme ve gönderme yolları da ayrıca denetler.
+const maxDailySteps = 100000;
+
+/// Eksi, [maxDailySteps] üstü ya da [span] süresinde atılamayacak kadar büyük ([maxStepsIn]; ör. gece 00:30'da 15 bin)
+/// okuma yok sayılır (null).
+int? _sane(int? steps, [Duration? span]) =>
+    steps == null || steps < 0 || steps > maxDailySteps || (span != null && steps > maxStepsIn(span)) ? null : steps;
+
+/// Bir saatte en çok bu kadar adım (saniyede ~5,5; koşuda saatte ~11.000). Daha hızlı artış sayım değil, sayarın ya da
+/// bir uygulamanın hatalı kaydıdır. Telefonun adım geçmişi (`StepHistory.kt`) de aynı sınırı kullanır.
+const maxStepsPerHour = 20000;
+
+/// Okuma anlarındaki kayma için pay: sayar birkaç saniyelik adımı geç bildirebilir.
+const stepSlack = 200;
+
+/// [span] sürede atılabilecek en çok adım: süreyle orantılı ([maxStepsPerHour]) + [stepSlack]. Ani sıçrama (birkaç
+/// saniyede binlerce adım, birden 20 bin) hiçbir kaynaktan kabul edilmez; saat geri alındıysa yalnız pay.
+int maxStepsIn(Duration span) =>
+    stepSlack + (math.max(0, span.inMilliseconds) * maxStepsPerHour / Duration.millisecondsPerHour).floor();
 
 /// Adım sensörü hatası: izin reddi veya donanım/platform desteği yok.
 class StepSensorException implements Exception {
@@ -30,7 +53,7 @@ abstract interface class DailyTotalSensor implements StepSensor {
   /// Dünün son toplamı (gece yarısından sonra bir kez daha bildirilir); okunamazsa null.
   Future<int?> yesterdayTotal();
 
-  /// Bugünün toplamı hemen ("Adımlarımı güncelle"; akış birkaç dakikada bir okur); okunamazsa null.
+  /// Bugünün toplamı hemen ("Adımlarımı güncelle"; akış dakikada bir okur); okunamazsa null.
   Future<int?> todayTotal();
 
   /// Bugünden önceki [count] günün toplamları, eskiden yeniye (haftalık grafik; sunucu geçmiş vermez). Ya [count]
@@ -38,7 +61,9 @@ abstract interface class DailyTotalSensor implements StepSensor {
   Future<List<StepDay>> previousDays(int count);
 }
 
-/// Canlı BU'AN adım görevi: HealthKit (iOS) / Health Connect (Android) günlük toplamı, açılışta ve 5 dakikada bir.
+/// Canlı BU'AN adım görevi: HealthKit (iOS) / Health Connect (Android) günlük toplamı, açılışta, dakikada bir ve uygulama
+/// öne gelince. Bugün en son okunan toplam telefonda saklanır ([StepTracker.knownToday]): ekran açılınca okuma bitmeden
+/// o gösterilir, gün içinde gösterilen sayı düşmez (sağlık kaynakları adımları gecikmeli, toplu yazar).
 /// Yalnız `STEPS` okuma izni istenir. Her kaynakta elle girilen adımlar sayılmaz.
 ///
 /// Sağlık kaynağına adım gelmeyebilir: Health Connect Android 9–13'te ayrı uygulamadır (çoğu telefonda kurulu değil),
@@ -54,7 +79,7 @@ abstract interface class DailyTotalSensor implements StepSensor {
 class HealthStepSensor implements DailyTotalSensor {
   HealthStepSensor({
     Health? health,
-    this.interval = const Duration(minutes: 5),
+    this.interval = const Duration(minutes: 1),
     StepTracker? tracker,
     Stream<int> Function()? phoneSteps,
     Future<bool> Function({required bool ask})? phonePermission,
@@ -113,6 +138,9 @@ class HealthStepSensor implements DailyTotalSensor {
   /// uygulaması ve Health Connect'in telefon sayacı aynı yürüyüşü ayrı ayrı yazar, toplam iki üç katına çıkardı. Bu yüzden
   /// kayıtlar uygulamaya göre toplanır ve en büyüğü alınır (Health Connect'in kendi birleştirmesi de aynı adımı iki kez
   /// saymaz). iOS'ta Apple Sağlık toplamı kaynakları zaten tekilleştirir.
+  ///
+  /// Hatalı kayıtlar: süresine göre olamayacak kadar çok adımlı kayıt ([maxStepsIn]; ör. aylık toplamı tek kayda
+  /// yazan uygulama) ya da eksi kayıt sayılmaz; günlük tavanı aşan uygulama hiç sayılmaz. Diğerleri kalır.
   Future<int?> _healthTotal(DateTime from, DateTime to) async {
     if (!_android) return _health.getTotalStepsInInterval(from, to, includeManualEntry: false);
     final points = await _health.getHealthDataFromTypes(
@@ -123,25 +151,30 @@ class HealthStepSensor implements DailyTotalSensor {
     );
     final bySource = <String, num>{};
     for (final p in points) {
-      if (p.value case NumericHealthValue(:final numericValue)) {
+      if (p.value case NumericHealthValue(:final numericValue)
+          when numericValue >= 0 && numericValue <= maxStepsIn(p.dateTo.difference(p.dateFrom))) {
         bySource.update(p.sourceName, (v) => v + numericValue, ifAbsent: () => numericValue);
       }
     }
-    return bySource.values.fold<num>(0, math.max).round();
+    return bySource.values.where((v) => v <= maxDailySteps).fold<num>(0, math.max).round();
   }
 
-  /// Aralığın sağlık toplamı ve telefonun adım geçmişi (izin varsa). İkisi de yoksa ve sağlık okuması hata verdiyse hata.
+  /// Aralığın (bir gün) sağlık toplamı ve telefonun adım geçmişi (izin varsa); günlük tavanı ya da aralığın süresine göre
+  /// olabilecek en çok adımı aşan değer okunmamış sayılır. İkisi de yoksa ve sağlık okuması hata verdiyse hata.
   Future<({int? health, int? phone})> _read(DateTime from, DateTime to, {bool health = true}) async {
+    final span = to.difference(from);
     int? h;
     Object? error;
     if (health) {
       try {
-        h = await _healthTotal(from, to);
+        h = _sane(await _healthTotal(from, to), span);
       } on Object catch (e) {
         error = e;
       }
     }
-    final phone = await _history.status() == PhoneStepHistory.authorized ? await _history.steps(from, to) : null;
+    final phone = await _history.status() == PhoneStepHistory.authorized
+        ? _sane(await _history.steps(from, to), span)
+        : null;
     if (h == null && phone == null && error != null) throw error;
     return (health: h, phone: phone);
   }
@@ -220,15 +253,17 @@ class HealthStepSensor implements DailyTotalSensor {
     );
   }
 
-  /// Sağlık toplamı ve adım geçmişi [interval] aralıkla (her okuma bildirilir: "… güncellendi"), telefon sayarı geldikçe
-  /// (değer değiştiyse, en sık [phoneEvery] aralıkla). Bildirilen değer bugünün toplamıdır.
+  /// Sağlık toplamı ve adım geçmişi [interval] aralıkla ve uygulama öne gelince hemen (her okuma bildirilir: "…
+  /// güncellendi"; uygulama arka plandayken okunmaz), telefon sayarı geldikçe (değer değiştiyse, en sık [phoneEvery]
+  /// aralıkla). Bildirilen değer bugünün toplamıdır; bugün daha önce bilinenin altına düşmez.
   Stream<int> _watch({required bool health, required bool history, required bool phone, required bool phoneDenied}) {
     late final StreamController<int> out;
     Timer? poll, pending, first;
+    AppLifecycleListener? lifecycle;
     StreamSubscription<int>? phoneSub;
     int? hc, hist;
     String? readDay, lastDay;
-    // Son sağlık / geçmiş okumasındaki telefon sayarı: okumadan sonraki artış canlı eklenir (geçmiş 5 dakikada bir
+    // Son sağlık / geçmiş okumasındaki telefon sayarı: okumadan sonraki artış canlı eklenir (geçmiş dakikada bir
     // okunur; arada yürüyen kişinin sayısı dursun istenmez).
     var phoneAtRead = 0;
     int? last;
@@ -247,12 +282,15 @@ class HealthStepSensor implements DailyTotalSensor {
         final grown = _tracker!.today(now) - phoneAtRead;
         if (grown > 0) value = math.max(value, math.max(hc ?? 0, hist ?? 0) + grown);
       }
-      // Gün içinde gösterilen sayı düşmez (bir sonraki okuma gecikmeli kaynağı yeniden yazdığında).
+      // Gün içinde gösterilen sayı düşmez (bir sonraki okuma gecikmeli kaynağı yeniden yazdığında); ekran yeniden
+      // açıldığında da bugün en son bilinenin altında başlamaz.
       if (lastDay == day) value = math.max(value, last ?? 0);
+      value = math.max(value, _tracker?.knownToday(now) ?? 0);
       if (!always && value == last) return;
       last = value;
       lastDay = day;
       lastAt = now;
+      unawaited(_tracker?.rememberToday(value, now));
       out.add(value);
     }
 
@@ -306,11 +344,24 @@ class HealthStepSensor implements DailyTotalSensor {
       }
     }
 
+    void startPolling() {
+      poll?.cancel();
+      poll = Timer.periodic(interval, (_) => unawaited(read()));
+    }
+
     out = StreamController<int>(
       onListen: () {
         if (health || history) {
           unawaited(read());
-          poll = Timer.periodic(interval, (_) => unawaited(read()));
+          startPolling();
+          // Arka planda okunmaz (pil; sağlık kaynakları arka planda boş dönebilir); öne gelince hemen okunur.
+          lifecycle = AppLifecycleListener(
+            onPause: () => poll?.cancel(),
+            onResume: () {
+              unawaited(read());
+              startPolling();
+            },
+          );
         }
         if (phone) {
           phoneSub = _phoneSteps().listen(
@@ -333,6 +384,7 @@ class HealthStepSensor implements DailyTotalSensor {
         poll?.cancel();
         pending?.cancel();
         first?.cancel();
+        lifecycle?.dispose();
         await phoneSub?.cancel();
       },
     );
@@ -357,10 +409,16 @@ class HealthStepSensor implements DailyTotalSensor {
     }
     try {
       final r = await _read(DateTime(now.year, now.month, now.day), now, health: health);
-      return _merge(r.health, r.phone, now);
+      return _remember(_merge(r.health, r.phone, now), now);
     } on Object {
-      return phone ? _merge(null, null, now) : null;
+      return phone ? _remember(_merge(null, null, now), now) : null;
     }
+  }
+
+  /// Okunan bugünkü toplamı saklar (adım ekranı açılınca okuma bitmeden gösterilir).
+  int? _remember(int? total, DateTime now) {
+    if (total != null) unawaited(_tracker?.rememberToday(total, now));
+    return total;
   }
 
   /// Android'de telefon sayarını izin sormadan bir kez okuyup kaydeder: günün ilk okuması ne kadar erken olursa telefon
@@ -409,9 +467,9 @@ class HealthStepSensor implements DailyTotalSensor {
     final now = _clock();
     try {
       final r = await _read(DateTime(now.year, now.month, now.day), now);
-      return _merge(r.health, r.phone, now);
+      return _remember(_merge(r.health, r.phone, now), now);
     } on Object {
-      return _merge(null, null, now);
+      return _remember(_merge(null, null, now), now);
     }
   }
 
@@ -543,18 +601,41 @@ class StepTracker {
   final Future<void> Function(String) _write;
 
   /// Ham okumayı kaydeder, bugünün cihaz adımını döndürür. Gün değişince önceki günün son değeri saklanır ([yesterday]).
+  ///
+  /// Sayar bazı telefonlarda açılıştan beri değil aylardır sayar (Xiaomi'de yüz binler) ve dinleme başlarken bir kez 0
+  /// verebilir. Yeniden başlama sanılan bu 0'dan sonraki gerçek değer bugüne eklenirse günde yüz binler görünür
+  /// (Xiaomi'de 500 bin göründü). Bu yüzden:
+  /// - 0 taban olmaz (gerçek yeniden başlamada da sonraki değer önceki tabandan küçük gelir, o yine eklenir);
+  /// - önceki okumadan beri geçen süreye göre olamayacak kadar büyük artış ([maxStepsIn]) ya da günü [maxDailySteps]
+  ///   üstüne çıkaran artış adım değildir (sayar başka bir tabandan saymaya başladı): eklenmez, yeni değer taban olur;
+  /// - eski sürümün tavanı aşan kaydı bugün sıfırdan sayılır.
   int record(int raw, DateTime now) {
     final today = isoDay(now);
     var acc = 0;
+    int? last = raw == 0 ? null : raw;
+    // Tabanın okunduğu an (artışın süresi buna göre); eski kayıtta yoksa gece yarısı.
+    int? at = now.millisecondsSinceEpoch;
     String? prevDay;
     int? prevAcc;
     try {
       final j = jsonDecode(_read() ?? '{}') as Map<String, dynamic>;
       if (j['day'] == today) {
-        final prev = (j['last'] as num).toInt();
-        acc = (j['acc'] as num).toInt() + (raw >= prev ? raw - prev : raw); // raw < prev → cihaz yeniden başladı
+        acc = _sane((j['acc'] as num).toInt()) ?? 0;
         prevDay = j['prevDay'] as String?;
         prevAcc = (j['prevAcc'] as num?)?.toInt();
+        final prevAt = (j['at'] as num?)?.toInt();
+        if ((j['last'] as num?)?.toInt() case final prev?) {
+          if (raw == 0) {
+            last = prev;
+            at = prevAt;
+          } else {
+            final step = raw >= prev ? raw - prev : raw; // raw < prev → cihaz yeniden başladı
+            final since = now.difference(
+              prevAt == null ? DateTime(now.year, now.month, now.day) : DateTime.fromMillisecondsSinceEpoch(prevAt),
+            );
+            if (step <= maxStepsIn(since) && acc + step <= maxDailySteps) acc += step;
+          }
+        }
       } else if (j['day'] case final String day) {
         prevDay = day;
         prevAcc = (j['acc'] as num).toInt();
@@ -566,25 +647,27 @@ class StepTracker {
       _write(
         jsonEncode({
           'day': today,
-          'last': raw,
+          'last': ?last,
+          'at': ?at,
           'acc': acc,
           'prevDay': ?prevDay,
           'prevAcc': ?prevAcc,
           _yesterdayKey: ?_readAt(_yesterdayKey),
           _consentKey: ?_readAt(_consentKey),
+          _knownKey: ?_readAt(_knownKey),
         }),
       ),
     );
     return acc;
   }
 
-  /// Dün son kaydedilen cihaz adımı (dün okunmadıysa 0).
+  /// Dün son kaydedilen cihaz adımı (dün okunmadıysa ya da eski sürümün tavanı aşan kaydıysa 0).
   int yesterday(DateTime now) {
     try {
       final j = jsonDecode(_read() ?? '{}') as Map<String, dynamic>;
       final day = isoDay(DateTime(now.year, now.month, now.day - 1));
-      if (j['day'] == day) return (j['acc'] as num).toInt();
-      return j['prevDay'] == day ? (j['prevAcc'] as num).toInt() : 0;
+      if (j['day'] == day) return _sane((j['acc'] as num).toInt()) ?? 0;
+      return j['prevDay'] == day ? _sane((j['prevAcc'] as num).toInt()) ?? 0 : 0;
     } on Object {
       return 0;
     }
@@ -592,6 +675,21 @@ class StepTracker {
 
   static const _yesterdayKey = 'user.steps.yesterday';
   static const _consentKey = 'user.steps.consent';
+  static const _knownKey = 'user.steps.known';
+
+  /// Bugün en son okunan günlük toplam (sağlık kaynağı / adım geçmişi / telefon sayarı birleşik): adım ekranı açılınca
+  /// okuma bitmeden gösterilir, gösterilen sayı bunun altına düşmez. Gün değişince ya da tavanı aşıyorsa 0.
+  int knownToday(DateTime now) {
+    final v = _readAt(_knownKey)?.split('|');
+    if (v == null || v.length != 2 || v[0] != isoDay(now)) return 0;
+    return _sane(int.tryParse(v[1])) ?? 0;
+  }
+
+  /// [knownToday]'i günceller (yalnız artarsa; tavanı aşan değer saklanmaz).
+  Future<void> rememberToday(int steps, DateTime now) {
+    if (_sane(steps) == null || steps <= knownToday(now)) return Future.value();
+    return _writeAt(_knownKey, '${isoDay(now)}|$steps');
+  }
 
   /// Kişi adım görevinde telefonun adım sayımına izin verdi (açılıştaki sessiz okumalar için; çıkışta silinir).
   bool get consented => _readAt(_consentKey) != null;
@@ -619,11 +717,11 @@ class StepTracker {
     return _write(jsonEncode({...j, key: value}));
   }
 
-  /// Bugün daha önce kaydedilen cihaz adımı (sensör açılmadan önce gösterim için).
+  /// Bugün daha önce kaydedilen cihaz adımı (sensör açılmadan önce gösterim için; eski sürümün tavanı aşan kaydıysa 0).
   int today(DateTime now) {
     try {
       final j = jsonDecode(_read() ?? '{}') as Map<String, dynamic>;
-      return j['day'] == isoDay(now) ? (j['acc'] as num).toInt() : 0;
+      return j['day'] == isoDay(now) ? _sane((j['acc'] as num).toInt()) ?? 0 : 0;
     } on Object {
       return 0;
     }

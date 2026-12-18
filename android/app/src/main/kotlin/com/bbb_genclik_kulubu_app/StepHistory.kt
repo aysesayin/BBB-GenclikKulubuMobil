@@ -24,13 +24,24 @@ import java.util.concurrent.TimeUnit
  *
  * `status`: -1 kullanılamaz (adım sensörü yok ya da Play hizmetleri yok / eski: ör. Google'sız Huawei), 2 Fiziksel
  * etkinlik izni yok, 3 hazır. `subscribe`: kaydı başlatır (izin verildiyse; tekrar çağrılabilir, kayıt bundan sonrasını tutar).
- * `steps`: aralığın toplamı (`from`/`to` ms), okunamazsa null.
+ * `steps`: aralığın toplamı (`from`/`to` ms; süresine göre olamayacak kayıt sayılmaz: [maxSteps]), okunamazsa null.
  */
 object StepHistory {
     private const val CHANNEL = "genclik/step_history"
     private const val UNAVAILABLE = -1
     private const val DENIED = 2
     private const val READY = 3
+
+    /** Saatte en çok bu kadar adım ve okuma kayması payı (Dart: maxStepsPerHour, stepSlack; ikisi aynı kalmalı). */
+    private const val MAX_STEPS_PER_HOUR = 20_000L
+    private const val STEP_SLACK = 200L
+
+    /**
+     * [millis] sürede atılabilecek en çok adım: süreyle orantılı + pay. Üstü sayarın hatalı kaydıdır (ör. telefonun
+     * aylardır biriken toplamı ya da birden 20 bin tek kayıtta: Xiaomi'de günde 500 bin göründü): o kayıt sayılmaz,
+     * günün geri kalanı kalır.
+     */
+    private fun maxSteps(millis: Long): Long = STEP_SLACK + maxOf(0L, millis) * MAX_STEPS_PER_HOUR / 3_600_000L
 
     fun register(context: Context, messenger: BinaryMessenger) {
         val app = context.applicationContext
@@ -82,19 +93,60 @@ object StepHistory {
             return
         }
         try {
+            val client = FitnessLocal.getLocalRecordingClient(context)
+            // Kayıtlar tek tek: her kaydın süresi bilinir, süresine göre olamayacak kadar çok adımlı kayıt sayılmaz.
             val request = LocalDataReadRequest.Builder()
-                .aggregate(LocalDataType.TYPE_STEP_COUNT_DELTA)
-                .bucketByTime(1, TimeUnit.DAYS)
+                .read(LocalDataType.TYPE_STEP_COUNT_DELTA)
                 .setTimeRange(from, to, TimeUnit.MILLISECONDS)
                 .build()
-            FitnessLocal.getLocalRecordingClient(context)
-                .readData(request)
+            client.readData(request)
+                .addOnSuccessListener { response ->
+                    var total = 0.0
+                    var points = 0
+                    for (set in response.dataSets) {
+                        for (point in set.dataPoints) {
+                            points++
+                            val start = point.getStartTime(TimeUnit.MILLISECONDS)
+                            val end = point.getEndTime(TimeUnit.MILLISECONDS)
+                            val steps = point.getValue(LocalField.FIELD_STEPS).asInt().toLong()
+                            if (steps < 0 || steps > maxSteps(end - start)) continue
+                            total += share(steps, start, end, from, to)
+                        }
+                    }
+                    // Kayıt gelmediyse (bu sürümde tek tek okuma desteklenmiyorsa da) toplu okuma.
+                    if (points > 0) result.success(Math.round(total)) else hourly(client, from, to, result)
+                }
+                .addOnFailureListener { hourly(client, from, to, result) }
+        } catch (e: Exception) {
+            result.success(null)
+        }
+    }
+
+    /** Kaydın aralığa düşen payı: gece yarısını aşan kayıt süresine göre bölünür. */
+    private fun share(steps: Long, start: Long, end: Long, from: Long, to: Long): Double {
+        if (end <= start) return if (start in from until to) steps.toDouble() else 0.0
+        val overlap = minOf(end, to) - maxOf(start, from)
+        return if (overlap <= 0) 0.0 else steps * overlap.toDouble() / (end - start)
+    }
+
+    /** Yedek: saatlik toplamlar; saatte atılabilecekten fazlası olan saat sayılmaz. */
+    private fun hourly(client: LocalRecordingClient, from: Long, to: Long, result: MethodChannel.Result) {
+        try {
+            val request = LocalDataReadRequest.Builder()
+                .aggregate(LocalDataType.TYPE_STEP_COUNT_DELTA)
+                .bucketByTime(1, TimeUnit.HOURS)
+                .setTimeRange(from, to, TimeUnit.MILLISECONDS)
+                .build()
+            client.readData(request)
                 .addOnSuccessListener { response ->
                     var total = 0L
                     for (bucket in response.buckets) {
+                        var hour = 0L
                         for (set in bucket.dataSets) {
-                            for (point in set.dataPoints) total += point.getValue(LocalField.FIELD_STEPS).asInt()
+                            for (point in set.dataPoints) hour += point.getValue(LocalField.FIELD_STEPS).asInt()
                         }
+                        val span = bucket.getEndTime(TimeUnit.MILLISECONDS) - bucket.getStartTime(TimeUnit.MILLISECONDS)
+                        if (hour >= 0 && hour <= maxSteps(span)) total += hour
                     }
                     result.success(total)
                 }

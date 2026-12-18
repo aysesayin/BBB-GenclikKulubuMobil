@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -7,6 +8,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/buan_tasks_repository.d
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/buan_task_events.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/steps/view_model/step_source.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/steps/view_model/steps_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/tasks/widgets/task_dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -60,19 +62,132 @@ void main() {
     when(() => repo.summary()).thenAnswer((_) async => Success(summary));
   });
 
-  StepsViewModel make({StepTracker? tracker, Duration timeout = const Duration(seconds: 6)}) =>
-      StepsViewModel(repo, sensor: sensor, tracker: tracker ?? _memoryTracker(), clock: () => now, sensorTimeout: timeout);
+  StepsViewModel make({StepTracker? tracker, Duration timeout = const Duration(seconds: 6), DateTime Function()? clock}) =>
+      StepsViewModel(repo, sensor: sensor, tracker: tracker ?? _memoryTracker(), clock: clock ?? () => now, sensorTimeout: timeout);
 
   group('StepTracker', () {
+    // Okumalar arasında dakikalar geçer (aynı anda gelen büyük artış ani sıçramadır, sayılmaz).
+    DateTime at(int minutes) => now.add(Duration(minutes: minutes));
+
     test('aynı gün farkı biriktirir, yeniden başlatmayı tolere eder', () {
       final t = _memoryTracker();
       expect(t.record(1000, now), 0, reason: 'günün ilk okuması taban olur');
-      expect(t.record(1500, now), 500);
-      expect(t.record(200, now), 700, reason: 'sayaç sıfırlandı → yeni değer eklenir');
-      expect(t.today(now), 700);
+      expect(t.record(1500, at(5)), 500);
+      expect(t.record(200, at(10)), 700, reason: 'sayaç sıfırlandı → yeni değer eklenir');
+      expect(t.today(at(10)), 700);
       expect(t.today(now.add(const Duration(days: 1))), 0);
       expect(t.record(5000, now.add(const Duration(days: 1))), 0, reason: 'yeni gün sıfırdan');
     });
+
+    test('Xiaomi: sayar aylardır sayıyor ve bir kez 0 veriyor; aylık toplam bugüne eklenmez (500 bin görünmüyordu)', () {
+      final t = _memoryTracker();
+      expect(t.record(500000, now), 0, reason: 'taban');
+      expect(t.record(500300, at(5)), 300);
+      expect(t.record(0, at(6)), 300, reason: 'dinleme başlarken gelen 0 yeniden başlama sayılmaz');
+      expect(t.record(500350, at(7)), 350, reason: '0\'dan değil, önceki gerçek değerden sayılır');
+    });
+
+    test('gerçek yeniden başlamada 0\'dan sonraki adımlar yine eklenir', () {
+      final t = _memoryTracker();
+      t
+        ..record(8000, now)
+        ..record(8400, at(5)); // 400
+      expect(t.record(0, at(6)), 400);
+      expect(t.record(25, at(7)), 425, reason: 'açılıştan beri 25 adım');
+      expect(t.record(60, at(8)), 460);
+    });
+
+    test('günün ilk okuması 0 ise taban olmaz: sonraki gerçek değer taban olur', () {
+      final t = _memoryTracker();
+      expect(t.record(0, now), 0);
+      expect(t.record(480000, at(1)), 0, reason: 'aylık toplam adım sayılmaz');
+      expect(t.record(480120, at(2)), 120);
+    });
+
+    test('günü tavanın üstüne çıkaran artış eklenmez, yeni değer taban olur', () {
+      final t = _memoryTracker();
+      t
+        ..record(1000, now)
+        ..record(1500, at(5)); // 500
+      expect(t.record(7, at(6)), 507, reason: 'yeniden başlama');
+      expect(t.record(99607, at(480)), 507, reason: '8 saatte 99.600 olabilir ama gün 100 bini aşardı');
+      expect(t.record(99707, at(481)), 607);
+    });
+
+    test('ani sıçrama sayılmaz: birden 20 bin, 1 dakikada 2 bin, 10 dakikada 30 bin', () {
+      final t = _memoryTracker();
+      t.record(1000, now);
+      expect(t.record(21000, now.add(const Duration(seconds: 30))), 0, reason: '30 saniyede 20 bin olmaz');
+      expect(t.record(23000, now.add(const Duration(seconds: 90))), 0, reason: '1 dakikada 2 bin olmaz');
+      expect(t.record(53000, at(12)), 0, reason: '10 dakikada 30 bin olmaz');
+      expect(t.record(53400, at(14)), 400, reason: 'sonrası yeni tabandan sayılır');
+    });
+
+    test('süreye uygun artış sayılır: 1 dakikada 250, 10 dakikada 1.200, saatler sonra 35 bin', () {
+      final t = _memoryTracker();
+      t.record(1000, now.subtract(const Duration(hours: 3)));
+      expect(t.record(1250, now.subtract(const Duration(hours: 3) - const Duration(minutes: 1))), 250);
+      expect(t.record(2450, now.subtract(const Duration(hours: 3) - const Duration(minutes: 11))), 1450);
+      expect(t.record(37450, now), 36450, reason: '~2 saat 50 dakikada 35 bin: 56 bine kadar olabilir');
+    });
+
+    test('eski sürümün kaydında okuma anı yoksa artış gece yarısından beri sayılır', () {
+      final t = _memoryTracker(jsonEncode({'day': isoDay(now), 'last': 1000, 'acc': 200}));
+      expect(t.record(41000, now), 40200, reason: 'saat 15:00: 15 saatte 40 bin olabilir');
+    });
+
+    test('bugün en son okunan toplam saklanır: yalnız artar, gün değişince 0, sayar okuması onu silmez', () async {
+      final t = _memoryTracker();
+      expect(t.knownToday(now), 0);
+      await t.rememberToday(7400, now);
+      await t.rememberToday(7000, at(5));
+      expect(t.knownToday(at(5)), 7400, reason: 'düşmez');
+      await t.rememberToday(500000, at(6));
+      expect(t.knownToday(at(6)), 7400, reason: 'tavanı aşan saklanmaz');
+      t.record(1000, at(7));
+      expect(t.knownToday(at(7)), 7400);
+      expect(t.knownToday(now.add(const Duration(days: 1))), 0);
+    });
+
+    test('eski sürümün tavanı aşan kaydı: bugün ve dün 0 sayılır, bugün sıfırdan sayılır', () {
+      final yesterday = isoDay(now.subtract(const Duration(days: 1)));
+      final t = _memoryTracker(
+        jsonEncode({'day': isoDay(now), 'last': 500000, 'acc': 499000, 'prevDay': yesterday, 'prevAcc': 498000}),
+      );
+      expect(t.today(now), 0);
+      expect(t.yesterday(now), 0);
+      expect(t.record(500100, now), 100);
+    });
+  });
+
+  test('ekran açılınca bugün en son okunan toplam hemen gösterilir (sunucunun eski değeri değil)', () async {
+    when(
+      () => repo.report(date: any(named: 'date'), steps: any(named: 'steps')),
+    ).thenAnswer((_) async => Success(summary.copyWith(steps: 9100)));
+    final tracker = _memoryTracker();
+    await tracker.rememberToday(9100, now);
+    final vm = StepsViewModel(repo, sensor: _Health()..yesterday = null, tracker: tracker, clock: () => now);
+    await vm.start();
+    expect(vm.todaySteps, 9100, reason: 'sunucu 6240 diyor; okuma bitmeden 9100 görünür');
+    vm.dispose();
+  });
+
+  test('günlük toplam veren kaynak tavanı aşan değer verirse gösterilmez, gönderilmez', () async {
+    when(
+      () => repo.report(date: any(named: 'date'), steps: any(named: 'steps')),
+    ).thenAnswer((_) async => Success(summary.copyWith(steps: 7100)));
+    final health = _Health()..yesterday = null;
+    final vm = StepsViewModel(repo, sensor: health, tracker: _memoryTracker(), clock: () => now);
+    await vm.start();
+    health.controller.add(500000);
+    await Future<void>.delayed(Duration.zero);
+    expect(vm.todaySteps, 6240, reason: 'sunucunun değeri kalır');
+    health.controller.add(7100);
+    await Future<void>.delayed(Duration.zero);
+    expect(vm.todaySteps, 7100);
+    final sent = verify(() => repo.report(date: any(named: 'date'), steps: captureAny(named: 'steps'))).captured;
+    expect(sent, [7100]);
+    vm.dispose();
   });
 
   test('sunucu değeri gösterilir, hedefe kalan hesaplanır', () async {
@@ -111,11 +226,13 @@ void main() {
         steps: any(named: 'steps'),
       ),
     ).thenAnswer((_) async => Success(summary.copyWith(steps: 8300, claimed: true, awarded: 750)));
-    final vm = make();
+    var t = now;
+    final vm = make(clock: () => t);
     await vm.start();
     sensor.controller.add(1000);
     await Future<void>.delayed(Duration.zero);
     expect(vm.sensorState, StepSensorState.active);
+    t = now.add(const Duration(hours: 1)); // bir saatte 8.300 adım
     sensor.controller.add(9300);
     await Future<void>.delayed(Duration.zero);
     expect(vm.todaySteps, 8300);
