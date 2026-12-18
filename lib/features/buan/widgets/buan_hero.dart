@@ -10,12 +10,14 @@ import 'buan_hero_parts.dart';
 /// Kaydırmayla daralmaz; listeyle birlikte kayar.
 ///
 /// [balance] null → puanın yerinde iskelet (sahte sayı yok). [level] null → seviye kartı çizilmez.
+/// [guest] → puan yerine giriş çağrısı, "Geçmiş" yok (misafirin puanı ve geçmişi yok).
 class BuanHero extends StatelessWidget {
-  const BuanHero({super.key, required this.balance, required this.level, required this.onHistory});
+  const BuanHero({super.key, required this.balance, required this.level, required this.onHistory, this.guest = false});
 
   final int? balance;
   final BuanLevel? level;
   final VoidCallback onHistory;
+  final bool guest;
 
   @override
   Widget build(BuildContext context) {
@@ -46,13 +48,13 @@ class BuanHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    HeroTopRow(onHistory: onHistory),
+                    HeroTopRow(onHistory: guest ? null : onHistory),
                     const SizedBox(height: 14),
                     Text(
                       l.buanSlogan,
                       style: AppTypography.body(13, weight: FontWeight.w800, color: p.onBuan), // düz renk (WCAG 1.4.3)
                     ),
-                    HeroBalance(balance: balance),
+                    if (guest) const HeroGuestPrompt() else HeroBalance(balance: balance),
                     if (lv != null) ...[const SizedBox(height: 12), HeroLevelCard(level: lv)],
                   ],
                 ),

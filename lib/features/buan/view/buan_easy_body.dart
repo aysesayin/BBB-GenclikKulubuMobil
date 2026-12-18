@@ -11,6 +11,7 @@ import '../market/widgets/gift_market_entry.dart';
 import '../view_model/buan_view_model.dart';
 import '../widgets/buan_icons.dart';
 import '../widgets/task_card.dart';
+import 'buan_view.dart' show isBuanGuest;
 
 /// Kolay Mod BUAN sekmesi: büyük bakiye + TEK dikey görev listesi (sekme yok);
 /// Pazar / Lig / Rozetler listenin altında büyük tam genişlik butonlar (hediye pazarı kapalıyken Pazar düğmesi yok).
@@ -33,7 +34,7 @@ class BuanEasyBody extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.fromLTRB(20, mq.top + 12, 20, AppSpacing.tabBarHeight + mq.bottom + 28),
         children: [
-          _EasyBalance(balance: balance, onHistory: () => context.push(Routes.history)),
+          _EasyBalance(balance: balance, guest: isBuanGuest(context), onHistory: () => context.push(Routes.history)),
           if (offline) const OfflineBanner(margin: EdgeInsets.only(top: 12)),
           const SizedBox(height: 20),
           Semantics(
@@ -87,10 +88,12 @@ class BuanEasyBody extends StatelessWidget {
 }
 
 /// Kolay Mod bakiye kartı: mor gradyan, büyük sayı, "Geçmiş" butonu. Kaydırmayla daralmaz.
+/// Misafirde sayı ve "Geçmiş" yerine giriş çağrısı ("Giriş yap / Üye ol").
 class _EasyBalance extends StatelessWidget {
-  const _EasyBalance({required this.balance, required this.onHistory});
+  const _EasyBalance({required this.balance, required this.guest, required this.onHistory});
 
   final int? balance;
+  final bool guest;
   final VoidCallback onHistory;
 
   @override
@@ -111,43 +114,52 @@ class _EasyBalance extends StatelessWidget {
               child: Text(l.buanHomeTitle, style: AppTypography.display(20, color: p.onBuan)),
             ),
             const SizedBox(height: 8),
-            ExcludeSemantics(
-              child: Row(
-                children: [
-                  const BuanCoin(size: 40, ring: true),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: amount == null
-                        // Puan okunamadı: sayının yerinde iskelet (sahte sayı yok).
-                        ? Align(
-                            alignment: Alignment.centerLeft,
-                            child: Container(
-                              width: 140,
-                              height: 40,
-                              decoration: BoxDecoration(color: p.paper.withValues(alpha: .18), borderRadius: BorderRadius.circular(12)),
-                            ),
-                          )
-                        : FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: CountUpText(
-                              value: amount,
-                              animate: false,
-                              style: AppTypography.number(44, height: 1.05, color: p.onBuan),
-                            ),
-                          ),
-                  ),
-                ],
+            if (guest) ...[
+              Text(l.buanGuestTitle, style: AppTypography.display(24, height: 1.1, color: p.onBuan)),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: AppButton(label: l.onbWelcomeAccount, onPressed: () => AuthGate.openLogin(context)),
               ),
-            ),
-            const SizedBox(height: 14),
-            AppButton(
-              label: l.buanHomeHistory,
-              semanticLabel: l.buanHomeHistorySemantics,
-              variant: AppButtonVariant.outline,
-              size: AppButtonSize.medium,
-              onPressed: onHistory,
-            ),
+            ] else ...[
+              ExcludeSemantics(
+                child: Row(
+                  children: [
+                    const BuanCoin(size: 40, ring: true),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: amount == null
+                          // Puan okunamadı: sayının yerinde iskelet (sahte sayı yok).
+                          ? Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                width: 140,
+                                height: 40,
+                                decoration: BoxDecoration(color: p.paper.withValues(alpha: .18), borderRadius: BorderRadius.circular(12)),
+                              ),
+                            )
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: CountUpText(
+                                value: amount,
+                                animate: false,
+                                style: AppTypography.number(44, height: 1.05, color: p.onBuan),
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              AppButton(
+                label: l.buanHomeHistory,
+                semanticLabel: l.buanHomeHistorySemantics,
+                variant: AppButtonVariant.outline,
+                size: AppButtonSize.medium,
+                onPressed: onHistory,
+              ),
+            ],
           ],
         ),
       ),

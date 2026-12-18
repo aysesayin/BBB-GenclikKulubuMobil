@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
@@ -25,11 +26,19 @@ class BuanView extends StatelessWidget {
   const BuanView({super.key});
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => BuanViewModel(sl<BuanRepository>())..load(),
-    child: const PopupHost(screen: 'buan', child: _Body()),
-  );
+  Widget build(BuildContext context) {
+    // Sekme kabukta canlı kalır: giriş / çıkışta ekran baştan yüklenir (misafirde puan, seviye ve seri yok).
+    final guest = isBuanGuest(context);
+    return ChangeNotifierProvider(
+      key: ValueKey(guest),
+      create: (_) => BuanViewModel(sl<BuanRepository>())..load(),
+      child: const PopupHost(screen: 'buan', child: _Body()),
+    );
+  }
 }
+
+/// Misafir mi? (Oturum sağlayıcısı yoksa üye sayılır.) Misafirde puan yerine giriş çağrısı, "Geçmiş" yok.
+bool isBuanGuest(BuildContext context) => context.select<SessionController?, bool>((s) => s?.isGuest ?? false);
 
 class _Body extends StatelessWidget {
   const _Body();
@@ -76,7 +85,12 @@ class _Content extends StatelessWidget {
         slivers: [
           // Tasarım E · BUAN: hero (puan + seviye) → seri kartı → Kazan / Pazar / Lig / Rozet → görev bölümleri.
           SliverToBoxAdapter(
-            child: BuanHero(balance: balance, level: data.level, onHistory: () => context.push(Routes.history)),
+            child: BuanHero(
+              balance: balance,
+              level: data.level,
+              guest: isBuanGuest(context),
+              onHistory: () => context.push(Routes.history),
+            ),
           ),
           if (offline) const SliverToBoxAdapter(child: OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0))),
           if (st != null)

@@ -105,7 +105,8 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
   }
 
   /// Görev listesinin hatası ekranı hataya düşürür. Cüzdan, seviye ya da seri ucu okunamazsa
-  /// ([UnavailableException]) o parça çizilmez; bunlardan gelen başka hata yine ekranı hataya düşürür.
+  /// ([UnavailableException]) ya da oturum isterse ([UnauthorizedException]: misafir; görev listesi oturumsuz da gelir)
+  /// o parça çizilmez; bunlardan gelen başka hata yine ekranı hataya düşürür.
   @override
   Object? get memoKey => '';
 
@@ -122,7 +123,7 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
     if (tasks case Failure(:final error)) return Failure(error);
     final extras = <ApiResult<Object>>[wallet, level, streak];
     for (final r in extras) {
-      if (r case Failure(:final error) when error is! UnavailableException) return Failure(error);
+      if (r case Failure(:final error) when error is! UnavailableException && error is! UnauthorizedException) return Failure(error);
     }
     final groups = [...?tasks.dataOrNull].where((g) => g.tasks.isNotEmpty).toList();
     return Success(

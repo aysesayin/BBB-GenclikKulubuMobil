@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../l10n/l10n.dart';
 import '../network/api_endpoints.dart';
 import '../network/app_exception.dart';
+import '../session/session_controller.dart';
 import '../theme/app_theme.dart';
 import 'app_button.dart';
 import 'app_icon.dart';
 import 'app_icons.dart';
+import 'auth_gate.dart';
 import 'blob.dart';
 import 'mascot.dart';
 
@@ -45,6 +48,26 @@ class ErrorStateView extends StatefulWidget {
 class _ErrorStateViewState extends State<ErrorStateView> {
   bool _busy = false;
 
+  /// Oturum (izole widget testlerinde yok): sayfa "giriş yap" gösterirken giriş yapılınca kendiliğinden yeniden yüklenir.
+  SessionController? _session;
+
+  @override
+  void initState() {
+    super.initState();
+    _session = Provider.of<SessionController?>(context, listen: false)?..addListener(_onSession);
+  }
+
+  @override
+  void dispose() {
+    _session?.removeListener(_onSession);
+    super.dispose();
+  }
+
+  /// Sekme ve alt sayfalar kabukta canlı kalır: girişten dönünce "giriş yap" yerine içerik gelsin.
+  void _onSession() {
+    if (widget.error is UnauthorizedException && _session?.isAuthenticated == true && !_busy && mounted) _retry();
+  }
+
   Future<void> _retry() async {
     setState(() => _busy = true);
     await widget.onRetry();
@@ -54,6 +77,17 @@ class _ErrorStateViewState extends State<ErrorStateView> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    // Oturum gerektiren içerik (misafir ya da süresi dolmuş oturum): hata değil, giriş çağrısı.
+    if (widget.error is UnauthorizedException) {
+      return _MascotMessage(
+        mood: MascotMood.happy,
+        motion: MascotMotion.float,
+        titleSize: 30,
+        title: l.signInWallTitle,
+        message: l.signInWallMessage,
+        actions: [AppButton(label: l.onbWelcomeAccount, onPressed: () => AuthGate.openLogin(context))],
+      );
+    }
     final offline = widget.error is NetworkException;
     return _MascotMessage(
       mood: MascotMood.surprised,

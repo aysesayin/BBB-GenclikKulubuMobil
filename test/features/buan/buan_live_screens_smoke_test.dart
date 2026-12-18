@@ -10,7 +10,9 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
+import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
@@ -47,6 +49,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'buan_fixtures.dart';
 
 const _sizes = [Size(393, 852), Size(360, 800)];
+
+class _MockSecure extends Mock implements SecureStorage {}
 
 const _declare = BuanTask(
   id: 'HAFTALIK_KITAP',
@@ -267,6 +271,37 @@ void main() {
     await pump(tester, const BuanView());
     expect(tester.widget<HeroBalance>(find.byType(HeroBalance)).balance, 12450);
     verify(() => repo.loadGiftBalance()).called(greaterThan(0));
+  });
+
+  testWidgets('E1 canlı misafir: seviye ve seri oturum isterse hata yok; puan yerine giriş çağrısı, görevler görünür', (
+    tester,
+  ) async {
+    when(() => repo.level()).thenAnswer((_) async => const Failure(UnauthorizedException()));
+    when(() => repo.streak()).thenAnswer((_) async => const Failure(UnauthorizedException()));
+    addTearDown(() {
+      when(() => repo.level()).thenAnswer((_) async => const Failure(UnavailableException()));
+      when(() => repo.streak()).thenAnswer((_) async => const Failure(UnavailableException()));
+    });
+    // Geri yüklenmemiş oturum misafirdir.
+    final guest = SessionController(secure: _MockSecure(), cache: await CacheStore.create());
+    for (final easy in [false, true]) {
+      await prefs.setEasyMode(easy);
+      await forEachVariant(tester, (dark) async {
+        await tester.pumpWidget(
+          ChangeNotifierProvider<SessionController>.value(value: guest, child: app(const BuanView(), dark: dark)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(ErrorStateView), findsNothing);
+        expect(find.text('Bir şeyler ters gitti'), findsNothing);
+        expect(find.text("Giriş yap, görevlerle BU'AN biriktir"), findsOneWidget);
+        expect(find.text('Giriş yap / Üye ol'), findsOneWidget);
+        expect(find.byType(HeroBalance), findsNothing);
+        expect(find.text('Geçmiş'), findsNothing);
+        expect(find.text('Günlük Şans'), findsOneWidget);
+      });
+    }
+    await prefs.setEasyMode(false);
   });
 
   group('canlı Pazar / Lig / Rozetler: uç kapalıyken sayfa açık durmaz ("Yakında" ve hata yok)', () {

@@ -37,6 +37,16 @@ abstract final class AuthGate {
 
   static Future<void> show(BuildContext context, {String? title}) =>
       AppSheet.show<void>(context, builder: (ctx) => _AuthGateBody(title: title));
+
+  /// Giriş yolu: girişten sonra misafirin bulunduğu sayfaya (etkinlik, fırsat, BU'AN…) dönülür; `from` yoksa giriş
+  /// Keşfet'e atar. Detaylar push ile açılır; ekrandaki sayfa [topLocation] ile okunur.
+  static String loginRoute(BuildContext context) {
+    final from = topLocation(GoRouter.of(context).routerDelegate.currentConfiguration).toString();
+    return from.isEmpty || from == Routes.home ? Routes.login : Uri(path: Routes.login, queryParameters: {'from': from}).toString();
+  }
+
+  /// Sheet'siz giriş ("Giriş yap / Üye ol": giriş de üyelik de aynı sayfada); sayfa içi misafir çağrıları kullanır.
+  static void openLogin(BuildContext context) => GoRouter.of(context).push(loginRoute(context));
 }
 
 class _AuthGateBody extends StatelessWidget {
@@ -61,13 +71,9 @@ class _AuthGateBody extends StatelessWidget {
       router.push(route);
     }
 
-    // Girişten sonra misafirin bulunduğu sayfaya (etkinlik, fırsat…) dönülür; `from` yoksa giriş Keşfet'e atar.
-    // Detaylar push ile açılır; ekrandaki sayfa [topLocation] ile okunur. Kayıt akışı (ilgi alanları) `from`
+    // Girişten sonra misafirin bulunduğu sayfaya dönülür ([AuthGate.loginRoute]). Kayıt akışı (ilgi alanları) `from`
     // taşımadığından yalnız girişte geçilir.
-    void login() {
-      final from = topLocation(GoRouter.of(context).routerDelegate.currentConfiguration).toString();
-      go(from.isEmpty || from == Routes.home ? Routes.login : Uri(path: Routes.login, queryParameters: {'from': from}).toString());
-    }
+    void login() => go(AuthGate.loginRoute(context));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

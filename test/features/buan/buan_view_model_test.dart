@@ -73,6 +73,34 @@ void main() {
     vm.dispose();
   });
 
+  test('misafir: seviye, seri ve puan oturum isterse (401) hata değil, görevlerle açılır', () async {
+    final guest = MockBuanRepository();
+    when(() => guest.giftMarketEnabled()).thenAnswer((_) async => false);
+    when(() => guest.points(page: any(named: 'page'))).thenAnswer((_) async => const Failure(UnauthorizedException()));
+    when(() => guest.wallet()).thenAnswer((_) async => const Failure(UnavailableException()));
+    when(() => guest.level()).thenAnswer((_) async => const Failure(UnauthorizedException()));
+    when(() => guest.streak()).thenAnswer((_) async => const Failure(UnauthorizedException()));
+    when(() => guest.tasks()).thenAnswer(
+      (_) async => Success([BuanTaskGroup(id: 'daily', title: 'Günlük', tasks: [task(BuanTaskType.spin)])]),
+    );
+    final vm = BuanViewModel(guest);
+    await vm.load();
+    final data = (vm.state as ViewSuccess<BuanHomeData>).data;
+    expect(data.level, isNull);
+    expect(data.streak, isNull);
+    expect(vm.balance, isNull);
+    expect(vm.allTasks.map((t) => t.type), [BuanTaskType.spin]);
+    vm.dispose();
+  });
+
+  test('görev listesi oturum isterse ekran hataya düşer (sayfa "giriş yap" gösterir)', () async {
+    when(() => repo.tasks()).thenAnswer((_) async => const Failure(UnauthorizedException()));
+    final vm = BuanViewModel(repo);
+    await vm.load();
+    expect((vm.state as ViewError).error, isA<UnauthorizedException>());
+    vm.dispose();
+  });
+
   test('canlı: üstteki puan pazar kapalıyken `puanlarim` kazanılan toplamı, açıkken harcanabilir bakiye', () async {
     final live = MockBuanRepository();
     when(() => live.wallet()).thenAnswer((_) async => const Failure(UnavailableException()));

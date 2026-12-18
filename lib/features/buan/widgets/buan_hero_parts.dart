@@ -10,7 +10,8 @@ import '../../../l10n/l10n.dart';
 class HeroTopRow extends StatelessWidget {
   const HeroTopRow({super.key, required this.onHistory});
 
-  final VoidCallback onHistory;
+  /// null → "Geçmiş" çipi çizilmez (misafir).
+  final VoidCallback? onHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -37,33 +38,64 @@ class HeroTopRow extends StatelessWidget {
             child: Text(l.buanHomeTitle, maxLines: 1, style: AppTypography.display(22, color: p.onBuan)),
           ),
         ),
-        Pressable(
-          onTap: onHistory,
-          scale: PressScale.small,
-          borderRadius: BorderRadius.circular(20),
-          // Mor degrade zeminde yarı saydam çip: örtü açık renkte ki basış görünsün.
-          overlayColor: p.paper,
-          semanticLabel: l.buanHomeHistorySemantics,
-          child: ExcludeSemantics(
-            child: DecoratedBox(
-              // Koyu temada degrade açık mor: beyaz yazı koyu mor çipte ≥ 4,5:1 (WCAG 1.4.3).
-              decoration: BoxDecoration(
-                color: p.isDark ? p.buanShadow : p.paper.withValues(alpha: .16),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                child: Text(
-                  l.buanHomeHistory,
-                  style: AppTypography.body(13, weight: FontWeight.w900, color: p.paper),
+        if (onHistory case final onHistory?)
+          Pressable(
+            onTap: onHistory,
+            scale: PressScale.small,
+            borderRadius: BorderRadius.circular(20),
+            // Mor degrade zeminde yarı saydam çip: örtü açık renkte ki basış görünsün.
+            overlayColor: p.paper,
+            semanticLabel: l.buanHomeHistorySemantics,
+            child: ExcludeSemantics(
+              child: DecoratedBox(
+                // Koyu temada degrade açık mor: beyaz yazı koyu mor çipte ≥ 4,5:1 (WCAG 1.4.3).
+                decoration: BoxDecoration(
+                  color: p.isDark ? p.buanShadow : p.paper.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  child: Text(
+                    l.buanHomeHistory,
+                    style: AppTypography.body(13, weight: FontWeight.w900, color: p.paper),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
+    );
+  }
+}
+
+/// Misafir: puanın yerinde giriş çağrısı ("Giriş yap / Üye ol"; girişten sonra BU'AN'a dönülür).
+class HeroGuestPrompt extends StatelessWidget {
+  const HeroGuestPrompt({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const _HeroCoin(),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(l.buanGuestTitle, style: AppTypography.display(22, height: 1.1, color: p.onBuan)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AppButton(label: l.onbWelcomeAccount, size: AppButtonSize.medium, onPressed: () => AuthGate.openLogin(context)),
+        ],
+      ),
     );
   }
 }
@@ -78,12 +110,7 @@ class HeroBalance extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final amount = balance;
-    final coin = SvgArt(
-      '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${p.paper.hex}"/>'
-      '<circle cx="12" cy="12" r="9" fill="${p.buanFill.hex}"/><path d="M9.8 8l6.4 4-6.4 4z" fill="${p.glow.hex}"/></svg>',
-      width: 44,
-      height: 44,
-    );
+    const coin = _HeroCoin();
     return Semantics(
       liveRegion: true,
       label: amount == null ? null : context.l10n.buanBalanceSemantics(Fmt.number(amount)),
@@ -199,6 +226,22 @@ class HeroLevelCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Hero'daki halka coin (mor zeminde beyaz çerçeveli): puanın ve misafir çağrısının başında.
+class _HeroCoin extends StatelessWidget {
+  const _HeroCoin();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return SvgArt(
+      '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${p.paper.hex}"/>'
+      '<circle cx="12" cy="12" r="9" fill="${p.buanFill.hex}"/><path d="M9.8 8l6.4 4-6.4 4z" fill="${p.glow.hex}"/></svg>',
+      width: 44,
+      height: 44,
     );
   }
 }
