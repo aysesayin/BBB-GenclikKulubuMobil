@@ -19,3 +19,11 @@ void openSessions(BuildContext context, String itemId) {
   }
   context.push(route);
 }
+
+/// Program sayfasını açar (tarihler, gruplar, kayıt durumu, Başvur). Seansla satılan programda (kort kiralama) Başvur
+/// oradan seans ekranına geçer; takvim doğrudan açılmaz: programın bu hafta seansı yoksa takvim boş kalır, ürün
+/// "bulunamaz" (spor okulu ve arama sonuçları da böyle açılır).
+void openProgram(BuildContext context, String programId) {
+  Haptics.selection();
+  context.push(Routes.event(programId));
+}

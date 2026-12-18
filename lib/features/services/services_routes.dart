@@ -13,14 +13,15 @@ import 'payment/view/payment_view.dart';
 import 'pool/view/pools_view.dart';
 import 'session/view/session_view.dart';
 import 'sports_school/view/sports_school_view.dart';
+import 'tennis/view/tennis_view.dart';
 
 /// Keşfet sekmesi içindeki alt rotalar (alt navigasyon görünür).
 final List<RouteBase> servicesKesfetRoutes = [
   GoRoute(path: 'havuzlar', builder: (_, _) => const PoolsView()),
-  // `?sekme=tenis` ([Routes.tennis]): Spor Okulları yerine Tenis sayfası (sekme seçici yok).
+  // `?sekme=tenis` ([Routes.tennis]): Spor Okulları yerine Tenis sayfası (ana sayfadaki Tenis kısayolu).
   GoRoute(
     path: 'spor-okullari',
-    builder: (_, s) => SportsSchoolView(tennis: s.uri.queryParameters['sekme'] == 'tenis'),
+    builder: (_, s) => s.uri.queryParameters['sekme'] == 'tenis' ? const TennisView() : const SportsSchoolView(),
   ),
 ];
 

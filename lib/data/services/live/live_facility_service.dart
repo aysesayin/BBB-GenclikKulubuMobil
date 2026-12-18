@@ -267,18 +267,43 @@ class LiveFacilityService extends FacilityService {
     }
   }
 
+  /// Tenis programları + tesisler (kart fotoğrafı ve ilçe; Havuzlar'la aynı önbellek). Tesis isteği isteğe bağlıdır:
+  /// hata verirse liste fotoğrafsız gelir.
   @override
-  Future<ApiResult<List<TennisProduct>>> tennisProducts() => _live.get(
-    LiveEndpoints.programs,
-    query: _tennisPrograms,
-    parse: _tennisProducts,
-    cacheKey: 'live.programlar.tenis',
-  );
+  Future<ApiResult<List<TennisProduct>>> tennisProducts() async {
+    final all = await Future.wait<ApiResult<Object?>>([
+      _live.get(LiveEndpoints.programs, query: _tennisPrograms, parse: (d) => d, cacheKey: 'live.programlar.tenis'),
+      _live.get(LiveEndpoints.facilities, query: _facilities, parse: (d) => d, cacheKey: 'live.tesisler'),
+    ]);
+    final (programs, facilities) = (all[0], all[1]);
+    if (programs case Failure(:final error)) return Failure(error);
+    try {
+      return Success(
+        _tennisProducts(programs.dataOrNull, facilities.dataOrNull),
+        fromCache: programs is Success && programs.fromCache,
+      );
+    } on Object catch (e) {
+      return Failure(ParseException(e));
+    }
+  }
 
   @override
-  List<TennisProduct>? cachedTennisProducts() => _live.cached('live.programlar.tenis', query: _tennisPrograms, parse: _tennisProducts);
+  List<TennisProduct>? cachedTennisProducts() {
+    final programs = _live.cached<Object?>('live.programlar.tenis', query: _tennisPrograms, parse: (d) => d);
+    if (programs == null) return null;
+    try {
+      return _tennisProducts(programs, _live.cached<Object?>('live.tesisler', query: _facilities, parse: (d) => d));
+    } on Object {
+      return null;
+    }
+  }
 
-  static List<TennisProduct> _tennisProducts(Object? d) => _rows(d).map(FacilityMappers.tennisProduct).toList();
+  static const _facilities = {'sayfa': 1, 'boyut': _pageSize};
+
+  static List<TennisProduct> _tennisProducts(Object? programs, Object? facilities) {
+    final tesisler = {for (final t in _rows(facilities)) LiveJson.str(t, 'id'): t};
+    return [for (final p in _rows(programs)) FacilityMappers.tennisProduct(p, tesisler: tesisler)];
+  }
 
   /// Düz dizi ya da sayfalı `{kayitlar:[…]}`.
   static List<Map<String, dynamic>> _rows(Object? d) => LiveJson.maps(d is Map ? d['kayitlar'] : d);

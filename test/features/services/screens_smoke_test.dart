@@ -30,6 +30,7 @@ import 'package:bbb_genclik_kulubu_app/features/services/payment/view_model/paym
 import 'package:bbb_genclik_kulubu_app/features/services/pool/view/pools_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/session/view/session_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/sports_school/view/sports_school_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/tennis/view/tennis_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/widgets/service_row_card.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -347,7 +348,7 @@ void main() {
       expect(find.text('Yüzme'), findsOneWidget);
       expect(find.byType(SegmentedTabs), findsNothing);
       expect(find.text('Özel ders'), findsNothing);
-      await pump(tester, const SportsSchoolView(tennis: true), width);
+      await pump(tester, const TennisView(), width);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(SegmentedTabs), findsNothing);

@@ -8,7 +8,28 @@
         "name": "Özel ders",
         "subtitle": "Antrenörle birebir · 60 dk",
         "tile": 5,
-        "ageGroupIds": []
+        "ageGroupIds": [],
+        "facilityId": "fac-hudavendigar",
+        "facility": "Hüdavendigar Spor Tesisleri",
+        "district": "Osmangazi",
+        "category": "Özel Ders",
+        "minAge": 7,
+        "weekdays": [
+          1,
+          3,
+          5
+        ],
+        "start": "09:00",
+        "end": "18:00",
+        "slotMinutes": 60,
+        "price": 750,
+        "priceUnit": "session",
+        "registration": {
+          "code": "open",
+          "salesEnd": "2027-01-31T20:59:00Z",
+          "occupancy": "available"
+        },
+        "sessionSale": true
       },
       {
         "id": "tns-acik-kort",
@@ -16,7 +37,32 @@
         "name": "Açık kort",
         "subtitle": "Sert zemin · saatlik",
         "tile": 2,
-        "ageGroupIds": []
+        "ageGroupIds": [],
+        "facilityId": "fac-hudavendigar",
+        "facility": "Hüdavendigar Spor Tesisleri",
+        "district": "Osmangazi",
+        "category": "Açık Kort",
+        "minAge": 18,
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "start": "08:00",
+        "end": "22:00",
+        "slotMinutes": 60,
+        "price": 300,
+        "priceUnit": "session",
+        "registration": {
+          "code": "open",
+          "salesEnd": "2027-01-15T20:59:00Z",
+          "occupancy": "available"
+        },
+        "sessionSale": true
       },
       {
         "id": "tns-kapali-kort",
@@ -24,7 +70,30 @@
         "name": "Kapalı kort",
         "subtitle": "Kış dönemi · saatlik",
         "tile": 3,
-        "ageGroupIds": []
+        "ageGroupIds": [],
+        "facilityId": "fac-hudavendigar",
+        "facility": "Hüdavendigar Spor Tesisleri",
+        "district": "Osmangazi",
+        "category": "Kapalı Kort",
+        "minAge": 18,
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "start": "10:00",
+        "end": "22:00",
+        "slotMinutes": 90,
+        "price": 450,
+        "priceUnit": "session",
+        "registration": {
+          "code": "open",
+          "salesEnd": "2027-01-15T20:59:00Z",
+          "occupancy": "available"
+        },
+        "sessionSale": true
       },
       {
         "id": "tns-toprak-kort",
@@ -32,7 +101,25 @@
         "name": "Toprak kort",
         "subtitle": "Mayıs–Ekim · saatlik",
         "tile": 6,
-        "ageGroupIds": []
+        "ageGroupIds": [],
+        "facilityId": "fac-hudavendigar",
+        "facility": "Hüdavendigar Spor Tesisleri",
+        "district": "Osmangazi",
+        "category": "Toprak Kort",
+        "weekdays": [
+          6,
+          7
+        ],
+        "start": "09:00",
+        "end": "19:00",
+        "slotMinutes": 60,
+        "price": 350,
+        "priceUnit": "session",
+        "registration": {
+          "code": "notYetOpen",
+          "salesStart": "2027-05-01T06:00:00Z"
+        },
+        "sessionSale": true
       },
       {
         "id": "tns-yetiskin-kursu",
@@ -42,7 +129,26 @@
         "tile": 4,
         "ageGroupIds": [
           "age-yetiskin"
-        ]
+        ],
+        "facilityId": "fac-acemler",
+        "facility": "Acemler BUSKİ Spor Tesisleri",
+        "district": "Osmangazi",
+        "category": "Yetişkin Kursu",
+        "minAge": 18,
+        "weekdays": [
+          2,
+          4
+        ],
+        "start": "19:00",
+        "end": "20:30",
+        "price": 1800,
+        "priceUnit": "term",
+        "registration": {
+          "code": "open",
+          "salesEnd": "2027-01-10T20:59:00Z",
+          "occupancy": "available"
+        },
+        "remaining": 3
       },
       {
         "id": "tns-takim-altyapi",
@@ -53,7 +159,24 @@
         "ageGroupIds": [
           "age-6-9",
           "age-10-14"
-        ]
+        ],
+        "facilityId": "fac-acemler",
+        "facility": "Acemler BUSKİ Spor Tesisleri",
+        "district": "Osmangazi",
+        "category": "Takım Alt Yapı",
+        "minAge": 8,
+        "maxAge": 14,
+        "weekdays": [
+          6,
+          7
+        ],
+        "start": "10:00",
+        "end": "12:00",
+        "price": 0,
+        "priceUnit": "term",
+        "registration": {
+          "code": "invited"
+        }
       },
       {
         "id": "tns-pickleball",
@@ -61,7 +184,22 @@
         "name": "Pickleball",
         "subtitle": "Başlangıç grubu",
         "tile": 5,
-        "ageGroupIds": []
+        "ageGroupIds": [],
+        "facilityId": "fac-acemler",
+        "facility": "Acemler BUSKİ Spor Tesisleri",
+        "district": "Osmangazi",
+        "category": "Pickleball",
+        "minAge": 16,
+        "weekdays": [
+          3
+        ],
+        "start": "18:00",
+        "end": "19:30",
+        "price": 900,
+        "priceUnit": "term",
+        "registration": {
+          "code": "closed"
+        }
       },
       {
         "id": "tns-kort-kirasi",
@@ -69,7 +207,31 @@
         "name": "Kort kirası",
         "subtitle": "Arkadaşlarınla · 4 kişiye kadar",
         "tile": 3,
-        "ageGroupIds": []
+        "ageGroupIds": [],
+        "facilityId": "fac-hudavendigar",
+        "facility": "Hüdavendigar Spor Tesisleri",
+        "district": "Osmangazi",
+        "category": "Kort Kiralama",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "start": "08:00",
+        "end": "22:00",
+        "slotMinutes": 60,
+        "price": 300,
+        "priceUnit": "session",
+        "registration": {
+          "code": "open",
+          "salesEnd": "2027-01-15T20:59:00Z",
+          "occupancy": "available"
+        },
+        "sessionSale": true
       }
     ]
   },

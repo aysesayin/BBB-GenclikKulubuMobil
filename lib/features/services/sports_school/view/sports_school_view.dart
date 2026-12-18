@@ -11,8 +11,6 @@ import '../../../../data/models/services/sports.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../faq/widgets/faq_section.dart';
-import '../../tennis/view_model/tennis_view_model.dart';
-import '../../tennis/widgets/tennis_list.dart';
 import '../../widgets/service_row_card.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
@@ -22,34 +20,27 @@ import '../widgets/branch_programs.dart';
 import '../widgets/sports_filter.dart';
 
 /// H4 · Spor Okulları (Keşfet sekmesi içinde). Havuz akışıyla aynı: branş → dönem → grup/seans → satın al.
-/// Sekme yok: Tenis ayrı sayfa olarak açılır ([tennis], ana sayfadaki Tenis kısayolu, `Routes.tennis`).
+/// Sekme yok: Tenis kendi sayfasında (`TennisView`, ana sayfadaki Tenis kısayolu, `Routes.tennis`).
 class SportsSchoolView extends StatelessWidget {
-  const SportsSchoolView({super.key, this.tennis = false});
-
-  /// true → Tenis sayfası (Spor Okulları ızgarası yok); yaş seçicisi Spor Okulları kataloğundan gelir.
-  final bool tennis;
+  const SportsSchoolView({super.key});
 
   @override
-  Widget build(BuildContext context) => MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => SportsSchoolViewModel(sl<FacilityRepository>())..load()),
-          if (tennis) ChangeNotifierProvider(lazy: false, create: (_) => TennisViewModel(sl<FacilityRepository>())..load()),
-        ],
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+        create: (_) => SportsSchoolViewModel(sl<FacilityRepository>())..load(),
         child: Scaffold(
           backgroundColor: context.palette.bg,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppBackHeader(title: tennis ? context.l10n.svcSportsTabTennis : context.l10n.svcSportsTitle),
-              // Tenis kendi listesini kendisi yükler: Spor Okulları kataloğunu (5 istek) beklemez.
-              Expanded(child: tennis ? const _TennisTab() : const _SchoolsTab()),
+              AppBackHeader(title: context.l10n.svcSportsTitle),
+              const Expanded(child: _SchoolsTab()),
             ],
           ),
         ),
       );
 }
 
-/// Branşın programı: spor okulu (dönemlik) program sayfasında, kort kiralama takvimde; birden çok tesis / saat varsa
+/// Branşın programı program sayfasında (kort kiralamada da; saat orada Başvur'la seçilir); birden çok tesis / saat varsa
 /// önce seçim listesi (altında seçili dönem).
 void _open(BuildContext context, BranchTile t) =>
     openBranch(context, t, subtitle: context.read<SportsSchoolViewModel>().term?.label);
@@ -90,36 +81,6 @@ class _SchoolsTab extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Tenis sayfası: ürün listesi ve SSS. Dönem süzgeci tenis ürünlerini süzmez, çizilmez; yaş seçicisi yalnız yaşa bağlı
-/// ürün varsa ve katalog geldiyse.
-class _TennisTab extends StatelessWidget {
-  const _TennisTab();
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.watch<SportsSchoolViewModel>();
-    final byAge = context.select<TennisViewModel, bool>((t) => t.hasAgeGroups) && vm.ageGroups.isNotEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (byAge) SportsFilterBar(vm: vm, showTerm: false, ages: vm.ageGroups),
-        Expanded(
-          child: ListView(
-            padding: _listPadding(context),
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, byAge ? 12 : 16, 20, 24),
-                child: TennisList(ageGroupId: byAge ? vm.ageGroupId : null),
-              ),
-              const FaqSection(category: FaqCategory.tennis, padding: EdgeInsets.symmetric(horizontal: 20)),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

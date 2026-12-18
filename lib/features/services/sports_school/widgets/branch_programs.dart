@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/sports.dart';
 import '../../../../l10n/l10n.dart';
@@ -14,20 +11,15 @@ import 'branch_card.dart';
 
 /// Branş kartına dokununca: tek program → doğrudan açılır; birden çok (farklı tesis / saat) → önce seçim listesi.
 /// [subtitle] listede branş adının altında (ör. seçili dönem).
+///
+/// Program her zaman program sayfasında açılır: dönemlik programda (spor okulu) takvimde seans yoktur, grup başvuruda
+/// seçilir; seansla satılan programda (kort kiralama) saat Başvur'la seans ekranında seçilir.
 Future<void> openBranch(BuildContext context, BranchTile tile, {String? subtitle}) async {
   final choices = tile.choices;
   if (choices.isEmpty) return;
   final o = choices.length == 1 ? choices.single : await _pickProgram(context, tile, choices, subtitle);
   if (o == null || !context.mounted) return;
-  openBranchOffer(context, o);
-}
-
-/// Seansla satılan program (kort kiralama) takvim ekranında; dönemlik program (spor okulu: takvimde seans yok, grup
-/// başvuruda seçilir) program sayfasında açılır.
-void openBranchOffer(BuildContext context, BranchOffer o) {
-  if (o.sessionSale) return openSessions(context, o.itemId);
-  Haptics.selection();
-  context.push(Routes.event(o.itemId));
+  openProgram(context, o.itemId);
 }
 
 Future<BranchOffer?> _pickProgram(BuildContext context, BranchTile tile, List<BranchOffer> choices, String? subtitle) =>

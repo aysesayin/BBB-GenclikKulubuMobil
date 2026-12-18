@@ -1,0 +1,43 @@
+{
+  "@@locale": "tr",
+  "tenisHeroTitle": "Kortlar ve dersler",
+  "tenisHeroBody": "Kortu saatlik kirala ya da tenis dersine katıl.",
+  "tenisOpenCount": "{count} programda kayıt açık",
+  "@tenisOpenCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tenisNoneOpen": "Şu an kayıt açık program yok",
+  "tenisOpen": "Kayıt açık",
+  "tenisOpenUntil": "Kayıt açık · son gün {date}",
+  "@tenisOpenUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "tenisSpotsLeft": "{count} yer kaldı",
+  "@tenisSpotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tenisHourly": "Saatlik",
+  "tenisSlotMinutes": "{minutes} dk",
+  "@tenisSlotMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "tenisOtherPlace": "Diğer kortlar",
+  "tenisEmptyTitle": "Şu an tenis programı yok",
+  "tenisEmptyMessage": "Yeni kort ve ders dönemleri açılınca burada görünür."
+}

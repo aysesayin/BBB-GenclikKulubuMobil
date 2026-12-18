@@ -180,17 +180,63 @@ abstract final class FacilityMappers {
     return 'users';
   }
 
-  /// `ProgramOzetDto` (sporDali=tenis) → [TennisProduct].
-  static TennisProduct tennisProduct(Map<String, dynamic> j) {
+  /// `ProgramOzetDto` (sporDali=tenis) → [TennisProduct]. [tesisler]: `tesisler` satırları kimliğe göre (ilçe ve kapak
+  /// fotoğrafı); tesis bulunamazsa ilçe boş, fotoğraf yok. Ücret birimi: seansla satılan (kort kiralama) seans başına,
+  /// diğerleri dönem başına.
+  static TennisProduct tennisProduct(Map<String, dynamic> j, {Map<String, Map<String, dynamic>> tesisler = const {}}) {
     final id = LiveJson.str(j, 'id');
     final subtitle = LiveJson.str(j, 'ozet');
+    final category = LiveJson.str(j, 'kategoriAdi');
+    final model = LiveJson.str(j, 'kayitModeli').toUpperCase();
+    final code = LiveJson.str(j, 'kategoriKodu').toUpperCase();
+    final facilityId = LiveJson.str(j, 'tesisId');
+    final tesis = tesisler[facilityId];
+    final address = tesis == null ? '' : LiveJson.str(tesis, 'adres');
+    final kapak = tesis?['kapak'];
+    final medyaId = kapak is Map ? (kapak['medyaId'] as String? ?? '') : '';
+    final days = (j['seansGunleri'] as List?)?.isNotEmpty ?? false ? j['seansGunleri'] as List : (j['dersGunleri'] as List? ?? const []);
+    final slots = LiveJson.maps(j['seansSaatleri']);
+    final perSession = model == 'SEANS' || code.contains('SEANS') || code.contains('SERBEST') || code.contains('TOPLU');
+    final paid = LiveJson.flag(j, 'ucretliMi', true);
     return TennisProduct(
       id: id,
       itemId: id,
       name: LiveJson.str(j, 'ad'),
-      subtitle: subtitle.isNotEmpty ? subtitle : LiveJson.str(j, 'kategoriAdi'),
+      subtitle: subtitle.isNotEmpty ? subtitle : category,
       tile: LiveJson.tile(id),
+      category: category,
+      facilityId: facilityId,
+      facility: LiveJson.str(j, 'tesisAdi', tesis == null ? '' : LiveJson.str(tesis, 'ad')),
+      district: address.isEmpty ? '' : HomeContentMappers.district(address) ?? '',
+      // Kart geniş (ekran eni) olduğu için 800 boyu istenir (havuz kartlarıyla aynı).
+      facilityImageUrl: medyaId.isEmpty ? null : '${LiveEndpoints.mediaUrl(medyaId)}?boy=800',
+      minAge: (j['minYas'] as num?)?.toInt(),
+      maxAge: (j['maksYas'] as num?)?.toInt(),
+      weekdays: ({for (final d in days.whereType<num>()) d.toInt()}.where((d) => d >= 1 && d <= 7).toList()..sort()),
+      start: SportsMappers._hhmm(j['baslangicSaati']),
+      end: SportsMappers._hhmm(j['bitisSaati']),
+      slotMinutes: slots.isEmpty ? null : _slotMinutes(slots.first),
+      firstDay: LiveJson.date(j['baslangicTarihi']),
+      lastDay: LiveJson.date(j['bitisTarihi']),
+      price: !paid ? 0 : (j['ucret'] as num?),
+      priceUnit: perSession ? PriceUnit.session : PriceUnit.term,
+      registration: RegistrationMappers.status(j),
+      remaining: (j['kalanKontenjan'] as num?)?.toInt(),
+      sessionSale: model == 'SEANS',
     );
+  }
+
+  /// Seans süresi (dk): `{baslangic: "08:00:00", bitis: "09:00:00"}` → 60; okunamazsa null.
+  static int? _slotMinutes(Map<String, dynamic> slot) {
+    int? minutes(String v) {
+      final parts = v.split(':');
+      if (parts.length < 2) return null;
+      final h = int.tryParse(parts[0]), m = int.tryParse(parts[1]);
+      return h == null || m == null ? null : h * 60 + m;
+    }
+
+    final a = minutes(LiveJson.str(slot, 'baslangic')), b = minutes(LiveJson.str(slot, 'bitis'));
+    return a == null || b == null || b <= a ? null : b - a;
   }
 }
 

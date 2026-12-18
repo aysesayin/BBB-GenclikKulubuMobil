@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "tenisHeroTitle": "Courts and lessons",
+  "tenisHeroBody": "Rent a court by the hour or join a tennis lesson.",
+  "tenisOpenCount": "Registration open for {count}",
+  "tenisNoneOpen": "No open registration right now",
+  "tenisOpen": "Registration open",
+  "tenisOpenUntil": "Open · last day {date}",
+  "tenisSpotsLeft": "{count} spots left",
+  "tenisHourly": "Hourly",
+  "tenisSlotMinutes": "{minutes} min",
+  "tenisOtherPlace": "Other courts",
+  "tenisEmptyTitle": "No tennis programs right now",
+  "tenisEmptyMessage": "New court and lesson periods will show up here."
+}
