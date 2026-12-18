@@ -91,7 +91,8 @@ void main() {
     late List<RequestOptions> calls;
 
     /// Yalnız takvim ucu yanıtlanır; başka her uç 500 döner (istenmemeli). [calendar] false → takvim de 500.
-    Future<LiveFacilityService> service({bool calendar = true}) async {
+    /// [member] false → misafir.
+    Future<LiveFacilityService> service({bool calendar = true, bool member = true}) async {
       SharedPreferences.setMockInitialValues({});
       final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
       calls = [];
@@ -107,7 +108,10 @@ void main() {
           },
         ),
       );
-      return LiveFacilityService(DioClient(dio: dio, cache: await CacheStore.create(), envelope: false));
+      return LiveFacilityService(
+        DioClient(dio: dio, cache: await CacheStore.create(), envelope: false),
+        isAuthenticated: () => member,
+      );
     }
 
     test('kontenjan yoklaması yalnız takvimi ister (program, profil, çocuklar, fiyat yok)', () async {
@@ -120,6 +124,17 @@ void main() {
       expect((r as Success<SessionCalendar>).data.slots, week.dataOrNull?.slots);
       expect(r.data.days, week.dataOrNull?.days);
       expect(r.data.slots, isNotEmpty);
+    });
+
+    test('misafirde seans haftası profil ve çocukları istemez (401 dönerdi); üyede ister', () async {
+      final guest = await service(member: false);
+      final r = await guest.sessions(program, from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 18));
+      expect(r.dataOrNull?.slots, isNotEmpty);
+      expect(calls.map((c) => c.path), isNot(anyOf(contains('/profil'), contains('/profil/cocuklar'))));
+
+      final member = await service();
+      await member.sessions(program, from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 18));
+      expect(calls.map((c) => c.path), containsAll(['/profil', '/profil/cocuklar']));
     });
 
     test('takvim alınamazsa hata döner', () async {

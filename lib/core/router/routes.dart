@@ -155,6 +155,9 @@ abstract final class Routes {
     deleteRequested,
     purchase,
     payment,
+    // Başvuru formu (`Routes.apply`): katılımcı (kendisi / çocukları) hesaptan gelir; uygulama içi girişler zaten
+    // AuthGate'ten geçer, bu kural bağlantıyla doğrudan açılışı da kapatır.
+    '/basvuru/',
     applications,
     settings,
     discounts,

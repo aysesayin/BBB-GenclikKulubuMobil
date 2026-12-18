@@ -24,7 +24,12 @@ void registerServicesModule(GetIt sl) {
   final live = LiveFeatures.on(LiveDomain.services);
   sl
     ..registerLazySingleton<FacilityService>(
-      () => live ? LiveFacilityService(sl<DioClient>(instanceName: liveInstance)) : FacilityService(sl()),
+      () => live
+          ? LiveFacilityService(
+              sl<DioClient>(instanceName: liveInstance),
+              isAuthenticated: () => sl<SessionController>().isAuthenticated,
+            )
+          : FacilityService(sl()),
     )
     ..registerLazySingleton<FacilityRepository>(() => FacilityRepositoryImpl(sl()))
     ..registerLazySingleton<CartService>(

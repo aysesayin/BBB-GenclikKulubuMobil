@@ -16,9 +16,17 @@ import 'mappers/services_mappers.dart';
 /// Canlı katalog: `tesisler`, `programlar`, `programlar/{id}/takvim`, `spor-dallari`,
 /// `donemler`, `kategoriler`. Mobil "hizmet kalemi" = canlı **program** (GUID).
 class LiveFacilityService extends FacilityService {
-  LiveFacilityService(super.live) : _live = live;
+  /// [isAuthenticated]: oturum açık mı (verilmezse açık sayılır). Misafirde profil ve çocuklar istenmez (401 döner).
+  LiveFacilityService(super.live, {bool Function()? isAuthenticated}) : _live = live, _isAuthenticated = isAuthenticated ?? _yes;
 
   final DioClient _live;
+  final bool Function() _isAuthenticated;
+
+  static bool _yes() => true;
+
+  /// Katılımcı kaynağı (`profil`, `profil/cocuklar`): misafirde istek atılmaz, boş döner (katılımcı listesi boş kalır).
+  Future<ApiResult<Object?>> _account(String path) =>
+      _isAuthenticated() ? _live.get(path, parse: (d) => d) : Future.value(const Success<Object?>(null));
 
   /// Sayfalı uçlarda tek seferde en çok 100 kayıt (sunucu üst sınırı).
   static const _pageSize = 100;
@@ -72,8 +80,8 @@ class LiveFacilityService extends FacilityService {
     final results = await Future.wait<ApiResult<Object?>>([
       _calendar(itemId, from: from, to: to),
       _live.get(LiveEndpoints.program(itemId), parse: (d) => d),
-      _live.get(LiveEndpoints.profile, parse: (d) => d),
-      _live.get(LiveEndpoints.children, parse: (d) => d),
+      _account(LiveEndpoints.profile),
+      _account(LiveEndpoints.children),
       _listPrice(itemId),
     ]);
     final calendar = results[0];
@@ -170,8 +178,8 @@ class LiveFacilityService extends FacilityService {
   Future<ApiResult<ProgramApplication>> programApplication(String programId) async {
     final results = await Future.wait<ApiResult<Object?>>([
       _live.get(LiveEndpoints.program(programId), parse: (d) => d),
-      _live.get(LiveEndpoints.profile, parse: (d) => d),
-      _live.get(LiveEndpoints.children, parse: (d) => d),
+      _account(LiveEndpoints.profile),
+      _account(LiveEndpoints.children),
     ]);
     if (results[0] case Failure(:final error)) return Failure(error);
     try {
