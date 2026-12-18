@@ -12,6 +12,7 @@ import '../../widgets/svc_format.dart';
 import '../../widgets/svc_navigation.dart';
 import '../view_model/applications_view_model.dart';
 import 'application_parts.dart';
+import 'detail_parts.dart' show requestStatusText;
 
 /// Başvuru kartı: durum, kota/indirim notu, QR bilet, eylemler.
 class ApplicationCard extends StatelessWidget {
@@ -43,9 +44,14 @@ class ApplicationCard extends StatelessWidget {
     final ticket = vm.ticketOf(app);
     final open = vm.openTicketId == app.id && ticket != null;
     final coupon = app.couponAmount ?? 0;
+    final refund = vm.refundOf(app);
     final notes = [
       ...[app.quotaNote, app.note].whereType<String>().where((s) => s.isNotEmpty),
       if (coupon > 0) l.svcAppCouponNote(SvcFmt.price(context, coupon)),
+      // Kayda açılan para iadesi (site gibi): durum ve tutar; bakiyeye ya da kupona döndüyse o da.
+      if (refund != null) l.basvuruRefundNote(requestStatusText(context, refund.status), Fmt.currency(refund.approved ?? refund.requested)),
+      if (refund?.balanceInstitution case final institution?) l.svcDetRefundToBalance(institution),
+      if (refund?.couponCode case final code?) l.svcDetRefundCouponCode(code),
       if (app.escort == Escort.parent && app.isActive) l.svcEscortParentCancelNote,
       ?_documentNote(context),
       ?_cancelRequestNote(context),

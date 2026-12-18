@@ -2,6 +2,7 @@ import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/application_details.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
@@ -50,18 +51,23 @@ void main() {
     clock = FakeClock(kNow);
     when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success(apps));
     when(() => repo.offers()).thenAnswer((_) async => const Success([]));
+    when(() => repo.refundRequests()).thenAnswer((_) async => const Success([]));
   });
 
   group('bekleme listesi teklifleri', () {
     final open = WaitlistOffer(id: 't1', applicationId: 'a9', title: 'Yüzme Kursu', place: 'Fethiye', deadline: kNow.add(const Duration(hours: 3)));
     final expired = WaitlistOffer(id: 't2', applicationId: 'a8', title: 'Tenis', deadline: kNow.subtract(const Duration(minutes: 1)));
 
-    test('yalnız aktif sekmede ve süresi geçmemiş teklifler', () async {
+    test('Devam eden ve Yedekte sekmelerinde (site gibi), süresi geçmemiş teklifler', () async {
       when(() => repo.offers()).thenAnswer((_) async => Success([open, expired]));
       final vm = build();
       await vm.load();
       expect(vm.offers.map((o) => o.id), ['t1']);
-      await vm.setTab(ApplicationsTab.past);
+      vm.setTab(ApplicationsTab.reserve);
+      expect(vm.offers.map((o) => o.id), ['t1']);
+      vm.setTab(ApplicationsTab.past);
+      expect(vm.offers, isEmpty);
+      vm.setTab(ApplicationsTab.cancelRefund);
       expect(vm.offers, isEmpty);
     });
 
@@ -81,40 +87,125 @@ void main() {
     });
   });
 
-  test('aktif sekme: aktif başvurular, sayaç ve ilk bilet açık', () async {
+  test('Devam eden sekmesi: açık başvurular, sayılar ve ilk bilet açık; liste bir kez okunur', () async {
     final vm = build();
     await vm.load();
     expect(vm.visible.map((a) => a.id), ['a1', 'a2', 'a3']);
-    expect(vm.activeCount, 3);
+    expect(vm.counts, {ApplicationsTab.active: 3, ApplicationsTab.reserve: 0, ApplicationsTab.past: 1, ApplicationsTab.cancelRefund: 1});
     expect(vm.openTicketId, 'a1');
-    verify(() => repo.list(status: 'active')).called(1);
+    vm.setTab(ApplicationsTab.past);
+    expect(vm.visible.map((a) => a.id), ['a4']);
+    vm.setTab(ApplicationsTab.cancelRefund);
+    expect(vm.visible.map((a) => a.id), ['a5']);
+    verify(() => repo.list()).called(1);
   });
 
-  test('geçmiş sekmesi durum filtresiyle yüklenir; aktif sayacı korunur', () async {
-    final vm = build();
-    await vm.load();
-    await vm.setTab(ApplicationsTab.past);
-    expect(vm.visible.map((a) => a.id), ['a4', 'a5']);
-    expect(vm.activeCount, 3);
-    verify(() => repo.list(status: 'past')).called(1);
+  group('site gibi dört sekme', () {
+    final all = [
+      const Application(id: 'k1', title: 'Onaylı', status: ApplicationStatus.approved),
+      const Application(id: 'k2', title: 'Belge', status: ApplicationStatus.documentReview),
+      const Application(id: 'k3', title: 'Yedek', status: ApplicationStatus.waitlist),
+      const Application(id: 'k4', title: 'Bitti', status: ApplicationStatus.attended),
+      const Application(id: 'k5', title: 'Bıraktı', status: ApplicationStatus.left),
+      const Application(id: 'k6', title: 'İptal', status: ApplicationStatus.cancelled),
+      const Application(id: 'k7', title: 'İadeli', status: ApplicationStatus.approved),
+      const Application(
+        id: 'k8',
+        title: 'Talep bekliyor',
+        status: ApplicationStatus.approved,
+        cancelRequest: CancelRequest(id: 'r', status: CancelRequestStatus.pending),
+      ),
+      const Application(id: 'k9', title: 'Bilinmiyor'),
+    ];
+
+    test('her kayıt tek sekmede: iade açılan kayıt İptal ve iadeler\'e, talep bekliyorsa yerinde kalır', () async {
+      when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success(all));
+      when(() => repo.refundRequests()).thenAnswer(
+        (_) async => const Success([
+          RefundRequest(registrationId: 'k7', status: RequestStatus.completed, requested: 400),
+          RefundRequest(registrationId: 'k8', status: RequestStatus.pending, requested: 200),
+        ]),
+      );
+      final vm = build();
+      await vm.load();
+      List<String> ids(ApplicationsTab t) {
+        vm.setTab(t);
+        return [for (final a in vm.visible) a.id];
+      }
+
+      expect(ids(ApplicationsTab.active), ['k1', 'k2', 'k8', 'k9']);
+      expect(ids(ApplicationsTab.reserve), ['k3']);
+      expect(ids(ApplicationsTab.past), ['k4', 'k5']);
+      expect(ids(ApplicationsTab.cancelRefund), ['k6', 'k7']);
+      expect(vm.refundOf(all[6])?.requested, 400);
+      expect(vm.refundOf(all[0]), isNull);
+    });
+
+    test('iade listesi alınamazsa ana liste yine görünür', () async {
+      when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success(all));
+      when(() => repo.refundRequests()).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = build();
+      await vm.load();
+      expect(vm.counts[ApplicationsTab.cancelRefund], 1);
+      expect(vm.visible, hasLength(5));
+    });
   });
 
-  test('bağlantıdaki sekme (?durum=): iptal / iade Geçmiş\'i açar, aktif sayısı ayrıca okunur', () async {
-    expect(ApplicationsTab.fromQuery('iptal-iade'), ApplicationsTab.past);
-    expect(ApplicationsTab.fromQuery('gecmis'), ApplicationsTab.past);
+  group('hizmet türü ve kişi süzgeci', () {
+    final all = [
+      const Application(id: 'h1', title: 'Yüzme', status: ApplicationStatus.approved, category: 'Yüzme Kursu'),
+      const Application(id: 'h2', title: 'Çocuk yüzme', status: ApplicationStatus.approved, category: 'Yüzme Kursu', forChild: true),
+      const Application(id: 'h3', title: 'Tenis', status: ApplicationStatus.attended, category: 'Spor Okulu', forChild: true),
+      const Application(id: 'h4', title: 'Konser', status: ApplicationStatus.cancelled, category: 'Çocuk Etkinliği'),
+    ];
+
+    setUp(() => when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success(all)));
+
+    test('seçenekler Türkçe sırayla; süzgeç sayıları değiştirir', () async {
+      final vm = build();
+      await vm.load();
+      expect(vm.categories, ['Çocuk Etkinliği', 'Spor Okulu', 'Yüzme Kursu']);
+      expect((vm.showCategoryFilter, vm.showPersonFilter), (true, true));
+
+      vm.setCategory('Yüzme Kursu');
+      expect(vm.counts, {ApplicationsTab.active: 2, ApplicationsTab.reserve: 0, ApplicationsTab.past: 0, ApplicationsTab.cancelRefund: 0});
+      vm.setPerson(ApplicationsPerson.children);
+      expect(vm.visible.map((a) => a.id), ['h2']);
+      vm.setPerson(ApplicationsPerson.me);
+      expect(vm.visible.map((a) => a.id), ['h1']);
+      vm.setCategory(null);
+      expect(vm.counts[ApplicationsTab.cancelRefund], 1);
+      expect(vm.counts[ApplicationsTab.past], 0);
+    });
+
+    test('tek hizmet türü / çocuk kaydı yoksa süzgeç gösterilmez; kaybolan hizmet türü seçimi sıfırlanır', () async {
+      final vm = build();
+      await vm.load();
+      vm.setCategory('Spor Okulu');
+      when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success([all[0], all[3]]));
+      await vm.load();
+      expect(vm.category, isNull);
+      expect(vm.showPersonFilter, isFalse);
+      when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success([all[0]]));
+      await vm.load();
+      expect(vm.showCategoryFilter, isFalse);
+    });
+  });
+
+  test('bağlantıdaki sekme (?durum=) site değerleriyle', () async {
     expect(ApplicationsTab.fromQuery('aktif'), ApplicationsTab.active);
-    expect(ApplicationsTab.fromQuery('yedek'), ApplicationsTab.active);
+    expect(ApplicationsTab.fromQuery('yedek'), ApplicationsTab.reserve);
+    expect(ApplicationsTab.fromQuery('gecmis'), ApplicationsTab.past);
+    expect(ApplicationsTab.fromQuery('iptal-iade'), ApplicationsTab.cancelRefund);
+    expect(ApplicationsTab.fromQuery('bilinmeyen'), ApplicationsTab.active);
     expect(ApplicationsTab.fromQuery(null), ApplicationsTab.active);
 
-    final vm = ApplicationsViewModel(repo, payment: payment, now: clock.call, initialTab: ApplicationsTab.past);
+    final vm = ApplicationsViewModel(repo, payment: payment, now: clock.call, initialTab: ApplicationsTab.cancelRefund);
     await vm.load();
-    await Future<void>.delayed(Duration.zero);
-    expect(vm.tab, ApplicationsTab.past);
-    expect(vm.visible.map((a) => a.id), ['a4', 'a5']);
-    expect(vm.activeCount, 3);
-    verify(() => repo.list(status: 'past')).called(1);
-    verify(() => repo.list(status: 'active')).called(1);
-    verifyNever(() => repo.offers());
+    expect(vm.tab, ApplicationsTab.cancelRefund);
+    expect(vm.visible.map((a) => a.id), ['a5']);
+    expect(vm.counts[ApplicationsTab.active], 3);
+    verify(() => repo.list()).called(1);
   });
 
   test('bilet aç / kapa', () async {
@@ -176,7 +267,7 @@ void main() {
       expect(attempt?.kind, PaymentOutcome.success);
       expect(vm.isPaying('a3'), isFalse);
       verifyNever(() => payment.pay(any()));
-      verify(() => repo.list(status: 'active')).called(2);
+      verify(() => repo.list()).called(2);
     });
 
     test('kart ekranı tutar ve adla açılır, sonucu döner; ödeme sürerken ikinci dokunuş ve iptal yok sayılır', () async {
@@ -192,7 +283,7 @@ void main() {
       expect((await first)?.kind, PaymentOutcome.pending);
       final request = verify(() => payment.pay(captureAny())).captured.single as PaymentRequest;
       expect((request.registrationId, request.amount, request.title), ('a3', 120, 'Kurs'));
-      verify(() => repo.list(status: 'active')).called(2);
+      verify(() => repo.list()).called(2);
     });
 
     test('banka reddi (kayıt kapandı) → gerekçe döner, liste yenilenir; vazgeçince yenilenmez', () async {
@@ -202,11 +293,11 @@ void main() {
       await vm.load();
       final declined = await vm.pay('a3');
       expect((declined?.kind, declined?.message, declined?.closed), (PaymentOutcome.failed, 'Reddedildi', true));
-      verify(() => repo.list(status: 'active')).called(2);
+      verify(() => repo.list()).called(2);
 
       when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.cancelled));
       expect((await vm.pay('a3'))?.kind, PaymentOutcome.cancelled);
-      verifyNever(() => repo.list(status: 'active'));
+      verifyNever(() => repo.list());
       expect(vm.isPaying('a3'), isFalse);
     });
 
@@ -219,17 +310,18 @@ void main() {
       final attempt = await vm.pay('a3');
       expect(attempt?.kind, PaymentOutcome.failed);
       expect(attempt?.message, 'Rezervasyon süresi doldu.');
-      verify(() => repo.list(status: 'active')).called(1);
+      verify(() => repo.list()).called(1);
     });
   });
 
-  test('iptal başarılı → durum güncellenir, aktiften düşer', () async {
+  test('iptal başarılı → durum güncellenir, İptal ve iadeler\'e geçer', () async {
     when(() => repo.cancel('a1')).thenAnswer((_) async => const Success(CancelResult(couponAmount: 100)));
     final vm = build();
     await vm.load();
     expect(await vm.cancel('a1'), isNull);
     expect(vm.visible.map((a) => a.id), ['a2', 'a3']);
-    expect(vm.activeCount, 2);
+    expect(vm.counts[ApplicationsTab.active], 2);
+    expect(vm.counts[ApplicationsTab.cancelRefund], 2);
     expect(vm.openTicketId, isNull);
     final cancelled = vm.state.dataOrNull!.firstWhere((a) => a.id == 'a1');
     expect(cancelled.status, ApplicationStatus.cancelled);
@@ -246,11 +338,16 @@ void main() {
     expect(vm.isBusy('a2'), isFalse);
   });
 
-  test('aktif başvuru yoksa ViewEmpty', () async {
+  test('hiç başvuru yoksa ViewEmpty; sekmede yoksa liste boş, sayılar durur', () async {
     when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success([apps[3]]));
     final vm = build();
     await vm.load();
+    expect(vm.state, isA<ViewSuccess<List<Application>>>());
+    expect(vm.visible, isEmpty);
+    expect(vm.counts[ApplicationsTab.past], 1);
+
+    when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => const Success(<Application>[]));
+    await vm.load();
     expect(vm.state, isA<ViewEmpty<List<Application>>>());
-    expect(vm.activeCount, 0);
   });
 }

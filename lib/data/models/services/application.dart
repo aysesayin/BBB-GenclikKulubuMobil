@@ -8,8 +8,9 @@ part 'application.freezed.dart';
 part 'application.g.dart';
 
 /// [documentReview]: başvuru istenen belgelerin personel incelemesinde (canlı `BELGE_INCELEMEDE`, proje kararı 0013);
-/// yer tutulur, belgeler uygun bulununca kayıt kesinleşir ya da ödeme adımı açılır.
-enum ApplicationStatus { approved, accepted, pendingPayment, waitlist, documentReview, attended, cancelled, rejected, unknown }
+/// yer tutulur, belgeler uygun bulununca kayıt kesinleşir ya da ödeme adımı açılır. [left]: kişi programı bıraktı
+/// (canlı `BIRAKTI`); site gibi iptal sayılmaz, Geçmiş'te görünür.
+enum ApplicationStatus { approved, accepted, pendingPayment, waitlist, documentReview, attended, left, cancelled, rejected, unknown }
 
 /// İptal talebinin yaşam döngüsü (canlı `IptalTalebiDurumu`, proje kararı 0014).
 enum CancelRequestStatus { pending, approved, rejected, withdrawn, closed, unknown }
@@ -106,6 +107,12 @@ abstract class Application with _$Application {
 
     /// Kayıt çocuk adınaysa çocuğun kimliği (canlı `cocukId`; kalan hak sorgusu).
     String? childId,
+
+    /// Kayıt çocuk adına (canlı `katilimciTipi: COCUGU`); Başvurularım'da kişi süzgeci (Ben / Çocuklarım).
+    @Default(false) bool forChild,
+
+    /// Programın kategorisi (canlı `kategoriAdi`, ör. "Yüzme Kursu"); Başvurularım'da hizmet türü süzgeci.
+    String? category,
     @Default(3) int tile,
     @Default('wave') String icon,
 

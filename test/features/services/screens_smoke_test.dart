@@ -91,6 +91,7 @@ void main() {
       () => apps.list(status: any(named: 'status')),
     ).thenAnswer((_) async => Success(Json.list(_data('applications.json'), Application.fromJson)));
     when(() => apps.offers()).thenAnswer((_) async => const Success([]));
+    when(() => apps.refundRequests()).thenAnswer((_) async => const Success([]));
     sl
       ..registerSingleton<FacilityRepository>(facility)
       ..registerSingleton<CartRepository>(MockCartRepository())
@@ -476,12 +477,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Başvurularım @$width', (tester) async {
+    testWidgets('Başvurularım @$width: site gibi dört sekme', (tester) async {
       await pump(tester, const ApplicationsView(), width);
-      expect(find.text('Aktif · 3'), findsOneWidget);
+      for (final tab in ['Devam eden · 3', 'Yedekte · 0', 'Geçmiş · 1', 'İptal ve iadeler · 1']) {
+        expect(find.text(tab), findsOneWidget);
+      }
       expect(find.text('Turnikede okut'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Veli eşliğinde'), 200, scrollable: find.byType(Scrollable).first);
+      final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+      await tester.scrollUntilVisible(find.text('Veli eşliğinde'), 200, scrollable: list);
       expect(find.text('Veli eşliğinde'), findsOneWidget);
+
+      final cancelled = find.text('İptal ve iadeler · 1');
+      await tester.ensureVisible(cancelled);
+      await tester.tap(cancelled);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Gürsu Havuzu · Karma'), findsOneWidget);
+      expect(find.text('Turnikede okut'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

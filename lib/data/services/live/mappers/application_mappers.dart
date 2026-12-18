@@ -5,6 +5,9 @@ import 'services_mappers.dart';
 /// `KayitDto` → [Application]; `kayitlarim/{id}/iptal` (204) → [CancelResult]; `kayitlarim/{id}/qr` → [ApplicationTicket];
 /// `kayitlarim/{id}/iptal-talebi` → [CancelRequest].
 abstract final class ApplicationMappers {
+  /// `KatilimciTipi.COCUGU`: kayıt çocuk adına.
+  static const childType = 'COCUGU';
+
   /// `BeklemeTeklifiDto {id, kayitId, programId, programAdi, tesisAdi, teklifTarihi, sonYanitZamani, grupId, grupAdi}`.
   static WaitlistOffer offer(Map<String, dynamic> j) => WaitlistOffer(
     id: LiveJson.str(j, 'id'),
@@ -20,7 +23,8 @@ abstract final class ApplicationMappers {
     'ONAYLANDI' => ApplicationStatus.approved,
     'BEKLEME_LISTESI' => ApplicationStatus.waitlist,
     'BELGE_INCELEMEDE' => ApplicationStatus.documentReview,
-    'IPTAL' || 'VATANDAS_IPTAL' || 'BIRAKTI' => ApplicationStatus.cancelled,
+    'IPTAL' || 'VATANDAS_IPTAL' => ApplicationStatus.cancelled,
+    'BIRAKTI' => ApplicationStatus.left,
     'TAMAMLANDI' => ApplicationStatus.attended,
     _ => ApplicationStatus.unknown,
   };
@@ -76,6 +80,11 @@ abstract final class ApplicationMappers {
       sourceType: ApplicationSource.service,
       sourceId: programId,
       childId: j['cocukId'] as String?,
+      forChild: LiveJson.str(j, 'katilimciTipi') == childType,
+      category: switch (j['kategoriAdi']) {
+        final String c when c.trim().isNotEmpty => c.trim(),
+        _ => null,
+      },
       tile: LiveJson.tile(programId),
       icon: 'wave',
       escort: escort,

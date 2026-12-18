@@ -1,0 +1,23 @@
+{
+  "@@locale": "en",
+  "basvuruTabActive": "Ongoing",
+  "basvuruTabReserve": "On reserve",
+  "basvuruTabPast": "Past",
+  "basvuruTabCancelRefund": "Cancellations and refunds",
+  "basvuruTabCount": "{label} · {count}",
+  "basvuruTabsLabel": "Registration status",
+  "basvuruFilterService": "Service type",
+  "basvuruFilterAllServices": "All services",
+  "basvuruFilterPerson": "Person",
+  "basvuruFilterEveryone": "Everyone",
+  "basvuruFilterMe": "Me",
+  "basvuruFilterChildren": "My children",
+  "basvuruEmptyActive": "You have no ongoing registrations",
+  "basvuruEmptyReserve": "You have no registrations on reserve",
+  "basvuruEmptyPast": "You have no past registrations",
+  "basvuruEmptyCancelRefund": "No cancellations or refunds",
+  "basvuruEmptyMessage": "Your pool, sports school and event registrations are collected here.",
+  "basvuruEmptyCancelRefundMessage": "Your cancelled registrations, restored coupons and balance, and money refunds appear here.",
+  "basvuruStatusLeft": "Withdrawn",
+  "basvuruRefundNote": "Refund: {status} · {amount}"
+}

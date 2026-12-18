@@ -96,6 +96,7 @@ class _ApplicationStatusBadgeState extends State<ApplicationStatusBadge> {
           AppIcons.check,
           (app.earnedBuan ?? 0) > 0 ? l.svcStatusAttendedBuan(Fmt.number(app.earnedBuan!)) : l.svcStatusAttended,
         ),
+      ApplicationStatus.left => (p.sf2, p.mut, AppIcons.close, l.basvuruStatusLeft),
       ApplicationStatus.cancelled => (p.pinkS, p.pinkT, AppIcons.close, app.medicalMakeUp ? l.svcStatusCancelledMakeUp : l.svcStatusCancelled),
       ApplicationStatus.rejected => (p.pinkS, p.pinkT, AppIcons.close, l.svcStatusRejected),
       ApplicationStatus.unknown => (p.sf2, p.mut, AppIcons.info, l.svcStatusUnknown),

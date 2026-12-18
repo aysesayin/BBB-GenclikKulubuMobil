@@ -4,28 +4,56 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
+import '../../../../core/utils/formatters.dart' show trLower;
 import '../../../../data/models/services/application.dart';
+import '../../../../data/models/services/application_details.dart' show RefundRequest;
 import '../../../../data/models/services/program_extras.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../payment/registration_payment.dart';
 
+/// Başvurularım sekmeleri (site Başvurularım ve `utils/basvuru.ts` ile aynı). Her kayıt tek sekmede görünür:
+/// - [active] Devam eden: kapanmamış ve yedekte olmayan kayıtlar.
+/// - [reserve] Yedekte: bekleme listesindeki kayıtlar.
+/// - [past] Geçmiş: tamamlanan ya da bırakılan kayıtlar.
+/// - [cancelRefund] İptal ve iadeler: iptal edilen kayıtlar ve para iadesi açılan kayıtlar (ör. yönetim iadesi).
+/// İptal talebi bekleyen kayıt geçerli ve yer tutar: kendi sekmesinde kalır, talep onaylanınca kayıt iptal olur ve
+/// İptal ve iadeler'e düşer (proje kararı 0014).
 enum ApplicationsTab {
-  active,
-  past;
+  active('aktif'),
+  reserve('yedek'),
+  past('gecmis'),
+  cancelRefund('iptal-iade');
 
-  /// Sitedeki Başvurularım sekmesi (`/hesabim/basvurular?durum=`): `gecmis` ve `iptal-iade` (iptal ve iade bildirimleri)
-  /// Geçmiş'tir; `aktif`, `yedek` ve bilinmeyen değer Aktif'e düşer (site de geçersiz değerde Devam eden'i açar).
-  static ApplicationsTab fromQuery(String? durum) => switch (durum) {
-    'gecmis' || 'iptal-iade' => past,
-    _ => active,
-  };
+  const ApplicationsTab(this.query);
+
+  /// Sitedeki sekme değeri (`/hesabim/basvurular?durum=`).
+  final String query;
+
+  /// Bağlantının açtığı sekme; bilinmeyen değer Devam eden'e düşer (site de öyle).
+  static ApplicationsTab fromQuery(String? durum) => values.firstWhere((t) => t.query == durum, orElse: () => active);
+
+  /// Kaydın sekmesi. [refunded]: kayda para iadesi açılmış; bekleyen iptal talebi kaydı yerinden oynatmaz.
+  static ApplicationsTab of(Application a, {bool refunded = false}) {
+    if (a.status == ApplicationStatus.cancelled || a.status == ApplicationStatus.rejected) return cancelRefund;
+    if (refunded && !a.cancelRequestPending) return cancelRefund;
+    return switch (a.status) {
+      ApplicationStatus.waitlist => reserve,
+      ApplicationStatus.attended || ApplicationStatus.left => past,
+      _ => active,
+    };
+  }
 }
 
-/// H5 · Başvurularım: Aktif / Geçmiş filtresi, QR bilet aç-kapa, ödeme bekleyen kaydın ödemesi, onaylı iptal.
+/// Kişi süzgeci (site gibi): herkes, kişinin kendisi ya da çocukları.
+enum ApplicationsPerson { all, me, children }
+
+/// H5 · Başvurularım: site gibi dört sekme (Devam eden · Yedekte · Geçmiş · İptal ve iadeler), hizmet türü ve kişi
+/// süzgeci, QR bilet aç-kapa, ödeme bekleyen kaydın ödemesi, onaylı iptal. Liste bir kez okunur, sekmeler istemcide
+/// ayrılır; sekme sayıları süzgeçten sonradır.
 class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
-  /// [initialTab]: bağlantının açtığı sekme (iptal / iade bildirimi Geçmiş'i açar; bkz. [ApplicationsTab.fromQuery]).
+  /// [initialTab]: bağlantının açtığı sekme (iptal / iade bildirimi İptal ve iadeler'i açar; bkz. [ApplicationsTab.fromQuery]).
   ApplicationsViewModel(this._repo, {required PaymentLauncher payment, Clock? now, ApplicationsTab initialTab = ApplicationsTab.active})
     : _payment = payment,
       _now = now ?? DateTime.now,
@@ -36,18 +64,26 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
   final Clock _now;
 
   ApplicationsTab _tab;
+  ApplicationsPerson _person = ApplicationsPerson.all;
+  String? _category;
   String? _openTicketId;
   bool _ticketTouched = false;
   final Set<String> _busy = {};
   final Set<String> _paying = {};
-  int? _activeCount;
   List<WaitlistOffer> _offers = const [];
+
+  /// Kayda açılmış para iadeleri (`iade/taleplerim`), kayıt kimliğiyle.
+  Map<String, RefundRequest> _refunds = const {};
 
   /// Açılınca üretilen (süreli) biletler; listede gelen bilet ([Application.ticket]) önceliklidir.
   final Map<String, ApplicationTicket> _tickets = {};
   final Set<String> _ticketLoading = {};
 
   ApplicationsTab get tab => _tab;
+  ApplicationsPerson get person => _person;
+
+  /// Seçili hizmet türü; null → tüm hizmetler.
+  String? get category => _category;
   DateTime now() => _now();
   String? get openTicketId => _openTicketId;
   bool isBusy(String id) => _busy.contains(id);
@@ -60,38 +96,74 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
 
   bool isTicketLoading(String id) => _ticketLoading.contains(id);
 
-  /// Bekleme listesinden açılan yer teklifleri: yalnız "Aktif" sekmesinde, süresi geçenler gösterilmez.
-  List<WaitlistOffer> get offers =>
-      _tab != ApplicationsTab.active ? const [] : [for (final o in _offers) if (o.deadline.isAfter(_now())) o];
+  /// Kayda açılmış para iadesi; yoksa null.
+  RefundRequest? refundOf(Application a) => _refunds[a.id];
 
-  /// "Aktif · 3" — geçmiş sekmesindeyken son bilinen değer.
-  int get activeCount => _activeCount ?? 0;
+  ApplicationsTab tabOf(Application a) => ApplicationsTab.of(a, refunded: _refunds.containsKey(a.id));
 
-  List<Application> get visible {
-    final all = state.dataOrNull ?? const <Application>[];
-    return [for (final a in all) if (a.isActive == (_tab == ApplicationsTab.active)) a];
+  /// Bekleme listesinden açılan yer teklifleri: Devam eden ve Yedekte sekmelerinde (site gibi), süresi geçenler
+  /// gösterilmez.
+  List<WaitlistOffer> get offers => _tab != ApplicationsTab.active && _tab != ApplicationsTab.reserve
+      ? const []
+      : [for (final o in _offers) if (o.deadline.isAfter(_now())) o];
+
+  List<Application> get _all => state.dataOrNull ?? const <Application>[];
+
+  /// Kişi ve hizmet türü süzgecinden geçen kayıtlar (sekme sayıları bunlardan).
+  List<Application> get _filtered => [
+    for (final a in _all)
+      if (_matchesPerson(a) && (_category == null || a.category == _category)) a,
+  ];
+
+  bool _matchesPerson(Application a) => switch (_person) {
+    ApplicationsPerson.all => true,
+    ApplicationsPerson.me => !a.forChild,
+    ApplicationsPerson.children => a.forChild,
+  };
+
+  /// Sekme başına kayıt sayısı ("Devam eden · 3").
+  Map<ApplicationsTab, int> get counts {
+    final c = {for (final t in ApplicationsTab.values) t: 0};
+    for (final a in _filtered) {
+      final t = tabOf(a);
+      c[t] = c[t]! + 1;
+    }
+    return c;
   }
 
-  @override
-  Future<ApiResult<List<Application>>> fetch() => _repo.list(status: _tab.name);
+  List<Application> get visible => [for (final a in _filtered) if (tabOf(a) == _tab) a];
+
+  /// Hizmet türü seçenekleri: kayıtlardaki kategoriler, Türkçe alfabe sırasıyla.
+  List<String> get categories => {for (final a in _all) ?a.category}.toList()..sort(_trCompare);
+
+  /// Süzgeçler site gibi yalnız işe yarayınca görünür: en az iki hizmet türü / çocuk adına kayıt varsa.
+  bool get showCategoryFilter => categories.length > 1;
+  bool get showPersonFilter => _all.any((a) => a.forChild);
 
   @override
-  bool isEmpty(List<Application> data) => !data.any((a) => a.isActive == (_tab == ApplicationsTab.active));
+  Future<ApiResult<List<Application>>> fetch() => _repo.list();
+
+  @override
+  bool isEmpty(List<Application> data) => data.isEmpty;
 
   @override
   Future<void> load() async {
-    final offers = _tab == ApplicationsTab.active ? _repo.offers() : null;
+    final offers = _repo.offers();
+    final refunds = _repo.refundRequests();
     await super.load();
     if (isDisposed) return;
-    if (offers != null) _offers = (await offers).dataOrNull ?? const [];
+    // Yan listeler (teklif, iade) alınamazsa ana liste yine görünür.
+    _offers = (await offers).dataOrNull ?? const [];
+    final r = (await refunds).dataOrNull;
     if (isDisposed) return;
-    final all = state.dataOrNull;
-    if (all != null && _tab == ApplicationsTab.active) _activeCount = all.where((a) => a.isActive).length;
-    if (_tab == ApplicationsTab.active && state is ViewEmpty) _activeCount = 0;
-    // Geçmiş sekmesiyle açıldıysa "Aktif · N" sayısı ayrıca okunur (liste sekmeye göre süzülerek gelir).
-    if (_activeCount == null && _tab != ApplicationsTab.active) unawaited(_countActive());
-    if (!_ticketTouched) _openTicketId = visible.where((a) => a.ticket != null).firstOrNull?.id;
+    if (r != null) _refunds = {for (final x in r) x.registrationId: x};
+    if (_category != null && !categories.contains(_category)) _category = null;
+    _openFirstTicket();
     notify();
+  }
+
+  void _openFirstTicket() {
+    if (!_ticketTouched) _openTicketId = visible.where((a) => a.ticket != null).firstOrNull?.id;
   }
 
   /// Teklife yanıt ([accept] → kabul, değilse ret); ardından liste ve teklifler yenilenir. Hata döner (ör. süre
@@ -110,19 +182,27 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
     };
   }
 
-  Future<void> _countActive() async {
-    final r = await _repo.list(status: ApplicationsTab.active.name);
-    if (isDisposed || _activeCount != null) return;
-    final all = r.dataOrNull;
-    if (all == null) return;
-    _activeCount = all.where((a) => a.isActive).length;
+  /// Sekme değişir; liste yeniden okunmaz (sekmeler aynı listeden ayrılır).
+  void setTab(ApplicationsTab t) {
+    if (t == _tab) return;
+    _tab = t;
+    _openFirstTicket();
     notify();
   }
 
-  Future<void> setTab(ApplicationsTab t) async {
-    if (t == _tab) return;
-    _tab = t;
-    await load();
+  void setPerson(ApplicationsPerson p) {
+    if (p == _person) return;
+    _person = p;
+    _openFirstTicket();
+    notify();
+  }
+
+  /// [c]: hizmet türü; null → tüm hizmetler.
+  void setCategory(String? c) {
+    if (c == _category) return;
+    _category = c;
+    _openFirstTicket();
+    notify();
   }
 
   /// Bileti aç/kapa. Bilet listede gelmiyorsa ([Application.ticketOnDemand]) ilk açılışta, süresi geçtiyse yeniden
@@ -202,7 +282,6 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
         ];
         if (_openTicketId == id) _openTicketId = null;
         _tickets.remove(id);
-        _activeCount = updated.where((a) => a.isActive).length;
         state = isEmpty(updated) ? const ViewEmpty() : ViewSuccess(updated);
         return null;
     }
@@ -230,4 +309,16 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
     await load();
     return null;
   }
+}
+
+/// Türkçe alfabe sırası (ç ğ ı ö ş ü yerinde; site `localeCompare('tr-TR')` gibi).
+int _trCompare(String a, String b) {
+  const alphabet = 'abcçdefgğhıijklmnoöprsştuüvyz';
+  final x = trLower(a), y = trLower(b);
+  for (var i = 0; i < x.length && i < y.length; i++) {
+    final cx = alphabet.indexOf(x[i]), cy = alphabet.indexOf(y[i]);
+    final c = cx < 0 || cy < 0 ? x.codeUnitAt(i).compareTo(y.codeUnitAt(i)) : cx.compareTo(cy);
+    if (c != 0) return c;
+  }
+  return x.length.compareTo(y.length);
 }

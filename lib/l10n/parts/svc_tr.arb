@@ -364,15 +364,6 @@
   "svcSportsEmptyTitle": "Bu filtrede seans yok",
   "svcSportsEmptyMessage": "Başka bir dönem ya da yaş grubu seç.",
   "svcAppsTitle": "Başvurularım",
-  "svcAppsTabActive": "Aktif · {count}",
-  "@svcAppsTabActive": {
-    "placeholders": {
-      "count": {
-        "type": "String"
-      }
-    }
-  },
-  "svcAppsTabPast": "Geçmiş",
   "svcStatusApprovedPaid": "Onaylandı · ödendi",
   "svcStatusApproved": "Onaylandı",
   "svcStatusAccepted": "Kabul edildi",
@@ -436,10 +427,6 @@
   "svcCancelConfirmYes": "Evet, iptal et",
   "svcCancelKeep": "Başvurum kalsın",
   "svcCancelDone": "Başvurun iptal edildi.",
-  "svcAppsEmptyActiveTitle": "Aktif başvurun yok",
-  "svcAppsEmptyActiveMessage": "Havuz seansı, spor okulu ya da etkinliklere başvurduğunda burada görünecek.",
-  "svcAppsEmptyPastTitle": "Henüz geçmiş başvuru yok",
-  "svcAppsEmptyPastMessage": "Katıldığın ve iptal ettiğin başvurular burada listelenir.",
   "svcLegendIneligible": "Uygun değil",
   "svcCellIneligible": "Uygun değil",
   "svcCellWaitlisted": "Bekleme {position}.",

@@ -2,6 +2,7 @@ import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/application_details.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/application_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/applications/view/applications_view.dart';
@@ -27,6 +28,7 @@ void main() {
     repo = MockApplicationRepository();
     when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => const Success(<Application>[]));
     when(() => repo.offers()).thenAnswer((_) async => const Success(<WaitlistOffer>[]));
+    when(() => repo.refundRequests()).thenAnswer((_) async => const Success(<RefundRequest>[]));
     sl
       ..registerSingleton<ApplicationRepository>(repo)
       ..registerSingleton<PaymentLauncher>(MockPaymentLauncher());
@@ -62,11 +64,12 @@ void main() {
     final first = vm();
     expect(first.tab, ApplicationsTab.active);
 
-    tab.value = ApplicationsTab.past;
+    tab.value = ApplicationsTab.cancelRefund;
     await settle(tester);
 
     expect(identical(vm(), first), isTrue, reason: 'görünüm modeli yeniden kurulmaz');
-    expect(vm().tab, ApplicationsTab.past);
-    verify(() => repo.list(status: ApplicationsTab.past.name)).called(greaterThanOrEqualTo(1));
+    expect(vm().tab, ApplicationsTab.cancelRefund);
+    // Bağlantı yeni bir olay bildirir (ör. iptal onaylandı): liste de tazelenir.
+    verify(() => repo.list()).called(2);
   });
 }

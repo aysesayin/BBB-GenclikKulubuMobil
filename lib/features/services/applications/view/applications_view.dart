@@ -8,11 +8,13 @@ import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
+import '../../sports_school/widgets/sports_filter.dart' show SportsPickerField;
 import '../view_model/applications_view_model.dart';
 import '../widgets/application_card.dart';
 import '../widgets/cancel_preview_sheet.dart';
@@ -53,9 +55,12 @@ class _LinkedTabState extends State<_LinkedTab> {
     super.didUpdateWidget(old);
     if (widget.tab == old.tab) return;
     final tab = widget.tab;
-    // Derleme sırasında yükleme (ve bildirim) başlamasın: bir sonraki karede.
+    // Derleme sırasında bildirim (ve yükleme) başlamasın: bir sonraki karede. Bağlantı yeni bir olay bildirir (ör.
+    // iptal onaylandı): sekme değişir, liste de tazelenir.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(context.read<ApplicationsViewModel>().setTab(tab));
+      if (!mounted) return;
+      final vm = context.read<ApplicationsViewModel>()..setTab(tab);
+      unawaited(vm.load());
     });
   }
 
@@ -159,77 +164,290 @@ class _Body extends StatelessWidget {
     final vm = context.watch<ApplicationsViewModel>();
     final p = context.palette;
     final l = context.l10n;
-    final active = vm.tab == ApplicationsTab.active;
     return Scaffold(
       backgroundColor: p.bg,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppBackHeader(title: l.svcAppsTitle),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: SegmentedTabs(
-              labels: [l.svcAppsTabActive('${vm.activeCount}'), l.svcAppsTabPast],
-              index: vm.tab.index,
-              onChanged: (i) => vm.setTab(ApplicationsTab.values[i]),
-            ),
-          ),
+          _Tabs(vm: vm),
+          if (vm.showCategoryFilter || vm.showPersonFilter) _Filters(vm: vm),
           Expanded(
             child: ViewStateBuilder<List<Application>>(
               state: vm.state,
               onRetry: vm.load,
               skeleton: (_) => const _Skeleton(),
-              empty: (_) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.tabBarHeight),
-                child: EmptyState(
-                  title: active ? l.svcAppsEmptyActiveTitle : l.svcAppsEmptyPastTitle,
-                  message: active ? l.svcAppsEmptyActiveMessage : l.svcAppsEmptyPastMessage,
-                  ctaLabel: active ? l.svcBrowsePools : null,
-                  onCta: active ? () => context.go(Routes.pools) : null,
-                ),
-              ),
-              builder: (context, _, {required offline}) => RefreshIndicator(
-                onRefresh: vm.load,
-                child: ListView(
-                  padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom),
-                  children: [
-                    if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
-                    if (vm.offers.isNotEmpty) ...[
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          l.svcOfferSection.toUpperCase(),
-                          style: AppTypography.body(13, weight: FontWeight.w900, color: p.mut).copyWith(letterSpacing: .6),
+              empty: (_) => _Empty(tab: vm.tab),
+              builder: (context, _, {required offline}) {
+                final visible = vm.visible;
+                final offers = vm.offers;
+                if (visible.isEmpty && offers.isEmpty && !offline) return _Empty(tab: vm.tab);
+                return RefreshIndicator(
+                  onRefresh: vm.load,
+                  child: ListView(
+                    // Her sekme listenin başından açılır (öteki sekmede aşağı kaydırılmışken boş görünmesin).
+                    key: ValueKey(vm.tab),
+                    padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom),
+                    children: [
+                      if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
+                      if (offers.isNotEmpty) ...[
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            l.svcOfferSection.toUpperCase(),
+                            style: AppTypography.body(13, weight: FontWeight.w900, color: p.mut).copyWith(letterSpacing: .6),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final o in vm.offers) ...[
-                        WaitlistOfferCard(
-                          offer: o,
-                          now: vm.now(),
-                          busy: vm.isBusy(o.id),
-                          onAccept: () => _respond(context, vm, o, accept: true),
-                          onReject: () => _respond(context, vm, o, accept: false),
-                        ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 8),
+                        for (final o in offers) ...[
+                          WaitlistOfferCard(
+                            offer: o,
+                            now: vm.now(),
+                            busy: vm.isBusy(o.id),
+                            onAccept: () => _respond(context, vm, o, accept: true),
+                            onReject: () => _respond(context, vm, o, accept: false),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                       ],
+                      if (visible.isEmpty)
+                        _EmptyNote(tab: vm.tab)
+                      else
+                        for (final a in visible) ...[
+                          // Sekme değişince kartın sayaç durumu başka kayda geçmesin.
+                          ApplicationCard(
+                            key: ValueKey(a.id),
+                            app: a,
+                            vm: vm,
+                            onCancel: () => _cancel(context, vm, a),
+                            onWithdrawRequest: () => _withdraw(context, vm, a),
+                            onPay: () => _pay(context, vm, a),
+                            onToggleTicket: () => _toggleTicket(context, vm, a),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                     ],
-                    for (final a in vm.visible) ...[
-                      ApplicationCard(
-                        app: a,
-                        vm: vm,
-                        onCancel: () => _cancel(context, vm, a),
-                        onWithdrawRequest: () => _withdraw(context, vm, a),
-                        onPay: () => _pay(context, vm, a),
-                        onToggleTicket: () => _toggleTicket(context, vm, a),
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Site gibi dört sekme, sayılı ("Devam eden · 3"); yatay kayar, seçili sekme görünür alana kaydırılır (ör. bildirim
+/// İptal ve iadeler'i açınca).
+class _Tabs extends StatefulWidget {
+  const _Tabs({required this.vm});
+
+  final ApplicationsViewModel vm;
+
+  @override
+  State<_Tabs> createState() => _TabsState();
+}
+
+class _TabsState extends State<_Tabs> {
+  final _keys = {for (final t in ApplicationsTab.values) t: GlobalKey()};
+  late ApplicationsTab _shown = widget.vm.tab;
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(_Tabs old) {
+    super.didUpdateWidget(old);
+    if (widget.vm.tab != _shown) {
+      _shown = widget.vm.tab;
+      _reveal();
+    }
+  }
+
+  void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final target = _keys[_shown]?.currentContext;
+    if (mounted && target != null && target.mounted) {
+      unawaited(Scrollable.ensureVisible(target, alignment: .5, duration: AppDurations.fast));
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final vm = widget.vm;
+    final counts = vm.counts;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: l.basvuruTabsLabel,
+      child: PillRow(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+        children: [
+          for (final t in ApplicationsTab.values)
+            FilterPill(
+              key: _keys[t],
+              label: l.basvuruTabCount(_tabLabel(l, t), counts[t] ?? 0),
+              selected: vm.tab == t,
+              onTap: () => vm.setTab(t),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _tabLabel(AppLocalizations l, ApplicationsTab t) => switch (t) {
+    ApplicationsTab.active => l.basvuruTabActive,
+    ApplicationsTab.reserve => l.basvuruTabReserve,
+    ApplicationsTab.past => l.basvuruTabPast,
+    ApplicationsTab.cancelRefund => l.basvuruTabCancelRefund,
+  };
+}
+
+/// Site gibi hizmet türü ve kişi süzgeci: yalnız en az iki hizmet türü / çocuk adına kayıt varsa. Dokununca alt sayfa.
+class _Filters extends StatelessWidget {
+  const _Filters({required this.vm});
+
+  final ApplicationsViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final service = !vm.showCategoryFilter
+        ? null
+        : SportsPickerField(
+            field: l.basvuruFilterService,
+            caption: l.basvuruFilterService,
+            value: vm.category ?? l.basvuruFilterAllServices,
+            onTap: () async {
+              final picked = await _pick<String>(context, l.basvuruFilterService, vm.category ?? '', [
+                ('', l.basvuruFilterAllServices),
+                for (final c in vm.categories) (c, c),
+              ]);
+              if (picked != null) vm.setCategory(picked.isEmpty ? null : picked);
+            },
+          );
+    final person = !vm.showPersonFilter
+        ? null
+        : SportsPickerField(
+            field: l.basvuruFilterPerson,
+            caption: l.basvuruFilterPerson,
+            value: _personLabel(l, vm.person),
+            onTap: () async {
+              final picked = await _pick<ApplicationsPerson>(context, l.basvuruFilterPerson, vm.person, [
+                for (final p in ApplicationsPerson.values) (p, _personLabel(l, p)),
+              ]);
+              if (picked != null) vm.setPerson(picked);
+            },
+          );
+    final fields = [?service, ?person];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: context.easyMode || fields.length == 1
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < fields.length; i++) ...[if (i > 0) const SizedBox(height: 8), fields[i]],
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(flex: 3, child: fields[0]),
+                const SizedBox(width: 8),
+                Expanded(flex: 2, child: fields[1]),
+              ],
+            ),
+    );
+  }
+
+  static String _personLabel(AppLocalizations l, ApplicationsPerson p) => switch (p) {
+    ApplicationsPerson.all => l.basvuruFilterEveryone,
+    ApplicationsPerson.me => l.basvuruFilterMe,
+    ApplicationsPerson.children => l.basvuruFilterChildren,
+  };
+
+  /// Seçenekler alt sayfada çip olarak; seçilen değer döner, kapatılırsa null.
+  static Future<T?> _pick<T extends Object>(BuildContext context, String title, T selected, List<(T, String)> options) => AppSheet.show<T>(
+    context,
+    builder: (ctx) {
+      final easy = ctx.easyMode;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(header: true, child: Text(title, style: AppTypography.display(24, color: ctx.palette.ink))),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (value, label) in options)
+                FilterPill(
+                  label: label,
+                  selected: value == selected,
+                  onTap: () => Navigator.of(ctx).pop(value),
+                  height: easy ? 44 : 40,
+                  fontSize: easy ? 15 : 14,
+                ),
+            ],
+          ),
+        ],
+      );
+    },
+  );
+}
+
+String _emptyTitle(AppLocalizations l, ApplicationsTab tab) => switch (tab) {
+  ApplicationsTab.active => l.basvuruEmptyActive,
+  ApplicationsTab.reserve => l.basvuruEmptyReserve,
+  ApplicationsTab.past => l.basvuruEmptyPast,
+  ApplicationsTab.cancelRefund => l.basvuruEmptyCancelRefund,
+};
+
+String _emptyMessage(AppLocalizations l, ApplicationsTab tab) =>
+    tab == ApplicationsTab.cancelRefund ? l.basvuruEmptyCancelRefundMessage : l.basvuruEmptyMessage;
+
+/// Sekmede kayıt yok (site gibi: sekmeye göre başlık, "Havuzlara göz at").
+class _Empty extends StatelessWidget {
+  const _Empty({required this.tab});
+
+  final ApplicationsTab tab;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.tabBarHeight),
+      child: EmptyState(
+        title: _emptyTitle(l, tab),
+        message: _emptyMessage(l, tab),
+        ctaLabel: l.svcBrowsePools,
+        onCta: () => context.go(Routes.pools),
+      ),
+    );
+  }
+}
+
+/// Sekmede kayıt yok ama üstte yer teklifi var: maskotsuz kısa not.
+class _EmptyNote extends StatelessWidget {
+  const _EmptyNote({required this.tab});
+
+  final ApplicationsTab tab;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_emptyTitle(l, tab), style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink)),
+          const SizedBox(height: 4),
+          Text(_emptyMessage(l, tab), style: AppTypography.body(14, color: p.mut, height: 1.4)),
         ],
       ),
     );

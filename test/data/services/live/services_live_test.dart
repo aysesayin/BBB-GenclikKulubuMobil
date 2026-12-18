@@ -345,6 +345,11 @@ void main() {
       expect(a[3].status, ApplicationStatus.cancelled);
       expect(a.where((x) => ApplicationMappers.matchesFilter(x, 'active')).length, 3);
       expect(a.where((x) => ApplicationMappers.matchesFilter(x, 'past')).single.id, a[3].id);
+      // Bırakılan kayıt iptal sayılmaz (site gibi Geçmiş'te); kategori ve çocuk adına kayıt süzgeç içindir.
+      final base = fxList('kayitlarim').first;
+      final left = ApplicationMappers.application({...base, 'durum': 'BIRAKTI', 'kategoriAdi': ' Yüzme Kursu ', 'katilimciTipi': 'COCUGU'});
+      expect((left.status, left.isActive, left.category, left.forChild), (ApplicationStatus.left, false, 'Yüzme Kursu', true));
+      expect(ApplicationMappers.application({...base, 'kategoriAdi': ' ', 'katilimciTipi': 'KENDISI'}).category, isNull);
       // Giriş QR'ı yalnız onaylı kayıtta; listede gelmez, açılınca üretilir.
       expect(a.map((x) => x.ticketOnDemand), [true, false, false, false]);
       expect(a.every((x) => x.ticket == null), isTrue);

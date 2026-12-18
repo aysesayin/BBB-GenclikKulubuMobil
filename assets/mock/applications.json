@@ -4,6 +4,7 @@
     "items": [
       {
         "id": "apl-fethiye-gunluk",
+        "category": "Havuz Girişi",
         "title": "Fethiye Havuzu · Bayan Günlük Giriş",
         "subtitle": "Cum 16 Eki · 18:00–19:00 · Kendim",
         "status": "approved",
@@ -21,6 +22,7 @@
       },
       {
         "id": "apl-uludag",
+        "category": "Doğa Etkinliği",
         "title": "Uludağ Doğa Yürüyüşü",
         "subtitle": "Paz 18 Eki · 08:30 · Sarıalan",
         "status": "accepted",
@@ -38,6 +40,8 @@
       },
       {
         "id": "apl-mihrapli-kurs",
+        "category": "Yüzme Kursu",
+        "forChild": true,
         "escort": "child",
         "title": "Yüzme Kursu · Güz 2026",
         "subtitle": "Deniz (9) · Mihraplı · Sal–Per 17:00",
@@ -53,6 +57,7 @@
       },
       {
         "id": "apl-kariyer",
+        "category": "Atölye",
         "title": "Kariyer Atölyesi: Mülakat",
         "subtitle": "2 Eyl · Millet GSM",
         "status": "attended",
@@ -65,6 +70,7 @@
       },
       {
         "id": "apl-gursu",
+        "category": "Havuz Girişi",
         "title": "Gürsu Havuzu · Karma",
         "subtitle": "28 Ağu · 14:00",
         "status": "cancelled",
