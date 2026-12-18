@@ -342,13 +342,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Spor @$width', (tester) async {
+    testWidgets('Spor @$width: Tenis sekmesi yok, Tenis ayrı sayfa', (tester) async {
       await pump(tester, const SportsSchoolView(), width);
       expect(find.text('Yüzme'), findsOneWidget);
-      await tester.tap(find.text('Tenis'));
+      expect(find.byType(SegmentedTabs), findsNothing);
+      expect(find.text('Özel ders'), findsNothing);
+      await pump(tester, const SportsSchoolView(tennis: true), width);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(SegmentedTabs), findsNothing);
       expect(find.text('Özel ders'), findsOneWidget);
+      expect(find.text('Yüzme'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

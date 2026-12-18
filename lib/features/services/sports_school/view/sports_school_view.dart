@@ -21,48 +21,32 @@ import '../widgets/branch_card.dart';
 import '../widgets/branch_programs.dart';
 import '../widgets/sports_filter.dart';
 
-/// H4 · Spor Okulları ve Tenis (Keşfet sekmesi içinde). Havuz akışıyla aynı:
-/// branş → dönem → grup/seans → satın al.
+/// H4 · Spor Okulları (Keşfet sekmesi içinde). Havuz akışıyla aynı: branş → dönem → grup/seans → satın al.
+/// Sekme yok: Tenis ayrı sayfa olarak açılır ([tennis], ana sayfadaki Tenis kısayolu, `Routes.tennis`).
 class SportsSchoolView extends StatelessWidget {
-  const SportsSchoolView({super.key, this.initialTab = 0});
+  const SportsSchoolView({super.key, this.tennis = false});
 
-  /// 0 → Spor Okulları, 1 → Tenis (ana sayfadaki Tenis kısayolu, `Routes.tennis`).
-  final int initialTab;
+  /// true → Tenis sayfası (Spor Okulları ızgarası yok); yaş seçicisi Spor Okulları kataloğundan gelir.
+  final bool tennis;
 
   @override
   Widget build(BuildContext context) => MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => SportsSchoolViewModel(sl<FacilityRepository>(), initialTab: initialTab)..load()),
-          ChangeNotifierProvider(lazy: false, create: (_) => TennisViewModel(sl<FacilityRepository>())..load()),
+          ChangeNotifierProvider(create: (_) => SportsSchoolViewModel(sl<FacilityRepository>())..load()),
+          if (tennis) ChangeNotifierProvider(lazy: false, create: (_) => TennisViewModel(sl<FacilityRepository>())..load()),
         ],
-        child: const _Body(),
-      );
-}
-
-class _Body extends StatelessWidget {
-  const _Body();
-
-  @override
-  Widget build(BuildContext context) {
-    final vm = context.watch<SportsSchoolViewModel>();
-    final p = context.palette;
-    final l = context.l10n;
-    return Scaffold(
-      backgroundColor: p.bg,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppBackHeader(title: l.svcSportsTitle),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: SegmentedTabs(labels: [l.svcSportsTabSchools, l.svcSportsTabTennis], index: vm.tab, onChanged: vm.setTab),
+        child: Scaffold(
+          backgroundColor: context.palette.bg,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppBackHeader(title: tennis ? context.l10n.svcSportsTabTennis : context.l10n.svcSportsTitle),
+              // Tenis kendi listesini kendisi yükler: Spor Okulları kataloğunu (5 istek) beklemez.
+              Expanded(child: tennis ? const _TennisTab() : const _SchoolsTab()),
+            ],
           ),
-          // Tenis kendi listesini kendisi yükler: Spor Okulları kataloğunu (5 istek) beklemez.
-          Expanded(child: vm.tab == 1 ? const _TennisTab() : const _SchoolsTab()),
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }
 
 /// Branşın programı: spor okulu (dönemlik) program sayfasında, kort kiralama takvimde; birden çok tesis / saat varsa
@@ -74,7 +58,7 @@ void _open(BuildContext context, BranchTile t) =>
 EdgeInsets _listPadding(BuildContext context) =>
     EdgeInsets.only(bottom: AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom);
 
-/// Spor Okulları sekmesi: üstte sabit dönem + yaş seçicisi (liste kaydırılınca da yerinde), altında branş ızgarası ve SSS.
+/// Spor Okulları: üstte sabit dönem + yaş seçicisi (liste kaydırılınca da yerinde), altında branş ızgarası ve SSS.
 class _SchoolsTab extends StatelessWidget {
   const _SchoolsTab();
 
@@ -99,7 +83,7 @@ class _SchoolsTab extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                   child: easy ? _BranchRows(tiles: vm.branches) : _BranchGrid(tiles: vm.branches),
                 ),
-                // Sekmenin konusuna ait SSS (boşsa çizilmez).
+                // Sayfanın konusuna ait SSS (boşsa çizilmez).
                 const FaqSection(category: FaqCategory.sportsSchool, padding: EdgeInsets.symmetric(horizontal: 20)),
               ],
             ),
@@ -110,7 +94,7 @@ class _SchoolsTab extends StatelessWidget {
   }
 }
 
-/// Tenis sekmesi: ürün listesi ve SSS. Dönem süzgeci tenis ürünlerini süzmez, çizilmez; yaş seçicisi yalnız yaşa bağlı
+/// Tenis sayfası: ürün listesi ve SSS. Dönem süzgeci tenis ürünlerini süzmez, çizilmez; yaş seçicisi yalnız yaşa bağlı
 /// ürün varsa ve katalog geldiyse.
 class _TennisTab extends StatelessWidget {
   const _TennisTab();

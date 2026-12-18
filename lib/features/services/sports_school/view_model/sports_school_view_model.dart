@@ -36,21 +36,17 @@ QuotaLevel quotaLevelOf(int? left) => switch (left) {
 /// Seçicide üst dönem başlığı altında dönemler.
 typedef TermGroup = ({String name, List<SportTerm> terms});
 
-/// H4 · Spor Okulları: dönem → yaş grubu filtresi → branş ızgarası (+ Tenis sekmesi).
+/// H4 · Spor Okulları: dönem → yaş grubu filtresi → branş ızgarası (Tenis sayfası yaş seçicisini buradan alır).
 ///
 /// Seçicide yalnız grubu olan dönemler var (canlıda üst dönemler ve kaydı açılmamış dönemler de gelir); açılışta en
 /// çok branşta grubu olan dönem ve tüm yaşlar seçilidir.
 class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
-  SportsSchoolViewModel(this._repo, {int initialTab = 0}) : _tab = initialTab;
+  SportsSchoolViewModel(this._repo);
 
   final FacilityRepository _repo;
 
-  int _tab;
   String? _termId;
   String? _ageGroupId;
-
-  /// 0 → Spor Okulları, 1 → Tenis.
-  int get tab => _tab;
 
   List<SportBranch> get _allBranches => state.dataOrPrevious?.branches ?? const [];
   List<AgeGroup> get ageGroups => state.dataOrPrevious?.ageGroups ?? const [];
@@ -142,12 +138,6 @@ class SportsSchoolViewModel extends LoadableViewModel<SportsCatalog> {
 
   @override
   Future<ApiResult<SportsCatalog>> fetch() => _repo.sportsCatalog();
-
-  void setTab(int i) {
-    if (i == _tab) return;
-    _tab = i;
-    notify();
-  }
 
   /// Seçili yaş yeni dönemde yoksa tüm yaşlara dönülür (boş ızgara kalmasın).
   void selectTerm(String id) {

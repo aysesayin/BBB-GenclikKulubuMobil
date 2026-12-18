@@ -154,18 +154,6 @@ void main() {
       expect(vm.ageGroupId, isNull);
     });
 
-    test('sekme değişimi', () async {
-      final vm = SportsSchoolViewModel(repo);
-      await vm.load();
-      vm.setTab(1);
-      expect(vm.tab, 1);
-    });
-
-    test('Tenis kısayolundan gelince Tenis sekmesi açık', () {
-      expect(SportsSchoolViewModel(repo).tab, 0);
-      expect(SportsSchoolViewModel(repo, initialTab: 1).tab, 1);
-    });
-
     test('diskteki son katalog yanıt beklenmeden çizilir, süzgeçler seçili', () async {
       final pending = Completer<ApiResult<SportsCatalog>>();
       when(() => repo.sportsCatalog()).thenAnswer((_) => pending.future);

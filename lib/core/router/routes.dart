@@ -79,7 +79,7 @@ abstract final class Routes {
   // H · Hizmetler
   static const pools = '/kesfet/havuzlar'; // sekme içinde
   static const sportsSchools = '/kesfet/spor-okullari'; // sekme içinde
-  static const tennis = '$sportsSchools?sekme=tenis'; // aynı ekran, Tenis sekmesi açık
+  static const tennis = '$sportsSchools?sekme=tenis'; // Tenis sayfası (Spor Okulları'nda sekme yok)
   static String sessions(String itemId) => '/seans/$itemId';
   static const purchase = '/satin-al'; // tek kayıt: rezerv sayacı + ödeme özeti
   static const payment = '/odeme'; // kart bilgileri + 3D Secure (extra: PaymentRequest)

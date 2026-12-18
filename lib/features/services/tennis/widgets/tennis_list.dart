@@ -11,7 +11,7 @@ import '../../widgets/svc_format.dart';
 import '../../widgets/svc_navigation.dart';
 import '../view_model/tennis_view_model.dart';
 
-/// Tenis ürün listesi (Spor ekranının ikinci sekmesi). [TennisViewModel] üst ağaçtan gelir.
+/// Tenis ürün listesi (Tenis sayfası). [TennisViewModel] üst ağaçtan gelir.
 class TennisList extends StatelessWidget {
   const TennisList({super.key, required this.ageGroupId});
 
