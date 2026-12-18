@@ -9,8 +9,17 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockRepo extends Mock implements EventRepository {}
 
-EventItem _event(String id, String cat, DateTime start, {DateTime? end}) =>
-    EventItem(id: id, title: id, categoryId: cat, categoryLabel: cat, startsAt: start, endsAt: end, capacity: 50, attendeeCount: 10);
+EventItem _event(String id, String cat, DateTime start, {DateTime? end, bool free = false}) => EventItem(
+      id: id,
+      title: id,
+      categoryId: cat,
+      categoryLabel: cat,
+      startsAt: start,
+      endsAt: end,
+      capacity: 50,
+      attendeeCount: 10,
+      isFree: free,
+    );
 
 void main() {
   setUpAll(() => registerFallbackValue(DateTime(2000)));
@@ -25,7 +34,7 @@ void main() {
       EventCategory(id: 'kariyer', label: 'Kariyer'),
     ],
     items: [
-      _event('kariyer', 'kariyer', DateTime(2026, 10, 21, 19)),
+      _event('kariyer', 'kariyer', DateTime(2026, 10, 21, 19), free: true),
       _event('yuruyus', 'doga', DateTime(2026, 10, 18, 8, 30)),
       _event('kamp', 'doga', DateTime(2026, 10, 24, 9), end: DateTime(2026, 10, 26, 17)),
     ],
@@ -103,10 +112,39 @@ void main() {
     expect(vm.events, hasLength(3));
   });
 
+  test('ücret filtresi: Ücretsiz / Ücretli, aynı çip tekrar → hepsi; kategoriyle birlikte, temizle', () async {
+    stubFeed(Success(feed));
+    await vm.load();
+    expect(vm.fee, EventFee.all);
+
+    vm.selectFee(EventFee.free);
+    expect(vm.events.map((e) => e.id), ['kariyer']);
+    expect(vm.hasFilters, isTrue);
+
+    vm.selectFee(EventFee.paid);
+    expect(vm.events.map((e) => e.id), ['yuruyus', 'kamp']);
+
+    vm.selectFee(EventFee.paid);
+    expect(vm.fee, EventFee.all);
+    expect(vm.events, hasLength(3));
+    expect(vm.hasFilters, isFalse);
+
+    vm
+      ..selectFee(EventFee.free)
+      ..selectCategory('doga');
+    expect(vm.events, isEmpty);
+
+    vm.clearFilters();
+    expect(vm.fee, EventFee.all);
+    expect(vm.events, hasLength(3));
+  });
+
   test('gün şeridi noktaları kategori filtresinden bağımsızdır', () async {
     stubFeed(Success(feed));
     await vm.load();
-    vm.selectCategory('kariyer');
+    vm
+      ..selectCategory('kariyer')
+      ..selectFee(EventFee.free);
 
     expect(vm.hasEventsOn(DateTime(2026, 10, 18)), isTrue);
     expect(vm.hasEventsOn(DateTime(2026, 10, 26)), isTrue);

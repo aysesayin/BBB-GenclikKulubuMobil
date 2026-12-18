@@ -43,6 +43,9 @@ abstract class EventItem with _$EventItem {
     @Default('') String sport,
     @Default(false) bool waitlistOpen,
 
+    /// Ücretsiz etkinlik (canlı `ucretliMi != true`); listedeki Ücretsiz / Ücretli süzgeci buna bakar.
+    @Default(false) bool isFree,
+
     /// Check-in'de kazanılacak BUAN (kapak rozeti; null → rozet yok).
     int? checkInBuan,
 

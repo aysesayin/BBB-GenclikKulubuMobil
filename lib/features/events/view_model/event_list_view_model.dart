@@ -4,10 +4,13 @@ import '../../../core/network/api_result.dart';
 import '../../../data/models/events/event_item.dart';
 import '../../../data/repositories/event_repository.dart';
 
-/// G1 · Etkinlik listesi: gün şeridi + kategori çipleri + kartlar.
+/// Ücret süzgeci (site `?ucret=`): hepsi, yalnız ücretsiz, yalnız ücretli.
+enum EventFee { all, free, paid }
+
+/// G1 · Etkinlik listesi: gün şeridi + kategori çipleri + ücret çipleri + kartlar.
 ///
 /// TODO(varsayım): Liste [windowDays] günlük pencere için tek çağrıyla (`?from=&to=`) alınır;
-/// gün ve kategori filtreleri istemcide uygulanır (gün şeridindeki noktalar için tüm pencere
+/// gün, kategori ve ücret filtreleri istemcide uygulanır (gün şeridindeki noktalar için tüm pencere
 /// gerekir, mock da sorgu parametrelerini yok sayar). Veri büyürse sunucu `?date=&cat=` filtresine geçilir.
 class EventListViewModel extends LoadableViewModel<EventFeed> {
   EventListViewModel(this._repo, {DateTime Function()? clock, this.windowDays = 14}) : _clock = clock ?? DateTime.now;
@@ -20,13 +23,16 @@ class EventListViewModel extends LoadableViewModel<EventFeed> {
 
   DateTime? _selectedDay;
   String? _categoryId;
+  EventFee _fee = EventFee.all;
 
   /// null → tüm günler.
   DateTime? get selectedDay => _selectedDay;
 
   /// null → "Tümü".
   String? get categoryId => _categoryId;
-  bool get hasFilters => _selectedDay != null || _categoryId != null;
+
+  EventFee get fee => _fee;
+  bool get hasFilters => _selectedDay != null || _categoryId != null || _fee != EventFee.all;
 
   DateTime get today {
     final n = _clock();
@@ -56,12 +62,18 @@ class EventListViewModel extends LoadableViewModel<EventFeed> {
     final day = _selectedDay;
     final cat = _categoryId;
     return _all
-        .where((e) => (day == null || e.occursOn(day)) && (cat == null || e.categoryId == cat))
+        .where((e) => (day == null || e.occursOn(day)) && (cat == null || e.categoryId == cat) && _feeMatches(e))
         .toList()
       ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
   }
 
-  /// Gün şeridindeki nokta: o gün (kategori filtresine bakılmaksızın) etkinlik var mı?
+  bool _feeMatches(EventItem e) => switch (_fee) {
+        EventFee.all => true,
+        EventFee.free => e.isFree,
+        EventFee.paid => !e.isFree,
+      };
+
+  /// Gün şeridindeki nokta: o gün (kategori ve ücret filtresine bakılmaksızın) etkinlik var mı?
   bool hasEventsOn(DateTime day) => _all.any((e) => e.occursOn(day));
 
   bool isSelectedDay(DateTime day) {
@@ -81,9 +93,16 @@ class EventListViewModel extends LoadableViewModel<EventFeed> {
     notify();
   }
 
+  /// Seçili ücret çipine tekrar dokunmak süzgeci kaldırır (kategori çipleri gibi).
+  void selectFee(EventFee fee) {
+    _fee = fee == _fee ? EventFee.all : fee;
+    notify();
+  }
+
   void clearFilters() {
     _selectedDay = null;
     _categoryId = null;
+    _fee = EventFee.all;
     notify();
   }
 

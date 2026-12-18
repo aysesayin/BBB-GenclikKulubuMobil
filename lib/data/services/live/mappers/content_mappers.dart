@@ -112,6 +112,8 @@ abstract final class ContentMappers {
       sport: str(j['sporDaliSlug']),
       // Özet DTO'da bayrak yok; dolu + bekleyen varsa bekleme listesi açık sayılır.
       waitlistOpen: j['beklemeListesiAcikMi'] == true || (int_(j['kalanKontenjan']) <= 0 && int_(j['beklemeSayisi']) > 0),
+      // "Ücretsiz" etiketiyle aynı kural: bayrak yoksa ücretsiz sayılır.
+      isFree: j['ucretliMi'] != true,
       checkInBuan: _reward(j),
       registration: RegistrationMappers.status(j),
     );

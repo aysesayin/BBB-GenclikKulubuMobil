@@ -69,6 +69,7 @@ void main() {
               checkInBuan: 300,
               icon: 'mountain',
               tone: 'tile2',
+              isFree: true,
             ),
             EventItem(
               id: 'evt-arduino',
@@ -148,6 +149,21 @@ void main() {
       await tester.pump();
       expect(find.text('Uludağ Doğa Yürüyüşü'), findsNothing);
       expect(find.text('Arduino ile ilk robotun'), findsOneWidget);
+
+      // Kategoriyi kaldırıp ücret süzgeci: yalnız ücretsizler, sonra yalnız ücretliler.
+      await tester.tap(find.text('Kariyer'));
+      await tester.pump();
+      await tester.ensureVisible(find.text('Ücretsiz'));
+      await tester.pump();
+      await tester.tap(find.text('Ücretsiz'));
+      await tester.pump();
+      expect(find.text('Uludağ Doğa Yürüyüşü'), findsOneWidget);
+      expect(find.text('Arduino ile ilk robotun'), findsNothing);
+      await tester.tap(find.text('Ücretli'));
+      await tester.pump();
+      expect(find.text('Uludağ Doğa Yürüyüşü'), findsNothing);
+      expect(find.text('Arduino ile ilk robotun'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('liste Kolay Mod ${size.width.toInt()}: tek sütun, 72 px gün kutuları', (tester) async {

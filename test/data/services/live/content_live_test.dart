@@ -82,12 +82,14 @@ void main() {
       expect(hike.checkInBuan, 300);
       expect(hike.icon, 'mountain');
       expect(hike.tags, ['Ücretsiz']);
+      expect(hike.isFree, isTrue);
       expect(hike.waitlistOpen, isFalse);
 
       final robot = ContentMappers.eventItem(list[1], categoryIds: cats);
       expect(robot.isFull, isTrue);
       expect(robot.waitlistOpen, isTrue);
       expect(robot.tags, ['DOLU']);
+      expect(robot.isFree, isFalse);
       expect(robot.checkInBuan, isNull);
     });
 

@@ -109,7 +109,32 @@ class _Content extends StatelessWidget {
                   ],
                 ),
               ),
-              // Kategori ya da gün değişince sonuç sayısı ekran okuyucuya söylenir (WCAG 4.1.3).
+              // Ücret süzgeci (site gibi: Ücretsiz + ücretli / Ücretsiz / Ücretli); kategori çiplerinden küçük.
+              Semantics(
+                container: true,
+                label: l.eventFeeLabel,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 4),
+                  child: PillRow(
+                    children: [
+                      for (final (fee, label) in [
+                        (EventFee.all, l.eventFeeAll),
+                        (EventFee.free, l.eventFree),
+                        (EventFee.paid, l.eventFeePaid),
+                      ])
+                        FilterPill(
+                          label: label,
+                          selected: vm.fee == fee,
+                          onTap: () => vm.selectFee(fee),
+                          height: 36,
+                          horizontalPadding: 12,
+                          fontSize: 13,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              // Kategori, ücret ya da gün değişince sonuç sayısı ekran okuyucuya söylenir (WCAG 4.1.3).
               if (events.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
