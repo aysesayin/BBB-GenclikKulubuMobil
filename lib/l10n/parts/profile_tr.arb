@@ -290,14 +290,6 @@
   "profileMenuPoints": "Puanlarım",
   "pointsTitle": "Puanlarım",
   "pointsEarned": "Gençlik Kulübü'nde kazandığın puan",
-  "pointsPending": "{n} puan onay bekliyor",
-  "@pointsPending": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "pointsBalanceNote": "Toplam bakiyen Bursa Hesabı cüzdanında.",
   "pointsSourceProgram": "Program tamamlama",
   "pointsForChild": "Çocuğunun hesabına",

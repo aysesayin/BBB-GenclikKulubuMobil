@@ -7,6 +7,7 @@ import '../../../core/router/routes.dart';
 import '../../../data/models/buan/buan_task.dart';
 import '../../../data/models/buan/buan_wallet.dart';
 import '../../../data/repositories/buan_repository.dart';
+import '../points/buan_points_store.dart';
 import '../tasks/buan_task_events.dart';
 import 'buan_task_section.dart';
 
@@ -48,21 +49,29 @@ class BuanHomeData {
 /// paylaşılan bakiyeyi dinler (takas sonrası hero eski → yeni sayar). Ekran sekme kabuğunda canlı kalır, görev
 /// ekranları üstte açılır: bir görev sunucuda ilerleyince ([BuanTaskEvents]) liste ve puan iskelet göstermeden tazelenir.
 class BuanViewModel extends LoadableViewModel<BuanHomeData> {
-  BuanViewModel(this._repo) {
-    _repo.balance.addListener(notify);
+  /// [points] verilmezse (test) ekranın kendi deposu: sayı yine aynı kuralla okunur.
+  BuanViewModel(this._repo, {BuanPointsStore? points}) : _points = points ?? BuanPointsStore(_repo), _ownsPoints = points == null {
+    _points.addListener(notify);
     BuanTaskEvents.changes.addListener(_onTaskChanged);
   }
 
   final BuanRepository _repo;
+  final BuanPointsStore _points;
+  final bool _ownsPoints;
 
   /// Sessiz yenileme sürüyor; o sırada gelen yeni olay [_syncAgain] ile bir tur daha ister.
   bool _syncing = false;
   bool _syncAgain = false;
 
-  /// Üstteki BU'AN puanı: paylaşılan bakiye (canlıda hediye pazarı açıkken Bursa Hesabı harcanabilir puanı), yoksa
-  /// yüklenen cüzdan, o da yoksa (canlı) kazanılan toplam. Hiçbiri okunamazsa null (sayının yerinde iskelet).
-  /// Aşağı çekip yenilerken eski veriden okunur; yoksa her yenilemede sayı iskelete dönerdi.
-  int? get balance => _repo.balance.value ?? _data?.wallet?.balance ?? _data?.earned;
+  /// Üstteki BU'AN puanı: her sayfayla aynı sayı ([BuanPointsStore.balance]: paylaşılan bakiye, yoksa cüzdan, o da
+  /// yoksa kazanılan toplam). Hiçbiri okunamazsa null (sayının yerinde iskelet). Aşağı çekip yenilerken eski değer kalır.
+  int? get balance => _points.balance ?? _data?.wallet?.balance ?? _data?.earned;
+
+  /// Kazanılmış ama hesaba henüz yüklenmemiş puan: > 0 iken "24 saat içinde yüklenecek" uyarısı.
+  int get pendingPoints => _points.pending;
+
+  /// Hangi puanların yüklenmediği (görev adı, miktar, durum).
+  List<BuanPendingItem> get pendingItems => _points.pendingItems;
 
   /// Gösterilen veri: yenileme sürerken (ViewLoading) önceki içerik.
   BuanHomeData? get _data => state.dataOrPrevious;
@@ -112,14 +121,9 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
 
   @override
   Future<ApiResult<BuanHomeData>> fetch() async {
-    final (levelF, streakF, tasksF) = (_repo.level(), _repo.streak(), _repo.tasks());
-    // Canlıda cüzdan ucu yok (ağa çıkmadan hemen döner): puan görevlerle aynı turda Bursa Hesabı'ndan okunur.
-    final wallet = await _repo.wallet();
-    final gift = switch (wallet) {
-      Failure(error: UnavailableException()) => _giftPoints(),
-      _ => Future<(bool, int?)>.value((false, null)),
-    };
-    final (level, streak, tasks, (marketOpen, earned)) = await (levelF, streakF, tasksF, gift).wait;
+    // Puan (cüzdan / Bursa Hesabı bakiyesi / kazanılan ve yolda toplam) ortak depodan, görevlerle aynı turda.
+    final (level, streak, tasks, points) = await (_repo.level(), _repo.streak(), _repo.tasks(), _points.refresh()).wait;
+    final (:wallet, :marketOpen, :earned) = points;
     if (tasks case Failure(:final error)) return Failure(error);
     final extras = <ApiResult<Object>>[wallet, level, streak];
     for (final r in extras) {
@@ -137,15 +141,6 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
       ),
       fromCache: [...extras, tasks].any((r) => r is Success<Object> && r.fromCache),
     );
-  }
-
-  /// Pazar açıksa harcanabilir bakiye ([BuanRepository.balance]), değilse ya da okunamazsa `puanlarim` toplamı (earned).
-  /// Pazar durumu ve bakiye aynı anda istenir (iki tur yerine tek): pazar kapalıyken bakiye ucu 503 `hediye.kapali`
-  /// döner, bakiye yazılmaz.
-  Future<(bool, int?)> _giftPoints() async {
-    final (marketOpen, _) = await (_repo.giftMarketEnabled(), _repo.loadGiftBalance()).wait;
-    if (_repo.balance.value != null) return (marketOpen, null);
-    return (marketOpen, (await _repo.points()).dataOrNull?.earned);
   }
 
   /// Tüm bölümlerdeki sunucu görevleri tek listede (yenileme sürerken önceki veriden).
@@ -183,7 +178,8 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
   @override
   void dispose() {
     BuanTaskEvents.changes.removeListener(_onTaskChanged);
-    _repo.balance.removeListener(notify);
+    _points.removeListener(notify);
+    if (_ownsPoints) _points.dispose();
     super.dispose();
   }
 }

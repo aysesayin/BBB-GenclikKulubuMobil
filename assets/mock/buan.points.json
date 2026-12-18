@@ -2,7 +2,7 @@
   "success": true,
   "data": {
     "earned": 1450,
-    "pending": 150,
+    "pending": 900,
     "nextPage": null,
     "items": [
       { "id": "pnt-001", "title": "Günlük Şans", "amount": 50, "createdAt": "2026-10-16T08:05:00", "status": "done", "source": "buan" },

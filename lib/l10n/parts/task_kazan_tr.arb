@@ -124,7 +124,7 @@
       }
     }
   },
-  "surveyRewardQueued": "+{amount} BUAN · kısa süre içinde hesabına yazılır",
+  "surveyRewardQueued": "+{amount} BUAN · 24 saat içinde hesabına yüklenecek",
   "@surveyRewardQueued": {
     "placeholders": {
       "amount": {

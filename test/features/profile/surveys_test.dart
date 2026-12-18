@@ -362,7 +362,7 @@ void main() {
       expect(find.text('Gönder'), findsNothing);
       expect(find.textContaining('zorunlu soru kaldı'), findsNothing);
     });
-      testWidgets('BU\'AN ödüllü anket: listede "+N BUAN" rozeti; gönderince "kısa süre içinde hesabına yazılır"', (tester) async {
+      testWidgets('BU\'AN ödüllü anket: listede "+N BUAN" rozeti; gönderince "24 saat içinde hesabına yüklenecek"', (tester) async {
       final buan = _MockBuanRepository();
       when(buan.tasks).thenAnswer((_) async => const Success(_surveyTasks));
       sl.registerSingleton<BuanRepository>(buan);
@@ -386,7 +386,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Gönder'));
       await settle(tester);
-      expect(find.text('+25 BUAN · kısa süre içinde hesabına yazılır'), findsOneWidget);
+      expect(find.text('+25 BUAN · 24 saat içinde hesabına yüklenecek'), findsOneWidget);
       expect(find.text('Teşekkürler, yanıtın kaydedildi.'), findsNothing);
       expect(find.text('Yanıtlandı'), findsOneWidget);
       expect(find.text('+25 BUAN'), findsNothing, reason: 'yanıtlanan anketin rozeti kalkar');

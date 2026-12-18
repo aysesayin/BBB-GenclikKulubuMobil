@@ -2,7 +2,7 @@
   "success": true,
   "data": {
     "balance": 12450,
-    "pending": 2000
+    "pending": 900
   },
   "message": null,
   "errors": []

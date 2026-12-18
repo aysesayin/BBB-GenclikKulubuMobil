@@ -142,7 +142,7 @@
   "cardUsageDiscounts": "İndirimlerim",
   "cardStateUnused": "Kullanılmadı",
   "cardUsageValidUntil": "Son gün {date}",
-  "cardUsagePendingBuan": "+{amount} bekliyor",
+  "cardUsagePendingBuan": "+{amount} yolda",
   "cardUsageError": "Şu an yüklenemedi",
   "cardSumUnused": "{count} kullanılmadı",
   "cardSumUsed": "{count} kullanıldı",

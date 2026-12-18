@@ -11,15 +11,21 @@ import '../../../data/repositories/buan_repository.dart';
 import '../../../data/repositories/coupon_repository.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
+import '../../buan/points/buan_points_store.dart';
 
 /// Kartım › "Kartımla neler var": kartla kullanılan her şey tek yerde — fırsat cüzdanı (kullanılmadı / kullanıldı /
 /// süresi doldu), BUAN bakiyesi ve hediyeler, kuponlar, indirimler. Her kaynak ayrı yüklenir; biri gelmezse diğerleri
 /// yine görünür. Cihazda saklı son yanıtı olan kaynak ağı beklemeden çizilir, yanıt gelince tazelenir.
 class CardUsageViewModel extends BaseViewModel {
-  CardUsageViewModel({required this.opportunities, required this.buan, required this.coupons, required this.profile});
+  /// [points] verilirse BU'AN hücresi her sayfanın gösterdiği sayıyı ve yolda puanı okur (canlıda cüzdan ucu yok;
+  /// verilmezse hücre `buan.wallet()`'tan dolar, canlıda gizlenir).
+  CardUsageViewModel({required this.opportunities, required this.buan, required this.coupons, required this.profile, this.points}) {
+    points?.addListener(_onPoints);
+  }
 
   final OpportunityRepository opportunities;
   final BuanRepository buan;
+  final BuanPointsStore? points;
   final CouponRepository coupons;
   final ProfileRepository profile;
 
@@ -39,7 +45,7 @@ class CardUsageViewModel extends BaseViewModel {
     notify();
     await Future.wait([
       _fetch(opportunities.mine(), (s) => deals = s),
-      _fetch(buan.wallet(), (s) => buanWallet = s),
+      _fetch(_buanPoints(), (s) => buanWallet = s),
       _fetch(buan.myGifts().then((r) => r.map((page) => page.items)), (s) => gifts = s),
       _fetch(coupons.wallet(), (s) => couponWallet = s),
       _fetch(profile.discounts(), (s) => discounts = s),
@@ -47,6 +53,36 @@ class CardUsageViewModel extends BaseViewModel {
   }
 
   Future<void> refresh() => load();
+
+  /// Ortak puan: okunabildiyse gösterilen sayı + yolda puan; okunamadıysa cüzdan sonucu (canlıda "yok" → hücre gizli).
+  Future<ApiResult<BuanWallet>> _buanPoints() async {
+    final store = points;
+    if (store == null) return buan.wallet();
+    final r = await store.refresh();
+    return switch (_storeWallet(store)) {
+      final BuanWallet w => Success(w),
+      null => r.wallet,
+    };
+  }
+
+  static BuanWallet? _storeWallet(BuanPointsStore s) => switch (s.balance) {
+    final int b => BuanWallet(balance: b, pending: s.pending),
+    null => null,
+  };
+
+  /// Puan başka sayfada ya da kendiliğinden tazelenince hücre de aynı sayıya geçer.
+  void _onPoints() {
+    final w = _storeWallet(points!);
+    if (isDisposed || w == null || buanWallet.isLoading || w == buanWallet.dataOrNull) return;
+    buanWallet = ViewSuccess(w);
+    notify();
+  }
+
+  @override
+  void dispose() {
+    points?.removeListener(_onPoints);
+    super.dispose();
+  }
 
   /// Saklı yanıt okunamazsa (bozuk kayıt) ağ yanıtı beklenir.
   static T? _saved<T>(T? Function() read) {

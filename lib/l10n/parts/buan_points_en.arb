@@ -1,0 +1,8 @@
+{
+  "@@locale": "en",
+  "buanPendingTitle": "{amount} BU'AN on the way",
+  "buanPendingBody": "The points you earned will be added to your account within 24 hours. Until then your points may look lower on some pages.",
+  "buanPendingShort": "{amount} BU'AN will be added within 24 hours",
+  "buanPendingMore": "and {count} more",
+  "buanPendingUnnamed": "BU'AN reward"
+}

@@ -77,7 +77,7 @@
   "cardUsageDiscounts": "My discounts",
   "cardStateUnused": "Unused",
   "cardUsageValidUntil": "Valid until {date}",
-  "cardUsagePendingBuan": "+{amount} pending",
+  "cardUsagePendingBuan": "+{amount} on the way",
   "cardUsageError": "Couldn't load right now",
   "cardSumUnused": "{count} unused",
   "cardSumUsed": "{count} used",

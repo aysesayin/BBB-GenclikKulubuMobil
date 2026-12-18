@@ -4,12 +4,13 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/l10n.dart';
 
-/// Puanlarım özeti (uygulama içi cüzdan): bu sistemde kazanılan puan, onay bekleyen ve Bursa Hesabı cüzdan bakiyesi.
-/// Bakiye okunamadıysa ([balance] null) bakiyenin Bursa Hesabı cüzdanında olduğu notu; siteye bağlantı yok.
+/// Puanlarım özeti (uygulama içi cüzdan): bu sistemde kazanılan puan ve Bursa Hesabı cüzdan bakiyesi. Yolda puan
+/// özetin altında ayrı uyarıda (`BuanPendingNotice`). Bakiye okunamadıysa ([balance] null) bakiyenin Bursa Hesabı
+/// cüzdanında olduğu notu; siteye bağlantı yok.
 class PointsSummary extends StatelessWidget {
-  const PointsSummary({super.key, required this.earned, required this.pending, this.balance});
+  const PointsSummary({super.key, required this.earned, this.balance});
 
-  final int earned, pending;
+  final int earned;
   final int? balance;
 
   @override
@@ -34,10 +35,6 @@ class PointsSummary extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(Fmt.number(earned), maxLines: 1, style: AppTypography.number(30, color: p.grnT)),
                 ),
-                if (pending > 0) ...[
-                  const SizedBox(height: 2),
-                  Text(l.pointsPending(Fmt.number(pending)), style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink)),
-                ],
               ],
             ),
           ),

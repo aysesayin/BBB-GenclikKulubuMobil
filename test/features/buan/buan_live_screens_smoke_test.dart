@@ -28,10 +28,12 @@ import 'package:bbb_genclik_kulubu_app/features/buan/market/view/market_view.dar
 import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/gift_market_entry.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/market_hero.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/reward_card.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/points/buan_pending_notice.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/detail/view/task_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/view/buan_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_hero_parts.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/streak_strip.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/widgets/task_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/points/view/points_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/points/widgets/points_summary.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
@@ -250,7 +252,12 @@ void main() {
           expect(find.text(t), findsNothing, reason: t);
         }
         expect(find.text('Günlük Şans'), findsOneWidget);
-        expect(find.text('Kütüphanede kitap oku'), findsOneWidget);
+        expect(find.descendant(of: find.byType(TaskCard), matching: find.text('Kütüphanede kitap oku')), findsOneWidget);
+        // Onay bekleyen puan: üstte "yolda" uyarısı, hangi görevin puanı olduğu ve 24 saat notuyla.
+        final notice = find.byType(BuanPendingNotice);
+        expect(find.descendant(of: notice, matching: find.text("50 BU'AN yolda")), findsOneWidget);
+        expect(find.descendant(of: notice, matching: find.text('Kütüphanede kitap oku')), findsOneWidget);
+        expect(find.descendant(of: notice, matching: find.text('Onay bekliyor')), findsOneWidget);
         // Pazar kapalı: sekmesi / düğmesi ve ayrı giriş yok; Lig ve Rozetler canlı uçlara bağlı.
         final labels = easy ? ['BUAN Pazar', 'Haftalık Lig', 'Rozetler'] : ['Pazar', 'Lig', 'Rozet'];
         expect(find.text(labels[0]), findsNothing, reason: labels[0]);
@@ -444,7 +451,9 @@ void main() {
       await pump(tester, const PointsView(), dark: dark);
       expect(find.text("Gençlik Kulübü'nde kazandığın puan"), findsOneWidget);
       expect(find.text('1.250'), findsOneWidget);
-      expect(find.text('50 puan onay bekliyor'), findsOneWidget);
+      // Yolda puan: vurgulu uyarı, 24 saat içinde yükleneceğini yazar.
+      expect(find.text("50 BU'AN yolda"), findsOneWidget);
+      expect(find.textContaining('24 saat içinde hesabına yüklenecek'), findsOneWidget);
       // Hediye pazarı kapalı → bakiye okunmaz, not yazar.
       expect(find.text('Toplam bakiyen Bursa Hesabı cüzdanında.'), findsOneWidget);
       expect(find.text('Cüzdanı aç'), findsNothing);

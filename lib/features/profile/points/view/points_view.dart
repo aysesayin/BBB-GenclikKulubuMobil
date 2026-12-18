@@ -12,6 +12,9 @@ import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../buan/history/view_model/history_view_model.dart';
 import '../../../buan/history/widgets/history_widgets.dart';
+import '../../../buan/points/buan_pending_notice.dart';
+import '../../../buan/points/buan_points_builder.dart';
+import '../../../buan/points/buan_points_store.dart';
 import '../../../buan/widgets/buan_skeleton.dart';
 import '../view_model/points_view_model.dart';
 import '../widgets/points_summary.dart';
@@ -77,7 +80,17 @@ class _Timeline extends StatelessWidget {
       if (offline) const OfflineBanner(margin: EdgeInsets.only(top: 12)),
       if (totals != null) ...[
         const SizedBox(height: 14),
-        PointsSummary(earned: totals.earned, pending: totals.pending, balance: balance),
+        PointsSummary(earned: totals.earned, balance: balance),
+        // Yazım ya da onay bekleyen puan, diğer sayfalarla aynı sayı (ortak depo; yoksa bu sayfanın toplamı). Sayfa
+        // yenilenince depo da tazelenir.
+        BuanPointsBuilder(
+          refreshKey: totals,
+          builder: (context, points) => BuanPendingNotice(
+            amount: BuanPointsStore.shared == null ? totals.pending : points.pending,
+            items: points.items,
+            margin: const EdgeInsets.only(top: 10),
+          ),
+        ),
       ],
       // Bakiye okunduysa (pazar açık, hesap bağlı) Bursa Hesabı'ndaki bütün hareketler.
       if (balance != null) ...[

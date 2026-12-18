@@ -10,14 +10,17 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
 import '../../../l10n/l10n.dart';
+import '../../buan/points/buan_pending_notice.dart';
+import '../../buan/points/buan_points_builder.dart';
 import '../../notifications/widgets/notification_bell.dart';
 import '../view_model/home_view_model.dart';
 
 /// Keşfet başlığı: avatar · selam + ad · BUAN çipi · seri çipi · zil.
 /// Seri çipi dar ekranda da çizilir (10 Ara 2026, tasarımdaki gibi); yalnız ad onunla sığmıyorsa başlıktan çekilir
 /// (11 Ara 2026: ad alt satıra inmesin diye). Kolay Modda seri çipi yok.
-/// Canlıda BUAN çipi BU'AN ekranının üstündeki puanı gösterir (hediye bakiyesi ya da `puanlarim` toplamı); ikisi de
-/// okunamazsa çip çizilmez. Seri çipi `buan/seri`'den ([HomeFeed.streak]); seri 0 iken de "0" ile çizilir, okunamazsa
+/// BUAN çipi her sayfanın gösterdiği ortak puanı gösterir ([BuanPointsBuilder]; hediye bakiyesi ya da `puanlarim`
+/// toplamı), ortak puan henüz yoksa akıştaki puanı; ikisi de yoksa çip çizilmez. Hesaba henüz yüklenmemiş puan varsa
+/// başlığın altında "24 saat içinde yüklenecek" şeridi (dokununca Puanlarım). Seri çipi `buan/seri`'den ([HomeFeed.streak]); seri 0 iken de "0" ile çizilir, okunamazsa
 /// çizilmez.
 /// Selam ve ad avatarın yanında, tek satırda kalır (11 Ara 2026): yer darsa önce küçülür ([helloMinScale],
 /// [nameMinScale]), seri çipi çekilir, yine sığmazsa "…" ile kısalır. Kolay Modda sığmayan başlık (ya da normal modda
@@ -39,12 +42,19 @@ class HomeHeader extends StatelessWidget {
   static const helloMinScale = .7, nameMinScale = .65;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BuanPointsBuilder(
+        // Akış her yeniden geldiğinde (açılış, görev sonrası, aşağı çekip yenileme) puan da tazelenir.
+        refreshKey: feed,
+        builder: (context, points) => _build(context, points.balance, points.pending),
+      );
+
+  Widget _build(BuildContext context, int? sharedBalance, int pending) {
     final p = context.palette;
     final l = context.l10n;
     // TODO(varsayım): Misafirde (user null) ad yerine "Gezgin" gösterilir, BUAN çipi gizlenir.
     final user = feed.user;
     final wallet = feed.wallet;
+    final balance = (user == null ? null : sharedBalance) ?? wallet?.balance;
     final streakFits = !large;
     // Seri cüzdandan bağımsız: canlıda [HomeFeed.wallet] yalnız puanı taşır (seri 0); seri `buan/seri`'den
     // ([HomeFeed.streak]) okunur. Okunan seri 0 olsa da çip çizilir ("0", 15 Ara 2026); okunamayan çip çizilmez.
@@ -67,34 +77,48 @@ class HomeHeader extends StatelessWidget {
       greetings.map((g) => UnbrokenText.minWidthOf(context, g, style: helloStyle, maxLines: 1, minScale: helloMinScale)).reduce(math.max),
       UnbrokenText.minWidthOf(context, name, style: nameStyle, maxLines: 1, minScale: nameMinScale),
     );
+    final header = _HeaderLayout(
+      titleMinWidth: titleMinWidth,
+      // Normal modda başlık alt satıra yalnız yanında okunur bir parça bile kalmazsa iner; Kolay Modda sığmazsa iner.
+      stackBelow: large ? titleMinWidth : _RenderHeaderLayout.minBeside,
+      // Alt satıra inen selam soldaki pembe blobun üstüne düşer; gri (mut) orada okunmaz (1.8:1), adla aynı renk okunur.
+      // Kolay Modda blob yok.
+      stackedTitleColor: large ? null : p.ink,
+      leading: _Avatar(initials: user == null ? null : HomeViewModel.initialsOf(user)),
+      title: Semantics(
+        header: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            UnbrokenText(hello, maxLines: 1, overflow: TextOverflow.ellipsis, minScale: helloMinScale, style: helloStyle),
+            UnbrokenText(name, maxLines: 1, overflow: TextOverflow.ellipsis, minScale: nameMinScale, style: nameStyle),
+          ],
+        ),
+      ),
+      wallet: balance != null
+          ? BuanBalanceChip(balance: balance, onTap: () => context.go(Routes.buan))
+          : const SizedBox.shrink(),
+      streak: showStreak
+          ? StreakChip(days: streak, onTap: () => context.go(Routes.buan))
+          : const SizedBox.shrink(),
+      bell: NotificationBell(fallbackCount: feed.unreadCount, background: p.sf),
+    );
     return Padding(
       padding: EdgeInsets.fromLTRB(20, topInset ?? MediaQuery.paddingOf(context).top + 12, 20, 0),
-      child: _HeaderLayout(
-        titleMinWidth: titleMinWidth,
-        // Normal modda başlık alt satıra yalnız yanında okunur bir parça bile kalmazsa iner; Kolay Modda sığmazsa iner.
-        stackBelow: large ? titleMinWidth : _RenderHeaderLayout.minBeside,
-        // Alt satıra inen selam soldaki pembe blobun üstüne düşer; gri (mut) orada okunmaz (1.8:1), adla aynı renk okunur.
-        // Kolay Modda blob yok.
-        stackedTitleColor: large ? null : p.ink,
-        leading: _Avatar(initials: user == null ? null : HomeViewModel.initialsOf(user)),
-        title: Semantics(
-          header: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              UnbrokenText(hello, maxLines: 1, overflow: TextOverflow.ellipsis, minScale: helloMinScale, style: helloStyle),
-              UnbrokenText(name, maxLines: 1, overflow: TextOverflow.ellipsis, minScale: nameMinScale, style: nameStyle),
-            ],
-          ),
-        ),
-        wallet: wallet != null
-            ? BuanBalanceChip(balance: wallet.balance, onTap: () => context.go(Routes.buan))
-            : const SizedBox.shrink(),
-        streak: showStreak
-            ? StreakChip(days: streak, onTap: () => context.go(Routes.buan))
-            : const SizedBox.shrink(),
-        bell: NotificationBell(fallbackCount: feed.unreadCount, background: p.sf),
+      // Şerit gelip gidince başlık yeniden kurulmasın diye ağaç hep aynı (Column).
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          if (user != null && pending > 0)
+            BuanPendingNotice(
+              amount: pending,
+              compact: !large,
+              onTap: () => context.push(Routes.points),
+              margin: const EdgeInsets.only(top: 12),
+            ),
+        ],
       ),
     );
   }

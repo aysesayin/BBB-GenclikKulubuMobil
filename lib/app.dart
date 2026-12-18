@@ -25,6 +25,7 @@ import 'data/repositories/app_repository.dart';
 import 'data/services/buan_tasks_service.dart';
 import 'data/services/live/live_buan_tasks_service.dart';
 import 'features/buan/celebration/buan_celebration_presenter.dart';
+import 'features/buan/points/buan_points_store.dart';
 import 'features/buan/tasks/steps/app_login_reporter.dart';
 import 'features/buan/tasks/steps/steps_reporter.dart';
 import 'features/buan/tasks/steps/view_model/step_source.dart';
@@ -61,6 +62,8 @@ class _GenclikAppState extends State<GenclikApp> {
     unawaited(sl<ThemeColorController>().refreshSite());
     // Uygulama ikonu: panelin seçimi okunur, geçerli ikon telefona bildirilir (Android'de çıkınca değişir).
     unawaited(sl<AppIconController>().refreshSite());
+    // BU'AN puanı her sayfada aynı: görev sonrası, yolda puan varken ve öne gelişte kendiliğinden tazelenir.
+    BuanPointsStore.shared?.startAutoSync();
     if (ApiConfig.isLive) {
       if (sl<BuanTasksService>() case final LiveBuanTasksService buan when LiveFeatures.on(LiveDomain.buan)) {
         final celebrations = _celebrations = BuanCelebrationPresenter(

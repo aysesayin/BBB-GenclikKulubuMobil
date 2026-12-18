@@ -8,7 +8,7 @@
   "taskQuizFeedbackRight": "Correct!",
   "taskQuizPassHint": "{threshold} correct to pass",
   "taskQuizSummaryPassed": "You passed! You needed {threshold} correct answers.",
-  "taskQuizSummaryPending": "You won! Your points will be added to your account shortly.",
+  "taskQuizSummaryPending": "You won! Your points will be added to your account within 24 hours.",
   "taskQuizSummaryFailed": "You need at least {threshold} correct answers to pass. This try didn’t count against you, so you can try again.",
   "taskQuizSummaryRemaining": "{count, plural, =0{You’ve used all your tries for this period.} =1{You have 1 more try this period.} other{You have {count} more tries this period.}}",
   "taskQuizRetry": "Try again",

@@ -18,6 +18,7 @@ import '../../../data/repositories/coupon_repository.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../buan/points/buan_points_store.dart';
 import '../utils/keep_awake.dart';
 import '../view_model/card_usage_view_model.dart';
 import '../view_model/card_view_model.dart';
@@ -48,6 +49,7 @@ class CardView extends StatelessWidget {
           create: (_) => CardUsageViewModel(
             opportunities: sl<OpportunityRepository>(),
             buan: sl<BuanRepository>(),
+            points: BuanPointsStore.shared,
             coupons: sl<CouponRepository>(),
             profile: sl<ProfileRepository>(),
           )..load(),

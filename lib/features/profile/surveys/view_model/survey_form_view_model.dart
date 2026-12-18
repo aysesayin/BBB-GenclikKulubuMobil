@@ -5,14 +5,18 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/profile/survey.dart';
 import '../../../../data/repositories/survey_repository.dart';
 import '../../../../data/services/live/mappers/survey_mappers.dart';
+import '../../../buan/points/buan_points_store.dart';
 import '../../../buan/tasks/buan_task_events.dart';
 
 /// Anket formu: yanıtlar burada tutulur; zorunlu sorular dolmadan gönderilemez.
 class SurveyFormViewModel extends LoadableViewModel<SurveyForm> {
-  SurveyFormViewModel(this._repo, this.id);
+  SurveyFormViewModel(this._repo, this.id, {BuanPointsStore? points}) : _points = points;
 
   final SurveyRepository _repo;
   final String id;
+
+  /// Ortak BU'AN puanı: kazanım önizlemesi buraya bildirilir, sayfalardaki "yolda" uyarısı hemen görünür.
+  final BuanPointsStore? _points;
 
   /// Sunucu kodu: anket bu kişi tarafından daha önce yanıtlanmış.
   static const alreadyAnswered = 'anket.zaten_yanitlandi';
@@ -107,7 +111,10 @@ class SurveyFormViewModel extends LoadableViewModel<SurveyForm> {
       return false;
     }
     _reward = result.dataOrNull;
-    if (_reward != null) BuanTaskEvents.changed();
+    if (_reward case final r?) {
+      _points?.expect(r.amount, title: form.title);
+      BuanTaskEvents.changed();
+    }
     notify();
     return true;
   }

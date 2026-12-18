@@ -20,6 +20,8 @@ class MockBuanRepository extends Mock implements BuanRepository {
         null => const Failure(UnavailableException()),
       },
     );
+    // Ortak puan deposu `puanlarim`'ı (yolda puanın ayrıntısı) her okumada ister: varsayılan boş sayfa.
+    when(() => points(page: any(named: 'page'))).thenAnswer((_) async => const Success(PointsPage()));
     // Lig ekranının veli bölümü: varsayılan olarak çocuk yok (bölüm gizli).
     when(childLeagues).thenAnswer((_) async => const Success(<BuanChildLeague>[]));
   }

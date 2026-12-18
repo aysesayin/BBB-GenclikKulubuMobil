@@ -14,6 +14,8 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../points/buan_pending_notice.dart';
+import '../../points/buan_points_builder.dart';
 import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_skeleton.dart';
 import '../view_model/market_view_model.dart';
@@ -51,6 +53,15 @@ class _Body extends StatelessWidget {
                 // Canlıda hediye bakiyesi okunmadan "0" gösterilmez.
                 if (!ApiConfig.isLive || vm.hasBalance) BuanBalanceChip(balance: vm.balance),
               ],
+            ),
+            // Hesaba henüz yüklenmemiş puan harcanamaz: bakiyenin neden eksik göründüğü burada da yazar.
+            BuanPointsBuilder(
+              builder: (context, points) => BuanPendingNotice(
+                amount: points.pending,
+                items: points.items,
+                onTap: () => context.push(Routes.points),
+                margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              ),
             ),
             Expanded(
               child: ViewStateBuilder<BuanMarket>(

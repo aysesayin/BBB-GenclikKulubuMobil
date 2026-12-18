@@ -29,7 +29,7 @@
       }
     }
   },
-  "taskQuizSummaryPending": "Kazandın! Puanın kısa süre içinde hesabına yazılır.",
+  "taskQuizSummaryPending": "Kazandın! Puanın 24 saat içinde hesabına yüklenecek.",
   "taskQuizSummaryFailed": "Geçmek için en az {threshold} doğru gerekiyor. Hakkın kullanılmadı, yeniden deneyebilirsin.",
   "@taskQuizSummaryFailed": {
     "placeholders": {

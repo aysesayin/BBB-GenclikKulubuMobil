@@ -10,6 +10,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/survey.dart';
 import '../../../../data/repositories/survey_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../buan/points/buan_points_store.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
 import '../view_model/survey_form_view_model.dart';
@@ -26,7 +27,7 @@ class SurveyFormView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => SurveyFormViewModel(sl<SurveyRepository>(), id)..load(),
+    create: (_) => SurveyFormViewModel(sl<SurveyRepository>(), id, points: BuanPointsStore.shared)..load(),
     child: const _Body(),
   );
 }

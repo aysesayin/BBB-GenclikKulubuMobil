@@ -261,14 +261,6 @@
   "profileMenuPoints": "My points",
   "pointsTitle": "My points",
   "pointsEarned": "Points earned at Gençlik Kulübü",
-  "pointsPending": "{n} points awaiting approval",
-  "@pointsPending": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "pointsBalanceNote": "Your total balance is in your Bursa Account wallet.",
   "pointsSourceProgram": "Programme completion",
   "pointsForChild": "To your child's account",

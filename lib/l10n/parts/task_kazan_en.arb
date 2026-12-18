@@ -46,6 +46,6 @@
   "taskSurveyOpenCta": "Fill in the survey",
   "surveyRewardBadge": "+{amount} BUAN",
   "surveyRewardSemantics": "Earn {amount} BUAN by answering",
-  "surveyRewardQueued": "+{amount} BUAN · added to your account shortly",
+  "surveyRewardQueued": "+{amount} BUAN · added to your account within 24 hours",
   "surveyRewardPending": "Answers received · {amount} BUAN under review"
 }

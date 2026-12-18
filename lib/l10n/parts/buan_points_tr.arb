@@ -1,0 +1,20 @@
+{
+  "@@locale": "tr",
+  "buanPendingTitle": "{amount} BU'AN yolda",
+  "@buanPendingTitle": {
+    "description": "Kazanılmış ama hesaba henüz yüklenmemiş puan uyarısının başlığı.",
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "buanPendingBody": "Kazandığın puan en geç 24 saat içinde hesabına yüklenecek. O zamana kadar puanın bazı sayfalarda eksik görünebilir.",
+  "buanPendingShort": "{amount} BU'AN 24 saat içinde hesabına yüklenecek",
+  "@buanPendingShort": {
+    "description": "Yolda puan uyarısının tek satırlık hâli (ana sayfa).",
+    "placeholders": { "amount": { "type": "String" } }
+  },
+  "buanPendingMore": "ve {count} görev daha",
+  "@buanPendingMore": {
+    "description": "Uyarıdaki listeye sığmayan yüklenmemiş puan sayısı.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "buanPendingUnnamed": "BU'AN kazanımı"
+}
