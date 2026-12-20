@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -20,7 +21,7 @@ val hasReleaseKey = keystoreProperties.getProperty("storeFile")?.isNotBlank() ==
 // işaret unutulsa da Flutter'ın ilettiği dart-define'larda `BACKEND=mock` / `MOCK=true` varsa demo sayılır.
 val dartDefines: List<String> = (project.findProperty("dart-defines") as String?)
     ?.split(",")
-    ?.mapNotNull { runCatching { String(java.util.Base64.getDecoder().decode(it), Charsets.UTF_8) }.getOrNull() }
+    ?.mapNotNull { runCatching { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }.getOrNull() }
     ?: emptyList()
 val isDemo = project.findProperty("demo")?.toString() == "true" ||
     dartDefines.any { it == "BACKEND=mock" || it == "MOCK=true" }
