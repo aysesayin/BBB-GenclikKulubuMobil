@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/utils/haptics.dart';
@@ -10,6 +11,7 @@ import '../../../../data/models/games/game.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../buan/tasks/quiz/widgets/quiz_parts.dart';
+import '../../widgets/game_closed_screen.dart';
 import '../../widgets/game_reward_note.dart';
 import '../view_model/bursa_quiz_view_model.dart';
 
@@ -28,10 +30,24 @@ class BursaQuizView extends StatelessWidget {
         sl<GamesRepository>(),
         gameId: game?.id ?? GameIds.quiz,
         timed: !easy,
+        // Canlıda gömülü soru bankası yok (ortak karar 0048): soru gelmezse oyun kapalı görünür.
+        bankFallback: !ApiConfig.isLive,
         language: Localizations.localeOf(context).languageCode,
       ),
-      child: Scaffold(body: _Body(title: game?.localTitle(l) ?? l.gameNameQuiz)),
+      child: _Screen(gameId: game?.id ?? GameIds.quiz, title: game?.localTitle(l) ?? l.gameNameQuiz),
     );
+  }
+}
+
+class _Screen extends StatelessWidget {
+  const _Screen({required this.gameId, required this.title});
+
+  final String gameId, title;
+
+  @override
+  Widget build(BuildContext context) {
+    final unavailable = context.select<BursaQuizViewModel, bool>((vm) => vm.unavailable);
+    return unavailable ? GameClosedScreen(gameId: gameId) : Scaffold(body: _Body(title: title));
   }
 }
 

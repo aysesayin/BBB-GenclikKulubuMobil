@@ -68,7 +68,8 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final photo = SportPhotos.of(sport: 'tenis')!;
+    // Canlıda gömülü fotoğraf yok (ortak karar 0048): kart düz zeminde, yazı degrade üstünde aynen okunur.
+    final photo = SportPhotos.of(sport: 'tenis');
     final br = BorderRadius.circular(AppRadii.lg);
     return Semantics(
       container: true,
@@ -83,15 +84,17 @@ class _Hero extends StatelessWidget {
               alignment: AlignmentDirectional.bottomStart,
               children: [
                 Positioned.fill(
-                  child: LayoutBuilder(
-                    builder: (context, c) => Image.asset(
-                      photo,
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(0, 0.9),
-                      cacheWidth: imageCacheWidth(context, width: c.maxWidth, height: c.maxHeight),
-                      errorBuilder: (_, _, _) => ColoredBox(color: SvcFmt.tile(p, 5)),
-                    ),
-                  ),
+                  child: photo == null
+                      ? ColoredBox(color: SvcFmt.tile(p, 5))
+                      : LayoutBuilder(
+                          builder: (context, c) => Image.asset(
+                            photo,
+                            fit: BoxFit.cover,
+                            alignment: const Alignment(0, 0.9),
+                            cacheWidth: imageCacheWidth(context, width: c.maxWidth, height: c.maxHeight),
+                            errorBuilder: (_, _, _) => ColoredBox(color: SvcFmt.tile(p, 5)),
+                          ),
+                        ),
                 ),
                 // Yazının altı en az %72 koyu: beyaz metin fotoğrafın açık yerinde de ≥ 4,5:1 (WCAG 1.4.3).
                 const Positioned.fill(
@@ -215,7 +218,7 @@ class _DistrictChip extends StatelessWidget {
       );
 }
 
-/// Tesis fotoğrafı; yoksa ya da yüklenemezse tenis fotoğrafı.
+/// Tesis fotoğrafı; yoksa ya da yüklenemezse tenis fotoğrafı (canlıda kurum logosu, ortak karar 0048).
 class _PlacePhoto extends StatelessWidget {
   const _PlacePhoto({required this.url, required this.height});
 
@@ -226,7 +229,9 @@ class _PlacePhoto extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, c) {
           final cacheWidth = imageCacheWidth(context, width: c.maxWidth, height: height);
-          final fallback = Image.asset(SportPhotos.of(sport: 'tenis')!, fit: BoxFit.cover, cacheWidth: cacheWidth);
+          final photo = SportPhotos.of(sport: 'tenis');
+          final Widget fallback =
+              photo == null ? const BrandPlaceholder(logoSize: 40) : Image.asset(photo, fit: BoxFit.cover, cacheWidth: cacheWidth);
           final u = url;
           if (u == null) return fallback;
           return CachedNetworkImage(

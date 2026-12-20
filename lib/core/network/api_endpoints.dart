@@ -113,7 +113,7 @@ class ApiEndpoints {
   static const favorites = '/users/me/favorites'; // Favorilerim (aç/kapa ucu yok, istemcide)
   static const discountTypes = '/discount-types';
   static const discounts = '/users/me/discounts';
-  static String discountDocument(String id) => '/users/me/discounts/$id/document';
+  static const discountDocument = '/users/me/discount-documents';
   static const children = '/users/me/children';
   static const deleteAccount = '/users/me/delete-request';
   static const digitalCard = '/users/me/card'; // dinamik QR token + 4 haneli kod

@@ -27,12 +27,15 @@ abstract final class OpportunityMappers {
       if (_str(s).isNotEmpty) _str(s),
   ];
 
-  /// Görsel adresleri sunucuya göreli gelir (`/api/v1/medya/{id}/icerik?boy=800`) → API kökünde tam adres.
+  /// Görsel adresleri sunucuya göreli gelir (`/api/v1/medya/{id}/icerik?boy=800`) → API kökünde tam adres. Web'in
+  /// `guvenliGorsel` kuralı: yalnız `https://` ya da site içi yol (`/…`; `//…` başka sunucu sayılır); diğerleri
+  /// (`http://`, `javascript:` …) gösterilmez. Fırsat, firma, hediye ve favori görselleri bu tek çözümleyiciyi kullanır.
   static String? mediaUrl(Object? v) {
     final s = _opt(v);
     if (s == null) return null;
-    if (s.startsWith('http://') || s.startsWith('https://')) return s;
-    return Uri.parse(ApiConfig.liveBaseUrl).resolve(s).toString();
+    if (s.toLowerCase().startsWith('https://')) return s;
+    if (s.startsWith('/') && !s.startsWith('//')) return Uri.parse(ApiConfig.liveBaseUrl).resolve(s).toString();
+    return null;
   }
 
   /// Kategori kimliği sunucunun enum adıdır (`ULASIM` …): liste süzgecinde aynen geri gönderilir.

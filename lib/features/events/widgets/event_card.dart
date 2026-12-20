@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/image_sizing.dart';
@@ -84,7 +85,8 @@ class EventCard extends StatelessWidget {
 
 /// Kartın üst bandı. Kapak görseli (panelden yüklenen) ya da gömülü fotoğraf (`SportPhotos`: spor dalı, yoksa
 /// etkinlik kategorisi) varsa fotoğraf; ikisi de yoksa renkli zemin + dalga + ikon. Görsel yüklenirken / açılamazsa
-/// fotoğraf ya da renkli bant yer tutar.
+/// fotoğraf ya da renkli bant yer tutar. Canlıda gömülü fotoğraf ve bant yerine kurum logosu ([BrandPlaceholder],
+/// ortak karar 0048).
 class _Banner extends StatelessWidget {
   const _Banner({required this.event});
 
@@ -95,7 +97,7 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final band = _Band(event: event);
+    final Widget band = ApiConfig.isLive ? const BrandPlaceholder(logoSize: 44) : _Band(event: event);
     final photo = SportPhotos.of(sport: event.sport, icon: event.icon, category: event.categoryLabel);
     final url = event.coverUrl;
     Widget? image;

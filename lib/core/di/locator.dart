@@ -6,6 +6,7 @@ import 'package:get_it/get_it.dart';
 
 import '../../data/repositories/app_repository.dart';
 import '../../data/repositories/notification_repository.dart';
+import '../../data/repositories/profile_repository.dart';
 import '../../data/services/app_service.dart';
 import '../../data/services/live/live_app_service.dart';
 import '../../data/services/live/live_device_service.dart';
@@ -154,6 +155,10 @@ Future<void> setupLocator() async {
   registerEventsModule(sl);
   registerServicesModule(sl);
   registerProfileModule(sl);
+  // Kişinin istediği çıkış (SessionController.signOutEverywhere) önce sunucu + Bursa Hesabı oturumunu kapatır.
+  sl<SessionController>().setRemoteSignOut(() async {
+    await sl<ProfileRepository>().logout();
+  });
 
   // Push yalnız canlıda ve Firebase ayarı verilmişse (bkz. PushConfig); başlatma main'de.
   final pushOptions = PushConfig.options;

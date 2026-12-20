@@ -1,5 +1,6 @@
 import '../../../models/firm/firm.dart';
 import 'content_mappers.dart';
+import 'opportunity_mappers.dart';
 
 /// Canlı firma paneli (`firma/*`) → modeller.
 abstract final class FirmMappers {
@@ -13,9 +14,14 @@ abstract final class FirmMappers {
   static DateTime? _time(Object? v) => _opt(v) == null ? null : DateTime.tryParse(_str(v))?.toLocal();
   static DateTime _timeOr0(Object? v) => _time(v) ?? DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// `FirmaOzeti {isOrtagiId, ad, logoMetni, logoUrl}` (panel başlığı da aynı alanlar).
-  static FirmSummary summary(Map<String, dynamic> j) =>
-      FirmSummary(id: _str(j['isOrtagiId']), name: _str(j['ad']), logoText: _str(j['logoMetni']), logoUrl: _opt(j['logoUrl']));
+  /// `FirmaOzeti {isOrtagiId, ad, logoMetni, logoUrl}` (panel başlığı da aynı alanlar). `logoUrl` sunucuya göreli
+  /// gelir (`/api/v1/medya/{id}/icerik?boy=800`): fırsat görselleriyle aynı çözümleyiciyle tam adrese çevrilir.
+  static FirmSummary summary(Map<String, dynamic> j) => FirmSummary(
+    id: _str(j['isOrtagiId']),
+    name: _str(j['ad']),
+    logoText: _str(j['logoMetni']),
+    logoUrl: OpportunityMappers.mediaUrl(j['logoUrl']),
+  );
 
   static FirmOffer offer(Map<String, dynamic> j) => FirmOffer(
     id: _str(j['id']),

@@ -30,7 +30,10 @@ class BursaQuizRound {
 
 /// "Bursa Bilgi Yarışması" — cihaz içinde oynanır. Sorular sunucu havuzundan rastgele gelir ([remote]); sunucu zorlukları
 /// karıştırıp kolaydan zora sıralar, sorular bu sırayla sorulur. Havuz alınamazsa ya da [questionCount]'tan az soru dönerse
-/// uygulamadaki [bank] karıştırılarak kullanılır. [questionCount] soru, karışık şıklar,
+/// demo modunda uygulamadaki [bank] karıştırılarak kullanılır; canlıda ([bankFallback] false) gömülü banka kullanılmaz
+/// (ortak karar 0048), oyun [unavailable] olur ve ekran "şu an kapalı" der. Sunucu uç D3'ten beri doğru şıkkı
+/// göndermediğinden (`docs/entegrasyon/mobil-bilgi-yarismasi.md`; puansız oyun için cevap denetleme ucu yok) canlıda
+/// sorular eşleyicide atlanır. [questionCount] soru, karışık şıklar,
 /// soru başına [secondsPerQuestion] sn (Kolay Mod'da [timed] false → sayaç yok). Süre biterse yanlış sayılır.
 /// Bitince sonuç bir kez bildirilir; puan sunucuda (BU'AN görevinde) belirlenir.
 class BursaQuizViewModel extends BaseViewModel {
@@ -43,6 +46,7 @@ class BursaQuizViewModel extends BaseViewModel {
     this.secondsPerQuestion = 15,
     this.timed = true,
     this.remote = true,
+    this.bankFallback = true,
     this.language = 'tr',
     math.Random? random,
     DateTime Function()? clock,
@@ -70,6 +74,9 @@ class BursaQuizViewModel extends BaseViewModel {
   /// Sorular önce sunucudan istensin mi (testte false: doğrudan [bank]).
   final bool remote;
 
+  /// Sunucu yeterli soru vermezse gömülü [bank]'a düşülsün mü (yalnız demo/mock; canlıda false).
+  final bool bankFallback;
+
   /// Sunucudan istenen soru dili (`tr`/`en`).
   final String language;
   final math.Random _random;
@@ -95,6 +102,11 @@ class BursaQuizViewModel extends BaseViewModel {
 
   /// Sorular sunucudan yükleniyor (ekran bekleme gösterir).
   bool get loading => _loading;
+
+  bool _unavailable = false;
+
+  /// Oynatılacak soru yok (canlıda sunucu yeterli soru vermedi): ekran "şu an kapalı" gösterir.
+  bool get unavailable => _unavailable;
   List<BursaQuizRound> get rounds => _rounds;
   int get total => _rounds.length;
   int get index => _index;
@@ -123,9 +135,11 @@ class BursaQuizViewModel extends BaseViewModel {
     return slot == _picked ? OptionMark.wrong : OptionMark.idle;
   }
 
-  /// Sunucu havuzundan soru ister; yetmezse yedek bankayla oynatır (oyun hiç beklemede kalmaz).
+  /// Sunucu havuzundan soru ister; yetmezse demo modunda yedek bankayla oynatır, canlıda oyunu kapalı gösterir (oyun
+  /// hiç beklemede kalmaz).
   Future<void> _load() async {
     _loading = true;
+    _unavailable = false;
     notify();
     final r = await _repo.quizQuestions(count: questionCount, language: language);
     if (isDisposed) return;
@@ -134,8 +148,13 @@ class BursaQuizViewModel extends BaseViewModel {
     // Sunucunun sırası korunur (kolaydan zora; web `docs/entegrasyon/mobil-bilgi-yarismasi.md`).
     if (fetched.length >= questionCount) {
       _deal(fetched, keepOrder: true);
-    } else {
+    } else if (bankFallback) {
       _deal(bank);
+    } else {
+      _timer?.cancel();
+      _timer = null;
+      _rounds = const [];
+      _unavailable = true;
     }
     notify();
   }

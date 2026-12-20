@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
@@ -9,7 +10,8 @@ import 'events_icons.dart';
 
 /// G2 kapak (270 px). Görsel adresi ([url]) ya da uygulama içi fotoğraf ([photo], branş fotoğrafı) varsa fotoğraflı
 /// kapak: üstte düğmeler, altta [overlay] okunsun diye koyu geçişler. İkisi de yoksa çizim: "mountain" → tasarımdaki
-/// dağ sahnesi, diğerleri → ton zemin + ince halkalar + soluk büyük ikon + yuvarlak ikon rozeti.
+/// dağ sahnesi, diğerleri → ton zemin + ince halkalar + soluk büyük ikon + yuvarlak ikon rozeti. Canlıda çizim ve
+/// gömülü fotoğraf yerine kurum logosu ([BrandPlaceholder], ortak karar 0048): kapak yokken ve yüklenirken.
 class EventCover extends StatelessWidget {
   const EventCover({
     super.key,
@@ -43,6 +45,7 @@ class EventCover extends StatelessWidget {
     final cacheWidth = imageCacheWidth(context, height: height);
     final generic = _GenericCover(icon: iconPath ?? EventIcons.forKey(icon), tone: tone, badge: !photoCover);
     final art = switch (cover) {
+      _ when ApiConfig.isLive => const BrandPlaceholder(logoSize: 72),
       _ when photo != null => Image.asset(photo!, fit: BoxFit.cover, cacheWidth: cacheWidth, errorBuilder: (_, _, _) => generic),
       'mountain' => ColoredBox(color: p.primary, child: SvgArt(_mountain(p), fit: BoxFit.cover)),
       _ => generic,

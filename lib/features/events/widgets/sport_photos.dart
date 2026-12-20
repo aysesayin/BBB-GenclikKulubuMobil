@@ -1,13 +1,22 @@
+import '../../../core/network/api_endpoints.dart';
+
 /// Program sayfasının ve etkinlik kartının üst görseli için branş / etkinlik türü fotoğrafları: Unsplash'ten seçildi
 /// (Unsplash Lisansı, ticari kullanım serbest), uygulamaya gömülü. Fotoğrafçılar ve bağlantılar
 /// `docs/GORSEL_KAYNAKLARI.md`'de. Programın kendi kapağı varsa (panelden yüklenen, `coverUrl`) o gösterilir; bu
 /// fotoğraf yüklenirken yer tutar.
+///
+/// **Yalnız demo (mock) modunda.** Canlıda panelden girilmeyen görsel gösterilmez (ortak karar 0048): [of] null
+/// döner, ekranlar kapak yokken ve yüklenirken kurum logosunu (`BrandPlaceholder`) çizer.
 abstract final class SportPhotos {
+  /// Gömülü fotoğraflar kullanılabilir mi (canlıda hayır).
+  static bool get enabled => !ApiConfig.isLive;
+
   static const _dir = 'assets/images/sports';
 
   /// Fotoğraf yolu; eşi yoksa null (çizim kapak / renkli bant). Sıra: spor dalı (`sporDaliSlug`), etkinlik kategorisi
   /// adı ([category], ör. "Zumba / Egzersiz Etkinliği", "Şehiriçi Gezi"), son olarak kart ikonu ([icon], [cover]).
   static String? of({required String sport, String icon = '', String cover = '', String category = ''}) {
+    if (!enabled) return null;
     final name = switch (sport.trim().toLowerCase()) {
       'basketbol' => 'basketbol',
       'voleybol' => 'voleybol',

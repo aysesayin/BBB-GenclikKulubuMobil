@@ -291,7 +291,8 @@ class _ChannelNotice extends StatelessWidget {
                   const SizedBox(height: 10),
                   AppButton(
                     label: l.taskStepsReloginAction,
-                    onPressed: () => sl<SessionController>().signOut(),
+                    // Yeniden giriş merkezde şifre sorabilsin diye sunucu + pencere oturumu da kapanır.
+                    onPressed: () => sl<SessionController>().signOutEverywhere(),
                     variant: AppButtonVariant.outlineInk,
                     size: AppButtonSize.small,
                     expand: false,

@@ -1,10 +1,12 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/quiz/widgets/quiz_parts.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/quiz/view/bursa_quiz_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/quiz/view_model/bursa_quiz_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_closed_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -33,6 +35,16 @@ void main() {
   tearDown(sl.reset);
 
   BursaQuizViewModel vmOf(WidgetTester tester) => Provider.of<BursaQuizViewModel>(tester.element(find.byType(QuizOptionButton).first), listen: false);
+
+  testWidgets('canlı: sunucu soru vermezse gömülü banka yerine "şu an kapalı"', (tester) async {
+    ApiConfig.backend = ApiBackend.live;
+    addTearDown(() => ApiConfig.backend = ApiBackend.mock);
+    await pumpDiscoverScreen(tester, const BursaQuizView());
+    await tester.pump();
+    expect(find.byType(GameClosedScreen), findsOneWidget);
+    expect(find.byType(QuizOptionButton), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final easy in [false, true]) {
     testWidgets('360×640${easy ? ' Kolay Mod' : ''}: soru, cevap ve sonuç taşmadan çizilir', (tester) async {

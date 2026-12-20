@@ -176,5 +176,6 @@
   "authBursaHesapNoAccount": "Hesabın yok mu? Üye ol",
   "authBursaHesapHaveAccount": "Hesabın var mı? Giriş yap",
   "authBursaHesapCancelled": "Giriş tamamlanmadı. Tekrar deneyebilirsin.",
+  "authBursaHesapUnsafeAddress": "Giriş sayfasının adresi doğrulanamadı, güvenliğin için açılmadı. Biraz sonra tekrar dene.",
   "authBursaHesapPrivacy": "Gençlik Kulübü T.C. kimlik numaranı ve şifreni saklamaz; kimliğin merkezde doğrulanır."
 }

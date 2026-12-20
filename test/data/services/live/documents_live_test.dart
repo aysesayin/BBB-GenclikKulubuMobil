@@ -118,6 +118,17 @@ void main() {
     expect(start.containsKey('belgeTipi'), isFalse);
   });
 
+  test('indirim belgesi başvurudan önce: dosya/yukle {varlikTipi INDIRIM, varlikId yok} → belgeId döner', () async {
+    final svc = await service();
+    final file = tempImage();
+    final r = await svc.uploadDiscountDocument(path: file.path, fileName: 'izin.jpg');
+    expect(r.dataOrNull, 'b1');
+    final start = calls.firstWhere((c) => c.path == '/dosya/yukle').data as Map;
+    expect(start['varlikTipi'], 'INDIRIM');
+    expect(start.containsKey('varlikId'), isFalse);
+    expect(calls.last.path, '/dosya/b1/tamamla');
+  });
+
   test('belgelerim: BelgeOzeti → durum, tür, geçerlilik', () async {
     final docs = (await (await service()).documents()).dataOrNull!;
     expect(docs.map((d) => (d.id, d.state, d.type)), [

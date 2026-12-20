@@ -78,8 +78,8 @@ void main() {
             return;
           }
           final body = switch (o.path) {
-            '/auth/bursa-hesap/baslat' => {'redirectUrl': 'https://hesap.test/connect/authorize?state=durum-1&scope=openid+ogrenim'},
-            '/auth/bursa-hesap/scope-reddi' => {'redirectUrl': 'https://hesap.test/connect/authorize?state=durum-2&scope=openid'},
+            '/auth/bursa-hesap/baslat' => {'redirectUrl': 'https://hesap.bursa.bel.tr/connect/authorize?state=durum-1&scope=openid+ogrenim'},
+            '/auth/bursa-hesap/scope-reddi' => {'redirectUrl': 'https://hesap.bursa.bel.tr/connect/authorize?state=durum-2&scope=openid'},
             '/auth/bursa-hesap/callback' => {'accessToken': 'acc', 'refreshToken': 'ref', 'oturumId': 'otm-1'},
             '/profil' => {'id': 'vat-1', 'ad': 'Ayşe', 'soyad': 'Su'},
             _ => {'title': 'yok', 'status': 404, 'kod': 'yok'},

@@ -57,9 +57,6 @@ class ProfileViewModel extends LoadableViewModel<ProfileOverview> {
     return null;
   }
 
-  /// Sunucu oturumunu kapatmayı dener (hata yok sayılır), sonra yerel oturumu temizler.
-  Future<void> signOut(SessionController session) async {
-    await _repo.logout();
-    await session.signOut();
-  }
+  /// Sunucu ve Bursa Hesabı oturumunu kapatmayı dener (hata yok sayılır), sonra yerel oturumu temizler.
+  Future<void> signOut(SessionController session) => session.signOutEverywhere();
 }

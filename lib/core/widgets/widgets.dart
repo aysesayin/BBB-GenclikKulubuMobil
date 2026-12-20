@@ -8,6 +8,7 @@ export 'app_sheet.dart';
 export 'app_text_field.dart';
 export 'auth_gate.dart';
 export 'blob.dart';
+export 'brand_placeholder.dart';
 export 'buan_widgets.dart';
 export 'category_art.dart';
 export 'celebration.dart';

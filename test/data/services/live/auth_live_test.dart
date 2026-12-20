@@ -75,12 +75,15 @@ void main() {
     SecureStorage secure, {
     int staleStates = 0,
     bool mobileClosed = false,
+    int expiredLogouts = 0,
+    String startUrl = 'https://hesap.bursa.bel.tr/connect/authorize?state=durum-1',
   }) async {
     SharedPreferences.setMockInitialValues({});
     final cache = await CacheStore.create();
     final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
     calls = [];
     var stale = staleStates;
+    var expired = expiredLogouts;
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (o, h) {
@@ -92,6 +95,12 @@ void main() {
             h.reject(DioException(requestOptions: o, response: response, type: DioExceptionType.badResponse), true);
             return;
           }
+          if (expired > 0 && o.path == '/auth/bursa-hesap/cikis') {
+            expired--;
+            final response = Response<Object?>(requestOptions: o, statusCode: 401, data: {'title': 'Yetkisiz', 'status': 401});
+            h.reject(DioException(requestOptions: o, response: response, type: DioExceptionType.badResponse), true);
+            return;
+          }
           if (mobileClosed && o.path == '/auth/bursa-hesap/baslat' && (o.data as Map)['mobil'] == true) {
             final problem = {'title': 'Mobil giriş kapalı', 'status': 422, 'kod': 'merkezi_kimlik.mobil_kapali'};
             final response = Response<Object?>(requestOptions: o, statusCode: 422, data: problem);
@@ -99,7 +108,7 @@ void main() {
             return;
           }
           final body = switch (o.path) {
-            '/auth/bursa-hesap/baslat' => {'redirectUrl': 'https://hesap.test/connect/authorize?state=durum-1'},
+            '/auth/bursa-hesap/baslat' => {'redirectUrl': startUrl},
             '/auth/bursa-hesap/callback' => {
               'accessToken': 'acc',
               'accessTokenBitis': '2099-01-01T00:00:00Z',
@@ -131,7 +140,7 @@ void main() {
     final s = await service(browser, secure);
     final r = await s.bursaHesapLogin();
     final session = (r as Success).data;
-    expect(browser.opened.toString(), contains('hesap.test/connect/authorize'));
+    expect(browser.opened.toString(), contains('hesap.bursa.bel.tr/connect/authorize'));
     expect(browser.opens, 1);
     expect(session.user.firstName, 'Ayşe');
     expect(session.accessToken, 'acc');
@@ -263,6 +272,52 @@ void main() {
     expect((calls.single.data as Map)['refreshToken'], 'r');
     expect(browser.signedOut, isTrue);
     expect(browser.opened, isNull);
+  });
+
+  group('yetkilendirme adresi pencerede açılmadan denetlenir (https + Bursa Hesabı alanı)', () {
+    for (final bad in [
+      'http://hesap.bursa.bel.tr/connect/authorize?state=durum-1',
+      'https://hesap.bursa.bel.tr.kotu.test/connect/authorize?state=durum-1',
+      'https://kotu.test/connect/authorize?state=durum-1',
+      'javascript:alert(1)',
+    ]) {
+      test(bad, () async {
+        final browser = _FakeBrowser();
+        final s = await service(browser, _MemorySecure(), startUrl: bad);
+        final r = await s.bursaHesapLogin();
+        expect(r.errorOrNull?.code, LiveAuthService.unsafeRedirectCode);
+        expect(browser.opened, isNull, reason: 'güvensiz adres pencerede açılmaz');
+        expect(calls.where((c) => c.path == '/auth/bursa-hesap/callback'), isEmpty);
+      });
+    }
+
+    test('alt alan (ör. giris.hesap.bursa.bel.tr) kabul edilir; adres yoksa ParseException', () {
+      expect(
+        LiveAuthService.authorizeUrlOf({'redirectUrl': 'https://giris.hesap.bursa.bel.tr/connect/authorize?state=s'}).dataOrNull?.host,
+        'giris.hesap.bursa.bel.tr',
+      );
+      expect(LiveAuthService.authorizeUrlOf({}).errorOrNull, isA<ParseException>());
+    });
+  });
+
+  test('çıkış: erişim jetonu bitmişse (401) okuma jetonu yeniler, çıkış bir kez daha denenir', () async {
+    final browser = _FakeBrowser();
+    final secure = _MemorySecure();
+    await secure.saveTokens(access: 'a', refresh: 'r');
+    final s = await service(browser, secure, expiredLogouts: 1);
+    await s.signOutRemote();
+    expect(calls.map((c) => c.path), ['/auth/bursa-hesap/cikis', '/profil', '/auth/bursa-hesap/cikis']);
+    expect(browser.signedOut, isTrue);
+  });
+
+  test('çıkış: ikinci deneme de 401 alırsa döngü yok, pencere yine temizlenir', () async {
+    final browser = _FakeBrowser();
+    final secure = _MemorySecure();
+    await secure.saveTokens(access: 'a', refresh: 'r');
+    final s = await service(browser, secure, expiredLogouts: 5);
+    await s.signOutRemote();
+    expect(calls.where((c) => c.path == '/auth/bursa-hesap/cikis'), hasLength(2));
+    expect(browser.signedOut, isTrue);
   });
 
   test('çıkış: jeton yoksa sunucuya gidilmez ama pencerenin çerezleri yine silinir', () async {

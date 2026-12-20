@@ -101,5 +101,6 @@
   "authBursaHesapNoAccount": "No account? Join",
   "authBursaHesapHaveAccount": "Have an account? Sign in",
   "authBursaHesapCancelled": "Sign-in was not completed. You can try again.",
+  "authBursaHesapUnsafeAddress": "The sign-in page address could not be verified, so it was not opened for your safety. Please try again later.",
   "authBursaHesapPrivacy": "Youth Club never stores your national ID number or password; your identity is verified centrally."
 }

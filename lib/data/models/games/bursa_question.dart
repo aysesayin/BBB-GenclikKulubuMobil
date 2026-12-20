@@ -1,5 +1,6 @@
-/// "Bursa Bilgi Yarışması" sorusu. Canlıda `GET icerik/bilgi-yarismasi/sorular` havuzundan rastgele gelir; alınamazsa
-/// uygulamayla gelen soru bankası (`bursaQuestions`) kullanılır.
+/// "Bursa Bilgi Yarışması" sorusu. Canlıda `GET icerik/bilgi-yarismasi/sorular` havuzundan rastgele gelir; demo modunda
+/// sunucu yetmezse uygulamayla gelen soru bankası (`bursaQuestions`) kullanılır (canlıda hiç kullanılmaz, ortak karar
+/// 0048).
 class BursaQuestion {
   const BursaQuestion({
     required this.id,
@@ -27,7 +28,9 @@ class BursaQuestion {
   String info({required bool en}) => en ? infoEn : infoTr;
 
   /// Sunucu sorusu tek dilde gelir (istenen `dil`); iki dil alanına da aynı metin yazılır.
-  /// Eksik ya da bozuk soru (4 şık değil, doğru şık sınır dışı) null döner ve atlanır.
+  /// Eksik ya da bozuk soru (4 şık değil, doğru şık sınır dışı) null döner ve atlanır. Sunucu D3'ten beri
+  /// `dogruSecenek` göndermez (cevap anahtarı yalnız puanlı BU'AN yarışmasında, cevaptan sonra): bu sorular cihazda
+  /// denetlenemediği için atlanır ve canlıda oyun kapalı görünür.
   static BursaQuestion? fromLive(Map<String, dynamic> j) {
     final text = '${j['soru'] ?? ''}'.trim();
     final options = [for (final o in (j['secenekler'] as List?) ?? const []) '$o'.trim()];

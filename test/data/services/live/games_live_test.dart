@@ -550,6 +550,21 @@ void main() {
     expect(calls.single.queryParameters, {'adet': 10, 'dil': 'en'});
   });
 
+  test('Bilgi yarışması: D3 yanıtı (doğru şık yok) cihazda denetlenemez → soru atlanır', () async {
+    final s = await service({
+      'GET /icerik/bilgi-yarismasi/sorular': (_) => [
+        {
+          'id': 'd3',
+          'soru': "Bursa'nın plaka kodu kaçtır?",
+          'secenekler': ['16', '06', '34', '35'],
+          'kategori': 'BURSA',
+          'zorluk': 'KOLAY',
+        },
+      ],
+    });
+    expect((await s.quizQuestions(count: 10, language: 'tr')).dataOrNull, isEmpty);
+  });
+
   test('Bilgi yarışması: sayfalı zarf da okunur', () async {
     final s = await service({
       'GET /icerik/bilgi-yarismasi/sorular': (_) => {

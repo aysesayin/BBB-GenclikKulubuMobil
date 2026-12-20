@@ -116,7 +116,28 @@ class SessionController extends ChangeNotifier {
   /// engellemez: her biri en çok 3 sn beklenir.
   void addBeforeSignOut(Future<void> Function() hook) => _beforeSignOut.add(hook);
 
-  /// Çıkış ya da refresh başarısız olduğunda.
+  Future<void> Function()? _remoteSignOut;
+
+  /// Kişinin istediği çıkışta [signOutEverywhere]'in yerel temizlikten ÖNCE çağırdığı sunucu çıkışı (DI bağlar:
+  /// sunucu oturumu + Bursa Hesabı pencere çerezleri). Çekirdek veri katmanını tanımasın diye işlev olarak verilir.
+  void setRemoteSignOut(Future<void> Function() remote) => _remoteSignOut = remote;
+
+  /// Kişinin istediği çıkış (Profil › Çıkış, silme talebi sonrası, "yeniden giriş"): önce sunucu ve merkez oturumu
+  /// kapatılır (hata çıkışı engellemez), sonra yerel oturum ([signOut]). Yenileme reddi gibi sunucunun zaten
+  /// kapattığı oturumlar yalnız [signOut] çağırır.
+  Future<void> signOutEverywhere() async {
+    final remote = _remoteSignOut;
+    if (remote != null) {
+      try {
+        await remote();
+      } on Object catch (e) {
+        debugPrint('[session] remoteSignOut: $e');
+      }
+    }
+    await signOut();
+  }
+
+  /// Yalnız yerel çıkış: refresh reddedildiğinde (sunucu oturumu zaten kapalı) ya da [signOutEverywhere]'in son adımı.
   Future<void> signOut() async {
     // Kanca isteği 401 alıp yenileme reddedilirse signOut yeniden çağrılır; iç içe çalışmasın.
     if (_signingOut) return;

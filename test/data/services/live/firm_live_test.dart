@@ -1,3 +1,4 @@
+import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
@@ -7,6 +8,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/buan_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_buan_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_firm_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/firm_mappers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,6 +91,17 @@ void main() {
 
       final u = (await live.usages(f)).dataOrNull!.single;
       expect((u.requestId, u.personName, u.buanReward, u.legacyCode), ('r1', 'Ay*** Y.', 25, true));
+    });
+
+    test('logoUrl: göreli medya yolu API köküne tamamlanır; yalnız https ve site içi yol', () {
+      String? logo(Object? v) => FirmMappers.summary({'isOrtagiId': 'f', 'ad': 'A', 'logoUrl': v}).logoUrl;
+      expect(logo('/api/v1/medya/m1/icerik?boy=800'), Uri.parse(ApiConfig.liveBaseUrl).resolve('/api/v1/medya/m1/icerik?boy=800').toString());
+      expect(logo('https://depo/logo.png'), 'https://depo/logo.png');
+      expect(logo('http://depo/logo.png'), isNull);
+      expect(logo('//baska.site/logo.png'), isNull);
+      expect(logo('javascript:alert(1)'), isNull);
+      expect(logo(null), isNull);
+      expect(logo(''), isNull);
     });
 
     test('eski kod gövdesi ve sonucu; davet bilgi/kabul ve hata kodları', () async {

@@ -47,10 +47,11 @@ void main() {
     now = DateTime(2026, 12, 7, 10);
   });
 
-  BursaQuizViewModel make({bool timed = true, bool remote = false}) => BursaQuizViewModel(
+  BursaQuizViewModel make({bool timed = true, bool remote = false, bool bankFallback = true}) => BursaQuizViewModel(
     repo,
     timed: timed,
     remote: remote,
+    bankFallback: bankFallback,
     random: math.Random(7),
     clock: () => now,
     periodic: (_, onTick) {
@@ -237,6 +238,30 @@ void main() {
       final short = make(remote: true);
       await Future<void>.delayed(Duration.zero);
       expect(short.rounds.any((r) => r.question.id.startsWith('srv-')), isFalse);
+    });
+
+    test('canlı (bankFallback false): hata ya da eksik soruda gömülü banka yok, oyun kapalı', () async {
+      when(() => repo.quizQuestions(count: 10, language: 'tr')).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = make(remote: true, bankFallback: false);
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.loading, isFalse);
+      expect(vm.unavailable, isTrue);
+      expect(vm.rounds, isEmpty);
+      expect(timers, isEmpty);
+
+      when(() => repo.quizQuestions(count: 10, language: 'tr')).thenAnswer((_) async => Success([q(1), q(2)]));
+      final short = make(remote: true, bankFallback: false);
+      await Future<void>.delayed(Duration.zero);
+      expect(short.unavailable, isTrue);
+      expect(short.rounds, isEmpty);
+    });
+
+    test('canlı: yeterli soru gelirse oynanır, kapalı değil', () async {
+      when(() => repo.quizQuestions(count: 10, language: 'tr')).thenAnswer((_) async => Success([for (var i = 0; i < 10; i++) q(i)]));
+      final vm = make(remote: true, bankFallback: false);
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.unavailable, isFalse);
+      expect(vm.total, 10);
     });
 
     test('tekrar oyna yeni soru ister', () async {

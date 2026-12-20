@@ -50,13 +50,12 @@ void main() {
     expect((vm.state as ViewSuccess<ProfileOverview>).fromCache, isTrue);
   });
 
-  test('çıkış: sunucu çıkışı + yerel oturum temizliği', () async {
+  test('çıkış: ortak yol (sunucu + Bursa Hesabı + yerel oturum)', () async {
     final session = MockSessionController();
-    when(() => repo.logout()).thenAnswer((_) async => const Failure(NetworkException()));
-    when(session.signOut).thenAnswer((_) async {});
+    when(session.signOutEverywhere).thenAnswer((_) async {});
     await vm.signOut(session);
-    verify(() => repo.logout()).called(1);
-    verify(session.signOut).called(1);
+    verify(session.signOutEverywhere).called(1);
+    verifyNever(session.signOut);
   });
 
   test('avatar yükleme hatası döner, başarıda profil yenilenir', () async {

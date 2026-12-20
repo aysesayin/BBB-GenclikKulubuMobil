@@ -145,6 +145,36 @@ void main() {
     expect(notified, 1);
   });
 
+  group('signOutEverywhere (kişinin istediği çıkış)', () {
+    test('önce sunucu çıkışı (jetonlar hâlâ depoda), sonra yerel temizlik', () async {
+      final (session, secure, _) = await start(secure: {'auth.accessToken': 'a', 'auth.refreshToken': 'r'}, prefs: {'user.session': _user});
+      await session.restore();
+      String? refreshSeen;
+      session.setRemoteSignOut(() async => refreshSeen = await secure.refreshToken);
+      await session.signOutEverywhere();
+      expect(refreshSeen, 'r');
+      expect(await secure.refreshToken, isNull);
+      expect(session.status, SessionStatus.guest);
+    });
+
+    test('sunucu çıkışı hata verse de yerel oturum kapanır', () async {
+      final (session, secure, _) = await start(secure: {'auth.accessToken': 'a', 'auth.refreshToken': 'r'}, prefs: {'user.session': _user});
+      await session.restore();
+      session.setRemoteSignOut(() async => throw StateError('ağ'));
+      await session.signOutEverywhere();
+      expect(await secure.accessToken, isNull);
+      expect(session.isGuest, isTrue);
+    });
+
+    test('signOut (yenileme reddi) sunucu çıkışını çağırmaz', () async {
+      final (session, _, _) = await start(secure: {'auth.accessToken': 'a', 'auth.refreshToken': 'r'}, prefs: {'user.session': _user});
+      var remote = 0;
+      session.setRemoteSignOut(() async => remote++);
+      await session.signOut();
+      expect(remote, 0);
+    });
+  });
+
   test('iOS erişim düzeyi: ilk kilit açılışından sonra, yalnız bu cihaz', () {
     expect(SecureStorage.iosOptions.accessibility, KeychainAccessibility.first_unlock_this_device);
   });

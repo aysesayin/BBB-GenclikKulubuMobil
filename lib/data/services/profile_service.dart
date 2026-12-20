@@ -107,9 +107,9 @@ class ProfileService {
   /// [discounts]'ın son saklanan yanıtı (ağa çıkmaz); yoksa null.
   List<UserDiscount>? cachedDiscounts() => _client.cached('profile.discounts', parse: (d) => Json.list(d, UserDiscount.fromJson));
 
-  Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? idempotencyKey}) => _client.post(
+  Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? documentId, String? idempotencyKey}) => _client.post(
     ApiEndpoints.discounts,
-    body: {'typeId': typeId},
+    body: {'typeId': typeId, 'documentId': ?documentId},
     headers: idempotencyKey == null ? null : {'Idempotency-Key': idempotencyKey},
     parse: (d) => UserDiscount.fromJson(Json.map(d)),
   );
@@ -121,11 +121,12 @@ class ProfileService {
   Future<ApiResult<void>> uploadDocument({required String path, required String fileName, String? childId, String? type}) async =>
       const Failure(NotFoundException());
 
-  Future<ApiResult<void>> uploadDiscountDocument(String discountId, {required String path, required String fileName}) async =>
+  /// Başvuru belgesi başvurudan önce yüklenir; dönen belge kimliği [createDiscount]'a gider.
+  Future<ApiResult<String>> uploadDiscountDocument({required String path, required String fileName}) async =>
       _client.upload(
-        ApiEndpoints.discountDocument(discountId),
+        ApiEndpoints.discountDocument,
         form: FormData.fromMap({'file': await MultipartFile.fromFile(path, filename: fileName)}),
-        parse: Json.ignore,
+        parse: (d) => Json.map(d)['documentId'] as String,
       );
 
   Future<ApiResult<void>> uploadAvatar({required String path, required String fileName}) async => _client.upload(
