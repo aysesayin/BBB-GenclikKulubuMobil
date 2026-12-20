@@ -152,6 +152,14 @@ class ApiEndpoints {
   static String eventShareLink(String id) =>
       ApiConfig.isLive ? '${ApiConfig.liveSiteUrl}/etkinlikler' : '${ApiConfig.deepLinkBase}/etkinlik/$id';
 
+  /// Fırsat paylaşım bağlantısı: sitedeki detay `/firsatlar/{slug}` (GUID'li adres paylaşılmaz). Slug yoksa canlıda
+  /// fırsat listesi; mock/yerel veride (slug yok) uygulama deep link'i.
+  static String opportunityShareLink({required String id, required String slug}) => slug.isNotEmpty
+      ? '${ApiConfig.liveSiteUrl}/firsatlar/${Uri.encodeComponent(slug)}'
+      : ApiConfig.isLive
+      ? '${ApiConfig.liveSiteUrl}/firsatlar'
+      : '${ApiConfig.deepLinkBase}/firsat/$id';
+
   // Hizmetler (Havuz / Spor Okulu / Tenis)
   static const pools = '/services/pools';
   static const sportsBranches = '/services/sports-branches';

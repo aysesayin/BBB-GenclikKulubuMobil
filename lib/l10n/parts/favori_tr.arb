@@ -6,5 +6,7 @@
   "profileFavoritesGroupInstructors": "Eğitmenler",
   "profileFavoritesGroupSportBranches": "Spor dalları",
   "profileFavoritesTabCount": "{label} · {count}",
-  "@profileFavoritesTabCount": {"placeholders": {"label": {"type": "String"}, "count": {"type": "int"}}}
+  "@profileFavoritesTabCount": {"placeholders": {"label": {"type": "String"}, "count": {"type": "int"}}},
+  "profileFavoritesGroupOpportunities": "Fırsatlar",
+  "profileFavoriteTypeOpportunity": "Fırsat"
 }

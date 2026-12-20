@@ -2,8 +2,8 @@ import '../../../../data/models/games/bursa_question.dart';
 
 export '../../../../data/models/games/bursa_question.dart';
 
-/// "Bursa Bilgi Yarışması" yedek soru bankası: canlıda soru havuzu (`icerik/bilgi-yarismasi/sorular`) alınamazsa
-/// ya da yeterli soru dönmezse oyun bu sorularla oynanır. Yalnız doğrulanmış bilgiler kullanılır.
+/// "Bursa Bilgi Yarışması" gömülü soru bankası: yalnız demo (mock) modunda oynanır; canlıda oyun sunucu turuyla
+/// (`icerik/bilgi-yarismasi/tur`) oynanır, banka kullanılmaz (ortak karar 0048). Yalnız doğrulanmış bilgiler kullanılır.
 const bursaQuestions = <BursaQuestion>[
   BursaQuestion(
     id: 'fetih',

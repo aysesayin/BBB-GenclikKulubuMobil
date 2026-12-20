@@ -43,6 +43,9 @@ abstract final class Routes {
   static String opportunity(String id) => '/firsat/$id';
   static String opportunityClaimed(String id) => '/firsat/$id/yakalandi';
 
+  /// Sitedeki adresle açılan fırsat detayı (`/firsatlar/{slug}`: bildirim, favori, içerik bağlantısı).
+  static String opportunityBySlug(String slug) => '/firsat/adres/${Uri.encodeComponent(slug)}';
+
   // D · Kartım
   static const qrScan = '/qr-okut';
   static const turnstile = '/kartim/turnike'; // tam ekran QR + kısa kod (gişe modu)
@@ -96,7 +99,10 @@ abstract final class Routes {
   static const supportLegal = '$support?bolum=yasal'; // Destek, "Yasal metinler ve hesap silme" bölümü açık
   static String supportTicket(String id) => '$support/$id'; // talep detayı ve yazışma
   static const myInterests = '/profil/ilgi-alanlarim'; // kayıtta seçilen ilgi alanları (görüntüle / değiştir)
-  static const favorites = '/profil/favorilerim'; // favori tesis, program, eğitmen, branş (web hesabim/favoriler)
+  static const favorites = '/profil/favorilerim'; // favori tesis, program, fırsat, eğitmen, branş (web hesabim/favoriler)
+
+  /// Favorilerim'in bir tür sekmesi açık (`?tur=firsat`; sitedeki `/hesabim/favoriler?tur=` değeri).
+  static String favoritesTab(String tur) => '$favorites?tur=${Uri.encodeQueryComponent(tur)}';
   static const activeSessions = '/profil/oturumlar'; // Ayarlar › Açık oturumlar
   static const ratings = '/profil/degerlendirmelerim';
   static const consents = '/profil/onaylarim'; // Ayarlar › Onaylarım; ?donus=1: başvurudan, bitince true ile kapanır

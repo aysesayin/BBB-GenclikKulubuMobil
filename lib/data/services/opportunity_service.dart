@@ -29,6 +29,9 @@ class OpportunityService {
   Future<ApiResult<OpportunityDetail>> detail(String id) =>
       _client.get(ApiEndpoints.opportunityDetail(id), parse: (d) => OpportunityDetail.fromJson(Json.map(d)), cacheKey: 'opportunity.$id');
 
+  /// Sitedeki adresle (`/firsatlar/{slug}`) detay. Mock verisinde slug yok: kimlik gibi okunur.
+  Future<ApiResult<OpportunityDetail>> detailBySlug(String slug) => detail(slug);
+
   // TODO(varsayım): favori ekleme/çıkarma tek uçta `{isFavorite: bool}` gövdesiyle yapılır.
   Future<ApiResult<void>> setFavorite(String id, {required bool value}) =>
       _client.post(ApiEndpoints.favoriteOpportunity(id), body: {'isFavorite': value}, parse: Json.ignore);

@@ -28,7 +28,8 @@ class FavoriteGroup {
 /// Sekmeler (site `favoriGruplama.ts`): Tümü + favorisi olan her tür, sabit sırayla ([FavoriteType.order]); şerit
 /// yalnız en az iki tür varken çizilir. Seçili tür boşalırsa "Tümü"ne düşer. Her grupta en son eklenen üstte.
 class FavoritesViewModel extends LoadableViewModel<List<FavoriteItem>> {
-  FavoritesViewModel(this._repo);
+  /// [initialTab]: açılışta seçili tür ([FavoriteType] kodu; bildirimden `?tur=firsat`). Listede yoksa Tümü.
+  FavoritesViewModel(this._repo, {String? initialTab}) : _tab = initialTab;
 
   final FavoriteRepository _repo;
 

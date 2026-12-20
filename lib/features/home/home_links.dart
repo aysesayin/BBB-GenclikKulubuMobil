@@ -8,6 +8,7 @@ import '../../core/network/api_endpoints.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/home/app_link.dart';
+import '../../data/models/profile/favorite.dart';
 
 /// Panel bağlantısını ([AppLink]) uygulama rotasına çevirir. Bilinmeyen tür → null.
 String? routeForLink(AppLink link) {
@@ -18,6 +19,8 @@ String? routeForLink(AppLink link) {
     'home' => Routes.home,
     'opportunity' => hasId ? Routes.opportunity(id) : Routes.opportunities,
     'opportunities' => Routes.opportunities,
+    // Sitedeki fırsat adresi (`/firsatlar/{slug}`): detay slug ile açılır.
+    'opportunitySlug' => hasId ? Routes.opportunityBySlug(id) : Routes.opportunities,
     // Yakalanan fırsatın kodu (hikâyede "Kodu göster"); kimliksiz → Fırsatlarım.
     'claim' => hasId ? Routes.opportunityClaimed(id) : Routes.myOpportunities,
     'event' => hasId ? Routes.event(id) : Routes.events,
@@ -54,6 +57,8 @@ String? routeForLink(AppLink link) {
     // Kimlik sitedeki sekme (`?durum=`, bildirim bağlantısı) olabilir; başka kimlik (ör. teklif) liste açar.
     'applications' => _applicationTabs.contains(id) ? '${Routes.applications}?durum=$id' : Routes.applications,
     'profile' => Routes.profile,
+    // Favorilerim; kimlik sitedeki sekme (`?tur=firsat`), tanınmayan sekme Tümü'nü açar.
+    'favorites' => FavoriteType.byTab.containsKey(id) ? Routes.favoritesTab(id!) : Routes.favorites,
     // Slayttaki üyelik butonu ("Hemen Üye Ol"; yalnız misafirde gelir): misafir profilindeki gibi ilgi alanlarıyla başlar.
     'register' => Routes.interests,
     'login' => Routes.login,

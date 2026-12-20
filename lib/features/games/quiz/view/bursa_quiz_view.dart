@@ -14,8 +14,10 @@ import '../../../buan/tasks/quiz/widgets/quiz_parts.dart';
 import '../../widgets/game_closed_screen.dart';
 import '../../widgets/game_reward_note.dart';
 import '../view_model/bursa_quiz_view_model.dart';
+import 'quiz_tour_parts.dart';
 
-/// Bursa Bilgi Yarışması — cihaz içinde 10 soru, soru başına 15 sn (Kolay Mod'da süresiz).
+/// Bursa Bilgi Yarışması — 10 soru, soru başına 15 sn (Kolay Mod'da süresiz). Canlıda sunucu turuyla oynanır: şık
+/// seçilince sunucu denetler, doğru şık ve açıklama o an gelir.
 class BursaQuizView extends StatelessWidget {
   const BursaQuizView({super.key, this.game});
 
@@ -30,8 +32,8 @@ class BursaQuizView extends StatelessWidget {
         sl<GamesRepository>(),
         gameId: game?.id ?? GameIds.quiz,
         timed: !easy,
-        // Canlıda gömülü soru bankası yok (ortak karar 0048): soru gelmezse oyun kapalı görünür.
-        bankFallback: !ApiConfig.isLive,
+        // Canlıda sunucu turu (`icerik/bilgi-yarismasi/tur`); gömülü banka yalnız demoda (ortak karar 0048).
+        tour: ApiConfig.isLive,
         language: Localizations.localeOf(context).languageCode,
       ),
       child: _Screen(gameId: game?.id ?? GameIds.quiz, title: game?.localTitle(l) ?? l.gameNameQuiz),
@@ -59,6 +61,7 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<BursaQuizViewModel>();
+    if (vm.startFailed) return QuizStartProblem(vm: vm, title: title);
     if (vm.loading || vm.rounds.isEmpty) return const _Loading();
     return vm.finished ? _Result(vm: vm) : _Question(vm: vm, title: title);
   }
@@ -160,15 +163,15 @@ class _Question extends StatelessWidget {
                         label: options[i],
                         mark: vm.markOf(i),
                         selected: vm.picked == i,
-                        onTap: vm.answered ? null : () => vm.answer(i),
+                        onTap: vm.canAnswer ? () => vm.answer(i) : null,
                       ),
                     ],
                   ],
                 ),
               ),
-              if (vm.answered) ...[
+              if (vm.picked != null || vm.answered) ...[
                 const SizedBox(height: 16),
-                QuizFeedback(text: _feedback(l, options[round.correctSlot], round.question.info(en: en)), correct: vm.isCorrect),
+                QuizAnswerPanel(vm: vm, options: options, en: en),
               ],
             ],
           ),
@@ -181,10 +184,6 @@ class _Question extends StatelessWidget {
     );
   }
 
-  String _feedback(AppLocalizations l, String answer, String info) {
-    if (vm.isCorrect) return l.gameQuizFeedbackCorrect(info);
-    return vm.timedOut ? l.gameQuizFeedbackTimeUp(answer, info) : l.gameQuizFeedbackWrong(answer, info);
-  }
 }
 
 /// Kalan süre: çubuk + saniye. Son 5 saniyede kırmızı.
@@ -260,7 +259,7 @@ class _Result extends StatelessWidget {
                 if (!won) ...[
                   const SizedBox(height: 6),
                   Text(
-                    l.gameQuizResultHint(vm.passMark),
+                    l.gameQuizResultHint(vm.requiredCorrect),
                     textAlign: TextAlign.center,
                     style: AppTypography.body(14, weight: FontWeight.w700, color: p.mut, height: 1.35),
                   ),

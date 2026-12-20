@@ -40,7 +40,11 @@ final List<RouteBase> profileBranchRoutes = [
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'degerlendirmelerim', builder: (_, _) => const RatingsView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'karnem', builder: (_, _) => const ReportCardView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'ilgi-alanlarim', builder: (_, _) => const MyInterestsView()),
-  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'favorilerim', builder: (_, _) => const FavoritesView()),
+  GoRoute(
+    parentNavigatorKey: rootNavigatorKey,
+    path: 'favorilerim',
+    builder: (_, state) => FavoritesView(tab: state.uri.queryParameters['tur']),
+  ),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'niteliklerim', builder: (_, _) => const QualificationsView()),
   GoRoute(
     parentNavigatorKey: rootNavigatorKey,

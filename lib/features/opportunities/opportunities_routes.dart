@@ -9,6 +9,11 @@ final List<RouteBase> opportunitiesBranchRoutes = [GoRoute(path: 'cuzdan', build
 
 /// Tam ekran rotalar (kök navigator).
 final List<RouteBase> opportunitiesRootRoutes = [
+  // Slug rotası kimlik rotalarından önce: `/firsat/adres/yakalandi` gibi bir adres slug olarak okunur.
+  GoRoute(
+    path: '/firsat/adres/:slug',
+    builder: (_, s) => OpportunityDetailView(key: s.pageKey, id: s.pathParameters['slug'] ?? '', bySlug: true),
+  ),
   GoRoute(
     path: '/firsat/:id',
     builder: (_, s) => OpportunityDetailView(key: s.pageKey, id: s.pathParameters['id'] ?? ''),

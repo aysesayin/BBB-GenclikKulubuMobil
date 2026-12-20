@@ -28,9 +28,16 @@ class PushPayload {
     if (path == null || path.isEmpty) return null;
     final noFragment = path.split('#').first;
     final clean = noFragment.split('?').first;
-    final route = _targets[clean.endsWith('/') && clean.length > 1 ? clean.substring(0, clean.length - 1) : clean];
-    if (route != Routes.applications) return route;
-    return routeForLink(AppLink(type: 'applications', id: Uri.tryParse(noFragment)?.queryParameters['durum']));
+    final trimmed = clean.endsWith('/') && clean.length > 1 ? clean.substring(0, clean.length - 1) : clean;
+    final route = _targets[trimmed];
+    final query = Uri.tryParse(noFragment)?.queryParameters ?? const {};
+    if (route == Routes.applications) return routeForLink(AppLink(type: 'applications', id: query['durum']));
+    // Favori fırsat hatırlatması: Favorilerim'in `?tur=` sekmesi.
+    if (route == Routes.favorites) return routeForLink(AppLink(type: 'favorites', id: query['tur']));
+    if (route != null) return route;
+    // Fırsat detayı sitedeki adresle (`/firsatlar/{slug}`).
+    final segments = [...?Uri.tryParse(trimmed)?.pathSegments.where((s) => s.isNotEmpty)];
+    return segments.length == 2 && segments.first == 'firsatlar' ? Routes.opportunityBySlug(segments[1]) : null;
   }
 
   static const _targets = {
@@ -47,6 +54,8 @@ class PushPayload {
     '/programlar': Routes.home, // sitedeki program listesi; mobilde Keşfet
     '/firsatlar': Routes.opportunities,
     '/duyurular': Routes.announcements,
+    // Favori fırsat hatırlatmaları (FIRSAT_FAVORI_BITIYOR, FIRSAT_FAVORI_STOK_AZ).
+    '/hesabim/favoriler': Routes.favorites,
   };
 
   /// Bildirim merkezi kaydının kimliği (açılınca okundu yapılır).

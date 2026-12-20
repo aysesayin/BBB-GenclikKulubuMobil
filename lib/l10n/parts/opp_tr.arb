@@ -280,5 +280,7 @@
   "oppCounterUsedTitle": "{title} kullanıldı!",
   "@oppCounterUsedTitle": {"placeholders": {"title": {"type": "String"}}},
   "oppCounterRepeat": "Bu QR zaten okutuldu; kullanımın kayıtlı.",
-  "oppCounterRewardNote": "BU’AN birkaç saniye içinde hesabına geçer."
+  "oppCounterRewardNote": "BU’AN birkaç saniye içinde hesabına geçer.",
+  "oppPartnerOthers": "İş ortağının diğer fırsatları",
+  "oppSimilar": "Benzer fırsatlar"
 }

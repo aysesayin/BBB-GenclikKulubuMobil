@@ -78,4 +78,31 @@ void main() {
     vm.toggleSection(2);
     expect(vm.expanded, -1);
   });
+
+  test('slug ile açılır (bildirim / favori / site adresi): favori ve yakalama fırsat kimliğiyle', () async {
+    when(() => repo.detailBySlug('extrem-park')).thenAnswer((_) async => Success(detailOf(opp(id))));
+    final vm = OpportunityDetailViewModel(repo, 'extrem-park', bySlug: true, clock: () => testNow);
+    expect(vm.memoKey, 'slug:extrem-park');
+    await vm.load();
+    verifyNever(() => repo.detail(any()));
+    expect(vm.opportunityId, id);
+    when(() => repo.setFavorite(id, value: true)).thenAnswer((_) async => const Success(null));
+    expect(await vm.toggleFavorite(), isNull);
+    verify(() => repo.setFavorite(id, value: true)).called(1);
+    when(() => repo.claim(id)).thenAnswer((_) async => Success(claimOf(id)));
+    await vm.claimNow();
+    verify(() => repo.claim(id)).called(1);
+  });
+
+  test('ilgili kartın kalbi iyimser; hata olursa geri döner', () async {
+    final other = opp('opp-diger');
+    final vm = build(detailOf(opp(id)).copyWith(partnerOthers: [other]));
+    await vm.load();
+    expect(vm.isRelatedFavorite(other), isFalse);
+    when(() => repo.setFavorite('opp-diger', value: true)).thenAnswer((_) async => const Failure(ServerException()));
+    final f = vm.toggleRelatedFavorite(other);
+    expect(vm.isRelatedFavorite(other), isTrue);
+    expect(await f, isA<ServerException>());
+    expect(vm.isRelatedFavorite(other), isFalse);
+  });
 }

@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_result.dart';
 import '../../core/utils/day_key.dart' show dayKeyOf;
-import '../models/games/bursa_question.dart';
 import '../models/games/game.dart';
 import '../models/games/game_settings.dart';
+import '../models/games/quiz_tour.dart';
 import '../models/games/tour_reward.dart';
 import '../services/games_service.dart';
 import 'daily_tour_store.dart';
@@ -38,8 +38,11 @@ abstract interface class GamesRepository {
   /// Bursa Yapbozu fotoğrafları, günün sırasıyla (ilk yüklenen kullanılır). Boş → uygulamadaki çizim.
   Future<ApiResult<List<PuzzlePhoto>>> puzzlePhotos();
 
-  /// Bilgi yarışması için rastgele [count] soru ([language] `tr`/`en`); boş ya da hata → uygulamadaki banka.
-  Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language});
+  /// Puansız Bilgi Yarışması turu (canlı): sunucunun seçtiği [count] soru ([language] `tr`/`en`), doğru şıksız.
+  Future<ApiResult<QuizTour>> startQuizTour({required int count, required String language});
+
+  /// Turdaki sorunun seçilen şıkkını denetler → doğru mu, doğru şık, açıklama.
+  Future<ApiResult<QuizCheck>> checkQuizAnswer({required String tourId, required String questionId, required String optionId});
 }
 
 class GamesRepositoryImpl implements GamesRepository {
@@ -130,5 +133,10 @@ class GamesRepositoryImpl implements GamesRepository {
   Future<ApiResult<List<PuzzlePhoto>>> puzzlePhotos() => _s.puzzlePhotos();
 
   @override
-  Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language}) => _s.quizQuestions(count: count, language: language);
+  Future<ApiResult<QuizTour>> startQuizTour({required int count, required String language}) =>
+      _s.startQuizTour(count: count, language: language);
+
+  @override
+  Future<ApiResult<QuizCheck>> checkQuizAnswer({required String tourId, required String questionId, required String optionId}) =>
+      _s.checkQuizAnswer(tourId: tourId, questionId: questionId, optionId: optionId);
 }

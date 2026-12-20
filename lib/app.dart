@@ -24,6 +24,9 @@ import 'core/theme/ui_prefs_controller.dart';
 import 'data/repositories/app_repository.dart';
 import 'data/services/buan_tasks_service.dart';
 import 'data/services/live/live_buan_tasks_service.dart';
+import 'data/services/live/live_opportunity_service.dart';
+import 'data/services/live/opportunity_favorite_migration.dart';
+import 'data/services/opportunity_service.dart';
 import 'features/buan/celebration/buan_celebration_presenter.dart';
 import 'features/buan/points/buan_points_store.dart';
 import 'features/buan/tasks/steps/app_login_reporter.dart';
@@ -50,6 +53,9 @@ class _GenclikAppState extends State<GenclikApp> {
   /// Canlı BU'AN: kazanım kutlaması (web ile ortak "görüldü" damgası).
   BuanCelebrationPresenter? _celebrations;
 
+  /// Canlı fırsatlar: eski sürümün cihazdaki favorilerini girişte bir kez hesaba taşır.
+  OpportunityFavoriteMigration? _favoriteMigration;
+
   /// Ekrandaki (en üstteki) sayfanın yolu: ödeme, satın al ve görev ekranları `push` ile açılır, onlar da sayılır.
   String get _path => topLocation(_router.routerDelegate.currentConfiguration).path;
 
@@ -65,6 +71,9 @@ class _GenclikAppState extends State<GenclikApp> {
     // BU'AN puanı her sayfada aynı: görev sonrası, yolda puan varken ve öne gelişte kendiliğinden tazelenir.
     BuanPointsStore.shared?.startAutoSync();
     if (ApiConfig.isLive) {
+      if (sl<OpportunityService>() case final LiveOpportunityService opportunities) {
+        _favoriteMigration = OpportunityFavoriteMigration(session: sl(), cache: sl<CacheStore>(), service: opportunities)..start();
+      }
       if (sl<BuanTasksService>() case final LiveBuanTasksService buan when LiveFeatures.on(LiveDomain.buan)) {
         final celebrations = _celebrations = BuanCelebrationPresenter(
           session: sl(),
@@ -100,6 +109,7 @@ class _GenclikAppState extends State<GenclikApp> {
   @override
   void dispose() {
     _appLogin?.dispose();
+    _favoriteMigration?.dispose();
     _steps?.dispose();
     _celebrations?.dispose();
     _router.routerDelegate.removeListener(_onRoute);

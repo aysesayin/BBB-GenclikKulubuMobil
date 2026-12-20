@@ -19,15 +19,20 @@ import '../../widgets/list_skeleton.dart';
 import '../view_model/favorites_view_model.dart';
 
 /// Profil › Favorilerim (`/profil/favorilerim`; web `hesabim/favoriler`). Üstte tür sekmeleri (Tümü, Tesisler,
-/// Programlar, Eğitmenler, Spor dalları; sayılı, yalnız en az iki türde), "Tümü"nde türler başlıklı bölümlerdir.
+/// Programlar, Eğitmenler, Spor dalları, Fırsatlar; sayılı, yalnız en az iki türde), "Tümü"nde türler başlıklı bölümlerdir.
 /// Kart: görsel (yoksa türün ikonu), ad, tür · alt bilgi, programda kayıt rozeti; uygulamada sayfası varsa dokununca
 /// açılır. Yayında olmayan hedef soluk ve "Artık yayında değil". Kalp hemen favoriden çıkarır, "Geri al" yeniden ekler.
 class FavoritesView extends StatelessWidget {
-  const FavoritesView({super.key});
+  const FavoritesView({super.key, this.tab});
+
+  /// Açılışta seçili sekme, sitedeki değerle (`?tur=firsat`; bildirim bağlantısı). Tanınmayan / boş sekme Tümü.
+  final String? tab;
 
   @override
-  Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => FavoritesViewModel(sl<FavoriteRepository>())..load(), child: const _Body());
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (_) => FavoritesViewModel(sl<FavoriteRepository>(), initialTab: FavoriteType.byTab[tab])..load(),
+    child: const _Body(),
+  );
 }
 
 class _Body extends StatelessWidget {
@@ -293,6 +298,7 @@ class _Thumb extends StatelessWidget {
     FavoriteType.program => AppIcons.calendar,
     FavoriteType.instructor => AppIcons.user,
     FavoriteType.sportBranch => AppIcons.ball,
+    FavoriteType.opportunity => AppIcons.tag,
     _ => AppIcons.heart,
   };
 
@@ -301,6 +307,7 @@ class _Thumb extends StatelessWidget {
     FavoriteType.program => p.tile3,
     FavoriteType.instructor => p.tile4,
     FavoriteType.sportBranch => p.tile5,
+    FavoriteType.opportunity => p.tile1,
     _ => p.tile6,
   };
 }
@@ -346,6 +353,7 @@ String favoriteGroupLabel(AppLocalizations l, String type) => switch (type) {
   FavoriteType.program => l.profileFavoritesGroupPrograms,
   FavoriteType.instructor => l.profileFavoritesGroupInstructors,
   FavoriteType.sportBranch => l.profileFavoritesGroupSportBranches,
+  FavoriteType.opportunity => l.profileFavoritesGroupOpportunities,
   _ => type,
 };
 
@@ -355,5 +363,6 @@ String favoriteTypeLabel(AppLocalizations l, String type) => switch (type) {
   FavoriteType.program => l.profileFavoriteTypeProgram,
   FavoriteType.instructor => l.profileFavoriteTypeInstructor,
   FavoriteType.sportBranch => l.profileFavoriteTypeSportBranch,
+  FavoriteType.opportunity => l.profileFavoriteTypeOpportunity,
   _ => type,
 };

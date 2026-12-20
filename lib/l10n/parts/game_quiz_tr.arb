@@ -91,5 +91,17 @@
   },
   "gameQuizSendFailed": "Sonucun gönderilemedi.",
   "gameQuizPlayAgain": "Tekrar oyna",
-  "gameQuizBack": "Oyunlara dön"
+  "gameQuizBack": "Oyunlara dön",
+  "gameQuizFeedbackTimeUpPlain": "Süre doldu. Bu soruyu geçtin.",
+  "gameQuizChecking": "Cevabın denetleniyor…",
+  "gameQuizCheckFailed": "Cevabın gönderilemedi. Seçtiğin şık kayıtlı; yeniden gönderebilirsin.",
+  "gameQuizResend": "Yeniden gönder",
+  "gameQuizAlreadyChecked": "Bu soru zaten cevaplanmış; sıradaki soruya geçebilirsin.",
+  "gameQuizTourLost": "Bu tur artık geçerli değil. Yeni bir tur başlatabilirsin.",
+  "gameQuizNewTour": "Yeni tur",
+  "gameQuizDailyLimit": "Bugünlük tur hakkın doldu. Yarın yeniden oynayabilirsin.",
+  "gameQuizRateLimited": "Çok hızlı denendi. {seconds} sn sonra yeniden deneyebilirsin.",
+  "@gameQuizRateLimited": {"placeholders": {"seconds": {"type": "int"}}},
+  "gameQuizRateLimitedReady": "Şimdi yeniden deneyebilirsin.",
+  "gameQuizStartFailed": "Sorular alınamadı. Bağlantını denetleyip yeniden dene."
 }

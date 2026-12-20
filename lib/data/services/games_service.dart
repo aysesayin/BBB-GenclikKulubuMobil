@@ -1,9 +1,10 @@
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
+import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
-import '../models/games/bursa_question.dart';
 import '../models/games/game.dart';
 import '../models/games/game_settings.dart';
+import '../models/games/quiz_tour.dart';
 import '../models/games/tour_reward.dart';
 
 /// F · Oyunlar uç noktaları (mock/referans backend). Canlıda [LiveGamesService] cihaz içi katalog + BU'AN görevi.
@@ -61,6 +62,11 @@ class GamesService {
     ],
   );
 
-  /// Bilgi yarışması soruları. Mock backend'de havuz yok: boş liste → oyun uygulamadaki bankayla oynanır.
-  Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language}) async => const Success([]);
+  /// Bilgi yarışması turu ([count] soru, [language] `tr`/`en`). Mock backend'de tur yok: oyun uygulamadaki bankayla
+  /// cihazda oynanır, bu uç çağrılmaz.
+  Future<ApiResult<QuizTour>> startQuizTour({required int count, required String language}) async => const Failure(UnavailableException());
+
+  /// Turdaki şıkkı denetler. Mock backend'de tur yok.
+  Future<ApiResult<QuizCheck>> checkQuizAnswer({required String tourId, required String questionId, required String optionId}) async =>
+      const Failure(UnavailableException());
 }
