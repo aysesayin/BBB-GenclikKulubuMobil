@@ -200,6 +200,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                         CouponCodeRow(
                           code: vm.couponCode,
                           amount: vm.couponCodeAmount,
+                          leftover: vm.couponLeftover,
+                          leftoverToBalance: vm.couponLeftoverToBalance,
                           onAdd: () => _addCoupon(vm),
                           onRemove: vm.removeCouponCode,
                         ),

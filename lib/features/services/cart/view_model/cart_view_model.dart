@@ -50,6 +50,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
   /// Önizlemesi geçerli kupon kodu ve indirimi (onaylamada `kuponKodu` olarak gider).
   String? _couponCode;
   num _couponCodeDiscount = 0;
+  CouponCheck? _couponCheck;
   bool _checkingCoupon = false;
 
   Cart? get cart => state.dataOrNull?.cart;
@@ -61,6 +62,10 @@ class CartViewModel extends LoadableViewModel<CartData> {
   String? get discountId => _discountId;
   bool get useCoupon => _useCoupon;
   String? get couponCode => _couponCode;
+
+  /// Uygulanan kuponun bu kayıtta kullanılmayan kısmı (yoksa 0) ve kurumdaki bakiyeye geçip geçmeyeceği.
+  num get couponLeftover => _couponCheck?.leftover ?? 0;
+  bool get couponLeftoverToBalance => _couponCheck?.leftoverToBalance ?? false;
   DateTime now() => _now();
 
   @override
@@ -175,9 +180,10 @@ class CartViewModel extends LoadableViewModel<CartData> {
     if (isDisposed) return null;
     String? problem;
     switch (r) {
-      case Success(data: CouponCheck(valid: true, :final discount)):
+      case Success(:final data) when data.valid:
         _couponCode = trimmed;
-        _couponCodeDiscount = discount;
+        _couponCodeDiscount = data.discount;
+        _couponCheck = data;
         _idempotencyKey = null; // farklı gövdeyle aynı anahtar sunucuda `idempotency.farkli_istek` verir
       case Success(data: CouponCheck(:final message)):
         problem = message ?? '';
@@ -192,6 +198,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
     if (_couponCode == null) return;
     _couponCode = null;
     _couponCodeDiscount = 0;
+    _couponCheck = null;
     _idempotencyKey = null;
     notify();
   }

@@ -174,6 +174,7 @@ abstract final class ProfileMappers {
     validUntil: _date(j['bitis']),
     // TODO(varsayım): başvuru tarihi DTO'da yok; `baslangic` en yakın alan.
     submittedAt: _date(j['baslangic']),
+    rejectReason: _s(j['redGerekcesi']).trim().isEmpty ? null : _s(j['redGerekcesi']).trim(),
   );
 
   /// Vatandaşa açık indirim tanımı ucu yok → tanımlar kendi haklarından türetilir (yeniden başvuru için).

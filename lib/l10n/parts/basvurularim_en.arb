@@ -3,6 +3,7 @@
   "basvuruTabActive": "Ongoing",
   "basvuruTabReserve": "On reserve",
   "basvuruTabPast": "Past",
+  "basvuruTabIncomplete": "Not completed",
   "basvuruTabCancelRefund": "Cancellations and refunds",
   "basvuruTabCount": "{label} · {count}",
   "basvuruTabsLabel": "Registration status",
@@ -15,9 +16,14 @@
   "basvuruEmptyActive": "You have no ongoing registrations",
   "basvuruEmptyReserve": "You have no registrations on reserve",
   "basvuruEmptyPast": "You have no past registrations",
+  "basvuruEmptyIncomplete": "You have no incomplete applications",
+  "basvuruEmptyIncompleteMessage": "Applications whose payment was not completed appear here; you were not charged for them.",
   "basvuruEmptyCancelRefund": "No cancellations or refunds",
   "basvuruEmptyMessage": "Your pool, sports school and event registrations are collected here.",
   "basvuruEmptyCancelRefundMessage": "Your cancelled registrations, restored coupons and balance, and money refunds appear here.",
   "basvuruStatusLeft": "Withdrawn",
+  "basvuruStatusIncomplete": "Payment not completed",
+  "basvuruIncompleteNote": "No registration was made and you were not charged.",
+  "basvuruActRetry": "Try again",
   "basvuruRefundNote": "Refund: {status} · {amount}"
 }

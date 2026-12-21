@@ -112,6 +112,13 @@ void main() {
       expect(mine.first.validUntil, DateTime(2027, 6, 30));
       expect(mine.last.status, DiscountStatus.pending);
       expect(mine.last.typeName, 'Kardeş indirimi');
+      expect(mine.last.rejectReason, isNull);
+      final rejected = ProfileMappers.discount({
+        ..._rows('indirimlerim.json').last,
+        'durum': 'RED',
+        'redGerekcesi': ' Belge okunmuyor. ',
+      });
+      expect((rejected.status, rejected.rejectReason), (DiscountStatus.rejected, 'Belge okunmuyor.'));
       final types = ProfileMappers.discountTypesFrom(mine);
       expect(types.map((t) => t.name), ['Öğrenci indirimi', 'Kardeş indirimi']);
     });

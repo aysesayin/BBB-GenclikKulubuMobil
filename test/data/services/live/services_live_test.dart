@@ -6,6 +6,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
@@ -377,6 +378,22 @@ void main() {
       final left = ApplicationMappers.application({...base, 'durum': 'BIRAKTI', 'kategoriAdi': ' Yüzme Kursu ', 'katilimciTipi': 'COCUGU'});
       expect((left.status, left.isActive, left.category, left.forChild), (ApplicationStatus.left, false, 'Yüzme Kursu', true));
       expect(ApplicationMappers.application({...base, 'kategoriAdi': ' ', 'katilimciTipi': 'KENDISI'}).category, isNull);
+      // Ödeme tamamlanmadı: sunucuda durum IPTAL kalır ama iptal sayılmaz; "Yeniden dene" programın sayfasını açar.
+      final half = ApplicationMappers.application({
+        ...base,
+        'durum': 'IPTAL',
+        'odemeTamamlanmadi': true,
+        'yenidenDenemeYolu': '/havuzlar/fethiye/bayan-gunluk',
+      });
+      expect((half.status, half.isActive, half.ticketOnDemand), (ApplicationStatus.paymentIncomplete, false, false));
+      expect(half.retryLink, const AppLink(type: 'sessions', id: 'bayan-gunluk'));
+      expect(
+        ApplicationMappers.application({...base, 'durum': 'IPTAL', 'odemeTamamlanmadi': true}).retryLink,
+        isNull,
+        reason: 'program artık kayıt almıyor',
+      );
+      expect(ApplicationMappers.programLink('/spor-okullari/pinarbasi/voleybol'), const AppLink(type: 'event', id: 'voleybol'));
+      expect(ApplicationMappers.programLink('/bilinmeyen', programId: 'p1'), const AppLink(type: 'event', id: 'p1'));
       // Giriş QR'ı yalnız onaylı kayıtta; listede gelmez, açılınca üretilir.
       expect(a.map((x) => x.ticketOnDemand), [true, false, false, false]);
       expect(a.every((x) => x.ticket == null), isTrue);
@@ -498,6 +515,7 @@ void main() {
       expect(call('GET', '/programlar').queryParameters['sadeceKayitAcik'], true); // kartlardaki açık hizmet sayısı
       // Etkin projeye bağlı programlar havuz, spor okulu ve tenis listelerinde yok (site de böyle sorar).
       expect(call('GET', '/programlar').queryParameters['projeDisi'], true);
+      expect(call('GET', '/programlar').queryParameters.containsKey('sporOkulu'), isFalse);
 
       calls.clear();
       final items = await s.items('0193a000-0000-7000-8000-000000000001');
@@ -528,6 +546,8 @@ void main() {
       expect(c.dataOrNull?.branches.length, 2);
       expect(call('GET', '/programlar').queryParameters['sadeceKayitAcik'], true);
       expect(call('GET', '/programlar').queryParameters['projeDisi'], true);
+      // Havuz hizmetleri, takımlar ve kort kiralama Spor Okulları'nda yok (site de böyle sorar).
+      expect(call('GET', '/programlar').queryParameters['sporOkulu'], true);
       final w = await s.joinWaitlist(program, sessionId: 'x');
       expect((w as Failure).error, isA<NotFoundException>().having((e) => e.code, 'code', 'live.yok'));
     });
@@ -644,12 +664,19 @@ void main() {
       final s = LiveCartService(
         await client(
           overrides: {
-            ('POST', '/kupon/dogrula'): {'gecerli': true, 'indirimTutari': 75.0, 'mesaj': null},
+            ('POST', '/kupon/dogrula'): {
+              'gecerli': true,
+              'indirimTutari': 75.0,
+              'mesaj': null,
+              'artan': 25.0,
+              'artanBakiyeyeGecer': true,
+            },
           },
         ),
       );
       final check = (await s.verifyCoupon(' GENC75 ', amount: 300, programId: program, childId: child)).dataOrNull!;
       expect((check.valid, check.discount, check.message), (true, 75.0, null));
+      expect((check.leftover, check.leftoverToBalance), (25.0, true));
       // Kategori/kurum kuponunun kapsamı programdan çözülür; programsız sunucu "bu içerikte geçerli değil" der.
       expect(call('POST', '/kupon/dogrula').data, {'kod': 'GENC75', 'tutar': 300, 'programId': program, 'cocukId': child});
       await s.verifyCoupon('GENC75', amount: 300, programId: program);

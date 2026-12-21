@@ -200,7 +200,8 @@ class LiveCartService extends CartService {
     );
   }
 
-  /// `POST kupon/dogrula {kod, tutar, programId, cocukId}` → `KuponDogrulamaSonucu {gecerli, indirimTutari, mesaj}`.
+  /// `POST kupon/dogrula {kod, tutar, programId, cocukId}` → `KuponDogrulamaSonucu {gecerli, indirimTutari, mesaj, artan,
+  /// artanBakiyeyeGecer}`.
   /// Önizlemedir, kupon harcanmaz. [programId] verilince sunucu kategori/kurum kapsamını programdan çözer ve tutarı
   /// katılımcının ([childId]; yoksa kendisi) indirim haklarından sonraki fiyata indirir (site de ikisini gönderir).
   @override
@@ -214,6 +215,8 @@ class LiveCartService extends CartService {
         valid: j['gecerli'] == true,
         discount: (j['indirimTutari'] as num?) ?? 0,
         message: message.isEmpty ? null : message,
+        leftover: (j['artan'] as num?) ?? 0,
+        leftoverToBalance: j['artanBakiyeyeGecer'] == true,
       );
     },
   );

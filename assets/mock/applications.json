@@ -69,6 +69,22 @@
         "icon": "cap"
       },
       {
+        "id": "apl-yarim",
+        "category": "Havuz Girişi",
+        "title": "Fethiye Havuzu · Bayan Günlük Giriş",
+        "subtitle": "Cum 9 Eki · 18:00–19:00 · Kendim",
+        "status": "paymentIncomplete",
+        "retryLink": {
+          "type": "sessions",
+          "id": "itm-fethiye-gunluk"
+        },
+        "canCancel": false,
+        "sourceType": "service",
+        "sourceId": "itm-fethiye-gunluk",
+        "tile": 3,
+        "icon": "wave"
+      },
+      {
         "id": "apl-gursu",
         "category": "Havuz Girişi",
         "title": "Gürsu Havuzu · Karma",

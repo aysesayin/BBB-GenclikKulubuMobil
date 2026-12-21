@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../home/app_link.dart';
 import 'escort.dart';
 
 export 'escort.dart';
@@ -9,8 +10,21 @@ part 'application.g.dart';
 
 /// [documentReview]: başvuru istenen belgelerin personel incelemesinde (canlı `BELGE_INCELEMEDE`, proje kararı 0013);
 /// yer tutulur, belgeler uygun bulununca kayıt kesinleşir ya da ödeme adımı açılır. [left]: kişi programı bıraktı
-/// (canlı `BIRAKTI`); site gibi iptal sayılmaz, Geçmiş'te görünür.
-enum ApplicationStatus { approved, accepted, pendingPayment, waitlist, documentReview, attended, left, cancelled, rejected, unknown }
+/// (canlı `BIRAKTI`); site gibi iptal sayılmaz, Geçmiş'te görünür. [paymentIncomplete]: ödeme süresi doldu ya da ödeme
+/// reddedildi (canlı `odemeTamamlanmadi`; sunucuda durum IPTAL kalır): kayıt oluşmadı, ücret çekilmedi, iptal denmez.
+enum ApplicationStatus {
+  approved,
+  accepted,
+  pendingPayment,
+  waitlist,
+  documentReview,
+  attended,
+  left,
+  paymentIncomplete,
+  cancelled,
+  rejected,
+  unknown,
+}
 
 /// İptal talebinin yaşam döngüsü (canlı `IptalTalebiDurumu`, proje kararı 0014).
 enum CancelRequestStatus { pending, approved, rejected, withdrawn, closed, unknown }
@@ -136,6 +150,9 @@ abstract class Application with _$Application {
 
     /// Geri çevrilen belgenin yeniden yükleneceği son an (UTC); geçerse kayıt iptal edilir.
     DateTime? documentDeadline,
+
+    /// Ödemesi tamamlanmayan başvuruda "Yeniden dene": program hâlâ kayıt alıyorsa sayfası, yoksa null.
+    AppLink? retryLink,
   }) = _Application;
 
   factory Application.fromJson(Map<String, dynamic> json) => _$ApplicationFromJson(json);

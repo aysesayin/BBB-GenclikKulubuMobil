@@ -13,11 +13,17 @@ enum DiscountStatus { approved, expiring, pending, rejected, expired, unknown }
 /// süresi dolmuş.").
 @immutable
 class CouponCheck {
-  const CouponCheck({required this.valid, this.discount = 0, this.message});
+  const CouponCheck({required this.valid, this.discount = 0, this.message, this.leftover = 0, this.leftoverToBalance = false});
 
   final bool valid;
   final num discount;
   final String? message;
+
+  /// Tutar kuponunun bu kayıtta kullanılmayan kısmı; yoksa 0. Hiçbir durumda yanmaz.
+  final num leftover;
+
+  /// [leftover] kurumdaki bakiyeye geçer; değilse kuponda kalır, sonraki kayıtta kullanılır.
+  final bool leftoverToBalance;
 }
 
 /// `GET /users/me/discounts` öğesi — sepetteki "Uygun indirimler" satırı.

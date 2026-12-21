@@ -80,7 +80,7 @@ String? routeForLink(AppLink link) {
 }
 
 /// Başvurularım sekmeleri, sitedeki `?durum=` değerleri (web `docs/entegrasyon/mobil-bildirim.md`).
-const _applicationTabs = {'aktif', 'gecmis', 'iptal-iade', 'yedek'};
+const _applicationTabs = {'aktif', 'gecmis', 'iptal-iade', 'tamamlanmayan', 'yedek'};
 
 const _tabRoots = {Routes.home, Routes.opportunities, Routes.card, Routes.buan, Routes.profile};
 

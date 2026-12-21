@@ -1,0 +1,7 @@
+{
+  "@@locale": "tr",
+  "kuponLeftoverToBalance": "Kalan {amount} bu kurumdaki bakiyene eklenecek.",
+  "@kuponLeftoverToBalance": {"placeholders": {"amount": {"type": "String"}}},
+  "kuponLeftoverStays": "Kalan {amount} kuponunda kalır, sonraki kayıtlarda kullanabilirsin.",
+  "@kuponLeftoverStays": {"placeholders": {"amount": {"type": "String"}}}
+}

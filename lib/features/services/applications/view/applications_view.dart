@@ -238,7 +238,7 @@ class _Body extends StatelessWidget {
   }
 }
 
-/// Site gibi dört sekme, sayılı ("Devam eden · 3"); yatay kayar, seçili sekme görünür alana kaydırılır (ör. bildirim
+/// Site gibi sekmeler, sayılı ("Devam eden · 3"); yatay kayar, seçili sekme görünür alana kaydırılır (ör. bildirim
 /// İptal ve iadeler'i açınca).
 class _Tabs extends StatefulWidget {
   const _Tabs({required this.vm});
@@ -287,7 +287,7 @@ class _TabsState extends State<_Tabs> {
       child: PillRow(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
         children: [
-          for (final t in ApplicationsTab.values)
+          for (final t in vm.tabs)
             FilterPill(
               key: _keys[t],
               label: l.basvuruTabCount(_tabLabel(l, t), counts[t] ?? 0),
@@ -303,6 +303,7 @@ class _TabsState extends State<_Tabs> {
     ApplicationsTab.active => l.basvuruTabActive,
     ApplicationsTab.reserve => l.basvuruTabReserve,
     ApplicationsTab.past => l.basvuruTabPast,
+    ApplicationsTab.incomplete => l.basvuruTabIncomplete,
     ApplicationsTab.cancelRefund => l.basvuruTabCancelRefund,
   };
 }
@@ -403,11 +404,15 @@ String _emptyTitle(AppLocalizations l, ApplicationsTab tab) => switch (tab) {
   ApplicationsTab.active => l.basvuruEmptyActive,
   ApplicationsTab.reserve => l.basvuruEmptyReserve,
   ApplicationsTab.past => l.basvuruEmptyPast,
+  ApplicationsTab.incomplete => l.basvuruEmptyIncomplete,
   ApplicationsTab.cancelRefund => l.basvuruEmptyCancelRefund,
 };
 
-String _emptyMessage(AppLocalizations l, ApplicationsTab tab) =>
-    tab == ApplicationsTab.cancelRefund ? l.basvuruEmptyCancelRefundMessage : l.basvuruEmptyMessage;
+String _emptyMessage(AppLocalizations l, ApplicationsTab tab) => switch (tab) {
+  ApplicationsTab.cancelRefund => l.basvuruEmptyCancelRefundMessage,
+  ApplicationsTab.incomplete => l.basvuruEmptyIncompleteMessage,
+  _ => l.basvuruEmptyMessage,
+};
 
 /// Sekmede kayıt yok (site gibi: sekmeye göre başlık, "Havuzlara göz at").
 class _Empty extends StatelessWidget {

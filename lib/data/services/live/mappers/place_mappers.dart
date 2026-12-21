@@ -673,6 +673,8 @@ abstract final class HomeContentMappers {
       'duyurular' => const AppLink(type: 'announcements'),
       // `/sss#soru-{id}`: SSS ekranında o soru açık.
       'sss' => AppLink(type: 'faq', id: uri.fragment.startsWith('soru-') ? uri.fragment.substring(5) : null),
+      // Spor okulu ve tenis programı `/spor-okullari/{tesis}/{program}`: program sayfası.
+      'spor-okullari' || 'tenis' when third != null => AppLink(type: 'event', id: third),
       'spor-okullari' => const AppLink(type: 'sportsSchools'),
       'tenis' => const AppLink(type: 'tennis'),
       // Fırsat detayı sitedeki adresle (`/firsatlar/{slug}`); uygulamada slug ile açılır.

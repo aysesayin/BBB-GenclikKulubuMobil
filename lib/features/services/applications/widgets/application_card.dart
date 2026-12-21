@@ -7,6 +7,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../home/home_links.dart' show openLink;
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
 import '../../widgets/svc_navigation.dart';
@@ -48,6 +49,7 @@ class ApplicationCard extends StatelessWidget {
     final notes = [
       ...[app.quotaNote, app.note].whereType<String>().where((s) => s.isNotEmpty),
       if (coupon > 0) l.svcAppCouponNote(SvcFmt.price(context, coupon)),
+      if (app.status == ApplicationStatus.paymentIncomplete && refund == null) l.basvuruIncompleteNote,
       // Kayda açılan para iadesi (site gibi): durum ve tutar; bakiyeye ya da kupona döndüyse o da.
       if (refund != null) l.basvuruRefundNote(requestStatusText(context, refund.status), Fmt.currency(refund.approved ?? refund.requested)),
       if (refund?.balanceInstitution case final institution?) l.svcDetRefundToBalance(institution),
@@ -170,6 +172,9 @@ class ApplicationCard extends StatelessWidget {
       ];
     }
     return [
+      if (app.status == ApplicationStatus.paymentIncomplete)
+        if (app.retryLink case final link?)
+          AppButton(label: l.basvuruActRetry, onPressed: () => openLink(context, link), size: AppButtonSize.medium),
       if (app.status == ApplicationStatus.attended && app.sourceId.isNotEmpty)
         secondary(l.svcActReapply, () => app.sourceType == ApplicationSource.event
             ? context.push(Routes.event(app.sourceId))

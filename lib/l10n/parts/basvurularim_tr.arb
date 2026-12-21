@@ -3,6 +3,7 @@
   "basvuruTabActive": "Devam eden",
   "basvuruTabReserve": "Yedekte",
   "basvuruTabPast": "Geçmiş",
+  "basvuruTabIncomplete": "Tamamlanmayanlar",
   "basvuruTabCancelRefund": "İptal ve iadeler",
   "basvuruTabCount": "{label} · {count}",
   "@basvuruTabCount": {"placeholders": {"label": {"type": "String"}, "count": {"type": "int"}}},
@@ -16,10 +17,15 @@
   "basvuruEmptyActive": "Devam eden başvurun yok",
   "basvuruEmptyReserve": "Yedekte bekleyen başvurun yok",
   "basvuruEmptyPast": "Geçmiş başvurun yok",
+  "basvuruEmptyIncomplete": "Tamamlanmayan başvurun yok",
+  "basvuruEmptyIncompleteMessage": "Ödemesi tamamlanmayan başvuruların burada görünür; bunlar için ücret çekilmez.",
   "basvuruEmptyCancelRefund": "İptal ya da iade kaydın yok",
   "basvuruEmptyMessage": "Havuz, spor okulu ve etkinlik kayıtların burada toplanır.",
   "basvuruEmptyCancelRefundMessage": "İptal edilen kayıtların, geri yüklenen kupon ve bakiye ile para iadelerin burada görünür.",
   "basvuruStatusLeft": "Bırakıldı",
+  "basvuruStatusIncomplete": "Ödeme tamamlanmadı",
+  "basvuruIncompleteNote": "Kayıt oluşmadı, ücret çekilmedi.",
+  "basvuruActRetry": "Yeniden dene",
   "basvuruRefundNote": "İade: {status} · {amount}",
   "@basvuruRefundNote": {"placeholders": {"status": {"type": "String"}, "amount": {"type": "String"}}}
 }

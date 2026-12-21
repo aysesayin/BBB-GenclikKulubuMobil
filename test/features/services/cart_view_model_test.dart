@@ -86,10 +86,12 @@ void main() {
     });
 
     test('kupon kodu: geçerliyse indirim önce koddan, bakiye kalandan; kod onaylamaya gider, kaldırılabilir', () async {
-      stubCoupon(const CouponCheck(valid: true, discount: 40));
+      stubCoupon(const CouponCheck(valid: true, discount: 40, leftover: 60, leftoverToBalance: true));
       final vm = build();
       await vm.load();
+      expect(vm.couponLeftover, 0);
       expect(await vm.applyCouponCode(' genc40 '), isNull);
+      expect((vm.couponLeftover, vm.couponLeftoverToBalance), (60, true));
       // Kendi kaydı: kapsam için program gider, çocuk yok.
       verify(() => repo.verifyCoupon('genc40', amount: 100, programId: 'itm-fethiye-gunluk')).called(1);
       expect(vm.couponCode, 'genc40');
@@ -118,6 +120,7 @@ void main() {
 
       vm.removeCouponCode();
       expect(vm.couponCode, isNull);
+      expect(vm.couponLeftover, 0);
       expect(vm.total, 20);
     });
 

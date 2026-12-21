@@ -38,7 +38,7 @@ class LiveFacilityService extends FacilityService {
   static const _missing = NotFoundException(code: 'live.yok');
 
   /// Havuzlar + kartlardaki "N hizmette kayıt açık" sayısı. Kaydı açık programlar isteği isteğe bağlıdır: hata verirse
-  /// kartta sayı satırı çizilmez. Sorgu Spor Okulları'nınkiyle aynı, önbellek paylaşılır.
+  /// kartta sayı satırı çizilmez.
   @override
   Future<ApiResult<PoolCatalog>> pools() async {
     final all = await Future.wait<ApiResult<Object?>>([
@@ -217,7 +217,7 @@ class LiveFacilityService extends FacilityService {
       _live.get(LiveEndpoints.sportBranches, parse: (d) => d, cacheKey: 'live.spor-dallari'),
       _live.get(LiveEndpoints.terms, parse: (d) => d, cacheKey: 'live.donemler'),
       _live.get(LiveEndpoints.categories, parse: (d) => d, cacheKey: 'live.kategoriler'),
-      _live.get(LiveEndpoints.programs, query: _openPrograms, parse: (d) => d, cacheKey: 'live.programlar.acik'),
+      _live.get(LiveEndpoints.programs, query: _schoolPrograms, parse: (d) => d, cacheKey: 'live.programlar.sporOkulu'),
       // Yaş grupları süzgeci diğerleriyle aynı anda istenir; isteğe bağlıdır: uç yoksa ya da hata verirse
       // kategorilerden türetilir.
       _live.get(LiveEndpoints.ageGroups, parse: (d) => d, cacheKey: 'live.yas-gruplari'),
@@ -245,6 +245,9 @@ class LiveFacilityService extends FacilityService {
   /// `projeDisi`: etkin bir projeye bağlı programlar havuz, spor okulu ve tenis listelerinde yok, yalnız projede görünür
   /// (site de böyle sorar). Eski sunucu bilmediği süzgeci yok sayar.
   static const _openPrograms = {'sadeceKayitAcik': true, 'projeDisi': true, 'sayfa': 1, 'boyut': _pageSize};
+
+  /// `sporOkulu`: yalnız spor okulu programları (site gibi); havuz hizmetleri, takımlar ve kort kiralama gelmez.
+  static const _schoolPrograms = {'sporOkulu': true, ..._openPrograms};
   static const _tennisPrograms = {'sporDali': _tennisBranch, 'projeDisi': true, 'sayfa': 1, 'boyut': _pageSize};
 
   /// [sportsCatalog]'un diskte saklı son yanıtlarından katalog (ağa çıkmaz); zorunlu dört yanıttan biri yoksa null.
@@ -252,7 +255,7 @@ class LiveFacilityService extends FacilityService {
   SportsCatalog? cachedSportsCatalog() {
     Object? saved(String key, [Map<String, dynamic>? query]) => _live.cached<Object?>(key, query: query, parse: (d) => d);
     final branches = saved('live.spor-dallari'), terms = saved('live.donemler'), categories = saved('live.kategoriler');
-    final programs = saved('live.programlar.acik', _openPrograms);
+    final programs = saved('live.programlar.sporOkulu', _schoolPrograms);
     if (branches == null || terms == null || categories == null || programs == null) return null;
     try {
       return SportsMappers.catalog(

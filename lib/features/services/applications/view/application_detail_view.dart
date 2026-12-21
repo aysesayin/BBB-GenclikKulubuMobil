@@ -55,6 +55,15 @@ class _Body extends StatelessWidget {
                     Text(vm.app.title, style: AppTypography.display(20)),
                     if (vm.app.subtitle.isNotEmpty)
                       Text(vm.app.subtitle, style: AppTypography.body(13, color: context.palette.mut)),
+                    // Para iadesi açılmışsa ücret çekilmiştir: not yalnız iadesiz başvuruda.
+                    if (vm.app.status == ApplicationStatus.paymentIncomplete && d.refunds.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          '${l.basvuruStatusIncomplete}. ${l.basvuruIncompleteNote}',
+                          style: AppTypography.body(13, weight: FontWeight.w800, color: context.palette.warningText),
+                        ),
+                      ),
                     DetailSection(title: l.svcDetAttendance, children: [
                       if (d.attendance.isEmpty) DetailMuted(l.svcDetAttendanceEmpty),
                       for (final a in d.attendance) _AttendanceRow(a),

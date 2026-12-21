@@ -8,12 +8,25 @@ import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
 
 /// Sepet · "Kupon kodu" satırı (kupon bakiyesi satırıyla aynı kart). Kod yoksa "Ekle" → kod sayfası; uygulanmışsa
-/// kod, önizlenen indirim ve "Kaldır". İndirim onaylamada kesinleşir (sunucu kuponu tam fiyata, tek kaleme uygular).
+/// kod, önizlenen indirim, kuponun artan kısmının nereye gideceği ve "Kaldır". İndirim onaylamada kesinleşir (sunucu
+/// kuponu tam fiyata, tek kaleme uygular).
 class CouponCodeRow extends StatelessWidget {
-  const CouponCodeRow({super.key, required this.code, required this.amount, required this.onAdd, required this.onRemove});
+  const CouponCodeRow({
+    super.key,
+    required this.code,
+    required this.amount,
+    this.leftover = 0,
+    this.leftoverToBalance = false,
+    required this.onAdd,
+    required this.onRemove,
+  });
 
   final String? code;
   final num amount;
+
+  /// Tutar kuponunun kullanılmayan kısmı (0 = yok); [leftoverToBalance]: kurumdaki bakiyeye eklenir, değilse kuponda kalır.
+  final num leftover;
+  final bool leftoverToBalance;
   final VoidCallback onAdd, onRemove;
 
   @override
@@ -40,6 +53,13 @@ class CouponCodeRow extends StatelessWidget {
                     applied == null ? l.svcCouponCodeSub : l.svcCouponCodeApplied(applied, SvcFmt.price(context, amount)),
                     style: AppTypography.body(12, color: applied == null ? p.mut : p.grnT),
                   ),
+                  if (applied != null && leftover > 0)
+                    Text(
+                      leftoverToBalance
+                          ? l.kuponLeftoverToBalance(SvcFmt.price(context, leftover))
+                          : l.kuponLeftoverStays(SvcFmt.price(context, leftover)),
+                      style: AppTypography.body(12, color: p.mut, height: 1.35),
+                    ),
                 ],
               ),
             ),

@@ -91,7 +91,7 @@ void main() {
     final vm = build();
     await vm.load();
     expect(vm.visible.map((a) => a.id), ['a1', 'a2', 'a3']);
-    expect(vm.counts, {ApplicationsTab.active: 3, ApplicationsTab.reserve: 0, ApplicationsTab.past: 1, ApplicationsTab.cancelRefund: 1});
+    expect(vm.counts, {ApplicationsTab.active: 3, ApplicationsTab.reserve: 0, ApplicationsTab.past: 1, ApplicationsTab.incomplete: 0, ApplicationsTab.cancelRefund: 1});
     expect(vm.openTicketId, 'a1');
     vm.setTab(ApplicationsTab.past);
     expect(vm.visible.map((a) => a.id), ['a4']);
@@ -168,7 +168,7 @@ void main() {
       expect((vm.showCategoryFilter, vm.showPersonFilter), (true, true));
 
       vm.setCategory('Yüzme Kursu');
-      expect(vm.counts, {ApplicationsTab.active: 2, ApplicationsTab.reserve: 0, ApplicationsTab.past: 0, ApplicationsTab.cancelRefund: 0});
+      expect(vm.counts, {ApplicationsTab.active: 2, ApplicationsTab.reserve: 0, ApplicationsTab.past: 0, ApplicationsTab.incomplete: 0, ApplicationsTab.cancelRefund: 0});
       vm.setPerson(ApplicationsPerson.children);
       expect(vm.visible.map((a) => a.id), ['h2']);
       vm.setPerson(ApplicationsPerson.me);
@@ -189,6 +189,42 @@ void main() {
       when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success([all[0]]));
       await vm.load();
       expect(vm.showCategoryFilter, isFalse);
+    });
+  });
+
+  group('Tamamlanmayanlar', () {
+    const half = Application(id: 'y1', title: 'Yarım', status: ApplicationStatus.paymentIncomplete, canCancel: false);
+
+    test('yalnız böyle başvuru varken görünür; iptal sayılmaz', () async {
+      final vm = build();
+      await vm.load();
+      expect(vm.tabs, isNot(contains(ApplicationsTab.incomplete)));
+
+      when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => Success([...apps, half]));
+      await vm.load();
+      expect(vm.tabs, ApplicationsTab.values);
+      expect((vm.counts[ApplicationsTab.incomplete], vm.counts[ApplicationsTab.cancelRefund]), (1, 1));
+      vm.setTab(ApplicationsTab.incomplete);
+      expect(vm.visible.map((a) => a.id), ['y1']);
+    });
+
+    test('para iadesi açılmışsa İptal ve iadeler\'de kalır', () async {
+      when(() => repo.list(status: any(named: 'status'))).thenAnswer((_) async => const Success([half]));
+      when(() => repo.refundRequests()).thenAnswer(
+        (_) async => const Success([RefundRequest(registrationId: 'y1', status: RequestStatus.pending, requested: 100)]),
+      );
+      final vm = build();
+      await vm.load();
+      expect(vm.tabs, isNot(contains(ApplicationsTab.incomplete)));
+      expect(vm.counts[ApplicationsTab.cancelRefund], 1);
+    });
+
+    test('bağlantı açtıysa kayıt yokken de görünür', () async {
+      final tab = ApplicationsTab.fromQuery('tamamlanmayan');
+      final vm = ApplicationsViewModel(repo, payment: payment, now: clock.call, initialTab: tab);
+      await vm.load();
+      expect(vm.tab, ApplicationsTab.incomplete);
+      expect(vm.tabs, contains(ApplicationsTab.incomplete));
     });
   });
 

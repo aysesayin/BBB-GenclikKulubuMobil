@@ -17,6 +17,8 @@ import '../../payment/registration_payment.dart';
 /// - [active] Devam eden: kapanmamış ve yedekte olmayan kayıtlar.
 /// - [reserve] Yedekte: bekleme listesindeki kayıtlar.
 /// - [past] Geçmiş: tamamlanan ya da bırakılan kayıtlar.
+/// - [incomplete] Tamamlanmayanlar: ödemesi tamamlanmayan başvurular (kayıt oluşmadı, ücret çekilmedi; iptal sayılmaz).
+///   Yalnız böyle kayıt varken ya da bağlantıyla açılınca çizilir ([ApplicationsViewModel.tabs]).
 /// - [cancelRefund] İptal ve iadeler: iptal edilen kayıtlar ve para iadesi açılan kayıtlar (ör. yönetim iadesi).
 /// İptal talebi bekleyen kayıt geçerli ve yer tutar: kendi sekmesinde kalır, talep onaylanınca kayıt iptal olur ve
 /// İptal ve iadeler'e düşer (proje kararı 0014).
@@ -24,6 +26,7 @@ enum ApplicationsTab {
   active('aktif'),
   reserve('yedek'),
   past('gecmis'),
+  incomplete('tamamlanmayan'),
   cancelRefund('iptal-iade');
 
   const ApplicationsTab(this.query);
@@ -41,6 +44,7 @@ enum ApplicationsTab {
     return switch (a.status) {
       ApplicationStatus.waitlist => reserve,
       ApplicationStatus.attended || ApplicationStatus.left => past,
+      ApplicationStatus.paymentIncomplete => incomplete,
       _ => active,
     };
   }
@@ -49,8 +53,8 @@ enum ApplicationsTab {
 /// Kişi süzgeci (site gibi): herkes, kişinin kendisi ya da çocukları.
 enum ApplicationsPerson { all, me, children }
 
-/// H5 · Başvurularım: site gibi dört sekme (Devam eden · Yedekte · Geçmiş · İptal ve iadeler), hizmet türü ve kişi
-/// süzgeci, QR bilet aç-kapa, ödeme bekleyen kaydın ödemesi, onaylı iptal. Liste bir kez okunur, sekmeler istemcide
+/// H5 · Başvurularım: site gibi sekmeler (Devam eden · Yedekte · Geçmiş · varsa Tamamlanmayanlar · İptal ve iadeler),
+/// hizmet türü ve kişi süzgeci, QR bilet aç-kapa, ödeme bekleyen kaydın ödemesi, onaylı iptal. Liste bir kez okunur, sekmeler istemcide
 /// ayrılır; sekme sayıları süzgeçten sonradır.
 class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
   /// [initialTab]: bağlantının açtığı sekme (iptal / iade bildirimi İptal ve iadeler'i açar; bkz. [ApplicationsTab.fromQuery]).
@@ -120,6 +124,12 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
     ApplicationsPerson.me => !a.forChild,
     ApplicationsPerson.children => a.forChild,
   };
+
+  /// Çizilen sekmeler: Tamamlanmayanlar yalnız böyle başvuru varken ya da seçiliyken (bağlantı açtıysa).
+  List<ApplicationsTab> get tabs => [
+    for (final t in ApplicationsTab.values)
+      if (t != ApplicationsTab.incomplete || _tab == t || _all.any((a) => tabOf(a) == t)) t,
+  ];
 
   /// Sekme başına kayıt sayısı ("Devam eden · 3").
   Map<ApplicationsTab, int> get counts {

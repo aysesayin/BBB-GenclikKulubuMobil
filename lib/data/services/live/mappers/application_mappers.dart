@@ -1,5 +1,7 @@
+import '../../../models/home/app_link.dart';
 import '../../../models/services/application.dart';
 import 'cart_mappers.dart' show CartMappers;
+import 'place_mappers.dart' show HomeContentMappers;
 import 'services_mappers.dart';
 
 /// `KayitDto` → [Application]; `kayitlarim/{id}/iptal` (204) → [CancelResult]; `kayitlarim/{id}/qr` → [ApplicationTicket];
@@ -29,8 +31,20 @@ abstract final class ApplicationMappers {
     _ => ApplicationStatus.unknown,
   };
 
+  /// Sunucunun verdiği program yolu (`/programlar/…`, `/havuzlar/{tesis}/{program}`, `/spor-okullari/…`) → uygulamadaki
+  /// program ya da seans sayfası; yol yoksa null. Tanınmayan yol [programId] ile program sayfasını açar.
+  static AppLink? programLink(Object? path, {String programId = ''}) {
+    if (path is! String || path.trim().isEmpty) return null;
+    final link = HomeContentMappers.linkFor(path);
+    if (const {'event', 'sessions'}.contains(link.type) && (link.id?.isNotEmpty ?? false)) return link;
+    return programId.isEmpty ? null : AppLink(type: 'event', id: programId);
+  }
+
   static Application application(Map<String, dynamic> j) {
-    final st = status(LiveJson.str(j, 'durum'), LiveJson.str(j, 'odemeDurumu'));
+    // Ödeme tamamlanmadıysa sunucuda durum IPTAL'dir ama kayıt hiç oluşmamıştır (site de "iptal" demez).
+    final st = LiveJson.flag(j, 'odemeTamamlanmadi')
+        ? ApplicationStatus.paymentIncomplete
+        : status(LiveJson.str(j, 'durum'), LiveJson.str(j, 'odemeDurumu'));
     final programId = LiveJson.str(j, 'programId');
     final start = LiveJson.date(j['baslangicTarihi']), end = LiveJson.date(j['bitisTarihi']);
     final time = LiveJson.str(j, 'baslangicSaati');
@@ -102,6 +116,7 @@ abstract final class ApplicationMappers {
         _ => null,
       },
       documentDeadline: LiveJson.date(j['belgeYuklemeBitis']),
+      retryLink: programLink(j['yenidenDenemeYolu'], programId: programId),
     );
   }
 

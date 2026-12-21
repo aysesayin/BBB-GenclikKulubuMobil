@@ -1,0 +1,5 @@
+{
+  "@@locale": "en",
+  "kuponLeftoverToBalance": "The remaining {amount} will be added to your balance at this institution.",
+  "kuponLeftoverStays": "The remaining {amount} stays on the coupon for later registrations."
+}
