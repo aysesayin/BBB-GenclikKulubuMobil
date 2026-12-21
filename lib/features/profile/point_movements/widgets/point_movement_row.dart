@@ -57,7 +57,23 @@ class PointMovementRow extends StatelessWidget {
                   children: [
                     Text(title ?? type, style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink)),
                     const SizedBox(height: 2),
-                    Text(title == null ? time : '$type · $time', style: AppTypography.body(12, color: p.mut)),
+                    // Velinin çocuğun cüzdanıyla aldığı hediye ve iadesi (site `velinKullandi`): tür · Velin kullandı · saat.
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          if (title != null) TextSpan(text: '$type · '),
+                          if (m.parentUsed) ...[
+                            TextSpan(
+                              text: l.gwlParentUsed,
+                              style: AppTypography.body(12, weight: FontWeight.w900, color: p.purT),
+                            ),
+                            const TextSpan(text: ' · '),
+                          ],
+                          TextSpan(text: time),
+                        ],
+                      ),
+                      style: AppTypography.body(12, color: p.mut),
+                    ),
                   ],
                 ),
               ),

@@ -24,6 +24,7 @@ class RedeemSuccess extends StatefulWidget {
     required this.onCodes,
     required this.onBack,
     this.codesLabel,
+    this.remainingText,
   });
 
   final BuanReward reward;
@@ -33,6 +34,9 @@ class RedeemSuccess extends StatefulWidget {
 
   /// Birincil buton metni (canlıda "Hediyelerim").
   final String? codesLabel;
+
+  /// Kalan bakiye satırı (çocuğun cüzdanıyla alımda çocuğun adıyla); null: kendi bakiyesi.
+  final String Function(String amount)? remainingText;
 
   @override
   State<RedeemSuccess> createState() => _RedeemSuccessState();
@@ -137,7 +141,7 @@ class _RedeemSuccessState extends State<RedeemSuccess> with SingleTickerProvider
                             from: widget.balanceFrom,
                             to: widget.balanceTo,
                             builder: (_, v) => Text(
-                              l.buanRedeemRemaining(Fmt.number(v)),
+                              (widget.remainingText ?? l.buanRedeemRemaining)(Fmt.number(v)),
                               textAlign: TextAlign.center,
                               style: AppTypography.number(13, weight: FontWeight.w800, color: p.onBuan),
                             ),

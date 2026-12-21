@@ -158,3 +158,49 @@ abstract class MyGiftsPage with _$MyGiftsPage {
 
   factory MyGiftsPage.fromJson(Map<String, dynamic> json) => _$MyGiftsPageFromJson(json);
 }
+
+/// "Kimin puanıyla?" seçeneğinde velinin bağlı çocuğunun cüzdanı (`hediye-cuzdanlarim` `cocuklar[]`).
+@immutable
+class GiftChildWallet {
+  const GiftChildWallet({required this.childId, required this.name, this.spendable, this.hasCentralAccount = false});
+
+  final String childId, name;
+
+  /// Bursa Hesabı'ndaki harcanabilir BU'AN; okunamadıysa ya da çocuk bağlı değilse null (bilinmiyor).
+  final int? spendable;
+
+  /// Çocuk Bursa Hesabı'na bağlı; değilse seçilemez (site listede hiç göstermez).
+  final bool hasCentralAccount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GiftChildWallet &&
+      other.childId == childId &&
+      other.name == name &&
+      other.spendable == spendable &&
+      other.hasCentralAccount == hasCentralAccount;
+
+  @override
+  int get hashCode => Object.hash(childId, name, spendable, hasCentralAccount);
+}
+
+/// `GET hediye-cuzdanlarim` (yalnız yetişkin): kendi bakiyesi ve bağlı çocuklarının cüzdanları.
+@immutable
+class GiftWallets {
+  const GiftWallets({this.childWalletsOpen = false, this.ownSpendable, this.children = const []});
+
+  /// Seçenek yok: özellik kapalı, çocuk yok ya da uç okunamadı.
+  static const none = GiftWallets();
+
+  /// Bursa Hesabı çocuk cüzdanını destekliyor (`cocukCuzdaniAcik`); kapalıyken [children] boştur.
+  final bool childWalletsOpen;
+
+  /// `kendi.harcanabilir`; bilinmiyorsa null.
+  final int? ownSpendable;
+  final List<GiftChildWallet> children;
+
+  /// Seçilebilir çocuk cüzdanları (site `cocukCuzdanlari`): özellik açık ve çocuk Bursa Hesabı'na bağlı. Boşsa
+  /// "Kimin puanıyla?" hiç gösterilmez.
+  List<GiftChildWallet> get selectable =>
+      childWalletsOpen ? [for (final c in children) if (c.hasCentralAccount) c] : const <GiftChildWallet>[];
+}

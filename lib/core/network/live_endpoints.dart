@@ -278,8 +278,11 @@ class LiveEndpoints {
   static const giftMarket = '/hediye-pazari'; // oturumsuz → {etkin}
   static const gifts = '/hediyeler'; // → [HediyeKarti] (uygunluk kişiye göre)
   static String gift(String id) => '/hediyeler/$id'; // → HediyeKarti
-  static String giftBuy(String id) => '/hediyeler/$id/al'; // POST {teslimAdresi?} + Idempotency-Key → HediyeAlimSonucu
+  // POST {teslimAdresi?, cuzdanSahibiCocukId?} + Idempotency-Key → HediyeAlimSonucu (kalanBakiye: düşülen cüzdan)
+  static String giftBuy(String id) => '/hediyeler/$id/al';
   static const giftBalance = '/hediye-bakiyem'; // → {bakiye, rezerve, harcanabilir}
+  // Yalnız yetişkin (çocuk 403 cocuk.veli_gerekli) → {cocukCuzdaniAcik, kendi, cocuklar[{cocukId, ad, harcanabilir, merkezHesabiVar}]}
+  static const giftWallets = '/hediye-cuzdanlarim';
   static const myGifts = '/hediyelerim'; // ?sayfa=&boyut= → sayfalı HediyeTalebiGorunumu
   static const myPoints = '/puanlarim'; // ?sayfa=&boyut= → PuanlarimSonucu (BU'AN + program tamamlama; bakiye yok)
   static const pointMovements = '/puan-hareketlerim'; // Bursa Hesabı puan hareketleri (pazar açıkken)

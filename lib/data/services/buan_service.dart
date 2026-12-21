@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/app_exception.dart';
@@ -9,6 +11,7 @@ import '../models/buan/buan_task.dart';
 import '../models/buan/buan_transaction.dart';
 import '../models/buan/buan_wallet.dart';
 import '../models/buan/point_movement.dart';
+import 'live/mappers/gift_mappers.dart';
 
 /// Uzak veri kaynağı: BUAN cüzdan, görev listesi, pazar, lig, rozet, geçmiş.
 class BuanService {
@@ -64,11 +67,29 @@ class BuanService {
       _client.get(ApiEndpoints.rewardDetail(id), parse: (d) => BuanReward.fromJson(Json.map(d)), cacheKey: 'buan.reward.$id');
 
   /// Takas. Aynı [idempotencyKey] ile tekrar deneme sunucuda çift düşüm yapmaz. [address] yalnız kargo teslimde.
-  Future<ApiResult<BuanRedeemResult>> redeem(String id, {required String idempotencyKey, GiftAddress? address}) => _client.post(
-    ApiEndpoints.redeemReward(id),
-    headers: {'Idempotency-Key': idempotencyKey},
-    parse: (d) => BuanRedeemResult.fromJson(Json.map(d)),
-  );
+  /// [childId]: puan velinin bağlı çocuğunun cüzdanından düşer ("Kimin puanıyla?"; null: kendi puanı).
+  ///
+  /// Mock: çocuk cüzdanıyla `buan.rewards._.redeem-child.post.json` (çocuğun kalan bakiyesi); [mockChildOutcome]
+  /// verilirse `buan.rewards._.redeem-child-<sonuç>.post.json` hata zarfını okur (sözleşmedeki `hediye.*` kodları).
+  Future<ApiResult<BuanRedeemResult>> redeem(String id, {required String idempotencyKey, GiftAddress? address, String? childId}) =>
+      _client.post(
+        childId == null
+            ? ApiEndpoints.redeemReward(id)
+            : '${ApiEndpoints.redeemReward(id)}-child${mockChildOutcome == null ? '' : '-$mockChildOutcome'}',
+        body: {'cuzdanSahibiCocukId': ?childId},
+        headers: {'Idempotency-Key': idempotencyKey},
+        parse: (d) => BuanRedeemResult.fromJson(Json.map(d)),
+      );
+
+  /// Mock çocuk cüzdanı alımının hata yolu (`not-found`, `no-central`, `no-permission`, `closed`, `not-selectable`,
+  /// `insufficient`, `key-conflict`); null: başarı. Yalnız mock ve testler içindir.
+  @visibleForTesting
+  static String? mockChildOutcome;
+
+  /// "Kimin puanıyla?" (`hediye-cuzdanlarim`, yalnız yetişkin): kendi bakiyesi ve bağlı çocukların cüzdanları.
+  /// Mock fixture'ı canlı sözleşme biçimindedir (`buan.gift-wallets.json`): biri seçilebilir, biri merkeze bağlı değil.
+  Future<ApiResult<GiftWallets>> giftWallets() =>
+      _client.get(ApiEndpoints.giftWallets, parse: (d) => GiftMappers.wallets(Json.map(d)));
 
   /// Pazar açık mı (mock'ta her zaman).
   Future<bool> giftMarketEnabled() async => true;

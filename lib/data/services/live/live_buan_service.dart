@@ -104,14 +104,22 @@ class LiveBuanService extends BuanService {
   @override
   Future<ApiResult<BuanReward>> reward(String id) => _live.get(LiveEndpoints.gift(id), parse: (d) => GiftMappers.reward(Json.map(d)));
 
-  /// `POST hediyeler/{id}/al`: aynı anahtarla tekrar aynı talebi döner. Adres cihazda saklanmaz.
+  /// `POST hediyeler/{id}/al`: aynı anahtarla tekrar aynı talebi döner. Adres cihazda saklanmaz. [childId] gövdede
+  /// `cuzdanSahibiCocukId` (puan çocuktan düşer, `kalanBakiye` çocuğun cüzdanıdır); aynı anahtar başka cüzdanla gelirse
+  /// 409 `hediye.idempotency_catisiyor`, bu yüzden çağıran cüzdan değişince yeni anahtar üretir.
   @override
-  Future<ApiResult<BuanRedeemResult>> redeem(String id, {required String idempotencyKey, GiftAddress? address}) => _live.post(
-    LiveEndpoints.giftBuy(id),
-    headers: {'Idempotency-Key': idempotencyKey},
-    body: {'teslimAdresi': address?.toBody()},
-    parse: (d) => GiftMappers.redeem(Json.map(d)),
-  );
+  Future<ApiResult<BuanRedeemResult>> redeem(String id, {required String idempotencyKey, GiftAddress? address, String? childId}) =>
+      _live.post(
+        LiveEndpoints.giftBuy(id),
+        headers: {'Idempotency-Key': idempotencyKey},
+        body: {'teslimAdresi': address?.toBody(), 'cuzdanSahibiCocukId': ?childId},
+        parse: (d) => GiftMappers.redeem(Json.map(d)),
+      );
+
+  /// `GET hediye-cuzdanlarim` (yalnız yetişkin; çağıran çocuk oturumunda istemez). Önbelleğe alınmaz: bakiye anlık.
+  @override
+  Future<ApiResult<GiftWallets>> giftWallets() =>
+      _live.get(LiveEndpoints.giftWallets, parse: (d) => GiftMappers.wallets(Json.map(d)));
 
   /// `GET hediye-pazari` (oturumsuz); ulaşılamazsa kapalı sayılır.
   @override

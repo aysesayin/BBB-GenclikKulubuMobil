@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "gwlTitle": "Whose points?",
+  "gwlOwn": "My points",
+  "gwlBalance": "{n} BU'AN available",
+  "gwlUnreadable": "Balance could not be read",
+  "gwlNotEnough": "Not enough BU'AN in this wallet",
+  "gwlNote": "If you use your child's points, the gift appears in your gifts; your child's history shows \"Used by your parent\".",
+  "gwlDeductChild": "{amount} BU'AN will be deducted from {name}'s wallet.",
+  "gwlLeftAfter": "You'll have {amount} spendable BU'AN left.",
+  "gwlRemainingChild": "Spendable BU'AN left in {name}'s wallet: {amount}",
+  "gwlParentUsed": "Used by your parent",
+  "gwlErrorNotSelectable": "Another wallet cannot be selected in a child profile.",
+  "gwlErrorChildNotFound": "This child profile was not found.",
+  "gwlErrorChildNoCentral": "To use your child's points, your child must be linked to Bursa Hesabı.",
+  "gwlErrorNoPermission": "Your permission to use this child's points could not be verified in Bursa Hesabı.",
+  "gwlErrorClosed": "Buying gifts with your child's points is not available right now.",
+  "gwlErrorInsufficient": "Your spendable BU'AN isn't enough for this gift.",
+  "gwlErrorKeyConflict": "This request was sent earlier with different details; close the window and try again."
+}

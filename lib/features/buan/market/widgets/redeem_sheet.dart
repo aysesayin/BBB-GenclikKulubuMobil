@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +10,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_ui.dart';
+import '../gift_wallet_codes.dart';
 import '../view_model/reward_detail_view_model.dart';
 
 /// "Takası onayla" alt sayfası. true döner → takas başarılı.
@@ -74,13 +77,24 @@ class _Body extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        Text(
-          // Başarı anında bakiye güncellenir; sheet kapanana dek eski önizleme korunur.
-          vm.result == null
-              ? l.buanRedeemMessage(Fmt.number(vm.balance), Fmt.number(vm.balanceAfter))
-              : l.buanRedeemMessage(Fmt.number(vm.balanceBefore), Fmt.number(vm.balance)),
-          style: AppTypography.body(14, color: p.mut),
-        ),
+        if (vm.paidBy ?? (vm.result == null ? vm.selectedChild : null) case final child?) ...[
+          // Çocuğun cüzdanı (site `dusulecekCocuk` + `kalacak`).
+          Text(
+            l.gwlDeductChild(Fmt.number(reward.price), child.name),
+            style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink),
+          ),
+          if (child.spendable != null && vm.result == null) ...[
+            const SizedBox(height: 6),
+            Text(l.gwlLeftAfter(Fmt.number(max(0, vm.balanceAfter))), style: AppTypography.body(14, color: p.mut)),
+          ],
+        ] else
+          Text(
+            // Başarı anında bakiye güncellenir; sheet kapanana dek eski önizleme korunur.
+            vm.result == null
+                ? l.buanRedeemMessage(Fmt.number(vm.balance), Fmt.number(vm.balanceAfter))
+                : l.buanRedeemMessage(Fmt.number(vm.balanceBefore), Fmt.number(vm.balance)),
+            style: AppTypography.body(14, color: p.mut),
+          ),
         if (vm.redeemError case final e?) ...[
           const SizedBox(height: 12),
           Semantics(
@@ -94,7 +108,7 @@ class _Body extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      errorMessageOf(context, e),
+                      giftRedeemErrorMessage(l, e),
                       style: AppTypography.body(13, weight: FontWeight.w900, color: p.errorText),
                     ),
                   ),

@@ -32,7 +32,11 @@ abstract interface class BuanRepository {
   Future<ApiResult<PointsPage>> points({int page = 1});
   Future<ApiResult<BuanMarket>> market();
   Future<ApiResult<BuanReward>> reward(String id);
-  Future<ApiResult<BuanRedeemResult>> redeem(BuanReward reward, {required String idempotencyKey, GiftAddress? address});
+  /// [childId]: puan velinin bağlı çocuğunun cüzdanından düşer; paylaşılan [balance] (velinin) değişmez.
+  Future<ApiResult<BuanRedeemResult>> redeem(BuanReward reward, {required String idempotencyKey, GiftAddress? address, String? childId});
+
+  /// "Kimin puanıyla?" cüzdanları (canlı `hediye-cuzdanlarim`, yalnız yetişkin).
+  Future<ApiResult<GiftWallets>> giftWallets();
 
   /// Hediye pazarı açık mı (canlı `hediye-pazari`).
   Future<bool> giftMarketEnabled();
@@ -130,16 +134,26 @@ class BuanRepositoryImpl implements BuanRepository {
   Future<ApiResult<BuanReward>> reward(String id) => _service.reward(id);
 
   @override
-  Future<ApiResult<BuanRedeemResult>> redeem(BuanReward reward, {required String idempotencyKey, GiftAddress? address}) async {
+  Future<ApiResult<BuanRedeemResult>> redeem(
+    BuanReward reward, {
+    required String idempotencyKey,
+    GiftAddress? address,
+    String? childId,
+  }) async {
     final before = _balance.value;
     final owner = _owner;
-    final r = _watchClosed(await _service.redeem(reward.id, idempotencyKey: idempotencyKey, address: address));
+    final r = _watchClosed(await _service.redeem(reward.id, idempotencyKey: idempotencyKey, address: address, childId: childId));
+    // Çocuğun cüzdanıyla alımda `kalanBakiye` çocuğundur: velinin bakiyesine yazılmaz.
+    if (childId != null) return r;
     if (r case Success(:final data)) {
       final next = data.balance ?? (before == null ? null : before - reward.price);
       if (next != null) _setBalance(next, owner);
     }
     return r;
   }
+
+  @override
+  Future<ApiResult<GiftWallets>> giftWallets() async => _watchClosed(await _service.giftWallets());
 
   /// 503 `hediye.kapali` → pazar kapandı; giriş ve rotalar gizlenir.
   static ApiResult<T> _watchClosed<T>(ApiResult<T> r) {

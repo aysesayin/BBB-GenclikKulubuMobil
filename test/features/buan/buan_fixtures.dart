@@ -24,6 +24,8 @@ class MockBuanRepository extends Mock implements BuanRepository {
     when(() => points(page: any(named: 'page'))).thenAnswer((_) async => const Success(PointsPage()));
     // Lig ekranının veli bölümü: varsayılan olarak çocuk yok (bölüm gizli).
     when(childLeagues).thenAnswer((_) async => const Success(<BuanChildLeague>[]));
+    // Hediye detayı yetişkinde "Kimin puanıyla?" cüzdanlarını okur: varsayılan olarak seçenek yok.
+    when(giftWallets).thenAnswer((_) async => const Success(GiftWallets.none));
   }
 
   final ValueNotifier<int?> balanceNotifier;

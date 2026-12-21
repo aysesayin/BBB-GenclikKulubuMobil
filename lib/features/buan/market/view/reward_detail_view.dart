@@ -6,6 +6,7 @@ import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -16,6 +17,7 @@ import '../../widgets/buan_skeleton.dart';
 import '../../widgets/buan_ui.dart';
 import '../view_model/reward_detail_view_model.dart';
 import '../widgets/gift_address_sheet.dart';
+import '../widgets/gift_wallet_selector.dart';
 import '../widgets/redeem_sheet.dart';
 import '../widgets/redeem_success.dart';
 import '../widgets/reward_art.dart';
@@ -27,8 +29,11 @@ class RewardDetailView extends StatelessWidget {
   final String rewardId;
 
   @override
-  Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => RewardDetailViewModel(sl<BuanRepository>(), rewardId)..load(), child: const RewardDetailBody());
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    // Çocuk oturumunda "Kimin puanıyla?" uçu istenmez.
+    create: (_) => RewardDetailViewModel(sl<BuanRepository>(), rewardId, childAccess: () => ChildAccessScope.read(context))..load(),
+    child: const RewardDetailBody(),
+  );
 }
 
 /// Testlerde sağlayıcıyla doğrudan kurulabilmesi için açık.
@@ -66,7 +71,12 @@ class RewardDetailBody extends StatelessWidget {
                 reward: reward,
                 result: result,
                 balanceFrom: vm.balanceBefore,
-                balanceTo: vm.balance,
+                balanceTo: vm.balanceAfterRedeem,
+                // Çocuğun cüzdanıyla alımda `kalanBakiye` çocuğundur.
+                remainingText: switch (vm.paidBy) {
+                  final c? => (amount) => context.l10n.gwlRemainingChild(c.name, amount),
+                  null => null,
+                },
                 // Canlıda hediye talebi Hediyelerim'de izlenir (kod, kargo).
                 onCodes: () => context.go(ApiConfig.isLive ? Routes.myGifts : Routes.myOpportunities),
                 codesLabel: ApiConfig.isLive ? context.l10n.buanMyGifts : null,
@@ -123,7 +133,7 @@ class _Content extends StatelessWidget {
       label = l.buanMarketSoldOut;
     } else if (vm.limitReached) {
       label = l.buanGiftLimitReached;
-    } else if (!vm.canAfford) {
+    } else if (!vm.canAfford && vm.spendable != null) {
       label = l.buanRewardMissing(Fmt.number(vm.missing));
     } else {
       label = l.buanRewardCta;
@@ -184,6 +194,8 @@ class _Details extends StatelessWidget {
       if (reward.limitNote case final n? when n.isNotEmpty) (n, p.sf2, p.ink),
     ];
     final afterColor = vm.balanceAfter >= 0 ? p.grnT : p.pinkT;
+    final child = vm.selectedChild;
+    final spendable = vm.spendable;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -237,22 +249,25 @@ class _Details extends StatelessWidget {
                 labelStyle: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
                 valueStyle: AppTypography.number(22, color: p.purT),
               ),
-              const SizedBox(height: 10),
-              Divider(height: 1, thickness: 1, color: p.line),
-              const SizedBox(height: 10),
-              _Line(
-                label: l.buanRewardBalance,
-                value: Fmt.number(vm.balance),
-                labelStyle: AppTypography.body(14, weight: FontWeight.w800, color: p.mut),
-                valueStyle: AppTypography.number(14, weight: FontWeight.w800, color: p.mut),
-              ),
-              const SizedBox(height: 10),
-              _Line(
-                label: l.buanRewardAfter,
-                value: Fmt.signed(vm.balanceAfter).replaceFirst('+', ''),
-                labelStyle: AppTypography.body(14, weight: FontWeight.w900, color: p.ink),
-                valueStyle: AppTypography.number(14, color: afterColor),
-              ),
+              // Seçili cüzdanın bakiyesi (çocuğunki okunamadıysa satırlar yok: yalnız API verisi).
+              if (spendable != null) ...[
+                const SizedBox(height: 10),
+                Divider(height: 1, thickness: 1, color: p.line),
+                const SizedBox(height: 10),
+                _Line(
+                  label: child?.name ?? l.buanRewardBalance,
+                  value: Fmt.number(spendable),
+                  labelStyle: AppTypography.body(14, weight: FontWeight.w800, color: p.mut),
+                  valueStyle: AppTypography.number(14, weight: FontWeight.w800, color: p.mut),
+                ),
+                const SizedBox(height: 10),
+                _Line(
+                  label: l.buanRewardAfter,
+                  value: Fmt.signed(vm.balanceAfter).replaceFirst('+', ''),
+                  labelStyle: AppTypography.body(14, weight: FontWeight.w900, color: p.ink),
+                  valueStyle: AppTypography.number(14, color: afterColor),
+                ),
+              ],
             ],
           ),
         ),
@@ -264,6 +279,18 @@ class _Details extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           for (final r in reward.rules) BuanBullet(text: r),
+        ],
+        // Site sırası: ayrıntılardan sonra, "Al"dan önce. Seçilebilir çocuk cüzdanı yoksa hiç çizilmez.
+        if (vm.childWallets.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          GiftWalletSelector(
+            ownSpendable: vm.hasBalance ? vm.balance : null,
+            children: vm.childWallets,
+            selectedChildId: child?.childId,
+            onSelect: vm.selectWallet,
+            notEnough: child != null && child.spendable != null && !vm.canAfford,
+            enabled: !vm.redeeming,
+          ),
         ],
         const SizedBox(height: 24),
       ],

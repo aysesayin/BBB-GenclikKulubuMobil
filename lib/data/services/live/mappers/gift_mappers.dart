@@ -142,4 +142,27 @@ abstract final class GiftMappers {
       delivery: delivery(talep['teslimTuru']),
     );
   }
+
+  /// `HediyeCuzdanlari {cocukCuzdaniAcik, kendi: {bakiye, rezerve, harcanabilir}, cocuklar: [{cocukId, ad, harcanabilir,
+  /// merkezHesabiVar}]}`. Özellik kapalıyken çocuk listesi yok sayılır; `harcanabilir` null → bilinmiyor.
+  static GiftWallets wallets(Map<String, dynamic> j) {
+    final open = j['cocukCuzdaniAcik'] == true;
+    final own = (j['kendi'] as Map?)?.cast<String, dynamic>() ?? const {};
+    return GiftWallets(
+      childWalletsOpen: open,
+      ownSpendable: _int(own['harcanabilir']),
+      children: open
+          ? [
+              for (final c in (j['cocuklar'] as List?) ?? const <Object?>[])
+                if (c is Map && _str(c['cocukId']).isNotEmpty)
+                  GiftChildWallet(
+                    childId: _str(c['cocukId']),
+                    name: _str(c['ad']),
+                    spendable: c['harcanabilir'] == null ? null : _int(c['harcanabilir']),
+                    hasCentralAccount: c['merkezHesabiVar'] == true,
+                  ),
+            ]
+          : const [],
+    );
+  }
 }

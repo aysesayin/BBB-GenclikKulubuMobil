@@ -33,7 +33,7 @@ abstract final class BuanAccountMappers {
   static const campaignSource = 'kampanya';
   static const campaignRevertSource = 'kampanya_iptal';
 
-  /// `PuanHareketiGorunumu {id, tip, tutar (işaretli), durum, baslik, hediyeTalebiId, zaman, kaynak?}`.
+  /// `PuanHareketiGorunumu {id, tip, tutar (işaretli), durum, baslik, hediyeTalebiId, zaman, kaynak?, ebeveynKullandi?}`.
   static PointMovement movement(Map<String, dynamic> j) {
     final source = _str(j['kaynak']).toLowerCase();
     return PointMovement(
@@ -42,6 +42,7 @@ abstract final class BuanAccountMappers {
       amount: ContentMappers.int_(j['tutar']),
       title: _opt(j['baslik']),
       campaign: source == campaignSource || source == campaignRevertSource,
+      parentUsed: j['ebeveynKullandi'] == true,
       at: (DateTime.tryParse(_str(j['zaman'])) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)).toLocal(),
     );
   }

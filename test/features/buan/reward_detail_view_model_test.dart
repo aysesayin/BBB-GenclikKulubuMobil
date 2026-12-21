@@ -1,6 +1,8 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/gift_wallet_codes.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view_model/reward_detail_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -185,5 +187,190 @@ void main() {
     await vm.load();
     expect(vm.limitReached, isTrue);
     expect(vm.canStart, isFalse);
+  });
+
+  group('Kimin puanıyla?', () {
+    const ela = GiftChildWallet(childId: 'chd-ela', name: 'Ela', spendable: 9200, hasCentralAccount: true);
+    const can = GiftChildWallet(childId: 'chd-can', name: 'Can', spendable: 3000, hasCentralAccount: true);
+    const unknown = GiftChildWallet(childId: 'chd-bilinmez', name: 'Bilinmez', hasCentralAccount: true);
+    const noCentral = GiftChildWallet(childId: 'chd-deniz', name: 'Deniz', hasCentralAccount: false);
+    const wallets = GiftWallets(childWalletsOpen: true, ownSpendable: 12450, children: [ela, can, unknown, noCentral]);
+
+    void stubWallets(GiftWallets w) => when(() => repo.giftWallets()).thenAnswer((_) async => Success(w));
+
+    void stubChildRedeem(List<ApiResult<BuanRedeemResult>> results) {
+      when(
+        () => repo.redeem(
+          any(),
+          idempotencyKey: any(named: 'idempotencyKey'),
+          childId: any(named: 'childId'),
+        ),
+      ).thenAnswer((_) async => results.removeAt(0));
+    }
+
+    Failure<BuanRedeemResult> fail(AppException e) => Failure(e);
+
+    test('varsayılan kendi puanı; seçilebilir cüzdanlar merkeze bağlı olanlar', () async {
+      stubWallets(wallets);
+      final vm = build();
+      await vm.load();
+      expect(vm.selectedChild, isNull);
+      expect(vm.childWallets.map((c) => c.childId), ['chd-ela', 'chd-can', 'chd-bilinmez']);
+      expect(vm.spendable, 12450);
+      vm.selectWallet('chd-deniz');
+      expect(vm.selectedChild, isNull, reason: 'Bursa Hesabı bağlı olmayan çocuk seçilemez');
+    });
+
+    test('özellik kapalıysa ya da uç okunamazsa seçim yok', () async {
+      stubWallets(const GiftWallets(ownSpendable: 100));
+      final vm = build();
+      await vm.load();
+      expect(vm.childWallets, isEmpty);
+      when(() => repo.giftWallets()).thenAnswer((_) async => const Failure(ServerException(statusCode: 502)));
+      await vm.refresh();
+      expect(vm.childWallets, isEmpty);
+    });
+
+    test('çocuk oturumunda hediye-cuzdanlarim hiç istenmez', () async {
+      stubWallets(wallets);
+      final vm = RewardDetailViewModel(repo, 'rwd-teleferik', childAccess: () => const ChildAccess(isChild: true));
+      await vm.load();
+      expect(vm.childWallets, isEmpty);
+      verifyNever(() => repo.giftWallets());
+      vm.selectWallet('chd-ela');
+      expect(vm.selectedChild, isNull);
+    });
+
+    test('cüzdan değişince yeni Idempotency-Key; gövdede cuzdanSahibiCocukId', () async {
+      stubWallets(wallets);
+      stubChildRedeem([fail(const NetworkException()), const Success(BuanRedeemResult(code: 'C', balance: 1200))]);
+      final vm = build();
+      await vm.load();
+      vm.beginRedeem();
+      expect(vm.idempotencyKey, 'key-1');
+      vm.selectWallet('chd-ela');
+      expect(vm.idempotencyKey, isNull, reason: 'önceki anahtar kendi cüzdanına aitti');
+      vm.beginRedeem();
+      expect(await vm.redeem(), isFalse, reason: 'belirsiz hata');
+      expect(vm.idempotencyKey, 'key-2', reason: 'aynı cüzdanda yeniden deneme aynı anahtar');
+      vm.selectWallet(null);
+      vm.selectWallet('chd-ela');
+      vm.beginRedeem();
+      expect(vm.idempotencyKey, 'key-3');
+      expect(await vm.redeem(), isTrue);
+      verify(() => repo.redeem(any(), idempotencyKey: 'key-2', childId: 'chd-ela')).called(1);
+      verify(() => repo.redeem(any(), idempotencyKey: 'key-3', childId: 'chd-ela')).called(1);
+    });
+
+    test('kendi puanıyla alımda childId gönderilmez', () async {
+      stubWallets(wallets);
+      stubChildRedeem([const Success(BuanRedeemResult(code: 'X'))]);
+      final vm = build();
+      await vm.load();
+      vm.beginRedeem();
+      expect(await vm.redeem(), isTrue);
+      verify(() => repo.redeem(any(), idempotencyKey: 'key-1')).called(1);
+      expect(vm.paidBy, isNull);
+    });
+
+    test('uygunluk: çocukta katalogdaki bakiye engeli yok sayılır, çocuğun harcanabiliriyle karşılaştırılır', () async {
+      // Velinin bakiyesi yetmiyor (katalog yetersiz_bakiye).
+      repo.balanceNotifier.value = 1000;
+      when(() => repo.reward('rwd-teleferik')).thenAnswer((_) async => Success(reward().copyWith(blockReason: 'yetersiz_bakiye')));
+      stubWallets(wallets);
+      final vm = build();
+      await vm.load();
+      expect(vm.canAfford, isFalse);
+      vm.selectWallet('chd-ela');
+      expect((vm.canAfford, vm.canStart, vm.balanceAfter), (true, true, 1200));
+      vm.selectWallet('chd-can');
+      expect((vm.canAfford, vm.missing), (false, 5000));
+      vm.selectWallet('chd-bilinmez');
+      expect((vm.spendable, vm.canAfford), (null, false), reason: 'bakiye bilinmiyor');
+    });
+
+    test('uygunluk: çocukta stok ve limit engeli geçerli', () async {
+      stubWallets(wallets);
+      when(() => repo.reward('rwd-teleferik')).thenAnswer((_) async => Success(reward().copyWith(blockReason: 'limit_doldu')));
+      final vm = build();
+      await vm.load();
+      vm.selectWallet('chd-ela');
+      expect((vm.canAfford, vm.canStart), (false, false));
+      when(() => repo.reward('rwd-teleferik')).thenAnswer((_) async => Success(reward(stock: 0)));
+      await vm.refresh();
+      expect(vm.selectedChild?.childId, 'chd-ela');
+      expect(vm.canStart, isFalse);
+    });
+
+    test('başarı: kalan çocuğun cüzdanı; velinin paylaşılan bakiyesi değişmez; liste tazelenir', () async {
+      stubWallets(wallets);
+      stubChildRedeem([const Success(BuanRedeemResult(code: 'C', balance: 1200))]);
+      final vm = build();
+      await vm.load();
+      vm.selectWallet('chd-ela');
+      vm.beginRedeem();
+      clearInteractions(repo);
+      expect(await vm.redeem(), isTrue);
+      expect(vm.paidBy?.childId, 'chd-ela');
+      expect((vm.balanceBefore, vm.balanceAfterRedeem), (9200, 1200));
+      expect(vm.balance, 12450);
+      await pumpEventQueue();
+      verify(() => repo.giftWallets()).called(1);
+    });
+
+    test('cocuk_bulunamadi (404): liste tazelenir, çocuk yoksa kendi puanına dönülür', () async {
+      var current = wallets;
+      when(() => repo.giftWallets()).thenAnswer((_) async => Success(current));
+      stubChildRedeem([fail(const NotFoundException(code: GiftWalletCodes.childNotFound))]);
+      final vm = build();
+      await vm.load();
+      vm.selectWallet('chd-ela');
+      vm.beginRedeem();
+      current = const GiftWallets(childWalletsOpen: true, children: [can]);
+      expect(await vm.redeem(), isFalse);
+      verify(() => repo.redeem(any(), idempotencyKey: 'key-1', childId: 'chd-ela')).called(1);
+      await pumpEventQueue();
+      expect(vm.selectedChild, isNull);
+      expect(vm.childWallets.map((c) => c.childId), ['chd-can']);
+      expect(vm.redeemError?.code, GiftWalletCodes.childNotFound);
+      expect(vm.idempotencyKey, isNull);
+    });
+
+    test('cocuk_cuzdani_kapali (503): seçim gizlenir, kendi puanıyla devam', () async {
+      stubWallets(wallets);
+      stubChildRedeem([fail(const MaintenanceException(code: GiftWalletCodes.closed))]);
+      final vm = build();
+      await vm.load();
+      vm.selectWallet('chd-ela');
+      vm.beginRedeem();
+      expect(await vm.redeem(), isFalse);
+      expect(vm.childWallets, isEmpty);
+      expect(vm.selectedChild, isNull);
+      expect(vm.spendable, 12450);
+      expect(vm.redeemError?.code, GiftWalletCodes.closed);
+    });
+
+    for (final (name, error) in [
+      ('cuzdan_secilemez (403)', const ForbiddenException(code: GiftWalletCodes.notSelectable)),
+      ('cocuk_merkez_hesabi_yok (422)', const ValidationException(code: GiftWalletCodes.childNoCentral)),
+      ('cuzdan_yetkisi_yok (403)', const ForbiddenException(code: GiftWalletCodes.noPermission)),
+      ('yetersiz_bakiye (422)', const ValidationException(code: GiftWalletCodes.insufficient)),
+      ('idempotency_catisiyor (409)', const ConflictException(code: GiftWalletCodes.keyConflict)),
+    ]) {
+      test('$name: hata gösterilir, anahtar bırakılır, liste tazelenir', () async {
+        stubWallets(wallets);
+        stubChildRedeem([fail(error)]);
+        final vm = build();
+        await vm.load();
+        vm.selectWallet('chd-ela');
+        vm.beginRedeem();
+        clearInteractions(repo);
+        expect(await vm.redeem(), isFalse);
+        await pumpEventQueue();
+        expect(vm.redeemError?.code, error.code);
+        expect(vm.idempotencyKey, isNull);
+        verify(() => repo.giftWallets()).called(1);
+      });
+    }
   });
 }

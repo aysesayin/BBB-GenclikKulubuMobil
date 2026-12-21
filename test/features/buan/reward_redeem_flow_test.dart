@@ -3,6 +3,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/gift_wallet_codes.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view/reward_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view_model/reward_detail_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
@@ -147,5 +148,71 @@ void main() {
     await tester.tap(find.text('3.000 BUAN eksik'));
     await tester.pumpAndSettle();
     expect(find.text('Takası onayla'), findsNothing);
+  });
+
+  group('Kimin puanıyla?', () {
+    const wallets = GiftWallets(
+      childWalletsOpen: true,
+      ownSpendable: 12450,
+      children: [
+        GiftChildWallet(childId: 'chd-ela', name: 'Ela', spendable: 9200, hasCentralAccount: true),
+        GiftChildWallet(childId: 'chd-deniz', name: 'Deniz', hasCentralAccount: false),
+      ],
+    );
+
+    void stubChild(List<ApiResult<BuanRedeemResult>> results) => when(
+      () => repo.redeem(
+        any(),
+        idempotencyKey: any(named: 'idempotencyKey'),
+        childId: any(named: 'childId'),
+      ),
+    ).thenAnswer((_) async => results.removeAt(0));
+
+    testWidgets('seçim yoksa bölüm çizilmez', (tester) async {
+      await pump(tester);
+      expect(find.text('Kimin puanıyla?'), findsNothing);
+    });
+
+    testWidgets('çocuğun cüzdanıyla: onay metni çocuğun adıyla, gövdede childId, kalan çocuğun', (tester) async {
+      when(() => repo.giftWallets()).thenAnswer((_) async => const Success(wallets));
+      stubChild([const Success(BuanRedeemResult(code: 'TLF-48QK', balance: 1200))]);
+      await pump(tester);
+      await tester.scrollUntilVisible(find.text('Kimin puanıyla?'), 200);
+      expect(find.text('Kendi puanım'), findsOneWidget);
+      expect(find.text('12.450 BU\'AN harcanabilir'), findsOneWidget);
+      expect(find.text('Deniz'), findsNothing, reason: 'Bursa Hesabı bağlı olmayan çocuk listelenmez (site)');
+      await tester.tap(find.text('Ela'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('BUAN ile Al'));
+      await tester.pumpAndSettle();
+      expect(find.text('8.000 BU\'AN, Ela adlı çocuğunun cüzdanından düşülecek.'), findsOneWidget);
+      expect(find.text('Sonrasında harcanabilir 1.200 BU\'AN kalır.'), findsOneWidget);
+      await tester.tap(find.text('Onayla'));
+      await tester.pumpAndSettle();
+
+      verify(() => repo.redeem(any(), idempotencyKey: 'key-1', childId: 'chd-ela')).called(1);
+      expect(find.text('Ödülün hazır!'), findsOneWidget);
+      expect(find.text('Ela cüzdanında kalan harcanabilir BU\'AN: 1.200'), findsOneWidget);
+      expect(repo.balanceNotifier.value, 12450, reason: 'velinin bakiyesi değişmez');
+    });
+
+    testWidgets('cocuk_cuzdani_kapali: sitenin metni, seçim gizlenir', (tester) async {
+      when(() => repo.giftWallets()).thenAnswer((_) async => const Success(wallets));
+      stubChild([const Failure(MaintenanceException(code: GiftWalletCodes.closed, serverMessage: 'sunucu'))]);
+      await pump(tester);
+      await tester.scrollUntilVisible(find.text('Ela'), 200);
+      await tester.tap(find.text('Ela'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('BUAN ile Al'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Onayla'));
+      await tester.pumpAndSettle();
+      expect(find.text('Çocuğunun puanıyla hediye alma şu an kullanılamıyor.'), findsOneWidget);
+      expect(find.text('Bakiyen 12.450 → 4.450 BUAN olacak. Bu işlem geri alınamaz.'), findsOneWidget, reason: 'kendi puanıyla devam');
+      await tester.tap(find.text('Vazgeç'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kimin puanıyla?'), findsNothing);
+    });
   });
 }

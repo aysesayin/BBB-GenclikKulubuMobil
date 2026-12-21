@@ -1,0 +1,54 @@
+{
+  "@@locale": "tr",
+  "gwlTitle": "Kimin puanıyla?",
+  "gwlOwn": "Kendi puanım",
+  "gwlBalance": "{n} BU'AN harcanabilir",
+  "@gwlBalance": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "gwlUnreadable": "Bakiye okunamadı",
+  "gwlNotEnough": "Bu cüzdandaki BU'AN yetmiyor",
+  "gwlNote": "Çocuğunun puanını kullanırsan hediye senin hediyelerinde görünür; çocuğunun hareketlerinde \"Velin kullandı\" yazar.",
+  "gwlDeductChild": "{amount} BU'AN, {name} adlı çocuğunun cüzdanından düşülecek.",
+  "@gwlDeductChild": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gwlLeftAfter": "Sonrasında harcanabilir {amount} BU'AN kalır.",
+  "@gwlLeftAfter": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gwlRemainingChild": "{name} cüzdanında kalan harcanabilir BU'AN: {amount}",
+  "@gwlRemainingChild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gwlParentUsed": "Velin kullandı",
+  "gwlErrorNotSelectable": "Çocuk profilinde başka bir cüzdan seçilemez.",
+  "gwlErrorChildNotFound": "Bu çocuk profili bulunamadı.",
+  "gwlErrorChildNoCentral": "Çocuğunun puanını kullanmak için çocuğunun Bursa Hesabı'na bağlı olması gerekir.",
+  "gwlErrorNoPermission": "Bu çocuğun puanını kullanma yetkin Bursa Hesabı'nda doğrulanamadı.",
+  "gwlErrorClosed": "Çocuğunun puanıyla hediye alma şu an kullanılamıyor.",
+  "gwlErrorInsufficient": "Harcanabilir BU'AN'ın bu hediye için yetmiyor.",
+  "gwlErrorKeyConflict": "Bu istek daha önce farklı bilgilerle gönderildi; pencereyi kapatıp yeniden dene."
+}

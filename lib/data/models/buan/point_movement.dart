@@ -21,6 +21,9 @@ abstract class PointMovement with _$PointMovement {
 
     /// Puan kampanyasından (kaynak `kampanya` / `kampanya_iptal`): başlıksız satır "Puan kampanyası" yazar.
     @Default(false) bool campaign,
+
+    /// Çocuğun cüzdanında velinin hediye harcaması ya da iadesi (`ebeveynKullandi`): satırda "Velin kullandı".
+    @Default(false) bool parentUsed,
     required DateTime at,
   }) = _PointMovement;
 
