@@ -122,7 +122,11 @@ void main() {
           final key = '${screen.key}|$themeName|${g.key}';
           final result = await g.value.evaluate(tester);
           if (result.passed) {
-            if (_known.containsKey(key)) failures.add('$key: bilinen ihlal düzelmiş, _known tablosundan silin');
+            // Kontrast ölçümü yazı tipinin çizimine bağlı: CI'daki Linux yazı tipleriyle bilinen kontrast ihlali
+            // görünmeyebilir (Windows'ta görünür). Bu yüzden "düzelmiş" uyarısı yalnız boyut/etiket yönergelerinde.
+            if (_known.containsKey(key) && g.key != 'kontrast') {
+              failures.add('$key: bilinen ihlal düzelmiş, _known tablosundan silin');
+            }
             continue;
           }
           // ignore: avoid_print
