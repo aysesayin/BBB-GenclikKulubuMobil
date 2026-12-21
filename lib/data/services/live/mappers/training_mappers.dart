@@ -1,4 +1,5 @@
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/utils/html_text.dart';
 import '../../../models/services/session.dart';
 import '../../../models/training/athlete_dues.dart';
 import '../../../models/training/training_branch.dart';
@@ -20,21 +21,20 @@ abstract final class TrainingMappers {
     );
   }
 
-  /// Branş + `tanitim`, `kategoriler[]`.
+  /// Branş + `tanitim` (temizlenmiş HTML; eski düz kayıt `<p>` ile gelir, ham hâliyle taşınır ve `SafeHtmlText` çizer),
+  /// `kategoriler[]` (sunucu yalnız açık sezonun ya da sezonsuz grupları döner).
   static TrainingBranchDetail detail(Map<String, dynamic> j) => TrainingBranchDetail(
         branch: branch(j),
-        about: [
-          for (final part in LiveJson.str(j, 'tanitim').split(RegExp(r'\r?\n\s*\n')))
-            if (part.trim() case final p when p.isNotEmpty) p,
-        ],
-        groups: [for (final k in LiveJson.maps(j['kategoriler'])) _group(k)],
+        about: HtmlText.orNull(j['tanitim']),
+        groups: [for (final k in LiveJson.maps(j['kategoriler'])) group(k)],
       );
 
   /// `{id, ad, tesis {ad, slug}, sart {yasTuru, enAz, enCok, cinsiyet, aciklama}, gunler, baslangicSaati, bitisSaati,
-  /// kontenjan}`.
-  static TrainingGroup _group(Map<String, dynamic> j) {
+  /// kontenjan, kalanKontenjan, doluMu, sezon {ad, baslangic, bitis}}`.
+  static TrainingGroup group(Map<String, dynamic> j) {
     final place = _map(j['tesis']);
     final rule = _map(j['sart']);
+    final remaining = j['kalanKontenjan'];
     return TrainingGroup(
       id: LiveJson.str(j, 'id'),
       name: LiveJson.str(j, 'ad'),
@@ -47,7 +47,7 @@ abstract final class TrainingMappers {
       },
       min: (rule['enAz'] as num?)?.toInt(),
       max: (rule['enCok'] as num?)?.toInt(),
-      gender: switch (rule['cinsiyet']) {
+      gender: switch (rule['cinsiyet'] ?? j['cinsiyet']) {
         'KADIN' => Gender.female,
         'ERKEK' => Gender.male,
         _ => Gender.unknown,
@@ -57,7 +57,19 @@ abstract final class TrainingMappers {
       start: _hour(j['baslangicSaati']),
       end: _hour(j['bitisSaati']),
       capacity: LiveJson.integer(j, 'kontenjan'),
+      remaining: remaining is num ? (remaining.toInt() < 0 ? 0 : remaining.toInt()) : null,
+      full: j['doluMu'] == true || (remaining is num && remaining <= 0),
+      season: _season(j['sezon']),
     );
+  }
+
+  /// `{ad, baslangic, bitis}` ("yyyy-MM-dd"); ad ya da tarih eksikse null (yarım sezon satırı yazılmaz).
+  static TrainingSeason? _season(Object? v) {
+    final m = _map(v);
+    final name = LiveJson.str(m, 'ad').trim();
+    final start = LiveJson.date(m['baslangic']), end = LiveJson.date(m['bitis']);
+    if (name.isEmpty || start == null || end == null) return null;
+    return TrainingSeason(name: name, start: start, end: end);
   }
 
   /// `GET aidatlarim` satırı.

@@ -5,7 +5,7 @@
     "ad": "Yüzme",
     "slug": "yuzme",
     "kisaAciklama": "Alt yapıdan yarışma takımına",
-    "tanitim": "Kulüp takımının alt yapısında haftada iki ya da üç gün antrenman yapılır.\n\nYeni sporcular ilk antrenmanda eğitmenle tanışır, seviyesine uygun gruba yerleştirilir.",
+    "tanitim": "<p>Kulüp takımının alt yapısında haftada iki ya da üç gün antrenman yapılır.</p><p>Yeni sporcular ilk antrenmanda eğitmenle tanışır, <strong>seviyesine uygun</strong> gruba yerleştirilir.</p>",
     "ikon": "swim",
     "kapakMedyaId": null,
     "aylikTutar": 600,
@@ -18,7 +18,10 @@
         "gunler": [2, 4],
         "baslangicSaati": "17:00:00",
         "bitisSaati": "18:30:00",
-        "kontenjan": 24
+        "kontenjan": 24,
+        "sezon": { "ad": "2026–2027", "baslangic": "2026-09-01", "bitis": "2027-06-30" },
+        "kalanKontenjan": 3,
+        "doluMu": false
       },
       {
         "id": "kat-altyapi",
@@ -28,7 +31,10 @@
         "gunler": [1, 3, 5],
         "baslangicSaati": "17:00:00",
         "bitisSaati": "19:30:00",
-        "kontenjan": 30
+        "kontenjan": 30,
+        "sezon": { "ad": "2026–2027", "baslangic": "2026-09-01", "bitis": "2027-06-30" },
+        "kalanKontenjan": 0,
+        "doluMu": true
       },
       {
         "id": "kat-takim",
@@ -38,7 +44,10 @@
         "gunler": [6, 7],
         "baslangicSaati": "09:00:00",
         "bitisSaati": "11:00:00",
-        "kontenjan": 0
+        "kontenjan": 0,
+        "sezon": null,
+        "kalanKontenjan": null,
+        "doluMu": false
       }
     ]
   },

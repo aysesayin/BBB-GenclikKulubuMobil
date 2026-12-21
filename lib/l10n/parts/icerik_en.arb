@@ -24,5 +24,9 @@
   "icrBannerMore": "Learn more",
   "icrBannerRegion": "Announcement",
   "icrPopupDialogLabel": "Announcement window",
-  "icrLinkOpensBrowser": "{label}, opens in browser"
+  "icrLinkOpensBrowser": "{label}, opens in browser",
+  "icrTableRegion": "Table (scrolls horizontally)",
+  "icrBannerKindInfo": "Announcement",
+  "icrBannerKindWarning": "Warning",
+  "icrBannerKindTest": "Testing phase"
 }

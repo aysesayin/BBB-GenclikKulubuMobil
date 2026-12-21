@@ -5,14 +5,21 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/image_sizing.dart';
+import '../../../data/services/live/mappers/opportunity_mappers.dart';
 import '../../../l10n/l10n.dart';
 import '../content_links.dart';
 import 'html_blocks.dart';
 
-/// Temizlenmiş içerik HTML'i (SSS cevabı, haber gövdesi) için güvenli basit gösterim: paragraf, başlık, liste, alıntı,
-/// kalın/italik/altı çizili, bağlantı ve görsel. Bağlantı uygulama ekranına ya da tarayıcıya gider ([openSiteHref]).
+/// Temizlenmiş içerik HTML'i (SSS cevabı, haber/sayfa gövdesi, onay metni, fırsat/tesis açıklaması, branş tanıtımı)
+/// için güvenli basit gösterim: paragraf, başlık, liste, alıntı, kalın/italik/altı çizili, bağlantı, görsel ve tablo.
+/// Bağlantı uygulama ekranına ya da tarayıcıya gider ([openSiteHref]). Görsel adresi tek medya kuralından geçer
+/// ([OpportunityMappers.mediaUrl]: yalnız `https://`, site içi yol API kökünde çözülür). Tablo dar ekranda taşmaz:
+/// sütunlar sığmazsa yatay kaydırılır (site `.zengin-tablo`).
 class SafeHtmlText extends StatefulWidget {
   const SafeHtmlText(this.html, {super.key, this.fontSize = 14, this.color, this.weight = FontWeight.w600});
+
+  /// Tablonun en dar sütunu: 360 px ekranda iki sütun yan yana sığar; daha çok sütun yatay kaydırılır.
+  static const minColumnWidth = 128.0;
 
   final String html;
   final double fontSize;
@@ -170,9 +177,11 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
           decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: p.line, width: 3))),
           child: Text.rich(spans(base.copyWith(fontStyle: FontStyle.italic))),
         );
+      case HtmlBlockType.table:
+        return _table(b, base, p);
       case HtmlBlockType.image:
-        final src = b.src!;
-        final url = src.startsWith('/') ? '${ApiConfig.liveSiteUrl}$src' : src;
+        final url = OpportunityMappers.mediaUrl(b.src);
+        if (url == null) return const SizedBox.shrink();
         final alt = b.alt ?? '';
         final image = ClipRRect(
           borderRadius: BorderRadius.circular(AppRadii.tile),
@@ -189,5 +198,46 @@ class _SafeHtmlTextState extends State<SafeHtmlText> {
       case HtmlBlockType.paragraph:
         return Text.rich(spans(base));
     }
+  }
+
+  /// Tablo: kenarlıklı ızgara, `th` kalın ve açık zeminli. Sütunlar genişliğe sığarsa paylaşılır, sığmazsa her sütun
+  /// [SafeHtmlText.minColumnWidth] olur ve tablo yatay kaydırılır (sayfa taşmaz). Ekran okuyucu bölgeyi "Tablo" diye duyurur.
+  Widget _table(HtmlBlock b, TextStyle base, AppPalette p) {
+    final columns = b.columns;
+    final cellStyle = base.copyWith(height: 1.4);
+    final headStyle = cellStyle.copyWith(color: p.ink, fontWeight: FontWeight.w900);
+    TableRow row(List<HtmlCell> cells) => TableRow(
+      children: [
+        for (var i = 0; i < columns; i++)
+          if (i < cells.length)
+            Container(
+              color: cells[i].header ? p.sf2 : null,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Semantics(
+                header: cells[i].header,
+                child: Text.rich(
+                  TextSpan(children: [for (final s in cells[i].spans) _span(s, cells[i].header ? headStyle : cellStyle, p)]),
+                ),
+              ),
+            )
+          else
+            const SizedBox.shrink(),
+      ],
+    );
+    final rows = [for (final r in b.rows) row(r)];
+    final border = TableBorder.all(color: p.line, borderRadius: BorderRadius.circular(AppRadii.sm));
+    return Semantics(
+      container: true,
+      label: context.l10n.icrTableRegion,
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final table = Table(border: border, defaultVerticalAlignment: TableCellVerticalAlignment.top, children: rows);
+          if (c.hasBoundedWidth && columns * SafeHtmlText.minColumnWidth <= c.maxWidth) return table;
+          final wide = SizedBox(width: columns * SafeHtmlText.minColumnWidth, child: table);
+          if (!c.hasBoundedWidth) return wide;
+          return SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.only(bottom: 8), child: wide);
+        },
+      ),
+    );
   }
 }

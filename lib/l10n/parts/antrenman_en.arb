@@ -41,5 +41,8 @@
   "aidatPending": "Pending",
   "aidatFailed": "Failed",
   "aidatRenewed": "Renewed",
-  "aidatNotApplied": "Refunded (months were already paid)"
+  "aidatNotApplied": "Refunded (months were already paid)",
+  "trnPlacesLeft": "{count, plural, =0{No places left} =1{1 place left} other{{count} places left}}",
+  "trnFull": "Full",
+  "trnSeason": "{name} season · {from} – {to}"
 }

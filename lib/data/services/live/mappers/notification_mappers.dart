@@ -36,6 +36,8 @@ abstract final class NotificationMappers {
     // Favori fırsat hatırlatmaları (FIRSAT_FAVORI_BITIYOR, FIRSAT_FAVORI_STOK_AZ): `?tur=firsat` sekmesi.
     '/hesabim/favoriler': 'favorites',
     '/hesabim/aidatlar': 'dues',
+    // Çocuk profili olayları (`COCUK_*`, mobil-cocuk-profili §7): Çocuklarım (parametre yok).
+    '/hesabim/cocuk': 'children',
   };
 
   /// Sorgudaki sekme değeri taşınan hedefler: Başvurularım `?durum=`, Favorilerim `?tur=`.
@@ -84,7 +86,8 @@ abstract final class NotificationMappers {
   /// [readIds]: sunucu "okundu" ucu henüz yoksa yerelde işaretlenen kimlikler.
   static AppNotification notification(Map<String, dynamic> j, {Set<String> readIds = const {}}) {
     final id = _s(j['bildirimId']);
-    final cat = category(j['olayKodu'] as String?);
+    final code = j['olayKodu'] as String?;
+    final cat = category(code);
     final body = _s(j['icerik']).trim();
     final title = (j['baslik'] as String?)?.trim();
     return AppNotification(
@@ -94,15 +97,35 @@ abstract final class NotificationMappers {
       body: body,
       createdAt: _date(j['gonderilmeTarihi']) ?? _date(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       unread: j['acildiMi'] != true && !readIds.contains(id),
-      icon: _icon[cat]!,
+      icon: eventIcons[(code ?? '').toUpperCase()] ?? _icon[cat]!,
       tone: _tone[cat]!,
       link: link(j),
     );
   }
 
+  /// Olaya özgü ikon (`HomeIcons` anahtarı); yoksa kategorinin ikonu. Çocuk profili olayları (`COCUK_*`, veliye;
+  /// metin sunucudan gelir).
+  static const eventIcons = {
+    'COCUK_CIHAZ_BAGLANDI': 'phone',
+    'COCUK_PROFIL_CIKIS': 'logout',
+    'COCUK_PIN_HATALI': 'lock',
+    'COCUK_CIKIS_ISTEGI': 'bell',
+    'COCUK_FIRSAT_KODU': 'tag',
+    'COCUK_HEDIYE_ALDI': 'gift',
+    'COCUK_PUANI_KULLANILDI': 'coin',
+    'COCUK_IZIN_DEGISTI': 'settings',
+    'COCUK_HAFTALIK_OZET': 'child',
+  };
+
   /// `olayKodu` (ör. `kayit.onaylandi`, `bekleme.teklif`, `odeme.basarili`, `duyuru.genel`) → kategori.
   static NotificationCategory category(String? code) {
     final c = (code ?? '').toLowerCase();
+    // Çocuk profili olayları: fırsat kodu fırsatlarda, hediye ve puan kazanımda, öbürleri duyuruda.
+    if (c.startsWith('cocuk_')) {
+      if (c == 'cocuk_firsat_kodu') return NotificationCategory.opportunity;
+      if (c == 'cocuk_hediye_aldi' || c == 'cocuk_puani_kullanildi') return NotificationCategory.earn;
+      return NotificationCategory.announcement;
+    }
     if (c.contains('kayit') ||
         c.contains('rezervasyon') ||
         c.contains('bekleme') ||

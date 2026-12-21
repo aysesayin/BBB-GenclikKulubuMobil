@@ -2,6 +2,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/utils/html_text.dart';
 import '../../models/profile/consent.dart';
 import '../consent_service.dart';
 import 'mappers/content_mappers.dart';
@@ -54,7 +55,8 @@ class LiveConsentService extends ConsentService {
 
   static ConsentStatus status(Map<String, dynamic> j) {
     final textId = ContentMappers.str(j['metinId']);
-    final title = ContentMappers.str(j['baslik']).trim(), content = ContentMappers.str(j['icerik']).trim();
+    // `icerik` temizlenmiş HTML (backend 0.44.0; eski düz kayıt `<p>` ile); görünür metni yoksa null.
+    final title = ContentMappers.str(j['baslik']).trim(), content = HtmlText.orNull(j['icerik']) ?? '';
     return ConsentStatus(
       type: type(ContentMappers.str(j['tip'])),
       current: j['guncelMi'] == true,

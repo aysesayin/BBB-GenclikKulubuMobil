@@ -2,12 +2,25 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../content/widgets/safe_html_text.dart';
 
-/// Şartlar / Geçerlilik / Yaş sınırı akordeonu (tek bölüm açık).
+/// Akordeon bölümü: başlık + madde listesi ya da [html] (sunucuda temizlenmiş zengin metin, `SafeHtmlText`).
+class DetailSection {
+  const DetailSection(this.title, [this.items = const [], this.html]);
+
+  /// Fırsat açıklaması gibi biçimli gövde (madde imi yok).
+  const DetailSection.html(this.title, String this.html) : items = const [];
+
+  final String title;
+  final List<String> items;
+  final String? html;
+}
+
+/// Açıklama / Şartlar / Geçerlilik / Yaş sınırı akordeonu (tek bölüm açık).
 class DetailAccordion extends StatelessWidget {
   const DetailAccordion({super.key, required this.sections, required this.expanded, required this.onToggle});
 
-  final List<(String, List<String>)> sections;
+  final List<DetailSection> sections;
   final int expanded;
   final ValueChanged<int> onToggle;
 
@@ -39,7 +52,7 @@ class DetailAccordion extends StatelessWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                sections[i].$1,
+                                sections[i].title,
                                 style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
                               ),
                             ),
@@ -56,7 +69,7 @@ class DetailAccordion extends StatelessWidget {
                   AnimatedSize(
                     duration: AppDurations.fast,
                     alignment: Alignment.topCenter,
-                    child: expanded == i ? _Bullets(items: sections[i].$2) : const SizedBox(width: double.infinity),
+                    child: expanded == i ? _body(context, sections[i]) : const SizedBox(width: double.infinity),
                   ),
                 ],
               ),
@@ -66,6 +79,14 @@ class DetailAccordion extends StatelessWidget {
     );
   }
 }
+
+Widget _body(BuildContext context, DetailSection s) => switch (s.html) {
+  final html? => Padding(
+    padding: const EdgeInsets.only(left: 6, bottom: 14),
+    child: SafeHtmlText(html, color: context.palette.mut),
+  ),
+  null => _Bullets(items: s.items),
+};
 
 class _Bullets extends StatelessWidget {
   const _Bullets({required this.items});

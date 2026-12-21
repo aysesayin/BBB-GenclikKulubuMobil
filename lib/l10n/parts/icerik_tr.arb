@@ -31,5 +31,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "icrTableRegion": "Tablo (yatay kaydırılabilir)",
+  "icrBannerKindInfo": "Duyuru",
+  "icrBannerKindWarning": "Uyarı",
+  "icrBannerKindTest": "Test aşaması"
 }

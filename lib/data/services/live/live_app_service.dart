@@ -11,6 +11,7 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/network/interceptors/logging_interceptor.dart';
 import '../../../core/theme/app_icon_controller.dart';
 import '../../../core/theme/brand_colors.dart';
+import '../../../core/utils/html_text.dart';
 import '../../models/app/app_config.dart';
 import '../app_service.dart';
 
@@ -129,6 +130,8 @@ class LiveAppService extends AppService {
     final match = texts.where((t) => typeOf(t['tip']) == type).toList()
       ..sort((a, b) => ((b['surum'] as num?) ?? 0).compareTo((a['surum'] as num?) ?? 0));
     final body = match.isEmpty ? null : match.first['icerik'] as String?;
-    return body == null || body.trim().isEmpty ? const Failure(UnavailableException()) : Success(body);
+    // `icerik` temizlenmiş HTML: `<p></p>` gibi görünür metinsiz gövde de yayınlanmamış sayılır.
+    final text = HtmlText.orNull(body);
+    return text == null ? const Failure(UnavailableException()) : Success(text);
   }
 }

@@ -11,6 +11,7 @@ import '../../../../core/widgets/cached_qr.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/repositories/child_link_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/safe_html_text.dart';
 import '../../../profile/widgets/confirm_sheet.dart';
 import '../../../profile/widgets/profile_ui.dart' show InlineAlert;
 import '../../child_sign_out_flow.dart';
@@ -21,6 +22,9 @@ import '../widgets/child_device_list.dart';
 abstract final class ChildDeviceLinkResult {
   /// 422 `cocuk.merkez_hesabi_gerekli`: liste "Çocukları yenile" ile eşitlensin.
   static const syncChildren = 'sync';
+
+  /// 409 `cocuk.cihaz_siniri`: veli "Cihaz kaldır" dedi; çocuğun ekranı cihaz listesini açar.
+  static const manageDevices = 'devices';
 }
 
 /// B3 · Veli: "Cihaz bağla" (kod + QR, geri sayım, "Yeni kod al") ya da "Bu cihazı çocuğa ata" (güçlü onaydan sonra;
@@ -118,7 +122,12 @@ class _BodyState extends State<_Body> {
     if (ok && mounted) await _vm.assign();
   }
 
-  void _leave([String? result]) => context.canPop() ? context.pop(result) : context.go(Routes.children);
+  void _leave([String? result]) {
+    if (context.canPop()) return context.pop(result);
+    // Doğrudan açıldıysa (bildirim, bağlantı) "Cihaz kaldır" çocuğun ekranına, öbürleri listeye.
+    final vm = context.read<ChildDeviceLinkViewModel>();
+    context.go(result == ChildDeviceLinkResult.manageDevices ? Routes.childDetail(vm.childId) : Routes.children);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -179,12 +188,12 @@ class _BodyState extends State<_Body> {
         child: Text(text.title.isEmpty ? l.childLinkConsentHeading : text.title, style: AppTypography.display(20, color: p.ink)),
       ),
       const SizedBox(height: 10),
-      // Metin panelden gelir (karar 0048); öteki yasal metinler gibi düz metin.
+      // Metin panelden gelir (karar 0048); öteki onay metinleri gibi temizlenmiş HTML (backend 0.44.0).
       Container(
         key: const Key('childLinkConsentBody'),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.md)),
-        child: Text(text.body, style: AppTypography.body(14, color: p.ink, height: 1.5)),
+        child: SafeHtmlText(text.body, weight: FontWeight.w400, color: p.ink),
       ),
       const SizedBox(height: 12),
       _DeclarationRow(
@@ -194,6 +203,15 @@ class _BodyState extends State<_Body> {
       ),
       if (alert != null) ...[const SizedBox(height: 12), InlineAlert(alert)],
       if (limit != null && limit.devices.isNotEmpty) ...[const SizedBox(height: 12), ChildDeviceList(devices: limit.devices)],
+      // Veli tarafı: dolu sınırda cihaz kaldırmak için çocuğun cihaz listesi.
+      if (vm.issue == ChildDeviceLinkIssue.deviceLimit) ...[
+        const SizedBox(height: 12),
+        AppButton.outline(
+          key: const Key('childLinkManageDevices'),
+          label: l.childLinkManageDevices,
+          onPressed: () => _leave(ChildDeviceLinkResult.manageDevices),
+        ),
+      ],
       const SizedBox(height: 16),
       if (vm.issue == ChildDeviceLinkIssue.centralAccountRequired)
         AppButton(label: l.childLinkSyncChildren, onPressed: () => _leave(ChildDeviceLinkResult.syncChildren))

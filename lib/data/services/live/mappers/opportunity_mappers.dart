@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/utils/html_text.dart';
 import '../../../models/home/home_items.dart';
 import '../../../models/opportunities/claim.dart';
 import '../../../models/opportunities/counter_use.dart';
@@ -196,7 +197,8 @@ abstract final class OpportunityMappers {
       bannerUrl: mediaUrl(j['bannerUrl']) ?? s.imageUrl,
       partnerTitle: _opt(j['isOrtagiUnvani']),
       website: _opt(j['isOrtagiWebAdresi']),
-      description: _opt(j['aciklama']),
+      // Temizlenmiş HTML (backend 0.44.0; eski düz kayıt `<p>` ile); görünür metni yoksa null (karar 0048).
+      description: HtmlText.orNull(j['aciklama']),
       partnerDescription: _opt(j['isOrtagiAciklamasi']),
       codeValidityHours: _int(j['kodGecerlilikSaati']),
       perPersonLimit: _int(j['kisiBasiLimit']) ?? 0,

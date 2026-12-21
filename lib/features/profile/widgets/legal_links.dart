@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/app_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/safe_html_text.dart';
 import 'profile_ui.dart';
 
 /// Yasal metin anahtarları (`GET /app/legal/{key}`); gövde panelden gelir.
@@ -113,10 +114,8 @@ class _LegalBody extends StatelessWidget {
                 ],
               ),
             ),
-            Success(:final data) => Text(
-              data,
-              style: AppTypography.body(15, weight: FontWeight.w600, color: p.ink, height: 1.5),
-            ),
+            // `onay-metinleri` `icerik`'i temizlenmiş HTML (backend 0.44.0).
+            Success(:final data) => SafeHtmlText(data, fontSize: 15, color: p.ink),
             Failure(:final error) => InlineAlert(errorMessageOf(context, error)),
           },
         ),

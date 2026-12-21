@@ -125,6 +125,12 @@ class ApiEndpoints {
   static String childLinkCode(String childId) => '/users/me/children/$childId/link-code';
   static const childLink = '/child-session/link';
   static const childAssign = '/child-session/assign';
+  // Veli: çocuk yönetimi (mock; canlısı LiveEndpoints.childSummary vb.). Yazma uçları mock'ta bellekte
+  // (`MockChildManagement`); okuma fixture'ları `users.me.children._.{summary,devices,sign-out-requests,access}.json`.
+  static String childSummary(String childId) => '/users/me/children/$childId/summary';
+  static String childDevices(String childId) => '/users/me/children/$childId/devices';
+  static String childSignOutRequests(String childId) => '/users/me/children/$childId/sign-out-requests';
+  static String childPermissions(String childId) => '/users/me/children/$childId/access';
   static const deleteAccount = '/users/me/delete-request';
   static const digitalCard = '/users/me/card'; // dinamik QR token + 4 haneli kod
   static const digitalCardToken = '/users/me/card/token'; // 30 sn'lik dönen token

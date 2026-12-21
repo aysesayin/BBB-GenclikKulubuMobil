@@ -1,5 +1,6 @@
 import '../../../../core/network/app_exception.dart';
 import '../../../../core/network/child_profile_codes.dart';
+import '../../../../core/utils/html_text.dart';
 import '../../../models/auth/auth_session.dart';
 import '../../../models/profile/child_link.dart';
 
@@ -12,7 +13,8 @@ abstract final class ChildLinkMapper {
   /// (boş metin onaylatılmaz).
   static ChildConsentText consentText(Map<String, dynamic> j) {
     final id = _s(j['id']).trim(), body = _s(j['icerik']).trim();
-    if (id.isEmpty || body.isEmpty) throw const FormatException('onay metni eksik');
+    // `icerik` temizlenmiş HTML (backend 0.44.0): `<p></p>` gibi görünür metinsiz gövde de boş sayılır.
+    if (id.isEmpty || !HtmlText.hasContent(body)) throw const FormatException('onay metni eksik');
     return ChildConsentText(
       id: id,
       version: (j['surum'] as num?)?.toInt() ?? 0,

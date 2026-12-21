@@ -28,7 +28,7 @@ void main() {
     expect(TrainingMappers.branch(const {'ad': 'Judo', 'slug': 'judo'}).coverUrl, isNull);
   });
 
-  test('branş sayfası: tanıtım paragraflara ayrılır; grubun tesisi, şartı, gün ve saati okunur', () {
+  test('branş sayfası: tanıtım ham taşınır; grubun tesisi, şartı, gün ve saati okunur', () {
     final d = TrainingMappers.detail(const {
       'ad': 'Yüzme',
       'slug': 'yuzme',
@@ -47,12 +47,49 @@ void main() {
         {'id': 'k2', 'ad': 'Serbest'},
       ],
     });
-    expect(d.about, ['Birinci.', 'İkinci\nsatır.']);
+    expect(d.about, 'Birinci.\r\n\r\nİkinci\nsatır.');
     final g = d.groups.first;
     expect((g.facilityName, g.facilitySlug, g.ageKind, g.min, g.max), ('Mihraplı Havuzu', 'mihrapli', TrainingAgeKind.birthYear, 2010, 2014));
     expect((g.gender, g.ruleNote, g.days.join(), g.start, g.end, g.capacity), (Gender.female, null, '24', '17:00', '19:30', 30));
     final bare = d.groups.last;
     expect((bare.facilityName, bare.ageKind, bare.gender, bare.days.length, bare.start), ('', TrainingAgeKind.none, Gender.unknown, 0, ''));
+  });
+
+  test('branş tanıtımı HTML (0.44.0): eski düz kayıt <p> ile, zengin değer olduğu gibi; boş gövde null', () {
+    String? about(Object? v) => TrainingMappers.detail({'ad': 'Yüzme', 'slug': 'yuzme', 'tanitim': v}).about;
+    expect(about('<p>Birinci.</p><p>İkinci<br>satır.</p>'), '<p>Birinci.</p><p>İkinci<br>satır.</p>');
+    const rich = '<h2>Program</h2><ul><li><strong>Salı</strong></li></ul><table><tr><td>a</td></tr></table>';
+    expect(about(rich), rich);
+    expect(about('<p></p>'), isNull);
+    expect(about('<p>&nbsp;</p>'), isNull);
+    expect(about(null), isNull);
+  });
+
+  test('grup: kalan yer, dolu, sezon ve cinsiyet (yalnız açık sezon listelenir)', () {
+    final d = TrainingMappers.detail(const {
+      'ad': 'Yüzme',
+      'slug': 'yuzme',
+      'kategoriler': [
+        {
+          'id': 'k1',
+          'ad': 'Minikler',
+          'sart': {'yasTuru': 'YAS', 'enAz': 7, 'enCok': 10, 'cinsiyet': 'ERKEK', 'aciklama': null},
+          'kontenjan': 24,
+          'kalanKontenjan': 3,
+          'doluMu': false,
+          'sezon': {'ad': '2026–2027', 'baslangic': '2026-09-01', 'bitis': '2027-06-30'},
+        },
+        {'id': 'k2', 'ad': 'Takım', 'kontenjan': 10, 'kalanKontenjan': 0, 'doluMu': true, 'sezon': null},
+        {'id': 'k3', 'ad': 'Serbest', 'kontenjan': null, 'kalanKontenjan': null, 'doluMu': false},
+        {'id': 'k4', 'ad': 'Yarım sezon', 'sezon': {'ad': 'X', 'baslangic': null, 'bitis': '2027-06-30'}},
+      ],
+    });
+    final [open, full, free, half] = d.groups;
+    expect((open.remaining, open.full, open.gender, open.season?.name), (3, false, Gender.male, '2026–2027'));
+    expect((open.season!.start, open.season!.end), (DateTime(2026, 9), DateTime(2027, 6, 30)));
+    expect((full.remaining, full.full, full.season), (0, true, null));
+    expect((free.remaining, free.full, free.capacity), (null, false, 0));
+    expect(half.season, isNull);
   });
 
   test('aidat kartı: aylar eskiden yeniye; geciken, muaf ve bilinmeyen durum', () {

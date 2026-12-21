@@ -11,6 +11,7 @@ import '../../../core/network/app_exception.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/html_text.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../data/repositories/opportunity_repository.dart';
@@ -117,14 +118,15 @@ class _Content extends StatelessWidget {
             if (detail.codeValidityHours case final h? when h > 0) l.oppCodeValidHours(h),
             if (detail.perPersonLimit > 0) l.oppPerPersonLimit(detail.perPersonLimit),
           ];
-    final sections = <(String, List<String>)>[
-      if (detail.description case final d? when d.isNotEmpty) (l.oppAbout, [d]),
-      if (detail.conditions.isNotEmpty) (l.oppConditions, detail.conditions),
-      if (validity.isNotEmpty) (l.oppValidity, validity),
+    final sections = <DetailSection>[
+      // Açıklama sunucuda temizlenmiş HTML'dir (eski düz kayıt `<p>` ile gelir): madde değil, biçimli gövde.
+      if (detail.description case final d? when HtmlText.hasContent(d)) DetailSection.html(l.oppAbout, d),
+      if (detail.conditions.isNotEmpty) DetailSection(l.oppConditions, detail.conditions),
+      if (validity.isNotEmpty) DetailSection(l.oppValidity, validity),
       if (detail.minAge != null && detail.maxAge != null)
-        (l.oppAgeLimit, [l.oppAgeMembers(detail.minAge!, detail.maxAge!), ?detail.ineligibleReason]),
+        DetailSection(l.oppAgeLimit, [l.oppAgeMembers(detail.minAge!, detail.maxAge!), ?detail.ineligibleReason]),
       if (detail.partnerTitle != null || detail.website != null || detail.partnerDescription != null)
-        (l.oppPartner, [?detail.partnerTitle, ?detail.website, ?detail.partnerDescription]),
+        DetailSection(l.oppPartner, [?detail.partnerTitle, ?detail.website, ?detail.partnerDescription]),
     ];
     return SingleChildScrollView(
       child: Column(

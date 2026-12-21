@@ -9,6 +9,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/consent.dart';
 import '../../../../data/repositories/consent_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/safe_html_text.dart';
 import '../../../services/apply/widgets/apply_parts.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
@@ -182,7 +183,8 @@ class _PendingCard extends StatelessWidget {
               child: Scrollbar(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(12),
-                  child: Text(content, style: AppTypography.body(13, height: 1.5, color: p.ink)),
+                  // Onay metni temizlenmiş HTML (backend 0.44.0): düz Text etiketleri gösterirdi.
+                  child: SafeHtmlText(content, fontSize: 13, weight: FontWeight.w400, color: p.ink),
                 ),
               ),
             ),

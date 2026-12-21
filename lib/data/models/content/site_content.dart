@@ -98,11 +98,25 @@ class SitePopup {
 /// Banner türü (`BannerTuru`): üstte ince duyuru şeridi ya da sayfa içinde görsel banner.
 enum SiteBannerKind { strip, image }
 
+/// Üst şeridin görünümü (`gorunum`; sözleşme `mobil-banner.md` §2.1, site `bannerGorunumu.ts`): renk + simge + ekran
+/// okuyucu etiketi. Bilinmeyen ya da boş değer [info] sayılır; görsel bannerda hep [info].
+enum SiteBannerLook {
+  info('BILGI'),
+  warning('UYARI'),
+  test('TEST');
+
+  const SiteBannerLook(this.code);
+  final String code;
+
+  static SiteBannerLook of(Object? v) => values.firstWhere((l) => l.code == v, orElse: () => info);
+}
+
 /// `GET icerik/bannerlar` öğesi.
 class SiteBanner {
   const SiteBanner({
     required this.id,
     required this.kind,
+    this.look = SiteBannerLook.info,
     this.text,
     this.linkLabel,
     this.link,
@@ -113,6 +127,7 @@ class SiteBanner {
 
   final String id;
   final SiteBannerKind kind;
+  final SiteBannerLook look;
   final String? text, linkLabel, imageUrl, imageAlt;
   final AppLink? link;
   final bool dismissible;

@@ -1,4 +1,5 @@
 import '../../../core/widgets/app_icons.dart';
+import '../../profile/widgets/profile_icons.dart';
 
 /// Keşfet / arama / bildirim / hikâye ikonları. API içerikleri ikonu anahtarla
 /// verir (`"icon": "tent"`); bilinmeyen anahtar → [AppIcons.sparkle].
@@ -52,6 +53,11 @@ abstract final class HomeIcons {
     'heart': AppIcons.heart,
     'phone': AppIcons.phone,
     'sparkle': AppIcons.sparkle,
+    'lock': AppIcons.lock,
+    'bell': AppIcons.bell,
+    'settings': AppIcons.settings,
+    'logout': ProfileIcons.logout,
+    'child': ProfileIcons.child,
     'coin': coin,
     'ticket': ticket,
     'invite': invite,

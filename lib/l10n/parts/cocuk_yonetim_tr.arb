@@ -1,0 +1,206 @@
+{
+  "@@locale": "tr",
+  "childDetailTitle": "{name} · çocuk profili",
+  "@childDetailTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childDetailDefaultTitle": "Çocuk profili",
+  "childDetailCentralTitle": "Önce listeyi yenile",
+  "childDetailCentralAction": "Çocuk İşlemleri",
+  "childDetailLinkUnavailable": "Çocuk profili için cihaz bağlama şu an kullanıma açık değil.",
+  "childListProfile": "Çocuk profili ve cihazlar",
+  "childListProfileSemantics": "{name}: çocuk profili ve cihazlar",
+  "@childListProfileSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childSummaryTitle": "Özet",
+  "childSummaryBuan": "BU'AN",
+  "childSummaryLastLogin": "Son giriş",
+  "childSummaryNever": "Henüz yok",
+  "childSummaryApplications": "Açık başvuru",
+  "childSummaryGifts": "Hediye",
+  "childSummaryOpportunities": "Son aldığı fırsatlar",
+  "childRequestsTitle": "Profilden çıkış istekleri",
+  "childRequestRow": "{name} · {device}",
+  "@childRequestRow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "childRequestValidUntil": "Son geçerlilik: {time}",
+  "@childRequestValidUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "childRequestCodeNote": "Kodu çocuğuna söyleyebilirsin:",
+  "childRequestApprove": "Onayla",
+  "childRequestApproveSemantics": "{name} için çıkışı onayla",
+  "@childRequestApproveSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childRequestApproved": "{name} için çıkış onaylandı.",
+  "@childRequestApproved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childRequestFailed": "İstek onaylanamadı. Biraz sonra tekrar dene.",
+  "childPermissionsTitle": "İzinler",
+  "childPermissionsIntro": "Açtığın bölümleri çocuğun kendi profilinde kullanır; değişiklik hemen geçerli olur.",
+  "childPermissionsInstitutionOff": "Kurum bu bölümü kapattı",
+  "childPermissionsPayment": "Ödeme ve kayıt",
+  "childPermissionsPaymentBody": "Kayıt, iptal, ödeme ve belgeler",
+  "childPermissionsParentOnly": "Veli yapar",
+  "childPermissionsOn": "{section} açıldı.",
+  "@childPermissionsOn": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "childPermissionsOff": "{section} kapandı.",
+  "@childPermissionsOff": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "childPermissionsChangedAt": "Son değişiklik: {date}",
+  "@childPermissionsChangedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "childPermissionGame": "Oyunlar ve bilgi yarışması",
+  "childPermissionGameBody": "Uygulamadaki oyunlar ve bilgi yarışması turları",
+  "childPermissionBuan": "BU'AN görevleri ve lig",
+  "childPermissionBuanBody": "Görevler, rozetler, seviye ve lig",
+  "childPermissionOpportunity": "Fırsatlar",
+  "childPermissionOpportunityBody": "Fırsatları görme ve kod alma",
+  "childPermissionGift": "Hediye pazarında harcama",
+  "childPermissionGiftBody": "BU'AN puanıyla hediye alma",
+  "childDevicesTitle": "Bağlı cihazlar ({count}/{limit})",
+  "@childDevicesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "childDevicesTitleNoLimit": "Bağlı cihazlar ({count})",
+  "@childDevicesTitleNoLimit": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "childDevicesEmpty": "Bağlı cihaz yok.",
+  "childDevicePathCode": "Kodla bağlandı",
+  "childDevicePathAssign": "Veli cihazı atadı",
+  "childDevicePathSelf": "Kendi girişi",
+  "childDeviceLastUsed": "son kullanım {date} {time}",
+  "@childDeviceLastUsed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "childDeviceRemove": "Kaldır",
+  "childDeviceRemoveSemantics": "{device} cihazını kaldır",
+  "@childDeviceRemoveSemantics": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "childDeviceRemoveConfirm": "Bu cihazdaki profil hemen kapanır.",
+  "childDeviceRemoved": "{device} kaldırıldı.",
+  "@childDeviceRemoved": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "childDevicesLimitFull": "En çok {count} cihaz bağlanabilir. Yeni cihaz için önce birini kaldır.",
+  "@childDevicesLimitFull": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "childLinkManageDevices": "Cihaz kaldır",
+  "childPinSet": "PIN belirle",
+  "childPinChange": "PIN değiştir",
+  "childPinSetTitle": "{name} için PIN belirle",
+  "@childPinSetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childPinChangeTitle": "{name} için PIN değiştir",
+  "@childPinChangeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childPinIntro": "Çocuğun cihazında profilden çıkmak için bu PIN istenir. Çocuğunla paylaşma.",
+  "childPinNew": "Yeni PIN",
+  "childPinHint": "4–6 rakam; 1111 ya da 1234 gibi kolay PIN olmaz.",
+  "childPinRepeat": "PIN tekrar",
+  "childPinSave": "Kaydet",
+  "childPinSaved": "PIN kaydedildi.",
+  "childPinFailed": "PIN kaydedilemedi. Biraz sonra tekrar dene.",
+  "childPinLength": "PIN 4–6 rakam olmalı.",
+  "childPinSame": "PIN aynı rakamlardan oluşamaz.",
+  "childPinSequential": "PIN ardışık rakamlardan oluşamaz.",
+  "childPinMismatch": "İki PIN aynı değil.",
+  "childPinNoteSet": "Çocuğun cihazında çıkış PIN'le ya da senin onayınla yapılır.",
+  "childPinNoteNotSet": "PIN belirlemezsen çocuğun cihazındaki çıkış yalnız senin onayınla yapılır.",
+  "childErrorCentralRequired": "Çocuğun Bursa Hesabı bilgisi eksik. Çocuk İşlemleri'nde listeyi yenile.",
+  "childErrorNotFound": "Çocuk bulunamadı.",
+  "childErrorPermissionInvalid": "Bilinmeyen izin.",
+  "childErrorPinInvalid": "PIN 4–6 rakam olmalı; aynı ya da ardışık rakamlar olmaz.",
+  "childErrorRequestMissing": "İsteğin süresi doldu ya da istek kapandı.",
+  "childErrorDeviceLimit": "Bağlı cihaz sınırı dolu."
+}

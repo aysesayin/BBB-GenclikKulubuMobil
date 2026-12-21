@@ -9,6 +9,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/utils/html_text.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/models/places/place.dart';
@@ -16,6 +17,7 @@ import '../../../data/models/profile/my_rating.dart';
 import '../../../data/repositories/place_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../catalog/widgets/place_services_section.dart';
+import '../../content/widgets/safe_html_text.dart';
 import '../../events/widgets/event_cover.dart';
 import '../../faq/widgets/faq_section.dart';
 import '../../map/utils/map_art.dart';
@@ -181,9 +183,9 @@ class _Content extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(place.statusLabel, style: AppTypography.body(13, weight: FontWeight.w800, color: place.openNow ? p.grnT : p.pinkT)),
                   ],
-                  if (place.description.isNotEmpty) ...[
+                  if (HtmlText.hasContent(place.description)) ...[
                     const SizedBox(height: 16),
-                    Text(place.description, style: AppTypography.body(14, weight: FontWeight.w600, height: 1.55, color: p.mut)),
+                    KeyedSubtree(key: const Key('placeDescription'), child: SafeHtmlText(place.description, color: p.mut)),
                   ],
                   // Konum: küçük harita + adres; dokununca yol tarifi (alt düğmeyle aynı).
                   if ((place.address ?? '').trim().isNotEmpty || (place.lat != null && place.lng != null)) ...[

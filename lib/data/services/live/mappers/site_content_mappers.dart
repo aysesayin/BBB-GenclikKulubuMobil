@@ -131,7 +131,8 @@ abstract final class SiteContentMappers {
 
   // ---- Banner
 
-  /// `BannerGorunumu {bannerId, tur, metin, baglantiMetni, baglanti, gorsel, gorselMobil, alt, kapatilabilirMi, siraNo}`.
+  /// `BannerGorunumu {bannerId, tur, gorunum, metin, baglantiMetni, baglanti, gorsel, gorselMobil, alt, kapatilabilirMi,
+  /// siraNo}`. `gorunum` yalnız şeritte anlamlı; bilinmeyen değer BILGI (sözleşme `mobil-banner.md`).
   static SiteBanner? banner(Map<String, dynamic> j) {
     final kind = _s(j['tur']) == 'UST_SERIT' ? SiteBannerKind.strip : SiteBannerKind.image;
     final image = _image(j['gorselMobil']) ?? _image(j['gorsel']);
@@ -141,6 +142,7 @@ abstract final class SiteContentMappers {
     return SiteBanner(
       id: _s(j['bannerId']),
       kind: kind,
+      look: kind == SiteBannerKind.strip ? SiteBannerLook.of(_s(j['gorunum']).trim().toUpperCase()) : SiteBannerLook.info,
       text: text,
       linkLabel: _n(j['baglantiMetni']),
       link: link(j['baglanti']),

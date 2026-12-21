@@ -4,6 +4,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/safe_html_text.dart';
 
 /// Sözleşme metni sayfası: metin panelden (`/app/legal/{key}`) gelir; sonuna kadar
 /// kaydırılınca "Okudum, onaylıyorum" etkinleşir. true dönerse onaylandı.
@@ -48,7 +49,8 @@ class _LegalBodyState extends State<_LegalBody> {
     });
     return SingleChildScrollView(
       controller: _scroll,
-      child: Text(data, style: AppTypography.body(14, weight: FontWeight.w600, height: 1.6, color: color)),
+      // Metin `onay-metinleri` `icerik`'i: temizlenmiş HTML (backend 0.44.0).
+      child: SafeHtmlText(data, color: color),
     );
   }
 

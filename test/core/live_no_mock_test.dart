@@ -109,6 +109,15 @@ void main() {
       expect((await svc.legalText('privacy')).errorOrNull, isA<UnavailableException>());
       expect((await svc.legalText('bilinmeyen')).errorOrNull, isA<UnavailableException>());
     });
+
+    test('yasal metin icerik temizlenmiş HTML (0.44.0): ham döner; görünür metinsiz gövde yayınlanmamış sayılır', () async {
+      final svc = await service([
+        {'tip': 'KVKK', 'surum': 1, 'icerik': '<p>Açık <strong>rıza</strong><br>metni</p>'},
+        {'tip': 'AYDINLATMA', 'surum': 1, 'icerik': '<p></p>'},
+      ]);
+      expect((await svc.legalText('consent')).dataOrNull, '<p>Açık <strong>rıza</strong><br>metni</p>');
+      expect((await svc.legalText('kvkk')).errorOrNull, isA<UnavailableException>());
+    });
   });
 
   test('karşılama etiketleri: canlıda indirim / BUAN vaatleri çıkarılır', () {

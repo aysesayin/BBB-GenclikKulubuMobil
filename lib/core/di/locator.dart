@@ -43,6 +43,7 @@ import '../theme/ui_prefs_controller.dart';
 import 'modules/buan_module.dart';
 import 'modules/buan_tasks_module.dart';
 import 'modules/child_link_module.dart';
+import 'modules/child_management_module.dart';
 import 'modules/child_profile_module.dart';
 import 'modules/events_module.dart';
 import 'modules/games_module.dart';
@@ -175,6 +176,7 @@ Future<void> setupLocator() async {
   registerProfileModule(sl);
   registerChildProfileModule(sl);
   registerChildLinkModule(sl);
+  registerChildManagementModule(sl);
   // Kişinin istediği çıkış (SessionController.signOutEverywhere) önce sunucu + Bursa Hesabı oturumunu kapatır. Veli
   // bağlamış çocuk oturumunda sunucu 403 `cocuk.cikis_onayi_gerekli` der: yerel oturum silinmez, erişim yenilenir
   // (`cikisOnayiGerekli` artık true), çıkış PIN/veli onayı ekranından yapılır.

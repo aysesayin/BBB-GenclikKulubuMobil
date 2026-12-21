@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/html_text.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/home/home_feed.dart';
 import '../../../models/home/home_items.dart';
@@ -107,7 +108,8 @@ abstract final class PlaceMappers {
       categoryLabel: (branches.isNotEmpty ? branches : facilityCategories(j).map((c) => c.$2)).join(' · '),
       district: HomeContentMappers.district(ContentMappers.str(j['adres'])) ?? '',
       kind: 'facility',
-      description: ContentMappers.str(j['aciklama']),
+      // Temizlenmiş HTML (backend 0.44.0; eski düz kayıt `<p>` ile); görünür metni yoksa boş (karar 0048).
+      description: HtmlText.orNull(j['aciklama']) ?? '',
       address: _nullable(j['adres']),
       lat: ContentMappers.dbl(j['enlem']),
       lng: ContentMappers.dbl(j['boylam']),

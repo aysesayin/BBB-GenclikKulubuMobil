@@ -7,12 +7,14 @@ import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/image_sizing.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../data/models/training/training_branch.dart';
 import '../../../../data/repositories/training_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/safe_html_text.dart';
 import '../../../services/widgets/group_format.dart';
 import '../../../services/widgets/services_icons.dart';
 import '../../../services/widgets/svc_format.dart';
@@ -79,9 +81,12 @@ class _Content extends StatelessWidget {
         if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
         if (b.coverUrl case final url?) ...[_Cover(url: url), const SizedBox(height: 16)],
         _Summary(branch: b),
-        for (final part in data.about) ...[
+        if (data.about case final about?) ...[
           const SizedBox(height: 14),
-          Text(part, style: AppTypography.body(15, weight: FontWeight.w700, color: p.ink, height: 1.5)),
+          KeyedSubtree(
+            key: const Key('trainingBranchAbout'),
+            child: SafeHtmlText(about, fontSize: 15, weight: FontWeight.w700, color: p.ink),
+          ),
         ],
         const SizedBox(height: 18),
         const _RegisterNote(),
@@ -200,7 +205,8 @@ class _RegisterNote extends StatelessWidget {
   }
 }
 
-/// Grup kartı: ad ve kontenjan, tesis (sayfası varsa açılır), gün ve saat, katılım şartı.
+/// Grup kartı: ad ve kontenjan, kalan yer / Dolu ve sezon (site branş sayfası), tesis (sayfası varsa açılır), gün ve
+/// saat, katılım şartı (yaş / doğum yılı, cinsiyet, açıklama).
 class _GroupCard extends StatelessWidget {
   const _GroupCard({required this.group});
 
@@ -229,6 +235,17 @@ class _GroupCard extends StatelessWidget {
     return parts.isEmpty ? l.trnNoRule : parts.join(' · ');
   }
 
+  /// "3 yer kaldı" ya da "Dolu"; kontenjansız grupta (kalan yer bilinmiyor) null.
+  static String? places(AppLocalizations l, TrainingGroup g) {
+    final left = g.remaining;
+    if (left == null) return null;
+    return g.full ? l.trnFull : l.trnPlacesLeft(left);
+  }
+
+  /// "2026–2027 sezonu · 1 Eylül 2026 – 30 Haziran 2027" (site `antrenman.detay.sezon`).
+  static String season(AppLocalizations l, TrainingSeason s) =>
+      l.trnSeason(s.name, Fmt.fullDate(s.start, l.localeName), Fmt.fullDate(s.end, l.localeName));
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -251,6 +268,22 @@ class _GroupCard extends StatelessWidget {
                 Text(l.trnCapacity(g.capacity), style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),
             ],
           ),
+          if (places(l, g) case final text?) ...[
+            const SizedBox(height: 2),
+            Text(
+              text,
+              key: const Key('trainingGroupPlaces'),
+              style: AppTypography.body(13, weight: FontWeight.w900, color: g.full ? p.errorText : p.teal),
+            ),
+          ],
+          if (g.season case final s?) ...[
+            const SizedBox(height: 2),
+            Text(
+              season(l, s),
+              key: const Key('trainingGroupSeason'),
+              style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut),
+            ),
+          ],
           const SizedBox(height: 6),
           if (g.facilityName.isNotEmpty) _facility(context),
           if (time.isNotEmpty) _Line(icon: AppIcons.clock, text: time),

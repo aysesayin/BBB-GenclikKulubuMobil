@@ -1,6 +1,7 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/child_access_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
@@ -26,6 +27,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/profile/support.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_document.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/child_management_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/favorite_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
@@ -50,12 +52,14 @@ import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../training/training_fakes.dart';
+import 'children/child_management_fakes.dart';
 import 'helpers.dart';
 import 'todo_fakes.dart';
 
@@ -579,5 +583,81 @@ void main() {
     await tester.pump();
     expect(find.text('Veli beyanını onaylamalısın.'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  group('B4 · Çocuk İşlemleri → çocuğun ekranı', () {
+    late FakeChildManagementRepository management;
+    setUp(() {
+      management = FakeChildManagementRepository();
+      sl.registerSingleton<ChildManagementRepository>(management);
+    });
+    tearDown(() => sl.unregister<ChildManagementRepository>());
+
+    Future<GoRouter> pumpRouter(WidgetTester tester, String start) async {
+      tester.view.physicalSize = const Size(393, 1600) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        initialLocation: start,
+        routes: [
+          GoRoute(
+            path: Routes.children,
+            builder: (_, s) => ChildrenView(openSingle: s.uri.queryParameters['bildirim'] == '1'),
+            routes: [GoRoute(path: ':id', builder: (_, s) => Scaffold(body: Text('detay ${s.pathParameters['id']}')))],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<SessionController>.value(value: _FakeSession(cache, guest: false)),
+            ChangeNotifierProvider<UiPrefsController>(create: (_) => UiPrefsController(cache)),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            locale: const Locale('tr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(seconds: 1));
+      return router;
+    }
+
+    testWidgets('sitedeki gibi: başta çıkış istekleri, satırda "Çocuk profili ve cihazlar" çocuğun ekranını açar', (tester) async {
+      await pumpRouter(tester, Routes.children);
+      expect(find.text('Profilden çıkış istekleri'), findsOneWidget);
+      expect(find.text('Deniz S. E. · Redmi Note 13'), findsOneWidget);
+      expect(find.text('Çocuk profili ve cihazlar'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('childProfile-c1')));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('detay c1'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('bildirimden (`?bildirim=1`) tek çocuk: doğrudan onun ekranı; geri liste', (tester) async {
+      final router = await pumpRouter(tester, Routes.childrenFromNotification);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('detay c1'), findsOneWidget);
+      router.pop();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Çocuk profili ve cihazlar'), findsOneWidget);
+    });
+
+    testWidgets('bildirimsiz açılışta tek çocuk olsa da liste kalır', (tester) async {
+      await pumpRouter(tester, Routes.children);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('detay c1'), findsNothing);
+    });
   });
 }

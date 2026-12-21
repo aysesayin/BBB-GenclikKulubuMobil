@@ -63,44 +63,74 @@ class _Strip extends StatelessWidget {
   final SiteBanner banner;
   final VoidCallback onDismiss;
 
+  /// Görünüme göre zemin, metin, simge rengi, simge ve ad (site `bannerGorunumu.ts`; renk tek başına anlam taşımaz).
+  /// Dolgu üstündeki metin [AppPalette.onTile]: marka rengi değişse de dolgu bu metne göre AA açılır.
+  static ({Color bg, Color fg, Color icon, String path, Color? border}) styleOf(AppPalette p, SiteBannerLook look) =>
+      switch (look) {
+        SiteBannerLook.info => (bg: p.primary, fg: p.onTile, icon: p.onTile, path: AppIcons.bell, border: null),
+        SiteBannerLook.warning => (bg: p.warningSoft, fg: p.ink, icon: p.warningText, path: StripIcons.alert, border: p.warning),
+        SiteBannerLook.test => (bg: p.secondary, fg: p.onTile, icon: p.onTile, path: StripIcons.flask, border: null),
+      };
+
+  static String labelOf(AppLocalizations l, SiteBannerLook look) => switch (look) {
+    SiteBannerLook.info => l.icrBannerKindInfo,
+    SiteBannerLook.warning => l.icrBannerKindWarning,
+    SiteBannerLook.test => l.icrBannerKindTest,
+  };
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final style = AppTypography.body(14, weight: FontWeight.w800, color: p.onCta);
+    final look = styleOf(p, banner.look);
+    final kind = labelOf(l, banner.look);
+    final warning = banner.look == SiteBannerLook.warning;
+    final style = AppTypography.body(14, weight: FontWeight.w800, color: look.fg);
+    final radius = BorderRadius.circular(AppRadii.md);
     return Semantics(
       container: true,
-      label: l.icrBannerRegion,
+      explicitChildNodes: true,
       child: Material(
-        color: p.cta,
-        borderRadius: BorderRadius.circular(AppRadii.md),
+        key: ValueKey('banner-strip-${banner.look.code}'),
+        color: look.bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: look.border == null ? BorderSide.none : BorderSide(color: look.border!, width: 2),
+        ),
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 4, 6),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 4, 6),
           child: Row(
             children: [
+              // Simgenin erişilebilir adı görünümün adıdır; metinden önce okunur.
+              Semantics(
+                label: kind,
+                child: ExcludeSemantics(child: AppIcon(look.path, size: 18, color: look.icon, strokeWidth: 2.4)),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(banner.text ?? '', style: style),
+                  // UYARI canlı bölge: Android accessibilityLiveRegion=polite, iOS duyuru (site role="status").
+                  child: Semantics(liveRegion: warning, child: Text(banner.text ?? '', style: style)),
                 ),
               ),
               if (banner.link != null)
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: p.onCta, minimumSize: const Size(44, 44)),
+                  style: TextButton.styleFrom(foregroundColor: look.fg, minimumSize: const Size(44, 44)),
                   onPressed: () {
                     Haptics.selection();
                     openLink(context, banner.link);
                   },
                   child: Text(
                     banner.linkLabel ?? l.icrBannerMore,
-                    style: style.copyWith(decoration: TextDecoration.underline, decorationColor: p.onCta),
+                    style: style.copyWith(decoration: TextDecoration.underline, decorationColor: look.fg),
                   ),
                 ),
               if (banner.dismissible)
                 IconButton(
                   tooltip: l.icrBannerDismiss,
                   onPressed: onDismiss,
-                  icon: AppIcon(AppIcons.close, size: 16, color: p.onCta, strokeWidth: 2.6),
+                  icon: AppIcon(AppIcons.close, size: 16, color: look.fg, strokeWidth: 2.6),
                 ),
             ],
           ),
@@ -108,6 +138,12 @@ class _Strip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Şerit görünümü simgeleri (24×24, çizgi): ünlem üçgeni (UYARI) ve deney şişesi (TEST).
+abstract final class StripIcons {
+  static const alert = 'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01';
+  static const flask = 'M10 2v7.5L4.7 19.6A1.6 1.6 0 0 0 6.1 22h11.8a1.6 1.6 0 0 0 1.4-2.4L14 9.5V2M8.5 2h7M7 16h10';
 }
 
 class _ImageCard extends StatelessWidget {

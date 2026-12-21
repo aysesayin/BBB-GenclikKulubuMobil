@@ -74,6 +74,8 @@ String? routeForLink(AppLink link) {
     'discounts' => Routes.discounts,
     'myGifts' => Routes.myGifts,
     'points' => Routes.points,
+    // Çocuk profili bildirimleri: Çocuklarım; tek çocuk varsa onun ekranı.
+    'children' => Routes.childrenFromNotification,
     // CMS içeriği (haber, duyuru, sayfa) ve SSS uygulama içinde; yüzme programı seans ekranında.
     'content' => hasId ? Routes.content(id) : Routes.news,
     'news' => Routes.news,

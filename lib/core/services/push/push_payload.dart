@@ -57,6 +57,8 @@ class PushPayload {
     // Favori fırsat hatırlatmaları (FIRSAT_FAVORI_BITIYOR, FIRSAT_FAVORI_STOK_AZ).
     '/hesabim/favoriler': Routes.favorites,
     '/hesabim/aidatlar': Routes.dues,
+    // Çocuk profili olayları (`COCUK_*`, mobil-cocuk-profili §7): parametresiz; tek çocuk varsa onun ekranı açılır.
+    '/hesabim/cocuk': Routes.childrenFromNotification,
   };
 
   /// Bildirim merkezi kaydının kimliği (açılınca okundu yapılır).

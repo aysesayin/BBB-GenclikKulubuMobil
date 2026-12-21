@@ -69,6 +69,17 @@ class LiveEndpoints {
   static String childLinkCode(String childId) => '/cocuklar/${Uri.encodeComponent(childId)}/baglama-kodu';
   static const childLink = '/cocuk-oturumu/bagla'; // POST {kod, baglamaId?, cihazTipi, cihazAdi} (Authorization YOK) → TokenYaniti
   static const childAssign = '/cocuk-oturumu/ata'; // POST {cocukId, refreshToken, cihazAdi, veliBeyani, onayMetniId} → TokenYaniti
+  // Veli: çocuk yönetimi (mobil-cocuk-profili §6; veli token'ı, çocuk token'ı 403 `cocuk.veli_gerekli`).
+  static String _child(String id) => '/cocuklar/${Uri.encodeComponent(id)}';
+  static String childSummary(String id) => '${_child(id)}/ozet'; // GET → CocukOzetiDto
+  static String childDevices(String id) => '${_child(id)}/oturumlar'; // GET → CocukCihaziDto[]
+  static String childDevice(String id, String sessionId) =>
+      '${_child(id)}/oturumlar/${Uri.encodeComponent(sessionId)}'; // DELETE → 204 (bulunamayan da 204)
+  static String childSignOutRequests(String id) => '${_child(id)}/cikis-istekleri'; // GET → CikisIstegiVeliDto[]
+  static String childSignOutApprove(String id, String requestId) =>
+      '${_child(id)}/cikis-istekleri/${Uri.encodeComponent(requestId)}/onayla'; // POST → 204
+  static String childPermissions(String id) => '${_child(id)}/erisim'; // GET / PUT {izinler: {OYUN: false}} → CocukErisimDto
+  static String childPin(String id) => '${_child(id)}/pin'; // PUT {pin} → 204 (400 cocuk.pin_gecersiz)
   static const sessions = '/profil/oturumlar';
   static String session(String id) => '/profil/oturumlar/$id';
   static const closeOtherSessions = '/profil/oturumlar/digerlerini-kapat';

@@ -12,6 +12,7 @@ import 'package:bbb_genclik_kulubu_app/features/content/view/news_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/view/event_list_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/home_links.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/view/home_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_icons.dart';
 import 'package:bbb_genclik_kulubu_app/features/opportunities/view/opportunity_list_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/applications/view/applications_view.dart';
 import 'package:flutter/widgets.dart';
@@ -95,6 +96,58 @@ void main() {
       final j = {...event('GENEL_DUYURU'), 'hedefBaglanti': '/firsatlar/kahve-indirimi'};
       expect(routeForLink(NotificationMappers.link(j)!), Routes.opportunityBySlug('kahve-indirimi'));
       expect(PushPayload.fromData(j).route, Routes.opportunityBySlug('kahve-indirimi'));
+    });
+  });
+
+  group('çocuk profili olayları (mobil-cocuk-profili §7)', () {
+    const codes = {
+      'COCUK_CIHAZ_BAGLANDI': 'phone',
+      'COCUK_PROFIL_CIKIS': 'logout',
+      'COCUK_PIN_HATALI': 'lock',
+      'COCUK_CIKIS_ISTEGI': 'bell',
+      'COCUK_FIRSAT_KODU': 'tag',
+      'COCUK_HEDIYE_ALDI': 'gift',
+      'COCUK_PUANI_KULLANILDI': 'coin',
+      'COCUK_IZIN_DEGISTI': 'settings',
+      'COCUK_HAFTALIK_OZET': 'child',
+    };
+    Map<String, dynamic> event(String code, {String? target = '/hesabim/cocuk'}) => {
+      'bildirimId': 'c1',
+      'olayKodu': code,
+      'kanal': 'UYGULAMA_ICI',
+      'baslik': 'Sunucudan başlık',
+      'icerik': 'Sunucudan metin.',
+      'hedefBaglanti': target,
+    };
+
+    test('9 olay: kendi ikonu (HomeIcons\'ta tanımlı); metin sunucudan; push ve satır Çocuklarım\'ı açar', () {
+      codes.forEach((code, icon) {
+        final n = NotificationMappers.notification(event(code));
+        expect(n.icon, icon, reason: code);
+        expect(HomeIcons.of(icon), isNot(HomeIcons.of('__yok__')), reason: '$code ikonu tanımlı');
+        expect((n.title, n.body), ('Sunucudan başlık', 'Sunucudan metin.'));
+        expect(routeForLink(n.link!), Routes.childrenFromNotification, reason: code);
+        expect(PushPayload.fromData(event(code)).route, Routes.childrenFromNotification, reason: code);
+      });
+    });
+
+    test('kategoriler: fırsat kodu fırsat, hediye/puan kazanım, öbürleri duyuru', () {
+      expect(NotificationMappers.category('COCUK_FIRSAT_KODU'), NotificationCategory.opportunity);
+      expect(NotificationMappers.category('COCUK_HEDIYE_ALDI'), NotificationCategory.earn);
+      expect(NotificationMappers.category('COCUK_PUANI_KULLANILDI'), NotificationCategory.earn);
+      for (final c in ['COCUK_CIHAZ_BAGLANDI', 'COCUK_PIN_HATALI', 'COCUK_IZIN_DEGISTI', 'COCUK_HAFTALIK_OZET']) {
+        expect(NotificationMappers.category(c), NotificationCategory.announcement, reason: c);
+      }
+    });
+
+    test('/hesabim/cocuk parametresizdir: sorgu ve son eğik çizgi yok sayılır; hedef yolu `children` önekinde', () {
+      expect(PushPayload.routeForTarget('/hesabim/cocuk/'), Routes.childrenFromNotification);
+      expect(PushPayload.routeForTarget('/hesabim/cocuk?cocukId=x'), Routes.childrenFromNotification);
+      expect(Uri.parse(Routes.childrenFromNotification).path, Routes.children);
+    });
+
+    test('hedefsiz COCUK_* olayı: bildirim merkezi', () {
+      expect(PushPayload.fromData(event('COCUK_PIN_HATALI', target: null)).route, Routes.notifications);
     });
   });
 

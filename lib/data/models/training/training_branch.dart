@@ -36,13 +36,22 @@ class TrainingBranch {
 
 /// Branş sayfası: branş + tanıtım + antrenman grupları.
 class TrainingBranchDetail {
-  const TrainingBranchDetail({required this.branch, this.about = const [], this.groups = const []});
+  const TrainingBranchDetail({required this.branch, this.about, this.groups = const []});
 
   final TrainingBranch branch;
 
-  /// Tanıtım metninin paragrafları (düz metin; boş satır paragraf ayırır).
-  final List<String> about;
+  /// Tanıtım: sunucuda temizlenmiş HTML (backend 0.44.0; eski düz kayıt `<p>` paragraflarıyla gelir). Ekranda
+  /// `SafeHtmlText` ile çizilir; panelde girilmediyse (ya da görünür metni yoksa) null.
+  final String? about;
   final List<TrainingGroup> groups;
+}
+
+/// Antrenman sezonu (`sezon {ad, baslangic, bitis}`; tarihler gün, saat yok).
+class TrainingSeason {
+  const TrainingSeason({required this.name, required this.start, required this.end});
+
+  final String name;
+  final DateTime start, end;
 }
 
 /// Katılım şartındaki yaş sınırının türü.
@@ -64,6 +73,9 @@ class TrainingGroup {
     this.start = '',
     this.end = '',
     this.capacity = 0,
+    this.remaining,
+    this.full = false,
+    this.season,
   });
 
   final String id, name;
@@ -88,4 +100,13 @@ class TrainingGroup {
   /// "17:00".
   final String start, end;
   final int capacity;
+
+  /// Kalan yer (`kalanKontenjan`: kontenjan − pasif dışındaki sporcular, en az 0); kontenjansız grupta null.
+  final int? remaining;
+
+  /// `doluMu`: kalan yer 0.
+  final bool full;
+
+  /// Grubun sezonu; sezonsuz eski grupta null. Sunucu yalnız açık sezonun (ya da sezonsuz) gruplarını döner.
+  final TrainingSeason? season;
 }

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/navigator_keys.dart';
 import '../../data/models/profile/delete_request.dart';
 import '../training/dues/view/dues_view.dart';
+import 'children/view/child_detail_view.dart';
 import 'children/view/children_view.dart';
 import 'consents/view/consents_view.dart';
 import 'coupons/view/coupons_view.dart';
@@ -28,7 +29,22 @@ import 'surveys/view/surveys_view.dart';
 final List<RouteBase> profileBranchRoutes = [
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'ayarlar', builder: (_, _) => const SettingsView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'indirim', builder: (_, _) => const DiscountsView()),
-  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'cocuk', builder: (_, _) => const ChildrenView()),
+  GoRoute(
+    parentNavigatorKey: rootNavigatorKey,
+    path: 'cocuk',
+    // `?bildirim=1` (COCUK_* bildirimi): tek çocuk varsa onun ekranı açılır.
+    builder: (_, state) => ChildrenView(openSingle: state.uri.queryParameters['bildirim'] == '1'),
+    routes: [
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: ':id',
+        builder: (_, state) => ChildDetailView(
+          childId: state.pathParameters['id'] ?? '',
+          args: state.extra is ChildDetailArgs ? state.extra! as ChildDetailArgs : const ChildDetailArgs(),
+        ),
+      ),
+    ],
+  ),
   GoRoute(path: 'kuponlar', builder: (_, _) => const CouponsView()),
   GoRoute(
     parentNavigatorKey: rootNavigatorKey,

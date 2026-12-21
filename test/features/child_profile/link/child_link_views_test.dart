@@ -207,6 +207,48 @@ void main() {
       expect(result, ChildDeviceLinkResult.syncChildren);
     });
 
+    testWidgets('B4 · cihaz_siniri (veli): cihaz adları + "Cihaz kaldır" çocuğun cihaz listesine döner', (tester) async {
+      repo.codes.add(const Failure(deviceLimitError));
+      String? result;
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (c, _) => Scaffold(
+              body: TextButton(onPressed: () async => result = await GoRouter.of(c).push<String>('/bagla'), child: const Text('aç')),
+            ),
+          ),
+          GoRoute(path: '/bagla', builder: (_, _) => screen()),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: AppTheme.light,
+          locale: const Locale('tr'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          routerConfig: router,
+        ),
+      );
+      await tester.tap(find.text('aç'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('childLinkDeclaration')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('childLinkSubmit')));
+      await tester.pump();
+      expect(find.text('iPad'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('childLinkManageDevices')));
+      await tester.tap(find.byKey(const Key('childLinkManageDevices')));
+      await tester.pumpAndSettle();
+      expect(result, ChildDeviceLinkResult.manageDevices);
+    });
+
     testWidgets('ata: güçlü onaydan sonra istek; başarıda Keşfet', (tester) async {
       final router = GoRouter(
         routes: [

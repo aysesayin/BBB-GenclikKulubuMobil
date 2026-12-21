@@ -51,5 +51,10 @@
   "aidatPending": "Bekliyor",
   "aidatFailed": "Başarısız",
   "aidatRenewed": "Yenilendi",
-  "aidatNotApplied": "İade edildi (aylar zaten ödenmişti)"
+  "aidatNotApplied": "İade edildi (aylar zaten ödenmişti)",
+  "trnPlacesLeft": "{count, plural, =0{Yer kalmadı} other{{count} yer kaldı}}",
+  "@trnPlacesLeft": {"placeholders": {"count": {"type": "int"}}},
+  "trnFull": "Dolu",
+  "trnSeason": "{name} sezonu · {from} – {to}",
+  "@trnSeason": {"placeholders": {"name": {"type": "String"}, "from": {"type": "String"}, "to": {"type": "String"}}}
 }

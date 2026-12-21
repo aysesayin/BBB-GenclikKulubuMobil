@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/utils/a11y.dart';
@@ -13,10 +15,9 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_ops.dart';
 import '../../../../data/models/profile/child_approval.dart';
 import '../../../../data/models/profile/child_profile.dart';
-import '../../../../data/repositories/child_link_repository.dart';
+import '../../../../data/repositories/child_management_repository.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../child_profile/link/widgets/child_link_entries.dart';
 import '../../widgets/bottom_cta_bar.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
@@ -27,11 +28,17 @@ import '../widgets/child_add_card.dart';
 import '../widgets/child_approval_inbox_card.dart';
 import '../widgets/child_approval_sheet.dart';
 import '../widgets/child_remove_flow.dart';
+import '../widgets/child_sign_out_requests_card.dart';
 import '../widgets/child_tile.dart';
+import 'child_detail_view.dart';
 
-/// I4 · Çocuk İşlemleri (tam ekran).
+/// I4 · Çocuk İşlemleri (tam ekran). Sitedeki gibi başta bekleyen çıkış istekleri; her satırın altında "Çocuk profili
+/// ve cihazlar" (B4). [openSingle]: `COCUK_*` bildiriminden gelindi; listede tek çocuk varsa doğrudan onun ekranı
+/// açılır (bildirimde çocuk kimliği yok).
 class ChildrenView extends StatelessWidget {
-  const ChildrenView({super.key});
+  const ChildrenView({super.key, this.openSingle = false});
+
+  final bool openSingle;
 
   @override
   Widget build(BuildContext context) => MultiProvider(
@@ -39,18 +46,15 @@ class ChildrenView extends StatelessWidget {
       ChangeNotifierProvider(create: (_) => ChildrenViewModel(sl<ProfileRepository>())..load()),
       // Gelen veli onayı istekleri: ekleme açık olduğu anlaşılınca okunur ([_BodyState._loadInbox]).
       ChangeNotifierProvider(create: (_) => ChildApprovalInboxViewModel(sl<ProfileRepository>())),
-      // B3: cihaz bağlama açık mı (aydınlatma metni yayımlandıysa satırlarda "Cihaz bağla" / "Bu cihazı çocuğa ata").
-      ChangeNotifierProvider(
-        create: (_) =>
-            ChildLinkAvailability(sl.isRegistered<ChildLinkRepository>() ? sl<ChildLinkRepository>() : null)..load(),
-      ),
     ],
-    child: const _Body(),
+    child: _Body(openSingle: openSingle),
   );
 }
 
 class _Body extends StatefulWidget {
-  const _Body();
+  const _Body({required this.openSingle});
+
+  final bool openSingle;
 
   @override
   State<_Body> createState() => _BodyState();
@@ -61,19 +65,49 @@ class _BodyState extends State<_Body> {
   final _birth = TextEditingController();
   final _refresh = GlobalKey<RefreshIndicatorState>();
   late final ChildrenViewModel _vm;
+  late bool _openSingle = widget.openSingle;
 
   @override
   void initState() {
     super.initState();
-    _vm = context.read<ChildrenViewModel>()..addListener(_loadInbox);
+    _vm = context.read<ChildrenViewModel>()
+      ..addListener(_loadInbox)
+      ..addListener(_maybeOpenSingle);
   }
 
   @override
   void dispose() {
-    _vm.removeListener(_loadInbox);
+    _vm
+      ..removeListener(_loadInbox)
+      ..removeListener(_maybeOpenSingle);
     _tckn.dispose();
     _birth.dispose();
     super.dispose();
+  }
+
+  /// Bildirimden gelindiyse ve tek çocuk varsa onun ekranı bir kez açılır (geri liste).
+  void _maybeOpenSingle() {
+    if (!_openSingle) return;
+    final kids = _vm.state.dataOrNull;
+    if (kids == null) return;
+    _openSingle = false;
+    if (kids.length != 1) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_openDetail(kids.single));
+    });
+  }
+
+  /// Çocuğun ekranı; dönüşteki isteğe göre liste yeniden okunur ya da eşitlenir.
+  Future<void> _openDetail(ChildProfile child) async {
+    final vm = context.read<ChildrenViewModel>();
+    final result = await context.push<String>(Routes.childDetail(child.id), extra: ChildDetailArgs(name: child.displayName));
+    if (!mounted) return;
+    switch (result) {
+      case ChildDetailResult.stale:
+        unawaited(vm.load());
+      case ChildDetailResult.syncChildren:
+        unawaited(_refresh.currentState?.show());
+    }
   }
 
   /// Gelen onay istekleri yalnız ekleme açıkken okunur (uç velinin `cocuklar.yaz` iznini ister; site de öyle).
@@ -193,7 +227,6 @@ class _BodyState extends State<_Body> {
     final removable = vm.removeState != AccountOpState.soon;
     // Ekleme sunucuda kapalıysa kart çizilmez ("Yakında" yok).
     final showAddCard = vm.addState != AccountOpState.soon;
-    final linkable = context.watch<ChildLinkAvailability>().available;
     return RefreshIndicator(
       key: _refresh,
       onRefresh: _sync,
@@ -201,6 +234,12 @@ class _BodyState extends State<_Body> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           if (offline) const OfflineBanner(),
+          // Sitedeki gibi sayfanın başında: bütün çocukların bekleyen çıkış istekleri (10 sn'de bir yoklanır).
+          if (kids.isNotEmpty && sl.isRegistered<ChildManagementRepository>())
+            ChildSignOutRequestsCard(
+              children: [for (final k in kids) (id: k.id, name: k.displayName)],
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
             child: Text(l.profileChildrenIntro, style: AppTypography.body(14, color: p.mut)),
@@ -220,7 +259,22 @@ class _BodyState extends State<_Body> {
                         ? () => unawaited(openChildRemoveSheet(context, vm, kids[i], onReconnect: _reconnect))
                         : null,
                   ),
-                  if (linkable) ChildLinkActions(childId: kids[i].id, onSyncChildren: () => _refresh.currentState?.show()),
+                  // B4 (sitedeki gibi): çocuğun ekranı (özet, çıkış istekleri, izinler, cihazlar, PIN).
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: AppButton.outline(
+                        key: Key('childProfile-${kids[i].id}'),
+                        label: l.childListProfile,
+                        semanticLabel: l.childListProfileSemantics(kids[i].displayName),
+                        icon: AppIcons.phone,
+                        size: AppButtonSize.small,
+                        expand: false,
+                        onPressed: () => unawaited(_openDetail(kids[i])),
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),

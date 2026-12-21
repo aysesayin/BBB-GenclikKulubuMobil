@@ -94,6 +94,11 @@ abstract final class Routes {
   static const settings = '/profil/ayarlar';
   static const discounts = '/profil/indirim';
   static const children = '/profil/cocuk';
+  // B4 · Veli: çocuğun detayı (özet, cihazlar, çıkış istekleri, izinler, PIN); `extra`: ChildDetailArgs. `children`
+  // önekiyle başlar: korumalı, çocuk oturumunda kapalı (ChildAccessPolicy).
+  static String childDetail(String childId) => '/profil/cocuk/${Uri.encodeComponent(childId)}';
+  // `COCUK_*` bildirimleri (`/hesabim/cocuk`): Çocuklarım; tek çocuk varsa doğrudan onun ekranı açılır.
+  static const childrenFromNotification = '/profil/cocuk?bildirim=1';
   static const documents = '/profil/belgelerim'; // ?kisi={cocukId}&tur={belgeTipi}: başvurudan gelince seçili
   static const coupons = '/profil/kuponlar'; // sekme içinde
   static const support = '/profil/destek';

@@ -112,6 +112,14 @@ void main() {
       expect(find.text('Pazartesi, Çarşamba ve Cuma · 17:00–19:30'), findsOneWidget);
       expect(find.text('30 kişilik'), findsOneWidget);
       expect(find.text('0 kişilik'), findsNothing);
+      // Tanıtım temizlenmiş HTML: etiketler görünmez, kalın parça metin içinde.
+      expect(find.textContaining('<p>'), findsNothing);
+      expect(find.textContaining('seviyesine uygun gruba'), findsOneWidget);
+      // Kalan yer / Dolu ve sezon (site branş sayfası); kontenjansız grupta yer satırı yok.
+      expect(find.text('3 yer kaldı'), findsOneWidget);
+      expect(find.text('Dolu'), findsOneWidget);
+      expect(find.byKey(const Key('trainingGroupPlaces')), findsNWidgets(2));
+      expect(find.text('2026–2027 sezonu · 1 Eylül 2026 – 30 Haziran 2027'), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     });
 
