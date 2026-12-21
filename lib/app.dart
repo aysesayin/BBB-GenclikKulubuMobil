@@ -10,6 +10,7 @@ import 'core/network/api_endpoints.dart';
 import 'core/network/api_result.dart';
 import 'core/network/live_features.dart';
 import 'core/router/app_router.dart';
+import 'core/router/navigator_keys.dart';
 import 'core/router/routes.dart';
 import 'core/router/top_location.dart';
 import 'core/services/connectivity_service.dart';
@@ -35,6 +36,7 @@ import 'features/buan/points/buan_points_store.dart';
 import 'features/buan/tasks/steps/app_login_reporter.dart';
 import 'features/buan/tasks/steps/steps_reporter.dart';
 import 'features/buan/tasks/steps/view_model/step_source.dart';
+import 'features/child_profile/widgets/child_restriction_listener.dart';
 import 'l10n/l10n.dart';
 
 class GenclikApp extends StatefulWidget {
@@ -182,7 +184,12 @@ class _GenclikAppState extends State<GenclikApp> {
               GlobalCupertinoLocalizations.delegate,
             ],
             builder: (context, child) {
-              return AppMediaScope(child: child ?? const SizedBox.shrink());
+              final scoped = AppMediaScope(child: child ?? const SizedBox.shrink());
+              final access = _childAccess;
+              // Çocuk oturumunda GET dışı işlem 403 `cocuk.*` aldıysa "Velinin işi" kutusu (site CocukKisitDiyalogu).
+              return access == null
+                  ? scoped
+                  : ChildRestrictionListener(controller: access, navigatorKey: rootNavigatorKey, child: scoped);
             },
           )),
         ),

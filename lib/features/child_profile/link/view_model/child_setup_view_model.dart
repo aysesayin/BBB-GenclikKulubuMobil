@@ -88,6 +88,9 @@ class ChildSetupViewModel extends BaseViewModel {
   /// Cihazda açık oturum var: önce "Çıkış yap".
   bool get needsSignOut => _session.isAuthenticated || _issue == ChildSetupIssue.sessionOpen;
 
+  /// Açık oturumun sahibinin adı (yetişkin oturumunda "Bu cihazda {ad} oturumu açık"); bilinmiyorsa boş.
+  String get signedInName => _session.isAuthenticated ? _session.user?.firstName.trim() ?? '' : '';
+
   /// Cihaz sınırından sonra aynı kod yeniden denenebilir.
   bool get canRetry => _issue == ChildSetupIssue.deviceLimit && _last != null && !_busy;
 

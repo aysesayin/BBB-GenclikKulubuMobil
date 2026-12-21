@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/child_profile_codes.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/interceptors/child_access_interceptor.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/live_dio.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
@@ -50,6 +51,7 @@ void main() {
   late SessionController session;
   late Dio dio;
   late int permissionOff;
+  late List<ChildRestriction> restricted;
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
@@ -59,12 +61,14 @@ void main() {
     await session.signIn(accessToken: 'a0', refreshToken: 'r0', user: const SessionUser(id: 'c1', firstName: 'Ece', lastName: 'K'));
     server = _Server();
     permissionOff = 0;
+    restricted = [];
     dio = createLiveDio(
       baseUrl: 'https://live.test/api/v1',
       secure: secure,
       session: session,
       adapter: server,
       onChildPermissionOff: () => permissionOff++,
+      onChildRestricted: restricted.add,
     );
   });
 
@@ -144,5 +148,22 @@ void main() {
     await get('/odeme/baslat');
     expect(permissionOff, 1);
     expect(session.isAuthenticated, isTrue);
+  });
+
+  test('iki kısıt 403\'ü de yöntem ve izin ekiyle bildirilir (ortak "Velinin işi" kutusu); başka 403 bildirilmez', () async {
+    server
+      ..requestStatus = 403
+      ..requestCode = ChildProfileCodes.permissionOff;
+    await get('/oyunlar/ayarlar');
+    server.requestCode = ChildProfileCodes.parentRequired;
+    try {
+      await dio.post<Object?>('/odeme/baslat').timeout(timeout);
+    } on DioException catch (_) {}
+    server.requestCode = 'yetki.yok';
+    await get('/baska');
+    expect(restricted.map((r) => (r.code, r.method, r.permission, r.permissionOff)), [
+      (ChildProfileCodes.permissionOff, 'GET', 'OYUN', true),
+      (ChildProfileCodes.parentRequired, 'POST', 'OYUN', false),
+    ]);
   });
 }

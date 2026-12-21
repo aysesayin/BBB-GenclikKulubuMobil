@@ -14,6 +14,7 @@ import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/app/app_config.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/auth/interest_option.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/firm/firm.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_ops.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
@@ -24,8 +25,10 @@ import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/favorite.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/profile_stats.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/support.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/survey.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_document.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_profile.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/training/athlete_dues.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/child_management_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart';
@@ -67,6 +70,35 @@ class _MockAppRepository extends Mock implements AppRepository {}
 
 class _MockInterestsRepository extends Mock implements InterestsRepository {}
 
+/// Profilin açılışta okuduğu veliye ait uçlar: kaç kez istendi (çocukta hiç istenmemeli; sunucu 403 döner).
+class _CountingFirmService extends FirmService {
+  @override
+  Future<ApiResult<List<FirmSummary>>> memberships() {
+    membershipsCalls++;
+    return super.memberships();
+  }
+
+  int membershipsCalls = 0;
+}
+
+class _CountingTraining extends FakeTrainingRepository {
+  int duesCalls = 0;
+  @override
+  Future<ApiResult<List<AthleteDues>>> dues() {
+    duesCalls++;
+    return super.dues();
+  }
+}
+
+class _CountingSurveys extends FakeSurveyRepository {
+  int pendingCalls = 0;
+  @override
+  Future<ApiResult<List<SurveySummary>>> pending() {
+    pendingCalls++;
+    return super.pending();
+  }
+}
+
 class _MockFavoriteRepository extends Mock implements FavoriteRepository {}
 
 class _FakeSession extends SessionController {
@@ -80,6 +112,9 @@ class _FakeSession extends SessionController {
 
 void main() {
   late CacheStore cache;
+  late _CountingTraining training;
+  late _CountingSurveys surveys;
+  late _CountingFirmService firm;
 
   setUpAll(() async {
     registerProfileFallbacks();
@@ -215,10 +250,10 @@ void main() {
       ..registerSingleton<AppRepository>(app)
       ..registerSingleton<InterestsRepository>(interests)
       ..registerSingleton<FavoriteRepository>(favorites)
-      ..registerSingleton<TrainingRepository>(FakeTrainingRepository())
-      ..registerSingleton<SurveyRepository>(FakeSurveyRepository())
+      ..registerSingleton<TrainingRepository>(training = _CountingTraining())
+      ..registerSingleton<SurveyRepository>(surveys = _CountingSurveys())
       // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
-      ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
+      ..registerSingleton<FirmRepository>(FirmRepositoryImpl(firm = _CountingFirmService()));
   });
 
   Future<void> pump(
@@ -279,6 +314,23 @@ void main() {
     return labels;
   }
 
+  testWidgets('çocuk oturumu: veliye ait uçlar (firma/yetkililigim, aidatlarim, anket/bekleyenler) hiç istenmez', (tester) async {
+    final before = (firm.membershipsCalls, training.duesCalls, surveys.pendingCalls);
+    await pump(
+      tester,
+      const ProfileView(),
+      child: const ChildAccess(isChild: true, permissions: ChildAccess.allPermissions, ageGroup: ChildAgeGroup.teen),
+    );
+    expect((firm.membershipsCalls, training.duesCalls, surveys.pendingCalls), before);
+    // Sözleşme §4.1: çocuğun kendi profilinde yaş grubu etiketi.
+    expect(find.descendant(of: find.byKey(const Key('profileAgeGroup')), matching: find.text('Genç üye')), findsOneWidget);
+    await pump(tester, const ProfileView());
+    expect(find.byKey(const Key('profileAgeGroup')), findsNothing);
+    expect(firm.membershipsCalls, before.$1 + 1, reason: 'yetişkinde okunur');
+    expect(training.duesCalls, before.$2 + 1);
+    expect(surveys.pendingCalls, before.$3 + 1);
+  });
+
   testWidgets('çocuk oturumu: profilde ödeme/kupon/indirim/çocuk/destek talebi satırı yok; izin kapalıysa puan yok', (tester) async {
     await pump(tester, const ProfileView(), child: const ChildAccess(isChild: true, permissions: {}));
     final labels = await menuLabels(tester);
@@ -294,7 +346,7 @@ void main() {
       expect(labels, isNot(contains(hidden)), reason: hidden);
     }
     // Başvurularım salt okunur açık; yasal metinler (KVKK vb.) okunur, hesap silme yok.
-    for (final shown in ['Başvurularım', 'Yasal metinler', 'Favorilerim', 'Hesap ayarları', 'Çıkış yap']) {
+    for (final shown in ['Başvurularım', 'Yasal metinler', 'Favorilerim', 'Hesap ayarları', 'Profilden çık']) {
       expect(labels, contains(shown), reason: shown);
     }
     expect(tester.takeException(), isNull);

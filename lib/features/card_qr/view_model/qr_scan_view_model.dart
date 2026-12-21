@@ -1,8 +1,10 @@
 import '../../../core/base/base_view_model.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
+import '../../../core/network/child_profile_codes.dart';
 import '../../../data/models/card/digital_card.dart';
 import '../../../data/models/opportunities/counter_use.dart';
+import '../../../data/models/profile/child_access.dart';
 import '../../../data/repositories/card_repository.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 import '../../buan/tasks/buan_task_events.dart';
@@ -13,6 +15,10 @@ enum ScanPhase { scanning, submitting, success, failure }
 /// D2 · QR Okut: okunan dönen jetonu konumla birlikte `POST /buan/qr-checkin`'e gönderir.
 /// Kasada okutma QR'ı (`<site>/firsat-okut#f=&y=&k=`, karar 0010) okunursa fırsat kullanımı yapılır
 /// (`POST firsatlar/okut`, konumsuz) ve sonuç [counterUse]'da döner.
+///
+/// Çocuk oturumu ([childAccess]): ekran BUAN ya da FIRSAT açıkken açılır; her dal kendi iznini ister (tesis girişi BUAN,
+/// kasada fırsat FIRSAT), firma daveti veliye aittir. Kapalı dal istek göndermez, sunucunun 403'üyle aynı hata
+/// gösterilir.
 class QrScanViewModel extends BaseViewModel {
   QrScanViewModel(
     this._repo, {
@@ -20,7 +26,9 @@ class QrScanViewModel extends BaseViewModel {
     OpportunityRepository? opportunities,
     String? siteUrl,
     void Function(String code)? onFirmInvite,
-  }) : _locate = locate ?? _noGeo,
+    ChildAccess Function()? childAccess,
+  }) : _childAccess = childAccess ?? _adult,
+       _locate = locate ?? _noGeo,
        _opportunities = opportunities,
        _siteUrl = siteUrl,
        _onFirmInvite = onFirmInvite;
@@ -30,6 +38,24 @@ class QrScanViewModel extends BaseViewModel {
   final String? _siteUrl;
   final Future<GeoPoint?> Function() _locate;
   final void Function(String code)? _onFirmInvite;
+  final ChildAccess Function() _childAccess;
+
+  static ChildAccess _adult() => ChildAccess.adult;
+
+  /// Çocukta bu dal kapalıysa sunucunun vereceği 403 (istek gitmez); açıksa null.
+  AppException? _childBlock({ChildPermission? permission}) {
+    final access = _childAccess();
+    if (!access.isChild) return null;
+    if (permission == null) return const ForbiddenException(code: ChildProfileCodes.parentRequired);
+    if (access.allows(permission)) return null;
+    return ForbiddenException(code: ChildProfileCodes.permissionOff, extras: {ChildProfileCodes.permissionExtra: permission.wire});
+  }
+
+  void _blocked(AppException e) {
+    _error = e;
+    _phase = ScanPhase.failure;
+    notify();
+  }
 
   /// Firma yetkili daveti (`<site>/firma/davet#k=<kod>`): yalnız sitenin kökeni ve yolu kabul edilir; değilse null.
   static String? firmInviteCode(String raw, {required String siteUrl}) {
@@ -76,6 +102,8 @@ class QrScanViewModel extends BaseViewModel {
     final invite = _onFirmInvite, inviteSite = _siteUrl;
     final firmCode = inviteSite == null || invite == null ? null : firmInviteCode(code, siteUrl: inviteSite);
     if (firmCode != null) {
+      _lastCode = code;
+      if (_childBlock() case final e?) return _blocked(e);
       invite!(firmCode);
       return;
     }
@@ -87,6 +115,7 @@ class QrScanViewModel extends BaseViewModel {
     final site = _siteUrl, opportunities = _opportunities;
     final counter = site == null ? null : CounterCode.tryParse(code, siteUrl: site);
     if (counter != null && opportunities != null) {
+      if (_childBlock(permission: ChildPermission.opportunity) case final e?) return _blocked(e);
       final r = await opportunities.redeemAtCounter(counter);
       if (isDisposed) return;
       switch (r) {
@@ -101,6 +130,7 @@ class QrScanViewModel extends BaseViewModel {
       notify();
       return;
     }
+    if (_childBlock(permission: ChildPermission.buan) case final e?) return _blocked(e);
     GeoPoint? geo;
     GeoIssue? issue;
     try {

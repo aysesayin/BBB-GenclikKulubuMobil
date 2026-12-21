@@ -16,11 +16,24 @@ import 'mascot.dart';
 
 /// S4 · Boş durum: blob + uykulu maskot + başlık + tek CTA.
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.title, required this.message, this.ctaLabel, this.onCta, this.mood = MascotMood.sleepy});
+  const EmptyState({
+    super.key,
+    required this.title,
+    required this.message,
+    this.ctaLabel,
+    this.onCta,
+    this.secondaryLabel,
+    this.onSecondary,
+    this.mood = MascotMood.sleepy,
+  });
 
   final String title, message;
   final String? ctaLabel;
   final VoidCallback? onCta;
+
+  /// İkincil eylem (çerçeveli düğme, birincilin altında).
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
   final MascotMood mood;
 
   @override
@@ -29,7 +42,18 @@ class EmptyState extends StatelessWidget {
         motion: MascotMotion.float,
         title: title,
         message: message,
-        actions: [if (ctaLabel != null && onCta != null) AppButton(label: ctaLabel!, onPressed: onCta)],
+        actions: [
+          if (ctaLabel != null && onCta != null) AppButton(label: ctaLabel!, onPressed: onCta),
+          if (secondaryLabel != null && onSecondary != null) ...[
+            const SizedBox(height: 8),
+            AppButton(
+              label: secondaryLabel!,
+              onPressed: onSecondary,
+              variant: AppButtonVariant.outlineInk,
+              size: AppButtonSize.medium,
+            ),
+          ],
+        ],
       );
 }
 

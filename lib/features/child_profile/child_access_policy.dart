@@ -19,12 +19,16 @@ final class ChildPermissionOff extends ChildBlock {
 }
 
 /// Tablonun bir satırı: [prefix] ile başlayan yollar [permission] ister; [permission] null → yalnız veli.
+/// [orPermission]: ekran iki bölümün işini görüyorsa (QR okut: tesis girişi BUAN, kasada fırsat FIRSAT) ikisinden biri
+/// açıkken de açıktır; ikisi de kapalıysa [permission] kapalı sayılır.
 class ChildRule {
-  const ChildRule.parent(this.prefix) : permission = null;
-  const ChildRule.permission(this.prefix, ChildPermission this.permission);
+  const ChildRule.parent(this.prefix) : permission = null, orPermission = null;
+  const ChildRule.permission(this.prefix, ChildPermission this.permission) : orPermission = null;
+  const ChildRule.eitherPermission(this.prefix, ChildPermission this.permission, ChildPermission this.orPermission);
 
   final String prefix;
   final ChildPermission? permission;
+  final ChildPermission? orPermission;
 
   bool matches(String path) => path.startsWith(prefix);
 }
@@ -63,13 +67,18 @@ abstract final class ChildAccessPolicy {
     ChildRule.parent(Routes.deleteRequested),
     ChildRule.parent(Routes.firmPanel),
     ChildRule.parent(Routes.invite), // `buan/davet-baglantim` YETISKIN
+    // Kayıt (ve davet bağlantısı `/davet/:code` → kayıt): çocuk oturumu açıkken başka hesap açmak veli işidir (site
+    // `/kayit`, `/davet`).
+    ChildRule.parent(Routes.register),
     // Hediye pazarı ve hediyelerim (HEDIYE); BU'AN'ın geri kalanı ve puanlar (BUAN).
     ChildRule.permission(Routes.market, ChildPermission.gift),
     ChildRule.permission(Routes.myGifts, ChildPermission.gift),
     ChildRule.permission(Routes.buan, ChildPermission.buan),
     ChildRule.permission(Routes.points, ChildPermission.buan),
     ChildRule.permission(Routes.pointMovements, ChildPermission.buan),
-    ChildRule.permission(Routes.qrScan, ChildPermission.buan), // tesis girişi `tesis-girisi` BUAN
+    // QR okut: tesis girişi (`tesis-girisi` BUAN) ve kasada fırsat (`firsatlar/okut` FIRSAT); ekran her dalı ayrıca
+    // denetler (`QrScanViewModel`), firma daveti `/firma` ile zaten veliye ait.
+    ChildRule.eitherPermission(Routes.qrScan, ChildPermission.buan, ChildPermission.opportunity),
     // Oyunlar (OYUN) ve fırsatlar (FIRSAT; `/firsat` hem `/firsatlar/**` hem `/firsat/{id}/**`).
     ChildRule.permission(Routes.games, ChildPermission.game),
     ChildRule.permission('/oyun/', ChildPermission.game), // tam ekran oyunlar (`GameRoutes`)
@@ -92,7 +101,9 @@ abstract final class ChildAccessPolicy {
     if (rule == null) return null;
     final permission = rule.permission;
     if (permission == null) return const ChildParentOnly();
-    return access.allows(permission) ? null : ChildPermissionOff(permission);
+    if (access.allows(permission)) return null;
+    if (rule.orPermission case final other? when access.allows(other)) return null;
+    return ChildPermissionOff(permission);
   }
 
   static bool blocks(ChildAccess access, String? location) => location != null && blockOf(access, location) != null;

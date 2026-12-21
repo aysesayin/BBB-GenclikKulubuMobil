@@ -151,15 +151,31 @@ class ChildApprovalViewModel extends BaseViewModel {
     }
     _start();
     final r = await _repo.submitChildApprovalCode(request.id, code);
-    _busy = false;
     if (isDisposed) return;
     switch (r) {
       case Success(:final data):
         _handleStatus(data);
       case Failure(:final error):
+        // Site `cocukOnayKurtarma`: kod sunucuya ulaşıp yanıt yolda kaybolduysa istek onaylanmış olabilir; durum bir
+        // kez sorulur. Onaylandıysa akış biter, değilse ilk hata gösterilir.
+        if (await _recoveredAfter(error, request.id)) break;
+        if (isDisposed) return;
         _fail(error);
     }
+    _busy = false;
     notify();
+  }
+
+  /// Ağ ya da sunucu hatasından sonra durumu bir kez sorar; istek karara bağlandıysa true.
+  Future<bool> _recoveredAfter(AppException error, String requestId) async {
+    if (error is! NetworkException && error is! ServerException) return false;
+    final status = await _repo.childApprovalStatus(requestId);
+    if (isDisposed) return true;
+    if (status case Success(:final data) when childApprovalOutcomeOf(data.status) != null) {
+      _handleStatus(data);
+      return true;
+    }
+    return false;
   }
 
   /// Veliye kodu yeniden gönderir; süre dolmadan çağrılmaz.

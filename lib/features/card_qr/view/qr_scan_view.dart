@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/card_repository.dart';
@@ -36,6 +37,7 @@ class QrScanView extends StatelessWidget {
       opportunities: sl<OpportunityRepository>(),
       siteUrl: ApiConfig.liveSiteUrl,
       onFirmInvite: (code) => context.pushReplacement(Routes.firmInviteWithCode(code)),
+      childAccess: () => ChildAccessScope.read(context),
     ),
     child: const _Body(),
   );

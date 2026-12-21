@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/child_profile_codes.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/interceptors/child_access_interceptor.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/child_access_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
@@ -212,6 +214,23 @@ void main() {
     expect(calls, hasLength(3));
     calls.last.complete(const Success(_child));
     await settle();
+  });
+
+  test('kısıt 403: yalnız çocukta ve GET dışı işlemde bildirilir (site cocukKisitOlayi)', () async {
+    final seen = <ChildRestriction?>[];
+    controller.restriction.addListener(() => seen.add(controller.restriction.value));
+    const post = ChildRestriction(code: ChildProfileCodes.parentRequired, method: 'POST');
+    controller.onRestricted(post);
+    expect(seen, isEmpty, reason: 'yetişkin');
+
+    await session.signIn(accessToken: 'a', refreshToken: 'r', user: _user);
+    calls.single.complete(const Success(_child));
+    await settle();
+    controller.onRestricted(const ChildRestriction(code: ChildProfileCodes.parentRequired, method: 'GET'));
+    expect(seen, isEmpty, reason: 'GET: ekran kendi boş/kapalı durumunu gösterir');
+    controller.onRestricted(post);
+    controller.onRestricted(post);
+    expect(seen.whereType<ChildRestriction>(), [post, post], reason: 'aynı kısıt yeniden gelirse yine açılır');
   });
 
   test('süren okuma varken yenileme istenirse bittikten sonra bir kez daha okunur', () async {

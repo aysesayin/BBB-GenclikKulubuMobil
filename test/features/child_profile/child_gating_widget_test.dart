@@ -1,5 +1,6 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/child_profile_codes.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/interceptors/child_access_interceptor.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/main_shell.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/child_access_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
@@ -10,6 +11,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/home_items.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
 import 'package:bbb_genclik_kulubu_app/features/child_profile/view/child_blocked_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/child_profile/widgets/child_restriction_listener.dart';
 import 'package:bbb_genclik_kulubu_app/features/child_profile/widgets/sign_out_reason_notice.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/view_model/event_detail_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/widgets/event_apply_bar.dart';
@@ -125,24 +127,93 @@ void main() {
 
   testWidgets('kapalı ekran: veliye ait ve izin kapalı metinleri', (tester) async {
     await pump(tester, const ChildBlockedView());
-    expect(find.text('Bu işlemi velin yapabilir.'), findsOneWidget);
+    expect(find.text('Bu işlemi velin yapabilir'), findsOneWidget);
+    expect(find.textContaining('velin kendi hesabından yapar'), findsOneWidget);
     expect(find.text("Keşfet'e dön"), findsOneWidget);
+    expect(find.text('Velini davet et'), findsNothing);
     await pump(tester, const ChildBlockedView(permission: ChildPermission.game));
-    expect(find.text('Bu bölüm velin tarafından kapatıldı.'), findsOneWidget);
+    expect(find.text('Bu bölüm şu an kapalı'), findsOneWidget);
+    expect(find.textContaining('bölümünü kapattı'), findsOneWidget);
+  });
+
+  testWidgets('kapalı ekran: velisi bağlı olmayan çocuğa "Velini davet et" (sözleşme §4.2); bölüm kapalıysa yok', (tester) async {
+    const noParent = ChildAccess(isChild: true, permissions: {}, parentLinked: false);
+    await pump(tester, const ChildBlockedView(access: noParent));
+    expect(find.textContaining('Henüz bağlı bir velin yok'), findsOneWidget);
+    expect(find.text('Velini davet et'), findsOneWidget);
+    expect(find.text("Keşfet'e dön"), findsOneWidget, reason: 'ikincil düğme');
+    await pump(tester, const ChildBlockedView(access: noParent, permission: ChildPermission.game));
+    expect(find.text('Velini davet et'), findsNothing);
+  });
+
+  testWidgets('etkinlik alt çubuğu çocukta "Başvur" yerine veli notu', (tester) async {
+    await pump(
+      tester,
+      EventApplyBar(cta: EventCta.apply, busy: false, onApply: () {}, onCalendar: () {}, showApply: false),
+      access: const ChildAccess(isChild: true, permissions: {}),
+    );
+    expect(find.byKey(const Key('childParentNote')), findsOneWidget);
+    expect(find.text('Bu işlemi velin yapabilir'), findsOneWidget);
   });
 
   testWidgets('giriş ekranı notu: neden bir kez söylenir ve oturumdan silinir', (tester) async {
     final session = SessionController(secure: SecureStorage(), cache: cache)
       ..noteRejection(code: 'oturum.gecersiz', cause: ChildProfileCodes.sessionClosed);
     await pump(tester, SignOutReasonNotice(session: session));
-    expect(find.text('Velin bu cihazdaki oturumu kapattı.'), findsOneWidget);
+    expect(find.text('Velin bu cihazın bağlantısını kaldırdı.'), findsOneWidget);
     expect(session.signOutReason, isNull);
 
     session.noteRejection(code: ChildProfileCodes.profileExpired);
     await pump(tester, SignOutReasonNotice(key: UniqueKey(), session: session));
-    expect(find.text('18 yaşını doldurdun; yeniden giriş yap.'), findsOneWidget);
+    expect(find.textContaining('18 yaşını doldurduğun için genç üyeliğin sona erdi.'), findsOneWidget);
 
     await pump(tester, SignOutReasonNotice(key: UniqueKey(), session: session));
-    expect(find.text('18 yaşını doldurdun; yeniden giriş yap.'), findsNothing);
+    expect(find.textContaining('18 yaşını doldurduğun için'), findsNothing);
+  });
+
+  testWidgets('"Profilden çık" sonrası giriş ekranı "Profilden çıkıldı." der (site ?neden=cikis)', (tester) async {
+    final session = SessionController(secure: SecureStorage(), cache: cache);
+    await session.signIn(accessToken: 'a', refreshToken: 'r', user: const SessionUser(id: 'c', firstName: 'E', lastName: 'K'));
+    await session.signOutConfirmed(reason: ChildProfileCodes.leftProfile);
+    await pump(tester, SignOutReasonNotice(session: session));
+    expect(find.text('Profilden çıkıldı.'), findsOneWidget);
+  });
+  testWidgets('ortak "Velinin işi" kutusu: GET dışı kısıt 403\'ünde bir kez açılır; GET\'te açılmaz', (tester) async {
+    final controller = await controllerWith(const ChildAccess(isChild: true, permissions: {}));
+    final navigatorKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        theme: AppTheme.light,
+        locale: const Locale('tr'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        builder: (_, child) => ChildRestrictionListener(controller: controller, navigatorKey: navigatorKey, child: child!),
+        home: const Scaffold(body: Text('ekran')),
+      ),
+    );
+    controller.onRestricted(const ChildRestriction(code: ChildProfileCodes.parentRequired, method: 'GET'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('childRestrictionSheet')), findsNothing);
+
+    controller
+      ..onRestricted(const ChildRestriction(code: ChildProfileCodes.parentRequired, method: 'POST'))
+      ..onRestricted(const ChildRestriction(code: ChildProfileCodes.parentRequired, method: 'POST'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('childRestrictionSheet')), findsOneWidget);
+    expect(find.text('Velinin işi'), findsOneWidget);
+    expect(find.text('Bu işlemi velin yapabilir'), findsOneWidget);
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('childRestrictionSheet')), findsNothing);
+
+    controller.onRestricted(const ChildRestriction(code: ChildProfileCodes.permissionOff, permission: 'OYUN', method: 'PUT'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bu bölüm şu an kapalı'), findsOneWidget);
   });
 }

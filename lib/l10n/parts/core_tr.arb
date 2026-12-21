@@ -74,7 +74,7 @@
   "errorConflict": "Bu işlem şu an yapılamıyor (stok ya da kontenjan dolmuş olabilir).",
   "errorForbidden": "Bu içerik için uygun değilsin.",
   "errorChildParentRequired": "Bu işlemi velin yapabilir.",
-  "errorChildPermissionOff": "Bu bölüm velin tarafından kapatıldı.",
+  "errorChildPermissionOff": "Velin bu bölümü kapattı.",
   "errorRateLimit": "Biraz hızlı gittin; birkaç saniye sonra tekrar dene.",
   "errorUnavailable": "Bu bölüm şu an kullanılamıyor.",
   "emptyTitle": "Burası biraz sessiz",

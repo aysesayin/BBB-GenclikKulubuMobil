@@ -13,9 +13,12 @@ import 'user_code_row.dart';
 
 /// Profil başlığı: blob avatar (baş harfler) + düzenle butonu, ad, seviye çipi, üye no, kullanıcı kodu, maskeli TCKN.
 class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({super.key, required this.user, required this.onEditAvatar, this.avatarBusy = false});
+  const ProfileHeader({super.key, required this.user, required this.onEditAvatar, this.avatarBusy = false, this.ageGroupLabel});
 
   final UserProfile user;
+
+  /// Çocuk oturumunda kişinin kendi adı ("Genç üye" / "Minik üye"); yetişkinde ve yaş grubu bilinmiyorsa null.
+  final String? ageGroupLabel;
   /// null → düzenleme düğmesi yok (ör. çocuk oturumu: profil değişikliği veliye ait).
   final VoidCallback? onEditAvatar;
   final bool avatarBusy;
@@ -46,6 +49,7 @@ class ProfileHeader extends StatelessWidget {
           spacing: 8,
           runSpacing: 4,
           children: [
+            if (ageGroupLabel case final label?) _AgeGroupChip(text: label),
             // Seviye okunamazsa çip çizilmez.
             if (user.levelName.isNotEmpty) _LevelChip(text: l.profileLevelChip(user.level, user.levelName)),
             if (user.memberNo.isNotEmpty)
@@ -146,6 +150,31 @@ class ProfileAvatar extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Çocuğun yaş grubu adı: kilit + "Genç üye" (site hesap kabuğundaki rozet).
+class _AgeGroupChip extends StatelessWidget {
+  const _AgeGroupChip({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      key: const Key('profileAgeGroup'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: p.yelS, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppIcon(AppIcons.lock, size: 14, color: p.ink, strokeWidth: 2.4),
+          const SizedBox(width: 5),
+          Text(text, style: AppTypography.body(13, weight: FontWeight.w900, color: p.ink)),
         ],
       ),
     );

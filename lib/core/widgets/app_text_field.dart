@@ -11,6 +11,7 @@ class AppTextField extends StatelessWidget {
     required this.label,
     this.controller,
     this.hint,
+    this.helper,
     this.errorText,
     this.keyboardType,
     this.inputFormatters,
@@ -29,6 +30,9 @@ class AppTextField extends StatelessWidget {
   final String label;
   final TextEditingController? controller;
   final String? hint, errorText;
+
+  /// Alanın altındaki kalıcı ipucu (yer tutucudan farklı olarak yazınca kaybolmaz; hata varken hata görünür).
+  final String? helper;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final bool obscure, enabled;
@@ -71,6 +75,8 @@ class AppTextField extends StatelessWidget {
             style: AppTypography.body(17, color: p.ink).copyWith(letterSpacing: letterSpacing),
             decoration: InputDecoration(
               hintText: hint,
+              helperText: helper,
+              helperMaxLines: 3,
               errorText: errorText,
               suffixIcon: suffix,
               constraints: maxLines == 1 ? const BoxConstraints(minHeight: 52) : null,

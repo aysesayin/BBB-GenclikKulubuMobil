@@ -28,6 +28,7 @@ final List<RouteBase> childProfileRootRoutes = [
     builder: (_, s) => ChildDeviceLinkView(
       childId: s.pathParameters['id'] ?? '',
       mode: s.uri.queryParameters['mod'] == 'ata' ? ChildDeviceLinkMode.assign : ChildDeviceLinkMode.code,
+      childName: s.uri.queryParameters['ad'],
     ),
   ),
 ];

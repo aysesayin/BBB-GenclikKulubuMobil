@@ -6,8 +6,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 
-/// Giriş ekranının üstünde, sunucunun kapattığı çocuk oturumunun nedeni (veli cihazı kaldırdı, 18 yaş). Neden ekran
-/// açılınca okunur ve oturumdan silinir (bir kez söylenir); ekran açık kaldıkça görünür. Neden yoksa hiçbir şey çizmez.
+/// Giriş ekranının üstünde, kapanan çocuk oturumunun nedeni (veli cihazı kaldırdı, 18 yaş; ya da çocuk profilden
+/// çıktı). Neden ekran açılınca okunur ve oturumdan silinir (bir kez söylenir); ekran açık kaldıkça görünür. Neden
+/// yoksa hiçbir şey çizmez.
 class SignOutReasonNotice extends StatefulWidget {
   const SignOutReasonNotice({super.key, required this.session});
 
@@ -17,6 +18,7 @@ class SignOutReasonNotice extends StatefulWidget {
   static String? messageFor(AppLocalizations l, String? code) => switch (code) {
     ChildProfileCodes.sessionClosed => l.childSignOutSessionClosed,
     ChildProfileCodes.profileExpired => l.childSignOutProfileExpired,
+    ChildProfileCodes.leftProfile => l.childSignOutLeft,
     _ => null,
   };
 

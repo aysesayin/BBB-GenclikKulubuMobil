@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/child_profile_codes.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/opportunities/claim.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/view_model/card_usage_view_model.dart';
@@ -53,6 +55,25 @@ void main() {
     await loading;
     expect(model.deals.dataOrNull, fresh);
     expect(model.couponWallet.dataOrNull?.balance, 40);
+  });
+
+  test('çocuk oturumu: veliye ait (kupon, indirim) ve izni kapalı kaynaklar istenmez; bölüm 403 ile kapanır', () async {
+    final model = CardUsageViewModel(
+      opportunities: opportunities,
+      buan: buan,
+      coupons: coupons,
+      profile: profile,
+      childAccess: () => const ChildAccess(isChild: true, permissions: {ChildPermission.gift}),
+    );
+    await model.load();
+    verifyNever(() => coupons.wallet());
+    verifyNever(() => profile.discounts());
+    verifyNever(() => opportunities.mine());
+    verifyNever(() => buan.wallet());
+    verify(() => buan.myGifts()).called(1);
+    expect((model.couponWallet as ViewError).error.code, ChildProfileCodes.parentRequired);
+    expect((model.deals as ViewError).error.extras[ChildProfileCodes.permissionExtra], 'FIRSAT');
+    expect(model.gifts, isA<ViewSuccess<List<MyGift>>>());
   });
 
   test('saklı yanıt yoksa iskelet: önceki değer yok', () async {

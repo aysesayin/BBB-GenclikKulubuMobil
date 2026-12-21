@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 
+import '../../../data/models/profile/child_access.dart';
 import '../../../data/repositories/account_extras_repository.dart';
 import '../../../data/repositories/consent_repository.dart';
 import '../../../data/repositories/contact_change_repository.dart';
@@ -28,6 +29,7 @@ import '../../../data/services/support_service.dart';
 import '../../../data/services/survey_service.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
+import '../../session/child_access_controller.dart';
 import '../../storage/secure_storage.dart';
 import '../locator.dart';
 
@@ -40,6 +42,7 @@ void registerProfileModule(GetIt sl) {
               sl<DioClient>(instanceName: liveInstance),
               authService: sl<AuthService>(),
               refreshToken: () => sl<SecureStorage>().refreshToken,
+              childAccess: () => sl.isRegistered<ChildAccessController>() ? sl<ChildAccessController>().access : ChildAccess.adult,
             ) : ProfileService(sl()),
     )
     ..registerLazySingleton<ProfileRepository>(() => ProfileRepositoryImpl(sl()))

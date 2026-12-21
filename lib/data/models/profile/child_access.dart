@@ -45,6 +45,24 @@ enum ChildLinkPath {
   }
 }
 
+/// Çocuğun kendi ekranındaki adı (`yasGrubu`, sözleşme §4.1): 13–17 "Genç üye", 13 altı "Minik üye". Çocuğun kendi
+/// ekranında "çocuk profili" sözü kullanılmaz.
+enum ChildAgeGroup {
+  teen('GENC'),
+  junior('MINIK');
+
+  const ChildAgeGroup(this.wire);
+
+  final String wire;
+
+  static ChildAgeGroup? parse(Object? wire) {
+    for (final g in values) {
+      if (g.wire == wire) return g;
+    }
+    return null;
+  }
+}
+
 /// Oturumun profili ve açık bölümleri (`GET /api/v1/profil/erisim`, sözleşme `mobil-cocuk-profili.md` §4). Menüyü ve
 /// rota korumasını bu çizer; asıl karar her istekte sunucudadır (403 `cocuk.*`).
 ///
@@ -66,6 +84,12 @@ abstract class ChildAccess with _$ChildAccess {
 
     /// `pinTanimli`: false → PIN alanı yok, yalnız "Velimden iste" (B2).
     @Default(false) bool pinSet,
+
+    /// `yasGrubu` (yalnız çocukta; eski sunucuda yok → null, ad gösterilmez).
+    ChildAgeGroup? ageGroup,
+
+    /// `veliBagli`: false → işi yapacak veli yok; "Velini davet et" (§4.2). Alan yoksa (eski sunucu) bağlı sayılır.
+    @Default(true) bool parentLinked,
   }) = _ChildAccess;
 
   const ChildAccess._();

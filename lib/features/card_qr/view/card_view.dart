@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/app_exception.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
@@ -52,6 +53,8 @@ class CardView extends StatelessWidget {
             points: BuanPointsStore.shared,
             coupons: sl<CouponRepository>(),
             profile: sl<ProfileRepository>(),
+            // `create` dinleyemez: erişim yükleme anında okunur.
+            childAccess: () => ChildAccessScope.read(context),
           )..load(),
         ),
       ],

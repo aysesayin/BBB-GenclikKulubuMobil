@@ -1,17 +1,17 @@
 {
   "@@locale": "tr",
-  "childBlockedParentTitle": "Velin gerekli",
-  "childBlockedPermissionTitle": "Bu bölüm kapalı",
+  "childBlockedParentTitle": "Bu işlemi velin yapabilir",
+  "childBlockedPermissionTitle": "Bu bölüm şu an kapalı",
   "childBlockedBackHome": "Keşfet'e dön",
-  "childSignOutSessionClosed": "Velin bu cihazdaki oturumu kapattı.",
-  "childSignOutProfileExpired": "18 yaşını doldurdun; yeniden giriş yap.",
+  "childSignOutSessionClosed": "Velin bu cihazın bağlantısını kaldırdı.",
+  "childSignOutProfileExpired": "18 yaşını doldurduğun için genç üyeliğin sona erdi. Kendi hesabınla giriş yapabilirsin.",
   "childSignOutTitle": "Profilden çık",
   "childSignOutIntro": "Bu cihazı velin bağladı. Çıkmak için velinin belirlediği PIN'i gir ya da velinden onay iste.",
   "childSignOutIntroNoPin": "Bu cihazı velin bağladı. Çıkmak için velinden onay iste.",
   "childSignOutPinLabel": "Velinin PIN'i",
   "childSignOutPinAction": "Çıkış yap",
   "childSignOutPinFormat": "PIN 4–6 rakam olmalı.",
-  "childSignOutPinWrong": "{count, plural, =0{PIN yanlış.} other{PIN yanlış. {count} deneme hakkın kaldı.}}",
+  "childSignOutPinWrong": "{count, plural, =0{PIN yanlış. Deneme hakkın kalmadı.} other{PIN yanlış. {count} deneme hakkın kaldı.}}",
   "@childSignOutPinWrong": {
     "placeholders": {
       "count": {
@@ -19,7 +19,7 @@
       }
     }
   },
-  "childSignOutPinLocked": "Çok fazla yanlış deneme. {time} sonra yeniden dene ya da velinden iste.",
+  "childSignOutPinLocked": "Çok fazla yanlış PIN girildi. Kalan süre: {time}. Sonra tekrar dene ya da velinden iste.",
   "@childSignOutPinLocked": {
     "placeholders": {
       "time": {
@@ -41,12 +41,30 @@
     }
   },
   "childSignOutCodeLabel": "Velinin söylediği kod",
-  "childSignOutCodeAction": "Kodu gönder",
+  "childSignOutCodeAction": "Kodla çık",
   "childSignOutCodeFormat": "Kod 6 rakam olmalı.",
   "childSignOutCodeWrong": "Kod yanlış. Velinle bir daha kontrol et.",
   "childSignOutExpired": "İsteğin süresi doldu. Yeniden isteyebilirsin.",
   "childSignOutNewRequest": "Yeniden iste",
   "childSignOutStay": "Vazgeç",
   "childApplicationsReadOnly": "Başvurularını buradan takip edebilirsin; iptal ve ödeme gibi işlemleri velin yapar.",
-  "childMenuLegal": "Yasal metinler"
+  "childMenuLegal": "Yasal metinler",
+  "childBlockedParentBody": "Ödeme, kayıt ve hesap ayarlarını velin kendi hesabından yapar. İstersen birlikte bakın.",
+  "childBlockedPermissionBody": "Velin {section} bölümünü kapattı. Açmasını velinden isteyebilirsin.",
+  "@childBlockedPermissionBody": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "childBlockedNoParent": "Henüz bağlı bir velin yok. Velini Bursa Hesabı'ndan davet edebilirsin; bağlanınca bu işlemleri o yapar.",
+  "childInviteParent": "Velini davet et",
+  "childRestrictedTitle": "Velinin işi",
+  "childAgeGroupTeen": "Genç üye",
+  "childAgeGroupJunior": "Minik üye",
+  "childSignOutLeft": "Profilden çıkıldı.",
+  "childSignOutPinHint": "Velinin belirlediği 4–6 haneli PIN.",
+  "childSignOutPinWrongNoCount": "PIN yanlış.",
+  "childSignOutCodeHint": "Velin isteği açınca ekranında 6 haneli bir kod görür."
 }

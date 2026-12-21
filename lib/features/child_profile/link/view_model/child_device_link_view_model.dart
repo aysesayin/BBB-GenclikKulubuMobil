@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/base/base_view_model.dart';
@@ -7,6 +9,7 @@ import '../../../../core/network/child_profile_codes.dart';
 import '../../../../data/models/profile/child_link.dart';
 import '../../../../data/repositories/child_link_repository.dart';
 import '../../../../data/services/live/mappers/child_link_mapper.dart';
+import '../../../profile/children/view_model/child_approval_poller.dart';
 
 /// Velinin "Cihaz bağla" (kod + QR) ve "Bu cihazı çocuğa ata" ekranı ortak akışı.
 enum ChildDeviceLinkMode { code, assign }
@@ -47,18 +50,46 @@ enum ChildDeviceLinkIssue {
 ///    ([requestCode] yeniden; eskisi geçersizleşir). [ChildDeviceLinkMode.assign]: [assign] (ekran önce güçlü onay
 ///    sorar) → başarıda cihaz çocuk oturumuyla açıldı ([assigned]).
 /// 4. `beyan_gerekli`: metin yeniden okunur, beyan sıfırlanır ve yeniden sorulur.
+/// 5. Kod ekrandayken çocuğun cihazları ([devices], `GET cocuklar/{id}/oturumlar`) [pollEvery]'de bir okunur
+///    (site `CocukCihazBaglaDiyalogu`: 5 sn); kod üretilmeden önce bilinmeyen bir oturum görününce [linkedDevice] dolar
+///    ("Cihaz bağlandı"). Yoklama uygulama arka plandayken durur ([ChildApprovalPoller]), kodun süresi dolunca biter.
 class ChildDeviceLinkViewModel extends BaseViewModel {
   ChildDeviceLinkViewModel(
     this._repo, {
     required this.childId,
     this.mode = ChildDeviceLinkMode.code,
+    this.childName,
     DateTime Function()? now,
-  }) : _now = now ?? (() => DateTime.now().toUtc());
+    Future<ApiResult<List<ChildLinkedDevice>>> Function()? devices,
+    this.pollEvery = const Duration(seconds: 5),
+  }) : _now = now ?? (() => DateTime.now().toUtc()),
+       _devices = devices;
 
   final ChildLinkRepository _repo;
   final String childId;
   final ChildDeviceLinkMode mode;
   final DateTime Function() _now;
+  final Future<ApiResult<List<ChildLinkedDevice>>> Function()? _devices;
+
+  /// Çocuğun adı (başlık ve açıklamalar); bilinmiyorsa null.
+  final String? childName;
+
+  /// Kod ekrandayken cihaz listesinin yoklama aralığı.
+  final Duration pollEvery;
+
+  late final _poller = ChildApprovalPoller(every: pollEvery, onTick: () => unawaited(checkLinked()));
+
+  /// Kod üretilmeden önce bağlı olan oturumlar (yeni cihaz bunlarda olmayandır); okunamadıysa null.
+  Set<String>? _known;
+  bool _checking = false;
+
+  ChildLinkedDevice? _linked;
+
+  /// Kod ekrandayken bağlanan cihaz ("Cihaz bağlandı: {cihaz}"); bağlanmadıysa null.
+  ChildLinkedDevice? get linkedDevice => _linked;
+
+  /// Cihazın bağlanması bekleniyor (yoklama çalışıyor).
+  bool get polling => _poller.running;
 
   bool _loading = true;
   bool get loading => _loading;
@@ -138,17 +169,64 @@ class ChildDeviceLinkViewModel extends BaseViewModel {
     notify();
   }
 
-  /// Kod üretir (ilk kez ya da "Yeni kod al"); eski kod sunucuda geçersizleşir.
+  /// Kod üretir (ilk kez ya da "Yeni kod oluştur"); eski kod sunucuda geçersizleşir. Önce bağlı cihazlar okunur
+  /// (yeni cihazı ayırmak için), sonra yoklama başlar.
   Future<void> requestCode() => _run(() async {
+    await _rememberDevices();
     final r = await _repo.createLinkCode(childId: childId, consentTextId: _text!.id);
     switch (r) {
       case Success(:final data):
         _code = data;
+        _syncPoll();
         return null;
       case Failure(:final error):
         return error;
     }
   });
+
+  Future<void> _rememberDevices() async {
+    final load = _devices;
+    if (load == null) return;
+    final r = await load();
+    // Okunamazsa eldeki liste kalır (ilk başarılı yoklama taban olur): yanlışlıkla "bağlandı" denmesin.
+    if (r case Success(:final data)) _known = {for (final d in data) d.sessionId};
+  }
+
+  /// Yoklama: kod geçerliyken ve henüz cihaz bağlanmadıysa.
+  void _syncPoll() {
+    if (_devices != null && _code != null && !expired && _linked == null && !isDisposed) {
+      _poller.start();
+    } else {
+      _poller.stop();
+    }
+  }
+
+  /// Cihaz listesini bir kez okur; kod üretilmeden önce bilinmeyen oturum varsa bağlandı sayılır.
+  @visibleForTesting
+  Future<void> checkLinked() async {
+    final load = _devices;
+    if (load == null || _checking || _linked != null || _code == null) return;
+    if (expired) return _syncPoll();
+    _checking = true;
+    final r = await load();
+    _checking = false;
+    if (isDisposed) return;
+    if (r case Success(:final data)) {
+      final known = _known;
+      if (known == null) {
+        _known = {for (final d in data) d.sessionId};
+        return;
+      }
+      for (final d in data) {
+        if (!known.contains(d.sessionId)) {
+          _linked = d;
+          break;
+        }
+      }
+    }
+    _syncPoll();
+    if (_linked != null) notify();
+  }
 
   /// "Bu cihazı çocuğa ata" (ekran güçlü onayı aldıktan sonra çağırır).
   Future<void> assign() => _run(() async {
@@ -219,4 +297,10 @@ class ChildDeviceLinkViewModel extends BaseViewModel {
     AppException(code: ChildProfileCodes.parentSessionInvalid) => ChildDeviceLinkIssue.parentSessionInvalid,
     _ => ChildDeviceLinkIssue.other,
   };
+
+  @override
+  void dispose() {
+    _poller.dispose();
+    super.dispose();
+  }
 }

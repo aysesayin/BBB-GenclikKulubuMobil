@@ -43,6 +43,7 @@ void main() {
     Routes.firmPanel,
     Routes.firmInvite,
     Routes.invite,
+    Routes.register, // site: çocuk oturumunda kayıt (yeni hesap) veliye ait
   ];
 
   const byPermission = {
@@ -55,7 +56,6 @@ void main() {
     '/buan/gorev/takip-et': ChildPermission.buan,
     Routes.points: ChildPermission.buan,
     Routes.pointMovements: ChildPermission.buan,
-    Routes.qrScan: ChildPermission.buan,
     Routes.games: ChildPermission.game,
     GameRoutes.sudoku: ChildPermission.game,
     Routes.opportunities: ChildPermission.opportunity,
@@ -110,6 +110,16 @@ void main() {
       final onlyThis = ChildAccess(isChild: true, permissions: {p});
       expect(ChildAccessPolicy.blockOf(onlyThis, r), isNull, reason: '$r yalnız ${p.wire} ile');
     }
+  });
+
+  test('QR okut BUAN ya da FIRSAT ile açık (tezgâh fırsatı da QR\'la okutulur); ikisi de kapalıysa BUAN adına kapalı', () {
+    expect(ChildAccessPolicy.blockOf(const ChildAccess(isChild: true, permissions: {ChildPermission.buan}), Routes.qrScan), isNull);
+    expect(ChildAccessPolicy.blockOf(const ChildAccess(isChild: true, permissions: {ChildPermission.opportunity}), Routes.qrScan), isNull);
+    expect(
+      ChildAccessPolicy.blockOf(_closed, Routes.qrScan),
+      isA<ChildPermissionOff>().having((b) => b.permission, 'permission', ChildPermission.buan),
+    );
+    expect(ChildAccessPolicy.blockOf(ChildAccess.adult, Routes.qrScan), isNull);
   });
 
   test('açık yollar çocukta izinler kapalı olsa da açık', () {

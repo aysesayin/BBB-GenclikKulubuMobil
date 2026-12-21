@@ -64,6 +64,30 @@ void main() {
     expect(ChildAccessMapper.fromJson({'profil': 'cocuk', 'izinler': <String>[]}), ChildAccess.adult);
   });
 
+  test('§1.1/§4.1: yasGrubu GENC|MINIK|null ve veliBagli; eksikse yaş grubu yok, veli bağlı sayılır', () {
+    final teen = ChildAccessMapper.fromJson({'profil': 'COCUK', 'yasGrubu': 'GENC', 'veliBagli': true});
+    expect(teen.ageGroup, ChildAgeGroup.teen);
+    expect(teen.parentLinked, isTrue);
+    final junior = ChildAccessMapper.fromJson({'profil': 'COCUK', 'yasGrubu': 'MINIK', 'veliBagli': false});
+    expect(junior.ageGroup, ChildAgeGroup.junior);
+    expect(junior.parentLinked, isFalse);
+    final old = ChildAccessMapper.fromJson({'profil': 'COCUK', 'yasGrubu': 'BASKA'});
+    expect(old.ageGroup, isNull);
+    expect(old.parentLinked, isTrue, reason: 'eski sunucu: "Velini davet et" gösterilmez');
+    expect(ChildAccessMapper.fromJson({'profil': 'YETISKIN', 'yasGrubu': null, 'veliBagli': false}).ageGroup, isNull);
+  });
+
+  test('önbellek (toJson) yeni alanları taşır: gidiş-dönüş aynı', () {
+    for (final a in [
+      const ChildAccess(isChild: true, permissions: {ChildPermission.game}, ageGroup: ChildAgeGroup.junior, parentLinked: false),
+      const ChildAccess(isChild: true, permissions: {}, ageGroup: ChildAgeGroup.teen),
+      const ChildAccess(isChild: true, permissions: {}),
+    ]) {
+      expect(ChildAccessMapper.fromJson(ChildAccessMapper.toJson(a)), a);
+    }
+    expect(ChildAccessMapper.toJson(const ChildAccess(isChild: true, permissions: {})).containsKey('yasGrubu'), isFalse);
+  });
+
   test('§8: 21 cocuk.* kodu, hepsi önekli; çıkış nedenleri iki 401', () {
     expect(ChildProfileCodes.all, hasLength(21));
     expect(ChildProfileCodes.all.every((c) => c.startsWith('cocuk.')), isTrue);

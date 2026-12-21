@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/di/locator.dart';
+import '../../../core/network/child_profile_codes.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/child_access_controller.dart';
 import '../../../core/session/session_controller.dart';
@@ -35,10 +36,12 @@ class ChildSignOutView extends StatelessWidget {
       final s = session ?? sl<SessionController>();
       return ChildSignOutViewModel(
         repository ?? sl<ChildProfileRepository>(),
-        pinSet: pinSet ?? ChildAccessScope.of(ctx).pinSet,
+        // create dinleyemez (Provider debug assert): erişim bir kez okunur.
+        pinSet: pinSet ?? ChildAccessScope.read(ctx).pinSet,
         now: now,
         onSignedOut: () async {
-          await s.signOutConfirmed();
+          // Giriş ekranı "Profilden çıkıldı." der (site `/cocuk-girisi?neden=cikis`).
+          await s.signOutConfirmed(reason: ChildProfileCodes.leftProfile);
           router?.go(afterSignOut);
         },
       );
@@ -153,13 +156,16 @@ class _BodyState extends State<_Body> {
     final pinError = switch (vm) {
       _ when locked => l.childSignOutPinLocked(_mmss(vm.lockLeft())),
       ChildSignOutViewModel(pinMissing: true) => l.childSignOutPinFormat,
-      ChildSignOutViewModel(pinWrong: true) => l.childSignOutPinWrong(vm.remainingAttempts ?? 0),
+      // Kalan deneme bilinmiyorsa yalnız "PIN yanlış." (0 "Deneme hakkın kalmadı" demektir).
+      ChildSignOutViewModel(pinWrong: true) =>
+        vm.remainingAttempts == null ? l.childSignOutPinWrongNoCount : l.childSignOutPinWrong(vm.remainingAttempts!),
       _ => null,
     };
     return [
       AppTextField(
         key: const Key('childSignOutPin'),
         label: l.childSignOutPinLabel,
+        helper: l.childSignOutPinHint,
         controller: _pin,
         enabled: !vm.busy && !vm.done && !locked,
         obscure: true,
@@ -231,6 +237,7 @@ class _BodyState extends State<_Body> {
       AppTextField(
         key: const Key('childSignOutCode'),
         label: l.childSignOutCodeLabel,
+        helper: l.childSignOutCodeHint,
         controller: _code,
         enabled: !vm.busy && !vm.done,
         keyboardType: TextInputType.number,

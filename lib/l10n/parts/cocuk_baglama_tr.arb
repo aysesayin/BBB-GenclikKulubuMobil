@@ -2,17 +2,17 @@
   "@@locale": "tr",
   "childSetupTitle": "Çocuk profili kur",
   "childSetupEntryHint": "Velin sana kod ya da QR verdiyse",
-  "childSetupIntro": "Velinin uygulamasındaki QR'ı okut ya da 6 haneli kodu yaz.",
+  "childSetupIntro": "Velin sana bir kod verdiyse bu cihazı onun hesabına bağlayabilirsin.",
   "childSetupSignedInTitle": "Önce çıkış yap",
   "childSetupSignedInBody": "Bu cihazda açık bir oturum var. Çocuk profilini kurmak için önce çıkış yap.",
   "childSetupSignOut": "Çıkış yap",
   "childSetupScan": "QR okut",
   "childSetupOr": "ya da",
-  "childSetupCodeLabel": "6 haneli kod",
+  "childSetupCodeLabel": "Bağlama kodu",
   "childSetupSubmit": "Bağlan",
   "childSetupCodeFormat": "Kod 6 rakam olmalı.",
-  "childSetupCodeInvalid": "Kod geçersiz ya da süresi doldu.",
-  "childSetupAttempts": "Biraz sonra tekrar dene ya da QR ile bağlan.",
+  "childSetupCodeInvalid": "Kod yanlış ya da süresi dolmuş. Velinden yeni kod iste.",
+  "childSetupAttempts": "Çok fazla yanlış deneme yapıldı. Velinden yeni kod iste ya da QR'ı okut.",
   "childSetupDeviceLimit": "Cihaz sınırı dolu ({limit} cihaz). Velin bir cihazı kaldırsın; aynı kod 5 dakika boyunca çalışır.",
   "@childSetupDeviceLimit": {
     "placeholders": {
@@ -40,10 +40,10 @@
   "childLinkTitle": "Cihaz bağla",
   "childLinkAssignTitle": "Bu cihazı çocuğa ata",
   "childLinkConsentHeading": "Aydınlatma metni",
-  "childLinkDeclaration": "Bu çocuğun velisiyim ve cihazı ben bağlıyorum.",
-  "childLinkDeclarationRequired": "Devam etmek için beyanı işaretleyin.",
+  "childLinkDeclaration": "Bu çocuğun velisiyim; \"{title}\" metnini okudum, çocuğumun bu cihazda çocuk profiliyle kullanmasını onaylıyorum.",
+  "childLinkDeclarationRequired": "Devam etmek için aydınlatma metnini onaylayıp veli beyanını işaretle.",
   "childLinkGetCode": "Kod oluştur",
-  "childLinkCodeIntro": "Çocuğun cihazında “Çocuk profili kur” ekranını açın, QR'ı okutun ya da kodu yazın.",
+  "childLinkCodeIntro": "Çocuğun cihazında Çocuk profili kur ekranını aç; bu kodu yaz ya da QR'ı okut.",
   "childLinkCodeSemantics": "Bağlama kodu {code}",
   "@childLinkCodeSemantics": {
     "placeholders": {
@@ -61,15 +61,15 @@
       }
     }
   },
-  "childLinkExpired": "Kodun süresi doldu.",
-  "childLinkNewCode": "Yeni kod al",
-  "childLinkTextUpdated": "Aydınlatma metni güncellendi. Lütfen yeniden okuyup onaylayın.",
-  "childLinkCentralRequired": "Bu çocuğun Bursa Hesabı bilgisi eksik. Önce çocukları yenileyin.",
+  "childLinkExpired": "Kodun süresi doldu. Yeni kod oluştur.",
+  "childLinkNewCode": "Yeni kod oluştur",
+  "childLinkTextUpdated": "Aydınlatma metni güncellendi. Yeniden okuyup onayla.",
+  "childLinkCentralRequired": "Bu çocuğun Bursa Hesabı bilgisi eksik. Önce çocukları yenile.",
   "childLinkSyncChildren": "Çocukları yenile",
   "childLinkAdult": "Çocuk 18 yaşını doldurdu; cihaz bağlanamaz.",
-  "childLinkNotFound": "Çocuk profili bulunamadı. Listeyi yenileyin.",
+  "childLinkNotFound": "Çocuk profili bulunamadı. Listeyi yenile.",
   "childLinkUnavailable": "Cihaz bağlama şu an kullanılamıyor.",
-  "childLinkDeviceLimit": "Çocuğun cihaz sınırı dolu ({limit} cihaz). Yeni cihaz için bağlı cihazlardan birini kaldırın.",
+  "childLinkDeviceLimit": "Çocuğun cihaz sınırı dolu ({limit} cihaz). Yeni cihaz için bağlı cihazlardan birini kaldır.",
   "@childLinkDeviceLimit": {
     "placeholders": {
       "limit": {
@@ -77,11 +77,73 @@
       }
     }
   },
-  "childLinkDeviceLimitNoCount": "Çocuğun cihaz sınırı dolu. Yeni cihaz için bağlı cihazlardan birini kaldırın.",
-  "childLinkAssignIntro": "Bu cihaz çocuğun profiliyle açılır. Sizin bu cihazdaki oturumunuz kapanır.",
+  "childLinkDeviceLimitNoCount": "Çocuğun cihaz sınırı dolu. Yeni cihaz için bağlı cihazlardan birini kaldır.",
+  "childLinkAssignIntro": "Bu cihazdaki oturumun kapanır, yerine çocuğun için çocuk profili açılır.",
   "childLinkAssignConfirmTitle": "Bu cihaz çocuğa verilsin mi?",
   "childLinkAssignConfirmBody": "Bu cihazdaki oturumun kapanacak, cihaz çocuğun profiliyle açılacak. Kendi hesabına dönmek için çocuk profilinden PIN ya da onayla çıkış gerekir.",
   "childLinkAssignConfirm": "Cihazı ata",
-  "childLinkParentSessionInvalid": "Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.",
-  "childLinkSignInAgain": "Yeniden giriş yap"
+  "childLinkParentSessionInvalid": "Bu cihazdaki oturum doğrulanamadı. Yeniden giriş yapıp tekrar dene.",
+  "childLinkSignInAgain": "Yeniden giriş yap",
+  "childSetupStep1": "Velin Çocuk İşlemleri'nde \"Cihaz bağla\"ya basar.",
+  "childSetupStep2": "Ekranda çıkan 6 haneli kodu buraya yaz ya da QR'ı okut.",
+  "childSetupCodeHint": "Kod 5 dakika geçerli ve bir kez kullanılır.",
+  "childSetupAdultTitle": "Bu cihazda {name} oturumu açık",
+  "@childSetupAdultTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childSetupAdultBody": "Çocuğun bu cihazı kullanacaksa Çocuk İşlemleri'nde çocuğu seçip \"Bu cihazı çocuğa ata\"ya bas. Bu cihazı kodla bağlamak için önce çıkış yap.",
+  "childLinkTitleFor": "{name} için cihaz bağla",
+  "@childLinkTitleFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkAssignTitleFor": "Bu cihazı {name} kullanacak",
+  "@childLinkAssignTitleFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkIntro": "Kod 5 dakika geçerlidir. {name} kodu kendi cihazında Çocuk profili kur ekranına yazar ya da QR'ı okutur.",
+  "@childLinkIntro": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkIntroNoName": "Kod 5 dakika geçerlidir. Çocuğun kodu kendi cihazında Çocuk profili kur ekranına yazar ya da QR'ı okutur.",
+  "@childLinkDeclaration": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkWaiting": "Cihazın bağlanması bekleniyor…",
+  "childLinkLinked": "Cihaz bağlandı: {device}",
+  "@childLinkLinked": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkAssignIntroFor": "Bu cihazdaki oturumun kapanır, yerine {name} için çocuk profili açılır.",
+  "@childLinkAssignIntroFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkAssignWarning": "Bu cihazda profilden çıkmak için PIN ya da senin onayın gerekir. Kendi hesabına başka bir cihazdan girebilirsin."
 }

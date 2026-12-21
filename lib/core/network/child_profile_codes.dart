@@ -97,6 +97,10 @@ abstract final class ChildProfileCodes {
   /// Oturumu kapatan ve giriş ekranında nedeni söylenen 401 kodları.
   static const signOutReasons = {sessionClosed, profileExpired};
 
+  /// Yerel neden (sunucu kodu değil, [all] dışında): çocuk profilden PIN ya da veli onayıyla çıktı; giriş ekranı
+  /// "Profilden çıkıldı." der (site `/cocuk-girisi?neden=cikis`).
+  static const leftProfile = 'yerel.profilden_cikildi';
+
   /// Problem eki adları.
   static const permissionExtra = 'izin'; // OYUN | BUAN | FIRSAT | HEDIYE
   static const remainingAttemptsExtra = 'kalanDeneme';

@@ -11,6 +11,7 @@ import '../../models/buan/buan_wallet.dart';
 import '../../models/profile/account_ops.dart';
 import '../../models/profile/account_settings.dart';
 import '../../models/profile/active_session.dart';
+import '../../models/profile/child_access.dart';
 import '../../models/profile/child_approval.dart';
 import '../../models/profile/child_profile.dart';
 import '../../models/profile/delete_request.dart';
@@ -43,7 +44,9 @@ class LiveProfileService extends ProfileService {
     LiveSupportService? support,
     DateTime Function()? now,
     Future<String?> Function()? refreshToken,
+    ChildAccess Function()? childAccess,
   }) : _live = live,
+       _childAccess = childAccess ?? (() => ChildAccess.adult),
        _refreshToken = refreshToken ?? (() async => null),
        _auth = authService,
        _uploader = uploader ?? LiveDocumentUploader(live),
@@ -55,6 +58,9 @@ class LiveProfileService extends ProfileService {
   final LiveDocumentUploader _uploader;
   final LiveSupportService _support;
   final DateTime Function() _now;
+
+  /// Oturumun çocuk erişimi: çocukta veliye ait ve izni kapalı uçlar istenmez (sunucu 403 döner).
+  final ChildAccess Function() _childAccess;
 
   /// Bu cihazın oturumunu tanımak ve "diğerlerini kapat"ta korumak için.
   final Future<String?> Function() _refreshToken;
@@ -89,8 +95,13 @@ class LiveProfileService extends ProfileService {
   /// `anketler/genel` ([LiveSurveyService.openCount]), ilçe sırası ← `buan/lig?kapsam=ILCE` (lige katılan), rozet vitrini ← `buan/rozetler`
   /// (kazanılanlar). Liste alınamazsa o sayaç 0 / rozet yok kalır; profil yine gelir; lig ya da rozet ucu yoksa o
   /// bölüm çizilmez ([ProfileStats.rankLive], [ProfileStats.badgesLive]).
+  /// Çocuk oturumunda veliye ait anket sayacı (`anket/bekleyenler`) hiç istenmez; BUAN ya da FIRSAT kapalıysa o
+  /// sayaçların uçları da istenmez (sunucu 403 `cocuk.veli_gerekli` / `izin_kapali` döner). Sayaç 0 kalır.
   @override
   Future<ApiResult<ProfileStats>> stats() async {
+    final access = _childAccess();
+    final buanOn = _buan && access.allows(ChildPermission.buan);
+    final opportunityOn = access.allows(ChildPermission.opportunity);
     final (profile, pendingPayments, openSurveys, earned, usedOpportunities, league, badges) = await (
       _live.get(LiveEndpoints.profile, parse: (d) => ProfileMappers.statsFromProfile(Json.map(d)), cacheKey: 'profile.me'),
       _live.get(
@@ -100,23 +111,23 @@ class LiveProfileService extends ProfileService {
             .length,
         cacheKey: 'live.kayitlarim',
       ),
-      LiveSurveyService.openCount(_live),
-      _live.get(
+      access.isChild ? Future.value(const Success(0)) : LiveSurveyService.openCount(_live),
+      !access.allows(ChildPermission.buan) ? _skip<int>() : _live.get(
         LiveEndpoints.myPoints,
         query: const {'sayfa': 1, 'boyut': 1},
         parse: (d) => BuanMappers.points(Json.map(d)).earned,
         cacheKey: 'profile.points.earned',
       ),
-      _live.get(
+      !opportunityOn ? _skip<int>() : _live.get(
         LiveEndpoints.myOpportunities,
         query: const {'durum': 'KULLANILDI', 'sayfa': 1, 'boyut': 1},
         parse: pageTotal,
         cacheKey: 'profile.opportunities.used',
       ),
-      _buan
+      buanOn
           ? _live.get(LiveEndpoints.buanLeague, query: const {'kapsam': 'ILCE'}, parse: (d) => BuanMappers.league(Json.map(d)))
           : _skip<BuanLeague>(),
-      _buan ? _live.get(LiveEndpoints.buanBadges, parse: BuanMappers.badges, cacheKey: 'buan.badges') : _skip<List<BuanBadge>>(),
+      buanOn ? _live.get(LiveEndpoints.buanBadges, parse: BuanMappers.badges, cacheKey: 'buan.badges') : _skip<List<BuanBadge>>(),
     ).wait;
     final ilce = league.dataOrNull;
     final earnedBadges = [...?badges.dataOrNull?.where((b) => b.earned)];

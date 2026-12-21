@@ -2,9 +2,12 @@ import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
+import '../../../core/network/child_profile_codes.dart';
+import '../../../core/router/routes.dart';
 import '../../../data/models/buan/buan_reward.dart';
 import '../../../data/models/buan/buan_wallet.dart';
 import '../../../data/models/opportunities/claim.dart';
+import '../../../data/models/profile/child_access.dart';
 import '../../../data/models/profile/coupon.dart';
 import '../../../data/models/profile/discount.dart';
 import '../../../data/repositories/buan_repository.dart';
@@ -12,6 +15,7 @@ import '../../../data/repositories/coupon_repository.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../../buan/points/buan_points_store.dart';
+import '../../child_profile/child_access_policy.dart';
 
 /// Kartım › "Kartımla neler var": kartla kullanılan her şey tek yerde — fırsat cüzdanı (kullanılmadı / kullanıldı /
 /// süresi doldu), BUAN bakiyesi ve hediyeler, kuponlar, indirimler. Her kaynak ayrı yüklenir; biri gelmezse diğerleri
@@ -19,9 +23,21 @@ import '../../buan/points/buan_points_store.dart';
 class CardUsageViewModel extends BaseViewModel {
   /// [points] verilirse BU'AN hücresi her sayfanın gösterdiği sayıyı ve yolda puanı okur (canlıda cüzdan ucu yok;
   /// verilmezse hücre `buan.wallet()`'tan dolar, canlıda gizlenir).
-  CardUsageViewModel({required this.opportunities, required this.buan, required this.coupons, required this.profile, this.points}) {
+  ///
+  /// Çocuk oturumunda ([childAccess]) veliye ait (kupon, indirim) ve izni kapalı (FIRSAT, BUAN, HEDIYE) kaynaklar hiç
+  /// istenmez; satırları zaten çizilmez ([ChildAccessPolicy]), bölüm sunucunun vereceği 403 ile kapanır.
+  CardUsageViewModel({
+    required this.opportunities,
+    required this.buan,
+    required this.coupons,
+    required this.profile,
+    this.points,
+    ChildAccess Function()? childAccess,
+  }) : _childAccess = childAccess ?? (() => ChildAccess.adult) {
     points?.addListener(_onPoints);
   }
+
+  final ChildAccess Function() _childAccess;
 
   final OpportunityRepository opportunities;
   final BuanRepository buan;
@@ -43,14 +59,25 @@ class CardUsageViewModel extends BaseViewModel {
     couponWallet = ViewLoading(previous: couponWallet.dataOrPrevious ?? _saved(coupons.cachedWallet));
     discounts = ViewLoading(previous: discounts.dataOrPrevious ?? _saved(profile.cachedDiscounts));
     notify();
+    final access = _childAccess();
     await Future.wait([
-      _fetch(opportunities.mine(), (s) => deals = s),
-      _fetch(_buanPoints(), (s) => buanWallet = s),
-      _fetch(buan.myGifts().then((r) => r.map((page) => page.items)), (s) => gifts = s),
-      _fetch(coupons.wallet(), (s) => couponWallet = s),
-      _fetch(profile.discounts(), (s) => discounts = s),
+      _fetch(_gate(access, Routes.myOpportunities, opportunities.mine), (s) => deals = s),
+      _fetch(_gate(access, Routes.points, _buanPoints), (s) => buanWallet = s),
+      _fetch(_gate(access, Routes.myGifts, () => buan.myGifts().then((r) => r.map((page) => page.items))), (s) => gifts = s),
+      _fetch(_gate(access, Routes.coupons, coupons.wallet), (s) => couponWallet = s),
+      _fetch(_gate(access, Routes.discounts, profile.discounts), (s) => discounts = s),
     ]);
   }
+
+  /// Çocukta [route] kapalıysa istek gitmez, sunucunun vereceği 403 döner.
+  static Future<ApiResult<T>> _gate<T>(ChildAccess access, String route, Future<ApiResult<T>> Function() call) async =>
+      switch (ChildAccessPolicy.blockOf(access, route)) {
+        null => call(),
+        ChildParentOnly() => Failure<T>(const ForbiddenException(code: ChildProfileCodes.parentRequired)),
+        ChildPermissionOff(:final permission) => Failure<T>(
+          ForbiddenException(code: ChildProfileCodes.permissionOff, extras: {ChildProfileCodes.permissionExtra: permission.wire}),
+        ),
+      };
 
   Future<void> refresh() => load();
 

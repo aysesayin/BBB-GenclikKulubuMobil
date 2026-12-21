@@ -1,6 +1,10 @@
+import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/child_profile_codes.dart';
+import 'package:bbb_genclik_kulubu_app/core/router/navigator_keys.dart';
+import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
+import 'package:bbb_genclik_kulubu_app/core/session/child_access_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
@@ -8,6 +12,7 @@ import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_sign_out.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/child_profile_repository.dart';
+import 'package:bbb_genclik_kulubu_app/features/child_profile/child_profile_routes.dart';
 import 'package:bbb_genclik_kulubu_app/features/child_profile/view/child_sign_out_view.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -109,6 +114,22 @@ void main() {
     expect(session.isAuthenticated, isTrue);
   });
 
+  testWidgets('yanlış PIN: kalan deneme gelmediyse yalnız "PIN yanlış."; 0 ise "Deneme hakkın kalmadı"; alan ipuçları', (tester) async {
+    repo.pin = const Failure(ValidationException(code: ChildProfileCodes.pinWrong));
+    await pump(tester);
+    expect(find.text('Velinin belirlediği 4–6 haneli PIN.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('childSignOutPin')), '1111');
+    await tester.tap(find.text('Çıkış yap'));
+    await tester.pump();
+    expect(find.text('PIN yanlış.'), findsOneWidget);
+
+    repo.pin = const Failure(ValidationException(code: ChildProfileCodes.pinWrong, extras: {'kalanDeneme': 0}));
+    await tester.enterText(find.byKey(const Key('childSignOutPin')), '2222');
+    await tester.tap(find.text('Çıkış yap'));
+    await tester.pump();
+    expect(find.text('PIN yanlış. Deneme hakkın kalmadı.'), findsOneWidget);
+  });
+
   testWidgets('kilit: alan kapalı, geri sayım (mm:ss)', (tester) async {
     repo.pin = Failure(
       ValidationException(
@@ -120,7 +141,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('childSignOutPin')), '1111');
     await tester.tap(find.text('Çıkış yap'));
     await tester.pump();
-    expect(find.textContaining('15:00 sonra yeniden dene'), findsOneWidget);
+    expect(find.textContaining('Kalan süre: 15:00.'), findsOneWidget);
     expect(pinField(tester).enabled, isFalse);
     await tester.tap(find.text('Çıkış yap'));
     await tester.pump();
@@ -156,5 +177,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(session.isGuest, isTrue);
     expect(find.text('giriş ekranı'), findsOneWidget);
+  });
+  // E2E bulgusu: `create` içinde `ChildAccessScope.of` Provider'ın debug assert'ine takılıyordu, ekran hiç açılmıyordu.
+  // Ekran gerçek rotasından (parametresiz `ChildSignOutView`, DI + kapsam) açılır; PIN bilgisi kapsamdan okunur.
+  testWidgets('gerçek rota: kapsamdaki erişimle açılır (create dinlemez); PIN yoksa yalnız "Velimden iste"', (tester) async {
+    sl.allowReassignment = true;
+    sl
+      ..registerSingleton<SessionController>(session)
+      ..registerSingleton<ChildProfileRepository>(repo);
+    addTearDown(sl.reset);
+    for (final pinSet in [true, false]) {
+      final access = ChildAccessController(
+        session: session,
+        fetch: () async => Success(ChildAccess(isChild: true, permissions: const {}, pinSet: pinSet)),
+      );
+      await access.refresh();
+      final router = GoRouter(navigatorKey: rootNavigatorKey, initialLocation: Routes.childSignOut, routes: childProfileRootRoutes);
+      await tester.pumpWidget(
+        ChildAccessScope(
+          key: UniqueKey(),
+          controller: access,
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            locale: const Locale('tr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ChildSignOutView), findsOneWidget);
+      expect(find.byKey(const Key('childSignOutPin')), pinSet ? findsOneWidget : findsNothing, reason: 'pinSet=$pinSet');
+      expect(find.text('Velimden iste'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      router.dispose();
+      access.dispose();
+    }
   });
 }

@@ -5,11 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/di/locator.dart';
+import '../../../../core/network/api_result.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/cached_qr.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/profile/child_link.dart';
 import '../../../../data/repositories/child_link_repository.dart';
+import '../../../../data/repositories/child_management_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../content/widgets/safe_html_text.dart';
 import '../../../profile/widgets/confirm_sheet.dart';
@@ -29,27 +32,41 @@ abstract final class ChildDeviceLinkResult {
 
 /// B3 · Veli: "Cihaz bağla" (kod + QR, geri sayım, "Yeni kod al") ya da "Bu cihazı çocuğa ata" (güçlü onaydan sonra;
 /// başarıda Keşfet çocuk profiliyle açılır). Aydınlatma metni uçtan gelir, beyan işaretlenmeden istek gitmez.
-/// [repository], [now] ve [tick] yalnız testte verilir.
+/// Kod ekrandayken çocuğun cihazları 5 sn'de bir okunur; yeni cihaz görününce "Cihaz bağlandı" (site
+/// `CocukCihazBaglaDiyalogu`). [childName] başlıkta ve açıklamada kullanılır (site "{ad} için cihaz bağla").
+/// [repository], [devices], [now], [tick] ve [pollEvery] yalnız testte verilir.
 class ChildDeviceLinkView extends StatelessWidget {
   const ChildDeviceLinkView({
     super.key,
     required this.childId,
     this.mode = ChildDeviceLinkMode.code,
+    this.childName,
     this.repository,
+    this.devices,
     this.now,
     this.tick = const Duration(seconds: 1),
+    this.pollEvery = const Duration(seconds: 5),
   });
 
   final String childId;
   final ChildDeviceLinkMode mode;
+  final String? childName;
   final ChildLinkRepository? repository;
+  final Future<ApiResult<List<ChildLinkedDevice>>> Function()? devices;
   final DateTime Function()? now;
-  final Duration tick;
+  final Duration tick, pollEvery;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) =>
-        ChildDeviceLinkViewModel(repository ?? sl<ChildLinkRepository>(), childId: childId, mode: mode, now: now)..load(),
+    create: (_) => ChildDeviceLinkViewModel(
+      repository ?? sl<ChildLinkRepository>(),
+      childId: childId,
+      mode: mode,
+      childName: childName == null || childName!.trim().isEmpty ? null : childName!.trim(),
+      now: now,
+      devices: devices ?? (repository == null ? () => sl<ChildManagementRepository>().devices(childId) : null),
+      pollEvery: pollEvery,
+    )..load(),
     child: _Body(tick: tick),
   );
 }
@@ -88,7 +105,7 @@ class _BodyState extends State<_Body> {
       context.go(Routes.home);
       return;
     }
-    final counting = _vm.code != null && !_vm.expired;
+    final counting = _vm.code != null && !_vm.expired && _vm.linkedDevice == null;
     if (counting && _timer == null) {
       _timer = Timer.periodic(widget.tick, (_) {
         if (!mounted) return;
@@ -135,6 +152,13 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     final p = context.palette;
     final assign = vm.mode == ChildDeviceLinkMode.assign;
+    final name = vm.childName;
+    final title = switch ((assign, name)) {
+      (true, final String n) => l.childLinkAssignTitleFor(n),
+      (true, null) => l.childLinkAssignTitle,
+      (false, final String n) => l.childLinkTitleFor(n),
+      (false, null) => l.childLinkTitle,
+    };
     final List<Widget> children;
     if (vm.loading && vm.text == null) {
       children = const [SkeletonBox(height: 18), SizedBox(height: 10), SkeletonBox(height: 120), SizedBox(height: 10), SkeletonBox(height: 48)];
@@ -146,6 +170,8 @@ class _BodyState extends State<_Body> {
         const SizedBox(height: 12),
         AppButton(label: l.commonRetry, onPressed: () => unawaited(vm.load())),
       ];
+    } else if (vm.linkedDevice != null && !assign) {
+      children = _linkedSection(vm.linkedDevice!, l, p);
     } else if (vm.code != null && !assign) {
       children = _codeSection(vm, l, p);
     } else {
@@ -156,7 +182,7 @@ class _BodyState extends State<_Body> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppBackHeader(title: assign ? l.childLinkAssignTitle : l.childLinkTitle, onBack: vm.busy ? () {} : _leave),
+          AppBackHeader(title: title, onBack: vm.busy ? () {} : _leave),
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + MediaQuery.paddingOf(context).bottom),
@@ -181,11 +207,21 @@ class _BodyState extends State<_Body> {
       ChildDeviceLinkIssue.other => vm.failure == null ? l.errorMessage : errorMessageOf(context, vm.failure!),
       _ => null,
     };
+    final name = vm.childName;
+    final heading = text.title.isEmpty ? l.childLinkConsentHeading : text.title;
+    final intro = switch ((assign, name)) {
+      (true, final String n) => l.childLinkAssignIntroFor(n),
+      (true, null) => l.childLinkAssignIntro,
+      (false, final String n) => l.childLinkIntro(n),
+      (false, null) => l.childLinkIntroNoName,
+    };
     return [
-      if (assign) ...[Text(l.childLinkAssignIntro, style: AppTypography.body(15, color: p.ink, height: 1.4)), const SizedBox(height: 14)],
+      Text(intro, key: const Key('childLinkIntro'), style: AppTypography.body(15, color: p.ink, height: 1.4)),
+      if (assign) ...[const SizedBox(height: 10), InlineAlert(l.childLinkAssignWarning, key: const Key('childLinkAssignWarning'))],
+      const SizedBox(height: 14),
       Semantics(
         header: true,
-        child: Text(text.title.isEmpty ? l.childLinkConsentHeading : text.title, style: AppTypography.display(20, color: p.ink)),
+        child: Text(heading, style: AppTypography.display(20, color: p.ink)),
       ),
       const SizedBox(height: 10),
       // Metin panelden gelir (karar 0048); öteki onay metinleri gibi temizlenmiş HTML (backend 0.44.0).
@@ -197,6 +233,7 @@ class _BodyState extends State<_Body> {
       ),
       const SizedBox(height: 12),
       _DeclarationRow(
+        label: l.childLinkDeclaration(heading),
         value: vm.declared,
         missing: vm.issue == ChildDeviceLinkIssue.declarationMissing,
         onChanged: vm.busy ? null : vm.setDeclared,
@@ -230,6 +267,27 @@ class _BodyState extends State<_Body> {
     ];
   }
 
+  /// Kod ekrandayken yeni cihaz bağlandı.
+  List<Widget> _linkedSection(ChildLinkedDevice device, AppLocalizations l, AppPalette p) {
+    final deviceName = device.deviceName?.trim();
+    return [
+      const SizedBox(height: 12),
+      Icon(Icons.check_circle_rounded, size: 56, color: p.teal),
+      const SizedBox(height: 14),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          l.childLinkLinked(deviceName == null || deviceName.isEmpty ? l.childLinkDeviceUnnamed : deviceName),
+          key: const Key('childLinkLinked'),
+          textAlign: TextAlign.center,
+          style: AppTypography.display(20, color: p.ink),
+        ),
+      ),
+      const SizedBox(height: 24),
+      AppButton(key: const Key('childLinkDone'), label: l.commonDone, onPressed: _leave),
+    ];
+  }
+
   List<Widget> _codeSection(ChildDeviceLinkViewModel vm, AppLocalizations l, AppPalette p) {
     final code = vm.code!;
     final expired = vm.expired;
@@ -237,21 +295,22 @@ class _BodyState extends State<_Body> {
     return [
       Text(l.childLinkCodeIntro, style: AppTypography.body(15, color: p.ink, height: 1.4)),
       const SizedBox(height: 20),
-      Center(
-        child: Opacity(
-          opacity: expired ? .25 : 1,
+      // Süresi dolan kodun QR'ı gösterilmez (site: yalnız geçerli kodda QR); okutulsa da işe yaramaz.
+      if (!expired) ...[
+        Center(
           child: Semantics(
             label: l.childLinkQrSemantics,
             image: true,
             child: Container(
+              key: const Key('childLinkQr'),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(AppRadii.md)),
               child: CachedQr(data: code.qrPayload, size: 220, background: Colors.white),
             ),
           ),
         ),
-      ),
-      const SizedBox(height: 18),
+        const SizedBox(height: 18),
+      ],
       Semantics(
         label: l.childLinkCodeSemantics(code.code.split('').join(' ')),
         excludeSemantics: true,
@@ -272,6 +331,18 @@ class _BodyState extends State<_Body> {
           style: AppTypography.body(14, weight: FontWeight.w800, color: expired ? p.errorText : p.mut),
         ),
       ),
+      if (vm.polling && !expired) ...[
+        const SizedBox(height: 14),
+        Row(
+          key: const Key('childLinkWaiting'),
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.mut)),
+            const SizedBox(width: 10),
+            Flexible(child: Text(l.childLinkWaiting, style: AppTypography.body(13, color: p.mut))),
+          ],
+        ),
+      ],
       if (vm.issue != null && vm.issue != ChildDeviceLinkIssue.declarationMissing) ...[
         const SizedBox(height: 12),
         InlineAlert(vm.failure == null ? l.errorMessage : errorMessageOf(context, vm.failure!)),
@@ -290,8 +361,9 @@ class _BodyState extends State<_Body> {
 
 /// Veli beyanı (zorunlu): işaretlenmeden istek gitmez.
 class _DeclarationRow extends StatelessWidget {
-  const _DeclarationRow({required this.value, required this.missing, required this.onChanged});
+  const _DeclarationRow({required this.label, required this.value, required this.missing, required this.onChanged});
 
+  final String label;
   final bool value, missing;
   final ValueChanged<bool>? onChanged;
 
@@ -308,7 +380,7 @@ class _DeclarationRow extends StatelessWidget {
           onTap: change == null ? null : () => change(!value),
           haptic: PressHaptic.selection,
           borderRadius: BorderRadius.circular(12),
-          semanticLabel: l.childLinkDeclaration,
+          semanticLabel: label,
           checked: value,
           child: ExcludeSemantics(
             child: ConstrainedBox(
@@ -320,7 +392,7 @@ class _DeclarationRow extends StatelessWidget {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(l.childLinkDeclaration, style: AppTypography.body(13, color: change == null ? p.mut : p.ink, height: 1.35)),
+                      child: Text(label, style: AppTypography.body(13, color: change == null ? p.mut : p.ink, height: 1.35)),
                     ),
                   ),
                 ],

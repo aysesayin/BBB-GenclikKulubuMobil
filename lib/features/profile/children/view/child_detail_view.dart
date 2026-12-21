@@ -170,7 +170,7 @@ class _BodyState extends State<_Body> {
   }
 
   Future<void> _link({required bool assign}) async {
-    final result = await context.push<String>(Routes.childDeviceLink(_vm.childId, assign: assign));
+    final result = await context.push<String>(Routes.childDeviceLink(_vm.childId, assign: assign, name: _name));
     if (!mounted) return;
     if (result == ChildDeviceLinkResult.syncChildren) return _leave(ChildDetailResult.syncChildren);
     unawaited(_vm.load());

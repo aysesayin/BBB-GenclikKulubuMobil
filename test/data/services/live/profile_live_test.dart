@@ -9,6 +9,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/notifications/app_notification.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
@@ -308,6 +309,25 @@ void main() {
       expect(s2.totalBuanEarned, 0);
       expect(s2.opportunitiesUsed, 0);
       expect(s2.eventsAttended, s.eventsAttended);
+    });
+
+    test('LiveProfileService.stats çocukta: veliye ait anket sayacı ve izni kapalı BUAN/FIRSAT uçları istenmez', () async {
+      final (client, adapter) = await _client({
+        'GET /api/v1/profil': 'profil.json',
+        'GET /api/v1/kayitlarim': '../services/kayitlarim.json',
+        'GET /api/v1/anket/bekleyenler': 'anket.bekleyenler.json',
+        'GET /api/v1/puanlarim': 'puanlarim.json',
+        'GET /api/v1/firsatlarim': 'firsatlarim.kullanildi.json',
+      });
+      const child = ChildAccess(isChild: true, permissions: {ChildPermission.game});
+      final s = (await LiveProfileService(client, authService: MockAuthService(), childAccess: () => child).stats()).dataOrNull!;
+      expect(s.openSurveys, 0);
+      expect(s.totalBuanEarned, 0);
+      expect(s.opportunitiesUsed, 0);
+      expect(s.pendingPayments, 1, reason: 'Başvurularım çocukta salt okunur açık');
+      for (final path in ['anket/bekleyenler', 'anketler/genel', 'puanlarim', 'firsatlarim', 'buan/lig', 'buan/rozetler']) {
+        expect(adapter.calls.where((c) => c.contains('/api/v1/$path')), isEmpty, reason: path);
+      }
     });
 
     test('LiveProfileService.pageTotal: toplamKayit, yoksa satır sayısı', () {

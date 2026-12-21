@@ -1,17 +1,17 @@
 {
   "@@locale": "en",
-  "childBlockedParentTitle": "Parent needed",
-  "childBlockedPermissionTitle": "This section is off",
+  "childBlockedParentTitle": "Your parent can do this",
+  "childBlockedPermissionTitle": "This section is closed right now",
   "childBlockedBackHome": "Back to Explore",
-  "childSignOutSessionClosed": "Your parent signed you out on this device.",
-  "childSignOutProfileExpired": "You've turned 18; please sign in again.",
-  "childSignOutTitle": "Sign out",
-  "childSignOutIntro": "Your parent linked this device. To sign out, enter the PIN your parent set or ask your parent to approve.",
-  "childSignOutIntroNoPin": "Your parent linked this device. To sign out, ask your parent to approve.",
+  "childSignOutSessionClosed": "Your parent removed this device's link.",
+  "childSignOutProfileExpired": "You have turned 18, so your teen membership has ended. You can sign in with your own account.",
+  "childSignOutTitle": "Leave profile",
+  "childSignOutIntro": "Your parent linked this device. To leave, enter the PIN your parent set or ask your parent to approve.",
+  "childSignOutIntroNoPin": "Your parent linked this device. To leave, ask your parent to approve.",
   "childSignOutPinLabel": "Parent's PIN",
-  "childSignOutPinAction": "Sign out",
+  "childSignOutPinAction": "Leave",
   "childSignOutPinFormat": "The PIN must be 4–6 digits.",
-  "childSignOutPinWrong": "{count, plural, =0{Wrong PIN.} =1{Wrong PIN. 1 try left.} other{Wrong PIN. {count} tries left.}}",
+  "childSignOutPinWrong": "{count, plural, =0{Wrong PIN. No attempts left.} =1{Wrong PIN. 1 attempt left.} other{Wrong PIN. {count} attempts left.}}",
   "@childSignOutPinWrong": {
     "placeholders": {
       "count": {
@@ -19,7 +19,7 @@
       }
     }
   },
-  "childSignOutPinLocked": "Too many wrong tries. Try again in {time} or ask your parent.",
+  "childSignOutPinLocked": "Too many wrong PINs. Time left: {time}. Then try again or ask your parent.",
   "@childSignOutPinLocked": {
     "placeholders": {
       "time": {
@@ -30,7 +30,7 @@
   "childSignOutPinNotSet": "Your parent hasn't set a PIN yet. Ask your parent to approve.",
   "childSignOutAskParent": "Ask my parent",
   "childSignOutUsePin": "Use the PIN",
-  "childSignOutWaitTitle": "Waiting for your parent",
+  "childSignOutWaitTitle": "Waiting for your parent's approval",
   "childSignOutWaitBody": "We notified your parent's app. You'll be signed out as soon as they approve.",
   "childSignOutWaitLeft": "Request valid for {time}.",
   "@childSignOutWaitLeft": {
@@ -41,12 +41,30 @@
     }
   },
   "childSignOutCodeLabel": "Code from your parent",
-  "childSignOutCodeAction": "Send code",
+  "childSignOutCodeAction": "Leave with code",
   "childSignOutCodeFormat": "The code must be 6 digits.",
   "childSignOutCodeWrong": "Wrong code. Check it with your parent.",
   "childSignOutExpired": "The request expired. You can ask again.",
   "childSignOutNewRequest": "Ask again",
   "childSignOutStay": "Cancel",
   "childApplicationsReadOnly": "You can follow your applications here; your parent handles cancellations and payments.",
-  "childMenuLegal": "Legal texts"
+  "childMenuLegal": "Legal texts",
+  "childBlockedParentBody": "Your parent handles payments, registrations and account settings from their own account. You can look at it together.",
+  "childBlockedPermissionBody": "Your parent has turned off {section}. You can ask your parent to turn it on.",
+  "@childBlockedPermissionBody": {
+    "placeholders": {
+      "section": {
+        "type": "String"
+      }
+    }
+  },
+  "childBlockedNoParent": "You don't have a linked parent yet. You can invite your parent from your Bursa Account; once linked, they can do this for you.",
+  "childInviteParent": "Invite your parent",
+  "childRestrictedTitle": "A job for your parent",
+  "childAgeGroupTeen": "Teen member",
+  "childAgeGroupJunior": "Junior member",
+  "childSignOutLeft": "You left the profile.",
+  "childSignOutPinHint": "The 4–6 digit PIN your parent set.",
+  "childSignOutPinWrongNoCount": "Wrong PIN.",
+  "childSignOutCodeHint": "When your parent opens the request, they see a 6-digit code."
 }

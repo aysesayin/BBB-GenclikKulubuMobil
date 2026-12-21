@@ -205,6 +205,37 @@ void main() {
       vm.dispose();
     });
 
+    test('kod gönderiminde ağ/5xx hatası: durum bir kez sorulur (site cocukOnayKurtarma)', () async {
+      final vm = make();
+      stubRequest(const Success(_pendingSms));
+      await vm.requestApproval();
+
+      // Yanıt yolda kayboldu, istek aslında onaylandı → akış biter.
+      when(() => repo.submitChildApprovalCode('req-1', '111111')).thenAnswer((_) async => const Failure(NetworkException()));
+      when(() => repo.childApprovalStatus('req-1')).thenAnswer((_) async => const Success(_approved));
+      await vm.submitCode('111111');
+      expect(vm.result?.outcome, ChildApprovalOutcome.approved);
+      expect(vm.error, isNull);
+      verify(() => repo.childApprovalStatus('req-1')).called(1);
+      vm.dispose();
+
+      // Hâlâ bekliyorsa ilk hata gösterilir.
+      final other = make();
+      await other.requestApproval();
+      when(() => repo.submitChildApprovalCode('req-1', '222222')).thenAnswer((_) async => const Failure(ServerException(statusCode: 502)));
+      when(() => repo.childApprovalStatus('req-1')).thenAnswer((_) async => const Success(_pendingSms));
+      await other.submitCode('222222');
+      expect(other.result, isNull);
+      expect(other.error, isA<ServerException>());
+      expect(other.busy, isFalse);
+
+      // Sunucu reddi (4xx) durumu sormaz.
+      when(() => repo.submitChildApprovalCode('req-1', '333333')).thenAnswer((_) async => Failure(_problem(ChildApprovalCodes.codeInvalid)));
+      await other.submitCode('333333');
+      verify(() => repo.childApprovalStatus('req-1')).called(1);
+      other.dispose();
+    });
+
     test('kodun süresi dolunca yeni kod hemen istenebilir; yeniden gönderim notu ve sayaç', () async {
       final vm = make();
       stubRequest(const Success(_pendingSms));

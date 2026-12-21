@@ -188,8 +188,11 @@ class SessionController extends ChangeNotifier {
   /// Çocuğun çıkışı sunucuda kapandı (PIN, veli onayı ya da kod; ya da oturum zaten yok): yalnız yerel oturum silinir.
   /// Çıkış kancaları (push kaydı silme) artık kapalı oturumla 401 alıp yenileme reddine düşebilir; o ret "velin
   /// cihazı kaldırdı" nedeni bırakmaz (kişinin kendi çıkışı, giriş ekranı neden söylemez).
-  Future<void> signOutConfirmed() async {
-    _signOutReason = null;
+  ///
+  /// [reason]: giriş ekranının söyleyeceği yerel neden (ör. [ChildProfileCodes.leftProfile]); verilmezse neden yok.
+  Future<void> signOutConfirmed({String? reason}) async {
+    // Önce yazılır: yerel çıkışın dinleyicileri (yönlendirici) giriş ekranını açtığında neden hazırdır.
+    _signOutReason = reason;
     _closingConfirmed = true;
     try {
       await signOut();

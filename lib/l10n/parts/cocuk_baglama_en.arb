@@ -2,17 +2,17 @@
   "@@locale": "en",
   "childSetupTitle": "Set up child profile",
   "childSetupEntryHint": "If your parent gave you a code or QR",
-  "childSetupIntro": "Scan the QR in your parent's app or type the 6-digit code.",
+  "childSetupIntro": "If your parent gave you a code, you can link this device to their account.",
   "childSetupSignedInTitle": "Sign out first",
   "childSetupSignedInBody": "Someone is signed in on this device. Sign out first to set up the child profile.",
   "childSetupSignOut": "Sign out",
   "childSetupScan": "Scan QR",
   "childSetupOr": "or",
-  "childSetupCodeLabel": "6-digit code",
-  "childSetupSubmit": "Connect",
+  "childSetupCodeLabel": "Link code",
+  "childSetupSubmit": "Link",
   "childSetupCodeFormat": "The code must be 6 digits.",
-  "childSetupCodeInvalid": "The code is invalid or has expired.",
-  "childSetupAttempts": "Try again a bit later or connect with the QR.",
+  "childSetupCodeInvalid": "The code is wrong or has expired. Ask your parent for a new code.",
+  "childSetupAttempts": "Too many wrong attempts. Ask your parent for a new code or scan the QR.",
   "childSetupDeviceLimit": "The device limit is reached ({limit} devices). Ask your parent to remove one; the same code keeps working for 5 minutes.",
   "@childSetupDeviceLimit": {
     "placeholders": {
@@ -35,15 +35,15 @@
   "childLinkDevicesTitle": "Connected devices",
   "childLinkDeviceUnnamed": "Unnamed device",
   "childLinkDeviceStale": "Not used for a long time",
-  "childLinkAction": "Connect a device",
+  "childLinkAction": "Link a device",
   "childLinkAssignAction": "Give this device to the child",
-  "childLinkTitle": "Connect a device",
+  "childLinkTitle": "Link a device",
   "childLinkAssignTitle": "Give this device to the child",
   "childLinkConsentHeading": "Privacy notice",
-  "childLinkDeclaration": "I am this child's parent and I am connecting the device.",
-  "childLinkDeclarationRequired": "Tick the declaration to continue.",
+  "childLinkDeclaration": "I am this child's parent; I have read \"{title}\" and I approve my child using this device with a child profile.",
+  "childLinkDeclarationRequired": "To continue, accept the information notice and tick the parent declaration.",
   "childLinkGetCode": "Create code",
-  "childLinkCodeIntro": "Open “Set up child profile” on the child's device, then scan the QR or type the code.",
+  "childLinkCodeIntro": "On your child's device open Set up child profile, then type this code or scan the QR code.",
   "childLinkCodeSemantics": "Connection code {code}",
   "@childLinkCodeSemantics": {
     "placeholders": {
@@ -61,10 +61,10 @@
       }
     }
   },
-  "childLinkExpired": "The code has expired.",
-  "childLinkNewCode": "Get a new code",
+  "childLinkExpired": "The code has expired. Create a new code.",
+  "childLinkNewCode": "Create new code",
   "childLinkTextUpdated": "The privacy notice was updated. Please read and accept it again.",
-  "childLinkCentralRequired": "This child's Bursa Hesabı details are missing. Refresh the children first.",
+  "childLinkCentralRequired": "This child's Bursa Account details are missing. Refresh the children first.",
   "childLinkSyncChildren": "Refresh children",
   "childLinkAdult": "The child is 18 now; a device can't be connected.",
   "childLinkNotFound": "The child profile was not found. Refresh the list.",
@@ -78,10 +78,72 @@
     }
   },
   "childLinkDeviceLimitNoCount": "The child's device limit is reached. Remove a connected device to add a new one.",
-  "childLinkAssignIntro": "This device opens with the child's profile. Your session on this device is closed.",
+  "childLinkAssignIntro": "Your session on this device closes and a child profile for your child opens instead.",
   "childLinkAssignConfirmTitle": "Give this device to the child?",
   "childLinkAssignConfirmBody": "Your session on this device will close and the device will open with the child's profile. To return to your own account, the child profile must be signed out with the PIN or your approval.",
   "childLinkAssignConfirm": "Give device",
-  "childLinkParentSessionInvalid": "Your session has expired. Please sign in again.",
-  "childLinkSignInAgain": "Sign in again"
+  "childLinkParentSessionInvalid": "The session on this device could not be verified. Sign in again and retry.",
+  "childLinkSignInAgain": "Sign in again",
+  "childSetupStep1": "Your parent taps \"Link a device\" in Child Services.",
+  "childSetupStep2": "Type the 6-digit code shown there, or scan the QR code.",
+  "childSetupCodeHint": "The code is valid for 5 minutes and works once.",
+  "childSetupAdultTitle": "{name} is signed in on this device",
+  "@childSetupAdultTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childSetupAdultBody": "If your child will use this device, choose the child in Child Services and tap \"Give this device to the child\". To link this device with a code, sign out first.",
+  "childLinkTitleFor": "Link a device for {name}",
+  "@childLinkTitleFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkAssignTitleFor": "{name} will use this device",
+  "@childLinkAssignTitleFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkIntro": "The code is valid for 5 minutes. {name} types it on their own device on the Set up child profile screen, or scans the QR code.",
+  "@childLinkIntro": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkIntroNoName": "The code is valid for 5 minutes. Your child types it on their own device on the Set up child profile screen, or scans the QR code.",
+  "@childLinkDeclaration": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkWaiting": "Waiting for the device to link…",
+  "childLinkLinked": "Device linked: {device}",
+  "@childLinkLinked": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkAssignIntroFor": "Your session on this device closes and a child profile for {name} opens instead.",
+  "@childLinkAssignIntroFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkAssignWarning": "Leaving the profile on this device needs the PIN or your approval. You can sign in to your own account from another device."
 }

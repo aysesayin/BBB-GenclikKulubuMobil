@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/child_profile_codes.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/card/digital_card.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/utils/geo.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/view_model/qr_scan_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,6 +188,52 @@ void main() {
       expect(opened, 'kod-1');
       expect(vm.phase, ScanPhase.scanning);
       verifyNever(() => repo.checkIn(rotatingToken: any(named: 'rotatingToken'), geo: any(named: 'geo')));
+    });
+  });
+  group('çocuk oturumu: her dal kendi iznini ister (istek gitmez, sunucunun 403\'ü gösterilir)', () {
+    const site = 'https://bbbgenclikkulubu.com';
+    late MockUsageOpportunityRepository opportunities;
+
+    setUp(() => opportunities = MockUsageOpportunityRepository());
+
+    QrScanViewModel make(Set<ChildPermission> permissions, {void Function(String)? onInvite}) => QrScanViewModel(
+      repo,
+      siteUrl: site,
+      opportunities: opportunities,
+      onFirmInvite: onInvite ?? (_) {},
+      childAccess: () => ChildAccess(isChild: true, permissions: permissions),
+    );
+
+    test('tesis girişi BUAN kapalıysa izin_kapali (izin=BUAN)', () async {
+      final vm = make({ChildPermission.opportunity});
+      await vm.onCode('tok');
+      expect(vm.phase, ScanPhase.failure);
+      expect(vm.error?.code, ChildProfileCodes.permissionOff);
+      expect(vm.error?.extras[ChildProfileCodes.permissionExtra], 'BUAN');
+      verifyZeroInteractions(repo);
+    });
+
+    test('tezgâh fırsatı FIRSAT kapalıysa izin_kapali (izin=FIRSAT)', () async {
+      final vm = make({ChildPermission.buan});
+      await vm.onCode('$site/firsat-okut#f=F1&y=Y1&k=abcDEF_-12345678');
+      expect(vm.error?.code, ChildProfileCodes.permissionOff);
+      expect(vm.error?.extras[ChildProfileCodes.permissionExtra], 'FIRSAT');
+      verifyZeroInteractions(opportunities);
+    });
+
+    test('firma daveti çocukta veliye ait (veli_gerekli); davet ekranı açılmaz', () async {
+      String? opened;
+      final vm = make(ChildAccess.allPermissions, onInvite: (k) => opened = k);
+      await vm.onCode('$site/firma/davet#k=kod-1');
+      expect(opened, isNull);
+      expect(vm.error?.code, ChildProfileCodes.parentRequired);
+    });
+
+    test('izin açıksa dal normal çalışır', () async {
+      when(() => repo.checkIn(rotatingToken: 'tok', geo: any(named: 'geo'))).thenAnswer((_) async => const Success(result));
+      final vm = make({ChildPermission.buan});
+      await vm.onCode('tok');
+      expect(vm.phase, ScanPhase.success);
     });
   });
 }

@@ -6,6 +6,7 @@ import '../../data/models/profile/child_access.dart';
 import '../../data/services/live/mappers/child_access_mapper.dart';
 import '../network/api_result.dart';
 import '../network/app_exception.dart';
+import '../network/interceptors/child_access_interceptor.dart';
 import '../storage/cache_store.dart';
 import 'session_controller.dart';
 
@@ -159,6 +160,19 @@ class ChildAccessController extends ChangeNotifier {
     unawaited(refresh());
   }
 
+  /// Kullanıcının başlattığı işlem (GET dışı) çocuk kısıtı 403'ü aldı: kabuk "Velinin işi" kutusunu açar
+  /// (`ChildRestrictionListener`; site `CocukKisitDiyalogu`). Sayfa yüklemeleri (GET) kutu açmaz: ekran kendi hata
+  /// durumunu gösterir, yol koruması zaten kapalı sayfaya sokmaz. Yetişkinde hiç dolmaz.
+  final restriction = ValueNotifier<ChildRestriction?>(null);
+
+  /// Ağ katmanı çağırır ([ChildAccessInterceptor.onRestricted]).
+  void onRestricted(ChildRestriction r) {
+    if (_disposed || r.method == 'GET' || !_access.isChild) return;
+    // Aynı kısıt arka arkaya gelse de dinleyen tetiklensin: önce boşaltılır.
+    restriction.value = null;
+    restriction.value = r;
+  }
+
   void _set(ChildAccess next) {
     if (_disposed || next == _access) return;
     _access = next;
@@ -168,6 +182,7 @@ class ChildAccessController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    restriction.dispose();
     _session.removeListener(_onSession);
     _lifecycle?.dispose();
     super.dispose();

@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_link.dart';
 import 'package:bbb_genclik_kulubu_app/features/child_profile/link/view/child_device_link_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/child_profile/link/view/child_setup_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/child_profile/link/view_model/child_device_link_view_model.dart';
@@ -84,7 +85,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('childSetupCode')), '000000');
       await tester.tap(find.byKey(const Key('childSetupSubmit')));
       await tester.pump();
-      expect(find.text('Kod geçersiz ya da süresi doldu.'), findsOneWidget);
+      expect(find.text('Kod yanlış ya da süresi dolmuş. Velinden yeni kod iste.'), findsOneWidget);
     });
 
     testWidgets('cihaz sınırı: cihaz adları ve "Tekrar dene"', (tester) async {
@@ -96,7 +97,8 @@ void main() {
       expect(find.textContaining('Cihaz sınırı dolu (3 cihaz)'), findsOneWidget);
       expect(find.text('Redmi Note 13'), findsOneWidget);
       expect(find.text('iPad'), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const Key('childSetupRetry')));
+      // Adımlar eklendi: düğme listenin altında, kaydırınca kurulur.
+      await tester.scrollUntilVisible(find.byKey(const Key('childSetupRetry')), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.byKey(const Key('childSetupRetry')));
       await tester.pumpAndSettle();
       expect(repo.linkCalls, hasLength(2));
@@ -106,9 +108,18 @@ void main() {
     testWidgets('oturum açıksa önce "Çıkış yap"', (tester) async {
       await session.signIn(accessToken: 'a', refreshToken: 'r', user: const SessionUser(id: 'v', firstName: 'A', lastName: 'B'));
       await pump(tester, screen());
-      expect(find.text('Önce çıkış yap'), findsOneWidget);
+      // Site: yetişkin oturumunda "Bu cihazda {ad} oturumu açık" + "Bu cihazı çocuğa ata" yolu.
+      expect(find.text('Bu cihazda A oturumu açık'), findsOneWidget);
       expect(find.byKey(const Key('childSetupSignOut')), findsOneWidget);
+      expect(find.byKey(const Key('childSetupOpenChildren')), findsOneWidget);
       expect(find.byKey(const Key('childSetupCode')), findsNothing);
+    });
+
+    testWidgets('adımlar ve kod süresi notu (site metinleri)', (tester) async {
+      await pump(tester, screen());
+      expect(find.textContaining('"Cihaz bağla"ya basar'), findsOneWidget);
+      expect(find.textContaining('6 haneli kodu buraya yaz'), findsOneWidget);
+      expect(find.text('Kod 5 dakika geçerli ve bir kez kullanılır.'), findsOneWidget);
     });
   });
 
@@ -129,7 +140,7 @@ void main() {
       expect(find.text('Çocuk profili metni'), findsOneWidget);
       await tester.tap(find.byKey(const Key('childLinkSubmit')));
       await tester.pump();
-      expect(find.text('Devam etmek için beyanı işaretleyin.'), findsOneWidget);
+      expect(find.text('Devam etmek için aydınlatma metnini onaylayıp veli beyanını işaretle.'), findsOneWidget);
       expect(repo.codeCalls, isEmpty);
 
       await tester.tap(find.byKey(const Key('childLinkDeclaration')));
@@ -146,7 +157,8 @@ void main() {
 
       now = now.add(const Duration(minutes: 3));
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Kodun süresi doldu.'), findsOneWidget);
+      expect(find.text('Kodun süresi doldu. Yeni kod oluştur.'), findsOneWidget);
+      expect(find.byKey(const Key('childLinkQr')), findsNothing, reason: 'süresi dolan kodun QR\'ı gösterilmez');
 
       repo.codes.add(Success(linkCode(now.add(const Duration(minutes: 5)), code: '771204')));
       await tester.tap(find.byKey(const Key('childLinkNewCode')));
@@ -201,7 +213,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('childLinkSubmit')));
       await tester.pump();
-      expect(find.text('Bu çocuğun Bursa Hesabı bilgisi eksik. Önce çocukları yenileyin.'), findsOneWidget);
+      expect(find.text('Bu çocuğun Bursa Hesabı bilgisi eksik. Önce çocukları yenile.'), findsOneWidget);
       await tester.tap(find.text('Çocukları yenile'));
       await tester.pumpAndSettle();
       expect(result, ChildDeviceLinkResult.syncChildren);
@@ -282,6 +294,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.assignCalls.single, (childId: 'c-1', consentTextId: 'm-1'));
       expect(find.text('keşfet'), findsOneWidget);
+    });
+    testWidgets('adıyla başlık ve açıklama; ata modunda uyarı (site metinleri)', (tester) async {
+      await pump(tester, ChildDeviceLinkView(childId: 'c-1', childName: 'Ayşe', repository: repo, now: () => now));
+      expect(find.text('Ayşe için cihaz bağla'), findsOneWidget);
+      expect(find.textContaining('Ayşe kodu kendi cihazında'), findsOneWidget);
+      expect(find.textContaining('"Çocuk profili metni" metnini okudum'), findsOneWidget, reason: 'beyan metin başlığını anar');
+
+      await pump(
+        tester,
+        ChildDeviceLinkView(key: UniqueKey(), childId: 'c-1', mode: ChildDeviceLinkMode.assign, childName: 'Ayşe', repository: repo, now: () => now),
+      );
+      expect(find.text('Bu cihazı Ayşe kullanacak'), findsOneWidget);
+      expect(find.text('Bu cihazdaki oturumun kapanır, yerine Ayşe için çocuk profili açılır.'), findsOneWidget);
+      expect(find.byKey(const Key('childLinkAssignWarning')), findsOneWidget);
+
+      await pump(tester, ChildDeviceLinkView(key: UniqueKey(), childId: 'c-1', repository: repo, now: () => now));
+      expect(find.text('Cihaz bağla'), findsWidgets);
+      expect(find.textContaining('Çocuğun kodu kendi cihazında'), findsOneWidget);
+    });
+
+    testWidgets('kod ekrandayken 5 sn yoklama: yeni cihaz → "Cihaz bağlandı", "Tamam" kapatır', (tester) async {
+      var devices = [const ChildLinkedDevice(sessionId: 'o-1', deviceName: 'Eski telefon')];
+      var reads = 0;
+      Future<ApiResult<List<ChildLinkedDevice>>> load() async {
+        reads++;
+        return Success(devices);
+      }
+
+      await pump(
+        tester,
+        ChildDeviceLinkView(
+          childId: 'c-1',
+          repository: repo,
+          devices: load,
+          now: () => now,
+          tick: const Duration(seconds: 1),
+          pollEvery: const Duration(seconds: 5),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('childLinkDeclaration')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('childLinkSubmit')));
+      await tester.pump();
+      expect(reads, 1, reason: 'kod öncesi bağlı cihazlar okunur');
+      expect(find.text('Cihazın bağlanması bekleniyor…'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      expect(reads, 2);
+      expect(find.byKey(const Key('childLinkLinked')), findsNothing, reason: 'bilinen cihaz yeni sayılmaz');
+
+      devices = [...devices, const ChildLinkedDevice(sessionId: 'o-2', deviceName: 'Ayşe’nin tableti')];
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+      expect(find.text('Cihaz bağlandı: Ayşe’nin tableti'), findsOneWidget);
+      expect(find.byKey(const Key('childLinkCode')), findsNothing);
+
+      await tester.pump(const Duration(seconds: 10));
+      expect(reads, 3, reason: 'bağlanınca yoklama durur');
+      await tester.tap(find.byKey(const Key('childLinkDone')));
+      await tester.pumpAndSettle();
     });
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
+import '../../child_profile/widgets/child_parent_note.dart';
 import '../view_model/event_detail_view_model.dart';
 import 'events_icons.dart';
 
@@ -30,7 +31,8 @@ class EventApplyBar extends StatelessWidget {
   /// Takvim düğmesinin yerine (ör. çok günlü programda ücret).
   final Widget? leading;
 
-  /// false → başvuru düğmesi çizilmez (çocuk oturumu: başvuru veliye ait); takvim / ücret kalır.
+  /// false → başvuru düğmesi yerine "Bu işlemi velin yapabilir" notu (çocuk oturumu: başvuru veliye ait; site
+  /// `ProgramKayitCta`); takvim / ücret kalır.
   final bool showApply;
 
   @override
@@ -58,7 +60,7 @@ class EventApplyBar extends StatelessWidget {
             ),
           ),
           SizedBox(width: leading == null ? 10 : 16),
-          Expanded(child: showApply ? _cta(context) : const SizedBox.shrink()),
+          Expanded(child: showApply ? _cta(context) : const ChildParentNote()),
         ],
       ),
     );

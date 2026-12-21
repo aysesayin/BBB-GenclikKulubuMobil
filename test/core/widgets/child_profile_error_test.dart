@@ -21,14 +21,14 @@ void main() {
     test('cocuk.veli_gerekli → "velin yapabilir" (sunucu metninden önce)', () {
       final e = forbidden(ChildProfileCodes.parentRequired, message: 'Forbidden');
       expect(errorMessageFor(tr, e), 'Bu işlemi velin yapabilir.');
-      expect(errorMessageFor(en, e), 'Only your parent can do this.');
+      expect(errorMessageFor(en, e), 'Your parent can do this.');
       expect(childProfileMessageFor(tr, e), 'Bu işlemi velin yapabilir.');
     });
 
     test('cocuk.izin_kapali → "velin kapattı" (izin eki ne olursa olsun)', () {
       for (final izin in ['OYUN', 'BUAN', 'FIRSAT', 'HEDIYE']) {
         final e = forbidden(ChildProfileCodes.permissionOff, extras: {ChildProfileCodes.permissionExtra: izin});
-        expect(errorMessageFor(tr, e), 'Bu bölüm velin tarafından kapatıldı.');
+        expect(errorMessageFor(tr, e), 'Velin bu bölümü kapattı.');
         expect(errorMessageFor(en, e), 'Your parent has turned off this section.');
       }
     });
@@ -63,7 +63,7 @@ void main() {
     expect(e, isA<ForbiddenException>());
     expect(e.code, ChildProfileCodes.permissionOff);
     expect(e.extras[ChildProfileCodes.permissionExtra], 'OYUN');
-    expect(errorMessageFor(tr, e), 'Bu bölüm velin tarafından kapatıldı.');
+    expect(errorMessageFor(tr, e), 'Velin bu bölümü kapattı.');
     expect(TokenRefresher.isRejection(403, ChildProfileCodes.parentRequired), isFalse);
     expect(TokenRefresher.isRejection(403, ChildProfileCodes.permissionOff), isFalse);
   });

@@ -123,12 +123,17 @@ Future<void> setupLocator() async {
     if (sl.isRegistered<ChildAccessController>()) sl<ChildAccessController>().onPermissionOff();
   }
 
+  // 403 `cocuk.veli_gerekli` / `izin_kapali`: GET dışı işlemde "Velinin işi" kutusu (ChildRestrictionListener).
+  void childRestricted(ChildRestriction r) {
+    if (sl.isRegistered<ChildAccessController>()) sl<ChildAccessController>().onRestricted(r);
+  }
+
   dio.interceptors.addAll([
     AuthInterceptor(sl(), language: language),
     if (kDebugMode) LoggingInterceptor(),
     MockInterceptor(),
     ErrorInterceptor(),
-    ChildAccessInterceptor(onPermissionOff: childPermissionOff),
+    ChildAccessInterceptor(onPermissionOff: childPermissionOff, onRestricted: childRestricted),
     RefreshInterceptor(dio: dio, secure: sl(), refresher: refresher),
   ]);
   sl
@@ -143,6 +148,7 @@ Future<void> setupLocator() async {
       session: sl(),
       language: language,
       onChildPermissionOff: childPermissionOff,
+      onChildRestricted: childRestricted,
     );
     sl
       ..registerSingleton<Dio>(live, instanceName: liveInstance)

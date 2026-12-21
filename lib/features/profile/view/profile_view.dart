@@ -24,6 +24,7 @@ import '../../../data/repositories/training_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../child_profile/child_access_policy.dart';
 import '../../child_profile/child_sign_out_flow.dart';
+import '../../child_profile/widgets/child_parent_note.dart' show childAgeGroupLabel;
 import '../../faq/widgets/faq_section.dart';
 import '../../firm/view_model/firm_entry_view_model.dart';
 import '../../training/dues/view_model/dues_entry_view_model.dart';
@@ -54,18 +55,35 @@ class ProfileView extends StatelessWidget {
   Widget build(BuildContext context) {
     final guest = context.select<SessionController, bool>((s) => s.isGuest);
     if (guest) return const GuestProfileBody();
+    // Çocuk oturumunda veliye ait satırların uçları (`firma/yetkililigim`, `aidatlarim`, `anket/bekleyenler`, belge ve
+    // indirim listeleri, ilgi alanları) hiç istenmez: sunucu 403 döner, satırlar zaten çizilmez ([ChildAccessPolicy]).
+    // `create` dinleyemez: erişim bir kez okunur.
+    bool open(BuildContext c, String route) => !ChildAccessPolicy.blocks(ChildAccessScope.read(c), route);
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ProfileViewModel(sl<ProfileRepository>())..load()),
-        ChangeNotifierProvider(create: (_) => FirmEntryViewModel(sl<FirmRepository>())..load()),
-        ChangeNotifierProvider(create: (_) => InterestsEntryViewModel(sl<InterestsRepository>())..load()),
+        ChangeNotifierProvider(create: (c) => _loadIf(FirmEntryViewModel(sl<FirmRepository>()), open(c, Routes.firmPanel), (vm) => vm.load())),
+        ChangeNotifierProvider(
+          create: (c) => _loadIf(InterestsEntryViewModel(sl<InterestsRepository>()), open(c, Routes.myInterests), (vm) => vm.load()),
+        ),
         ChangeNotifierProvider(create: (_) => FavoritesEntryViewModel(sl<FavoriteRepository>())..load()),
-        ChangeNotifierProvider(create: (_) => DuesEntryViewModel(sl<TrainingRepository>())..load()),
-        ChangeNotifierProvider(create: (_) => ProfileTodoViewModel(sl<ProfileRepository>(), sl<SurveyRepository>())..load()),
+        ChangeNotifierProvider(create: (c) => _loadIf(DuesEntryViewModel(sl<TrainingRepository>()), open(c, Routes.dues), (vm) => vm.load())),
+        ChangeNotifierProvider(
+          create: (c) => _loadIf(
+            ProfileTodoViewModel(sl<ProfileRepository>(), sl<SurveyRepository>()),
+            open(c, Routes.surveys),
+            (vm) => vm.load(),
+          ),
+        ),
       ],
       child: const _MemberBody(),
     );
   }
+}
+
+T _loadIf<T>(T vm, bool load, Future<void> Function(T vm) run) {
+  if (load) unawaited(run(vm));
+  return vm;
 }
 
 class _MemberBody extends StatelessWidget {
@@ -93,7 +111,7 @@ class _MemberBody extends StatelessWidget {
           onRetry: vm.load,
           skeleton: (_) => const ProfileSkeleton(),
           builder: (context, data, {required offline}) => RefreshIndicator(
-            onRefresh: () => Future.wait([vm.refresh(), context.read<ProfileTodoViewModel>().load()]),
+            onRefresh: () => Future.wait([vm.refresh(), if (!access.isChild) context.read<ProfileTodoViewModel>().load()]),
             child: ListView(
               padding: profileTabPadding(context),
               children: [
@@ -101,6 +119,8 @@ class _MemberBody extends StatelessWidget {
                 if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(16, 8, 16, 8)),
                 ProfileHeader(
                   user: data.user,
+                  // Çocuğun kendi ekranında "Genç üye" / "Minik üye" (sözleşme §4.1); sürekli şerit yok.
+                  ageGroupLabel: childAgeGroupLabel(context.l10n, access),
                   avatarBusy: vm.avatarBusy,
                   onEditAvatar: access.isChild ? null : () => _editAvatar(context),
                 ),
@@ -324,7 +344,8 @@ class _MemberBody extends StatelessWidget {
   ProfileMenuItem _logout(BuildContext context) {
     final p = context.palette;
     return ProfileMenuItem(
-      label: context.l10n.profileMenuLogout,
+      // Çocukta "Profilden çık" (site `cocuk.uye.cik`); yetişkinde "Çıkış yap".
+      label: _isChild(context) ? context.l10n.childSignOutTitle : context.l10n.profileMenuLogout,
       icon: ProfileIcons.logout,
       tile: p.pinkS,
       iconColor: p.pinkT,

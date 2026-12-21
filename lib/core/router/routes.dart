@@ -141,8 +141,12 @@ abstract final class Routes {
   // B3 · Veli: çocuğa cihaz bağla (kod + QR) ya da `?mod=ata` "Bu cihazı çocuğa ata". `children` önekiyle başlar:
   // korumalıdır, çocuk oturumunda kapalıdır (ChildAccessPolicy).
   static const childDeviceLinkPattern = '/profil/cocuk-bagla/:id';
-  static String childDeviceLink(String childId, {bool assign = false}) =>
-      '/profil/cocuk-bagla/${Uri.encodeComponent(childId)}${assign ? '?mod=ata' : ''}';
+  // `?ad=` çocuğun adı (başlık "{ad} için cihaz bağla"); yalnız görünüm içindir.
+  static String childDeviceLink(String childId, {bool assign = false, String? name}) {
+    final query = {if (assign) 'mod': 'ata', if (name != null && name.trim().isNotEmpty) 'ad': name.trim()};
+    final path = '/profil/cocuk-bagla/${Uri.encodeComponent(childId)}';
+    return query.isEmpty ? path : '$path?${Uri(queryParameters: query).query}';
+  }
 
   // Deep link
   static const inviteDeepLink = '/davet/:code';

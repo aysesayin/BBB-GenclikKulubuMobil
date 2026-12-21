@@ -1,12 +1,14 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/child_profile_codes.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_link.dart';
 import 'package:bbb_genclik_kulubu_app/features/child_profile/link/view_model/child_device_link_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'child_link_fakes.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late FakeChildLinkRepository repo;
   late DateTime now;
   late ChildDeviceLinkViewModel vm;
@@ -143,6 +145,59 @@ void main() {
       await vm.assign();
       expect(vm.issue, ChildDeviceLinkIssue.deviceLimit);
       expect(vm.deviceLimit?.devices, hasLength(2));
+    });
+  });
+  group('yoklama (site CocukCihazBaglaDiyalogu)', () {
+    test('kod öncesi liste okunamadıysa ilk başarılı yoklama taban olur; süresi dolunca yoklama biter', () async {
+      final answers = <ApiResult<List<ChildLinkedDevice>>>[
+        const Failure(NetworkException()),
+        const Success([ChildLinkedDevice(sessionId: 'o-1')]),
+        const Success([ChildLinkedDevice(sessionId: 'o-1'), ChildLinkedDevice(sessionId: 'o-2', deviceName: 'Tablet')]),
+      ];
+      final p = ChildDeviceLinkViewModel(
+        repo,
+        childId: 'c-1',
+        now: () => now,
+        devices: () async => answers.removeAt(0),
+        pollEvery: const Duration(hours: 1),
+      );
+      addTearDown(p.dispose);
+      await p.load();
+      p.setDeclared(true);
+      await p.requestCode();
+      expect(p.polling, isTrue);
+      await p.checkLinked();
+      expect(p.linkedDevice, isNull, reason: 'okunamayan tabana göre eski cihaz "yeni" sayılmaz');
+      await p.checkLinked();
+      expect(p.linkedDevice?.sessionId, 'o-2');
+      expect(p.polling, isFalse);
+    });
+
+    test('süresi dolan kodda yoklama durur; cihaz yükleyicisi yoksa hiç başlamaz', () async {
+      var reads = 0;
+      final p = ChildDeviceLinkViewModel(
+        repo,
+        childId: 'c-1',
+        now: () => now,
+        devices: () async {
+          reads++;
+          return const Success(<ChildLinkedDevice>[]);
+        },
+        pollEvery: const Duration(hours: 1),
+      );
+      addTearDown(p.dispose);
+      await p.load();
+      p.setDeclared(true);
+      await p.requestCode();
+      now = now.add(const Duration(minutes: 6));
+      await p.checkLinked();
+      expect(p.polling, isFalse);
+      expect(reads, 1, reason: 'süresi dolunca liste okunmaz');
+
+      await vm.load();
+      vm.setDeclared(true);
+      await vm.requestCode();
+      expect(vm.polling, isFalse);
     });
   });
 }

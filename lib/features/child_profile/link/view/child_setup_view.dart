@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -91,9 +92,19 @@ class _BodyState extends State<_Body> {
 
   Future<void> _signOut() => ChildSignOutFlow.signOut(context, afterSignOut: null);
 
+  /// Bu cihazda zaten çocuk oturumu açık: kurulacak bir şey yok, Keşfet (site `/cocuk-girisi` → `/hesabim`).
+  void _leaveIfChild(ChildSetupViewModel vm) {
+    if (_left || !vm.needsSignOut || !ChildAccessScope.of(context).isChild) return;
+    _left = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.go(Routes.home);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ChildSetupViewModel>();
+    _leaveIfChild(vm);
     final l = context.l10n;
     final p = context.palette;
     return Scaffold(
@@ -105,7 +116,7 @@ class _BodyState extends State<_Body> {
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + MediaQuery.paddingOf(context).bottom),
-              children: vm.needsSignOut ? _signedIn(l, p) : _entry(vm, l, p),
+              children: vm.needsSignOut ? _signedIn(vm, l, p) : _entry(vm, l, p),
             ),
           ),
         ],
@@ -113,13 +124,32 @@ class _BodyState extends State<_Body> {
     );
   }
 
-  List<Widget> _signedIn(AppLocalizations l, AppPalette p) => [
-    Semantics(header: true, child: Text(l.childSetupSignedInTitle, style: AppTypography.display(22, color: p.ink))),
-    const SizedBox(height: 8),
-    Text(l.childSetupSignedInBody, style: AppTypography.body(15, color: p.ink, height: 1.4)),
-    const SizedBox(height: 18),
-    AppButton(key: const Key('childSetupSignOut'), label: l.childSetupSignOut, onPressed: () => unawaited(_signOut())),
-  ];
+  /// Açık oturum (sözleşme §3.2: önce çıkış). Yetişkine "Bu cihazı çocuğa ata" yolu da anlatılır (site
+  /// `cocuk-girisi.vue` yetişkin kartı).
+  List<Widget> _signedIn(ChildSetupViewModel vm, AppLocalizations l, AppPalette p) {
+    final name = vm.signedInName;
+    final adult = vm.needsSignOut && !ChildAccessScope.of(context).isChild && name.isNotEmpty;
+    return [
+      Semantics(
+        header: true,
+        child: Text(adult ? l.childSetupAdultTitle(name) : l.childSetupSignedInTitle, style: AppTypography.display(22, color: p.ink)),
+      ),
+      const SizedBox(height: 8),
+      Text(adult ? l.childSetupAdultBody : l.childSetupSignedInBody, style: AppTypography.body(15, color: p.ink, height: 1.4)),
+      const SizedBox(height: 18),
+      AppButton(key: const Key('childSetupSignOut'), label: l.childSetupSignOut, onPressed: () => unawaited(_signOut())),
+      if (adult) ...[
+        const SizedBox(height: 8),
+        AppButton(
+          key: const Key('childSetupOpenChildren'),
+          label: l.profileMenuChildren,
+          variant: AppButtonVariant.outlineInk,
+          size: AppButtonSize.medium,
+          onPressed: () => context.go(Routes.children),
+        ),
+      ],
+    ];
+  }
 
   List<Widget> _entry(ChildSetupViewModel vm, AppLocalizations l, AppPalette p) {
     final fieldError = switch (vm.issue) {
@@ -138,9 +168,23 @@ class _BodyState extends State<_Body> {
       ChildSetupIssue.other => vm.failure == null ? l.errorMessage : errorMessageOf(context, vm.failure!),
       _ => null,
     };
+    final steps = [l.childSetupStep1, l.childSetupStep2];
     return [
       Text(l.childSetupIntro, style: AppTypography.body(15, color: p.ink, height: 1.4)),
-      const SizedBox(height: 18),
+      const SizedBox(height: 12),
+      // Adımlar (site `cocuk.giris.adim1/2`).
+      for (final (i, step) in steps.indexed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 22, child: Text('${i + 1}.', style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink))),
+              Expanded(child: Text(step, style: AppTypography.body(15, color: p.ink, height: 1.4))),
+            ],
+          ),
+        ),
+      const SizedBox(height: 12),
       AppButton(
         key: const Key('childSetupScan'),
         label: l.childSetupScan,
@@ -153,6 +197,7 @@ class _BodyState extends State<_Body> {
       AppTextField(
         key: const Key('childSetupCode'),
         label: l.childSetupCodeLabel,
+        helper: l.childSetupCodeHint,
         controller: _code,
         enabled: !vm.busy,
         keyboardType: TextInputType.number,

@@ -23,6 +23,9 @@ abstract final class ChildAccessMapper {
       linkPath: ChildLinkPath.parse(j['baglamaYolu']),
       logoutApprovalRequired: j['cikisOnayiGerekli'] == true,
       pinSet: j['pinTanimli'] == true,
+      ageGroup: ChildAgeGroup.parse(j['yasGrubu']),
+      // Alan yoksa (eski API) bağlı say: "Velini davet et" yalnız açık `false`'ta görünür (site ile aynı).
+      parentLinked: j['veliBagli'] != false,
     );
   }
 
@@ -33,6 +36,8 @@ abstract final class ChildAccessMapper {
     'baglamaYolu': ?a.linkPath?.wire,
     'cikisOnayiGerekli': a.logoutApprovalRequired,
     'pinTanimli': a.pinSet,
+    'yasGrubu': ?a.ageGroup?.wire,
+    'veliBagli': a.parentLinked,
   };
 }
 
