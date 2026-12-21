@@ -100,7 +100,8 @@ class SupportTicketDetail {
 /// `GET /support/faq` öğesi (panelden yönetilir).
 @freezed
 abstract class FaqItem with _$FaqItem {
-  const factory FaqItem({required String id, required String question, required String answer}) = _FaqItem;
+  /// [category]: kategori kodu (`icerik/sss` `kategori`); bilinmiyorsa null (SSS sayfasında başlıksız grupta).
+  const factory FaqItem({required String id, required String question, required String answer, String? category}) = _FaqItem;
 
   factory FaqItem.fromJson(Map<String, dynamic> json) => _$FaqItemFromJson(json);
 }

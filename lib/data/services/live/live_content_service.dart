@@ -6,7 +6,7 @@ import '../../models/profile/support.dart';
 import '../content_service.dart';
 import 'mappers/site_content_mappers.dart';
 
-/// Canlı site içeriği (hepsi anonim, site ile aynı uçlar): `icerik/sss`, `icerik/popuplar` (platform MOBIL, ekran
+/// Canlı site içeriği (hepsi anonim, site ile aynı uçlar): `icerik/sss` (+ `icerik/sss/kategoriler`), `icerik/popuplar` (platform MOBIL, ekran
 /// key'i `ekran:<ad>`), `icerik/bannerlar` (ana sayfa yolu `/`), `icerik/haberler|duyurular`, `icerik/kategoriler`,
 /// `icerik/sayfa/{slug}`, `diller?aktifMi=true`. `dil` verilmez (sunucu `Accept-Language`'tan okur); önbellek anahtarı
 /// dili içerir, dil değişince eski dilin metni gösterilmez.
@@ -29,6 +29,16 @@ class LiveContentService extends ContentService {
       cacheQuery: _cq(q),
     );
   }
+
+  /// `GET icerik/sss/kategoriler`. Uç henüz yayında olmayan sunucuda 404 döner: hata olduğu gibi iletilir, depo düz
+  /// listeye döner (kullanıcıya hata gösterilmez).
+  @override
+  Future<ApiResult<List<FaqCategoryInfo>>> faqCategories() => _live.get(
+    LiveEndpoints.faqCategories,
+    parse: SiteContentMappers.faqCategories,
+    cacheKey: 'content.faq.categories',
+    cacheQuery: _cq(),
+  );
 
   @override
   Future<ApiResult<List<SitePopup>>> popups(String screen) => _live.get(

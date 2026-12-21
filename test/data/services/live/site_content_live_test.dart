@@ -3,8 +3,10 @@ import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/content/site_content.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/content_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_content_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_support_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/site_content_mappers.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,6 +26,48 @@ void main() {
       expect(r.map((f) => (f.id, f.question)), [('s1', 'Havuza bone gerekir mi?')]);
       expect(r.single.answer, contains('<strong>'));
       expect(server.of('GET', '/icerik/sss').single.queryParameters, {'kategori': 'HAVUZ'});
+      expect(r.single.category, 'HAVUZ', reason: 'kategori kodu soruyla taşınır (SSS sayfasında başlık)');
+    });
+
+    test('sss kategorileri: bilinmeyen kod listelenir, adı boş/kodu boş/tekrar eden düşer, sira ile dizilir', () async {
+      final server = _FakeServer({
+        'GET /icerik/sss/kategoriler': (_) => [
+              {'kod': 'HAVUZ', 'ad': 'Havuz', 'sira': 3},
+              {'kod': 'KAMP', 'ad': 'Yaz kampı', 'sira': 1},
+              {'kod': 'TENIS', 'ad': '  ', 'sira': 0},
+              {'kod': '', 'ad': 'Kodsuz', 'sira': 0},
+              {'kod': 'GENEL', 'ad': 'Genel', 'sira': 3},
+              {'kod': 'HAVUZ', 'ad': 'Havuz 2', 'sira': 9},
+              {'kod': 'ODEME', 'ad': 'Ödeme'},
+            ],
+      });
+      final r = (await (await service(server)).faqCategories()).dataOrNull!;
+      expect(r.map((c) => (c.code, c.name, c.order)), [
+        ('ODEME', 'Ödeme', 0),
+        ('KAMP', 'Yaz kampı', 1),
+        ('HAVUZ', 'Havuz', 3),
+        ('GENEL', 'Genel', 3),
+      ], reason: 'sira eşitse gelen sıra korunur; sirasız 0');
+      expect(server.of('GET', '/icerik/sss/kategoriler').single.queryParameters, isEmpty, reason: 'dil Accept-Language + önbellek anahtarında');
+    });
+
+    test('sss kategorileri: uç yoksa (404) Failure; depo boş listeye döner (düz liste, hata yok)', () async {
+      final server = _FakeServer({});
+      final live = await service(server);
+      expect(await live.faqCategories(), isA<Failure<List<FaqCategoryInfo>>>());
+      SharedPreferences.setMockInitialValues({});
+      final repo = ContentRepositoryImpl(live, await CacheStore.create());
+      expect(await repo.faqCategories(), isEmpty);
+    });
+
+    test('sss kategorileri: mapper düz dizi ve zarflı dizi okur, bozuk sira 0', () {
+      expect(SiteContentMappers.faqCategories(const <Object>[]), isEmpty);
+      expect(SiteContentMappers.faqCategories({
+        'items': [
+          {'kod': 'X', 'ad': 'İkinci', 'sira': 'b'},
+          {'kod': 'Y', 'ad': 'Birinci', 'sira': -1},
+        ],
+      }).map((c) => c.code), ['Y', 'X']);
     });
 
     test('popup: ekran key\'i + platform MOBIL; alanlar eşlenir, mobil görsel tercih edilir', () async {

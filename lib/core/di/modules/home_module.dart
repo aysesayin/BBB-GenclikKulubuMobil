@@ -53,7 +53,7 @@ void registerHomeModule(GetIt sl) {
     ..registerLazySingleton<ContentService>(
       () => LiveFeatures.on(LiveDomain.content)
           ? LiveContentService(sl<DioClient>(instanceName: liveInstance), language: () => sl<LocaleController>().code)
-          : const ContentService(),
+          : ContentService(sl()),
     )
     ..registerLazySingleton<ContentRepository>(() => ContentRepositoryImpl(sl(), sl()))
     ..registerLazySingleton<NotificationService>(

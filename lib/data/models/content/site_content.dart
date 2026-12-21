@@ -1,6 +1,8 @@
 import '../home/app_link.dart';
 
-/// SSS kategorileri (`SssKategorisi`): ekran başına bir kategori (backend `docs/entegrasyon/mobil-sss.md` §2).
+/// Ekranın konusuna bağlı sabit SSS kodları (backend `docs/entegrasyon/mobil-sss.md` §2): havuz, tenis gibi bölümler
+/// kendi kodunu ister. Kategoriler artık panelden yönetilir; adı ve sırası [FaqCategoryInfo] ile `icerik/sss/kategoriler`
+/// ucundan gelir. Kodu panelde olmayan bölüm boş/hatalı yanıtta hiç çizilmez.
 enum FaqCategory {
   general('GENEL'),
   pool('HAVUZ'),
@@ -13,6 +15,40 @@ enum FaqCategory {
 
   const FaqCategory(this.code);
   final String code;
+}
+
+/// `GET icerik/sss/kategoriler` öğesi `{kod, ad, sira}`: görünür ve yayında sorusu olan kategori. [code] serbest metindir
+/// (bilinen sabitlerle sınırlı değil); [name] panelde girilen ad, [order] paneldeki sıra.
+class FaqCategoryInfo {
+  const FaqCategoryInfo({required this.code, required this.name, this.order = 0});
+
+  /// Mock zarfı (`content.faq.categories.json`): `{code, name, order}`.
+  factory FaqCategoryInfo.fromJson(Map<String, dynamic> j) => FaqCategoryInfo(
+    code: '${j['code'] ?? ''}'.trim(),
+    name: '${j['name'] ?? ''}'.trim(),
+    order: (j['order'] as num?)?.toInt() ?? 0,
+  );
+
+  final String code, name;
+  final int order;
+
+  /// Çizilecek liste: kodu ya da adı boş olan ve tekrar eden kod düşer; [order]'a göre sıralanır (eşitlikte gelen sıra).
+  static List<FaqCategoryInfo> normalize(Iterable<FaqCategoryInfo> raw) {
+    final seen = <String>{};
+    final kept = [for (final c in raw) if (c.code.isNotEmpty && c.name.isNotEmpty && seen.add(c.code)) c];
+    final indexed = [for (var i = 0; i < kept.length; i++) (i, kept[i])]
+      ..sort((a, b) => a.$2.order != b.$2.order ? a.$2.order.compareTo(b.$2.order) : a.$1.compareTo(b.$1));
+    return [for (final (_, c) in indexed) c];
+  }
+
+  @override
+  bool operator ==(Object other) => other is FaqCategoryInfo && other.code == code && other.name == name && other.order == order;
+
+  @override
+  int get hashCode => Object.hash(code, name, order);
+
+  @override
+  String toString() => 'FaqCategoryInfo($code, $name, $order)';
 }
 
 /// Popup biçimi, kitlesi, tetikleyicisi ve sıklığı (`PopupGorunumu`). Kitle ve sıklık uygulamada uygulanır.
