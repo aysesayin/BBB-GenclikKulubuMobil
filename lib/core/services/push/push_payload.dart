@@ -56,6 +56,7 @@ class PushPayload {
     '/duyurular': Routes.announcements,
     // Favori fırsat hatırlatmaları (FIRSAT_FAVORI_BITIYOR, FIRSAT_FAVORI_STOK_AZ).
     '/hesabim/favoriler': Routes.favorites,
+    '/hesabim/aidatlar': Routes.dues,
   };
 
   /// Bildirim merkezi kaydının kimliği (açılınca okundu yapılır).

@@ -1,0 +1,11 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      { "id": "brn-yuzme", "ad": "Yüzme", "slug": "yuzme", "kisaAciklama": "Alt yapıdan yarışma takımına", "ikon": "swim", "kapakMedyaId": null, "aylikTutar": 600, "menudeGoster": true, "kategoriSayisi": 3 },
+      { "id": "brn-judo", "ad": "Judo", "slug": "judo", "kisaAciklama": null, "ikon": "judo", "kapakMedyaId": null, "aylikTutar": 450, "menudeGoster": true, "kategoriSayisi": 1 }
+    ]
+  },
+  "message": "",
+  "errors": []
+}

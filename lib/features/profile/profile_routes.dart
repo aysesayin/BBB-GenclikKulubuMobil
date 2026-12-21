@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/navigator_keys.dart';
 import '../../data/models/profile/delete_request.dart';
+import '../training/dues/view/dues_view.dart';
 import 'children/view/children_view.dart';
 import 'consents/view/consents_view.dart';
 import 'coupons/view/coupons_view.dart';
@@ -45,6 +46,7 @@ final List<RouteBase> profileBranchRoutes = [
     path: 'favorilerim',
     builder: (_, state) => FavoritesView(tab: state.uri.queryParameters['tur']),
   ),
+  GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'aidatlarim', builder: (_, _) => const DuesView()),
   GoRoute(parentNavigatorKey: rootNavigatorKey, path: 'niteliklerim', builder: (_, _) => const QualificationsView()),
   GoRoute(
     parentNavigatorKey: rootNavigatorKey,

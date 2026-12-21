@@ -35,6 +35,7 @@ abstract final class NotificationMappers {
     '/duyurular': 'announcements',
     // Favori fırsat hatırlatmaları (FIRSAT_FAVORI_BITIYOR, FIRSAT_FAVORI_STOK_AZ): `?tur=firsat` sekmesi.
     '/hesabim/favoriler': 'favorites',
+    '/hesabim/aidatlar': 'dues',
   };
 
   /// Sorgudaki sekme değeri taşınan hedefler: Başvurularım `?durum=`, Favorilerim `?tur=`.

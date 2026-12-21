@@ -20,6 +20,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/application_repository.
 import 'package:bbb_genclik_kulubu_app/data/repositories/cart_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/event_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/facility_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/training_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/applications/view/applications_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/apply/view/application_form_view.dart';
@@ -41,6 +42,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
 import '../events/discover_test_app.dart';
+import '../training/training_fakes.dart';
 import 'payment/payment_fakes.dart';
 import 'svc_fixtures.dart';
 
@@ -94,6 +96,7 @@ void main() {
     when(() => apps.refundRequests()).thenAnswer((_) async => const Success([]));
     sl
       ..registerSingleton<FacilityRepository>(facility)
+      ..registerSingleton<TrainingRepository>(FakeTrainingRepository())
       ..registerSingleton<CartRepository>(MockCartRepository())
       ..registerSingleton<ApplicationRepository>(apps)
       ..registerSingleton<PaymentLauncher>(MockPaymentLauncher());

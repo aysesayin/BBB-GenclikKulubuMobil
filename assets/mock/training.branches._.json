@@ -1,0 +1,47 @@
+{
+  "success": true,
+  "data": {
+    "id": "brn-yuzme",
+    "ad": "Yüzme",
+    "slug": "yuzme",
+    "kisaAciklama": "Alt yapıdan yarışma takımına",
+    "tanitim": "Kulüp takımının alt yapısında haftada iki ya da üç gün antrenman yapılır.\n\nYeni sporcular ilk antrenmanda eğitmenle tanışır, seviyesine uygun gruba yerleştirilir.",
+    "ikon": "swim",
+    "kapakMedyaId": null,
+    "aylikTutar": 600,
+    "kategoriler": [
+      {
+        "id": "kat-minik",
+        "ad": "Minikler",
+        "tesis": { "id": "fac-mihrapli", "ad": "Mihraplı Yüzme Havuzu", "slug": "fac-mihrapli" },
+        "sart": { "yasTuru": "YAS", "enAz": 7, "enCok": 10, "cinsiyet": "HEPSI", "aciklama": null },
+        "gunler": [2, 4],
+        "baslangicSaati": "17:00:00",
+        "bitisSaati": "18:30:00",
+        "kontenjan": 24
+      },
+      {
+        "id": "kat-altyapi",
+        "ad": "Yüzme Alt Yapı",
+        "tesis": { "id": "fac-mihrapli", "ad": "Mihraplı Yüzme Havuzu", "slug": "fac-mihrapli" },
+        "sart": { "yasTuru": "DOGUM_YILI", "enAz": 2012, "enCok": null, "cinsiyet": "KADIN", "aciklama": "50 metre serbest yüzebilmek" },
+        "gunler": [1, 3, 5],
+        "baslangicSaati": "17:00:00",
+        "bitisSaati": "19:30:00",
+        "kontenjan": 30
+      },
+      {
+        "id": "kat-takim",
+        "ad": "Yarışma Takımı",
+        "tesis": { "id": "fac-atlas", "ad": "Atlas Yüzme Havuzu", "slug": "" },
+        "sart": { "yasTuru": "YOK", "enAz": null, "enCok": null, "cinsiyet": "HEPSI", "aciklama": null },
+        "gunler": [6, 7],
+        "baslangicSaati": "09:00:00",
+        "bitisSaati": "11:00:00",
+        "kontenjan": 0
+      }
+    ]
+  },
+  "message": "",
+  "errors": []
+}

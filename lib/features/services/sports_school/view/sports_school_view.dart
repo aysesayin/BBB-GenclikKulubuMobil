@@ -9,8 +9,11 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/content/site_content.dart';
 import '../../../../data/models/services/sports.dart';
 import '../../../../data/repositories/facility_repository.dart';
+import '../../../../data/repositories/training_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../faq/widgets/faq_section.dart';
+import '../../../training/branches/view_model/training_branches_view_model.dart';
+import '../../../training/branches/widgets/training_branches_section.dart';
 import '../../widgets/service_row_card.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
@@ -25,8 +28,11 @@ class SportsSchoolView extends StatelessWidget {
   const SportsSchoolView({super.key});
 
   @override
-  Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => SportsSchoolViewModel(sl<FacilityRepository>())..load(),
+  Widget build(BuildContext context) => MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => SportsSchoolViewModel(sl<FacilityRepository>())..load()),
+          ChangeNotifierProvider(create: (_) => TrainingBranchesViewModel(sl<TrainingRepository>())..load()),
+        ],
         child: Scaffold(
           backgroundColor: context.palette.bg,
           body: Column(
@@ -74,6 +80,7 @@ class _SchoolsTab extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                   child: easy ? _BranchRows(tiles: vm.branches) : _BranchGrid(tiles: vm.branches),
                 ),
+                const TrainingBranchesSection(),
                 // Sayfanın konusuna ait SSS (boşsa çizilmez).
                 const FaqSection(category: FaqCategory.sportsSchool, padding: EdgeInsets.symmetric(horizontal: 20)),
               ],

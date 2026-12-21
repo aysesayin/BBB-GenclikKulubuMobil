@@ -31,6 +31,9 @@ String? routeForLink(AppLink link) {
     'pools' => Routes.pools,
     'sportsSchools' => Routes.sportsSchools,
     'tennis' => Routes.tennis,
+    // Antrenman branşı sayfası; adressiz Spor Okulları (branş listesi orada).
+    'trainingBranch' => hasId ? Routes.trainingBranch(id) : Routes.sportsSchools,
+    'dues' => Routes.dues,
     'games' => Routes.games,
     // Kimlik = bilgi yarışması görev kodu; kodsuz ilk yapılabilir yarışma (mock: tasarımdaki "Cevapla Kazan").
     'quiz' => hasId ? Routes.quizFor(id) : Routes.quiz,

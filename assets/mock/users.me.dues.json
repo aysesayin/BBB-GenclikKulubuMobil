@@ -1,0 +1,33 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "sporcuId": "spr-ela",
+        "sporcuAdi": "Ela S. E.",
+        "cocukId": "chd-ela",
+        "durum": "AKTIF",
+        "bransAdi": "Yüzme",
+        "bransSlug": "yuzme",
+        "kategoriAdi": "Yüzme Alt Yapı",
+        "tesisAdi": "Mihraplı Yüzme Havuzu",
+        "gunler": [1, 3, 5],
+        "baslangicSaati": "17:00:00",
+        "bitisSaati": "19:30:00",
+        "aylikTutar": 600,
+        "indirimTuru": null,
+        "toplamBorc": 1200,
+        "gecikmisAy": 1,
+        "odemeAcik": true,
+        "aylar": [
+          { "ay": "2026-09-01", "odenecekTutar": 600, "durum": "ODENDI", "sonOdemeTarihi": "2026-09-10", "gecikti": false, "odenebilir": false },
+          { "ay": "2026-10-01", "odenecekTutar": 0, "durum": "MUAF", "sonOdemeTarihi": "2026-10-10", "gecikti": false, "odenebilir": false },
+          { "ay": "2026-11-01", "odenecekTutar": 600, "durum": "ODENMEDI", "sonOdemeTarihi": "2026-11-10", "gecikti": true, "odenebilir": true },
+          { "ay": "2026-12-01", "odenecekTutar": 600, "durum": "ODENMEDI", "sonOdemeTarihi": "2026-12-31", "gecikti": false, "odenebilir": true }
+        ]
+      }
+    ]
+  },
+  "message": "",
+  "errors": []
+}

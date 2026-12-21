@@ -18,6 +18,7 @@ import '../../features/opportunities/view/opportunity_list_view.dart';
 import '../../features/profile/profile_routes.dart';
 import '../../features/profile/view/profile_view.dart';
 import '../../features/services/services_routes.dart';
+import '../../features/training/training_routes.dart';
 import '../network/api_endpoints.dart';
 import '../session/session_controller.dart';
 import 'main_shell.dart';
@@ -87,6 +88,7 @@ GoRouter createRouter(SessionController session) => GoRouter(
         ...cardRootRoutes,
         ...eventsRootRoutes,
         ...servicesRootRoutes,
+        ...trainingRootRoutes,
         ...gamesRootRoutes,
         ...firmRootRoutes,
       ],

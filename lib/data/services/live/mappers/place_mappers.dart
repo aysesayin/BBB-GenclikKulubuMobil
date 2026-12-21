@@ -677,12 +677,14 @@ abstract final class HomeContentMappers {
       'spor-okullari' || 'tenis' when third != null => AppLink(type: 'event', id: third),
       'spor-okullari' => const AppLink(type: 'sportsSchools'),
       'tenis' => const AppLink(type: 'tennis'),
+      'branslar' => AppLink(type: 'trainingBranch', id: second),
       // Fırsat detayı sitedeki adresle (`/firsatlar/{slug}`); uygulamada slug ile açılır.
       'firsatlar' when second != null => AppLink(type: 'opportunitySlug', id: second),
       'firsatlar' => const AppLink(type: 'opportunities'),
       'buan' => const AppLink(type: 'buan'),
       'hesabim' when second == 'kart' => const AppLink(type: 'card'),
       'hesabim' when second == 'basvurular' => AppLink(type: 'applications', id: uri.queryParameters['durum']),
+      'hesabim' when second == 'aidatlar' => const AppLink(type: 'dues'),
       'hesabim' when second == 'favoriler' => AppLink(type: 'favorites', id: uri.queryParameters['tur']),
       'hesabim' => const AppLink(type: 'profile'),
       // Sitenin giriş/kayıt sayfası Bursa Hesabı'na yönlendirir: uygulamada kendi giriş/üyelik akışı açılır.

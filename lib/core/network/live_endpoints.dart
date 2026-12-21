@@ -89,6 +89,11 @@ class LiveEndpoints {
   static String myRating(String targetType, String targetId) => '/degerlendirme/$targetType/$targetId/hakkim';
   static const myRatings = '/degerlendirmelerim';
   static const favoriteToggle = '/favori';
+  // Antrenman branşları (herkese açık; sayfa yayında değilse 404) ve sporcu aidatları (oturumla)
+  static const trainingBranches = '/antrenman/branslar';
+  static String trainingBranch(String slug) => '/antrenman/branslar/${Uri.encodeComponent(slug)}';
+  static const dues = '/aidatlarim';
+  static const duesPayments = '/aidatlarim/odemeler';
   static const favorites = '/favorilerim';
 
   // Katalog (herkese açık)

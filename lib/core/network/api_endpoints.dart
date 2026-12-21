@@ -110,6 +110,8 @@ class ApiEndpoints {
   static const preferences = '/users/me/preferences';
   static const interests = '/users/me/interests';
   static const interestOptions = '/interests';
+  static const dues = '/users/me/dues'; // Aidatlarım
+  static const duesPayments = '/users/me/dues/payments';
   static const favorites = '/users/me/favorites'; // Favorilerim (aç/kapa ucu yok, istemcide)
   static const discountTypes = '/discount-types';
   static const discounts = '/users/me/discounts';
@@ -163,6 +165,8 @@ class ApiEndpoints {
   // Hizmetler (Havuz / Spor Okulu / Tenis)
   static const pools = '/services/pools';
   static const sportsBranches = '/services/sports-branches';
+  static const trainingBranches = '/training/branches';
+  static String trainingBranch(String slug) => '/training/branches/$slug';
   static const tennisProducts = '/services/tennis-products';
   static String serviceItems(String facilityId) => '/services/facilities/$facilityId/items';
   static String sessions(String itemId) => '/services/items/$itemId/sessions'; // ?from=&to=

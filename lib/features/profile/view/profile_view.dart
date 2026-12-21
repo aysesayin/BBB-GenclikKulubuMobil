@@ -15,9 +15,11 @@ import '../../../data/repositories/favorite_repository.dart';
 import '../../../data/repositories/firm_repository.dart';
 import '../../../data/repositories/interests_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
+import '../../../data/repositories/training_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../faq/widgets/faq_section.dart';
 import '../../firm/view_model/firm_entry_view_model.dart';
+import '../../training/dues/view_model/dues_entry_view_model.dart';
 import '../favorites/view_model/favorites_entry_view_model.dart';
 import '../interests/view_model/interests_entry_view_model.dart';
 import '../view_model/profile_view_model.dart';
@@ -49,6 +51,7 @@ class ProfileView extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => FirmEntryViewModel(sl<FirmRepository>())..load()),
         ChangeNotifierProvider(create: (_) => InterestsEntryViewModel(sl<InterestsRepository>())..load()),
         ChangeNotifierProvider(create: (_) => FavoritesEntryViewModel(sl<FavoriteRepository>())..load()),
+        ChangeNotifierProvider(create: (_) => DuesEntryViewModel(sl<TrainingRepository>())..load()),
       ],
       child: const _MemberBody(),
     );
@@ -64,6 +67,7 @@ class _MemberBody extends StatelessWidget {
     context.watch<FirmEntryViewModel>(); // "Firma paneli" satırı yetkililik okununca belirir
     context.watch<InterestsEntryViewModel>(); // "İlgi alanlarım" satırı hesaptaki seçim okununca belirir
     context.watch<FavoritesEntryViewModel>(); // "Favorilerim" satırı liste okununca belirir
+    context.watch<DuesEntryViewModel>(); // "Aidatlarım" satırı sporcu kaydı olana belirir
     final easy = context.easyMode;
     return Scaffold(
       body: ProfileBackdrop(
@@ -109,6 +113,7 @@ class _MemberBody extends StatelessWidget {
     final l = context.l10n;
     return [
       _applications(context, data),
+      ?_dues(context),
       ProfileMenuItem(label: l.profileMenuCoupons, icon: ProfileIcons.coupon, tile: p.tile6, onTap: _go(context, Routes.coupons)),
       ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
       ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
@@ -147,6 +152,7 @@ class _MemberBody extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     return [
+      ?_dues(context),
       ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
       ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
       // Canlı: başvuru kriterlerinin istediği belgeler (ör. veli izin belgesi) kişiye bağlı yüklenir.
@@ -199,6 +205,19 @@ class _MemberBody extends StatelessWidget {
           onTap: _go(context, Routes.favorites),
         )
       : null;
+
+  /// Sporcu aidatları (web `hesabim/aidatlar`): yalnız eğitmenin kaydettiği sporcusu olana.
+  ProfileMenuItem? _dues(BuildContext context) {
+    final vm = context.read<DuesEntryViewModel>();
+    if (!vm.visible) return null;
+    return ProfileMenuItem(
+      label: context.l10n.aidatTitle,
+      icon: AppIcons.wallet,
+      tile: context.palette.tile4,
+      badge: vm.hasDebt ? context.l10n.aidatMenuDebt : null,
+      onTap: _go(context, Routes.dues),
+    );
+  }
 
   /// BU'AN görevleri ve program tamamlamadan kazanılan puanlar (bakiye Bursa Hesabı'nda).
   ProfileMenuItem _ratings(BuildContext context) => ProfileMenuItem(

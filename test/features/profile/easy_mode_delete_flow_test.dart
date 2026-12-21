@@ -16,6 +16,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/favorite_repository.dar
 import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/training_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/firm_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view/appearance_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/delete_requested/view/delete_requested_view.dart';
@@ -31,6 +32,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../training/training_fakes.dart';
 import 'helpers.dart';
 
 /// Oturum: üye; [signOut] çağrı sayısını tutar (SecureStorage'a dokunmaz).
@@ -69,6 +71,7 @@ void main() {
       ..registerSingleton<InterestsRepository>(interests)
       // "Favorilerim" satırı: liste boş da olsa okunabiliyorsa görünür.
       ..registerSingleton<FavoriteRepository>(favorites)
+      ..registerSingleton<TrainingRepository>(FakeTrainingRepository())
       // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
       ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });

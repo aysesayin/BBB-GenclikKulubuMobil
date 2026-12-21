@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "aod-1",
+        "sporcuId": "spr-ela",
+        "sporcuAdi": "Ela S. E.",
+        "bransAdi": "Yüzme",
+        "tutar": 600,
+        "durum": "ODENDI",
+        "olusturmaAni": "2026-09-04T10:12:00+03:00",
+        "sonucAni": "2026-09-04T10:13:00+03:00",
+        "aylar": ["2026-09-01"]
+      }
+    ]
+  },
+  "message": "",
+  "errors": []
+}

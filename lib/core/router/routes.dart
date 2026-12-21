@@ -83,6 +83,7 @@ abstract final class Routes {
   static const pools = '/kesfet/havuzlar'; // sekme içinde
   static const sportsSchools = '/kesfet/spor-okullari'; // sekme içinde
   static const tennis = '$sportsSchools?sekme=tenis'; // Tenis sayfası (Spor Okulları'nda sekme yok)
+  static String trainingBranch(String slug) => '/brans/${Uri.encodeComponent(slug)}'; // antrenman branşı (web /branslar/{slug})
   static String sessions(String itemId) => '/seans/$itemId';
   static const purchase = '/satin-al'; // tek kayıt: rezerv sayacı + ödeme özeti
   static const payment = '/odeme'; // kart bilgileri + 3D Secure (extra: PaymentRequest)
@@ -103,6 +104,7 @@ abstract final class Routes {
 
   /// Favorilerim'in bir tür sekmesi açık (`?tur=firsat`; sitedeki `/hesabim/favoriler?tur=` değeri).
   static String favoritesTab(String tur) => '$favorites?tur=${Uri.encodeQueryComponent(tur)}';
+  static const dues = '/profil/aidatlarim'; // sporcu aidatları (web hesabim/aidatlar)
   static const activeSessions = '/profil/oturumlar'; // Ayarlar › Açık oturumlar
   static const ratings = '/profil/degerlendirmelerim';
   static const consents = '/profil/onaylarim'; // Ayarlar › Onaylarım; ?donus=1: başvurudan, bitince true ile kapanır
@@ -182,6 +184,7 @@ abstract final class Routes {
     qualifications,
     myInterests,
     favorites,
+    dues,
     history,
     dailySpin,
     watchEarn,

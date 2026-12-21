@@ -30,6 +30,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/support_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/training_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/firm_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/children/view/children_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/coupons/view/coupons_view.dart';
@@ -51,6 +52,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../training/training_fakes.dart';
 import 'helpers.dart';
 
 class _MockAppRepository extends Mock implements AppRepository {}
@@ -205,6 +207,7 @@ void main() {
       ..registerSingleton<AppRepository>(app)
       ..registerSingleton<InterestsRepository>(interests)
       ..registerSingleton<FavoriteRepository>(favorites)
+      ..registerSingleton<TrainingRepository>(FakeTrainingRepository())
       // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
       ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });
