@@ -1,7 +1,11 @@
 {
   "@@locale": "en",
   "ligTiersLabel": "Leagues",
-  "ligTierMine": "{tier} · Your league",
+  "ligThisWeek": "this week",
+  "ligWeekPoints": "Points this week",
+  "ligTotal": "{amount} BUAN total",
+  "ligYours": "Your league",
+  "ligTierMine": "{tier}, your league",
   "ligWatching": "You're viewing this league's leaderboard for this week. Your points and rank appear only in your own league.",
   "ligBackToMine": "Back to my league",
   "ligBackToStart": "Back to the starting league",

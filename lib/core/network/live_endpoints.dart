@@ -230,7 +230,7 @@ class LiveEndpoints {
   static const buanStreak = '/buan/seri'; // oturumlu → {gun, bugunGirildi, enUzun, bonusGunu?, bonusPuani?, hafta[] {tarih, girildi, bugun}}
   static const buanLevel = '/buan/seviye'; // oturumlu → {seviye, ad, sonrakiAd?, toplam, sonrakineKalan, ilerleme, seviyeler[] {sira, ad, esik}}
   static const buanBadges = '/buan/rozetler'; // oturumlu → [{id, ad, aciklama?, ikon, kosulTuru, kosulKazanimTuru?, hedef, mevcut, kazanildi, kazanmaAni?, bonus}]
-  static const buanLeague = '/buan/lig'; // ?kapsam=GENEL|ILCE|ARKADAS → LigGorunumu
+  static const buanLeague = '/buan/lig'; // ?kapsam=GENEL|ILCE&kademe= → LigGorunumu
   static const buanLeagueJoin = '/buan/lig/katilim'; // POST {onay, ilceKodu} katıl / ilçe değiştir, DELETE ayrıl → LigGorunumu
   static const buanLeagueChildren = '/buan/lig/cocuklar'; // veli → [{cocukId, ad, hesapVar, yetiskin, katiliyor, ilceKodu}]
   static String buanLeagueChildJoin(String childId) => '/buan/lig/cocuklar/${Uri.encodeComponent(childId)}/katilim'; // POST/DELETE

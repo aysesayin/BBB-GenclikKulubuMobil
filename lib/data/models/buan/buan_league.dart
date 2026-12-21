@@ -3,7 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'buan_league.freezed.dart';
 part 'buan_league.g.dart';
 
-enum BuanLeagueScope { global, district, friends }
+enum BuanLeagueScope { global, district }
 
 /// Kişinin lige katılımı (canlı `katilim`). Mock'ta hep [joined].
 enum BuanLeagueJoin {
@@ -33,7 +33,6 @@ abstract class BuanLeagueEntry with _$BuanLeagueEntry {
     @Default('') String initials,
     required int points,
     @Default(false) bool isMe,
-    @Default(false) bool isFriend,
     String? districtId,
 
     /// Sunucunun verdiği bölge ([BuanLeague.serverZones]); null → güvenli bölge.

@@ -7,8 +7,8 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_league.dart';
 import '../../../../l10n/l10n.dart';
 
-/// Lig seçici (sitedeki merdiven): bütün kademeler alttan üste, kişinin kademesi "Senin ligin" yazar. Şerit yatay kayar,
-/// seçili kademe görünür alana gelir.
+/// Lig merdiveni (sitedeki gibi): bütün kademeler alttan üste, aralarında ok; kişinin kademesinde "Senin ligin" rozeti.
+/// Şerit yatay kayar, seçili kademe görünür alana gelir.
 class LeagueTierPicker extends StatefulWidget {
   const LeagueTierPicker({super.key, required this.tiers, required this.selected, required this.onSelected});
 
@@ -53,15 +53,72 @@ class _LeagueTierPickerState extends State<LeagueTierPicker> {
       label: l.ligTiersLabel,
       child: PillRow(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+        gap: 6,
         children: [
-          for (final t in widget.tiers)
-            FilterPill(
+          for (final (i, t) in widget.tiers.indexed) ...[
+            if (i > 0) AppIcon(AppIcons.chevronRight, size: 16, color: context.palette.mut, strokeWidth: 2.4),
+            _TierStep(
               key: _keys.putIfAbsent(t.order, GlobalKey.new),
-              label: t.mine ? l.ligTierMine(t.name) : t.name,
+              tier: t,
               selected: t.order == widget.selected,
               onTap: () => widget.onSelected(t.order),
             ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Merdivenin basamağı: seçili basamak mor çerçeveli, kişinin ligi rozetli.
+class _TierStep extends StatelessWidget {
+  const _TierStep({super.key, required this.tier, required this.selected, required this.onTap});
+
+  final BuanLeagueTier tier;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final radius = BorderRadius.circular(22);
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      scale: PressScale.small,
+      selected: selected,
+      borderRadius: radius,
+      semanticLabel: tier.mine ? l.ligTierMine(tier.name) : tier.name,
+      child: ExcludeSemantics(
+        child: AnimatedContainer(
+          duration: AppDurations.chip,
+          // Büyük yazıda (WCAG 1.4.4) basamak içeriğe göre uzar.
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: BoxDecoration(
+            color: selected ? p.purS : p.sf,
+            borderRadius: radius,
+            border: Border.all(color: selected ? p.purT : p.line, width: 2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                tier.name,
+                style: AppTypography.body(14, weight: FontWeight.w900, color: selected ? p.purT : p.ink),
+              ),
+              if (tier.mine) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: selected ? p.sf : p.purS, borderRadius: BorderRadius.circular(12)),
+                  child: Text(l.ligYours, style: AppTypography.body(11, weight: FontWeight.w800, color: p.purT)),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

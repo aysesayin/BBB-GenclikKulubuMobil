@@ -1,0 +1,186 @@
+{
+  "success": true,
+  "data": {
+    "scope": "global",
+    "tierName": "Bronz",
+    "promoteTo": "Gümüş",
+    "relegateTo": null,
+    "promoteCount": 5,
+    "relegateCount": 0,
+    "seasonEndsAt": "2026-10-19T02:00:00",
+    "entries": [
+      {
+        "rank": 1,
+        "userId": "usr-101",
+        "name": "Yusuf A.",
+        "initials": "YA",
+        "points": 2940,
+        "isMe": false,
+        "districtId": "dst-osmangazi"
+      },
+      {
+        "rank": 2,
+        "userId": "usr-102",
+        "name": "Derya K.",
+        "initials": "DK",
+        "points": 2710,
+        "isMe": false,
+        "districtId": "dst-nilufer"
+      },
+      {
+        "rank": 3,
+        "userId": "usr-103",
+        "name": "Tuna S.",
+        "initials": "TS",
+        "points": 2380,
+        "isMe": false,
+        "districtId": "dst-osmangazi"
+      },
+      {
+        "rank": 4,
+        "userId": "usr-104",
+        "name": "Melis T.",
+        "initials": "MT",
+        "points": 2050,
+        "isMe": false,
+        "districtId": "dst-nilufer"
+      },
+      {
+        "rank": 5,
+        "userId": "usr-105",
+        "name": "Kerem B.",
+        "initials": "KB",
+        "points": 1820,
+        "isMe": false,
+        "districtId": "dst-osmangazi"
+      },
+      {
+        "rank": 6,
+        "userId": "usr-106",
+        "name": "İpek D.",
+        "initials": "İD",
+        "points": 1460,
+        "isMe": false,
+        "districtId": "dst-nilufer"
+      },
+      {
+        "rank": 7,
+        "userId": "usr-107",
+        "name": "Onur Y.",
+        "initials": "OY",
+        "points": 1100,
+        "isMe": false,
+        "districtId": "dst-osmangazi"
+      },
+      {
+        "rank": 8,
+        "userId": "usr-108",
+        "name": "Sude E.",
+        "initials": "SE",
+        "points": 760,
+        "isMe": false,
+        "districtId": "dst-nilufer"
+      }
+    ],
+    "me": null,
+    "pointsToPromotion": null,
+    "districtId": "dst-nilufer",
+    "districts": [
+      {
+        "id": "dst-nilufer",
+        "name": "Nilüfer"
+      },
+      {
+        "id": "dst-osmangazi",
+        "name": "Osmangazi"
+      },
+      {
+        "id": "dst-yildirim",
+        "name": "Yıldırım"
+      },
+      {
+        "id": "dst-gemlik",
+        "name": "Gemlik"
+      },
+      {
+        "id": "dst-gursu",
+        "name": "Gürsu"
+      },
+      {
+        "id": "dst-inegol",
+        "name": "İnegöl"
+      },
+      {
+        "id": "dst-iznik",
+        "name": "İznik"
+      },
+      {
+        "id": "dst-karacabey",
+        "name": "Karacabey"
+      },
+      {
+        "id": "dst-kestel",
+        "name": "Kestel"
+      },
+      {
+        "id": "dst-mudanya",
+        "name": "Mudanya"
+      },
+      {
+        "id": "dst-mustafakemalpasa",
+        "name": "Mustafakemalpaşa"
+      },
+      {
+        "id": "dst-orhangazi",
+        "name": "Orhangazi"
+      },
+      {
+        "id": "dst-orhaneli",
+        "name": "Orhaneli"
+      },
+      {
+        "id": "dst-buyukorhan",
+        "name": "Büyükorhan"
+      },
+      {
+        "id": "dst-harmancik",
+        "name": "Harmancık"
+      },
+      {
+        "id": "dst-keles",
+        "name": "Keles"
+      },
+      {
+        "id": "dst-yenisehir",
+        "name": "Yenişehir"
+      }
+    ],
+    "tiers": [
+      {
+        "order": 1,
+        "name": "Bronz",
+        "promoteCount": 5,
+        "relegateCount": 0,
+        "mine": false
+      },
+      {
+        "order": 2,
+        "name": "Gümüş",
+        "promoteCount": 10,
+        "relegateCount": 3,
+        "mine": true
+      },
+      {
+        "order": 3,
+        "name": "Altın",
+        "promoteCount": 0,
+        "relegateCount": 3,
+        "mine": false
+      }
+    ],
+    "ownTier": 2,
+    "shownTier": 1
+  },
+  "message": null,
+  "errors": []
+}

@@ -169,9 +169,9 @@ void main() {
       expect(calls.single.queryParameters, {'kapsam': 'GENEL', 'kademe': 3});
       expect((l.watching, l.tierName, l.promoteTo, l.relegateTo, l.promoteCount, l.relegateCount), (true, 'Altın', null, 'Gümüş', 0, 3));
       expect((l.me, l.pointsToPromotion), (null, null));
-      // İlçe ve Arkadaşlar yalnız kendi liginde: kademe gönderilmez.
-      await s.leaderboard(scope: BuanLeagueScope.friends, tier: 3);
-      expect(calls.last.queryParameters, {'kapsam': 'ARKADAS'});
+      // İlçe yalnız kendi liginde: kademe gönderilmez.
+      await s.leaderboard(scope: BuanLeagueScope.district, tier: 3);
+      expect(calls.last.queryParameters, {'kapsam': 'ILCE'});
     });
 
     test('katılım durumları', () {

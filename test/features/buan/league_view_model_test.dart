@@ -1,6 +1,8 @@
+import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_league.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_transaction.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/league/view_model/league_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +23,40 @@ void main() {
         districtId: any(named: 'districtId'),
       ),
     ).thenAnswer((_) async => Success(league()));
+    when(() => repo.points(page: any(named: 'page'))).thenAnswer((_) async => const Failure(UnavailableException()));
+  });
+
+  test('toplam puan ortak bakiyeden; sıralama haftalık puanda kalır', () async {
+    when(repo.loadGiftBalance).thenAnswer((_) async {
+      repo.balanceNotifier.value = 12450;
+      return const Success(12450);
+    });
+    final vm = LeagueViewModel(repo);
+    await vm.load();
+    expect((vm.total, vm.me?.points), (12450, 5600));
+    verifyNever(() => repo.points(page: any(named: 'page')));
+    // Kapsam değişince yeniden istenmez, aşağı çekince istenir; bakiye başka ekranda değişirse ekran da güncellenir.
+    await vm.setScope(BuanLeagueScope.district);
+    verify(repo.loadGiftBalance).called(1);
+    await vm.refresh();
+    verify(repo.loadGiftBalance).called(1);
+    var notified = 0;
+    vm.addListener(() => notified++);
+    repo.balanceNotifier.value = 11000;
+    expect((vm.total, notified), (11000, 1));
+    vm.dispose();
+    repo.balanceNotifier.value = 10000;
+    expect(notified, 1);
+  });
+
+  test('bakiye okunamazsa toplam BU\'AN ekranındaki gibi kazanılan toplamdan; o da yoksa yazılmaz', () async {
+    final none = LeagueViewModel(repo);
+    await none.load();
+    expect(none.total, isNull);
+    when(() => repo.points(page: any(named: 'page'))).thenAnswer((_) async => const Success(PointsPage(earned: 1250)));
+    final vm = LeagueViewModel(repo);
+    await vm.load();
+    expect(vm.total, 1250);
   });
 
   test('podyum, liste ve KVKK kısaltılmış adlar', () async {
@@ -72,21 +108,50 @@ void main() {
     await vm.setTier(2);
     expect((vm.selectedTier, vm.watching, vm.showScopes), (2, false, true));
     await vm.setTier(1);
-    await vm.setScope(BuanLeagueScope.friends);
-    verify(() => repo.leaderboard(scope: BuanLeagueScope.friends)).called(1);
-    expect(vm.tiers, isEmpty, reason: 'merdiven yalnız Genel sekmesinde');
+    await vm.setScope(BuanLeagueScope.district);
+    verify(() => repo.leaderboard(scope: BuanLeagueScope.district, districtId: 'dst-nilufer')).called(1);
+    expect((vm.tiers.length, vm.selectedTier, vm.watching), (3, 2, false), reason: 'merdiven İlçe sekmesinde de durur');
+    await vm.setTier(3);
+    expect((vm.scope, vm.watching), (BuanLeagueScope.global, true), reason: 'başka lig Genel sıralamada açılır');
   });
 
-  test('Arkadaşlar: mock genel veri döndürünce istemci süzer ve yeniden sıralar', () async {
+  test('başka lig yüklenirken ve yüklenemezken merdiven yerinde kalır, kendi ligine dönülür', () async {
+    final own = league().copyWith(
+      tiers: const [
+        BuanLeagueTier(order: 1, name: 'Bronz'),
+        BuanLeagueTier(order: 2, name: 'Gümüş', mine: true),
+      ],
+      ownTier: 2,
+      shownTier: 2,
+    );
+    when(
+      () => repo.leaderboard(
+        scope: any(named: 'scope'),
+        districtId: any(named: 'districtId'),
+        tier: any(named: 'tier'),
+      ),
+    ).thenAnswer((i) async => i.namedArguments[#tier] == null ? Success(own) : const Failure(NetworkException()));
     final vm = LeagueViewModel(repo);
     await vm.load();
-    await vm.setScope(BuanLeagueScope.friends);
-    verify(() => repo.leaderboard(scope: BuanLeagueScope.friends)).called(1);
-    expect(vm.entries.map((e) => e.rank), [1, 2, 3]);
-    expect(vm.entries.where((e) => e.isMe), hasLength(1));
-    expect(vm.me?.rank, 3);
-    expect(vm.showZones, isFalse);
-    expect(vm.zoneOf(1), isNull);
+    final pending = vm.setTier(1);
+    expect((vm.state.isLoading, vm.tiers.length, vm.selectedTier, vm.showScopes), (true, 2, 1, false));
+    await pending;
+    expect((vm.state is ViewError, vm.tiers.length, vm.selectedTier), (true, 2, 1));
+    await vm.setTier(2);
+    expect((vm.state is ViewSuccess, vm.selectedTier, vm.showScopes), (true, 2, true));
+  });
+
+  test('en üst ligde yükselme yok, düşme bölgesi yine çizilir', () async {
+    when(
+      () => repo.leaderboard(
+        scope: any(named: 'scope'),
+        districtId: any(named: 'districtId'),
+        tier: any(named: 'tier'),
+      ),
+    ).thenAnswer((_) async => Success(league().copyWith(promoteCount: 0, promoteTo: null)));
+    final vm = LeagueViewModel(repo);
+    await vm.load();
+    expect((vm.zoneOf(1), vm.zoneOf(12), vm.zoneOf(13)), (LeagueZone.safe, LeagueZone.safe, LeagueZone.relegation));
   });
 
   test('İlçe: kullanıcının ilçesiyle istenir; ilçe değişince yeniden yüklenir', () async {
@@ -105,13 +170,13 @@ void main() {
   test('sunucu istenen kapsamı döndürürse süzme yapılmaz', () async {
     when(
       () => repo.leaderboard(
-        scope: BuanLeagueScope.friends,
+        scope: BuanLeagueScope.district,
         districtId: any(named: 'districtId'),
       ),
-    ).thenAnswer((_) async => Success(league(scope: BuanLeagueScope.friends)));
+    ).thenAnswer((_) async => Success(league(scope: BuanLeagueScope.district)));
     final vm = LeagueViewModel(repo);
     await vm.load();
-    await vm.setScope(BuanLeagueScope.friends);
+    await vm.setScope(BuanLeagueScope.district);
     expect(vm.entries, hasLength(15));
   });
 
@@ -129,8 +194,8 @@ void main() {
     expect(vm.me, isNull);
     var notified = 0;
     vm.addListener(() => notified++);
-    await vm.setScope(BuanLeagueScope.friends);
-    expect(vm.scope, BuanLeagueScope.friends);
+    await vm.setScope(BuanLeagueScope.district);
+    expect(vm.scope, BuanLeagueScope.district);
     expect(notified, 1);
     verify(() => repo.leaderboard(scope: any(named: 'scope'), districtId: any(named: 'districtId'))).called(1);
     vm.dispose();

@@ -62,8 +62,8 @@ final market = BuanMarket(
   ],
 );
 
-BuanLeagueEntry entry(int rank, String name, int points, {bool me = false, bool friend = false, String district = 'dst-osmangazi'}) =>
-    BuanLeagueEntry(rank: rank, userId: 'u$rank', name: name, points: points, isMe: me, isFriend: friend, districtId: district);
+BuanLeagueEntry entry(int rank, String name, int points, {bool me = false, String district = 'dst-osmangazi'}) =>
+    BuanLeagueEntry(rank: rank, userId: 'u$rank', name: name, points: points, isMe: me, districtId: district);
 
 BuanLeague league({BuanLeagueScope scope = BuanLeagueScope.global}) {
   final entries = [
@@ -73,7 +73,6 @@ BuanLeague league({BuanLeagueScope scope = BuanLeagueScope.global}) {
         i == 14 ? 'Ayşe Su Yılmaz' : 'Kişi $i Soyad',
         7000 - i * 100,
         me: i == 14,
-        friend: i == 4 || i == 11,
         district: i == 2 || i == 6 || i == 14 ? 'dst-nilufer' : 'dst-osmangazi',
       ),
   ];

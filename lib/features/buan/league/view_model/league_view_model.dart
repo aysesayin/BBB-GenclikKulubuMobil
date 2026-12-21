@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
@@ -9,18 +11,59 @@ import '../../widgets/buan_ui.dart';
 
 enum LeagueZone { promotion, safe, relegation }
 
-/// E4 · Haftalık lig. Kapsam (Genel / İlçe / Arkadaşlar) sunucuya sorgu olarak
+/// E4 · Haftalık lig. Kapsam (Genel / İlçe) sunucuya sorgu olarak
 /// gider; yanıt istenen kapsama ait değilse (mock) istemci süzer ve yeniden sıralar.
 ///
 /// Canlıda (`buan/lig`) katılım açık rızayla: katılmayan kişi başlangıç kademesinin sıralamasını önizler ve ilçe +
 /// onayla katılır ([join]); katılan ilçesini ayda bir değiştirir ya da ayrılır ([leave]). İlçe sıralaması kişinin kendi
 /// ilçesidir; bölgeler satırlarda sunucudan gelir. Uç yayında değilse ya da kapalıysa ([soon]) sayfa açık durmaz,
-/// BU'AN'a döner (`LeaveWhenUnavailable`); kapsam değişimi de yeniden istemez. Diğer kademeler ([setTier]) Genel'de salt
-/// okunur izlenir; katılmayan da bakabilir.
+/// BU'AN'a döner (`LeaveWhenUnavailable`); kapsam değişimi de yeniden istemez. Diğer kademeler ([setTier]) sitedeki gibi
+/// merdivenden seçilir ve Genel'de salt okunur izlenir; katılmayan da bakabilir.
 class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavailable<BuanLeague> {
-  LeagueViewModel(this._repo);
+  LeagueViewModel(this._repo) {
+    _repo.balance.addListener(notify);
+  }
 
   final BuanRepository _repo;
+
+  /// `puanlarim` kazanılan toplamı: harcanabilir bakiye okunamazken [total] için.
+  int? _earned;
+
+  /// Toplam puan bu ekranda okundu; kapsam ya da kademe değişince yeniden istenmez.
+  bool _totalRead = false;
+
+  /// Kişinin toplam BU'AN puanı: BU'AN ekranının üstündekiyle aynı kaynak (harcanabilir bakiye, okunamazsa kazanılan
+  /// toplam). Sıralamadaki puan ([BuanLeagueEntry.points]) yalnız bu haftanındır. Okunamadıysa null (yazılmaz).
+  int? get total => _repo.balance.value ?? _earned;
+
+  @override
+  Future<void> load() async {
+    await super.load();
+    await _readTotal();
+  }
+
+  @override
+  Future<void> refresh() {
+    _totalRead = false;
+    return load();
+  }
+
+  /// Yalnız sıralamada yeri olan kişi için (toplam "Sen" satırında yazar).
+  Future<void> _readTotal() async {
+    if (isDisposed || _totalRead || me == null) return;
+    _totalRead = true;
+    await _repo.loadGiftBalance();
+    if (isDisposed || _repo.balance.value != null) return;
+    _earned = (await _repo.points()).dataOrNull?.earned ?? _earned;
+    _totalRead = _earned != null;
+    notify();
+  }
+
+  @override
+  void dispose() {
+    _repo.balance.removeListener(notify);
+    super.dispose();
+  }
 
   BuanLeagueScope _scope = BuanLeagueScope.global;
   String? _districtId;
@@ -30,17 +73,23 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
 
   BuanLeagueScope get scope => _scope;
 
-  /// Lig merdiveni, alttan üste; tek kademe varsa ya da gelmediyse seçici yok.
-  List<BuanLeagueTier> get tiers => switch (state.dataOrNull?.tiers) {
-    final t? when t.length > 1 && _scope == BuanLeagueScope.global => t,
-    _ => const [],
-  };
+  /// Son gelen merdiven ve kişinin kademesi: başka kademe yüklenirken ya da yüklenemezken seçici yerinde kalır.
+  List<BuanLeagueTier> _ladder = const [];
+  int? _own;
+
+  /// Lig merdiveni, alttan üste (her kapsamda); tek kademe varsa ya da gelmediyse seçici yok.
+  List<BuanLeagueTier> get tiers {
+    final t = state.dataOrPrevious?.tiers ?? _ladder;
+    return t.length > 1 ? t : const [];
+  }
+
+  int? get _ownTier => state.dataOrPrevious?.ownTier ?? _own;
 
   /// Seçili kademe: istenen, yoksa kişinin kendi kademesi.
-  int? get selectedTier => _tier ?? state.dataOrNull?.ownTier;
+  int? get selectedTier => _tier ?? _ownTier;
 
   /// Başka bir ligin sıralaması açık ("izliyorsun").
-  bool get watching => state.dataOrNull?.watching ?? false;
+  bool get watching => _tier != null;
 
   bool _busy = false;
 
@@ -75,6 +124,7 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
         _districtId = data.districtId;
         _tier = null;
         state = ViewSuccess(_localize(data));
+        unawaited(_readTotal());
         return null;
       case Failure(:final error):
         notify();
@@ -109,7 +159,7 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
 
   /// Kademe seç: başka kademe Genel'de salt okunur açılır, kişinin kendi kademesi (ya da null) kendi ligine döndürür.
   Future<void> setTier(int? order) async {
-    final next = order == state.dataOrNull?.ownTier ? null : order;
+    final next = order == _ownTier ? null : order;
     if (next == _tier) return;
     _tier = next;
     _scope = BuanLeagueScope.global;
@@ -123,6 +173,8 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
   }
 
   BuanLeague _localize(BuanLeague data) {
+    _ladder = data.tiers;
+    _own = data.ownTier;
     // Canlıda ilçe kişinin kendi ilçesidir (gezilemez); mock'ta seçim korunur.
     if (!data.districtBrowsable) _districtId = data.districtId;
     _districtId ??= data.districtId;
@@ -133,7 +185,6 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
       final d = districtId;
       list = switch (_scope) {
         BuanLeagueScope.global => list,
-        BuanLeagueScope.friends => list.where((e) => e.isFriend || e.isMe).toList(),
         BuanLeagueScope.district => list.where((e) => d == null || e.districtId == d).toList(),
       };
       list = [for (var i = 0; i < list.length; i++) list[i].copyWith(rank: i + 1)];
@@ -150,8 +201,11 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
   List<BuanLeagueEntry> get rest => entries.skip(3).toList();
   BuanLeagueEntry? get me => state.dataOrNull?.me;
 
-  /// Bölgeler yalnız Genel kapsamda anlamlıdır (lig grubu).
-  bool get showZones => _scope == BuanLeagueScope.global && (state.dataOrNull?.promoteCount ?? 0) > 0;
+  /// Bölgeler yalnız Genel kapsamda anlamlıdır (lig grubu). En üst ligde yalnız düşme, en altta yalnız yükselme vardır.
+  bool get showZones {
+    final d = state.dataOrNull;
+    return d != null && _scope == BuanLeagueScope.global && (d.promoteCount > 0 || d.relegateCount > 0);
+  }
 
   LeagueZone? zoneOf(int rank) {
     final d = state.dataOrNull;

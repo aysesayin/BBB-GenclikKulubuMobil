@@ -1,7 +1,12 @@
 {
   "@@locale": "tr",
   "ligTiersLabel": "Ligler",
-  "ligTierMine": "{tier} · Senin ligin",
+  "ligThisWeek": "bu hafta",
+  "ligWeekPoints": "Bu haftaki puan",
+  "ligTotal": "Toplam {amount} BUAN",
+  "@ligTotal": {"placeholders": {"amount": {"type": "String"}}},
+  "ligYours": "Senin ligin",
+  "ligTierMine": "{tier}, senin ligin",
   "@ligTierMine": {"placeholders": {"tier": {"type": "String"}}},
   "ligWatching": "Bu ligin bu haftaki sıralamasını izliyorsun. Puanın ve sıran yalnız kendi liginde görünür.",
   "ligBackToMine": "Kendi ligime dön",

@@ -1,5 +1,6 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_league.dart';
@@ -37,11 +38,12 @@ void main() {
     entries: empty ? const [] : [for (final e in league().entries) shown == 2 ? e : e.copyWith(isMe: false)],
   );
 
-  Future<void> pump(WidgetTester tester, {bool dark = false, double scale = 1}) async {
+  Future<void> pump(WidgetTester tester, {bool dark = false, double scale = 1, int? balance}) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final repo = MockBuanRepository();
+    final repo = MockBuanRepository(balance: balance);
+    when(() => repo.points(page: any(named: 'page'))).thenAnswer((_) async => const Failure(UnavailableException()));
     when(repo.childLeagues).thenAnswer((_) async => const Success([]));
     when(
       () => repo.leaderboard(
@@ -78,8 +80,16 @@ void main() {
 
   testWidgets('başka lig açılır ve kendi ligine dönülür', (tester) async {
     await pump(tester);
-    expect(find.text('Gümüş · Senin ligin'), findsOneWidget);
+    // Bütün ligler; kişinin liginde rozet. Kapsam sekmeleri merdivenin altında, "Arkadaşlar" yok.
+    for (final name in names.values) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(find.text('Senin ligin'), findsOneWidget);
+    expect(find.bySemanticsLabel('Gümüş, senin ligin'), findsOneWidget);
     expect(find.byType(SegmentedTabs), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Gümüş')).dy, lessThan(tester.getTopLeft(find.byType(SegmentedTabs)).dy));
+    expect(tester.widget<SegmentedTabs>(find.byType(SegmentedTabs)).labels, ['Genel', 'İlçe']);
+    expect(find.text('Arkadaşlar'), findsNothing);
     expect(find.byType(LeagueMeBar), findsOneWidget);
 
     await tester.ensureVisible(find.text('Altın'));
@@ -97,6 +107,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('haftalık puan "bu hafta" yazar, toplam puan yalnız "Sen" satırında', (tester) async {
+    await pump(tester, balance: 12450);
+    // Podyumda üç kişi ve "Sen" satırı.
+    expect(find.text('bu hafta'), findsNWidgets(4));
+    expect(find.descendant(of: find.byType(LeagueMeBar), matching: find.text('5.600')), findsOneWidget);
+    expect(find.descendant(of: find.byType(LeagueMeBar), matching: find.text('Toplam 12.450 BUAN')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^14\. sıra, Sen, bu hafta 5\.600 BUAN\. Toplam 12\.450 BUAN')), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Bu haftaki puan'), 100, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Bu haftaki puan'), findsOneWidget);
+  });
+
+  testWidgets('toplam puan okunamazsa satırı çizilmez', (tester) async {
+    await pump(tester);
+    expect(find.textContaining('Toplam'), findsNothing);
+    expect(find.byType(LeagueMeBar), findsOneWidget);
+  });
+
   testWidgets('boş lig hata ya da davet metni göstermez', (tester) async {
     await pump(tester, dark: true);
     await tester.ensureVisible(find.text('Efsane'));
@@ -108,7 +135,7 @@ void main() {
   });
 
   testWidgets('büyük yazıda taşmaz', (tester) async {
-    await pump(tester, scale: 1.6);
+    await pump(tester, scale: 1.6, balance: 1234567);
     await tester.ensureVisible(find.text('Altın'));
     await tester.tap(find.text('Altın'));
     await settle(tester);

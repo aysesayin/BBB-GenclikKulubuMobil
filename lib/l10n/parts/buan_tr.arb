@@ -276,7 +276,6 @@
   "buanLeagueTitle": "Haftalık Lig",
   "buanLeagueScopeGlobal": "Genel",
   "buanLeagueScopeDistrict": "İlçe",
-  "buanLeagueScopeFriends": "Arkadaşlar",
   "buanLeagueCountdown": "{days}g {hours}s {minutes}d",
   "@buanLeagueCountdown": {
     "placeholders": {
@@ -361,7 +360,7 @@
     }
   },
   "buanLeagueInPromotion": "Yükselme bölgesindesin",
-  "buanLeagueRowSemantics": "{rank}. sıra, {name}, {points} BUAN",
+  "buanLeagueRowSemantics": "{rank}. sıra, {name}, bu hafta {points} BUAN",
   "@buanLeagueRowSemantics": {
     "placeholders": {
       "rank": {

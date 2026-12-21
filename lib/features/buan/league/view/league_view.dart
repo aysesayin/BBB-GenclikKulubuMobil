@@ -61,18 +61,18 @@ class _Body extends StatelessWidget {
                   title: l.buanLeagueTitle,
                   trailing: [if (data != null && data.enabled) SeasonCountdown(endsAt: data.seasonEndsAt)],
                 ),
+                // Sitedeki sıra: önce lig merdiveni (başka ligin sıralaması salt okunur açılır), altında kapsam sekmeleri.
+                if (vm.tiers.isNotEmpty && (data?.enabled ?? true))
+                  LeagueTierPicker(tiers: vm.tiers, selected: vm.selectedTier, onSelected: vm.setTier),
                 if (vm.showScopes && (data?.enabled ?? true))
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
                     child: SegmentedTabs(
-                      labels: [l.buanLeagueScopeGlobal, l.buanLeagueScopeDistrict, l.buanLeagueScopeFriends],
+                      labels: [l.buanLeagueScopeGlobal, l.buanLeagueScopeDistrict],
                       index: scopes.indexOf(vm.scope),
                       onChanged: (i) => vm.setScope(scopes[i]),
                     ),
                   ),
-                // Sitedeki lig merdiveni: başka ligin sıralaması salt okunur açılır.
-                if (vm.tiers.isNotEmpty && (data?.enabled ?? true))
-                  LeagueTierPicker(tiers: vm.tiers, selected: vm.selectedTier, onSelected: vm.setTier),
                 if (vm.scope == BuanLeagueScope.district && data != null && data.districtBrowsable && data.districts.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -88,7 +88,7 @@ class _Body extends StatelessWidget {
                     skeleton: (_) =>
                         MediaQuery.removePadding(context: context, removeTop: true, child: const BuanSkeleton(rows: 7, rowHeight: 52)),
                     builder: (context, league, {required offline}) =>
-                        _Content(league: league, offline: offline, bottom: tabBar + (me != null ? 72 : 16)),
+                        _Content(league: league, offline: offline, bottom: tabBar + (me == null ? 16 : (vm.total == null ? 72 : 88))),
                   ),
                 ),
               ],
@@ -100,6 +100,7 @@ class _Body extends StatelessWidget {
                 bottom: tabBar + 8,
                 child: LeagueMeBar(
                   me: me,
+                  total: vm.total,
                   subtitle: vm.scope != BuanLeagueScope.global
                       ? null
                       : vm.inPromotion
@@ -252,6 +253,18 @@ class _Content extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Satırlardaki sayının ne olduğu: haftalık puan (toplam bakiye değil). Ekran okuyucuda her satır söyler.
+                if (rest.isNotEmpty)
+                  ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        l.ligWeekPoints,
+                        textAlign: TextAlign.end,
+                        style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                      ),
+                    ),
+                  ),
                 for (var i = 0; i < rest.length; i++) ...[
                   if (vm.zoneHeaderBefore(i) case final z?) LeagueZoneHeader(zone: z),
                   Padding(

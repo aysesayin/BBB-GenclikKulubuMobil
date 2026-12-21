@@ -416,7 +416,7 @@ abstract final class BuanMappers {
 
   static List<BuanBadge> badges(Object? data) => [for (final (i, j) in rows(data).indexed) badge(j, i)];
 
-  static const leagueScopes = {BuanLeagueScope.global: 'GENEL', BuanLeagueScope.district: 'ILCE', BuanLeagueScope.friends: 'ARKADAS'};
+  static const leagueScopes = {BuanLeagueScope.global: 'GENEL', BuanLeagueScope.district: 'ILCE'};
 
   static BuanLeagueEntry leagueEntry(Map<String, dynamic> j) => BuanLeagueEntry(
     rank: _int(j['sira']) ?? 0,
@@ -426,7 +426,6 @@ abstract final class BuanMappers {
     initials: _str(j['basHarfler']),
     points: _int(j['puan']) ?? 0,
     isMe: j['ben'] == true,
-    isFriend: j['arkadas'] == true,
     zone: switch (_str(j['bolge']).toUpperCase()) {
       'YUKSELME' => BuanLeagueZone.promotion,
       'DUSME' => BuanLeagueZone.relegation,

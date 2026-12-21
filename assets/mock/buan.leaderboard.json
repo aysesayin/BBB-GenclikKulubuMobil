@@ -16,7 +16,6 @@
         "initials": "MK",
         "points": 6840,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-osmangazi"
       },
       {
@@ -26,7 +25,6 @@
         "initials": "ZA",
         "points": 6210,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-nilufer"
       },
       {
@@ -36,7 +34,6 @@
         "initials": "ET",
         "points": 5980,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-osmangazi"
       },
       {
@@ -46,7 +43,6 @@
         "initials": "EY",
         "points": 5420,
         "isMe": false,
-        "isFriend": true,
         "districtId": "dst-osmangazi"
       },
       {
@@ -56,7 +52,6 @@
         "initials": "BD",
         "points": 5100,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-osmangazi"
       },
       {
@@ -66,7 +61,6 @@
         "initials": "SÖ",
         "points": 4870,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-nilufer"
       },
       {
@@ -76,7 +70,6 @@
         "initials": "CB",
         "points": 4600,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-nilufer"
       },
       {
@@ -86,7 +79,6 @@
         "initials": "DÇ",
         "points": 4410,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-osmangazi"
       },
       {
@@ -96,7 +88,6 @@
         "initials": "İG",
         "points": 4200,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-osmangazi"
       },
       {
@@ -106,7 +97,6 @@
         "initials": "OŞ",
         "points": 3940,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-osmangazi"
       },
       {
@@ -116,7 +106,6 @@
         "initials": "EU",
         "points": 3810,
         "isMe": false,
-        "isFriend": true,
         "districtId": "dst-osmangazi"
       },
       {
@@ -126,7 +115,6 @@
         "initials": "Kİ",
         "points": 3600,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-osmangazi"
       },
       {
@@ -136,7 +124,6 @@
         "initials": "NP",
         "points": 3350,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-osmangazi"
       },
       {
@@ -146,7 +133,6 @@
         "initials": "AS",
         "points": 3120,
         "isMe": true,
-        "isFriend": false,
         "districtId": "dst-nilufer"
       },
       {
@@ -156,7 +142,6 @@
         "initials": "AM",
         "points": 2900,
         "isMe": false,
-        "isFriend": false,
         "districtId": "dst-osmangazi"
       }
     ],
@@ -167,7 +152,6 @@
       "initials": "AS",
       "points": 3120,
       "isMe": true,
-      "isFriend": false,
       "districtId": "dst-nilufer"
     },
     "pointsToPromotion": 820,
@@ -241,7 +225,32 @@
         "id": "dst-yenisehir",
         "name": "Yenişehir"
       }
-    ]
+    ],
+    "tiers": [
+      {
+        "order": 1,
+        "name": "Bronz",
+        "promoteCount": 5,
+        "relegateCount": 0,
+        "mine": false
+      },
+      {
+        "order": 2,
+        "name": "Gümüş",
+        "promoteCount": 10,
+        "relegateCount": 3,
+        "mine": true
+      },
+      {
+        "order": 3,
+        "name": "Altın",
+        "promoteCount": 0,
+        "relegateCount": 3,
+        "mine": false
+      }
+    ],
+    "ownTier": 2,
+    "shownTier": 2
   },
   "message": null,
   "errors": []

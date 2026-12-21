@@ -83,12 +83,12 @@ class BuanService {
     parse: (d) => MyGiftsPage.fromJson(Json.map(d)),
   );
 
-  /// [tier]: başka kademenin sıralaması (yalnız canlı; mock'ta merdiven yok).
+  /// [tier]: başka kademenin salt okunur sıralaması.
   Future<ApiResult<BuanLeague>> leaderboard({required BuanLeagueScope scope, String? districtId, int? tier}) => _client.get(
-    ApiEndpoints.leaderboard,
+    tier == null ? ApiEndpoints.leaderboard : ApiEndpoints.leaderboardTier(tier),
     query: {'scope': scope.name, 'district': ?districtId},
     parse: (d) => BuanLeague.fromJson(Json.map(d)),
-    cacheKey: 'buan.league',
+    cacheKey: tier == null ? 'buan.league' : 'buan.league.$tier',
   );
 
   Future<ApiResult<List<BuanBadge>>> badges() =>

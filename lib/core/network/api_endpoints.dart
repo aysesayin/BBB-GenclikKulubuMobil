@@ -195,7 +195,8 @@ class ApiEndpoints {
   static String rewardDetail(String id) => '/buan/rewards/$id';
   static String redeemReward(String id) => '/buan/rewards/$id/redeem';
   static const myGifts = '/buan/gifts'; // ?page= → MyGiftsPage (Hediyelerim)
-  static const leaderboard = '/buan/leaderboard'; // ?scope=global|district|friends
+  static const leaderboard = '/buan/leaderboard'; // ?scope=global|district
+  static String leaderboardTier(int tier) => '/buan/leaderboard/$tier'; // başka kademenin sıralaması
   static const badges = '/buan/badges';
   static const streak = '/buan/streak';
   static const dailySpin = '/buan/daily-spin';

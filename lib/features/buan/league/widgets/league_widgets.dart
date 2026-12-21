@@ -114,6 +114,13 @@ class _Step extends StatelessWidget {
             pts,
             style: AppTypography.number(12, weight: FontWeight.w800, color: p.purT),
           ),
+          // Sıralama haftalık puanla: sayı diğer ekranlardaki toplam bakiye değil.
+          Text(
+            context.l10n.ligThisWeek,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.body(11, weight: FontWeight.w800, color: p.mut),
+          ),
           const SizedBox(height: 6),
           Container(
             height: height,
@@ -259,11 +266,15 @@ class _Avatar extends StatelessWidget {
   );
 }
 
-/// Alt navigasyonun üstünde yapışkan "Sen" satırı.
+/// Alt navigasyonun üstünde yapışkan "Sen" satırı: sağda bu haftaki puan, adın altında toplam puan ([total]) ve
+/// yükselmeye kalan ([subtitle]).
 class LeagueMeBar extends StatelessWidget {
-  const LeagueMeBar({super.key, required this.me, this.subtitle});
+  const LeagueMeBar({super.key, required this.me, this.total, this.subtitle});
 
   final BuanLeagueEntry me;
+
+  /// Diğer ekranlardaki toplam puan; okunamadıysa null (satır çizilmez).
+  final int? total;
   final String? subtitle;
 
   @override
@@ -271,9 +282,10 @@ class LeagueMeBar extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final pts = Fmt.number(me.points);
+    final notes = [if (total case final t?) l.ligTotal(Fmt.number(t)), ?subtitle];
     return Semantics(
       container: true,
-      label: [l.buanLeagueRowSemantics(me.rank, l.buanLeagueMe, pts), ?subtitle].join('. '),
+      label: [l.buanLeagueRowSemantics(me.rank, l.buanLeagueMe, pts), ...notes].join('. '),
       excludeSemantics: true,
       child: Container(
         // Büyük yazıda satır içeriğe göre uzar (WCAG 1.4.4).
@@ -302,9 +314,9 @@ class LeagueMeBar extends StatelessWidget {
                     l.buanLeagueMe,
                     style: AppTypography.body(15, weight: FontWeight.w900, color: p.onBuan),
                   ),
-                  if (subtitle != null)
+                  for (final note in notes)
                     Text(
-                      subtitle!,
+                      note,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.body(11, weight: FontWeight.w800, color: p.onBuan),
@@ -313,7 +325,17 @@ class LeagueMeBar extends StatelessWidget {
               ),
             ),
             // Koyu temada mor zemin açık: turkuaz puan 2,8:1 kalır, düz beyaz yazılır (WCAG 1.4.3).
-            Text(pts, style: AppTypography.number(15, color: p.isDark ? p.onBuan : p.glow)),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(pts, style: AppTypography.number(15, color: p.isDark ? p.onBuan : p.glow)),
+                Text(
+                  l.ligThisWeek,
+                  style: AppTypography.body(11, weight: FontWeight.w800, color: p.onBuan),
+                ),
+              ],
+            ),
           ],
         ),
       ),
