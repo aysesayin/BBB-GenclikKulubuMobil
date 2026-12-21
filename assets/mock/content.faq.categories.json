@@ -1,0 +1,17 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      { "code": "GENEL", "name": "Genel", "order": 1 },
+      { "code": "UYELIK", "name": "Üyelik", "order": 2 },
+      { "code": "HAVUZ", "name": "Havuz", "order": 3 },
+      { "code": "SPOR_OKULU", "name": "Spor okulları", "order": 4 },
+      { "code": "TENIS", "name": "Tenis", "order": 5 },
+      { "code": "ETKINLIK", "name": "Etkinlikler", "order": 6 },
+      { "code": "TESIS", "name": "Tesisler", "order": 7 },
+      { "code": "ODEME", "name": "Ödeme", "order": 8 }
+    ]
+  },
+  "message": "",
+  "errors": []
+}

@@ -1,16 +1,30 @@
+import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/app_exception.dart';
+import '../../core/network/dio_client.dart';
 import '../models/content/site_content.dart';
 import '../models/profile/support.dart';
 
 /// Panelden yönetilen site içeriği: SSS, popup, banner, haber/duyuru, içerik sayfası, etkin diller.
-/// Mock sözleşmesinde karşılığı yok: listeler boş döner (bölümler çizilmez), sayfa bulunamaz.
-/// Canlıda [LiveContentService].
+/// Mock sözleşmesinde yalnız SSS kategorileri var ([client] verilirse `content.faq.categories.json`); öbür listeler boş
+/// döner (bölümler çizilmez), sayfa bulunamaz. Canlıda [LiveContentService].
 class ContentService {
-  const ContentService();
+  const ContentService([this._client]);
+
+  final DioClient? _client;
 
   /// [category] null → yayındaki bütün sorular.
   Future<ApiResult<List<FaqItem>>> faq({FaqCategory? category}) async => const Success(<FaqItem>[]);
+
+  /// SSS kategorileri (ad + sıra panelden); adı boş olan düşer, sıraya dizilir.
+  Future<ApiResult<List<FaqCategoryInfo>>> faqCategories() async => switch (_client) {
+    final c? => c.get(
+      ApiEndpoints.faqCategories,
+      parse: (d) => FaqCategoryInfo.normalize(Json.list(d, FaqCategoryInfo.fromJson)),
+      cacheKey: 'content.faq.categories',
+    ),
+    null => const Success(<FaqCategoryInfo>[]),
+  };
 
   /// [screen]: mobil ekran key'i (`anasayfa`, `buan`); öncelik sırasıyla.
   Future<ApiResult<List<SitePopup>>> popups(String screen) async => const Success(<SitePopup>[]);

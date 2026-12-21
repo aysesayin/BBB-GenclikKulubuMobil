@@ -219,6 +219,7 @@ class ApiEndpoints {
   static String supportTicket(String id) => '/support/tickets/$id';
   static String supportTicketMessages(String id) => '/support/tickets/$id/messages';
   static const faq = '/support/faq';
+  static const faqCategories = '/content/faq/categories'; // SSS kategorileri {code, name, order}
   static const games = '/games';
   static const gameTournament = '/games/tournament/current';
   static String submitGameScore(String id) => '/games/$id/score';

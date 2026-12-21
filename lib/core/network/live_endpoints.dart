@@ -270,6 +270,9 @@ class LiveEndpoints {
   static String page(String slug) => '/icerik/sayfa/$slug';
   static const banners = '/icerik/bannerlar'; // ana sayfa bannerları
   static const popups = '/icerik/popuplar'; // ?yol=ekran:<ad>&platform=MOBIL&dil= (kitle/sıklık uygulamada)
-  static const faq = '/icerik/sss'; // ?kategori=GENEL|HAVUZ|SPOR_OKULU|TENIS|ETKINLIK|TESIS|UYELIK|ODEME&dil=
+  static const faq = '/icerik/sss'; // ?kategori=<kod>&dil= (kod panelden; ekran bölümleri sabit kodunu ister)
+  // Görünür ve yayında sorusu olan kategoriler [{kod, ad, sira}], panel sırasıyla (anonim). Eski sunucuda 404: SSS
+  // sayfası düz listeye döner.
+  static const faqCategories = '/icerik/sss/kategoriler'; // ?dil=
   static const languages = '/diller';
 }

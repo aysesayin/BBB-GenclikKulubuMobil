@@ -6,6 +6,10 @@ import '../services/content_service.dart';
 
 abstract interface class ContentRepository {
   Future<ApiResult<List<FaqItem>>> faq({FaqCategory? category});
+
+  /// SSS kategorileri (ad + sıra panelden). Uç yoksa (404, eski sunucu) ya da düşerse boş liste: SSS sayfası düz
+  /// listeye döner, kullanıcıya hata gösterilmez.
+  Future<List<FaqCategoryInfo>> faqCategories();
   Future<ApiResult<List<SiteBanner>>> banners();
   Future<ApiResult<List<NewsItem>>> news({NewsKind kind = NewsKind.news, String? category, int offset = 0, int limit = 20});
   Future<ApiResult<List<ContentCategory>>> newsCategories(NewsKind kind);
@@ -40,6 +44,12 @@ class ContentRepositoryImpl implements ContentRepository {
 
   @override
   Future<ApiResult<List<FaqItem>>> faq({FaqCategory? category}) => _service.faq(category: category);
+
+  @override
+  Future<List<FaqCategoryInfo>> faqCategories() async => switch (await _service.faqCategories()) {
+    Success(:final data) => data,
+    Failure(:final cached) => cached ?? const <FaqCategoryInfo>[],
+  };
 
   @override
   Future<ApiResult<List<SiteBanner>>> banners() async {

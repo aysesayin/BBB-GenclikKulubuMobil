@@ -1,3 +1,4 @@
+import '../../../../core/network/dio_client.dart';
 import '../../../models/content/site_content.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/profile/support.dart';
@@ -81,8 +82,15 @@ abstract final class SiteContentMappers {
   static FaqItem? faq(Map<String, dynamic> j) {
     final q = _s(j['soru']), a = _s(j['cevap']);
     if (q.isEmpty || a.isEmpty) return null;
-    return FaqItem(id: _s(j['id']), question: q, answer: a);
+    return FaqItem(id: _s(j['id']), question: q, answer: a, category: _n(j['kategori']));
   }
+
+  /// `icerik/sss/kategoriler` → `[{kod, ad, sira}]`. Kod serbest metindir (bilinmeyen kod da listelenir); adı boş olan
+  /// düşer (ad uydurulmaz, ortak karar 0048); `sira`ya göre sıralanır.
+  static List<FaqCategoryInfo> faqCategories(Object? d) => FaqCategoryInfo.normalize([
+    for (final j in Json.list(d, (j) => j))
+      FaqCategoryInfo(code: _s(j['kod']), name: _s(j['ad']), order: ContentMappers.int_(j['sira'])),
+  ]);
 
   // ---- Popup
 

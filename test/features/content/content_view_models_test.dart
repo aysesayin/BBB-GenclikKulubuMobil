@@ -45,6 +45,58 @@ void main() {
       await vm.load();
       expect(vm.state, isA<ViewEmpty<List<FaqItem>>>());
     });
+
+    test('ekran bölümü kategori listesini okumaz; kategori panelde yoksa (400) hata → bölüm çizilmez', () async {
+      when(() => repo.faq(category: FaqCategory.tennis)).thenAnswer((_) async => const Failure(ValidationException()));
+      final vm = FaqViewModel(repo, category: FaqCategory.tennis);
+      await vm.load();
+      expect(vm.state, isA<ViewError<List<FaqItem>>>());
+      expect(vm.categories, isEmpty);
+      verifyNever(() => repo.faqCategories());
+    });
+
+    const items = [
+      FaqItem(id: 'g1', question: 'G1', answer: 'g', category: 'GENEL'),
+      FaqItem(id: 'h1', question: 'H1', answer: 'h', category: 'HAVUZ'),
+      FaqItem(id: 'x1', question: 'X1', answer: 'x', category: 'GIZLI'),
+      FaqItem(id: 'k1', question: 'K1', answer: 'k', category: 'KAMP'),
+      FaqItem(id: 'h2', question: 'H2', answer: 'h', category: 'HAVUZ'),
+      FaqItem(id: 'n1', question: 'N1', answer: 'n'),
+    ];
+
+    test('tam sayfa: kategoriler panel sırasıyla başlık; bilinmeyen kod listelenir, listede olmayan sonda başlıksız', () async {
+      when(() => repo.faq()).thenAnswer((_) async => const Success(items));
+      when(() => repo.faqCategories()).thenAnswer(
+        (_) async => const [
+          FaqCategoryInfo(code: 'KAMP', name: 'Yaz kampı', order: 1),
+          FaqCategoryInfo(code: 'HAVUZ', name: 'Havuz', order: 2),
+          FaqCategoryInfo(code: 'TENIS', name: 'Tenis', order: 3),
+          FaqCategoryInfo(code: 'GENEL', name: 'Genel', order: 4),
+        ],
+      );
+      final vm = FaqViewModel(repo, focusId: 'h2');
+      await vm.load();
+      final groups = vm.groupsOf(vm.state.dataOrNull!);
+      expect(groups.map((g) => g.title), ['Yaz kampı', 'Havuz', 'Genel', null], reason: 'sorusu olmayan Tenis çizilmez');
+      expect(groups.map((g) => [for (final i in g.indexes) items[i].id]), [
+        ['k1'],
+        ['h1', 'h2'],
+        ['g1'],
+        ['x1', 'n1'],
+      ]);
+      expect(vm.openIndex, 4, reason: 'odak düz listedeki sırayla tutulur');
+    });
+
+    test('tam sayfa: kategori listesi yok (404/hata → depo boş döner) → eskisi gibi tek başlıksız liste', () async {
+      when(() => repo.faq()).thenAnswer((_) async => const Success(items));
+      when(() => repo.faqCategories()).thenAnswer((_) async => const <FaqCategoryInfo>[]);
+      final vm = FaqViewModel(repo);
+      await vm.load();
+      expect(vm.state, isA<ViewSuccess<List<FaqItem>>>());
+      final groups = vm.groupsOf(items);
+      expect(groups.single.title, isNull);
+      expect(groups.single.indexes, [0, 1, 2, 3, 4, 5]);
+    });
   });
 
   group('NewsViewModel', () {

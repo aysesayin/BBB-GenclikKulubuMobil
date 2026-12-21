@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/content/site_content.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
@@ -42,6 +43,7 @@ void main() {
     expect(Json.list(data('support.categories.json'), SupportCategory.fromJson).map((c) => c.name), contains('Öneri & Diğer'));
     expect(SupportTicket.fromJson(Json.map(data('support.tickets.post.json'))).number, '25010');
     expect(Json.list(data('support.faq.json'), FaqItem.fromJson), hasLength(3));
+    expect(FaqCategoryInfo.normalize(Json.list(data('content.faq.categories.json'), FaqCategoryInfo.fromJson)).first.code, 'GENEL');
     final detail = SupportTicketDetail.fromJson(Json.map(data('support.tickets._.json')));
     expect(detail.ticket.number, '24817');
     expect(detail.messages.map((m) => m.author), [SupportAuthor.staff, SupportAuthor.citizen, SupportAuthor.staff]);
