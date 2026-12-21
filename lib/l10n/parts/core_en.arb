@@ -45,6 +45,8 @@
   "errorNotFound": "This content is no longer available.",
   "errorConflict": "This can't be done right now (stock or quota may be full).",
   "errorForbidden": "You're not eligible for this content.",
+  "errorChildParentRequired": "Only your parent can do this.",
+  "errorChildPermissionOff": "Your parent has turned off this section.",
   "errorRateLimit": "Slow down a little; try again in a few seconds.",
   "errorUnavailable": "This section isn't available right now.",
   "emptyTitle": "It's a bit quiet here",

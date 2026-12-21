@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/l10n.dart';
 import '../network/api_endpoints.dart';
 import '../network/app_exception.dart';
+import '../network/child_profile_codes.dart';
 import '../session/session_controller.dart';
 import '../theme/app_theme.dart';
 import 'app_button.dart';
@@ -123,6 +124,8 @@ String errorMessageOf(BuildContext context, AppException e) => errorMessageFor(c
 /// [errorMessageOf]'un bağlamsız biçimi: istek sürerken ekran yeniden kurulabiliyorsa [l] await'ten önce alınır.
 String errorMessageFor(AppLocalizations l, AppException e) {
   if (isUnavailable(e)) return l.errorUnavailable;
+  // Çocuk profili 403'ü sunucu metninden önce: gence yönelik kısa, yerelleştirilmiş açıklama.
+  if (childProfileMessageFor(l, e) case final m?) return m;
   if (e.serverMessage case final m? when m.isNotEmpty) return m;
   return switch (e) {
     NetworkException() => offlineMessageOf(l),
@@ -134,6 +137,13 @@ String errorMessageFor(AppLocalizations l, AppException e) {
     StorageException() => l.errorStorage,
     _ => l.errorMessage,
   };
+}
+
+/// Çocuk profili 403 kodu ([ChildProfileCodes]) → metin; başka hata null. Kendi metin eşlemesi olan ekranlar
+/// genel metne düşmeden önce bunu sorar ([errorMessageFor] bunu zaten içerir).
+String? childProfileMessageFor(AppLocalizations l, AppException e) {
+  if (!ChildProfileCodes.matches(e)) return null;
+  return e.code == ChildProfileCodes.parentRequired ? l.errorChildParentRequired : l.errorChildPermissionOff;
 }
 
 class _MascotMessage extends StatelessWidget {

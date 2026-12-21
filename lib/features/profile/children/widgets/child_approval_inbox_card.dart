@@ -143,6 +143,7 @@ class _IncomingRow extends StatelessWidget {
       // İstek yok ya da kapandı (süresi doldu, iptal edildi, çocuk zaten bağlandı): listeden düştü.
       NotFoundException() || ConflictException() => l.childAprRequestGone,
       NetworkException() => errorMessageOf(context, e),
+      _ when childProfileMessageFor(l, e) != null => errorMessageOf(context, e),
       _ => l.childAprFailed,
     };
   }

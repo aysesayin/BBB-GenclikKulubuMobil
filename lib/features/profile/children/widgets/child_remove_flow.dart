@@ -60,6 +60,7 @@ String childRemoveErrorText(BuildContext context, AppException e) {
     RateLimitException() => l.childrenRemoveRateLimited,
     AppException(code: 'cocuk_kaldirma.kapali' || 'cocuk_kaldirma.yapilandirma_hatasi') => l.childrenRemoveUnavailable,
     NetworkException() => errorMessageOf(context, e),
+    _ when childProfileMessageFor(l, e) != null => errorMessageOf(context, e),
     _ => l.childrenRemoveFailed,
   };
 }

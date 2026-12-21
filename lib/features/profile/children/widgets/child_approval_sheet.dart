@@ -47,6 +47,7 @@ String childApprovalErrorText(BuildContext context, AppException e) {
     RateLimitException(:final retryAfterSeconds?) => l.profileChildRateLimited(retryAfterSeconds),
     AppException(code: ChildApprovalCodes.parentLimit) => l.childAprParentLimit,
     NetworkException() => errorMessageOf(context, e),
+    _ when childProfileMessageFor(l, e) != null => errorMessageOf(context, e),
     _ => l.childAprFailed,
   };
 }
