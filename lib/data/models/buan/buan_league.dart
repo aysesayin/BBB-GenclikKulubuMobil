@@ -50,6 +50,23 @@ abstract class BuanDistrict with _$BuanDistrict {
   factory BuanDistrict.fromJson(Map<String, dynamic> json) => _$BuanDistrictFromJson(json);
 }
 
+/// Lig merdivenindeki kademe ([BuanLeague.tiers], alttan üste).
+@freezed
+abstract class BuanLeagueTier with _$BuanLeagueTier {
+  const factory BuanLeagueTier({
+    /// Kademenin kimliği; adla değil bununla eşleştirilir (ad panelden değişebilir).
+    required int order,
+    required String name,
+    @Default(0) int promoteCount,
+    @Default(0) int relegateCount,
+
+    /// Kişi lige katılıyor ve bu kademede.
+    @Default(false) bool mine,
+  }) = _BuanLeagueTier;
+
+  factory BuanLeagueTier.fromJson(Map<String, dynamic> json) => _$BuanLeagueTierFromJson(json);
+}
+
 /// Velinin çocuğu ve lig durumu (canlı `buan/lig/cocuklar`). 18 yaş altı çocuk lige yalnız velinin onayıyla katılır;
 /// çocuğun Bursa Hesabı ile en az bir kez girmiş olması gerekir ([hasAccount]).
 @freezed
@@ -99,7 +116,19 @@ abstract class BuanLeague with _$BuanLeague {
     /// Bölgeler satırlarda ([BuanLeagueEntry.zone]) sunucudan gelir (canlı; sıralama ilk 50 satırdır, düşme bölgesi
     /// listenin sonundan hesaplanamaz).
     @Default(false) bool serverZones,
+
+    /// Bütün kademeler, alttan üste (canlı `kademeler`); boşsa lig seçici yok.
+    @Default(<BuanLeagueTier>[]) List<BuanLeagueTier> tiers,
+
+    /// Kişinin kademesi (katılmıyorsa başlangıç) ve sıralaması gösterilen kademe ([BuanLeagueTier.order]).
+    int? ownTier,
+    int? shownTier,
   }) = _BuanLeague;
 
+  const BuanLeague._();
+
   factory BuanLeague.fromJson(Map<String, dynamic> json) => _$BuanLeagueFromJson(json);
+
+  /// Başka bir kademenin sıralaması gösteriliyor: salt okunur, kişinin sırası ve yükselmeye kalan yok.
+  bool get watching => ownTier != null && shownTier != null && ownTier != shownTier;
 }

@@ -4,6 +4,17 @@
     "items": [
       {
         "id": "apl-fethiye-gunluk",
+        "placeName": "Fethiye Yüzme Havuzu",
+        "placeAddress": "Fethiye Mah. Nilüfer/Bursa",
+        "placeLat": 40.2286,
+        "placeLng": 28.9741,
+        "schedule": {
+          "startsOn": "2026-10-16",
+          "endsOn": "2027-06-18",
+          "startTime": "18:00",
+          "endTime": "19:00",
+          "weekdays": [5]
+        },
         "category": "Havuz Girişi",
         "title": "Fethiye Havuzu · Bayan Günlük Giriş",
         "subtitle": "Cum 16 Eki · 18:00–19:00 · Kendim",

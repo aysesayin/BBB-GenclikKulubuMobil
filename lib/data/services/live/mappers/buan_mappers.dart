@@ -316,7 +316,19 @@ abstract final class BuanMappers {
     amount: _int(j['tutar']) ?? 0,
     createdAt: _time(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     status: txStatus(j['durum']),
-    source: _str(j['kaynak']).toUpperCase() == 'PROGRAM' ? BuanTxSource.program : BuanTxSource.buan,
+    source: switch (_str(j['kaynak']).toUpperCase()) {
+      'PROGRAM' => BuanTxSource.program,
+      'BONUS' => BuanTxSource.bonus,
+      _ => BuanTxSource.buan,
+    },
+    bonusKind: switch (_str(j['bonusTuru']).toUpperCase()) {
+      'SERI' => BuanBonusKind.streak,
+      'SEVIYE' => BuanBonusKind.level,
+      'ROZET' => BuanBonusKind.badge,
+      'LIG' => BuanBonusKind.league,
+      'FIRSAT' => BuanBonusKind.opportunity,
+      _ => null,
+    },
     forChild: _opt(j['cocukId']) != null,
   );
 
@@ -422,17 +434,34 @@ abstract final class BuanMappers {
     },
   );
 
-  /// `LigGorunumu` → [BuanLeague]. İlçe sıralaması kişinin kendi ilçesidir (gezilemez); bölgeler satırlardan.
+  /// `LigGorunumu` → [BuanLeague]. İlçe sıralaması kişinin kendi ilçesidir (gezilemez); bölgeler satırlardan. Sunucuda
+  /// `kademe`/`ustKademe`/`altKademe` hep kişinin kendi kademesidir: başka kademe gösteriliyorsa (`gosterilenKademeSira`)
+  /// ad, komşular ve sayılar merdivenden alınır.
   static BuanLeague league(Map<String, dynamic> j) {
     final tier = j['kademe'] is Map ? (j['kademe'] as Map).cast<String, dynamic>() : const <String, dynamic>{};
+    final tiers = [
+      for (final t in rows(j['kademeler']))
+        if (_int(t['sira']) case final order?)
+          BuanLeagueTier(
+            order: order,
+            name: _str(t['ad']),
+            promoteCount: _int(t['yukselmeSayisi']) ?? 0,
+            relegateCount: _int(t['dusmeSayisi']) ?? 0,
+            mine: t['benim'] == true,
+          ),
+    ];
+    final own = _int(tier['sira']);
+    final shown = _int(j['gosterilenKademeSira']) ?? own;
+    final at = own == shown ? -1 : tiers.indexWhere((t) => t.order == shown);
+    final watched = at < 0 ? null : tiers[at];
     final me = j['ben'] is Map ? leagueEntry((j['ben'] as Map).cast<String, dynamic>()) : null;
     return BuanLeague(
       scope: leagueScopes.entries.where((e) => e.value == _str(j['kapsam']).toUpperCase()).firstOrNull?.key ?? BuanLeagueScope.global,
-      tierName: _str(tier['ad']),
-      promoteTo: _opt(j['ustKademe']),
-      relegateTo: _opt(j['altKademe']),
-      promoteCount: _int(tier['yukselmeSayisi']) ?? 0,
-      relegateCount: _int(tier['dusmeSayisi']) ?? 0,
+      tierName: watched?.name ?? _str(tier['ad']),
+      promoteTo: watched == null ? _opt(j['ustKademe']) : tiers.elementAtOrNull(at + 1)?.name,
+      relegateTo: watched == null ? _opt(j['altKademe']) : (at > 0 ? tiers[at - 1].name : null),
+      promoteCount: watched?.promoteCount ?? _int(tier['yukselmeSayisi']) ?? 0,
+      relegateCount: watched?.relegateCount ?? _int(tier['dusmeSayisi']) ?? 0,
       seasonEndsAt: _time(j['haftaSonu'])?.toLocal() ?? DateTime.now(),
       entries: [for (final r in rows(j['siralama'])) leagueEntry(r)],
       me: me,
@@ -449,6 +478,9 @@ abstract final class BuanMappers {
       districtChangeAt: _time(j['ilceDegisebilirAni'])?.toLocal(),
       districtBrowsable: false,
       serverZones: true,
+      tiers: tiers,
+      ownTier: own,
+      shownTier: watched?.order ?? own,
     );
   }
 

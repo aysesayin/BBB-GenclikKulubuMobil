@@ -78,6 +78,25 @@ enum CancelKind { cancel, withdraw, request }
 
 enum ApplicationSource { service, event, unknown }
 
+/// Kaydın ders takvimi (canlı `baslangicTarihi`, `bitisTarihi`, `dersGunleri`, saatler); seansta tek gün. Saatler İstanbul
+/// duvar saatidir. "Takvime ekle" bundan üretilir.
+@freezed
+abstract class LessonSchedule with _$LessonSchedule {
+  const factory LessonSchedule({
+    required DateTime startsOn,
+    required DateTime endsOn,
+
+    /// `HH:mm`.
+    required String startTime,
+    required String endTime,
+
+    /// ISO hafta günleri (1 = Pazartesi … 7 = Pazar); boşsa tek gün ([startsOn]).
+    @Default(<int>[]) List<int> weekdays,
+  }) = _LessonSchedule;
+
+  factory LessonSchedule.fromJson(Map<String, dynamic> json) => _$LessonScheduleFromJson(json);
+}
+
 @freezed
 abstract class ApplicationTicket with _$ApplicationTicket {
   const factory ApplicationTicket({
@@ -153,6 +172,16 @@ abstract class Application with _$Application {
 
     /// Ödemesi tamamlanmayan başvuruda "Yeniden dene": program hâlâ kayıt alıyorsa sayfası, yoksa null.
     AppLink? retryLink,
+
+    /// Tesis: Yol tarifi ve takvimdeki yer. Konum yoksa adresle aranır.
+    @Default('') String placeName,
+    String? placeAddress,
+    double? placeLat,
+    double? placeLng,
+    LessonSchedule? schedule,
+
+    /// Sunucunun önerdiği yeni dönem programı ("Yeni döneme kaydol", canlı `sonrakiProgramYolu`); yoksa null.
+    AppLink? nextTermLink,
   }) = _Application;
 
   factory Application.fromJson(Map<String, dynamic> json) => _$ApplicationFromJson(json);

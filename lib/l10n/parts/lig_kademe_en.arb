@@ -1,0 +1,9 @@
+{
+  "@@locale": "en",
+  "ligTiersLabel": "Leagues",
+  "ligTierMine": "{tier} · Your league",
+  "ligWatching": "You're viewing this league's leaderboard for this week. Your points and rank appear only in your own league.",
+  "ligBackToMine": "Back to my league",
+  "ligBackToStart": "Back to the starting league",
+  "ligWatchingEmpty": "Nobody is in this league yet this week."
+}

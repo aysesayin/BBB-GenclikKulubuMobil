@@ -16,6 +16,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/favorite_repository.dar
 import 'package:bbb_genclik_kulubu_app/data/repositories/firm_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/interests_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/survey_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/training_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/firm_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/onboarding/view/appearance_view.dart';
@@ -34,6 +35,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../training/training_fakes.dart';
 import 'helpers.dart';
+import 'todo_fakes.dart';
 
 /// Oturum: üye; [signOut] çağrı sayısını tutar (SecureStorage'a dokunmaz).
 class _FakeSession extends SessionController {
@@ -72,6 +74,7 @@ void main() {
       // "Favorilerim" satırı: liste boş da olsa okunabiliyorsa görünür.
       ..registerSingleton<FavoriteRepository>(favorites)
       ..registerSingleton<TrainingRepository>(FakeTrainingRepository())
+      ..registerSingleton<SurveyRepository>(FakeSurveyRepository())
       // Profil menüsünün "Firma paneli" satırı: mock servis yetkililik döndürmez.
       ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });
@@ -85,6 +88,8 @@ void main() {
     session = _FakeSession(cache);
     when(repo.me).thenAnswer((_) async => const Success(demoUser));
     when(repo.stats).thenAnswer((_) async => const Success(demoStats));
+    when(repo.documents).thenAnswer((_) async => const Success([]));
+    when(repo.discounts).thenAnswer((_) async => const Success([]));
     when(repo.preferences).thenAnswer((_) async => const Success(NotificationPrefs()));
     when(repo.requestDeletion).thenAnswer((_) async => Success(demoReceipt));
   });

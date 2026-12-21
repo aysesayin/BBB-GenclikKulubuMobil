@@ -135,11 +135,15 @@ class LiveBuanService extends BuanService {
     };
   }
 
-  /// `GET buan/lig?kapsam=`: İlçe kişinin kendi ilçesidir ([districtId] gönderilmez). Önbelleğe alınmaz: katılım ve
-  /// sıralama anlık.
+  /// `GET buan/lig?kapsam=&kademe=`: İlçe kişinin kendi ilçesidir ([districtId] gönderilmez); [tier] yalnız Genel'de
+  /// başka kademenin salt okunur sıralaması. Önbelleğe alınmaz: katılım ve sıralama anlık.
   @override
-  Future<ApiResult<BuanLeague>> leaderboard({required BuanLeagueScope scope, String? districtId}) => _soonIfMissing(
-    _live.get(LiveEndpoints.buanLeague, query: {'kapsam': BuanMappers.leagueScopes[scope]}, parse: (d) => BuanMappers.league(Json.map(d))),
+  Future<ApiResult<BuanLeague>> leaderboard({required BuanLeagueScope scope, String? districtId, int? tier}) => _soonIfMissing(
+    _live.get(
+      LiveEndpoints.buanLeague,
+      query: {'kapsam': BuanMappers.leagueScopes[scope], if (scope == BuanLeagueScope.global) 'kademe': ?tier},
+      parse: (d) => BuanMappers.league(Json.map(d)),
+    ),
   );
 
   /// `POST buan/lig/katilim {onay: true, ilceKodu}`: ilk katılım ya da ilçe değişikliği (ayda bir; erken → 422

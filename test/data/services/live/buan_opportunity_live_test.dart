@@ -449,6 +449,7 @@ void main() {
           'kayitlar': [
             {'id': 'p1', 'kaynak': 'BUAN', 'aciklama': 'Günlük Şans', 'tutar': 20, 'durum': 'YAZILDI', 'tarih': '2026-12-02T10:00:00Z'},
             {'id': 'p2', 'kaynak': 'PROGRAM', 'aciklama': 'Yüzme Kursu', 'tutar': 500, 'durum': 'YAZILDI', 'tarih': '2026-12-01T10:00:00Z', 'cocukId': 'c1'},
+            {'id': 'p4', 'kaynak': 'BONUS', 'bonusTuru': 'LIG', 'aciklama': 'Gümüş lig 1.', 'tutar': 0, 'durum': 'YAZILDI', 'tarih': '2026-11-30T11:00:00Z'},
             {'id': 'p3', 'kaynak': 'BUAN', 'aciklama': 'Kitap oku', 'tutar': 50, 'durum': 'ONAY_BEKLIYOR', 'tarih': '2026-11-30T10:00:00Z'},
           ],
           'sayfa': 1,
@@ -464,9 +465,10 @@ void main() {
       expect(first.earned, 1250);
       expect(first.pending, 50);
       expect(first.nextPage, 2);
-      expect(first.items.map((t) => t.source), [BuanTxSource.buan, BuanTxSource.program, BuanTxSource.buan]);
-      expect(first.items.map((t) => t.forChild), [false, true, false]);
-      expect(first.items.map((t) => t.status), [BuanTxStatus.done, BuanTxStatus.done, BuanTxStatus.pending]);
+      expect(first.items.map((t) => t.source), [BuanTxSource.buan, BuanTxSource.program, BuanTxSource.bonus, BuanTxSource.buan]);
+      expect(first.items.map((t) => t.bonusKind), [null, null, BuanBonusKind.league, null]);
+      expect(first.items.map((t) => t.forChild), [false, true, false, false]);
+      expect(first.items.map((t) => t.status), [BuanTxStatus.done, BuanTxStatus.done, BuanTxStatus.done, BuanTxStatus.pending]);
       expect(first.items[1].title, 'Yüzme Kursu');
 
       await svc.points(page: 3);

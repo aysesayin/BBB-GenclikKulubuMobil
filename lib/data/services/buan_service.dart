@@ -83,7 +83,8 @@ class BuanService {
     parse: (d) => MyGiftsPage.fromJson(Json.map(d)),
   );
 
-  Future<ApiResult<BuanLeague>> leaderboard({required BuanLeagueScope scope, String? districtId}) => _client.get(
+  /// [tier]: başka kademenin sıralaması (yalnız canlı; mock'ta merdiven yok).
+  Future<ApiResult<BuanLeague>> leaderboard({required BuanLeagueScope scope, String? districtId, int? tier}) => _client.get(
     ApiEndpoints.leaderboard,
     query: {'scope': scope.name, 'district': ?districtId},
     parse: (d) => BuanLeague.fromJson(Json.map(d)),

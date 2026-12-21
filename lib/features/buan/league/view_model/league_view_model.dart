@@ -15,7 +15,8 @@ enum LeagueZone { promotion, safe, relegation }
 /// Canlıda (`buan/lig`) katılım açık rızayla: katılmayan kişi başlangıç kademesinin sıralamasını önizler ve ilçe +
 /// onayla katılır ([join]); katılan ilçesini ayda bir değiştirir ya da ayrılır ([leave]). İlçe sıralaması kişinin kendi
 /// ilçesidir; bölgeler satırlarda sunucudan gelir. Uç yayında değilse ya da kapalıysa ([soon]) sayfa açık durmaz,
-/// BU'AN'a döner (`LeaveWhenUnavailable`); kapsam değişimi de yeniden istemez.
+/// BU'AN'a döner (`LeaveWhenUnavailable`); kapsam değişimi de yeniden istemez. Diğer kademeler ([setTier]) Genel'de salt
+/// okunur izlenir; katılmayan da bakabilir.
 class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavailable<BuanLeague> {
   LeagueViewModel(this._repo);
 
@@ -24,7 +25,22 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
   BuanLeagueScope _scope = BuanLeagueScope.global;
   String? _districtId;
 
+  /// İzlenen kademe; null: kişinin kendi ligi.
+  int? _tier;
+
   BuanLeagueScope get scope => _scope;
+
+  /// Lig merdiveni, alttan üste; tek kademe varsa ya da gelmediyse seçici yok.
+  List<BuanLeagueTier> get tiers => switch (state.dataOrNull?.tiers) {
+    final t? when t.length > 1 && _scope == BuanLeagueScope.global => t,
+    _ => const [],
+  };
+
+  /// Seçili kademe: istenen, yoksa kişinin kendi kademesi.
+  int? get selectedTier => _tier ?? state.dataOrNull?.ownTier;
+
+  /// Başka bir ligin sıralaması açık ("izliyorsun").
+  bool get watching => state.dataOrNull?.watching ?? false;
 
   bool _busy = false;
 
@@ -35,7 +51,7 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
   bool get joined => (state.dataOrNull?.join ?? BuanLeagueJoin.joined) == BuanLeagueJoin.joined;
 
   /// Kapsam sekmeleri yalnız katılana (katılmayan başlangıç kademesini önizler).
-  bool get showScopes => joined;
+  bool get showScopes => joined && !watching;
 
   /// İlçe şimdi değiştirilebilir mi.
   bool get districtChangeable => state.dataOrNull?.districtChangeAt == null;
@@ -57,6 +73,7 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
       case Success(:final data):
         _scope = data.scope;
         _districtId = data.districtId;
+        _tier = null;
         state = ViewSuccess(_localize(data));
         return null;
       case Failure(:final error):
@@ -69,19 +86,33 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
   String? get districtId => _districtId;
 
   @override
-  Object? get memoKey => (_scope, _districtId);
+  Object? get memoKey => (_scope, _districtId, _tier);
 
   @override
   Future<ApiResult<BuanLeague>> fetch() async {
-    final res = await _repo.leaderboard(scope: _scope, districtId: _scope == BuanLeagueScope.district ? districtId : null);
+    final res = await _repo.leaderboard(
+      scope: _scope,
+      districtId: _scope == BuanLeagueScope.district ? districtId : null,
+      tier: _tier,
+    );
     return res.map(_localize);
   }
 
   Future<void> setScope(BuanLeagueScope s) async {
     if (s == _scope) return;
     _scope = s;
+    _tier = null;
     // Uç kapalı: sayfa zaten kapanıyor, yeniden istenmez.
     if (soon) return notify();
+    await load();
+  }
+
+  /// Kademe seç: başka kademe Genel'de salt okunur açılır, kişinin kendi kademesi (ya da null) kendi ligine döndürür.
+  Future<void> setTier(int? order) async {
+    final next = order == state.dataOrNull?.ownTier ? null : order;
+    if (next == _tier) return;
+    _tier = next;
+    _scope = BuanLeagueScope.global;
     await load();
   }
 

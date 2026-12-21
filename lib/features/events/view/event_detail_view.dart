@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -11,6 +9,7 @@ import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/services/device_calendar.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
@@ -144,24 +143,8 @@ class _Body extends StatelessWidget {
         ),
       );
 
-  /// Cihaz takvimine ekler: Android'de takvim uygulamasının "yeni etkinlik" ekranı (izin gerekmez), iOS'ta sistem
-  /// penceresi (iOS 17+ izinsiz; 15–16'da takvim izni sorulur). Sonuç beklenmez: eklenti iOS 17+'da sonucu hiç
-  /// döndürmüyor; yalnız açıkça başarısızsa uyarı çıkar.
-  static void _calendar(BuildContext context, Event event) {
-    final message = context.l10n.eventCalendarFailed;
-    final messenger = ScaffoldMessenger.of(context);
-    void failed() => messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-    unawaited(
-      Add2Calendar.addEvent2Cal(event).then(
-        (ok) {
-          if (!ok) failed();
-        },
-        onError: (Object _) => failed(),
-      ),
-    );
-  }
+  static void _calendar(BuildContext context, Event event) =>
+      addToDeviceCalendar(context, event, failureMessage: context.l10n.eventCalendarFailed);
 
   @override
   Widget build(BuildContext context) {

@@ -1,0 +1,18 @@
+{
+  "@@locale": "tr",
+  "yapilacakTitle": "Yapılacaklar",
+  "yapilacakCount": "{n} iş",
+  "@yapilacakCount": {"placeholders": {"n": {"type": "int"}}},
+  "yapilacakSurvey": "Anket seni bekliyor: {program}",
+  "@yapilacakSurvey": {"placeholders": {"program": {"type": "String"}}},
+  "yapilacakSurveyFallback": "Program",
+  "yapilacakSurveyDue": "Son gün: {date}",
+  "@yapilacakSurveyDue": {"placeholders": {"date": {"type": "String"}}},
+  "yapilacakDocument": "Belgenin süresi doluyor: {name}",
+  "@yapilacakDocument": {"placeholders": {"name": {"type": "String"}}},
+  "yapilacakDocumentLeft": "{n, plural, =0{Bugün son gün} other{{n} gün kaldı}}",
+  "@yapilacakDocumentLeft": {"placeholders": {"n": {"type": "int"}}},
+  "yapilacakDiscount": "İndirim başvurun inceleniyor: {name}",
+  "@yapilacakDiscount": {"placeholders": {"name": {"type": "String"}}},
+  "yapilacakDiscountWait": "Sonuç bekleniyor."
+}

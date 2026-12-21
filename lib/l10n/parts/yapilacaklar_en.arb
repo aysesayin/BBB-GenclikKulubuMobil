@@ -1,0 +1,12 @@
+{
+  "@@locale": "en",
+  "yapilacakTitle": "To do",
+  "yapilacakCount": "{n, plural, =1{1 item} other{{n} items}}",
+  "yapilacakSurvey": "A survey is waiting for you: {program}",
+  "yapilacakSurveyFallback": "Programme",
+  "yapilacakSurveyDue": "Last day: {date}",
+  "yapilacakDocument": "Your document is about to expire: {name}",
+  "yapilacakDocumentLeft": "{n, plural, =0{Today is the last day} =1{1 day left} other{{n} days left}}",
+  "yapilacakDiscount": "Your discount application is under review: {name}",
+  "yapilacakDiscountWait": "Waiting for the result."
+}

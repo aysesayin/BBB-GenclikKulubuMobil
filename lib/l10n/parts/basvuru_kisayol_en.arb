@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "basvuruNextTerm": "Register for the new term",
+  "basvuruCalendarNote": "Later changes to days and times are not reflected in your calendar. See My applications in the app for the current schedule.",
+  "basvuruCalendarDayTitle": "Which day should we add?",
+  "basvuruCalendarDayMessage": "Each lesson day is added separately and repeats every week until the end of the term."
+}

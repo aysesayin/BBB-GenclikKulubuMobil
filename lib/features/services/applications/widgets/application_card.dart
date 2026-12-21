@@ -13,6 +13,7 @@ import '../../widgets/svc_format.dart';
 import '../../widgets/svc_navigation.dart';
 import '../view_model/applications_view_model.dart';
 import 'application_parts.dart';
+import 'application_shortcuts.dart';
 import 'detail_parts.dart' show requestStatusText;
 
 /// Başvuru kartı: durum, kota/indirim notu, QR bilet, eylemler.
@@ -89,6 +90,7 @@ class ApplicationCard extends StatelessWidget {
             )
           else
             const SizedBox(height: 6),
+          ApplicationShortcuts(app: app, now: vm.now()),
         ],
       ),
     );
@@ -175,7 +177,8 @@ class ApplicationCard extends StatelessWidget {
       if (app.status == ApplicationStatus.paymentIncomplete)
         if (app.retryLink case final link?)
           AppButton(label: l.basvuruActRetry, onPressed: () => openLink(context, link), size: AppButtonSize.medium),
-      if (app.status == ApplicationStatus.attended && app.sourceId.isNotEmpty)
+      // Yeni dönem önerisi varken biten programa yeniden başvuru gösterilmez.
+      if (app.status == ApplicationStatus.attended && app.sourceId.isNotEmpty && app.nextTermLink == null)
         secondary(l.svcActReapply, () => app.sourceType == ApplicationSource.event
             ? context.push(Routes.event(app.sourceId))
             : openSessions(context, app.sourceId)),

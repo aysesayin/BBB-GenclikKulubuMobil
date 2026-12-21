@@ -1,0 +1,7 @@
+{
+  "@@locale": "tr",
+  "basvuruNextTerm": "Yeni döneme kaydol",
+  "basvuruCalendarNote": "Sonradan değişen gün ve saatler takvimine yansımaz. Güncel gün ve saat uygulamada, Başvurularım'da.",
+  "basvuruCalendarDayTitle": "Hangi günü ekleyelim?",
+  "basvuruCalendarDayMessage": "Her ders günü takvimine ayrı eklenir ve dönem sonuna kadar her hafta yinelenir."
+}

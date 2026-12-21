@@ -41,7 +41,7 @@ abstract interface class BuanRepository {
   Future<ApiResult<int>> loadGiftBalance();
 
   Future<ApiResult<MyGiftsPage>> myGifts({int page = 1});
-  Future<ApiResult<BuanLeague>> leaderboard({BuanLeagueScope scope = BuanLeagueScope.global, String? districtId});
+  Future<ApiResult<BuanLeague>> leaderboard({BuanLeagueScope scope = BuanLeagueScope.global, String? districtId, int? tier});
   Future<ApiResult<List<BuanBadge>>> badges();
 
   /// Lige katıl (açık rıza + ilçe) ya da katılıyorsa ilçeyi değiştir; yanıt Genel lig görünümüdür.
@@ -166,8 +166,8 @@ class BuanRepositoryImpl implements BuanRepository {
   Future<ApiResult<MyGiftsPage>> myGifts({int page = 1}) async => _watchClosed(await _service.myGifts(page: page));
 
   @override
-  Future<ApiResult<BuanLeague>> leaderboard({BuanLeagueScope scope = BuanLeagueScope.global, String? districtId}) =>
-      _service.leaderboard(scope: scope, districtId: districtId);
+  Future<ApiResult<BuanLeague>> leaderboard({BuanLeagueScope scope = BuanLeagueScope.global, String? districtId, int? tier}) =>
+      _service.leaderboard(scope: scope, districtId: districtId, tier: tier);
 
   @override
   Future<ApiResult<List<BuanBadge>>> badges() => _service.badges();

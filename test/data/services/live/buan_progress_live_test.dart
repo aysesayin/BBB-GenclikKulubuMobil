@@ -147,6 +147,33 @@ void main() {
       expect(l.districts.map((d) => d.id), ['NILUFER', 'BURSA_DISI']);
     });
 
+    final ladder = [
+      {'sira': 1, 'ad': 'Bronz', 'yukselmeSayisi': 5, 'dusmeSayisi': 0, 'benim': false},
+      {'sira': 2, 'ad': 'Gümüş', 'yukselmeSayisi': 2, 'dusmeSayisi': 1, 'benim': true},
+      {'sira': 3, 'ad': 'Altın', 'yukselmeSayisi': 0, 'dusmeSayisi': 3, 'benim': false},
+    ];
+
+    test('merdiven: kendi kademesi gösterilirken izleme yok, kademe sorguya yazılmaz', () async {
+      final s = await service({'GET /buan/lig': (_) => {...lig(), 'kademeler': ladder, 'gosterilenKademeSira': 2}});
+      final l = (await s.leaderboard(scope: BuanLeagueScope.global)).dataOrNull!;
+      expect(calls.single.queryParameters, {'kapsam': 'GENEL'});
+      expect([for (final t in l.tiers) (t.order, t.name, t.mine)], [(1, 'Bronz', false), (2, 'Gümüş', true), (3, 'Altın', false)]);
+      expect((l.ownTier, l.shownTier, l.watching, l.tierName, l.me?.rank), (2, 2, false, 'Gümüş', 3));
+    });
+
+    test('başka kademe: ad, komşular ve sayılar merdivenden; ben ve yükselmeye kalan yok', () async {
+      final s = await service({
+        'GET /buan/lig': (_) => {...lig(kalan: null), 'ben': null, 'kademeler': ladder, 'gosterilenKademeSira': 3},
+      });
+      final l = (await s.leaderboard(scope: BuanLeagueScope.global, tier: 3)).dataOrNull!;
+      expect(calls.single.queryParameters, {'kapsam': 'GENEL', 'kademe': 3});
+      expect((l.watching, l.tierName, l.promoteTo, l.relegateTo, l.promoteCount, l.relegateCount), (true, 'Altın', null, 'Gümüş', 0, 3));
+      expect((l.me, l.pointsToPromotion), (null, null));
+      // İlçe ve Arkadaşlar yalnız kendi liginde: kademe gönderilmez.
+      await s.leaderboard(scope: BuanLeagueScope.friends, tier: 3);
+      expect(calls.last.queryParameters, {'kapsam': 'ARKADAS'});
+    });
+
     test('katılım durumları', () {
       expect(BuanMappers.league(lig(katilim: 'KATILMIYOR')).join, BuanLeagueJoin.notJoined);
       expect(BuanMappers.league(lig(katilim: 'VELI_ONAYI_GEREKLI')).join, BuanLeagueJoin.parentRequired);

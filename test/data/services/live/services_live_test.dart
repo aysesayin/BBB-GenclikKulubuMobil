@@ -394,6 +394,37 @@ void main() {
       );
       expect(ApplicationMappers.programLink('/spor-okullari/pinarbasi/voleybol'), const AppLink(type: 'event', id: 'voleybol'));
       expect(ApplicationMappers.programLink('/bilinmeyen', programId: 'p1'), const AppLink(type: 'event', id: 'p1'));
+      // Kart kısayolları: takvim, yol tarifi, yeni dönem. Eksik bilgide null.
+      final full = ApplicationMappers.application({
+        ...base,
+        'baslangicTarihi': '2027-01-05',
+        'bitisTarihi': '2027-02-27',
+        'baslangicSaati': '17:00:00',
+        'bitisSaati': '19:30:00',
+        'dersGunleri': [2, 4],
+        'seansTarihi': null,
+        'tesisAdresi': ' Osmangazi/Bursa ',
+        'tesisEnlem': 40.2,
+        'tesisBoylam': 29,
+        'sonrakiProgramYolu': '/spor-okullari/mihrapli/yuzme-bahar',
+      });
+      expect(
+        full.schedule,
+        LessonSchedule(startsOn: DateTime(2027, 1, 5), endsOn: DateTime(2027, 2, 27), startTime: '17:00', endTime: '19:30', weekdays: const [2, 4]),
+      );
+      expect((full.placeName, full.placeAddress, full.placeLat, full.placeLng), ('Fethiye Yüzme Havuzu', 'Osmangazi/Bursa', 40.2, 29.0));
+      expect(full.nextTermLink, const AppLink(type: 'event', id: 'yuzme-bahar'));
+      final session = ApplicationMappers.schedule({
+        'baslangicTarihi': '2026-10-01',
+        'bitisTarihi': '2026-12-31',
+        'seansTarihi': '2026-10-16',
+        'baslangicSaati': '18:00:00',
+        'bitisSaati': '19:00:00',
+        'dersGunleri': [5],
+      });
+      expect((session?.startsOn, session?.endsOn, session?.weekdays.length), (DateTime(2026, 10, 16), DateTime(2026, 10, 16), 0));
+      expect(ApplicationMappers.schedule({'baslangicTarihi': '2026-10-01', 'bitisTarihi': '2026-10-01'}), isNull);
+      expect(ApplicationMappers.application({...base, 'sonrakiProgramYolu': '/bilinmeyen'}).nextTermLink, isNull);
       // Giriş QR'ı yalnız onaylı kayıtta; listede gelmez, açılınca üretilir.
       expect(a.map((x) => x.ticketOnDemand), [true, false, false, false]);
       expect(a.every((x) => x.ticket == null), isTrue);

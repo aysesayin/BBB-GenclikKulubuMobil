@@ -114,10 +114,21 @@ class TransactionRow extends StatelessWidget {
     final c = !settled ? p.mut : (earn ? p.grnT : p.purT);
     final amount = Fmt.number(tx.amount.abs());
     final time = Fmt.time(tx.createdAt.toLocal(), Localizations.localeOf(context).languageCode);
-    // Puanlarım satırları: program tamamlama ödülü ve çocuğun hesabına yazılan puan ayrıca belirtilir.
+    // Puanlarım satırları: program tamamlama ödülü, bonus (seri, seviye, rozet, lig) ve çocuğun hesabına yazılan puan ayrıca belirtilir.
     final meta = [
       time,
-      if (tx.source == BuanTxSource.program) l.pointsSourceProgram,
+      ?switch (tx.source) {
+        BuanTxSource.buan => null,
+        BuanTxSource.program => l.pointsSourceProgram,
+        BuanTxSource.bonus => switch (tx.bonusKind) {
+          BuanBonusKind.streak => l.puanBonusStreak,
+          BuanBonusKind.level => l.puanBonusLevel,
+          BuanBonusKind.badge => l.puanBonusBadge,
+          BuanBonusKind.league => l.puanBonusLeague,
+          BuanBonusKind.opportunity => l.puanBonusOpportunity,
+          null => l.puanBonus,
+        },
+      },
       if (tx.forChild) l.pointsForChild,
       ?status,
     ].join(' · ');

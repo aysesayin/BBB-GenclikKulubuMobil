@@ -13,6 +13,12 @@ Uri? directionsUri(double? lat, double? lng) {
   );
 }
 
+/// Konumu bilinmeyen tesise adresiyle yol tarifi; adres boşsa null.
+Uri? directionsUriForAddress(String? address) {
+  final a = address?.trim() ?? '';
+  return a.isEmpty ? null : Uri.parse(ApiEndpoints.directionsUrlTemplate.replaceAll('{lat},{lng}', Uri.encodeComponent(a)));
+}
+
 /// Harici harita uygulamasını açar; açılamazsa [failureMessage] ile snackbar gösterir.
 Future<void> openDirections(BuildContext context, Uri? uri, {required String failureMessage}) async {
   var ok = false;

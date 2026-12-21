@@ -1,0 +1,10 @@
+{
+  "@@locale": "tr",
+  "ligTiersLabel": "Ligler",
+  "ligTierMine": "{tier} · Senin ligin",
+  "@ligTierMine": {"placeholders": {"tier": {"type": "String"}}},
+  "ligWatching": "Bu ligin bu haftaki sıralamasını izliyorsun. Puanın ve sıran yalnız kendi liginde görünür.",
+  "ligBackToMine": "Kendi ligime dön",
+  "ligBackToStart": "Başlangıç ligine dön",
+  "ligWatchingEmpty": "Bu ligde bu hafta henüz kimse yok."
+}

@@ -1,0 +1,9 @@
+{
+  "@@locale": "en",
+  "puanBonus": "Bonus",
+  "puanBonusStreak": "Streak bonus",
+  "puanBonusLevel": "Level bonus",
+  "puanBonusBadge": "Badge bonus",
+  "puanBonusLeague": "League bonus",
+  "puanBonusOpportunity": "Deal redemption"
+}

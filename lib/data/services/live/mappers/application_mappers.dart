@@ -117,6 +117,30 @@ abstract final class ApplicationMappers {
       },
       documentDeadline: LiveJson.date(j['belgeYuklemeBitis']),
       retryLink: programLink(j['yenidenDenemeYolu'], programId: programId),
+      placeName: LiveJson.str(j, 'tesisAdi').trim(),
+      placeAddress: switch (j['tesisAdresi']) {
+        final String a when a.trim().isNotEmpty => a.trim(),
+        _ => null,
+      },
+      placeLat: (j['tesisEnlem'] as num?)?.toDouble(),
+      placeLng: (j['tesisBoylam'] as num?)?.toDouble(),
+      schedule: schedule(j),
+      nextTermLink: programLink(j['sonrakiProgramYolu']),
+    );
+  }
+
+  /// Ders takvimi; seans kaydında ([seansTarihi]) tek gün. Tarih ya da saat eksikse null.
+  static LessonSchedule? schedule(Map<String, dynamic> j) {
+    final session = LiveJson.date(j['seansTarihi']);
+    final start = session ?? LiveJson.date(j['baslangicTarihi']), end = session ?? LiveJson.date(j['bitisTarihi']);
+    final from = LiveJson.str(j, 'baslangicSaati'), to = LiveJson.str(j, 'bitisSaati');
+    if (start == null || end == null || from.length < 5 || to.length < 5) return null;
+    return LessonSchedule(
+      startsOn: start,
+      endsOn: end,
+      startTime: from.substring(0, 5),
+      endTime: to.substring(0, 5),
+      weekdays: session != null ? const [] : [for (final d in (j['dersGunleri'] as List?) ?? const []) if (d is num) d.toInt()],
     );
   }
 

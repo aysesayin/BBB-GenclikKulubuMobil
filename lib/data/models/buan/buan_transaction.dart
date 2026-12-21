@@ -10,8 +10,11 @@ enum BuanTxFilter { all, earn, spend }
 /// yüklenemedi (panel yeniden dener).
 enum BuanTxStatus { done, queued, pending, rejected, failed }
 
-/// Puanın kaynağı (canlı `puanlarim` `kaynak`): BU'AN görevi ya da program tamamlama ödülü.
-enum BuanTxSource { buan, program }
+/// Puanın kaynağı (canlı `puanlarim` `kaynak`): BU'AN görevi, program tamamlama ödülü ya da bonus ([BuanBonusKind]).
+enum BuanTxSource { buan, program, bonus }
+
+/// Bonusun türü (canlı `bonusTuru`): giriş serisi, seviye, rozet, lig, fırsat kullanımı.
+enum BuanBonusKind { streak, level, badge, league, opportunity }
 
 /// Tek BUAN hareketi. [amount] işaretli: + kazanç, − harcama.
 @freezed
@@ -28,6 +31,9 @@ abstract class BuanTransaction with _$BuanTransaction {
     /// Ret gerekçesi (canlı `retGerekcesi`).
     String? note,
     @JsonKey(unknownEnumValue: BuanTxSource.buan) @Default(BuanTxSource.buan) BuanTxSource source,
+
+    /// Yalnız [BuanTxSource.bonus]; tanınmayan türde null ("Bonus").
+    @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue) BuanBonusKind? bonusKind,
 
     /// Velinin çocuğu adına kayıt: puan çocuğun Bursa Hesabı'na yazılır, toplama girmez (canlı `cocukId`).
     @Default(false) bool forChild,

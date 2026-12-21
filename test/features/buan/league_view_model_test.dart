@@ -49,6 +49,34 @@ void main() {
     expect(vm.inPromotion, isFalse);
   });
 
+  test('başka kademe izlenir; kendi kademesi ya da kapsam değişimi kendi ligine döndürür', () async {
+    const tiers = [
+      BuanLeagueTier(order: 1, name: 'Bronz'),
+      BuanLeagueTier(order: 2, name: 'Gümüş', mine: true),
+      BuanLeagueTier(order: 3, name: 'Altın'),
+    ];
+    BuanLeague at(int? tier) => league().copyWith(tiers: tiers, ownTier: 2, shownTier: tier ?? 2, me: tier == null ? league().me : null);
+    when(
+      () => repo.leaderboard(
+        scope: any(named: 'scope'),
+        districtId: any(named: 'districtId'),
+        tier: any(named: 'tier'),
+      ),
+    ).thenAnswer((i) async => Success(at(i.namedArguments[#tier] as int?)));
+    final vm = LeagueViewModel(repo);
+    await vm.load();
+    expect((vm.selectedTier, vm.watching, vm.showScopes, vm.tiers.length), (2, false, true, 3));
+    await vm.setTier(3);
+    verify(() => repo.leaderboard(scope: BuanLeagueScope.global, tier: 3)).called(1);
+    expect((vm.selectedTier, vm.watching, vm.showScopes), (3, true, false));
+    await vm.setTier(2);
+    expect((vm.selectedTier, vm.watching, vm.showScopes), (2, false, true));
+    await vm.setTier(1);
+    await vm.setScope(BuanLeagueScope.friends);
+    verify(() => repo.leaderboard(scope: BuanLeagueScope.friends)).called(1);
+    expect(vm.tiers, isEmpty, reason: 'merdiven yalnız Genel sekmesinde');
+  });
+
   test('Arkadaşlar: mock genel veri döndürünce istemci süzer ve yeniden sıralar', () async {
     final vm = LeagueViewModel(repo);
     await vm.load();

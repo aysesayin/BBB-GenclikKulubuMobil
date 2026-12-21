@@ -15,6 +15,7 @@ import '../../../data/repositories/favorite_repository.dart';
 import '../../../data/repositories/firm_repository.dart';
 import '../../../data/repositories/interests_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
+import '../../../data/repositories/survey_repository.dart';
 import '../../../data/repositories/training_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../faq/widgets/faq_section.dart';
@@ -22,6 +23,8 @@ import '../../firm/view_model/firm_entry_view_model.dart';
 import '../../training/dues/view_model/dues_entry_view_model.dart';
 import '../favorites/view_model/favorites_entry_view_model.dart';
 import '../interests/view_model/interests_entry_view_model.dart';
+import '../todo/view_model/profile_todo_view_model.dart';
+import '../todo/widgets/profile_todo_card.dart';
 import '../view_model/profile_view_model.dart';
 import '../widgets/app_info_footer.dart';
 import '../widgets/confirm_sheet.dart';
@@ -52,6 +55,7 @@ class ProfileView extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => InterestsEntryViewModel(sl<InterestsRepository>())..load()),
         ChangeNotifierProvider(create: (_) => FavoritesEntryViewModel(sl<FavoriteRepository>())..load()),
         ChangeNotifierProvider(create: (_) => DuesEntryViewModel(sl<TrainingRepository>())..load()),
+        ChangeNotifierProvider(create: (_) => ProfileTodoViewModel(sl<ProfileRepository>(), sl<SurveyRepository>())..load()),
       ],
       child: const _MemberBody(),
     );
@@ -76,13 +80,15 @@ class _MemberBody extends StatelessWidget {
           onRetry: vm.load,
           skeleton: (_) => const ProfileSkeleton(),
           builder: (context, data, {required offline}) => RefreshIndicator(
-            onRefresh: vm.refresh,
+            onRefresh: () => Future.wait([vm.refresh(), context.read<ProfileTodoViewModel>().load()]),
             child: ListView(
               padding: profileTabPadding(context),
               children: [
                 ProfileTopBar(onSettings: () => context.push(Routes.settings)),
                 if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(16, 8, 16, 8)),
                 ProfileHeader(user: data.user, avatarBusy: vm.avatarBusy, onEditAvatar: () => _editAvatar(context)),
+                // Yanıt bekleyen anket, süresi dolan belge, sonucu beklenen indirim; iş yoksa görünmez.
+                ProfileTodoCard(large: easy),
                 if (easy)
                   EasyProfileMenu(
                     label: context.l10n.profileMenuLabel,

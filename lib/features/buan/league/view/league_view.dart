@@ -15,6 +15,7 @@ import '../view_model/child_league_view_model.dart';
 import '../view_model/league_view_model.dart';
 import '../widgets/child_league_section.dart';
 import '../widgets/league_join.dart';
+import '../widgets/league_tiers.dart';
 import '../widgets/league_widgets.dart';
 import '../widgets/season_countdown.dart';
 
@@ -69,6 +70,9 @@ class _Body extends StatelessWidget {
                       onChanged: (i) => vm.setScope(scopes[i]),
                     ),
                   ),
+                // Sitedeki lig merdiveni: başka ligin sıralaması salt okunur açılır.
+                if (vm.tiers.isNotEmpty && (data?.enabled ?? true))
+                  LeagueTierPicker(tiers: vm.tiers, selected: vm.selectedTier, onSelected: vm.setTier),
                 if (vm.scope == BuanLeagueScope.district && data != null && data.districtBrowsable && data.districts.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
@@ -177,6 +181,7 @@ class _Content extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final rest = vm.rest;
+    final watching = league.watching ? LeagueWatchingCard(joined: vm.joined, onBack: () => vm.setTier(null)) : null;
     final rules = league.promoteTo != null && league.relegateTo != null
         ? l.buanLeagueRules(league.tierName, league.promoteCount, league.promoteTo!, league.relegateCount, league.relegateTo!)
         : l.buanLeagueTierOnly(league.tierName);
@@ -185,12 +190,28 @@ class _Content extends StatelessWidget {
     }
     // Katılım kartı (canlı): katılmayan için üstte, katılan için listenin altında ayar.
     final Widget? joinCard = switch (league.join) {
+      _ when league.watching => null,
       BuanLeagueJoin.joined => null,
       BuanLeagueJoin.notJoined => LeagueJoinCard(league: league),
       final j => LeagueNoticeCard(join: j),
     };
-    final settings = league.join == BuanLeagueJoin.joined && !league.districtBrowsable ? LeagueMembershipCard(league: league) : null;
+    final settings = league.join == BuanLeagueJoin.joined && !league.districtBrowsable && !league.watching
+        ? LeagueMembershipCard(league: league)
+        : null;
     if (league.entries.isEmpty) {
+      if (watching != null) {
+        return RefreshIndicator(
+          onRefresh: refresh,
+          child: ListView(
+            padding: EdgeInsets.only(bottom: bottom),
+            children: [
+              if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
+              LeagueRulesCard(text: '$rules\n${l.ligWatchingEmpty}'),
+              watching,
+            ],
+          ),
+        );
+      }
       if (joinCard == null && settings == null) {
         return EmptyState(title: l.buanLeagueEmptyTitle, message: l.buanLeagueEmptyMessage);
       }
@@ -216,6 +237,7 @@ class _Content extends StatelessWidget {
           if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
           ?joinCard,
           LeagueRulesCard(text: joinCard != null ? '$rules\n${l.buanLeaguePreview}' : rules),
+          ?watching,
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
             child: LeaguePodium(top: vm.podium),
@@ -238,7 +260,7 @@ class _Content extends StatelessWidget {
                   ),
                 ],
                 if (settings != null) Padding(padding: const EdgeInsets.only(top: 6), child: settings),
-                ChildLeagueSection(league: league),
+                if (watching == null) ChildLeagueSection(league: league),
               ],
             ),
           ),
