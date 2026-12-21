@@ -153,9 +153,12 @@ Future<void> _loadFonts() async {
 
 /// app.dart'taki GenclikApp ile aynı kabuk (yazı ölçeği sınırı ve Kolay Mod dahil); yönlendirici dışarıdan verilir.
 class AuditApp extends StatelessWidget {
-  const AuditApp(this.router, {super.key});
+  const AuditApp(this.router, {super.key, this.themeMode = ThemeMode.light});
 
   final GoRouter router;
+
+  /// Erişilebilirlik denetimi açık ve koyu temada çizer (a11y_guidelines_test.dart).
+  final ThemeMode themeMode;
 
   @override
   Widget build(BuildContext context) => MultiProvider(
@@ -174,7 +177,7 @@ class AuditApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
-            themeMode: ThemeMode.light,
+            themeMode: themeMode,
             routerConfig: router,
             locale: context.select<LocaleController, Locale>((l) => l.locale),
             supportedLocales: AppLocalizations.supportedLocales,

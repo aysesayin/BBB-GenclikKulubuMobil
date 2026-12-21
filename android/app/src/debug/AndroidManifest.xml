@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Mobil E2E: yalnız debug'da 10.0.2.2'ye (emülatörden host) şifresiz HTTP; ayrıntı res/xml/network_security_config.xml.
+         Release manifestinde bu öznitelik yok. -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
 </manifest>

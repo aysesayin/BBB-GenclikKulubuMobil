@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- YALNIZ debug derlemesi (src/debug): mobil E2E emülatörde yerel GK API'sine (host'taki :5199) şifresiz HTTP ile
+     bağlanır; emülatör host'a 10.0.2.2'den ulaşır (bkz. integration_test/readme.dart, tool/e2e/backend.ps1).
+     Başka her alan için şifresiz HTTP kapalı kalır. Release ve profile derlemeleri bu dosyayı içermez: orada
+     src/main'deki usesCleartextTraffic="false" geçerli. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>
