@@ -8,6 +8,7 @@ enum ClaimType { code, qr, pnr }
 
 /// Liste filtresi; [query] sunucuya giden `filter=` değeri.
 enum OpportunityFilter {
+  popular('popular'),
   nearby('nearby'),
   newest('new'),
   ending('ending'),
@@ -46,6 +47,9 @@ abstract class Opportunity with _$Opportunity {
     @Default(0) int stockTotal,
     @Default(false) bool isFavorite,
     @Default(false) bool isNew,
+
+    /// Elle öne çıkarılan ya da son 30 günde en çok yakalanan (canlı `populerMi`); kartta "Popüler".
+    @Default(false) bool isPopular,
 
     /// Yalnız kasada QR'lı fırsatta: kasada okutunca kazanılan BU'AN (0 = ödülsüz). Kartta "+N BU'AN".
     @Default(0) int buanReward,

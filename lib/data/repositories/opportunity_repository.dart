@@ -32,7 +32,8 @@ final class OpportunityRedeemed extends OpportunityEvent {
 abstract interface class OpportunityRepository {
   Stream<OpportunityEvent> get events;
 
-  Future<ApiResult<List<Opportunity>>> list({String? category, OpportunityFilter? filter, int page = 1});
+  /// [search]: başlıkta ya da iş ortağı adında geçen metin; aramasız istekte null.
+  Future<ApiResult<List<Opportunity>>> list({String? category, OpportunityFilter? filter, String? search, int page = 1});
   Future<ApiResult<List<OpportunityCategory>>> categories();
   Future<ApiResult<OpportunityDetail>> detail(String id);
 
@@ -63,8 +64,8 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
   Stream<OpportunityEvent> get events => _events.stream;
 
   @override
-  Future<ApiResult<List<Opportunity>>> list({String? category, OpportunityFilter? filter, int page = 1}) =>
-      _service.list(category: category, filter: filter, page: page);
+  Future<ApiResult<List<Opportunity>>> list({String? category, OpportunityFilter? filter, String? search, int page = 1}) =>
+      _service.list(category: category, filter: filter, search: search, page: page);
 
   @override
   Future<ApiResult<List<OpportunityCategory>>> categories() => _service.categories();

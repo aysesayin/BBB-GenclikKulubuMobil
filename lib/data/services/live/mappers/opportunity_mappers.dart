@@ -121,6 +121,7 @@ abstract final class OpportunityMappers {
       stockTotal: total ?? 0,
       isFavorite: j['favorideMi'] == true,
       isNew: j['yeniMi'] == true,
+      isPopular: j['populerMi'] == true,
       // Yalnız KASADA_QR: kasada okutunca kazanılan BU'AN (boş = ücretsiz, ödülsüz).
       buanReward: _int(j['buanKazanim']) ?? 0,
       tone: _tone(category),

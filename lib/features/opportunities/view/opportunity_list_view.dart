@@ -14,6 +14,7 @@ import '../../../l10n/l10n.dart';
 import '../view_model/opportunity_list_view_model.dart';
 import '../widgets/category_strip.dart';
 import '../widgets/deal_card.dart';
+import '../widgets/deal_search_field.dart';
 import '../widgets/favorite_guard.dart';
 
 /// C1 · Fırsatlar sekmesi.
@@ -59,6 +60,13 @@ class _Body extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 const SliverToBoxAdapter(child: _Header()),
+                SliverToBoxAdapter(
+                  child: DealSearchField(
+                    applied: vm.search,
+                    onChanged: vm.setSearch,
+                    onSubmitted: (text) => vm.setSearch(text, now: true),
+                  ),
+                ),
                 SliverToBoxAdapter(
                   child: CategoryStrip(categories: vm.categories, selected: vm.category, onSelect: vm.selectCategory),
                 ),
@@ -112,7 +120,10 @@ class _Body extends StatelessWidget {
       if (offline) const SliverToBoxAdapter(child: OfflineBanner(margin: EdgeInsets.fromLTRB(20, 8, 20, 0))),
       if (vm.isEmpty)
         SliverToBoxAdapter(
-          child: SizedBox(height: 560, child: _Empty(favorites: vm.filter == OpportunityFilter.favorites)),
+          child: SizedBox(
+            height: 560,
+            child: _Empty(searching: vm.search.isNotEmpty, favorites: vm.filter == OpportunityFilter.favorites),
+          ),
         )
       else ...[
         SliverPadding(
@@ -204,32 +215,27 @@ class _Header extends StatelessWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return TabScreenHeader(
-      title: l.tabOpportunities,
-      trailing: [
-        AppIconButton(
-          icon: AppIcons.search,
-          semanticLabel: l.oppSearchLabel,
-          background: context.palette.sf,
-          onPressed: () => context.push(Routes.search),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => TabScreenHeader(title: context.l10n.tabOpportunities);
 }
 
-/// S4 · Boş durum (Favoriler boşsa "Fırsatlara göz at").
+/// S4 · Boş durum (aramada "Tüm fırsatlar", Favoriler boşsa "Fırsatlara göz at").
 class _Empty extends StatelessWidget {
-  const _Empty({required this.favorites});
+  const _Empty({required this.searching, required this.favorites});
 
-  final bool favorites;
+  final bool searching, favorites;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final vm = context.read<OpportunityListViewModel>();
+    if (searching) {
+      return EmptyState(
+        title: l.oppSearchEmptyTitle,
+        message: l.oppSearchEmptyMessage,
+        ctaLabel: l.oppSearchEmptyCta,
+        onCta: vm.clearFilters,
+      );
+    }
     return EmptyState(
       title: l.emptyTitle,
       message: favorites ? l.oppFavEmptyMessage : l.oppEmptyMessage,

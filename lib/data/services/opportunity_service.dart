@@ -1,6 +1,7 @@
 import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/utils/formatters.dart';
 import '../models/opportunities/claim.dart';
 import '../models/opportunities/counter_use.dart';
 import '../models/opportunities/opportunity.dart';
@@ -11,13 +12,26 @@ class OpportunityService {
 
   final DioClient _client;
 
-  /// `GET /opportunities?cat=&filter=&page=&pageSize=` — sayfalama `meta` ile.
-  Future<ApiResult<List<Opportunity>>> list({String? category, OpportunityFilter? filter, int page = 1, int pageSize = 20}) => _client.get(
+  /// `GET /opportunities?cat=&filter=&q=&page=&pageSize=` — sayfalama `meta` ile. Mock sorguyu yok saydığı için arama ve
+  /// popüler sırası yanıt okunurken uygulanır.
+  Future<ApiResult<List<Opportunity>>> list({
+    String? category,
+    OpportunityFilter? filter,
+    String? search,
+    int page = 1,
+    int pageSize = 20,
+  }) => _client.get(
     ApiEndpoints.opportunities,
-    query: {'page': page, 'pageSize': pageSize, 'cat': ?category, if (filter != null) 'filter': filter.query},
-    parse: (d) => Json.list(d, Opportunity.fromJson),
-    // Yalnız ilk sayfa çevrimdışı için saklanır.
-    cacheKey: page == 1 ? 'opportunities' : null,
+    query: {'page': page, 'pageSize': pageSize, 'cat': ?category, if (filter != null) 'filter': filter.query, 'q': ?search},
+    parse: (d) {
+      final all = Json.list(d, Opportunity.fromJson);
+      final q = search == null ? null : trLower(search);
+      final found = q == null ? all : [for (final o in all) if (trLower('${o.title} ${o.brand}').contains(q)) o];
+      if (filter != OpportunityFilter.popular) return found;
+      return [...found.where((o) => o.isPopular), ...found.where((o) => !o.isPopular)];
+    },
+    // Yalnız ilk sayfa çevrimdışı için saklanır (arama saklanmaz).
+    cacheKey: page == 1 && search == null ? 'opportunities' : null,
   );
 
   Future<ApiResult<List<OpportunityCategory>>> categories() => _client.get(

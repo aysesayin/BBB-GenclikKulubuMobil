@@ -16,8 +16,9 @@ import 'mappers/opportunity_mappers.dart';
 typedef LocationLookup = Future<(double, double)?> Function();
 
 /// Canlı fırsatlar, web sitesiyle aynı uçlar:
-/// - `firsatlar?kategori=&siralama=&enlem=&boylam=&sayfa=&boyut=&favoriler=` (konum yalnız mesafe için gönderilir,
-///   saklanmaz; `favoriler=true` oturumdaki kişinin favorileri, oturumsuz boş liste),
+/// - `firsatlar?kategori=&siralama=&enlem=&boylam=&sayfa=&boyut=&favoriler=&ara=` (konum yalnız mesafe için gönderilir,
+///   saklanmaz; `favoriler=true` oturumdaki kişinin favorileri, oturumsuz boş liste; `ara` başlıkta ya da iş ortağı
+///   adında geçen metin),
 /// - `firsatlar/kategoriler`, `firsatlar/{id}` ve `firsatlar/slug/{slug}` (uygunluk, aktif kod ve `favorideMi` oturum
 ///   açıkken gelir), `firsatlar/{id}/talep` (`Idempotency-Key`), `firsatlarim`.
 ///
@@ -73,6 +74,7 @@ class LiveOpportunityService extends OpportunityService {
   Future<ApiResult<bool>> toggleFavorite(String id) => _favoriteService.toggle(FavoriteType.opportunity, id);
 
   static String _sort(OpportunityFilter? f) => switch (f) {
+    OpportunityFilter.popular => 'POPULER',
     OpportunityFilter.newest => 'YENI',
     OpportunityFilter.ending => 'BITIS',
     OpportunityFilter.nearby => 'YAKIN',
@@ -82,7 +84,13 @@ class LiveOpportunityService extends OpportunityService {
   static Map<String, dynamic> _at((double, double)? p) => p == null ? const {} : {'enlem': p.$1, 'boylam': p.$2};
 
   @override
-  Future<ApiResult<List<Opportunity>>> list({String? category, OpportunityFilter? filter, int page = 1, int pageSize = 20}) async {
+  Future<ApiResult<List<Opportunity>>> list({
+    String? category,
+    OpportunityFilter? filter,
+    String? search,
+    int page = 1,
+    int pageSize = 20,
+  }) async {
     // "Yakınımda" konumsuz olmaz (sunucu `firsat.konum_gerekli` döner); diğer sıralamalarda konum varsa mesafe yazılır.
     final here = filter == OpportunityFilter.nearby ? await _askLocation() : await _location();
     final base = <String, dynamic>{
@@ -91,14 +99,15 @@ class LiveOpportunityService extends OpportunityService {
       'sayfa': page,
       'boyut': pageSize,
       if (filter == OpportunityFilter.favorites) 'favoriler': true,
+      'ara': ?search,
     };
     return _live.get(
       LiveEndpoints.opportunities,
       query: {...base, ..._at(here)},
       parse: (d) => Json.list(d, OpportunityMappers.summary),
-      // Yalnız ilk sayfa çevrimdışı için saklanır; konum anahtara girmez. Kişiye özel alanlar (favori, kalan hak)
+      // Yalnız ilk sayfa çevrimdışı için saklanır (arama saklanmaz); konum anahtara girmez. Kişiye özel alanlar (favori, kalan hak)
       // çıkışta silinen API önbelleğinde.
-      cacheKey: page == 1 ? 'opportunities' : null,
+      cacheKey: page == 1 && search == null ? 'opportunities' : null,
       cacheQuery: base,
     );
   }

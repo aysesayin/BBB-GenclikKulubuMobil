@@ -23,6 +23,7 @@ extension OppTexts on AppLocalizations {
   String stockLabel(Opportunity o) => o.isLowStock ? oppStockLast(o.stockRemaining) : oppStockAvailable;
 
   String filterLabel(OpportunityFilter f) => switch (f) {
+    OpportunityFilter.popular => oppFilterPopular,
     OpportunityFilter.nearby => oppFilterNearby,
     OpportunityFilter.newest => oppFilterNew,
     OpportunityFilter.ending => oppFilterEnding,

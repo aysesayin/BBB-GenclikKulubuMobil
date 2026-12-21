@@ -1,0 +1,8 @@
+{
+  "@@locale": "en",
+  "oppFilterPopular": "Popular",
+  "oppSearchHint": "Deal or company name",
+  "oppSearchEmptyTitle": "No deals match your search",
+  "oppSearchEmptyMessage": "Try another word or browse all deals.",
+  "oppSearchEmptyCta": "All deals"
+}

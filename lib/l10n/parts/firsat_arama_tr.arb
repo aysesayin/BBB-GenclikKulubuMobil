@@ -1,0 +1,8 @@
+{
+  "@@locale": "tr",
+  "oppFilterPopular": "Popüler",
+  "oppSearchHint": "Fırsat ya da firma adı",
+  "oppSearchEmptyTitle": "Aramana uyan fırsat yok",
+  "oppSearchEmptyMessage": "Başka bir sözcük dene ya da tüm fırsatlara göz at.",
+  "oppSearchEmptyCta": "Tüm fırsatlar"
+}

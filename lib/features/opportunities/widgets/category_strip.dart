@@ -156,7 +156,7 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-/// Filtre çipleri: Yakınımda · Yeni · Bitmek üzere · Favoriler. Kolay Mod: 56 px, sarmal.
+/// Filtre çipleri: Popüler · Yakınımda · Yeni · Bitmek üzere · Favoriler. Kolay Mod: 56 px, sarmal.
 class FilterStrip extends StatelessWidget {
   const FilterStrip({super.key, required this.selected, required this.onToggle});
 
@@ -164,6 +164,7 @@ class FilterStrip extends StatelessWidget {
   final ValueChanged<OpportunityFilter> onToggle;
 
   static const _icons = {
+    OpportunityFilter.popular: AppIcons.flame,
     OpportunityFilter.nearby: AppIcons.pinSimple,
     OpportunityFilter.newest: AppIcons.sparkle,
     OpportunityFilter.ending: AppIcons.clock,

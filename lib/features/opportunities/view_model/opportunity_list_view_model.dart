@@ -9,7 +9,7 @@ import '../../../core/network/app_exception.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 
-/// C1 · Fırsat listesi: kategori + filtre + sonsuz kaydırma + iyimser favori.
+/// C1 · Fırsat listesi: kategori + filtre + arama + sonsuz kaydırma + iyimser favori.
 ///
 /// Mock modu sorgu parametrelerini yok saydığı için filtreler istemcide de uygulanır.
 class OpportunityListViewModel extends BaseViewModel {
@@ -34,6 +34,18 @@ class OpportunityListViewModel extends BaseViewModel {
 
   OpportunityFilter? _filter;
   OpportunityFilter? get filter => _filter;
+
+  /// Arama en çok bu kadar karakter (sunucu daha uzununu reddeder).
+  static const maxSearch = 100;
+
+  /// Yazma bu kadar durunca sorulur (site ile aynı).
+  static const searchDelay = Duration(milliseconds: 350);
+
+  String _search = '';
+  Timer? _searchTimer;
+
+  /// Uygulanan arama metni; boş = arama yok.
+  String get search => _search;
 
   int _page = 1;
   int _gen = 0;
@@ -75,7 +87,8 @@ class OpportunityListViewModel extends BaseViewModel {
   List<Opportunity> _computeVisible(DateTime now) {
     var list = _items.where((o) => _category == null || o.categoryId == _category);
     list = switch (_filter) {
-      null => list,
+      // Popüler sırası sunucudan: popülerler başta, kalanlar arkasında (site gibi, liste daralmaz).
+      null || OpportunityFilter.popular => list,
       OpportunityFilter.newest => list.where((o) => o.isNew),
       OpportunityFilter.ending => list.where((o) => o.isEndingSoon(now)),
       OpportunityFilter.favorites => list.where((o) => o.isFavorite),
@@ -95,8 +108,8 @@ class OpportunityListViewModel extends BaseViewModel {
   final int _memoGen = ScreenMemo.generation;
 
   /// Kategori + filtre başına ilk sayfanın bellek kaydı: sekme yeniden açılınca iskelet yerine son liste hemen
-  /// çizilir, istek arkada sürer ve taze yanıt yerini alır.
-  Object get _memoSlot => (OpportunityListViewModel, _category, _filter);
+  /// çizilir, istek arkada sürer ve taze yanıt yerini alır. Arama sonucu saklanmaz.
+  Object get _memoSlot => (OpportunityListViewModel, _category, _filter, _search);
   Object? _shownSlot;
 
   Future<void> load() async {
@@ -119,7 +132,7 @@ class OpportunityListViewModel extends BaseViewModel {
     _loadMoreFailed = false;
     notify();
     if (_categories.isEmpty) unawaited(_loadCategories());
-    final r = await _repo.list(category: _category, filter: _filter, page: 1);
+    final r = await _repo.list(category: _category, filter: _filter, search: _searchParam, page: 1);
     if (isDisposed || gen != _gen) return;
     switch (r) {
       case Success(:final data, :final meta, :final fromCache):
@@ -128,7 +141,7 @@ class OpportunityListViewModel extends BaseViewModel {
         _hasMore = !fromCache && (meta?.hasMore ?? false);
         _total = meta?.total;
         _state = ViewSuccess(_items, fromCache: fromCache);
-        if (!fromCache) ScreenMemo.remember(_memoSlot, _items.isEmpty ? null : _items, _memoGen);
+        if (!fromCache && _search.isEmpty) ScreenMemo.remember(_memoSlot, _items.isEmpty ? null : _items, _memoGen);
       case Failure(:final error, :final cached):
         if (cached != null) _items = cached;
         _hasMore = false;
@@ -148,7 +161,7 @@ class OpportunityListViewModel extends BaseViewModel {
     _loadingMore = true;
     _loadMoreFailed = false;
     notify();
-    final r = await _repo.list(category: _category, filter: _filter, page: _page + 1);
+    final r = await _repo.list(category: _category, filter: _filter, search: _searchParam, page: _page + 1);
     if (isDisposed || gen != _gen) return;
     switch (r) {
       case Success(:final data, :final meta):
@@ -177,8 +190,27 @@ class OpportunityListViewModel extends BaseViewModel {
   }
 
   void clearFilters() {
+    _searchTimer?.cancel();
     _filter = null;
     _category = null;
+    _search = '';
+    load();
+  }
+
+  String? get _searchParam => _search.isEmpty ? null : _search;
+
+  /// Arama kutusu: yazma durunca ([searchDelay]) sorulur; [now] klavyedeki "Ara" ve temizleme düğmesi için beklemez.
+  void setSearch(String text, {bool now = false}) {
+    _searchTimer?.cancel();
+    final trimmed = text.trim();
+    final next = trimmed.length > maxSearch ? trimmed.substring(0, maxSearch) : trimmed;
+    if (now) return _applySearch(next);
+    _searchTimer = Timer(searchDelay, () => _applySearch(next));
+  }
+
+  void _applySearch(String next) {
+    if (isDisposed || next == _search) return;
+    _search = next;
     load();
   }
 
@@ -229,6 +261,7 @@ class OpportunityListViewModel extends BaseViewModel {
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     _sub.cancel();
     super.dispose();
   }

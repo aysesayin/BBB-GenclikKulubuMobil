@@ -118,6 +118,61 @@ void main() {
     expect(vm.visible, hasLength(4));
   });
 
+  group('arama', () {
+    void stubSearch(String text, List<Opportunity> items) => when(
+      () => repo.list(
+        category: any(named: 'category'),
+        filter: any(named: 'filter'),
+        search: text,
+        page: 1,
+      ),
+    ).thenAnswer((_) async => Success(items));
+
+    test('yazma durunca bir kez sorar, "Ara" beklemez; sonuç bellekte tutulmaz', () async {
+      stubSearch('kitap', [opp('a')]);
+      final vm = build();
+      await vm.load();
+      vm
+        ..setSearch('kit')
+        ..setSearch(' kitap ');
+      expect(vm.search, isEmpty);
+      await Future<void>.delayed(OpportunityListViewModel.searchDelay + const Duration(milliseconds: 50));
+      expect(vm.search, 'kitap');
+      expect(vm.visible.map((o) => o.id), ['a']);
+      verify(() => repo.list(category: any(named: 'category'), filter: any(named: 'filter'), search: 'kitap', page: 1)).called(1);
+
+      vm.setSearch('', now: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.visible, hasLength(4));
+      vm.setSearch('kitap', now: true);
+      expect(vm.state, isA<ViewLoading<List<Opportunity>>>());
+    });
+
+    test('en çok 100 karakter; "Tüm fırsatlar" aramayı da temizler', () async {
+      final long = 'a' * 100;
+      stubSearch(long, const []);
+      final vm = build();
+      await vm.load();
+      vm.setSearch('${long}bbb', now: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.search, long);
+      expect(vm.isEmpty, isTrue);
+      vm.clearFilters();
+      await Future<void>.delayed(Duration.zero);
+      expect(vm.search, isEmpty);
+      expect(vm.visible, hasLength(4));
+    });
+  });
+
+  test('Popüler: sıra sunucudan, liste daralmaz', () async {
+    final vm = build();
+    await vm.load();
+    vm.toggleFilter(OpportunityFilter.popular);
+    await Future<void>.delayed(Duration.zero);
+    expect(vm.visible, hasLength(4));
+    verify(() => repo.list(category: null, filter: OpportunityFilter.popular, page: 1)).called(1);
+  });
+
   test('favoriler boşsa isEmpty', () async {
     stubList([opp('a'), opp('b')], total: 2);
     final vm = build();

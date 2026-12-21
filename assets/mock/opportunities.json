@@ -19,6 +19,7 @@
         "stockTotal": 133,
         "isFavorite": true,
         "isNew": false,
+        "isPopular": true,
         "tone": 3
       },
       {
@@ -114,6 +115,7 @@
         "stockTotal": 75,
         "isFavorite": false,
         "isNew": true,
+        "isPopular": true,
         "tone": 6
       },
       {

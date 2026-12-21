@@ -123,6 +123,16 @@ void main() {
       expect(list[1].endsAt, DateTime.utc(2026, 12, 10, 21));
     });
 
+    test('arama ve Popüler: ara=, siralama=POPULER; populerMi rozeti', () async {
+      final server = _FakeServer({
+        'GET /firsatlar': (_) => page([{...deal(), 'populerMi': true}, deal(id: 'o2')]),
+      });
+      final svc = LiveOpportunityService(await server.client(), cache: server.cache);
+      final list = (await svc.list(filter: OpportunityFilter.popular, search: 'kafe')).dataOrNull!;
+      expect(list.map((o) => o.isPopular), [true, false]);
+      expect(server.of('GET', '/firsatlar').single.queryParameters, {'siralama': 'POPULER', 'sayfa': 1, 'boyut': 20, 'ara': 'kafe'});
+    });
+
     test('Yakınımda: konum sorulur, enlem/boylam gönderilir, mesafe metre olarak yazılır', () async {
       final server = _FakeServer({'GET /firsatlar': (_) => page([deal(meters: 650)])});
       var asked = 0;

@@ -40,7 +40,10 @@ class DealCard extends StatelessWidget {
           padding: EdgeInsets.zero,
           clip: true,
           onTap: onTap,
-          semanticLabel: l.oppCardSemantics(deal.brand, deal.title, deal.discountLabel, left, stock),
+          semanticLabel: [
+            if (deal.isPopular) l.oppFilterPopular,
+            l.oppCardSemantics(deal.brand, deal.title, deal.discountLabel, left, stock),
+          ].join('. '),
           child: ExcludeSemantics(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -172,11 +175,20 @@ class DealImage extends StatelessWidget {
           Positioned(
             right: 14,
             top: 14,
-            child: TagBadge(
-              label: context.l10n.claimTypeLabel(deal.claimType),
-              fontSize: 11,
-              background: p.paper.withValues(alpha: .88),
-              foreground: p.onTile,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                TagBadge(
+                  label: context.l10n.claimTypeLabel(deal.claimType),
+                  fontSize: 11,
+                  background: p.paper.withValues(alpha: .88),
+                  foreground: p.onTile,
+                ),
+                if (deal.isPopular) ...[
+                  const SizedBox(height: 6),
+                  TagBadge(label: context.l10n.oppFilterPopular, fontSize: 11, background: p.hotFill, foreground: p.onHot),
+                ],
+              ],
             ),
           ),
           // Kasada QR'lı fırsatta okutunca kazanılan BU'AN.
