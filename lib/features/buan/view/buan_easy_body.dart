@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/router/routes.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
@@ -29,6 +30,7 @@ class BuanEasyBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.read<BuanViewModel>();
     final l = context.l10n;
+    final access = ChildAccessScope.of(context); // çocukta davet ve anket görevleri yok
     final mq = MediaQuery.paddingOf(context);
     return RefreshIndicator(
       onRefresh: vm.refresh,
@@ -54,6 +56,7 @@ class BuanEasyBody extends StatelessWidget {
           // Bölüm başlığı yok: sunucu görevlerinin tamamı (değişmeden). Liste verilen [data]'dan: aşağı çekip yenilerken
           // de (önceki içerik) kartlar kaybolmaz.
           for (final t in data.allTasks)
+            if (BuanViewModel.visibleFor(access, t))
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               // Görevden dönünce liste ve puan tazelenir.
@@ -69,7 +72,7 @@ class BuanEasyBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (data.showMarket) ...[
+                  if (giftMarketVisible(context, shown: data.showMarket)) ...[
                     AppButton.buan(label: l.buanMarketTitle, icon: BuanIcons.bag, onPressed: () => context.push(Routes.market)),
                     const SizedBox(height: 12),
                   ],

@@ -1,6 +1,7 @@
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/session/child_access_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
@@ -15,6 +16,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/auth/interest_option.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_ops.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/account_settings.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
@@ -215,14 +217,30 @@ void main() {
       ..registerSingleton<FirmRepository>(FirmRepositoryImpl(const FirmService()));
   });
 
-  Future<void> pump(WidgetTester tester, Widget view, {bool guest = false, bool dark = false, Size size = const Size(393, 852)}) async {
+  Future<void> pump(
+    WidgetTester tester,
+    Widget view, {
+    bool guest = false,
+    bool dark = false,
+    Size size = const Size(393, 852),
+    ChildAccess? child,
+  }) async {
     tester.view.physicalSize = size * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
+    final session = _FakeSession(cache, guest: guest);
+    // Çocuk oturumu: erişim kapsamı (uygulamada GenclikApp kurar).
+    ChildAccessController? access;
+    if (child != null) {
+      access = ChildAccessController(session: session, fetch: () async => Success(child));
+      await access.refresh();
+      addTearDown(access.dispose);
+    }
+    Widget scoped(Widget app) => access == null ? app : ChildAccessScope(controller: access, child: app);
     await tester.pumpWidget(
-      MultiProvider(
+      scoped(MultiProvider(
         providers: [
-          ChangeNotifierProvider<SessionController>.value(value: _FakeSession(cache, guest: guest)),
+          ChangeNotifierProvider<SessionController>.value(value: session),
           ChangeNotifierProvider<ThemeController>(create: (_) => ThemeController(cache)),
           ChangeNotifierProvider<ThemeColorController>(create: (_) => ThemeColorController(cache)),
           ChangeNotifierProvider<UiPrefsController>(create: (_) => UiPrefsController(cache)),
@@ -240,11 +258,60 @@ void main() {
           ],
           home: view,
         ),
-      ),
+      )),
     );
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(seconds: 4));
   }
+
+  Future<List<String>> menuLabels(WidgetTester tester) async {
+    final labels = <String>[];
+    final list = find.byType(Scrollable).first;
+    for (var i = 0; i < 12; i++) {
+      labels.addAll(tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? ''));
+      await tester.drag(list, const Offset(0, -400));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    return labels;
+  }
+
+  testWidgets('çocuk oturumu: profilde ödeme/kupon/indirim/çocuk/destek talebi satırı yok; izin kapalıysa puan yok', (tester) async {
+    await pump(tester, const ProfileView(), child: const ChildAccess(isChild: true, permissions: {}));
+    final labels = await menuLabels(tester);
+    for (final hidden in [
+      'Kuponlarım',
+      'İndirim Tanımla',
+      'Çocuk İşlemleri',
+      'Destek',
+      'Anketler',
+      'Yasal metinler ve hesap silme',
+      'Puanlarım',
+    ]) {
+      expect(labels, isNot(contains(hidden)), reason: hidden);
+    }
+    // Başvurularım salt okunur açık; yasal metinler (KVKK vb.) okunur, hesap silme yok.
+    for (final shown in ['Başvurularım', 'Yasal metinler', 'Favorilerim', 'Hesap ayarları', 'Çıkış yap']) {
+      expect(labels, contains(shown), reason: shown);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('yetişkin profili aynı satırları gösterir (karşılaştırma)', (tester) async {
+    await pump(tester, const ProfileView());
+    final labels = await menuLabels(tester);
+    for (final shown in ['Başvurularım', 'Kuponlarım', 'Çocuk İşlemleri', 'Puanlarım', 'Çıkış yap']) {
+      expect(labels, contains(shown), reason: shown);
+    }
+  });
+
+  testWidgets('çocuk oturumu: ayarlarda iletişim, oturumlar ve hesap silme yok; kişisel bilgi ve görünüm kalır', (tester) async {
+    await pump(tester, const SettingsView(), child: const ChildAccess(isChild: true));
+    final labels = await menuLabels(tester);
+    expect(labels, isNot(contains('Telefon')));
+    expect(labels, isNot(contains('HESAP')));
+    expect(labels, contains('KİŞİSEL BİLGİLER'));
+    expect(tester.takeException(), isNull);
+  });
 
   final views = <String, (Widget, String)>{
     'profil': (const ProfileView(), 'Ayşe Su'),

@@ -7,6 +7,7 @@ import '../../../../../core/base/base_view.dart';
 import '../../../../../core/di/locator.dart';
 import '../../../../../core/network/live_features.dart';
 import '../../../../../core/router/routes.dart';
+import '../../../../../core/session/child_access_controller.dart';
 import '../../../../../core/session/session_controller.dart';
 import '../../../../../core/storage/cache_store.dart';
 import '../../../../../core/theme/app_theme.dart';
@@ -16,6 +17,7 @@ import '../../../../../data/models/buan_tasks/steps.dart';
 import '../../../../../data/repositories/buan_tasks_repository.dart';
 import '../../../../../data/services/auth_service.dart';
 import '../../../../../l10n/l10n.dart';
+import '../../../../child_profile/child_sign_out_flow.dart';
 import '../view_model/step_source.dart';
 import '../view_model/steps_view_model.dart';
 import '../widgets/steps_parts.dart';
@@ -292,7 +294,13 @@ class _ChannelNotice extends StatelessWidget {
                   AppButton(
                     label: l.taskStepsReloginAction,
                     // Yeniden giriş merkezde şifre sorabilsin diye sunucu + pencere oturumu da kapanır.
-                    onPressed: () => sl<SessionController>().signOutEverywhere(),
+                    // Veli bağlamış çocuk oturumu düz çıkışla kapanmaz: PIN/veli onayı ekranı (ChildSignOutFlow).
+                    onPressed: () => ChildSignOutFlow.signOut(
+                      context,
+                      session: sl<SessionController>(),
+                      access: ChildAccessScope.read(context),
+                      afterSignOut: null, // korumalı sayfa: karşılama dönüş adresiyle açılır, giriş buraya döner
+                    ),
                     variant: AppButtonVariant.outlineInk,
                     size: AppButtonSize.small,
                     expand: false,

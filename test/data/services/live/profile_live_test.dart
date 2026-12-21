@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/child_profile_codes.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/notifications/app_notification.dart';
@@ -237,6 +238,14 @@ void main() {
       expect(adapter.calls, ['GET /api/v1/profil']);
       await svc.logout();
       verify(auth.signOutRemote).called(1);
+    });
+
+    test('LiveProfileService.logout: çıkış onayı gerekli → ForbiddenException cocuk.cikis_onayi_gerekli', () async {
+      final (client, _) = await _client({});
+      final auth = MockAuthService();
+      when(auth.signOutRemote).thenThrow(const ChildLogoutApprovalRequired());
+      final r = await LiveProfileService(client, authService: auth).logout();
+      expect(ChildProfileCodes.isLogoutApprovalRequired(r.errorOrNull!), isTrue);
     });
 
     test('LiveProfileService.addChild → önce GET profil/cocuklar, sonra POST auth/bursa-hesap/cocuklar (beyan + anahtar)', () async {

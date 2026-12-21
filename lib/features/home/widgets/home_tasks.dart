@@ -3,10 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/router/routes.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
+import '../../child_profile/child_access_policy.dart';
 import '../home_links.dart';
 import '../view_model/home_view_model.dart';
 import 'home_icons.dart';
@@ -19,7 +21,13 @@ class HomeTasks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = tasks;
+    // Çocuk oturumunda kapalı ekrana (davet, anket, izni kapalı bölüm) giden görev kartı çizilmez.
+    final access = ChildAccessScope.of(context);
+    final items = [
+      for (final t in tasks)
+        if (!ChildAccessPolicy.blocks(access, t.link.type == 'web' ? null : routeForLink(t.link))) t,
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(

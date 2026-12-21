@@ -14,6 +14,7 @@ class ProfileMenuItem {
     this.iconColor,
     this.foreground,
     this.chevron = true,
+    this.route,
   });
 
   final String label, icon;
@@ -24,6 +25,9 @@ class ProfileMenuItem {
   final String? badge;
   final Color? iconColor, foreground;
   final bool chevron;
+
+  /// Satırın açtığı yol: çocuk oturumunda kapalıysa ([ChildAccessPolicy]) satır çizilmez. Yol yoksa (Çıkış) hep görünür.
+  final String? route;
 }
 
 /// "Hesap menüsü" kartı: 58 px satırlar, 36 px ikon karosu, chevron.

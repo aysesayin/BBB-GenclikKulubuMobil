@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../data/models/profile/child_access.dart';
 import '../../features/services/pending_payment/pending_payment_host.dart';
 import '../../l10n/l10n.dart';
 import '../network/api_endpoints.dart';
 import '../network/live_features.dart';
+import '../session/child_access_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_icon.dart';
@@ -39,9 +41,14 @@ class AppTabBar extends StatelessWidget {
 
   /// Canlıda karşılığı olmayan, çizilmeyen sekmelerin dal sırası (Fırsatlar 1, BUAN 3; bkz.
   /// `Routes.liveUnavailableTabs`). Canlı uca bağlı sekme gizlenmez; mock modda hepsi görünür.
-  static Set<int> get hiddenTabs => {
+  static Set<int> get hiddenTabs => hiddenTabsFor(ChildAccess.adult);
+
+  /// [hiddenTabs] + çocuk oturumunda izni kapalı sekme (Fırsatlar: FIRSAT, BUAN: BUAN).
+  static Set<int> hiddenTabsFor(ChildAccess access) => {
     if (ApiConfig.isLive && !LiveFeatures.on(LiveDomain.opportunities)) 1,
     if (ApiConfig.isLive && !LiveFeatures.on(LiveDomain.buan)) 3,
+    if (!access.allows(ChildPermission.opportunity)) 1,
+    if (!access.allows(ChildPermission.buan)) 3,
   };
 
   final int index;
@@ -52,6 +59,7 @@ class AppTabBar extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final bottom = math.max(MediaQuery.paddingOf(context).bottom, 12.0);
+    final hidden = hiddenTabsFor(ChildAccessScope.of(context));
     final items = [
       (AppIcons.compass, l.tabExplore, l.tabExplore),
       (AppIcons.tag, l.tabOpportunities, l.tabOpportunities),
@@ -62,7 +70,7 @@ class AppTabBar extends StatelessWidget {
     // Karşılığı olmayan sekme çizilmez; dal sırası (i) değişmez, Kartım ortada kalır.
     final visible = [
       for (var i = 0; i < items.length; i++)
-        if (!hiddenTabs.contains(i)) i,
+        if (!hidden.contains(i)) i,
     ];
     return Semantics(
       container: true,

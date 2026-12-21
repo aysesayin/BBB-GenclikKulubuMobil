@@ -1,0 +1,87 @@
+{
+  "@@locale": "en",
+  "childSetupTitle": "Set up child profile",
+  "childSetupEntryHint": "If your parent gave you a code or QR",
+  "childSetupIntro": "Scan the QR in your parent's app or type the 6-digit code.",
+  "childSetupSignedInTitle": "Sign out first",
+  "childSetupSignedInBody": "Someone is signed in on this device. Sign out first to set up the child profile.",
+  "childSetupSignOut": "Sign out",
+  "childSetupScan": "Scan QR",
+  "childSetupOr": "or",
+  "childSetupCodeLabel": "6-digit code",
+  "childSetupSubmit": "Connect",
+  "childSetupCodeFormat": "The code must be 6 digits.",
+  "childSetupCodeInvalid": "The code is invalid or has expired.",
+  "childSetupAttempts": "Try again a bit later or connect with the QR.",
+  "childSetupDeviceLimit": "The device limit is reached ({limit} devices). Ask your parent to remove one; the same code keeps working for 5 minutes.",
+  "@childSetupDeviceLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "childSetupDeviceLimitNoCount": "The device limit is reached. Ask your parent to remove one; the same code keeps working for 5 minutes.",
+  "childSetupRetry": "Try again",
+  "childSetupBanned": "This account is closed for use.",
+  "childSetupAdult": "You are 18 now, so a child profile can't be set up. Sign in with your own account.",
+  "childSetupRateLimited": "Too many attempts. Try again a bit later.",
+  "childSetupOutdated": "Update the app to read this QR.",
+  "childSetupSessionOpen": "Someone is signed in on this device; sign out first.",
+  "childSetupScanTitle": "Scan your parent's QR",
+  "childSetupScanHelp": "Fit the QR inside the frame.",
+  "childSetupScanIgnored": "This isn't a child profile QR. Scan the QR on your parent's screen.",
+  "childSetupDone": "Your profile is ready.",
+  "childLinkDevicesTitle": "Connected devices",
+  "childLinkDeviceUnnamed": "Unnamed device",
+  "childLinkDeviceStale": "Not used for a long time",
+  "childLinkAction": "Connect a device",
+  "childLinkAssignAction": "Give this device to the child",
+  "childLinkTitle": "Connect a device",
+  "childLinkAssignTitle": "Give this device to the child",
+  "childLinkConsentHeading": "Privacy notice",
+  "childLinkDeclaration": "I am this child's parent and I am connecting the device.",
+  "childLinkDeclarationRequired": "Tick the declaration to continue.",
+  "childLinkGetCode": "Create code",
+  "childLinkCodeIntro": "Open “Set up child profile” on the child's device, then scan the QR or type the code.",
+  "childLinkCodeSemantics": "Connection code {code}",
+  "@childLinkCodeSemantics": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkQrSemantics": "Connection QR code",
+  "childLinkExpiresIn": "Time left: {time}",
+  "@childLinkExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkExpired": "The code has expired.",
+  "childLinkNewCode": "Get a new code",
+  "childLinkTextUpdated": "The privacy notice was updated. Please read and accept it again.",
+  "childLinkCentralRequired": "This child's Bursa Hesabı details are missing. Refresh the children first.",
+  "childLinkSyncChildren": "Refresh children",
+  "childLinkAdult": "The child is 18 now; a device can't be connected.",
+  "childLinkNotFound": "The child profile was not found. Refresh the list.",
+  "childLinkUnavailable": "Connecting a device isn't available right now.",
+  "childLinkDeviceLimit": "The child's device limit is reached ({limit} devices). Remove a connected device to add a new one.",
+  "@childLinkDeviceLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "childLinkDeviceLimitNoCount": "The child's device limit is reached. Remove a connected device to add a new one.",
+  "childLinkAssignIntro": "This device opens with the child's profile. Your session on this device is closed.",
+  "childLinkAssignConfirmTitle": "Give this device to the child?",
+  "childLinkAssignConfirmBody": "Your session on this device will close and the device will open with the child's profile. To return to your own account, the child profile must be signed out with the PIN or your approval.",
+  "childLinkAssignConfirm": "Give device",
+  "childLinkParentSessionInvalid": "Your session has expired. Please sign in again.",
+  "childLinkSignInAgain": "Sign in again"
+}

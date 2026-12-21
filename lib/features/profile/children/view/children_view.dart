@@ -13,8 +13,10 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/account_ops.dart';
 import '../../../../data/models/profile/child_approval.dart';
 import '../../../../data/models/profile/child_profile.dart';
+import '../../../../data/repositories/child_link_repository.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../child_profile/link/widgets/child_link_entries.dart';
 import '../../widgets/bottom_cta_bar.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
@@ -37,6 +39,11 @@ class ChildrenView extends StatelessWidget {
       ChangeNotifierProvider(create: (_) => ChildrenViewModel(sl<ProfileRepository>())..load()),
       // Gelen veli onayı istekleri: ekleme açık olduğu anlaşılınca okunur ([_BodyState._loadInbox]).
       ChangeNotifierProvider(create: (_) => ChildApprovalInboxViewModel(sl<ProfileRepository>())),
+      // B3: cihaz bağlama açık mı (aydınlatma metni yayımlandıysa satırlarda "Cihaz bağla" / "Bu cihazı çocuğa ata").
+      ChangeNotifierProvider(
+        create: (_) =>
+            ChildLinkAvailability(sl.isRegistered<ChildLinkRepository>() ? sl<ChildLinkRepository>() : null)..load(),
+      ),
     ],
     child: const _Body(),
   );
@@ -186,6 +193,7 @@ class _BodyState extends State<_Body> {
     final removable = vm.removeState != AccountOpState.soon;
     // Ekleme sunucuda kapalıysa kart çizilmez ("Yakında" yok).
     final showAddCard = vm.addState != AccountOpState.soon;
+    final linkable = context.watch<ChildLinkAvailability>().available;
     return RefreshIndicator(
       key: _refresh,
       onRefresh: _sync,
@@ -212,6 +220,7 @@ class _BodyState extends State<_Body> {
                         ? () => unawaited(openChildRemoveSheet(context, vm, kids[i], onReconnect: _reconnect))
                         : null,
                   ),
+                  if (linkable) ChildLinkActions(childId: kids[i].id, onSyncChildren: () => _refresh.currentState?.show()),
                 ],
               ],
             ),

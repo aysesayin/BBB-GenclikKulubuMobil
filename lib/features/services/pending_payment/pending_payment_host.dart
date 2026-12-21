@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/router/top_location.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../data/models/services/application.dart';
@@ -41,7 +42,8 @@ class _PendingPaymentHostState extends State<PendingPaymentHost> {
       sl<ApplicationRepository>(),
       payment: sl<PaymentLauncher>(),
       session: session,
-      signedIn: () => session.isAuthenticated,
+      // Çocuk oturumunda ödeme veliye ait: bekleyen ödeme okunmaz, şerit çizilmez.
+      signedIn: () => session.isAuthenticated && !(sl.isRegistered<ChildAccessController>() && sl<ChildAccessController>().isChild),
     )..start();
     _lifecycle = AppLifecycleListener(onResume: _vm.onResume);
   }
@@ -105,7 +107,7 @@ class _PendingPaymentHostState extends State<PendingPaymentHost> {
     builder: (context, child) {
       final task = _vm.first;
       final app = task?.application;
-      final show = task != null && !PendingPaymentsViewModel.hiddenOn(_location);
+      final show = task != null && !PendingPaymentsViewModel.hiddenOn(_location) && !ChildAccessScope.of(context).isChild;
       return Column(
         children: [
           if (show)

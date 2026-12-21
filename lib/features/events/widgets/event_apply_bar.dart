@@ -16,6 +16,7 @@ class EventApplyBar extends StatelessWidget {
     required this.onCalendar,
     this.leading,
     this.opensLabel,
+    this.showApply = true,
   });
 
   final EventCta cta;
@@ -28,6 +29,9 @@ class EventApplyBar extends StatelessWidget {
 
   /// Takvim düğmesinin yerine (ör. çok günlü programda ücret).
   final Widget? leading;
+
+  /// false → başvuru düğmesi çizilmez (çocuk oturumu: başvuru veliye ait); takvim / ücret kalır.
+  final bool showApply;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +58,7 @@ class EventApplyBar extends StatelessWidget {
             ),
           ),
           SizedBox(width: leading == null ? 10 : 16),
-          Expanded(child: _cta(context)),
+          Expanded(child: showApply ? _cta(context) : const SizedBox.shrink()),
         ],
       ),
     );

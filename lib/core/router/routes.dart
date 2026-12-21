@@ -125,6 +125,20 @@ abstract final class Routes {
   static const reportCard = '/profil/karnem'; // öncelik puanı karnesi (yalnız canlı)
   static const qualifications = '/profil/niteliklerim'; // Bursa Hesabı nitelik başvuruları (yalnız canlı)
 
+  // Çocuk profili: kapalı ekrana doğrudan gelindi (`?izin=OYUN`: bölüm kapalı; yoksa veliye ait). Bkz. ChildAccessPolicy.
+  static const childBlocked = '/cocuk-profili/kapali';
+  // Çocuğun çıkışı: velinin PIN'i ya da "Velimden iste" (cikisOnayiGerekli). Korumalı değil: çıkış onaylanınca oturum
+  // kapanırken yönlendirici karşılamaya atmasın; ekran kendisi girişe gider.
+  static const childSignOut = '/cocuk-profili/cikis';
+  // B3 · "Çocuk profili kur": çocuğun cihazı veliden aldığı kodla ya da QR'la bağlanır (giriş ekranından; korumalı değil,
+  // oturum açıksa ekran önce çıkışı gösterir).
+  static const childSetup = '/cocuk-profili/kur';
+  // B3 · Veli: çocuğa cihaz bağla (kod + QR) ya da `?mod=ata` "Bu cihazı çocuğa ata". `children` önekiyle başlar:
+  // korumalıdır, çocuk oturumunda kapalıdır (ChildAccessPolicy).
+  static const childDeviceLinkPattern = '/profil/cocuk-bagla/:id';
+  static String childDeviceLink(String childId, {bool assign = false}) =>
+      '/profil/cocuk-bagla/${Uri.encodeComponent(childId)}${assign ? '?mod=ata' : ''}';
+
   // Deep link
   static const inviteDeepLink = '/davet/:code';
 

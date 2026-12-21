@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
@@ -79,6 +80,7 @@ class _Content extends StatelessWidget {
     final padding = MediaQuery.paddingOf(context);
     final bottom = AppSpacing.tabBarHeight + padding.bottom;
     final l = context.l10n;
+    final access = ChildAccessScope.of(context); // çocukta davet ve anket görevleri yok
     final st = data.streak;
     return RefreshIndicator(
       onRefresh: vm.refresh,
@@ -119,10 +121,10 @@ class _Content extends StatelessWidget {
                   container: true,
                   label: l.buanHomeSectionsLabel,
                   child: SegmentedTabs(
-                    labels: [l.buanTabEarn, if (data.showMarket) l.buanTabMarket, l.buanTabLeague, l.buanTabBadges],
+                    labels: [l.buanTabEarn, if (giftMarketVisible(context, shown: data.showMarket)) l.buanTabMarket, l.buanTabLeague, l.buanTabBadges],
                     index: 0,
                     onChanged: (i) {
-                      final routes = [null, if (data.showMarket) Routes.market, Routes.league, Routes.badges];
+                      final routes = [null, if (giftMarketVisible(context, shown: data.showMarket)) Routes.market, Routes.league, Routes.badges];
                       final r = routes[i];
                       if (r != null) context.push(r);
                     },
@@ -136,9 +138,10 @@ class _Content extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(20, 6, 20, 28 + bottom),
             sliver: SliverList.list(
               children: [
-                for (final s in data.earnSections) ...[
+                for (final s in data.earnSections)
+                  if (s.tasks.where((t) => BuanViewModel.visibleFor(access, t)).toList() case final tasks when tasks.isNotEmpty) ...[
                   BuanGroupHeader(title: s.group?.title ?? buanSectionTitle(l, s.id), note: s.group?.note ?? ''),
-                  for (final t in s.tasks)
+                  for (final t in tasks)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       // Ekran sekme kabuğunda canlı kalır: görevden dönünce liste ve puan tazelenir.

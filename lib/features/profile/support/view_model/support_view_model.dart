@@ -22,11 +22,15 @@ enum SupportFormIssue { topicMissing, subjectShort, messageShort, tooLarge }
 
 /// I6 · Destek: konu + başlık + mesaj formu (sitedeki gibi), taleplerim, SSS, KVKK silme talebi.
 /// SSS ya da konular alınamazsa ekran yine açılır (bölüm boş, formda uyarı); taleplerim zorunludur.
+///
+/// [legalOnly] (çocuk oturumu): destek talepleri ve hesap silme veliye ait; yalnız SSS ve yasal metinler okunur,
+/// talep listesi ve konular istenmez.
 class SupportViewModel extends LoadableViewModel<SupportData> {
-  SupportViewModel(this._support, this._profile);
+  SupportViewModel(this._support, this._profile, {this.legalOnly = false});
 
   final SupportRepository _support;
   final ProfileRepository _profile;
+  final bool legalOnly;
 
   /// Sunucu ve site sınırları: başlık 3–200, mesaj en az 10 (en çok 5000) karakter.
   static const minSubjectLength = 3;
@@ -59,10 +63,18 @@ class SupportViewModel extends LoadableViewModel<SupportData> {
   int get openFaq => _openFaq;
 
   @override
-  Object? get memoKey => '';
+  Object? get memoKey => legalOnly ? 'yasal' : '';
 
   @override
   Future<ApiResult<SupportData>> fetch() async {
+    if (legalOnly) {
+      final faq = await _support.faq();
+      final cached = switch (faq) {
+        Success(:final fromCache) => fromCache,
+        Failure() => false,
+      };
+      return Success(SupportData(tickets: const [], faq: faq.dataOrNull ?? const []), fromCache: cached);
+    }
     final (tickets, faq, categories) = await (_support.tickets(), _support.faq(), _support.categories()).wait;
     final topics = categories.dataOrNull ?? const <SupportCategory>[];
     // Seçili konu panelden kapatıldıysa seçim düşer.

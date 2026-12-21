@@ -16,7 +16,8 @@ class ProfileHeader extends StatelessWidget {
   const ProfileHeader({super.key, required this.user, required this.onEditAvatar, this.avatarBusy = false});
 
   final UserProfile user;
-  final VoidCallback onEditAvatar;
+  /// null → düzenleme düğmesi yok (ör. çocuk oturumu: profil değişikliği veliye ait).
+  final VoidCallback? onEditAvatar;
   final bool avatarBusy;
 
   @override

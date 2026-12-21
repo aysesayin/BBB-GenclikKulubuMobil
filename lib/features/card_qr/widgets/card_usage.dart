@@ -6,6 +6,7 @@ import '../../../core/base/view_state.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
@@ -15,6 +16,7 @@ import '../../../data/models/profile/coupon.dart';
 import '../../../data/models/profile/discount.dart';
 import '../../../l10n/l10n.dart';
 import '../../buan/points/buan_pending_notice.dart';
+import '../../child_profile/child_access_policy.dart';
 import '../../profile/widgets/profile_icons.dart';
 import '../view_model/card_usage_view_model.dart';
 
@@ -229,9 +231,11 @@ class _StatStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    // Çocuk oturumunda izni kapalı bölümün özeti (BUAN puanı, fırsat) çizilmez.
+    final access = ChildAccessScope.of(context);
     final shown = [
       for (final c in cells)
-        if (!c.unavailable) c,
+        if (!c.unavailable && !ChildAccessPolicy.blocks(access, c.route)) c,
     ];
     if (shown.isEmpty) return const SizedBox.shrink();
     return AppCard(
@@ -363,9 +367,11 @@ class _LinkGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    // Çocuk oturumunda veliye ait (kupon, indirim) ya da izni kapalı (fırsat, hediye) satır çizilmez.
+    final access = ChildAccessScope.of(context);
     final shown = [
       for (final r in rows)
-        if (!r.hidden) r,
+        if (!r.hidden && !ChildAccessPolicy.blocks(access, r.route)) r,
     ];
     if (shown.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -512,7 +518,9 @@ class _Deadlines extends StatelessWidget {
     final p = context.palette;
     final deals = this.deals;
     // Hata "Kartımla kullanılanlar"daki Fırsatlarım satırında "Tekrar dene" der; burada ayrıca yazılmaz.
-    if ((deals == null && state is ViewError) || CardUsage.notConnected(Routes.myOpportunities, state)) {
+    if ((deals == null && state is ViewError) ||
+        CardUsage.notConnected(Routes.myOpportunities, state) ||
+        ChildAccessPolicy.blocks(ChildAccessScope.of(context), Routes.myOpportunities)) {
       return const SizedBox.shrink();
     }
     final Widget body;

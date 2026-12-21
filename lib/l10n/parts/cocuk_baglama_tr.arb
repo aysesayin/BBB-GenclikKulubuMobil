@@ -1,0 +1,87 @@
+{
+  "@@locale": "tr",
+  "childSetupTitle": "Çocuk profili kur",
+  "childSetupEntryHint": "Velin sana kod ya da QR verdiyse",
+  "childSetupIntro": "Velinin uygulamasındaki QR'ı okut ya da 6 haneli kodu yaz.",
+  "childSetupSignedInTitle": "Önce çıkış yap",
+  "childSetupSignedInBody": "Bu cihazda açık bir oturum var. Çocuk profilini kurmak için önce çıkış yap.",
+  "childSetupSignOut": "Çıkış yap",
+  "childSetupScan": "QR okut",
+  "childSetupOr": "ya da",
+  "childSetupCodeLabel": "6 haneli kod",
+  "childSetupSubmit": "Bağlan",
+  "childSetupCodeFormat": "Kod 6 rakam olmalı.",
+  "childSetupCodeInvalid": "Kod geçersiz ya da süresi doldu.",
+  "childSetupAttempts": "Biraz sonra tekrar dene ya da QR ile bağlan.",
+  "childSetupDeviceLimit": "Cihaz sınırı dolu ({limit} cihaz). Velin bir cihazı kaldırsın; aynı kod 5 dakika boyunca çalışır.",
+  "@childSetupDeviceLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "childSetupDeviceLimitNoCount": "Cihaz sınırı dolu. Velin bir cihazı kaldırsın; aynı kod 5 dakika boyunca çalışır.",
+  "childSetupRetry": "Tekrar dene",
+  "childSetupBanned": "Bu hesap kullanıma kapalı.",
+  "childSetupAdult": "18 yaşını doldurdun; çocuk profili kurulamaz. Kendi hesabınla giriş yap.",
+  "childSetupRateLimited": "Çok fazla deneme oldu. Biraz sonra tekrar dene.",
+  "childSetupOutdated": "Bu QR'ı okumak için uygulamayı güncelle.",
+  "childSetupSessionOpen": "Bu cihazda açık bir oturum var; önce çıkış yap.",
+  "childSetupScanTitle": "Velinin QR'ını okut",
+  "childSetupScanHelp": "QR'ı çerçevenin içine getir.",
+  "childSetupScanIgnored": "Bu QR çocuk profili QR'ı değil. Velinin ekranındaki QR'ı okut.",
+  "childSetupDone": "Profilin hazır.",
+  "childLinkDevicesTitle": "Bağlı cihazlar",
+  "childLinkDeviceUnnamed": "Adsız cihaz",
+  "childLinkDeviceStale": "Uzun süredir kullanılmıyor",
+  "childLinkAction": "Cihaz bağla",
+  "childLinkAssignAction": "Bu cihazı çocuğa ata",
+  "childLinkTitle": "Cihaz bağla",
+  "childLinkAssignTitle": "Bu cihazı çocuğa ata",
+  "childLinkConsentHeading": "Aydınlatma metni",
+  "childLinkDeclaration": "Bu çocuğun velisiyim ve cihazı ben bağlıyorum.",
+  "childLinkDeclarationRequired": "Devam etmek için beyanı işaretleyin.",
+  "childLinkGetCode": "Kod oluştur",
+  "childLinkCodeIntro": "Çocuğun cihazında “Çocuk profili kur” ekranını açın, QR'ı okutun ya da kodu yazın.",
+  "childLinkCodeSemantics": "Bağlama kodu {code}",
+  "@childLinkCodeSemantics": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkQrSemantics": "Bağlama QR kodu",
+  "childLinkExpiresIn": "Kalan süre: {time}",
+  "@childLinkExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "childLinkExpired": "Kodun süresi doldu.",
+  "childLinkNewCode": "Yeni kod al",
+  "childLinkTextUpdated": "Aydınlatma metni güncellendi. Lütfen yeniden okuyup onaylayın.",
+  "childLinkCentralRequired": "Bu çocuğun Bursa Hesabı bilgisi eksik. Önce çocukları yenileyin.",
+  "childLinkSyncChildren": "Çocukları yenile",
+  "childLinkAdult": "Çocuk 18 yaşını doldurdu; cihaz bağlanamaz.",
+  "childLinkNotFound": "Çocuk profili bulunamadı. Listeyi yenileyin.",
+  "childLinkUnavailable": "Cihaz bağlama şu an kullanılamıyor.",
+  "childLinkDeviceLimit": "Çocuğun cihaz sınırı dolu ({limit} cihaz). Yeni cihaz için bağlı cihazlardan birini kaldırın.",
+  "@childLinkDeviceLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "childLinkDeviceLimitNoCount": "Çocuğun cihaz sınırı dolu. Yeni cihaz için bağlı cihazlardan birini kaldırın.",
+  "childLinkAssignIntro": "Bu cihaz çocuğun profiliyle açılır. Sizin bu cihazdaki oturumunuz kapanır.",
+  "childLinkAssignConfirmTitle": "Bu cihaz çocuğa verilsin mi?",
+  "childLinkAssignConfirmBody": "Bu cihazdaki oturumun kapanacak, cihaz çocuğun profiliyle açılacak. Kendi hesabına dönmek için çocuk profilinden PIN ya da onayla çıkış gerekir.",
+  "childLinkAssignConfirm": "Cihazı ata",
+  "childLinkParentSessionInvalid": "Oturumunuzun süresi doldu. Lütfen yeniden giriş yapın.",
+  "childLinkSignInAgain": "Yeniden giriş yap"
+}

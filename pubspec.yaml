@@ -73,6 +73,7 @@ dependencies:
   firebase_core: ^5.1.0
   firebase_messaging: ^17.0.1
   file_picker: ^13.6.0
+  device_info_plus: ^13.3.0 # çocuk profili cihaz bağlama: `cihazAdi` cihaz modeli (kişi adı değil)
 
 dev_dependencies:
   flutter_test:

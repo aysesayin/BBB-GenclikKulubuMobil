@@ -58,10 +58,19 @@ enum ApplicationsPerson { all, me, children }
 /// ayrılır; sekme sayıları süzgeçten sonradır.
 class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
   /// [initialTab]: bağlantının açtığı sekme (iptal / iade bildirimi İptal ve iadeler'i açar; bkz. [ApplicationsTab.fromQuery]).
-  ApplicationsViewModel(this._repo, {required PaymentLauncher payment, Clock? now, ApplicationsTab initialTab = ApplicationsTab.active})
-    : _payment = payment,
-      _now = now ?? DateTime.now,
-      _tab = initialTab;
+  /// [readOnly] (çocuk oturumu): `kayitlarim` yalnız çocuğun kendi kayıtları, salt okunur; iptal, ödeme, teklif ve
+  /// iade işlemleri veliye ait (teklif ve iade listeleri istenmez, kartlarda yalnız bilet QR'ı).
+  ApplicationsViewModel(
+    this._repo, {
+    required PaymentLauncher payment,
+    Clock? now,
+    ApplicationsTab initialTab = ApplicationsTab.active,
+    this.readOnly = false,
+  }) : _payment = payment,
+       _now = now ?? DateTime.now,
+       _tab = initialTab;
+
+  final bool readOnly;
 
   final ApplicationRepository _repo;
   final PaymentLauncher _payment;
@@ -158,6 +167,14 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
 
   @override
   Future<void> load() async {
+    if (readOnly) {
+      await super.load();
+      if (isDisposed) return;
+      if (_category != null && !categories.contains(_category)) _category = null;
+      _openFirstTicket();
+      notify();
+      return;
+    }
     final offers = _repo.offers();
     final refunds = _repo.refundRequests();
     await super.load();

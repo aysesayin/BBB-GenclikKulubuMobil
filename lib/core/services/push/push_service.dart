@@ -32,6 +32,11 @@ abstract interface class PushService {
 
   /// Uygulama kapalıyken dokunulan bildirimin ekranı; açılış (splash) bittikten sonra bir kez alınır.
   Future<String?> takeLaunchRoute();
+
+  /// Oturum girişsiz değişti (çocuk profili "Bu cihazı çocuğa ata": velinin oturumu sunucuda kapandı, push kaydı
+  /// silindi): token yeni oturumla hemen yeniden kaydedilir. [refreshToken] yeni oturumun refresh token'ı
+  /// (`X-Mevcut-Refresh-Token`). Hata fırlatmaz.
+  Future<void> reRegister({String? refreshToken});
 }
 
 /// OS bildirim izni.
@@ -68,10 +73,15 @@ class DisabledPushService implements PushService {
 
   @override
   Future<String?> takeLaunchRoute() async => null;
+
+  @override
+  Future<void> reRegister({String? refreshToken}) async {}
 }
 
 /// Sunucu kayıt uçları (`POST/DELETE cihazlar/token`); hata fırlatmaz (uç yayında değilse 404 yok sayılır).
-typedef RegisterDeviceToken = Future<void> Function({required String platform, required String token, required String appVersion});
+/// [currentRefreshToken]: `X-Mevcut-Refresh-Token` değeri; verilmezse gönderim anındaki saklı jeton.
+typedef RegisterDeviceToken =
+    Future<void> Function({required String platform, required String token, required String appVersion, String? currentRefreshToken});
 typedef UnregisterDeviceToken = Future<void> Function(String token);
 
 class FirebasePushService implements PushService {
@@ -206,7 +216,13 @@ class FirebasePushService implements PushService {
 
   /// Girişli ve izin verilmişse token'ı sunucuya kaydeder (sunucu aynı token'ı günceller; her açılışta tekrar
   /// gönderilmesi "son görülme"yi tazeler ve kişiye bağlar).
-  Future<void> _syncToken({String? token}) async {
+  @override
+  Future<void> reRegister({String? refreshToken}) async {
+    await _started.future.timeout(const Duration(seconds: 2), onTimeout: () {});
+    await _syncToken(currentRefreshToken: refreshToken);
+  }
+
+  Future<void> _syncToken({String? token, String? currentRefreshToken}) async {
     final fcm = _fcm;
     if (fcm == null || !_session.isAuthenticated) return;
     try {
@@ -216,7 +232,7 @@ class FirebasePushService implements PushService {
       // ignore: deprecated_member_use
       final t = token ?? await fcm.getToken();
       if (t == null || t.isEmpty) return;
-      await _register(platform: _platform, token: t, appVersion: await _appVersion());
+      await _register(platform: _platform, token: t, appVersion: await _appVersion(), currentRefreshToken: currentRefreshToken);
       _registered = t;
     } on Object catch (e) {
       // iOS'ta APNs token'ı henüz gelmemiş olabilir; onTokenRefresh ile tekrar denenir.

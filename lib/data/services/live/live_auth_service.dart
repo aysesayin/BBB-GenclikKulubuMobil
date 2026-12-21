@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
+import '../../../core/network/child_profile_codes.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/services/oidc_browser_flow.dart';
 import '../../../core/storage/secure_storage.dart';
@@ -153,13 +154,19 @@ class LiveAuthService extends AuthService {
   /// çıkış geçersiz kalırdı). Erişim jetonu bitmişse ilk deneme 401 alır: sıradan bir okuma ([LiveEndpoints.profile])
   /// jetonu yeniler (istek öncesi ya da 401 sonrası), çıkış güncel yenileme jetonuyla bir kez daha denenir. Yenileme
   /// reddedilirse sunucu oturumu zaten kapalıdır.
+  ///
+  /// Veli bağlamış çocuk oturumunda (`KOD`/`ATA`) sunucu düz çıkışı 403 `cocuk.cikis_onayi_gerekli` ile reddeder:
+  /// [ChildLogoutApprovalRequired] fırlatılır, çağıran yerel oturumu silmez (çıkış PIN/veli onayı ekranından).
   @override
   Future<void> signOutRemote() async {
     try {
-      final first = await _logoutCall();
-      if (first case Failure(error: UnauthorizedException())) {
+      var result = await _logoutCall();
+      if (result case Failure(error: UnauthorizedException())) {
         final warm = await _live.get(LiveEndpoints.profile, parse: Json.ignore);
-        if (warm is Success) await _logoutCall();
+        if (warm is Success) result = await _logoutCall();
+      }
+      if (result case Failure(:final error) when ChildProfileCodes.isLogoutApprovalRequired(error)) {
+        throw const ChildLogoutApprovalRequired();
       }
     } finally {
       await _browser.signOut();

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -30,8 +31,13 @@ class ApplicationsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) =>
-            ApplicationsViewModel(sl<ApplicationRepository>(), payment: sl<PaymentLauncher>(), initialTab: initialTab)..load(),
+        // Çocuk oturumu: salt okunur liste (işlemler veliye ait).
+        create: (ctx) => ApplicationsViewModel(
+          sl<ApplicationRepository>(),
+          payment: sl<PaymentLauncher>(),
+          initialTab: initialTab,
+          readOnly: ChildAccessScope.read(ctx).isChild,
+        )..load(),
         child: _LinkedTab(tab: initialTab, child: const _Body()),
       );
 }
@@ -190,7 +196,11 @@ class _Body extends StatelessWidget {
                     padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom),
                     children: [
                       if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
-                      if (offers.isNotEmpty) ...[
+                      if (vm.readOnly) ...[
+                        Text(l.childApplicationsReadOnly, style: AppTypography.body(13, color: p.mut, height: 1.4)),
+                        const SizedBox(height: 12),
+                      ],
+                      if (offers.isNotEmpty && !vm.readOnly) ...[
                         Semantics(
                           header: true,
                           child: Text(

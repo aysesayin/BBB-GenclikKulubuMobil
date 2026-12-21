@@ -58,5 +58,6 @@ class ProfileViewModel extends LoadableViewModel<ProfileOverview> {
   }
 
   /// Sunucu ve Bursa Hesabı oturumunu kapatmayı dener (hata yok sayılır), sonra yerel oturumu temizler.
-  Future<void> signOut(SessionController session) => session.signOutEverywhere();
+  /// Düz çıkış; [SignOutOutcome.approvalRequired] → sunucu çocuk oturumunun onaylı çıkışını istedi (oturum açık).
+  Future<SignOutOutcome> signOut(SessionController session) => session.signOutEverywhere();
 }

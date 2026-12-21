@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_items.dart';
@@ -19,7 +20,8 @@ class HomeShortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = [for (final s in items) if (!isHiddenRoute(routeForLink(s.link))) s];
+    final access = ChildAccessScope.of(context);
+    final shown = [for (final s in items) if (!isHiddenRoute(routeForLink(s.link), access)) s];
     final rows = <List<HomeShortcut>>[
       for (var i = 0; i < shown.length; i += columns) shown.sublist(i, (i + columns).clamp(0, shown.length)),
     ];

@@ -1,0 +1,52 @@
+{
+  "@@locale": "tr",
+  "childBlockedParentTitle": "Velin gerekli",
+  "childBlockedPermissionTitle": "Bu bölüm kapalı",
+  "childBlockedBackHome": "Keşfet'e dön",
+  "childSignOutSessionClosed": "Velin bu cihazdaki oturumu kapattı.",
+  "childSignOutProfileExpired": "18 yaşını doldurdun; yeniden giriş yap.",
+  "childSignOutTitle": "Profilden çık",
+  "childSignOutIntro": "Bu cihazı velin bağladı. Çıkmak için velinin belirlediği PIN'i gir ya da velinden onay iste.",
+  "childSignOutIntroNoPin": "Bu cihazı velin bağladı. Çıkmak için velinden onay iste.",
+  "childSignOutPinLabel": "Velinin PIN'i",
+  "childSignOutPinAction": "Çıkış yap",
+  "childSignOutPinFormat": "PIN 4–6 rakam olmalı.",
+  "childSignOutPinWrong": "{count, plural, =0{PIN yanlış.} other{PIN yanlış. {count} deneme hakkın kaldı.}}",
+  "@childSignOutPinWrong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "childSignOutPinLocked": "Çok fazla yanlış deneme. {time} sonra yeniden dene ya da velinden iste.",
+  "@childSignOutPinLocked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "childSignOutPinNotSet": "Velin henüz PIN belirlememiş. Velinden çıkış onayı iste.",
+  "childSignOutAskParent": "Velimden iste",
+  "childSignOutUsePin": "PIN ile çık",
+  "childSignOutWaitTitle": "Velinin onayı bekleniyor",
+  "childSignOutWaitBody": "Velinin uygulamasına bildirim gitti. Velin onaylayınca çıkış kendiliğinden yapılır.",
+  "childSignOutWaitLeft": "İstek {time} daha geçerli.",
+  "@childSignOutWaitLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "childSignOutCodeLabel": "Velinin söylediği kod",
+  "childSignOutCodeAction": "Kodu gönder",
+  "childSignOutCodeFormat": "Kod 6 rakam olmalı.",
+  "childSignOutCodeWrong": "Kod yanlış. Velinle bir daha kontrol et.",
+  "childSignOutExpired": "İsteğin süresi doldu. Yeniden isteyebilirsin.",
+  "childSignOutNewRequest": "Yeniden iste",
+  "childSignOutStay": "Vazgeç",
+  "childApplicationsReadOnly": "Başvurularını buradan takip edebilirsin; iptal ve ödeme gibi işlemleri velin yapar.",
+  "childMenuLegal": "Yasal metinler"
+}

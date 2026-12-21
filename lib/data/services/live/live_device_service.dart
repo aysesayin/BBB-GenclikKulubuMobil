@@ -15,12 +15,18 @@ class LiveDeviceService {
 
   final DioClient _live;
 
-  /// [platform]: `ANDROID` | `IOS`.
-  Future<ApiResult<void>> registerToken({required String platform, required String token, required String appVersion}) =>
+  /// [platform]: `ANDROID` | `IOS`. [currentRefreshToken]: oturum az önce değiştiyse (çocuk profili "ata") yeni
+  /// oturumun refresh token'ı; [LiveTokenInterceptor] gönderim anında yine saklı jetonla yazar (ikisi aynıdır).
+  Future<ApiResult<void>> registerToken({
+    required String platform,
+    required String token,
+    required String appVersion,
+    String? currentRefreshToken,
+  }) =>
       _live.post(
         LiveEndpoints.deviceToken,
         body: {'platform': platform, 'token': token, 'uygulamaSurumu': appVersion},
-        headers: const {LiveTokenInterceptor.currentRefreshHeader: ''},
+        headers: {LiveTokenInterceptor.currentRefreshHeader: currentRefreshToken ?? ''},
         parse: Json.ignore,
       );
 

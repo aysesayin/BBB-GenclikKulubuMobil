@@ -6,6 +6,7 @@ import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/utils/image_sizing.dart';
@@ -151,7 +152,7 @@ class _FavoriteTile extends StatelessWidget {
     final vm = context.watch<FavoritesViewModel>();
     final link = item.link;
     final route = link == null ? null : routeForLink(link);
-    final open = route == null || isHiddenRoute(route) ? null : () => openRoute(context, route);
+    final open = route == null || isHiddenRoute(route, ChildAccessScope.of(context)) ? null : () => openRoute(context, route);
     final name = item.published ? item.name : null;
     final title = name ?? l.profileFavoritesUnavailable;
     final subtitle = [favoriteTypeLabel(l, item.type), ?item.subtitle].join(' · ');

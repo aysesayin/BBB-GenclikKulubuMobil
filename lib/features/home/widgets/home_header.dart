@@ -5,10 +5,12 @@ import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
+import '../../../data/models/profile/child_access.dart';
 import '../../../l10n/l10n.dart';
 import '../../buan/points/buan_pending_notice.dart';
 import '../../buan/points/buan_points_builder.dart';
@@ -54,8 +56,10 @@ class HomeHeader extends StatelessWidget {
     // TODO(varsayım): Misafirde (user null) ad yerine "Gezgin" gösterilir, BUAN çipi gizlenir.
     final user = feed.user;
     final wallet = feed.wallet;
-    final balance = (user == null ? null : sharedBalance) ?? wallet?.balance;
-    final streakFits = !large;
+    // Çocuk oturumunda BUAN kapalıysa puan, seri ve bekleyen puan şeridi çizilmez.
+    final buanOn = ChildAccessScope.of(context).allows(ChildPermission.buan);
+    final balance = buanOn ? (user == null ? null : sharedBalance) ?? wallet?.balance : null;
+    final streakFits = !large && buanOn;
     // Seri cüzdandan bağımsız: canlıda [HomeFeed.wallet] yalnız puanı taşır (seri 0); seri `buan/seri`'den
     // ([HomeFeed.streak]) okunur. Okunan seri 0 olsa da çip çizilir ("0", 15 Ara 2026); okunamayan çip çizilmez.
     // Cüzdandaki seri yalnız mock `/home` akışında dolu: orada 0, canlıdaki boş cüzdanla karışmasın diye sayılmaz.
@@ -111,7 +115,7 @@ class HomeHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           header,
-          if (user != null && pending > 0)
+          if (user != null && pending > 0 && buanOn)
             BuanPendingNotice(
               amount: pending,
               compact: !large,

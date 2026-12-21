@@ -20,7 +20,10 @@ class BuanCelebrationPresenter {
     required BuildContext? Function() context,
     required String Function() location,
     DateTime Function()? clock,
+    bool Function()? allowed,
+    this.allowedChanges,
   }) : _session = session,
+       _allowed = allowed,
        _fetch = fetch,
        _markSeen = markSeen,
        _context = context,
@@ -33,6 +36,11 @@ class BuanCelebrationPresenter {
   final BuildContext? Function() _context;
   final String Function() _location;
   final DateTime Function() _clock;
+
+  /// [allowed]: false iken (çocuk oturumunda BUAN izni kapalı) istek gitmez; [allowedChanges] değişince yeniden
+  /// denenir (izin açılınca).
+  final bool Function()? _allowed;
+  final Listenable? allowedChanges;
 
   /// Sunucu sınırı izleme uçlarıyla ortak (dakikada 20): ardışık sorgular arasında en az bu kadar.
   static const minGap = Duration(seconds: 20);
@@ -61,12 +69,14 @@ class BuanCelebrationPresenter {
 
   void start() {
     _session.addListener(_onSession);
+    allowedChanges?.addListener(_onSession);
     _lifecycle = AppLifecycleListener(onResume: check);
     check();
   }
 
   void dispose() {
     _session.removeListener(_onSession);
+    allowedChanges?.removeListener(_onSession);
     _lifecycle?.dispose();
   }
 
@@ -90,7 +100,7 @@ class BuanCelebrationPresenter {
   static bool isQuiet(String path) => path.isEmpty || _quietPrefixes.any(path.startsWith);
 
   Future<void> _run({bool force = false}) async {
-    if (_busy || _showing || _session.isGuest) return;
+    if (_busy || _showing || _session.isGuest || !(_allowed?.call() ?? true)) return;
     final now = _clock();
     if (_last case final last? when now.difference(last) < minGap) {
       if (force) Timer(minGap - now.difference(last), check);

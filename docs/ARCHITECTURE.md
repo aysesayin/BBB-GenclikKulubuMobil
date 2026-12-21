@@ -86,6 +86,13 @@ Paylaşılan demo kimlikleri (özellikler arası tutarlılık için bu id'leri k
 - Hikâyeler: `sto-yeni-firsat`, `sto-genclik-kampi`, `sto-konser`, `sto-duyuru`, `sto-uludag`
 - Hizmet kalemleri: `itm-fethiye-gunluk`, `itm-fethiye-yetiskin`, `itm-mihrapli-kurs`
 
+**Çocuk profili (mock):** oturumun erişimi `users.me.access.json` (yetişkin). Çocuk oturumunu denemek için
+`--dart-define=BACKEND=mock --dart-define=CHILD_MOCK=true`: `users.me.access-child.json` okunur (veli kodla bağlamış
+çocuk; OYUN ve BUAN açık, FIRSAT ve HEDIYE kapalı, çıkış onaylı, PIN tanımlı). Menü, sekmeler ve rota koruması
+`lib/features/child_profile/child_access_policy.dart` tablosundan çizilir. Çıkış (B2) mock'ta bellekte çalışır
+(`MockChildSignOut`): PIN `2580` çıkar, `0000` hemen kilitler, başka PIN kalan deneme düşer (5 yanlışta 15 dk kilit);
+"Velimden iste" üç yoklamadan sonra onaylanır; velinin kodu `123456`.
+
 ## Tasarım sistemi
 
 - Renkler YALNIZ `context.palette.*` (lib/core/theme/app_palette.dart). Adlar tasarım dosyalarındaki `t.xxx` ile aynı:

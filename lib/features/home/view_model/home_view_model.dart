@@ -3,6 +3,7 @@ import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/home/home_feed.dart';
+import '../../../data/models/profile/child_access.dart';
 import '../../../data/repositories/home_repository.dart';
 import '../../buan/tasks/buan_task_events.dart';
 
@@ -100,10 +101,11 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
 
   /// Panelin sırası; bilinmeyen/yinelenen anahtarlar atılır. Verisi boş bloklar gizlenir ("Yakında" kartı yok).
   /// `league.nearPromotion` ise lig kartı "Bugünün Görevleri"nin hemen ardına (görev yoksa en başa) alınır.
-  static List<HomeBlock> blocksOf(HomeFeed f) {
+  /// [access]: çocuk oturumunda izni kapalı bölümün bloğu çizilmez (görevler ve lig BUAN, fırsatlar FIRSAT).
+  static List<HomeBlock> blocksOf(HomeFeed f, {ChildAccess access = ChildAccess.adult}) {
     final byName = {for (final b in HomeBlock.values) b.name: b};
     final ordered = f.blocks.isEmpty ? defaultOrder : f.blocks.map((k) => byName[k]).whereType<HomeBlock>().toSet().toList();
-    final visible = ordered.where((b) => _hasData(f, b)).toList();
+    final visible = ordered.where((b) => _hasData(f, b) && _allowed(access, b)).toList();
     if (f.league?.nearPromotion ?? false) {
       visible.remove(HomeBlock.league);
       visible.insert(visible.indexOf(HomeBlock.tasks) + 1, HomeBlock.league);
@@ -113,7 +115,14 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
 
   /// Gösterilecek içerik (duyuru, etkinlik, görev, fırsat, yakındaki yer, lig, hikâye) yok mu? Kısayollar içerik
   /// sayılmaz. true → Keşfet "burası sakin" kartını gösterir.
-  static bool hasNoContent(HomeFeed f) => !blocksOf(f).any((b) => b != HomeBlock.shortcuts && _hasData(f, b));
+  static bool hasNoContent(HomeFeed f, {ChildAccess access = ChildAccess.adult}) =>
+      !blocksOf(f, access: access).any((b) => b != HomeBlock.shortcuts && _hasData(f, b));
+
+  static bool _allowed(ChildAccess a, HomeBlock b) => switch (b) {
+    HomeBlock.tasks || HomeBlock.league => a.allows(ChildPermission.buan),
+    HomeBlock.deals => a.allows(ChildPermission.opportunity),
+    _ => true,
+  };
 
   static bool _hasData(HomeFeed f, HomeBlock b) => switch (b) {
     HomeBlock.stories => f.stories.isNotEmpty,

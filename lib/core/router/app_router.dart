@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/models/games/game.dart';
@@ -6,6 +7,8 @@ import '../../features/buan/tasks/tasks_routes.dart';
 import '../../features/buan/view/buan_view.dart';
 import '../../features/card_qr/card_routes.dart';
 import '../../features/card_qr/view/card_view.dart';
+import '../../features/child_profile/child_access_policy.dart';
+import '../../features/child_profile/child_profile_routes.dart';
 import '../../features/content/content_routes.dart';
 import '../../features/events/events_routes.dart';
 import '../../features/firm/firm_routes.dart';
@@ -20,6 +23,7 @@ import '../../features/profile/view/profile_view.dart';
 import '../../features/services/services_routes.dart';
 import '../../features/training/training_routes.dart';
 import '../network/api_endpoints.dart';
+import '../session/child_access_controller.dart';
 import '../session/session_controller.dart';
 import 'main_shell.dart';
 import 'navigator_keys.dart';
@@ -30,11 +34,14 @@ import 'routes.dart';
 ///
 /// Sekme içi alt rotalar alt navigasyonu gösterir; tam ekran olması gereken alt
 /// rotalar `parentNavigatorKey: rootNavigatorKey` kullanır.
-GoRouter createRouter(SessionController session) => GoRouter(
+///
+/// [childAccess]: çocuk oturumunda kapalı ekran ([ChildAccessPolicy]) "kapalı" ekranına yönlenir; verilmezse (testler)
+/// yetişkin.
+GoRouter createRouter(SessionController session, {ChildAccessController? childAccess}) => GoRouter(
       navigatorKey: rootNavigatorKey,
       initialLocation: Routes.splash,
-      refreshListenable: session,
-      redirect: (context, state) => _guard(session, state),
+      refreshListenable: childAccess == null ? session : Listenable.merge([session, childAccess]),
+      redirect: (context, state) => guardRoute(session, state.matchedLocation, uri: state.uri, childAccess: childAccess),
       routes: [
         GoRoute(path: '/', redirect: (_, _) => Routes.home),
         GoRoute(
@@ -91,11 +98,13 @@ GoRouter createRouter(SessionController session) => GoRouter(
         ...trainingRootRoutes,
         ...gamesRootRoutes,
         ...firmRootRoutes,
+        ...childProfileRootRoutes,
       ],
     );
 
-String? _guard(SessionController session, GoRouterState state) {
-  final loc = state.matchedLocation;
+/// Yönlendirici koruması ([loc]: eşleşen yol, [uri]: tam adres; misafir karşılamasının dönüş adresi).
+@visibleForTesting
+String? guardRoute(SessionController session, String loc, {Uri? uri, ChildAccessController? childAccess}) {
   // BU'AN listesindeki oyun görevi (`oyun-*` beyanı) "Yaptım" ile değil oyunla tamamlanır → oyuna git.
   if (gameRouteForTask(loc) case final game?) return game;
   // Tanıtım hikâyesi ve ilgi alanları canlıda da akıştadır (9 Ara 2026: mock tasarım esas). Canlıda tutar vaadi
@@ -104,7 +113,11 @@ String? _guard(SessionController session, GoRouterState state) {
   if (ApiConfig.isLive && Routes.isLiveUnavailable(loc)) return Routes.home;
   if (session.status == SessionStatus.unknown) return null; // splash oturumu çözer
   if (session.isGuest && Routes.isProtected(loc)) {
-    return Uri(path: Routes.welcome, queryParameters: {'from': state.uri.toString()}).toString();
+    return Uri(path: Routes.welcome, queryParameters: {'from': (uri ?? Uri.parse(loc)).toString()}).toString();
+  }
+  // Çocuk oturumu: veliye ait ya da izni kapalı ekran yerine kısa açıklama (menüde zaten gizli; bağlantı, bildirim).
+  if (session.isAuthenticated && childAccess != null) {
+    if (ChildAccessPolicy.blockOf(childAccess.access, loc) case final block?) return childBlockedRoute(block);
   }
   return null;
 }

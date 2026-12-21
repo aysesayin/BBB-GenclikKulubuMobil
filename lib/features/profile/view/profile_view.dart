@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -6,11 +8,13 @@ import '../../../core/base/base_view.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
+import '../../../data/models/profile/child_access.dart';
 import '../../../data/repositories/favorite_repository.dart';
 import '../../../data/repositories/firm_repository.dart';
 import '../../../data/repositories/interests_repository.dart';
@@ -18,6 +22,8 @@ import '../../../data/repositories/profile_repository.dart';
 import '../../../data/repositories/survey_repository.dart';
 import '../../../data/repositories/training_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../child_profile/child_access_policy.dart';
+import '../../child_profile/child_sign_out_flow.dart';
 import '../../faq/widgets/faq_section.dart';
 import '../../firm/view_model/firm_entry_view_model.dart';
 import '../../training/dues/view_model/dues_entry_view_model.dart';
@@ -73,6 +79,13 @@ class _MemberBody extends StatelessWidget {
     context.watch<FavoritesEntryViewModel>(); // "Favorilerim" satırı liste okununca belirir
     context.watch<DuesEntryViewModel>(); // "Aidatlarım" satırı sporcu kaydı olana belirir
     final easy = context.easyMode;
+    // Çocuk oturumu: veliye ait satırlar ve izni kapalı bölümler çizilmez ([ChildAccessPolicy]); profil değişikliği yok.
+    final access = ChildAccessScope.of(context);
+    List<ProfileMenuItem> visible(List<ProfileMenuItem> items) => [
+      for (final i in items)
+        if (!ChildAccessPolicy.blocks(access, i.route)) i,
+    ];
+    final buanOn = access.allows(ChildPermission.buan);
     return Scaffold(
       body: ProfileBackdrop(
         child: ViewStateBuilder<ProfileOverview>(
@@ -86,22 +99,27 @@ class _MemberBody extends StatelessWidget {
               children: [
                 ProfileTopBar(onSettings: () => context.push(Routes.settings)),
                 if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(16, 8, 16, 8)),
-                ProfileHeader(user: data.user, avatarBusy: vm.avatarBusy, onEditAvatar: () => _editAvatar(context)),
-                // Yanıt bekleyen anket, süresi dolan belge, sonucu beklenen indirim; iş yoksa görünmez.
-                ProfileTodoCard(large: easy),
+                ProfileHeader(
+                  user: data.user,
+                  avatarBusy: vm.avatarBusy,
+                  onEditAvatar: access.isChild ? null : () => _editAvatar(context),
+                ),
+                // Yanıt bekleyen anket, süresi dolan belge, sonucu beklenen indirim; iş yoksa görünmez. Hepsi veliye ait.
+                if (!access.isChild) ProfileTodoCard(large: easy),
                 if (easy)
                   EasyProfileMenu(
                     label: context.l10n.profileMenuLabel,
-                    primary: _easyItems(context, data),
-                    secondary: _moreItems(context, data),
+                    primary: visible(_easyItems(context, data)),
+                    secondary: visible(_moreItems(context, data)),
                   )
                 else ...[
                   // Canlı: sayaçlar `puanlarim`, `profil` ve `firsatlarim`dan; ilçe sırası `buan/lig`, rozetler
                   // `buan/rozetler`'den. Uçları okunamazsa o parça çizilmez.
-                  ProfileStatsRow(stats: data.stats, onRank: () => context.push(Routes.league)),
-                  if (!ApiConfig.isLive || data.stats.badgesLive)
+                  // Sayaçlar ve rozetler BU'AN'dır: çocuk oturumunda BUAN kapalıysa çizilmez.
+                  if (buanOn) ProfileStatsRow(stats: data.stats, onRank: () => context.push(Routes.league)),
+                  if (buanOn && (!ApiConfig.isLive || data.stats.badgesLive))
                     BadgeShowcase(stats: data.stats, onOpen: () => context.push(Routes.badges)),
-                  ProfileMenu(label: context.l10n.profileMenuLabel, items: _items(context, data)),
+                  ProfileMenu(label: context.l10n.profileMenuLabel, items: visible(_items(context, data))),
                 ],
                 const FaqSection(category: FaqCategory.membership),
                 const AppInfoFooter(),
@@ -120,12 +138,12 @@ class _MemberBody extends StatelessWidget {
     return [
       _applications(context, data),
       ?_dues(context),
-      ProfileMenuItem(label: l.profileMenuCoupons, icon: ProfileIcons.coupon, tile: p.tile6, onTap: _go(context, Routes.coupons)),
-      ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
-      ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
+      ProfileMenuItem(label: l.profileMenuCoupons, icon: ProfileIcons.coupon, tile: p.tile6, route: Routes.coupons, onTap: _go(context, Routes.coupons)),
+      ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, route: Routes.discounts, onTap: _go(context, Routes.discounts)),
+      ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, route: Routes.children, onTap: _go(context, Routes.children)),
       // Canlı: başvuru kriterlerinin istediği belgeler (ör. veli izin belgesi) kişiye bağlı yüklenir.
       if (ApiConfig.isLive)
-        ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, onTap: _go(context, Routes.documents)),
+        ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, route: Routes.documents, onTap: _go(context, Routes.documents)),
       _points(context),
       ..._accountExtras(context),
       ?_firm(context),
@@ -133,7 +151,7 @@ class _MemberBody extends StatelessWidget {
       _ratings(context),
       _surveys(context, data),
       ?_interests(context),
-      _support(context),
+      ?_support(context),
       _settings(context),
       _legal(context),
       _logout(context),
@@ -146,9 +164,10 @@ class _MemberBody extends StatelessWidget {
     final l = context.l10n;
     return [
       _applications(context, data),
-      ProfileMenuItem(label: l.profileMenuCoupons, icon: ProfileIcons.coupon, tile: p.tile6, onTap: _go(context, Routes.coupons)),
+      ProfileMenuItem(label: l.profileMenuCoupons, icon: ProfileIcons.coupon, tile: p.tile6, route: Routes.coupons, onTap: _go(context, Routes.coupons)),
       _settings(context),
-      _support(context),
+      // Çocukta destek talebi yok: aynı yerde yasal metinler (SSS ile).
+      _support(context) ?? _legal(context),
       _logout(context),
     ];
   }
@@ -159,11 +178,11 @@ class _MemberBody extends StatelessWidget {
     final l = context.l10n;
     return [
       ?_dues(context),
-      ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, onTap: _go(context, Routes.discounts)),
-      ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, onTap: _go(context, Routes.children)),
+      ProfileMenuItem(label: l.profileMenuDiscounts, icon: ProfileIcons.percent, tile: p.tile5, route: Routes.discounts, onTap: _go(context, Routes.discounts)),
+      ProfileMenuItem(label: l.profileMenuChildren, icon: ProfileIcons.child, tile: p.tile1, route: Routes.children, onTap: _go(context, Routes.children)),
       // Canlı: başvuru kriterlerinin istediği belgeler (ör. veli izin belgesi) kişiye bağlı yüklenir.
       if (ApiConfig.isLive)
-        ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, onTap: _go(context, Routes.documents)),
+        ProfileMenuItem(label: l.profileMenuDocuments, icon: ProfileIcons.document, tile: p.tile4, route: Routes.documents, onTap: _go(context, Routes.documents)),
       _points(context),
       ..._accountExtras(context),
       ?_firm(context),
@@ -171,7 +190,7 @@ class _MemberBody extends StatelessWidget {
       _ratings(context),
       _surveys(context, data),
       ?_interests(context),
-      _legal(context),
+      if (!_isChild(context)) _legal(context),
     ];
   }
 
@@ -187,7 +206,7 @@ class _MemberBody extends StatelessWidget {
       icon: AppIcons.poll,
       tile: context.palette.tile2,
       badge: open > 0 ? l.profileOpenSurveys(open) : null,
-      onTap: _go(context, ApiConfig.isLive ? Routes.surveys : Routes.quiz),
+      route: ApiConfig.isLive ? Routes.surveys : Routes.quiz, onTap: _go(context, ApiConfig.isLive ? Routes.surveys : Routes.quiz),
     );
   }
 
@@ -198,7 +217,7 @@ class _MemberBody extends StatelessWidget {
           label: context.l10n.profileMenuInterests,
           icon: AppIcons.heart,
           tile: context.palette.tile6,
-          onTap: _go(context, Routes.myInterests),
+          route: Routes.myInterests, onTap: _go(context, Routes.myInterests),
         )
       : null;
 
@@ -208,7 +227,7 @@ class _MemberBody extends StatelessWidget {
           label: context.l10n.profileMenuFavorites,
           icon: AppIcons.heart,
           tile: context.palette.tile1,
-          onTap: _go(context, Routes.favorites),
+          route: Routes.favorites, onTap: _go(context, Routes.favorites),
         )
       : null;
 
@@ -221,7 +240,7 @@ class _MemberBody extends StatelessWidget {
       icon: AppIcons.wallet,
       tile: context.palette.tile4,
       badge: vm.hasDebt ? context.l10n.aidatMenuDebt : null,
-      onTap: _go(context, Routes.dues),
+      route: Routes.dues, onTap: _go(context, Routes.dues),
     );
   }
 
@@ -230,7 +249,7 @@ class _MemberBody extends StatelessWidget {
     label: context.l10n.profileMenuRatings,
     icon: AppIcons.sparkle,
     tile: context.palette.tile3,
-    onTap: _go(context, Routes.ratings),
+    route: Routes.ratings, onTap: _go(context, Routes.ratings),
   );
 
   /// Canlı: öncelik puanı karnesi ve Bursa Hesabı nitelikleri (mock tasarımda karşılığı yok).
@@ -239,8 +258,8 @@ class _MemberBody extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     return [
-      ProfileMenuItem(label: l.hsqMenuReportCard, icon: AppIcons.book, tile: p.tile2, onTap: _go(context, Routes.reportCard)),
-      ProfileMenuItem(label: l.hsqMenuQualifications, icon: AppIcons.cap, tile: p.tile3, onTap: _go(context, Routes.qualifications)),
+      ProfileMenuItem(label: l.hsqMenuReportCard, icon: AppIcons.book, tile: p.tile2, route: Routes.reportCard, onTap: _go(context, Routes.reportCard)),
+      ProfileMenuItem(label: l.hsqMenuQualifications, icon: AppIcons.cap, tile: p.tile3, route: Routes.qualifications, onTap: _go(context, Routes.qualifications)),
     ];
   }
 
@@ -248,7 +267,7 @@ class _MemberBody extends StatelessWidget {
     label: context.l10n.profileMenuPoints,
     icon: AppIcons.trophy,
     tile: context.palette.tile5,
-    onTap: _go(context, Routes.points),
+    route: Routes.points, onTap: _go(context, Routes.points),
   );
 
   /// İş ortağı yetkilisi: kasada QR ve günün kullanımları. Yetkili değilse satır yok.
@@ -257,7 +276,7 @@ class _MemberBody extends StatelessWidget {
           label: context.l10n.frmPanelTitle,
           icon: AppIcons.building,
           tile: context.palette.tile2,
-          onTap: _go(context, Routes.firmPanel),
+          route: Routes.firmPanel, onTap: _go(context, Routes.firmPanel),
         )
       : null;
 
@@ -269,32 +288,36 @@ class _MemberBody extends StatelessWidget {
       icon: ProfileIcons.applications,
       tile: context.palette.tile3,
       badge: pending > 0 ? l.profilePendingPayments(pending) : null,
-      onTap: _go(context, Routes.applications),
+      route: Routes.applications, onTap: _go(context, Routes.applications),
     );
   }
 
-  ProfileMenuItem _support(BuildContext context) => ProfileMenuItem(
+  static bool _isChild(BuildContext context) => ChildAccessScope.of(context).isChild;
+
+  /// Destek talepleri veliye ait: çocukta satır yok (SSS ve yasal metinler "Yasal metinler" satırında).
+  ProfileMenuItem? _support(BuildContext context) => _isChild(context) ? null : ProfileMenuItem(
     label: context.l10n.profileMenuSupport,
     icon: ProfileIcons.chat,
     tile: context.palette.tile4,
-    onTap: _go(context, Routes.support),
+    route: Routes.support, onTap: _go(context, Routes.support),
   );
 
   ProfileMenuItem _settings(BuildContext context) => ProfileMenuItem(
     label: context.l10n.profileMenuSettings,
     icon: ProfileIcons.sliders,
     tile: context.palette.tile3,
-    onTap: _go(context, Routes.settings),
+    route: Routes.settings, onTap: _go(context, Routes.settings),
   );
 
   ProfileMenuItem _legal(BuildContext context) {
     final p = context.palette;
     return ProfileMenuItem(
-      label: context.l10n.profileMenuLegal,
+      // Çocukta hesap silme yok (veliye ait): yalnız yasal metinler.
+      label: _isChild(context) ? context.l10n.childMenuLegal : context.l10n.profileMenuLegal,
       icon: ProfileIcons.document,
       tile: p.sf2,
       iconColor: p.ink,
-      onTap: _go(context, Routes.supportLegal),
+      route: Routes.supportLegal, onTap: _go(context, Routes.supportLegal),
     );
   }
 
@@ -322,6 +345,11 @@ class _MemberBody extends StatelessWidget {
 
   Future<void> _signOut(BuildContext context) async {
     final l = context.l10n;
+    // Veli bağlamış çocuk: çıkış ekranı (PIN / "Velimden iste") onay sorusunun yerini tutar; düz çıkış çağrılmaz.
+    if (ChildSignOutFlow.needsApproval(ChildAccessScope.read(context))) {
+      unawaited(context.push<void>(Routes.childSignOut));
+      return;
+    }
     final ok = await showConfirmSheet(
       context,
       title: l.profileLogoutTitle,
@@ -332,7 +360,12 @@ class _MemberBody extends StatelessWidget {
     final vm = context.read<ProfileViewModel>();
     final session = context.read<SessionController>();
     final router = GoRouter.of(context);
-    await vm.signOut(session);
-    router.go(Routes.welcome);
+    switch (await vm.signOut(session)) {
+      case SignOutOutcome.signedOut:
+        router.go(Routes.welcome);
+      case SignOutOutcome.approvalRequired:
+        // Sunucu onaylı çıkış istedi (erişim eskiydi): oturum açık, çıkış ekranı açılır.
+        unawaited(router.push<void>(Routes.childSignOut));
+    }
   }
 }

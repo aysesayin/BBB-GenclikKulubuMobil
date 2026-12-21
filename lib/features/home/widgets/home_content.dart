@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
@@ -43,6 +44,7 @@ class HomeContent extends StatelessWidget {
   Widget build(BuildContext context) {
     if (context.easyMode) return HomeEasyContent(feed: feed, greeting: greeting, offline: offline, onRefresh: onRefresh);
     final pad = MediaQuery.paddingOf(context);
+    final access = ChildAccessScope.of(context);
     return BlobBackground(
       blobOpacity: tabBlobOpacity,
       child: RefreshIndicator(
@@ -57,9 +59,9 @@ class HomeContent extends StatelessWidget {
             const HomeSearchField(),
             // Panelden yönetilen site bannerları ve son haberler (kendi uçlarından; boşsa çizilmez).
             const HomeSiteBanners(),
-            for (final b in HomeViewModel.blocksOf(feed)) _block(b),
+            for (final b in HomeViewModel.blocksOf(feed, access: access)) _block(b),
             const HomeNewsSection(),
-            if (HomeViewModel.hasNoContent(feed)) const HomeEmptyCard(),
+            if (HomeViewModel.hasNoContent(feed, access: access)) const HomeEmptyCard(),
           ],
         ),
       ),

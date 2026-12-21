@@ -53,6 +53,22 @@ class LiveEndpoints {
   static const profileLanguage = '/profil/dil';
   static const profileInterests = '/profil/ilgi-alanlari'; // GET {kodlar, secenekler}, PUT {kodlar} (tam liste)
   static const children = '/profil/cocuklar';
+  // GET → ProfilErisimDto {profil: COCUK|YETISKIN, izinler, baglamaYolu, cikisOnayiGerekli, pinTanimli} (mobil-cocuk-profili §4)
+  static const profileAccess = '/profil/erisim';
+  // Çocuğun çıkışı (mobil-cocuk-profili §5); gövdede bu cihazın refresh token'ı (`refreshToken`, gönderim anında
+  // güncellenir: LiveTokenInterceptor.childSessionPrefix).
+  static const childSessionPrefix = '/cocuk-oturumu/';
+  static const childSignOut = '/cocuk-oturumu/cikis'; // POST {refreshToken, pin} → 204
+  static const childSignOutRequest = '/cocuk-oturumu/cikis-istegi'; // POST {refreshToken} → {istekId, durum, sonGecerlilik}
+  static String childSignOutRequestStatus(String id) => '/cocuk-oturumu/cikis-istegi/${Uri.encodeComponent(id)}'; // GET
+  static String childSignOutRequestCode(String id) =>
+      '/cocuk-oturumu/cikis-istegi/${Uri.encodeComponent(id)}/kod'; // POST {refreshToken, kod} → 204
+  // Cihaz bağlama (mobil-cocuk-profili §3): veli kodu/QR'ı, çocuğun cihazı bağlanır (anonim), "Bu cihazı çocuğa ata".
+  static const childConsentText = '/onay-metinleri/cocuk-profili'; // GET (anonim) → {id, tip, surum, baslik, icerik, yayinTarihi}
+  // POST {veliBeyani, onayMetniId} → {kod, baglamaId, qrYuku, sonGecerlilik}
+  static String childLinkCode(String childId) => '/cocuklar/${Uri.encodeComponent(childId)}/baglama-kodu';
+  static const childLink = '/cocuk-oturumu/bagla'; // POST {kod, baglamaId?, cihazTipi, cihazAdi} (Authorization YOK) → TokenYaniti
+  static const childAssign = '/cocuk-oturumu/ata'; // POST {cocukId, refreshToken, cihazAdi, veliBeyani, onayMetniId} → TokenYaniti
   static const sessions = '/profil/oturumlar';
   static String session(String id) => '/profil/oturumlar/$id';
   static const closeOtherSessions = '/profil/oturumlar/digerlerini-kapat';

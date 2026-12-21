@@ -68,7 +68,8 @@ class ApplicationCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Tasarımdaki kartta ayrı bir "Ayrıntılar" düğmesi yok: başvuru ayrıntısı kart başlığına dokununca açılır.
-          if (app.id.isEmpty)
+          // Çocukta ayrıntı (başvuru formu, belgeler, onaylar) veliye ait: başlık açılmaz.
+          if (app.id.isEmpty || vm.readOnly)
             header
           else
             Pressable(
@@ -90,7 +91,7 @@ class ApplicationCard extends StatelessWidget {
             )
           else
             const SizedBox(height: 6),
-          ApplicationShortcuts(app: app, now: vm.now()),
+          ApplicationShortcuts(app: app, now: vm.now(), readOnly: vm.readOnly),
         ],
       ),
     );
@@ -136,6 +137,18 @@ class ApplicationCard extends StatelessWidget {
 
   List<Widget> _actions(BuildContext context) {
     final l = context.l10n;
+    // Çocuk oturumu: yalnız bilet QR'ı (`kayitlarim/{id}/qr` açık); iptal, ödeme, yeniden başvuru veliye ait.
+    if (vm.readOnly) {
+      return [
+        if (app.isActive && vm.hasTicket(app))
+          AppButton(
+            label: vm.openTicketId == app.id ? l.svcTicketHide : l.svcTicketShow,
+            busy: vm.isTicketLoading(app.id),
+            onPressed: onToggleTicket,
+            size: AppButtonSize.medium,
+          ),
+      ];
+    }
     final busy = vm.isBusy(app.id);
     Widget secondary(String label, VoidCallback? onTap, {bool loading = false}) =>
         AppButton(label: label, onPressed: onTap, busy: loading, variant: AppButtonVariant.outlineInk, size: AppButtonSize.medium);

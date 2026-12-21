@@ -46,6 +46,9 @@ class _Server implements HttpClientAdapter {
     log.add('${o.path} ${auth ?? '-'}');
     if (o.headers[LiveTokenInterceptor.currentRefreshHeader] case final String t) current.add('${o.path} $t');
     if (o.data case {LiveTokenInterceptor.currentRefreshField: final String t}) current.add('${o.path} $t');
+    if (o.path.startsWith(LiveEndpoints.childSessionPrefix)) {
+      if (o.data case {LiveTokenInterceptor.childSessionRefreshField: final String t}) current.add('${o.path} body:$t');
+    }
     await Future<void>.delayed(delays[o.path] ?? Duration.zero);
     if (o.path == LiveEndpoints.refreshToken) return _refresh(o);
     if (validAccess == null || auth != 'Bearer $validAccess') return _json(401, {'status': 401, 'kod': 'yetkisiz'});
@@ -153,6 +156,13 @@ void main() {
       await dio.post<Object?>(LiveEndpoints.closeOtherSessions, data: {LiveTokenInterceptor.currentRefreshField: 'r0'}).timeout(timeout);
       expect(server.refreshCalls, 1);
       expect(server.current, ['${LiveEndpoints.sessions} r1', '${LiveEndpoints.closeOtherSessions} r1']);
+    });
+
+    test('çocuk oturumu uçları (cocuk-oturumu/*) gövdedeki refreshToken\'ı gönderim anında günceller', () async {
+      await signedIn(expiry: expired);
+      await dio.post<Object?>(LiveEndpoints.childSignOut, data: {'refreshToken': 'r0', 'pin': '2580'}).timeout(timeout);
+      expect(server.refreshCalls, 1);
+      expect(server.current, ['${LiveEndpoints.childSignOut} body:r1']);
     });
 
     test('auth uçları (çıkış) yenileme tetiklemez: gövdedeki yenileme jetonu geçerli kalır', () async {

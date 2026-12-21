@@ -13,6 +13,8 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/interests_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../child_profile/link/widgets/child_link_entries.dart';
+import '../../child_profile/widgets/sign_out_reason_notice.dart';
 import '../../onboarding/view_model/permissions_view_model.dart';
 import '../../onboarding/widgets/motion.dart';
 import '../../onboarding/widgets/nav_x.dart';
@@ -141,8 +143,17 @@ class _Body extends StatelessWidget {
                     ),
                     child: SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(24, 0, 24, 34 + (keyboard > 0 ? 0 : padding.bottom)),
-                      // Canlı API: yalnız Bursa Hesabı; TC/parola formu gösterilmez.
-                      child: ApiConfig.isLive ? BursaHesapPanel(onSuccess: done) : LoginForm(onSuccess: done),
+                      // Canlı API: yalnız Bursa Hesabı; TC/parola formu gösterilmez. Sunucu çocuk oturumunu
+                      // kapattıysa (veli cihazı kaldırdı, 18 yaş) üstte nedeni yazar.
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SignOutReasonNotice(session: sl<SessionController>()),
+                          if (ApiConfig.isLive) BursaHesapPanel(onSuccess: done) else LoginForm(onSuccess: done),
+                          // B3: veliden kod/QR almış çocuk bu cihazı kendi profiline bağlar.
+                          const ChildSetupEntry(),
+                        ],
+                      ),
                     ),
                   ),
                 ),

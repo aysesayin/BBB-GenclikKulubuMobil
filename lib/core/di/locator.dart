@@ -14,8 +14,10 @@ import '../../features/notifications/unread_notifications.dart';
 import '../base/base_view_model.dart';
 import '../network/api_endpoints.dart';
 import '../network/api_result.dart';
+import '../network/child_profile_codes.dart';
 import '../network/dio_client.dart';
 import '../network/interceptors/auth_interceptor.dart';
+import '../network/interceptors/child_access_interceptor.dart';
 import '../network/interceptors/error_interceptor.dart';
 import '../network/interceptors/logging_interceptor.dart';
 import '../network/interceptors/mock_interceptor.dart';
@@ -29,6 +31,7 @@ import '../services/crash_reporter.dart';
 import '../services/oidc_browser_flow.dart';
 import '../services/push/push_config.dart';
 import '../services/push/push_service.dart';
+import '../session/child_access_controller.dart';
 import '../session/session_controller.dart';
 import '../storage/cache_store.dart';
 import '../storage/secure_storage.dart';
@@ -39,6 +42,8 @@ import '../theme/theme_controller.dart';
 import '../theme/ui_prefs_controller.dart';
 import 'modules/buan_module.dart';
 import 'modules/buan_tasks_module.dart';
+import 'modules/child_link_module.dart';
+import 'modules/child_profile_module.dart';
 import 'modules/events_module.dart';
 import 'modules/games_module.dart';
 import 'modules/home_module.dart';
@@ -109,13 +114,20 @@ Future<void> setupLocator() async {
     path: ApiEndpoints.refreshToken,
     envelope: true,
     onRejected: sl<SessionController>().signOut,
+    onRejectReason: sl<SessionController>().noteRejection,
   );
   String language() => sl<LocaleController>().code;
+  // 403 `cocuk.izin_kapali` → çocuk erişimi yenilenir (controller modülde, istemciden sonra kaydedilir).
+  void childPermissionOff() {
+    if (sl.isRegistered<ChildAccessController>()) sl<ChildAccessController>().onPermissionOff();
+  }
+
   dio.interceptors.addAll([
     AuthInterceptor(sl(), language: language),
     if (kDebugMode) LoggingInterceptor(),
     MockInterceptor(),
     ErrorInterceptor(),
+    ChildAccessInterceptor(onPermissionOff: childPermissionOff),
     RefreshInterceptor(dio: dio, secure: sl(), refresher: refresher),
   ]);
   sl
@@ -124,7 +136,13 @@ Future<void> setupLocator() async {
 
   // Canlı API istemcisi (zarfsız, Türkçe uçlar). Mock Dio'su eşlenmemiş alanlar için kalır.
   if (ApiConfig.isLive) {
-    final live = createLiveDio(baseUrl: ApiConfig.liveBaseUrl, secure: sl(), session: sl(), language: language);
+    final live = createLiveDio(
+      baseUrl: ApiConfig.liveBaseUrl,
+      secure: sl(),
+      session: sl(),
+      language: language,
+      onChildPermissionOff: childPermissionOff,
+    );
     sl
       ..registerSingleton<Dio>(live, instanceName: liveInstance)
       ..registerSingleton<DioClient>(
@@ -155,9 +173,17 @@ Future<void> setupLocator() async {
   registerEventsModule(sl);
   registerServicesModule(sl);
   registerProfileModule(sl);
-  // Kişinin istediği çıkış (SessionController.signOutEverywhere) önce sunucu + Bursa Hesabı oturumunu kapatır.
+  registerChildProfileModule(sl);
+  registerChildLinkModule(sl);
+  // Kişinin istediği çıkış (SessionController.signOutEverywhere) önce sunucu + Bursa Hesabı oturumunu kapatır. Veli
+  // bağlamış çocuk oturumunda sunucu 403 `cocuk.cikis_onayi_gerekli` der: yerel oturum silinmez, erişim yenilenir
+  // (`cikisOnayiGerekli` artık true), çıkış PIN/veli onayı ekranından yapılır.
   sl<SessionController>().setRemoteSignOut(() async {
-    await sl<ProfileRepository>().logout();
+    final r = await sl<ProfileRepository>().logout();
+    if (r case Failure(:final error) when ChildProfileCodes.isLogoutApprovalRequired(error)) {
+      if (sl.isRegistered<ChildAccessController>()) unawaited(sl<ChildAccessController>().refresh());
+      throw const ChildLogoutApprovalRequired();
+    }
   });
 
   // Push yalnız canlıda ve Firebase ayarı verilmişse (bkz. PushConfig); başlatma main'de.
@@ -168,8 +194,12 @@ Future<void> setupLocator() async {
     return FirebasePushService(
       options: pushOptions,
       session: sl(),
-      register: ({required platform, required token, required appVersion}) =>
-          devices.registerToken(platform: platform, token: token, appVersion: appVersion),
+      register: ({required platform, required token, required appVersion, currentRefreshToken}) => devices.registerToken(
+        platform: platform,
+        token: token,
+        appVersion: appVersion,
+        currentRefreshToken: currentRefreshToken,
+      ),
       unregister: devices.unregisterToken,
       markRead: (id) => sl<NotificationRepository>().read(id),
       onReceived: () {

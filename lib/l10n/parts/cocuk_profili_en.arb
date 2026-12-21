@@ -1,0 +1,52 @@
+{
+  "@@locale": "en",
+  "childBlockedParentTitle": "Parent needed",
+  "childBlockedPermissionTitle": "This section is off",
+  "childBlockedBackHome": "Back to Explore",
+  "childSignOutSessionClosed": "Your parent signed you out on this device.",
+  "childSignOutProfileExpired": "You've turned 18; please sign in again.",
+  "childSignOutTitle": "Sign out",
+  "childSignOutIntro": "Your parent linked this device. To sign out, enter the PIN your parent set or ask your parent to approve.",
+  "childSignOutIntroNoPin": "Your parent linked this device. To sign out, ask your parent to approve.",
+  "childSignOutPinLabel": "Parent's PIN",
+  "childSignOutPinAction": "Sign out",
+  "childSignOutPinFormat": "The PIN must be 4–6 digits.",
+  "childSignOutPinWrong": "{count, plural, =0{Wrong PIN.} =1{Wrong PIN. 1 try left.} other{Wrong PIN. {count} tries left.}}",
+  "@childSignOutPinWrong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "childSignOutPinLocked": "Too many wrong tries. Try again in {time} or ask your parent.",
+  "@childSignOutPinLocked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "childSignOutPinNotSet": "Your parent hasn't set a PIN yet. Ask your parent to approve.",
+  "childSignOutAskParent": "Ask my parent",
+  "childSignOutUsePin": "Use the PIN",
+  "childSignOutWaitTitle": "Waiting for your parent",
+  "childSignOutWaitBody": "We notified your parent's app. You'll be signed out as soon as they approve.",
+  "childSignOutWaitLeft": "Request valid for {time}.",
+  "@childSignOutWaitLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "childSignOutCodeLabel": "Code from your parent",
+  "childSignOutCodeAction": "Send code",
+  "childSignOutCodeFormat": "The code must be 6 digits.",
+  "childSignOutCodeWrong": "Wrong code. Check it with your parent.",
+  "childSignOutExpired": "The request expired. You can ask again.",
+  "childSignOutNewRequest": "Ask again",
+  "childSignOutStay": "Cancel",
+  "childApplicationsReadOnly": "You can follow your applications here; your parent handles cancellations and payments.",
+  "childMenuLegal": "Legal texts"
+}

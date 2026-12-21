@@ -9,6 +9,7 @@ import '../../../../core/di/locator.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/locale_controller.dart';
@@ -132,6 +133,9 @@ class _Content extends StatelessWidget {
     final bioOn = context.select<SettingsViewModel, bool>((v) => v.biometricEnabled);
     final bioKind = context.select<SettingsViewModel, BiometricKind?>((v) => v.biometricKind);
     final live = ApiConfig.isLive;
+    // Çocuk oturumu: iletişim, oturumlar, onaylar, bildirim tercihleri ve hesap silme veliye ait (sunucu 403
+    // `cocuk.veli_gerekli`); yalnız kişisel bilgiler (okunur) ve görünüm/dil kalır.
+    final child = ChildAccessScope.of(context).isChild;
 
     Widget toggle(String title, String sub, bool value, NotificationPrefs Function(NotificationPrefs, bool) apply) => SettingsSwitchRow(
       title: title,
@@ -169,105 +173,107 @@ class _Content extends StatelessWidget {
         // Nüfus kaydındaki bilgiler (yalnız okunur): site "Hesap bilgileri" ile aynı.
         section(l.profileSectionPersonal, first: true),
         PersonalInfoCard(user: data.user),
-        section(easy ? l.profileSectionContactEasy : l.profileSectionContact),
-        // Canlı: telefon/e-posta GK API'si üzerinden (live_contact_rows.dart); giriş OIDC ile yapıldığından biyometrik
-        // giriş satırı yoktur.
-        DividedCard(
-          children: live
-              ? liveContactRows(context, data.user)
-              : [
-                  SettingsActionRow(
-                    title: l.profilePhone,
-                    value: data.user.phoneMasked,
-                    action: l.profileChange,
-                    onTap: () => _changeContact(context, ContactKind.phone),
-                  ),
-                  SettingsActionRow(
-                    title: l.profileEmail,
-                    value: data.user.emailMasked,
-                    action: l.profileChange,
-                    onTap: () => _changeContact(context, ContactKind.email),
-                  ),
-                  SettingsActionRow(
-                    title: l.profilePassword,
-                    value: _passwordSubtitle(l),
-                    action: l.profileUpdate,
-                    onTap: () => _changePassword(context),
-                  ),
-                  SettingsSwitchRow(
-                    title: _biometricTitle(l, bioKind),
-                    subtitle: bioKind == null ? l.profileBiometricUnavailable : null,
-                    value: bioOn,
-                    onChanged: bioKind == null ? null : (v) => _toggleBiometric(context, v),
-                  ),
-                ],
-        ),
-        // Açık oturumlar: hem canlıda hem mock'ta.
-        DividedCard(
-          children: [
-            SettingsActionRow(
-              title: l.profileSessionsTitle,
-              value: l.profileSessionsRowValue,
-              action: l.profileSessionsRowAction,
-              onTap: () => context.push(Routes.activeSessions),
-            ),
-            // Gençlik Kulübü onay metinleri (`profil/onaylar`); eksikse program kaydı reddedilir.
-            if (live)
+        if (!child) ...[
+          section(easy ? l.profileSectionContactEasy : l.profileSectionContact),
+          // Canlı: telefon/e-posta GK API'si üzerinden (live_contact_rows.dart); giriş OIDC ile yapıldığından biyometrik
+          // giriş satırı yoktur.
+          DividedCard(
+            children: live
+                ? liveContactRows(context, data.user)
+                : [
+                    SettingsActionRow(
+                      title: l.profilePhone,
+                      value: data.user.phoneMasked,
+                      action: l.profileChange,
+                      onTap: () => _changeContact(context, ContactKind.phone),
+                    ),
+                    SettingsActionRow(
+                      title: l.profileEmail,
+                      value: data.user.emailMasked,
+                      action: l.profileChange,
+                      onTap: () => _changeContact(context, ContactKind.email),
+                    ),
+                    SettingsActionRow(
+                      title: l.profilePassword,
+                      value: _passwordSubtitle(l),
+                      action: l.profileUpdate,
+                      onTap: () => _changePassword(context),
+                    ),
+                    SettingsSwitchRow(
+                      title: _biometricTitle(l, bioKind),
+                      subtitle: bioKind == null ? l.profileBiometricUnavailable : null,
+                      value: bioOn,
+                      onChanged: bioKind == null ? null : (v) => _toggleBiometric(context, v),
+                    ),
+                  ],
+          ),
+          // Açık oturumlar: hem canlıda hem mock'ta.
+          DividedCard(
+            children: [
               SettingsActionRow(
-                title: l.hspConsentsTitle,
-                value: l.hspConsentsRowValue,
-                action: l.hspConsentsRowAction,
-                onTap: () => context.push(Routes.consents),
+                title: l.profileSessionsTitle,
+                value: l.profileSessionsRowValue,
+                action: l.profileSessionsRowAction,
+                onTap: () => context.push(Routes.activeSessions),
               ),
-          ],
-        ),
-        // Bağlı dış giriş yöntemleri (`profil/giris-baglantilari`); merkezi girişte çoğunlukla boş → bölüm gizli.
-        if (live) LoginLinksSection(label: section(l.hsqLinksSection)),
-        section(l.profileSectionNotifications),
-        // Canlı: sunucu tercihi kanal bazlı ve yalnız ticari iletiyi etkiler → ana izin + kanallar (izin kapalıyken pasif).
-        if (prefs.channels case final ch?) ...[
-          // Program duyuruları (`duyuruAcik`) ticari izinden bağımsızdır; sunucu alanı döndürmediyse satır yok.
-          if (ch.programAnnouncements case final on?) ...[
+              // Gençlik Kulübü onay metinleri (`profil/onaylar`); eksikse program kaydı reddedilir.
+              if (live)
+                SettingsActionRow(
+                  title: l.hspConsentsTitle,
+                  value: l.hspConsentsRowValue,
+                  action: l.hspConsentsRowAction,
+                  onTap: () => context.push(Routes.consents),
+                ),
+            ],
+          ),
+          // Bağlı dış giriş yöntemleri (`profil/giris-baglantilari`); merkezi girişte çoğunlukla boş → bölüm gizli.
+          if (live) LoginLinksSection(label: section(l.hsqLinksSection)),
+          section(l.profileSectionNotifications),
+          // Canlı: sunucu tercihi kanal bazlı ve yalnız ticari iletiyi etkiler → ana izin + kanallar (izin kapalıyken pasif).
+          if (prefs.channels case final ch?) ...[
+            // Program duyuruları (`duyuruAcik`) ticari izinden bağımsızdır; sunucu alanı döndürmediyse satır yok.
+            if (ch.programAnnouncements case final on?) ...[
+              DividedCard(
+                children: [
+                  channel(l.hspNotifProgramAnnouncements, l.hspNotifProgramAnnouncementsSub, on, (c, v) => c.copyWith(programAnnouncements: v)),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
             DividedCard(
               children: [
-                channel(l.hspNotifProgramAnnouncements, l.hspNotifProgramAnnouncementsSub, on, (c, v) => c.copyWith(programAnnouncements: v)),
+                channel(l.profileNotifCommercial, l.profileNotifCommercialSub, ch.commercial, (c, v) => c.copyWith(commercial: v)),
+                channel(l.profileNotifChannelPush, null, ch.push, (c, v) => c.copyWith(push: v), enabled: ch.commercial),
+                channel(l.profileNotifChannelSms, null, ch.sms, (c, v) => c.copyWith(sms: v), enabled: ch.commercial),
+                channel(l.profileNotifChannelEmail, null, ch.email, (c, v) => c.copyWith(email: v), enabled: ch.commercial),
+                channel(l.profileNotifChannelWhatsapp, null, ch.whatsapp, (c, v) => c.copyWith(whatsapp: v), enabled: ch.commercial),
               ],
             ),
-            const SizedBox(height: 12),
-          ],
-          DividedCard(
-            children: [
-              channel(l.profileNotifCommercial, l.profileNotifCommercialSub, ch.commercial, (c, v) => c.copyWith(commercial: v)),
-              channel(l.profileNotifChannelPush, null, ch.push, (c, v) => c.copyWith(push: v), enabled: ch.commercial),
-              channel(l.profileNotifChannelSms, null, ch.sms, (c, v) => c.copyWith(sms: v), enabled: ch.commercial),
-              channel(l.profileNotifChannelEmail, null, ch.email, (c, v) => c.copyWith(email: v), enabled: ch.commercial),
-              channel(l.profileNotifChannelWhatsapp, null, ch.whatsapp, (c, v) => c.copyWith(whatsapp: v), enabled: ch.commercial),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: Text(l.profileNotifTransactionalNote, style: AppTypography.body(12, color: context.palette.mut)),
-          ),
-        ] else
-          DividedCard(
-            children: [
-              toggle(
-                l.profileNotifOpportunities,
-                l.profileNotifOpportunitiesSub,
-                prefs.opportunities,
-                (pr, v) => pr.copyWith(opportunities: v),
-              ),
-              toggle(l.profileNotifEvents, l.profileNotifEventsSub, prefs.events, (pr, v) => pr.copyWith(events: v)),
-              toggle(l.profileNotifStreak, l.profileNotifStreakSub, prefs.streakReminder, (pr, v) => pr.copyWith(streakReminder: v)),
-              toggle(
-                l.profileNotifAnnouncements,
-                l.profileNotifAnnouncementsSub,
-                prefs.announcements,
-                (pr, v) => pr.copyWith(announcements: v),
-              ),
-              toggle(l.profileNotifAchievements, l.profileNotifAchievementsSub, prefs.achievements, (pr, v) => pr.copyWith(achievements: v)),
-            ],
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+              child: Text(l.profileNotifTransactionalNote, style: AppTypography.body(12, color: context.palette.mut)),
+            ),
+          ] else
+            DividedCard(
+              children: [
+                toggle(
+                  l.profileNotifOpportunities,
+                  l.profileNotifOpportunitiesSub,
+                  prefs.opportunities,
+                  (pr, v) => pr.copyWith(opportunities: v),
+                ),
+                toggle(l.profileNotifEvents, l.profileNotifEventsSub, prefs.events, (pr, v) => pr.copyWith(events: v)),
+                toggle(l.profileNotifStreak, l.profileNotifStreakSub, prefs.streakReminder, (pr, v) => pr.copyWith(streakReminder: v)),
+                toggle(
+                  l.profileNotifAnnouncements,
+                  l.profileNotifAnnouncementsSub,
+                  prefs.announcements,
+                  (pr, v) => pr.copyWith(announcements: v),
+                ),
+                toggle(l.profileNotifAchievements, l.profileNotifAchievementsSub, prefs.achievements, (pr, v) => pr.copyWith(achievements: v)),
+              ],
+            ),
+        ],
         section(easy ? l.profileSectionAppearanceEasy : l.profileSectionAppearance),
         // Arayüz dili cihazda hemen değişir; sunucudaki tercih (canlı `profil/dil`) arkadan yazılır, hatası dili geri almaz.
         // Yalnız sunucuda etkin diller (`diller`); tek dil kalırsa segment gizli.
@@ -282,12 +288,14 @@ class _Content extends StatelessWidget {
             },
           ),
         ),
-        section(l.profileSectionAccount),
-        Padding(
-          padding: AppSpacing.screenPadding,
-          // Canlı: silme talebi destek kaydı olarak açılır (site de böyle).
-          child: DeleteAccountSection(onRequest: vm.requestDeletion),
-        ),
+        if (!child) ...[
+          section(l.profileSectionAccount),
+          Padding(
+            padding: AppSpacing.screenPadding,
+            // Canlı: silme talebi destek kaydı olarak açılır (site de böyle).
+            child: DeleteAccountSection(onRequest: vm.requestDeletion),
+          ),
+        ],
       ],
     );
   }

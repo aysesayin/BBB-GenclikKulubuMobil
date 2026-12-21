@@ -6,7 +6,9 @@ import '../../../core/network/app_exception.dart';
 import '../../../core/router/routes.dart';
 import '../../../data/models/buan/buan_task.dart';
 import '../../../data/models/buan/buan_wallet.dart';
+import '../../../data/models/profile/child_access.dart';
 import '../../../data/repositories/buan_repository.dart';
+import '../../child_profile/child_access_policy.dart';
 import '../points/buan_points_store.dart';
 import '../tasks/buan_task_events.dart';
 import 'buan_task_section.dart';
@@ -145,6 +147,13 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
 
   /// Tüm bölümlerdeki sunucu görevleri tek listede (yenileme sürerken önceki veriden).
   List<BuanTask> get allTasks => _data?.allTasks ?? const [];
+
+  /// Çocuk oturumunda kapalı ekrana giden görevler listede yok: davet (`davet-baglantim` YETISKIN) ve anket
+  /// (`anket/*` YETISKIN) görevleri ve yolu erişimle kapalı her görev. Yetişkinde hepsi görünür.
+  static const childHiddenTypes = {BuanTaskType.invite, BuanTaskType.survey};
+
+  static bool visibleFor(ChildAccess access, BuanTask task) =>
+      !access.isChild || (!childHiddenTypes.contains(task.type) && !ChildAccessPolicy.blocks(access, routeFor(task)));
 
   /// Görev kartının gideceği ekran. Kilitli / tamamlanmış görevler ve kendi akışı
   /// olmayan türler (Takip Et, Gönül Dostu, BİKO, Fikrin ile Kazan, bilinmeyen)

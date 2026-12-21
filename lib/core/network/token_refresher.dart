@@ -29,9 +29,11 @@ class TokenRefresher {
     required this.path,
     this.envelope = false,
     Future<void> Function()? onRejected,
+    void Function({String? code, String? cause})? onRejectReason,
   }) : _dio = dio,
        _secure = secure,
-       _onRejected = onRejected;
+       _onRejected = onRejected,
+       _onRejectReason = onRejectReason;
 
   final Dio _dio;
   final SecureStorage _secure;
@@ -39,14 +41,27 @@ class TokenRefresher {
   /// Sunucu yenileme jetonunu reddettiğinde (oturum kapatma).
   final Future<void> Function()? _onRejected;
 
+  /// Oturum kapatılmadan hemen önce: ret yanıtının kodu ([code], ör. `cocuk.profil_sona_erdi`) ve yenilemeyi tetikleyen
+  /// 401'in kodu ([cause], ör. `cocuk.oturum_kapandi`; yenileme ucu o oturum için yalnız `oturum.gecersiz` der). Giriş
+  /// ekranı nedeni buradan söyler; ret kuralını değiştirmez.
+  final void Function({String? code, String? cause})? _onRejectReason;
+
   /// Canlı: `LiveEndpoints.refreshToken`, zarfsız `TokenYaniti`. Mock / yerel: `{data:{…}}` zarfı ([envelope]).
   final String path;
   final bool envelope;
 
   Future<RefreshResult>? _inFlight;
+  String? _cause;
 
   /// Süren bir yenileme varsa onu bekler, yoksa yenisini başlatır. Hata fırlatmaz (beklenmedik hata → [RefreshResult.failed]).
-  Future<RefreshResult> refresh() => _inFlight ??= _guarded().whenComplete(() => _inFlight = null);
+  /// [cause]: yenilemeyi tetikleyen 401'in `kod`u (yalnız ret nedeni için; uçuştaki ilk neden kalır).
+  Future<RefreshResult> refresh({String? cause}) {
+    _cause ??= cause;
+    return _inFlight ??= _guarded().whenComplete(() {
+      _inFlight = null;
+      _cause = null;
+    });
+  }
 
   Future<RefreshResult> _guarded() async {
     try {
@@ -64,7 +79,8 @@ class TokenRefresher {
       final res = await _dio.post<Map<String, dynamic>>(path, data: {'refreshToken': sent});
       data = envelope ? (res.data?['data'] as Map?)?.cast<String, dynamic>() : res.data;
     } on DioException catch (e) {
-      return isRejection(e.response?.statusCode, _code(e.response?.data)) ? _reject(sent) : RefreshResult.failed;
+      final code = _code(e.response?.data);
+      return isRejection(e.response?.statusCode, code) ? _reject(sent, code: code) : RefreshResult.failed;
     }
     // Yenileme sürerken çıkış yapıldıysa (ya da başka hesapla girildiyse) gelen jetonlar yazılmaz.
     if (await _secure.refreshToken != sent) return RefreshResult.failed;
@@ -77,8 +93,11 @@ class TokenRefresher {
   }
 
   /// Reddedilen jeton hâlâ depodaysa oturum kapatılır (bu arada yeni oturum açıldıysa ona dokunulmaz).
-  Future<RefreshResult> _reject(String? sent) async {
-    if (await _secure.refreshToken == sent) await _onRejected?.call();
+  Future<RefreshResult> _reject(String? sent, {String? code}) async {
+    if (await _secure.refreshToken == sent) {
+      _onRejectReason?.call(code: code, cause: _cause);
+      await _onRejected?.call();
+    }
     return RefreshResult.rejected;
   }
 
@@ -89,6 +108,8 @@ class TokenRefresher {
 
   /// Kesin ret sayılan 403 kodları (`vatandas.yasakli`: hesap kullanıma kapalı, `kullanici.pasif`: hesap aktif değil).
   static const rejectingCodes = {'vatandas.yasakli', 'kullanici.pasif'};
+
+  static String? codeOf(Object? body) => _code(body);
 
   static String? _code(Object? body) => switch (body) {
     {'kod': final String kod} => kod,

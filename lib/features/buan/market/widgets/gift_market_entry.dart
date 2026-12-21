@@ -5,13 +5,19 @@ import '../../../../core/di/locator.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/gift_market_flag.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/profile/child_access.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
 
 /// Canlıda BU'AN ekranındaki Hediye Pazarı / Hediyelerim girişi; pazar kapalıysa (`hediye-pazari` etkin değil) çizilmez.
 /// Yalnız BU'AN sekme şeridi çizilmediğinde kullanılır; şerit varken pazar Pazar sekmesinden, Hediyelerim pazar
 /// sayfasından açılır.
+/// Hediye pazarı girişi çizilsin mi: pazar açık ([shown]) ve çocuk oturumunda HEDIYE izni var.
+bool giftMarketVisible(BuildContext context, {required bool shown}) =>
+    shown && ChildAccessScope.of(context).allows(ChildPermission.gift);
+
 class GiftMarketEntry extends StatefulWidget {
   const GiftMarketEntry({super.key, this.padding = const EdgeInsets.only(top: 16)});
 
@@ -34,7 +40,7 @@ class _GiftMarketEntryState extends State<GiftMarketEntry> {
     final l = context.l10n;
     return ValueListenableBuilder<bool>(
       valueListenable: GiftMarketFlag.enabled,
-      builder: (context, on, _) => !on
+      builder: (context, on, _) => !giftMarketVisible(context, shown: on)
           ? const SizedBox.shrink()
           : Padding(
               padding: widget.padding,

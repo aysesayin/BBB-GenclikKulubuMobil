@@ -1,6 +1,7 @@
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/profile_stats.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_profile.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/view_model/profile_view_model.dart';
@@ -52,8 +53,8 @@ void main() {
 
   test('çıkış: ortak yol (sunucu + Bursa Hesabı + yerel oturum)', () async {
     final session = MockSessionController();
-    when(session.signOutEverywhere).thenAnswer((_) async {});
-    await vm.signOut(session);
+    when(session.signOutEverywhere).thenAnswer((_) async => SignOutOutcome.signedOut);
+    expect(await vm.signOut(session), SignOutOutcome.signedOut);
     verify(session.signOutEverywhere).called(1);
     verifyNever(session.signOut);
   });

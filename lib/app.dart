@@ -10,8 +10,10 @@ import 'core/network/api_endpoints.dart';
 import 'core/network/api_result.dart';
 import 'core/network/live_features.dart';
 import 'core/router/app_router.dart';
+import 'core/router/routes.dart';
 import 'core/router/top_location.dart';
 import 'core/services/connectivity_service.dart';
+import 'core/session/child_access_controller.dart';
 import 'core/session/session_controller.dart';
 import 'core/storage/cache_store.dart';
 import 'core/theme/app_icon_controller.dart';
@@ -21,6 +23,7 @@ import 'core/theme/locale_controller.dart';
 import 'core/theme/theme_color_controller.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/theme/ui_prefs_controller.dart';
+import 'data/models/profile/child_access.dart';
 import 'data/repositories/app_repository.dart';
 import 'data/services/buan_tasks_service.dart';
 import 'data/services/live/live_buan_tasks_service.dart';
@@ -42,7 +45,13 @@ class GenclikApp extends StatefulWidget {
 }
 
 class _GenclikAppState extends State<GenclikApp> {
-  late final GoRouter _router = createRouter(sl<SessionController>());
+  /// Çocuk profili erişimi (menü, sekmeler, rota koruması); DI'sız testte yok (yetişkin).
+  final ChildAccessController? _childAccess = sl.isRegistered<ChildAccessController>() ? sl<ChildAccessController>() : null;
+
+  late final GoRouter _router = createRouter(sl<SessionController>(), childAccess: _childAccess);
+
+  /// Oturum son bakışta açık mıydı (kapanma anını yakalamak için).
+  bool _wasSignedIn = false;
 
   /// Canlı BU'AN: günde bir "uygulamaya giriş" bildirimi.
   BuanAppLoginReporter? _appLogin;
@@ -61,9 +70,20 @@ class _GenclikAppState extends State<GenclikApp> {
 
   void _onRoute() => _celebrations?.onRoute(_path);
 
+  /// Sunucu çocuk oturumunu kapattı (veli cihazı kaldırdı, 18 yaş): giriş ekranı nedeniyle açılır.
+  void _onSession() {
+    final session = sl<SessionController>();
+    final closed = _wasSignedIn && session.isGuest;
+    _wasSignedIn = session.isAuthenticated;
+    if (closed && session.signOutReason != null) _router.go(Routes.login);
+  }
+
   @override
   void initState() {
     super.initState();
+    _childAccess?.start();
+    _wasSignedIn = sl<SessionController>().isAuthenticated;
+    sl<SessionController>().addListener(_onSession);
     // Tema rengi: son bilinen site renkleriyle açılır, panelde değiştiyse burada yenilenir (canlıda).
     unawaited(sl<ThemeColorController>().refreshSite());
     // Uygulama ikonu: panelin seçimi okunur, geçerli ikon telefona bildirilir (Android'de çıkınca değişir).
@@ -75,8 +95,14 @@ class _GenclikAppState extends State<GenclikApp> {
         _favoriteMigration = OpportunityFavoriteMigration(session: sl(), cache: sl<CacheStore>(), service: opportunities)..start();
       }
       if (sl<BuanTasksService>() case final LiveBuanTasksService buan when LiveFeatures.on(LiveDomain.buan)) {
+        // Çocuk oturumunda BUAN izni kapalıyken arka plan BU'AN istekleri (kutlama, uygulama girişi, adım) gitmez;
+        // izin açılınca (erişim değişince) yeniden denenir.
+        final access = _childAccess;
+        bool buanAllowed() => access?.allows(ChildPermission.buan) ?? true;
         final celebrations = _celebrations = BuanCelebrationPresenter(
           session: sl(),
+          allowed: buanAllowed,
+          allowedChanges: access,
           fetch: buan.celebrations,
           markSeen: buan.markCelebrationsSeen,
           context: () => _router.routerDelegate.navigatorKey.currentContext,
@@ -89,7 +115,13 @@ class _GenclikAppState extends State<GenclikApp> {
           return r;
         }
 
-        _appLogin = BuanAppLoginReporter(session: sl(), cache: sl<CacheStore>(), send: () => thenCelebrate(buan.appLogin()))..start();
+        _appLogin = BuanAppLoginReporter(
+          session: sl(),
+          cache: sl<CacheStore>(),
+          send: () => thenCelebrate(buan.appLogin()),
+          allowed: buanAllowed,
+          allowedChanges: access,
+        )..start();
         // Telefon sayarı adım ekranıyla aynı kayıtta: açılışta okunan değer ekranda da sayılır.
         final health = HealthStepSensor(tracker: StepTracker.cache(sl<CacheStore>()));
         _steps = BuanStepsReporter(
@@ -98,6 +130,8 @@ class _GenclikAppState extends State<GenclikApp> {
           today: health.todayTotalSilently,
           yesterday: health.yesterdayTotal,
           send: ({required date, required steps}) => thenCelebrate(buan.reportSteps(date: date, steps: steps)),
+          allowed: buanAllowed,
+          allowedChanges: access,
         )..start();
         _router.routerDelegate.addListener(_onRoute);
         // İlk kare çizilip yönlendirme oturunca (açılış ekranı geçince) sorulur.
@@ -108,6 +142,7 @@ class _GenclikAppState extends State<GenclikApp> {
 
   @override
   void dispose() {
+    sl<SessionController>().removeListener(_onSession);
     _appLogin?.dispose();
     _favoriteMigration?.dispose();
     _steps?.dispose();
@@ -131,7 +166,7 @@ class _GenclikAppState extends State<GenclikApp> {
         ],
         child: Selector3<ThemeController, LocaleController, ThemeColorController, (ThemeMode, Locale, BrandColors)>(
           selector: (_, t, l, c) => (t.mode, l.locale, c.colors),
-          builder: (context, prefs, _) => MaterialApp.router(
+          builder: (context, prefs, _) => _withChildAccess(MaterialApp.router(
             onGenerateTitle: (ctx) => ctx.l10n.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightFor(prefs.$3),
@@ -149,7 +184,12 @@ class _GenclikAppState extends State<GenclikApp> {
             builder: (context, child) {
               return AppMediaScope(child: child ?? const SizedBox.shrink());
             },
-          ),
+          )),
         ),
       );
+
+  Widget _withChildAccess(Widget app) {
+    final controller = _childAccess;
+    return controller == null ? app : ChildAccessScope(controller: controller, child: app);
+  }
 }

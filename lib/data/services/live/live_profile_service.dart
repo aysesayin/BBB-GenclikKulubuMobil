@@ -1,6 +1,7 @@
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
+import '../../../core/network/child_profile_codes.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/interceptors/live_token_interceptor.dart';
 import '../../../core/network/live_features.dart';
@@ -420,10 +421,15 @@ class LiveProfileService extends ProfileService {
     );
   }
 
-  /// Çıkış: `auth/bursa-hesap/cikis` + merkez çıkış adresi ([AuthService.signOutRemote]).
+  /// Çıkış: `auth/bursa-hesap/cikis` + merkez çıkış adresi ([AuthService.signOutRemote]). Veli bağlamış çocuk
+  /// oturumunda 403 `cocuk.cikis_onayi_gerekli` (çıkış PIN/veli onayıyla) [ForbiddenException] olarak döner.
   @override
   Future<ApiResult<void>> logout() async {
-    await _auth.signOutRemote();
+    try {
+      await _auth.signOutRemote();
+    } on ChildLogoutApprovalRequired {
+      return const Failure(ForbiddenException(code: ChildProfileCodes.logoutApprovalRequired));
+    }
     return const Success(null);
   }
 

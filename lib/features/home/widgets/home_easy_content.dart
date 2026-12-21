@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/routes.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
 import '../../../data/models/home/home_items.dart';
+import '../../../data/models/profile/child_access.dart';
 import '../../../l10n/l10n.dart';
+import '../../child_profile/child_access_policy.dart';
 import '../home_links.dart';
 import '../view_model/home_view_model.dart';
 import 'home_deals.dart';
@@ -53,8 +56,16 @@ class _HomeEasyContentState extends State<HomeEasyContent> {
     final pad = MediaQuery.paddingOf(context);
     final l = context.l10n;
     final feed = widget.feed;
-    final rest = HomeViewModel.blocksOf(feed).where((b) => !HomeEasyContent.hidden.contains(b)).toList();
-    final tasks = feed.tasks.take(HomeEasyContent.maxTasks).toList();
+    final access = ChildAccessScope.of(context);
+    final rest = HomeViewModel.blocksOf(feed, access: access).where((b) => !HomeEasyContent.hidden.contains(b)).toList();
+    // Görevler BU'AN'dır: çocuk oturumunda BUAN kapalıysa çizilmez.
+    // Kapalı ekrana (davet, anket) giden görev de çizilmez.
+    final tasks = access.allows(ChildPermission.buan)
+        ? feed.tasks
+              .where((t) => !ChildAccessPolicy.blocks(access, t.link.type == 'web' ? null : routeForLink(t.link)))
+              .take(HomeEasyContent.maxTasks)
+              .toList()
+        : const <HomeTask>[];
     return ColoredBox(
       color: context.palette.bg,
       child: RefreshIndicator(
@@ -116,7 +127,7 @@ class HomeEasyShortcuts extends StatelessWidget {
       (l.homeShortcutTennis, AppIcons.tennis, p.tile5, Routes.tennis),
       (l.homeEasyEvents, AppIcons.calendar, p.tile3, Routes.events),
       (l.homeEasyDeals, AppIcons.tag, p.tile1, Routes.opportunities),
-    ].where((i) => !isHiddenRoute(i.$4));
+    ].where((i) => !isHiddenRoute(i.$4, ChildAccessScope.of(context)));
     return Semantics(
       container: true,
       label: l.homeShortcutsSemantics,

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -28,7 +29,9 @@ class SupportView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => SupportViewModel(sl<SupportRepository>(), sl<ProfileRepository>())..load(),
+    // Çocuk oturumu: yalnız SSS ve yasal metinler (destek talebi ve hesap silme veliye ait).
+    create: (ctx) =>
+        SupportViewModel(sl<SupportRepository>(), sl<ProfileRepository>(), legalOnly: ChildAccessScope.read(ctx).isChild)..load(),
     child: _Body(legal: legal),
   );
 }
@@ -117,8 +120,9 @@ class _ContentState extends State<_Content> {
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 32),
       children: [
         if (widget.offline) const OfflineBanner(),
-        SupportForm(categories: data.categories),
-        Padding(
+        if (!vm.legalOnly) ...[
+          SupportForm(categories: data.categories),
+          Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,7 +136,8 @@ class _ContentState extends State<_Content> {
               ],
             ],
           ),
-        ),
+          ),
+        ],
         if (data.faq.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -154,10 +159,9 @@ class _ContentState extends State<_Content> {
               CapsLabel(l.profileLegalTitle),
               const SizedBox(height: 10),
               const LegalLinksCard(),
-              const SizedBox(height: 16),
               // Canlı: silme talebi destek kaydı olarak açılır. Uygulama hesap.bursa.bel.tr'ye yalnız
-              // giriş/üyelik için gider; merkezi hesap silme bağlantısı burada yok.
-              DeleteAccountSection(onRequest: vm.requestDeletion),
+              // giriş/üyelik için gider; merkezi hesap silme bağlantısı burada yok. Çocukta yok (veliye ait).
+              if (!vm.legalOnly) ...[const SizedBox(height: 16), DeleteAccountSection(onRequest: vm.requestDeletion)],
             ],
           ),
         ),

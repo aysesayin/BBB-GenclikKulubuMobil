@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
+import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/profile/delete_request.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../child_profile/child_sign_out_flow.dart';
 import '../../widgets/profile_icons.dart';
 import '../../widgets/profile_ui.dart';
 
@@ -21,11 +23,13 @@ class DeleteRequestedView extends StatelessWidget {
   final DeleteRequestReceipt? receipt;
 
   Future<void> _signOut(BuildContext context) async {
-    final session = context.read<SessionController>();
-    final router = GoRouter.of(context);
-    // Profil › Çıkış ile aynı: sunucu + Bursa Hesabı oturumu da kapanır (yalnız yerel çıkış merkez çerezini bırakırdı).
-    await session.signOutEverywhere();
-    router.go(Routes.welcome);
+    // Profil › Çıkış ile aynı: sunucu + Bursa Hesabı oturumu da kapanır (yalnız yerel çıkış merkez çerezini bırakırdı);
+    // veli bağlamış çocuk oturumu PIN/veli onayı ekranından kapanır.
+    await ChildSignOutFlow.signOut(
+      context,
+      session: context.read<SessionController>(),
+      access: ChildAccessScope.read(context),
+    );
   }
 
   String _body(BuildContext context) {

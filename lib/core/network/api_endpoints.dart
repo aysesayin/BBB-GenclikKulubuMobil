@@ -117,6 +117,14 @@ class ApiEndpoints {
   static const discounts = '/users/me/discounts';
   static const discountDocument = '/users/me/discount-documents';
   static const children = '/users/me/children';
+  // Oturumun profili ve açık bölümleri (canlı `profil/erisim`); `CHILD_MOCK=true` derlemesi çocuk fixture'ını okur.
+  static const meAccess = '/users/me/access';
+  static const meAccessChild = '/users/me/access-child';
+  // Cihaz bağlama (mock; canlısı LiveEndpoints.childLink*). Hata fixture'ları `child-session.link-*.post.json`.
+  static const childConsentText = '/consent-texts/child-profile';
+  static String childLinkCode(String childId) => '/users/me/children/$childId/link-code';
+  static const childLink = '/child-session/link';
+  static const childAssign = '/child-session/assign';
   static const deleteAccount = '/users/me/delete-request';
   static const digitalCard = '/users/me/card'; // dinamik QR token + 4 haneli kod
   static const digitalCardToken = '/users/me/card/token'; // 30 sn'lik dönen token

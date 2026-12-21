@@ -1,5 +1,6 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/child_profile_codes.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/services/oidc_browser_flow.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
@@ -76,6 +77,7 @@ void main() {
     int staleStates = 0,
     bool mobileClosed = false,
     int expiredLogouts = 0,
+    bool logoutNeedsApproval = false,
     String startUrl = 'https://hesap.bursa.bel.tr/connect/authorize?state=durum-1',
   }) async {
     SharedPreferences.setMockInitialValues({});
@@ -98,6 +100,12 @@ void main() {
           if (expired > 0 && o.path == '/auth/bursa-hesap/cikis') {
             expired--;
             final response = Response<Object?>(requestOptions: o, statusCode: 401, data: {'title': 'Yetkisiz', 'status': 401});
+            h.reject(DioException(requestOptions: o, response: response, type: DioExceptionType.badResponse), true);
+            return;
+          }
+          if (logoutNeedsApproval && o.path == '/auth/bursa-hesap/cikis') {
+            final problem = {'title': 'Çıkış onayı gerekli', 'status': 403, 'kod': 'cocuk.cikis_onayi_gerekli'};
+            final response = Response<Object?>(requestOptions: o, statusCode: 403, data: problem);
             h.reject(DioException(requestOptions: o, response: response, type: DioExceptionType.badResponse), true);
             return;
           }
@@ -326,5 +334,15 @@ void main() {
     await s.signOutRemote();
     expect(calls, isEmpty);
     expect(browser.signedOut, isTrue);
+  });
+
+  test('çıkış: 403 cocuk.cikis_onayi_gerekli → ChildLogoutApprovalRequired (yerel oturum silinmez), yeniden denenmez', () async {
+    final browser = _FakeBrowser();
+    final secure = _MemorySecure();
+    await secure.saveTokens(access: 'a', refresh: 'r');
+    final s = await service(browser, secure, logoutNeedsApproval: true);
+    await expectLater(s.signOutRemote(), throwsA(isA<ChildLogoutApprovalRequired>()));
+    expect(calls.map((c) => c.path), ['/auth/bursa-hesap/cikis']);
+    expect(await secure.refreshToken, 'r', reason: 'jetonlar sunucu onayı olmadan silinmez');
   });
 }

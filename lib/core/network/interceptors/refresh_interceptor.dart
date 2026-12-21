@@ -30,7 +30,9 @@ class RefreshInterceptor extends Interceptor {
     final current = await _secure.accessToken;
     if (current == null) return handler.next(err); // misafir
     // İstek eski jetonla gittiyse başka bir istek jetonu zaten yeniledi: yenilemeden tekrarla.
-    if (req.headers['Authorization'] == 'Bearer $current' && await _refresher.refresh() != RefreshResult.refreshed) {
+    // 401'in kodu (ör. `cocuk.oturum_kapandi`) yenileme reddedilirse giriş ekranında nedeni söylemek içindir.
+    final cause = TokenRefresher.codeOf(err.response?.data);
+    if (req.headers['Authorization'] == 'Bearer $current' && await _refresher.refresh(cause: cause) != RefreshResult.refreshed) {
       return handler.next(err);
     }
     req.extra[_retried] = true;

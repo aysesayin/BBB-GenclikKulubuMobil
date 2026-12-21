@@ -9,6 +9,7 @@ import '../storage/secure_storage.dart';
 import 'api_endpoints.dart';
 import 'dio_client.dart';
 import 'interceptors/auth_interceptor.dart';
+import 'interceptors/child_access_interceptor.dart';
 import 'interceptors/error_interceptor.dart';
 import 'interceptors/live_token_interceptor.dart';
 import 'interceptors/logging_interceptor.dart';
@@ -19,13 +20,15 @@ import 'token_refresher.dart';
 ///
 /// Jeton yenileme ayrı, önleyicisiz bir Dio ile yapılır ([TokenRefresher]); reddedilen yenileme oturumu kapatır.
 /// [language]: `Accept-Language` (uygulama dili). [adapter] yalnız testte verilir: sahte sunucuyu hem bu istemci
-/// hem yenileme istemcisi kullanır.
+/// hem yenileme istemcisi kullanır. [onChildPermissionOff]: bir istek 403 `cocuk.izin_kapali` aldı (çocuk erişimi
+/// yenilenir, bkz. [ChildAccessInterceptor]).
 Dio createLiveDio({
   required String baseUrl,
   required SecureStorage secure,
   required SessionController session,
   String Function()? language,
   HttpClientAdapter? adapter,
+  void Function()? onChildPermissionOff,
 }) {
   Dio bare() {
     final d = Dio(DioClient.baseOptions().copyWith(baseUrl: baseUrl));
@@ -46,6 +49,7 @@ Dio createLiveDio({
     secure: secure,
     path: LiveEndpoints.refreshToken,
     onRejected: session.signOut,
+    onRejectReason: session.noteRejection,
   );
   final live = bare();
   live.interceptors.addAll([
@@ -53,6 +57,7 @@ Dio createLiveDio({
     LiveTokenInterceptor(refresher: refresher, secure: secure),
     if (kDebugMode) LoggingInterceptor(),
     ErrorInterceptor(),
+    if (onChildPermissionOff != null) ChildAccessInterceptor(onPermissionOff: onChildPermissionOff),
     RefreshInterceptor(dio: live, secure: secure, refresher: refresher),
   ]);
   return live;

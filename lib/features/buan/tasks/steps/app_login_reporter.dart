@@ -19,7 +19,10 @@ class BuanAppLoginReporter {
     required CacheStore cache,
     required Future<ApiResult<int>> Function() send,
     DateTime Function()? clock,
+    bool Function()? allowed,
+    this.allowedChanges,
   }) : _session = session,
+       _allowed = allowed,
        _cache = cache,
        _send = send,
        _clock = clock ?? DateTime.now;
@@ -28,6 +31,11 @@ class BuanAppLoginReporter {
   final CacheStore _cache;
   final Future<ApiResult<int>> Function() _send;
   final DateTime Function() _clock;
+
+  /// [allowed]: false iken (çocuk oturumunda BUAN izni kapalı) istek gitmez; [allowedChanges] değişince yeniden
+  /// denenir (izin açılınca).
+  final bool Function()? _allowed;
+  final Listenable? allowedChanges;
   // `user.` öneki: çıkışta (clearApiCache) silinir; değerde hesap kimliği de tutulur.
   static const _key = 'user.buan.app_login.day';
 
@@ -36,12 +44,14 @@ class BuanAppLoginReporter {
 
   void start() {
     _session.addListener(_check);
+    allowedChanges?.addListener(_check);
     _lifecycle = AppLifecycleListener(onResume: _check);
     _check();
   }
 
   void dispose() {
     _session.removeListener(_check);
+    allowedChanges?.removeListener(_check);
     _lifecycle?.dispose();
   }
 
@@ -50,7 +60,7 @@ class BuanAppLoginReporter {
   /// Bugün gönderilmediyse ve oturum açıksa bir kez gönderir.
   Future<void> report() async {
     final today = '${isoDay(_clock())}|${_session.user?.id ?? ''}'; // gün + hesap
-    if (_busy || _session.isGuest || _cache.readString(_key) == today) return;
+    if (_busy || _session.isGuest || !(_allowed?.call() ?? true) || _cache.readString(_key) == today) return;
     _busy = true;
     try {
       final r = await _send();

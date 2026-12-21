@@ -1,9 +1,20 @@
 import 'package:flutter/widgets.dart';
 
+import '../network/child_profile_codes.dart';
 import '../storage/cache_store.dart';
 import '../storage/secure_storage.dart';
 
 enum SessionStatus { unknown, guest, authenticated }
+
+/// [SessionController.signOutEverywhere] sonucu.
+enum SignOutOutcome {
+  /// Yerel oturum silindi (sunucu çıkışı başarılı ya da hatası çıkışı engellemedi).
+  signedOut,
+
+  /// Sunucu düz çıkışı 403 `cocuk.cikis_onayi_gerekli` ile reddetti: veli bağlamış çocuk oturumu. Yerel oturum
+  /// **silinmedi**; çıkış PIN/veli onayı ekranından yapılır.
+  approvalRequired,
+}
 
 /// Oturumdaki kullanıcının özet bilgisi (başlık, avatar baş harfleri).
 /// Ayrıntılı profil `/users/me` ile ProfileRepository'den gelir.
@@ -96,12 +107,40 @@ class SessionController extends ChangeNotifier {
 
   Future<void> markPermissionsShown() => _cache.writeBool(_kPermissions, value: true);
 
+  String? _signOutReason;
+
+  /// Sunucunun kapattığı oturumun nedeni (yalnız [ChildProfileCodes.signOutReasons]: veli cihazı kaldırdı, 18 yaş).
+  /// Giriş ekranı kısa bir açıklama gösterir ve [clearSignOutReason] ile siler; yeni girişte de silinir.
+  String? get signOutReason => _signOutReason;
+
+  /// Yenileme reddedildi, oturum kapanmak üzere (TokenRefresher çağırır): ret yanıtının kodu [code] önce, yoksa
+  /// yenilemeyi tetikleyen 401'in kodu [cause]. Çocuk profili dışındaki nedenler (süresi dolmuş oturum) not edilmez.
+  void noteRejection({String? code, String? cause}) {
+    if (_closingConfirmed) return; // çocuk çıkışı onaylandı: kancaların 401'i neden değildir
+    final reason = [code, cause].firstWhere(ChildProfileCodes.signOutReasons.contains, orElse: () => null);
+    if (reason != null) _signOutReason = reason;
+  }
+
+  void clearSignOutReason() => _signOutReason = null;
+
   Future<void> signIn({required String accessToken, required String refreshToken, required SessionUser user}) async {
+    _signOutReason = null;
     await _secure.saveTokens(access: accessToken, refresh: refreshToken);
     await _cache.writeJson(_kUser, user.toJson());
     _user = user;
     _status = SessionStatus.authenticated;
     notifyListeners();
+  }
+
+  /// Oturum girişsiz el değiştirdi (çocuk profili "Bu cihazı çocuğa ata"): velinin oturumu sunucuda zaten kapandı,
+  /// yerine çocuk oturumu açıldı. Çıkış kancaları **çalışmaz** (push silme yeni oturumu vururdu); [signOutConfirmed]
+  /// gibi yerel temizlik yapılır: kişiye bağlı önbellek (`user.*`, API yanıtları) silinir, jetonlar ve kullanıcı
+  /// yazılır. Kullanıcı değiştiği için ekran belleği de dinleyicide silinir. Jetonların bitişi ve oturum kimliği
+  /// çağıran tarafından önceden yazılmış olabilir (saveTokens yalnız verilen alanları değiştirir).
+  Future<void> replaceSession({required String accessToken, required String refreshToken, required SessionUser user}) async {
+    _signOutReason = null;
+    await _cache.clearApiCache();
+    await signIn(accessToken: accessToken, refreshToken: refreshToken, user: user);
   }
 
   void continueAsGuest() {
@@ -120,22 +159,46 @@ class SessionController extends ChangeNotifier {
 
   /// Kişinin istediği çıkışta [signOutEverywhere]'in yerel temizlikten ÖNCE çağırdığı sunucu çıkışı (DI bağlar:
   /// sunucu oturumu + Bursa Hesabı pencere çerezleri). Çekirdek veri katmanını tanımasın diye işlev olarak verilir.
+  /// Sunucu çıkışı 403 `cocuk.cikis_onayi_gerekli` ile reddederse [ChildLogoutApprovalRequired] fırlatır.
   void setRemoteSignOut(Future<void> Function() remote) => _remoteSignOut = remote;
 
   /// Kişinin istediği çıkış (Profil › Çıkış, silme talebi sonrası, "yeniden giriş"): önce sunucu ve merkez oturumu
   /// kapatılır (hata çıkışı engellemez), sonra yerel oturum ([signOut]). Yenileme reddi gibi sunucunun zaten
   /// kapattığı oturumlar yalnız [signOut] çağırır.
-  Future<void> signOutEverywhere() async {
+  ///
+  /// İstisna: sunucu "çıkış onayı gerekli" derse ([ChildLogoutApprovalRequired]) token'lar silinmez, oturum açık
+  /// kalır ve [SignOutOutcome.approvalRequired] döner (çocuk oturumu yalnız PIN/veli onayıyla kapanır; yerelde silmek
+  /// sunucu oturumunu ve cihaz kaydını açık bırakırdı).
+  Future<SignOutOutcome> signOutEverywhere() async {
+    _signOutReason = null; // kişinin kendi çıkışı: giriş ekranı neden söylemez
     final remote = _remoteSignOut;
     if (remote != null) {
       try {
         await remote();
+      } on ChildLogoutApprovalRequired {
+        return SignOutOutcome.approvalRequired;
       } on Object catch (e) {
         debugPrint('[session] remoteSignOut: $e');
       }
     }
     await signOut();
+    return SignOutOutcome.signedOut;
   }
+
+  /// Çocuğun çıkışı sunucuda kapandı (PIN, veli onayı ya da kod; ya da oturum zaten yok): yalnız yerel oturum silinir.
+  /// Çıkış kancaları (push kaydı silme) artık kapalı oturumla 401 alıp yenileme reddine düşebilir; o ret "velin
+  /// cihazı kaldırdı" nedeni bırakmaz (kişinin kendi çıkışı, giriş ekranı neden söylemez).
+  Future<void> signOutConfirmed() async {
+    _signOutReason = null;
+    _closingConfirmed = true;
+    try {
+      await signOut();
+    } finally {
+      _closingConfirmed = false;
+    }
+  }
+
+  bool _closingConfirmed = false;
 
   /// Yalnız yerel çıkış: refresh reddedildiğinde (sunucu oturumu zaten kapalı) ya da [signOutEverywhere]'in son adımı.
   Future<void> signOut() async {

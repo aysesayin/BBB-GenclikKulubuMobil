@@ -8,7 +8,9 @@ import '../../core/network/api_endpoints.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/home/app_link.dart';
+import '../../data/models/profile/child_access.dart';
 import '../../data/models/profile/favorite.dart';
+import '../child_profile/child_access_policy.dart';
 
 /// Panel bağlantısını ([AppLink]) uygulama rotasına çevirir. Bilinmeyen tür → null.
 String? routeForLink(AppLink link) {
@@ -114,8 +116,10 @@ bool _isTabPageFromOutside(BuildContext context, String route) {
   return target.isNotEmpty && target.last is ShellRouteMatch;
 }
 
-/// Canlıda karşılığı olmayan ekrana giden kısayol / kart hiç çizilmez ("Yakında" yok).
-bool isHiddenRoute(String? route) => route != null && ApiConfig.isLive && Routes.isLiveUnavailable(route);
+/// Canlıda karşılığı olmayan ekrana giden kısayol / kart hiç çizilmez ("Yakında" yok). Çocuk oturumunda ([access],
+/// ekranda `ChildAccessScope.of(context)`) veliye ait ya da izni kapalı ekrana giden de çizilmez ([ChildAccessPolicy]).
+bool isHiddenRoute(String? route, [ChildAccess access = ChildAccess.adult]) =>
+    route != null && ((ApiConfig.isLive && Routes.isLiveUnavailable(route)) || ChildAccessPolicy.blocks(access, route));
 
 /// [AppLink]'i açar: `web` (yalnız https) tarayıcıda; eşlenemeyen bağlantı sessizce yok sayılır.
 void openLink(BuildContext context, AppLink? link) {

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../storage/secure_storage.dart';
+import '../api_endpoints.dart';
 import '../token_refresher.dart';
 import 'refresh_interceptor.dart';
 
@@ -23,6 +24,11 @@ class LiveTokenInterceptor extends Interceptor {
   /// 401 tekrarında eskir. Bu yüzden değer gönderim anında saklı jetonla yeniden yazılır (tekrar da bu önleyiciden geçer).
   static const currentRefreshHeader = 'X-Mevcut-Refresh-Token';
   static const currentRefreshField = 'mevcutRefreshToken';
+
+  /// Çocuk oturumu uçları (`cocuk-oturumu/*`: çıkış, çıkış isteği, ata) bu cihazı gövdedeki `refreshToken` ile tanır;
+  /// istek öncesi yenileme refresh token'ı döndürürse çağıranın okuduğu değer eskirdi. Bu yollarda alan da gönderim anında
+  /// güncellenir.
+  static const childSessionRefreshField = 'refreshToken';
 
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
@@ -47,11 +53,17 @@ class LiveTokenInterceptor extends Interceptor {
   Future<void> _attachCurrentRefresh(RequestOptions options) async {
     final data = options.data;
     final body = data is Map<String, Object?> && data.containsKey(currentRefreshField) ? data : null;
+    final childBody = data is Map<String, Object?> &&
+            options.path.startsWith(LiveEndpoints.childSessionPrefix) &&
+            data.containsKey(childSessionRefreshField)
+        ? data
+        : null;
     final inHeader = options.headers.containsKey(currentRefreshHeader);
-    if (!inHeader && body == null) return;
+    if (!inHeader && body == null && childBody == null) return;
     final refresh = await _secure.refreshToken;
     if (refresh == null || refresh.isEmpty) return; // oturum kapandı: istek zaten misafir gider
     if (inHeader) options.headers[currentRefreshHeader] = refresh;
     if (body != null) options.data = <String, Object?>{...body, currentRefreshField: refresh};
+    if (childBody != null) options.data = <String, Object?>{...childBody, childSessionRefreshField: refresh};
   }
 }

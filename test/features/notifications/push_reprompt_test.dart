@@ -37,6 +37,9 @@ class _FakePush implements PushService {
 
   @override
   Future<String?> takeLaunchRoute() async => null;
+
+  @override
+  Future<void> reRegister({String? refreshToken}) async {}
 }
 
 void main() {

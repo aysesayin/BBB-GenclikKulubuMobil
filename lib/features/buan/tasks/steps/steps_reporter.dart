@@ -24,7 +24,10 @@ class BuanStepsReporter {
     required Future<ApiResult<Object?>> Function({required String date, required int steps}) send,
     DateTime Function()? clock,
     this.minInterval = const Duration(minutes: 15),
+    bool Function()? allowed,
+    this.allowedChanges,
   }) : _session = session,
+       _allowed = allowed,
        _cache = cache,
        _today = today,
        _yesterday = yesterday,
@@ -37,6 +40,11 @@ class BuanStepsReporter {
   final Future<int?> Function() _yesterday;
   final Future<ApiResult<Object?>> Function({required String date, required int steps}) _send;
   final DateTime Function() _clock;
+
+  /// [allowed]: false iken (çocuk oturumunda BUAN izni kapalı) istek gitmez; [allowedChanges] değişince yeniden
+  /// denenir (izin açılınca).
+  final bool Function()? _allowed;
+  final Listenable? allowedChanges;
 
   /// Öne gelişler arasında en az bu kadar (sunucu dakikada 6 istek kabul eder; belge 15–30 dk önerir).
   final Duration minInterval;
@@ -52,12 +60,14 @@ class BuanStepsReporter {
 
   void start() {
     _session.addListener(_check);
+    allowedChanges?.addListener(_check);
     _lifecycle = AppLifecycleListener(onResume: _check);
     _check();
   }
 
   void dispose() {
     _session.removeListener(_check);
+    allowedChanges?.removeListener(_check);
     _lifecycle?.dispose();
   }
 
@@ -67,7 +77,7 @@ class BuanStepsReporter {
   Future<void> report() async {
     final now = _clock();
     final user = _session.user?.id ?? '';
-    if (_busy || _session.isGuest) return;
+    if (_busy || _session.isGuest || !(_allowed?.call() ?? true)) return;
     if (_lastRun case final t? when now.difference(t) < minInterval) return;
     final day = '${isoDay(now)}|$user';
     if (_cache.readString(_offKey) == day) return;

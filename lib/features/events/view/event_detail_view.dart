@@ -10,6 +10,7 @@ import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/services/device_calendar.dart';
+import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
@@ -183,6 +184,8 @@ class _Body extends StatelessWidget {
               onCalendar: () => _addToCalendar(context, data),
               // Çok günlü programda (spor okulu, kurs) tek takvim kaydı anlamsız: yerine ücret.
               leading: _multiDay(data) ? EventPriceLabel(price: data.price) : null,
+              // Çocuk oturumunda başvuru veliye ait (sunucu 403 `cocuk.veli_gerekli`): düğme yok.
+              showApply: !ChildAccessScope.of(context).isChild,
               opensLabel: switch (data.registration?.salesStart) {
                 final d? => l.pbCtaOpensAt(Fmt.pattern('d MMM HH:mm', Localizations.localeOf(context).toString()).format(d.toLocal())),
                 null => null,

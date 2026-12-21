@@ -14,10 +14,13 @@ import 'application_calendar.dart';
 /// Başvuru kartının kısayolları (site gibi): onaylı kayıtta Takvime ekle ve Yol tarifi, sunucu önerdiyse Yeni döneme
 /// kaydol. Bilgisi olmayan kısayol çizilmez; hiçbiri yoksa yer kaplamaz.
 class ApplicationShortcuts extends StatelessWidget {
-  const ApplicationShortcuts({super.key, required this.app, required this.now});
+  const ApplicationShortcuts({super.key, required this.app, required this.now, this.readOnly = false});
 
   final Application app;
   final DateTime now;
+
+  /// Çocuk oturumu: "Yeni döneme kaydol" (başvuru) veliye ait, gösterilmez; takvim ve yol tarifi kalır.
+  final bool readOnly;
 
   bool get _approved => app.status == ApplicationStatus.approved || app.status == ApplicationStatus.accepted;
 
@@ -52,7 +55,7 @@ class ApplicationShortcuts extends StatelessWidget {
     final l = context.l10n;
     final calendar = _approved && applicationCalendarEvents(app, now: now, perWeekday: false).isNotEmpty;
     final directions = _directions;
-    final next = app.nextTermLink;
+    final next = readOnly ? null : app.nextTermLink;
     if (!calendar && directions == null && next == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
