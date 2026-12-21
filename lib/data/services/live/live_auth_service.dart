@@ -49,10 +49,10 @@ class LiveAuthService extends AuthService {
     var start = await begin(mobile: true);
     if (start case Failure(error: ValidationException(code: _mobileClosed))) start = await begin(mobile: false);
     if (start case Failure(:final error)) return Failure(error);
-    final url = Uri.tryParse((start.dataOrNull?['redirectUrl'] as String?) ?? '');
-    if (url == null) return const Failure(ParseException('redirectUrl yok'));
+    final url = authorizeUrlOf(start.dataOrNull);
+    if (url case Failure(:final error)) return Failure(error);
 
-    final authorized = await _authorize(url);
+    final authorized = await _authorize(url.dataOrNull!);
     if (authorized case Failure(:final error)) return Failure(error);
     final r = await _complete(authorized.dataOrNull!);
     if (r case Failure(error: UnauthorizedException(code: 'giris.durum_gecersiz')) when !retried) {
@@ -86,14 +86,29 @@ class LiveAuthService extends AuthService {
         if (attempt > 1 || !_scopeErrors.contains(e.reason) || state.isEmpty) return const Failure(CancelledException());
         final next = await _live.post(LiveEndpoints.oidcScopeRejected, body: {'durumToken': state}, parse: Json.map);
         if (next case Failure(:final error)) return Failure(error);
-        final retry = Uri.tryParse((next.dataOrNull?['redirectUrl'] as String?) ?? '');
-        if (retry == null) return const Failure(ParseException('redirectUrl yok'));
-        current = retry;
+        final retry = authorizeUrlOf(next.dataOrNull);
+        if (retry case Failure(:final error)) return Failure(error);
+        current = retry.dataOrNull!;
       }
     }
   }
 
   static const _scopeErrors = {'invalid_scope', 'invalid_request'};
+
+  /// Sunucunun verdiği yetkilendirme adresi Bursa Hesabı'na (`https` + [ApiConfig.isBursaHesap]) ait değil: pencere
+  /// açılmaz (kişi şifresini başka bir sayfaya yazmasın). Giriş paneli bunu ayrı mesajla gösterir.
+  static const unsafeRedirectCode = oidcUnsafeRedirectCode;
+
+  /// `MerkeziGirisBaslangiciDto {redirectUrl}` → pencerede açılacak adres. Adres yoksa [ParseException]; https değilse
+  /// ya da Bursa Hesabı alanında değilse [unsafeRedirectCode].
+  @visibleForTesting
+  static ApiResult<Uri> authorizeUrlOf(Map<String, dynamic>? body) {
+    final raw = (body?['redirectUrl'] as String?)?.trim() ?? '';
+    final url = Uri.tryParse(raw);
+    if (raw.isEmpty || url == null) return const Failure(ParseException('redirectUrl yok'));
+    if (url.scheme != 'https' || !ApiConfig.isBursaHesap(url)) return const Failure(ForbiddenException(code: unsafeRedirectCode));
+    return Success(url);
+  }
 
   /// `callback {kod, durumToken}` → jetonlar cihaza → profil (ad/soyad) → oturum.
   Future<ApiResult<AuthSession>> _complete(OidcReturn ret) async {
@@ -133,14 +148,29 @@ class LiveAuthService extends AuthService {
   /// Oturumu sunucuda kapatır ve merkezin bu cihazdaki oturumunu (giriş penceresinin çerezleri) siler: sonraki
   /// giriş şifre sorar, başka biri bu cihazda önceki hesapla şifresiz giremez. Sunucunun döndürdüğü merkez çıkış
   /// adresi (`cikisAdresi`) açılmaz; merkezin oturumu yalnız pencerenin çerezinde.
+  ///
+  /// Çıkış ucu `[Authorize]`'dır ve `auth/*` yolları jeton yenilemez (gövdedeki yenileme jetonu istek sürerken dönerse
+  /// çıkış geçersiz kalırdı). Erişim jetonu bitmişse ilk deneme 401 alır: sıradan bir okuma ([LiveEndpoints.profile])
+  /// jetonu yeniler (istek öncesi ya da 401 sonrası), çıkış güncel yenileme jetonuyla bir kez daha denenir. Yenileme
+  /// reddedilirse sunucu oturumu zaten kapalıdır.
   @override
   Future<void> signOutRemote() async {
     try {
-      final refresh = await _secure.refreshToken;
-      if (refresh != null) await _live.post(LiveEndpoints.oidcLogout, body: {'refreshToken': refresh}, parse: Json.map);
+      final first = await _logoutCall();
+      if (first case Failure(error: UnauthorizedException())) {
+        final warm = await _live.get(LiveEndpoints.profile, parse: Json.ignore);
+        if (warm is Success) await _logoutCall();
+      }
     } finally {
       await _browser.signOut();
     }
+  }
+
+  /// `POST auth/bursa-hesap/cikis {refreshToken}`; jeton yoksa (oturum zaten kapalı) istek atılmaz → null.
+  Future<ApiResult<Map<String, dynamic>>?> _logoutCall() async {
+    final refresh = await _secure.refreshToken;
+    if (refresh == null) return null;
+    return _live.post(LiveEndpoints.oidcLogout, body: {'refreshToken': refresh}, parse: Json.map);
   }
 
   /// `POST auth/bursa-hesap/cocuklar/yenile {refreshToken}` → `CocukProfiliDto[]`: sunucu merkezden çocukları çekip

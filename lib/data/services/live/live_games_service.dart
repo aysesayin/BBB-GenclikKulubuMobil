@@ -5,9 +5,9 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/buan/buan_task.dart';
-import '../../models/games/bursa_question.dart';
 import '../../models/games/game.dart';
 import '../../models/games/game_settings.dart';
+import '../../models/games/quiz_tour.dart';
 import '../../models/games/tour_reward.dart';
 import '../games_service.dart';
 import 'mappers/buan_mappers.dart';
@@ -218,15 +218,27 @@ class LiveGamesService extends GamesService {
     return r.status == BuanTaskStatus.done ? GameScoreResult(awarded: r.awarded ?? 0) : const GameScoreResult(pending: true);
   }
 
-  /// Bilgi yarışması: `GET icerik/bilgi-yarismasi/sorular?adet=&dil=` yayındaki havuzdan rastgele soru döner (anonim;
-  /// oyun puansız, karar 15 Ara: puanlı sürümü BU'AN Cevapla Kazan). Uç doğru şıkkı ve açıklamayı döndürmez (karar
-  /// D3): böyle soru atlanır, oyun uygulamadaki bankaya döner; cache yok, her oyun yeni sorular.
+  /// Bilgi yarışması turu: `POST icerik/bilgi-yarismasi/tur {adet, dil}` (anonim; oturum varsa tur kişiye bağlanır,
+  /// karar 2026-12-20). Kategori gönderilmez: oyun bütün kategorilerden oynanır. Hatalar ProblemDetails `kod`'uyla:
+  /// 429 `icerik.bilgi_yarismasi_tur_siniri` (günlük tur) / `rate_limit.asildi` (Retry-After), 503
+  /// `icerik.bilgi_yarismasi_kapali` (havuz boş ya da cache yok). Cache yok, her tur yeni sorular.
   @override
-  Future<ApiResult<List<BursaQuestion>>> quizQuestions({required int count, required String language}) => _live.get(
-    LiveEndpoints.quizQuestions,
-    query: {'adet': count, 'dil': language == 'en' ? 'en' : 'tr'},
-    parse: (d) => [for (final j in _rows(d)) ?BursaQuestion.fromLive(j)],
+  Future<ApiResult<QuizTour>> startQuizTour({required int count, required String language}) => _live.post(
+    LiveEndpoints.quizTour,
+    body: {'adet': count, 'dil': language == 'en' ? 'en' : 'tr'},
+    parse: (d) => QuizTour.fromLive(Json.map(d)),
   );
+
+  /// Şık denetimi: `POST …/tur/denetim {turId, soruId, sikId}` → doğru mu, doğru şık, açıklama. Aynı şıkla yeniden
+  /// gönderim ilk sonucu döner (yeniden deneme güvenli); başka şıkla 409 `…_zaten_denetlendi`, tur yok 404
+  /// `…_tur_yok`, süre bitti 422 `…_tur_bitti`.
+  @override
+  Future<ApiResult<QuizCheck>> checkQuizAnswer({required String tourId, required String questionId, required String optionId}) =>
+      _live.post(
+        LiveEndpoints.quizTourCheck,
+        body: {'turId': tourId, 'soruId': questionId, 'sikId': optionId},
+        parse: (d) => QuizCheck.fromLive(Json.map(d)),
+      );
 
   /// Turlar: koordinatı olan tesisler (`GET tesisler`); görseli olan önce. Herkese aynı gün aynı turlar.
   @override

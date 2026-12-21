@@ -68,8 +68,11 @@ abstract interface class ProfileRepository {
 
   /// [discounts]'ın cihazda saklı son yanıtı (ağa çıkmaz): ekran yanıtı beklerken bunu çizer. Yoksa null.
   List<UserDiscount>? cachedDiscounts();
-  Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? idempotencyKey});
-  Future<ApiResult<void>> uploadDiscountDocument(String discountId, {required String path, required String fileName});
+  /// İndirim başvurusu; belge gereken türde [documentId] ([uploadDiscountDocument]'ın döndüğü kimlik) zorunludur.
+  Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? documentId, String? idempotencyKey});
+
+  /// Başvuru belgesini başvurudan önce yükler; belge kimliğini döner.
+  Future<ApiResult<String>> uploadDiscountDocument({required String path, required String fileName});
 
   /// "Belgelerim": yüklenen belgeler ve durumları.
   Future<ApiResult<List<UserDocument>>> documents();
@@ -180,12 +183,12 @@ class ProfileRepositoryImpl implements ProfileRepository {
   List<UserDiscount>? cachedDiscounts() => _service.cachedDiscounts();
 
   @override
-  Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? idempotencyKey}) =>
-      _service.createDiscount(typeId, idempotencyKey: idempotencyKey);
+  Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? documentId, String? idempotencyKey}) =>
+      _service.createDiscount(typeId, documentId: documentId, idempotencyKey: idempotencyKey);
 
   @override
-  Future<ApiResult<void>> uploadDiscountDocument(String discountId, {required String path, required String fileName}) =>
-      _service.uploadDiscountDocument(discountId, path: path, fileName: fileName);
+  Future<ApiResult<String>> uploadDiscountDocument({required String path, required String fileName}) =>
+      _service.uploadDiscountDocument(path: path, fileName: fileName);
 
   @override
   Future<ApiResult<List<UserDocument>>> documents() => _service.documents();

@@ -340,10 +340,16 @@ class LiveProfileService extends ProfileService {
   @override
   List<UserDiscount>? cachedDiscounts() => _live.cached('profile.discounts', parse: (d) => Json.list(d, ProfileMappers.discount));
 
-  /// `POST indirim/basvur {indirimId}` → `IndirimBasvuruSonucu {basarili, hakId, durum, hataKodu, mesaj}`.
+  /// `POST indirim/basvur {indirimId, belgeId?}` → `IndirimBasvuruSonucu {basarili, hakId, durum, hataKodu, mesaj}`.
+  /// Belge zorunlu tanımda sunucu belgesiz başvuruyu `indirim.belge_zorunlu` ile reddeder; belge önce
+  /// [uploadDiscountDocument] ile yüklenir, kimliği [documentId] ile gider.
   @override
-  Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? idempotencyKey}) async {
-    final r = await _live.post(LiveEndpoints.discountApply, body: {'indirimId': typeId}, parse: Json.map);
+  Future<ApiResult<UserDiscount>> createDiscount(String typeId, {String? documentId, String? idempotencyKey}) async {
+    final r = await _live.post(
+      LiveEndpoints.discountApply,
+      body: {'indirimId': typeId, 'belgeId': ?documentId},
+      parse: Json.map,
+    );
     if (r case Failure(:final error)) return Failure(error);
     final j = r.dataOrNull!;
     if (j['basarili'] != true || j['hakId'] == null) {
@@ -359,12 +365,12 @@ class LiveProfileService extends ProfileService {
     );
   }
 
-  /// Belge, başvuru (hak) kaydına `varlikTipi=INDIRIM, varlikId=hakId` ile bağlanır.
-  // TODO(varsayım): `indirim/basvur` belgeyi `belgeId` ile de alabiliyor; mobil akış önce başvuru sonra belge
-  // olduğundan bağ `varlikId` üzerinden kurulur. Panelin bu bağı görmesi backend ekibine sorulacak.
+  /// Başvuru belgesi başvurudan ÖNCE yüklenir (site ile aynı: `varlikTipi=INDIRIM`, `varlikId` yok); dönen
+  /// `belgeId` [createDiscount]'a gider. Sunucu (`BelgeKoprusu.BasvuruBelgesiMi`) kişinin kendi, yüklemesi
+  /// tamamlanmış ve virüslü olmayan belgesini kabul eder.
   @override
-  Future<ApiResult<void>> uploadDiscountDocument(String discountId, {required String path, required String fileName}) async =>
-      (await _uploader.upload(path: path, fileName: fileName, entityType: 'INDIRIM', entityId: discountId)).map((_) {});
+  Future<ApiResult<String>> uploadDiscountDocument({required String path, required String fileName}) =>
+      _uploader.upload(path: path, fileName: fileName, entityType: 'INDIRIM');
 
   /// `GET dosya/belgelerim` → `BelgeOzeti[]`. Yeni belge taranırken (`TARAMA_BEKLIYOR`) kriterlerde sayılmaz.
   @override

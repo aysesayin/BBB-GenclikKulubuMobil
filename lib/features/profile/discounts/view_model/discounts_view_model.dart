@@ -103,32 +103,52 @@ class DiscountsViewModel extends LoadableViewModel<DiscountsData> {
     return ok;
   }
 
-  /// Belge yüklemesi başarısız olursa oluşturulan kayıt saklanır; tekrar denemede yeniden oluşturulmaz.
-  UserDiscount? _created;
+  /// Yüklenen belge ve sunucu kimliği: başvuru başarısız olursa tekrar denemede aynı dosya yeniden yüklenmez.
+  (PickedDocument, String)? _uploaded;
 
+  /// Sunucu belgeyi kabul etmedi (`BelgeKoprusu.BasvuruBelgesiMi`): tekrar denemede belge yeniden yüklenir.
+  static const _invalidDocumentCode = 'indirim.belge_gecersiz';
+
+  static bool _sameFile(PickedDocument a, PickedDocument b) => a.path == b.path && a.name == b.name && a.sizeBytes == b.sizeBytes;
+
+  /// Belge önce yüklenir, başvuru belge kimliğiyle gider (sunucu belge zorunlu türde belgesiz başvuruyu
+  /// `indirim.belge_zorunlu` ile reddeder; başvurudan sonra belge bağlanamaz).
   Future<bool> _send(String typeId, PickedDocument? doc) async {
-    var discount = _created?.typeId == typeId ? _created : null;
-    if (discount == null) {
-      final created = await _repo.createDiscount(typeId, idempotencyKey: 'dsc-$typeId-${doc?.sizeBytes ?? 0}-${doc?.name ?? ''}');
-      switch (created) {
-        case Failure(:final error):
-          _error = error;
-          return false;
-        case Success(:final data):
-          discount = _created = data;
-      }
-    }
+    String? documentId;
     if (doc != null) {
-      final upload = await _repo.uploadDiscountDocument(discount.id, path: doc.path, fileName: doc.name);
-      if (upload case Failure(:final error)) {
-        _error = error;
-        return false;
+      final cached = _uploaded;
+      if (cached != null && _sameFile(cached.$1, doc)) {
+        documentId = cached.$2;
+      } else {
+        final upload = await _repo.uploadDiscountDocument(path: doc.path, fileName: doc.name);
+        switch (upload) {
+          case Failure(:final error):
+            _error = error;
+            return false;
+          case Success(:final data):
+            documentId = data;
+            _uploaded = (doc, data);
+        }
       }
     }
-    _created = null;
+    final created = await _repo.createDiscount(
+      typeId,
+      documentId: documentId,
+      idempotencyKey: 'dsc-$typeId-${doc?.sizeBytes ?? 0}-${doc?.name ?? ''}',
+    );
+    final UserDiscount discount;
+    switch (created) {
+      case Failure(:final error):
+        _error = error;
+        if (error.code == _invalidDocumentCode) _uploaded = null;
+        return false;
+      case Success(:final data):
+        discount = data;
+    }
+    _uploaded = null;
     final data = state.dataOrNull;
     if (data != null) {
-      state = ViewSuccess(DiscountsData(types: data.types, mine: [discount, ...data.mine.where((d) => d.id != discount!.id)]));
+      state = ViewSuccess(DiscountsData(types: data.types, mine: [discount, ...data.mine.where((d) => d.id != discount.id)]));
     }
     return true;
   }

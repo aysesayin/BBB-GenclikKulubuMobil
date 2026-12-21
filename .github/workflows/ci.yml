@@ -66,7 +66,9 @@ jobs:
         run: |
           if [ -z "$PUSH_PROD_JSON" ]; then echo "::warning::PUSH_PROD_JSON sırrı yok; pakette push kapalı."; echo '{}' > push.ci.json; exit 0; fi
           printf '%s' "$PUSH_PROD_JSON" > push.ci.json
-      # dev = demo (mock veri) APK; staging/prod = canlı sistem (genclik.bursa.bel.tr).
+      # dev = demo (mock veri) APK; staging/prod = canlı sistem (genclik.bursa.bel.tr). Demo APK ayrı paket adıyla
+      # (`com.bbb.genclikkulubu.demo`, "Gençlik Kulübü DEMO") ve debug anahtarıyla derlenir (`--android-project-arg=demo=true`,
+      # android/app/build.gradle.kts): mağaza uygulamasının üstüne kurulamaz, mağaza anahtarıyla imzalanmaz.
       # Sürüm kodu (versionCode) = çalıştırma numarası: Play aynı kodu ikinci kez kabul etmez. pubspec'teki +1 yalnız
       # yerel derlemenin varsayılanı.
       # --obfuscate: Dart sınıf / işlev adları pakette okunmaz (tersine mühendislik zorlaşır, paket küçülür). Çökme
@@ -75,7 +77,7 @@ jobs:
       # --split-per-abi: her işlemci mimarisine ayrı APK (tek dosyalık APK'nın üçte biri). Telefonlara
       # app-arm64-v8a-release.apk kurulur; app-armeabi-v7a yalnız eski 32 bit cihazlar, x86_64 emülatör içindir.
       - name: APK (${{ matrix.env }})
-        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols/apk-${{ matrix.env }} --build-number=${{ github.run_number }} --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }} --dart-define-from-file=push.ci.json --dart-define=BUILD_DATE=$(date +%F)
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols/apk-${{ matrix.env }} --build-number=${{ github.run_number }} --dart-define=ENV=${{ matrix.env }} --dart-define=BACKEND=${{ matrix.env == 'dev' && 'mock' || 'live' }} ${{ matrix.env == 'dev' && '--android-project-arg=demo=true' || '' }} --dart-define-from-file=push.ci.json --dart-define=BUILD_DATE=$(date +%F)
       - uses: actions/upload-artifact@v4
         with:
           name: apk-${{ matrix.env }}

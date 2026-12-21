@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -14,6 +15,16 @@ val keystoreProperties = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 val hasReleaseKey = keystoreProperties.getProperty("storeFile")?.isNotBlank() == true
+
+// Demo (mock veri) sürüm derlemesi mağaza uygulamasıyla karışmasın: ayrı paket adı (`com.bbb.genclikkulubu.demo`), ayrı
+// ad, mağaza anahtarıyla imzalanmaz (debug anahtarı). Açık işaret `-Pdemo=true` (CI dev: `flutter build apk --android-project-arg=demo=true`);
+// işaret unutulsa da Flutter'ın ilettiği dart-define'larda `BACKEND=mock` / `MOCK=true` varsa demo sayılır.
+val dartDefines: List<String> = (project.findProperty("dart-defines") as String?)
+    ?.split(",")
+    ?.mapNotNull { runCatching { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }.getOrNull() }
+    ?: emptyList()
+val isDemo = project.findProperty("demo")?.toString() == "true" ||
+    dartDefines.any { it == "BACKEND=mock" || it == "MOCK=true" }
 
 // Sürüm APK'sında yerel kütüphaneler (.so: Flutter motoru, uygulama kodu, QR okuyucu) paketin içinde sıkıştırılır:
 // APK dosyası yaklaşık %40 küçülür, sistem kurulumda bir kez açar (çalışma hızı değişmez). App Bundle (Play) ve debug
@@ -83,7 +94,15 @@ android {
             resValue("string", "app_name", "Gençlik Kulübü DEV")
         }
         release {
-            signingConfig = if (hasReleaseKey) {
+            if (isDemo) {
+                applicationIdSuffix = ".demo"
+                versionNameSuffix = "-demo"
+                resValue("string", "app_name", "Gençlik Kulübü DEMO")
+            }
+            signingConfig = if (isDemo) {
+                // Demo paketi mağaza anahtarını hiç kullanmaz: sızsa da mağaza uygulamasının güncellemesi sayılmaz.
+                signingConfigs.getByName("debug")
+            } else if (hasReleaseKey) {
                 signingConfigs.getByName("release")
             } else {
                 // ASCII: Windows konsolu Türkçe karakterleri bozuyor.

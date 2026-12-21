@@ -27,12 +27,15 @@ abstract final class OpportunityMappers {
       if (_str(s).isNotEmpty) _str(s),
   ];
 
-  /// Görsel adresleri sunucuya göreli gelir (`/api/v1/medya/{id}/icerik?boy=800`) → API kökünde tam adres.
+  /// Görsel adresleri sunucuya göreli gelir (`/api/v1/medya/{id}/icerik?boy=800`) → API kökünde tam adres. Web'in
+  /// `guvenliGorsel` kuralı: yalnız `https://` ya da site içi yol (`/…`; `//…` başka sunucu sayılır); diğerleri
+  /// (`http://`, `javascript:` …) gösterilmez. Fırsat, firma, hediye ve favori görselleri bu tek çözümleyiciyi kullanır.
   static String? mediaUrl(Object? v) {
     final s = _opt(v);
     if (s == null) return null;
-    if (s.startsWith('http://') || s.startsWith('https://')) return s;
-    return Uri.parse(ApiConfig.liveBaseUrl).resolve(s).toString();
+    if (s.toLowerCase().startsWith('https://')) return s;
+    if (s.startsWith('/') && !s.startsWith('//')) return Uri.parse(ApiConfig.liveBaseUrl).resolve(s).toString();
+    return null;
   }
 
   /// Kategori kimliği sunucunun enum adıdır (`ULASIM` …): liste süzgecinde aynen geri gönderilir.
@@ -91,8 +94,9 @@ abstract final class OpportunityMappers {
     return '${NumberFormat('0.#', 'tr').format(meters / 1000)} km';
   }
 
-  /// `FirsatOzeti` (liste kartı) ya da `FirsatDetayi`nın liste alanları.
-  static Opportunity summary(Map<String, dynamic> j, {Set<String> favorites = const {}}) {
+  /// `FirsatOzeti` (liste kartı) ya da `FirsatDetayi`nın liste alanları. Favori durumu hesaptadır: `favorideMi`
+  /// (oturumsuz istekte null → favoride değil).
+  static Opportunity summary(Map<String, dynamic> j) {
     final id = _str(j['id']);
     final partner = _map(j['isOrtagi']);
     final category = _str(j['kategori']);
@@ -102,6 +106,7 @@ abstract final class OpportunityMappers {
       id: id,
       title: _str(j['baslik']),
       brand: _str(partner['ad']),
+      slug: _str(j['slug']),
       logoText: _str(partner['logoMetni']),
       logoUrl: mediaUrl(partner['logoUrl']),
       imageUrl: mediaUrl(j['gorselUrl']),
@@ -114,7 +119,7 @@ abstract final class OpportunityMappers {
       // Stok boş = sınırsız → 0/0 (çubuk dolu, "Sınırsız").
       stockRemaining: total == null ? 0 : (_int(j['kalanStok']) ?? total),
       stockTotal: total ?? 0,
-      isFavorite: favorites.contains(id),
+      isFavorite: j['favorideMi'] == true,
       isNew: j['yeniMi'] == true,
       // Yalnız KASADA_QR: kasada okutunca kazanılan BU'AN (boş = ücretsiz, ödülsüz).
       buanReward: _int(j['buanKazanim']) ?? 0,
@@ -163,9 +168,15 @@ abstract final class OpportunityMappers {
     );
   }
 
+  /// `FirsatOzeti[]` (detayın `isOrtagininDigerleri` / `benzerler` kartları); kimliksiz satır atlanır.
+  static List<Opportunity> cards(Object? v) => [
+    for (final c in (v as List?) ?? const <Object?>[])
+      if (_map(c) case final m when _str(m['id']).isNotEmpty) summary(m),
+  ];
+
   /// `FirsatDetayi`. Uygunluk yalnız oturum açıkken gelir; gelmezse uygun sayılır (asıl denetim talepte).
-  static OpportunityDetail detail(Map<String, dynamic> j, {Set<String> favorites = const {}}) {
-    final s = summary(j, favorites: favorites);
+  static OpportunityDetail detail(Map<String, dynamic> j) {
+    final s = summary(j);
     final fit = j['uygunluk'] is Map ? _map(j['uygunluk']) : null;
     final branches = [
       for (final b in (j['subeler'] as List?) ?? const <Object?>[])
@@ -207,6 +218,9 @@ abstract final class OpportunityMappers {
       eligible: eligible,
       ineligibleReason: eligible ? null : _opt(fit['mesaj']),
       isClaimed: _opt(fit?['aktifTalepId']) != null,
+      // Sunucu en çok 4'er döner; fazlası gelse de bölüm 4 kartla sınırlı.
+      partnerOthers: cards(j['isOrtagininDigerleri']).take(4).toList(),
+      similar: cards(j['benzerler']).take(4).toList(),
     );
   }
 

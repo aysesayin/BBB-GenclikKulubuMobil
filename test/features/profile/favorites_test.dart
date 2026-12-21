@@ -129,6 +129,32 @@ void main() {
       expect(f.registration, isNull);
     });
 
+    test('fırsat (FIRSAT): slug adresi fırsat detayını açar; yayından kalkan adıyla kalır, açılmaz', () {
+      final f = FavoriteMappers.item(const {
+        'id': 'fav',
+        'hedefTipi': 'FIRSAT',
+        'hedefId': 'o-1',
+        'hedefAdi': 'Kahve %20 indirim',
+        'hedefYolu': '/firsatlar/kahve-indirimi',
+        'yayindaMi': true,
+      });
+      expect(f.type, FavoriteType.opportunity);
+      expect(f.link, const AppLink(type: 'opportunitySlug', id: 'kahve-indirimi'));
+      expect(Routes.opportunityBySlug('kahve-indirimi'), '/firsat/adres/kahve-indirimi');
+
+      final gone = FavoriteMappers.item(const {
+        'id': 'fav2',
+        'hedefTipi': 'FIRSAT',
+        'hedefId': 'o-2',
+        'hedefAdi': 'Biten Fırsat',
+        'hedefYolu': null,
+        'yayindaMi': false,
+      });
+      expect(gone.published, isFalse);
+      expect(gone.name, 'Biten Fırsat');
+      expect(gone.link, isNull);
+    });
+
     test('silinmiş hedef: ad null, satır açılmaz', () {
       final f = FavoriteMappers.item(const {'id': 'fav', 'hedefTipi': 'egitmen', 'hedefId': 'g', 'hedefAdi': null, 'hedefYolu': null});
       expect(f.type, FavoriteType.instructor);
@@ -195,6 +221,17 @@ void main() {
       expect(vm.tab, isNull);
       await vm.remove(_gone);
       expect(vm.showTabs, isFalse);
+    });
+
+    test('fırsat grubu en sonda (site sırası); bildirimden gelen ?tur=firsat sekmesi seçili açılır', () async {
+      final deal = FavoriteItem(id: 'f9', type: FavoriteType.opportunity, targetId: 'o-1', name: 'Kahve', createdAt: DateTime(2026, 12, 19));
+      when(repo.mine).thenAnswer((_) async => Success([deal, _facility, _branch]));
+      final tabbed = FavoritesViewModel(repo, initialTab: FavoriteType.byTab['firsat']);
+      await tabbed.load();
+      expect(tabbed.groups.map((g) => g.type), [FavoriteType.facility, FavoriteType.sportBranch, FavoriteType.opportunity]);
+      expect(tabbed.tab, FavoriteType.opportunity);
+      expect(tabbed.visibleGroups.single.items, [deal]);
+      expect(FavoriteType.byTab['xyz'], isNull);
     });
 
     test('uç hata verirse hata durumu', () async {

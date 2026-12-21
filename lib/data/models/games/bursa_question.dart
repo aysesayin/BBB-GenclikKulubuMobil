@@ -1,5 +1,5 @@
-/// "Bursa Bilgi Yarışması" sorusu. Canlıda `GET icerik/bilgi-yarismasi/sorular` havuzundan rastgele gelir; alınamazsa
-/// uygulamayla gelen soru bankası (`bursaQuestions`) kullanılır.
+/// "Bursa Bilgi Yarışması" gömülü soru bankasının sorusu (`bursaQuestions`): yalnız demo (mock) modunda oynanır. Canlıda
+/// oyun sunucu turuyla (`QuizTour`, `icerik/bilgi-yarismasi/tur`) oynanır; banka hiç kullanılmaz (ortak karar 0048).
 class BursaQuestion {
   const BursaQuestion({
     required this.id,
@@ -25,15 +25,4 @@ class BursaQuestion {
   String text({required bool en}) => en ? textEn : textTr;
   List<String> options({required bool en}) => en ? optionsEn : optionsTr;
   String info({required bool en}) => en ? infoEn : infoTr;
-
-  /// Sunucu sorusu tek dilde gelir (istenen `dil`); iki dil alanına da aynı metin yazılır.
-  /// Eksik ya da bozuk soru (4 şık değil, doğru şık sınır dışı) null döner ve atlanır.
-  static BursaQuestion? fromLive(Map<String, dynamic> j) {
-    final text = '${j['soru'] ?? ''}'.trim();
-    final options = [for (final o in (j['secenekler'] as List?) ?? const []) '$o'.trim()];
-    final correct = (j['dogruSecenek'] as num?)?.toInt() ?? -1;
-    if (text.isEmpty || options.length != 4 || options.any((o) => o.isEmpty) || correct < 0 || correct > 3) return null;
-    final info = '${j['aciklama'] ?? ''}'.trim();
-    return BursaQuestion(id: '${j['id']}', textTr: text, textEn: text, optionsTr: options, optionsEn: options, correct: correct, infoTr: info, infoEn: info);
-  }
 }

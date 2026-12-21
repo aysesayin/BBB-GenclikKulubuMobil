@@ -31,7 +31,8 @@ abstract final class FavoriteMappers {
     );
   }
 
-  /// Sitedeki yol (`/tesisler/{slug}`, `/programlar/{slug}`, `/havuzlar/{tesis}/{program-slug}`) → uygulama sayfası.
+  /// Sitedeki yol (`/tesisler/{slug}`, `/programlar/{slug}`, `/havuzlar/{tesis}/{program-slug}`, `/firsatlar/{slug}`)
+  /// → uygulama sayfası.
   /// Havuz programının adı (slug) seans ekranında kimliğe çevrilir.
   /// Yol yoksa (yayında değil, sayfası olmayan tür) ya da uygulamada karşılığı yoksa null: satır açılmaz, tarayıcıya
   /// gidilmez.
@@ -39,6 +40,6 @@ abstract final class FavoriteMappers {
     final raw = ContentMappers.str(path).trim();
     if (!raw.startsWith('/') || raw.startsWith('//')) return null;
     final link = HomeContentMappers.linkFor(raw);
-    return const {'place', 'event', 'sessions'}.contains(link.type) && (link.id?.isNotEmpty ?? false) ? link : null;
+    return const {'place', 'event', 'sessions', 'opportunitySlug'}.contains(link.type) && (link.id?.isNotEmpty ?? false) ? link : null;
   }
 }

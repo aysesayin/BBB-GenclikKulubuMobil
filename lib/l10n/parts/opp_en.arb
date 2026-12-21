@@ -85,5 +85,7 @@
   "oppShortCodeSend": "Use",
   "oppCounterUsedTitle": "{title} used!",
   "oppCounterRepeat": "This QR was already scanned; your use is recorded.",
-  "oppCounterRewardNote": "BU’AN will reach your account in a few seconds."
+  "oppCounterRewardNote": "BU’AN will reach your account in a few seconds.",
+  "oppPartnerOthers": "More from this partner",
+  "oppSimilar": "Similar deals"
 }

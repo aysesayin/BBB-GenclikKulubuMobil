@@ -192,16 +192,71 @@ void main() {
       expect(e?.serverMessage, 'Bu fırsatın stoku bitti.');
     });
 
-    test('favoriler cihazda tutulur: işaretlenen fırsat listede favori; favori süzgeci tek büyük sayfa ister', () async {
-      final server = _FakeServer({'GET /firsatlar': (_) => page([deal(), deal(id: 'o2')])});
+    test('favori hesapta: durum favorideMi’den, favoriler=true süzgeci sunucuda, aç/kapa POST favori FIRSAT', () async {
+      final server = _FakeServer({
+        'GET /firsatlar': (o) => o.queryParameters['favoriler'] == true
+            ? page([{...deal(id: 'o2'), 'favorideMi': true}])
+            : page([{...deal(), 'favorideMi': false}, {...deal(id: 'o2'), 'favorideMi': true}, {...deal(id: 'o3'), 'favorideMi': null}]),
+        'POST /favori': (_) => {'basarili': true, 'favoride': true},
+      });
       final svc = LiveOpportunityService(await server.client(), cache: server.cache);
-      await svc.setFavorite('o2', value: true);
       final all = (await svc.list()).dataOrNull!;
-      expect({for (final o in all) o.id: o.isFavorite}, {'o1': false, 'o2': true});
-      await svc.list(filter: OpportunityFilter.favorites);
-      expect(server.of('GET', '/firsatlar').last.queryParameters['boyut'], LiveOpportunityService.favoritesPageSize);
-      await svc.setFavorite('o2', value: false);
-      expect((await svc.list()).dataOrNull!.any((o) => o.isFavorite), isFalse);
+      expect({for (final o in all) o.id: o.isFavorite}, {'o1': false, 'o2': true, 'o3': false});
+      expect(server.of('GET', '/firsatlar').single.queryParameters.containsKey('favoriler'), isFalse);
+      final favs = (await svc.list(filter: OpportunityFilter.favorites)).dataOrNull!;
+      expect(favs.map((o) => o.id), ['o2']);
+      expect(server.of('GET', '/firsatlar').last.queryParameters, containsPair('favoriler', true));
+      expect((await svc.setFavorite('o1', value: true)).errorOrNull, isNull);
+      expect(server.of('POST', '/favori').single.data, {'hedefTipi': 'FIRSAT', 'hedefId': 'o1'});
+      expect(server.cache.readList(LiveOpportunityService.favoritesKey), isEmpty, reason: 'cihaza yazılmaz');
+    });
+
+    test('aç/kapa ters yöne gittiyse (başka cihazda değişmiş) bir kez daha çevrilir; 404 hedef yok hata döner', () async {
+      var favoride = true; // sunucuda zaten favoride, uygulama değil sanıyor
+      final server = _FakeServer({
+        'POST /favori': (o) => (o.data as Map)['hedefId'] == 'yok'
+            ? const _Status(404, {'title': 'Favoriye eklenecek kayıt bulunamadı.', 'status': 404, 'kod': 'favori.hedef_bulunamadi'})
+            : {'basarili': true, 'favoride': favoride = !favoride},
+      });
+      final svc = LiveOpportunityService(await server.client(), cache: server.cache);
+      expect((await svc.setFavorite('o1', value: true)).errorOrNull, isNull);
+      expect(server.of('POST', '/favori'), hasLength(2));
+      expect(favoride, isTrue);
+      final e = (await svc.setFavorite('yok', value: true)).errorOrNull;
+      expect(e, isA<NotFoundException>());
+      expect(e?.code, 'favori.hedef_bulunamadi');
+    });
+
+    test('detay: slug, favorideMi, iş ortağının diğerleri ve benzerler (liste kartı, en çok 4); slug ucu', () async {
+      Map<String, dynamic> detail() => {
+        ...deal(),
+        'slug': 'kahve-20-indirim',
+        'favorideMi': true,
+        'subeler': <Object>[],
+        'isOrtagininDigerleri': [for (var i = 0; i < 5; i++) {...deal(id: 'p$i'), 'slug': 'p-$i', 'favorideMi': i == 0}],
+        'benzerler': [deal(id: 's1'), {'baslik': 'kimliksiz'}],
+      };
+      final server = _FakeServer({'GET /firsatlar/o1': (_) => detail(), 'GET /firsatlar/slug/kahve-20-indirim': (_) => detail()});
+      final svc = LiveOpportunityService(await server.client(), cache: server.cache);
+      final d = (await svc.detail('o1')).dataOrNull!;
+      expect(d.summary.slug, 'kahve-20-indirim');
+      expect(d.summary.isFavorite, isTrue);
+      expect(d.partnerOthers.map((o) => o.id), ['p0', 'p1', 'p2', 'p3']);
+      expect(d.partnerOthers.first.isFavorite, isTrue);
+      expect(d.partnerOthers.first.brand, 'Kafe Gençlik');
+      expect(d.similar.map((o) => o.id), ['s1']);
+      final bySlug = (await svc.detailBySlug('kahve-20-indirim')).dataOrNull!;
+      expect(bySlug.summary.id, 'o1');
+      expect(server.of('GET', '/firsatlar/slug/kahve-20-indirim'), hasLength(1));
+    });
+
+    test('paylaşım bağlantısı sitedeki slug adresi; GUID paylaşılmaz', () {
+      const guid = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+      expect(ApiEndpoints.opportunityShareLink(id: guid, slug: 'kahve-20-indirim'), '${ApiConfig.liveSiteUrl}/firsatlar/kahve-20-indirim');
+      expect(ApiEndpoints.opportunityShareLink(id: guid, slug: 'kahve-20-indirim'), isNot(contains(guid)));
+      ApiConfig.backend = ApiBackend.live;
+      addTearDown(() => ApiConfig.backend = ApiBackend.mock);
+      expect(ApiEndpoints.opportunityShareLink(id: guid, slug: ''), '${ApiConfig.liveSiteUrl}/firsatlar');
     });
 
     test('Fırsatlarım: durumlar eşlenir; kod yalnız aktif talepte bilete dönüşür', () async {

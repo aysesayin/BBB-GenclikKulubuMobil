@@ -16,5 +16,17 @@
   "gameQuizResultHint": "You need at least {min} correct answers to win. Try again!",
   "gameQuizSendFailed": "We couldn’t send your result.",
   "gameQuizPlayAgain": "Play again",
-  "gameQuizBack": "Back to games"
+  "gameQuizBack": "Back to games",
+  "gameQuizFeedbackTimeUpPlain": "Time’s up. You skipped this question.",
+  "gameQuizChecking": "Checking your answer…",
+  "gameQuizCheckFailed": "Your answer couldn’t be sent. Your choice is saved; you can resend it.",
+  "gameQuizResend": "Resend",
+  "gameQuizAlreadyChecked": "This question has already been answered; you can move on.",
+  "gameQuizTourLost": "This round is no longer valid. You can start a new round.",
+  "gameQuizNewTour": "New round",
+  "gameQuizDailyLimit": "You’ve used today’s rounds. You can play again tomorrow.",
+  "gameQuizRateLimited": "Too many tries. You can retry in {seconds} s.",
+  "@gameQuizRateLimited": {"placeholders": {"seconds": {"type": "int"}}},
+  "gameQuizRateLimitedReady": "You can retry now.",
+  "gameQuizStartFailed": "Couldn’t load the questions. Check your connection and try again."
 }

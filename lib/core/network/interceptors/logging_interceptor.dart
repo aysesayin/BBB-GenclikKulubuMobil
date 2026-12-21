@@ -8,6 +8,8 @@ class LoggingInterceptor extends Interceptor {
     'teslimAdresi', 'tcKimlikNo', 'dogumTarihi',
     // Bursa Hesabı işlemleri: doğrulama kodları, yeni iletişim bilgisi ve oturum jetonları (backend de loglamaz).
     'kod', 'eskiKod', 'yeniKod', 'totpKodu', 'yeniTelefon', 'yeniEposta', 'durumToken', 'mevcutRefreshToken',
+    // Bilgi Yarışması turu: misafir turunun tek erişim anahtarı (backend de loglamaz).
+    'turId',
   };
 
   @override
@@ -27,6 +29,10 @@ class LoggingInterceptor extends Interceptor {
     if (kDebugMode) debugPrint('✕ ${err.response?.statusCode ?? err.type.name} ${err.requestOptions.path}');
     handler.next(err);
   }
+
+  /// Gövdenin loglanan hâli: hassas alanlar `***`.
+  @visibleForTesting
+  static Object? mask(Object? data) => _mask(data);
 
   static Object? _mask(Object? data) {
     if (data is! Map) return data;

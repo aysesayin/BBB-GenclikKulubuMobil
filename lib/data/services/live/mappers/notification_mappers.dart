@@ -33,7 +33,12 @@ abstract final class NotificationMappers {
     '/programlar': 'home', // sitedeki program listesi; mobilde Keşfet
     '/firsatlar': 'opportunities',
     '/duyurular': 'announcements',
+    // Favori fırsat hatırlatmaları (FIRSAT_FAVORI_BITIYOR, FIRSAT_FAVORI_STOK_AZ): `?tur=firsat` sekmesi.
+    '/hesabim/favoriler': 'favorites',
   };
+
+  /// Sorgudaki sekme değeri taşınan hedefler: Başvurularım `?durum=`, Favorilerim `?tur=`.
+  static const _tabParams = {'applications': 'durum', 'favorites': 'tur'};
 
   /// Sunucunun hedef bağlantı yazmadığı olaylar (`olayKodu`) → [AppLink] türü. Kayıt belgesi kararları (proje kararı
   /// 0013) sitede bağlantısız gelir; mobilde Başvurularım'a açılır (belge orada yeniden yüklenir).
@@ -51,9 +56,13 @@ abstract final class NotificationMappers {
     final path = raw.split('?').first;
     final clean = path.length > 1 && path.endsWith('/') ? path.substring(0, path.length - 1) : path;
     if (targetLinks[clean] case final t?) {
-      final tab = t == 'applications' ? Uri.tryParse(raw)?.queryParameters['durum'] : null;
+      final param = _tabParams[t];
+      final tab = param == null ? null : Uri.tryParse(raw)?.queryParameters[param];
       return AppLink(type: t, id: tab == null || tab.isEmpty ? null : tab);
     }
+    // Fırsat detayı sitedeki adresle (`/firsatlar/{slug}`).
+    final segments = [...?Uri.tryParse(clean)?.pathSegments.where((s) => s.isNotEmpty)];
+    if (segments.length == 2 && segments.first == 'firsatlar') return AppLink(type: 'opportunitySlug', id: segments[1]);
     final type = linkTypes[_s(j['hedefTipi']).toUpperCase()];
     if (type == null) {
       final byEvent = eventLinks[_s(j['olayKodu']).toUpperCase()];
@@ -104,7 +113,10 @@ abstract final class NotificationMappers {
     if (c.contains('program') || c.contains('ders') || c.contains('etkinlik') || c.contains('telafi')) {
       return NotificationCategory.event;
     }
-    if (c.contains('kupon') || c.contains('indirim') || c.contains('kampanya')) return NotificationCategory.opportunity;
+    // Fırsat olayları (FIRSAT_FAVORI_BITIYOR, FIRSAT_FAVORI_STOK_AZ …) fırsat ikonuyla.
+    if (c.contains('kupon') || c.contains('indirim') || c.contains('kampanya') || c.startsWith('firsat')) {
+      return NotificationCategory.opportunity;
+    }
     if (c.startsWith('buan') || c.contains('hediye')) return NotificationCategory.earn;
     return NotificationCategory.announcement;
   }

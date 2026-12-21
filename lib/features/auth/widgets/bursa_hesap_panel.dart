@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/network/app_exception.dart';
+import '../../../core/services/oidc_browser_flow.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
@@ -35,6 +36,7 @@ class BursaHesapPanel extends StatelessWidget {
     final error = switch (failure) {
       null => null,
       CancelledException() => l.authBursaHesapCancelled,
+      _ when failure.code == oidcUnsafeRedirectCode => l.authBursaHesapUnsafeAddress,
       NetworkException() => l.offlineTitle,
       _ => failure.serverMessage ?? l.errorMessage,
     };

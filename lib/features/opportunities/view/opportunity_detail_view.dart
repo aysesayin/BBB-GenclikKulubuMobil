@@ -21,17 +21,22 @@ import '../widgets/detail_accordion.dart';
 import '../widgets/detail_banner.dart';
 import '../widgets/detail_branch.dart';
 import '../widgets/detail_sections.dart';
+import '../widgets/favorite_guard.dart';
+import '../widgets/related_deals.dart';
 import 'claimed_view.dart';
 
-/// C2 · Fırsat detayı (`/firsat/:id`).
+/// C2 · Fırsat detayı (`/firsat/:id`; sitedeki adresle `/firsat/adres/:slug`, [bySlug]).
 class OpportunityDetailView extends StatelessWidget {
-  const OpportunityDetailView({super.key, required this.id});
+  const OpportunityDetailView({super.key, required this.id, this.bySlug = false});
 
   final String id;
+  final bool bySlug;
 
   @override
-  Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => OpportunityDetailViewModel(sl<OpportunityRepository>(), id)..load(), child: const _Body());
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (_) => OpportunityDetailViewModel(sl<OpportunityRepository>(), id, bySlug: bySlug)..load(),
+    child: const _Body(),
+  );
 }
 
 class _Body extends StatelessWidget {
@@ -84,16 +89,17 @@ class _Content extends StatelessWidget {
   final OpportunityDetail detail;
   final bool offline;
 
-  Future<void> _favorite(BuildContext context) async {
+  void _favorite(BuildContext context) => guardFavorite(context, () async {
     final error = await context.read<OpportunityDetailViewModel>().toggleFavorite();
     if (error != null && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessageOf(context, error))));
     }
-  }
+  });
 
+  /// Sitedeki adres `/firsatlar/{slug}` (GUID'li adres paylaşılmaz).
   void _share(BuildContext context) {
     final s = detail.summary;
-    final link = '${ApiConfig.deepLinkBase}${Routes.opportunity(s.id)}';
+    final link = ApiEndpoints.opportunityShareLink(id: s.id, slug: s.slug);
     SharePlus.instance.share(ShareParams(text: context.l10n.oppShareText(s.brand, s.title, link), subject: s.title));
   }
 
@@ -169,6 +175,9 @@ class _Content extends StatelessWidget {
                     DetailAccordion(sections: sections, expanded: vm.expanded, onToggle: vm.toggleSection),
                   ],
                   if (detail.branch case final b?) ...[const SizedBox(height: 16), DetailBranch(branch: b)],
+                  // Boş bölüm çizilmez; kart liste kartıyla aynı.
+                  if (detail.partnerOthers.isNotEmpty) RelatedDeals(title: l.oppPartnerOthers, deals: detail.partnerOthers),
+                  if (detail.similar.isNotEmpty) RelatedDeals(title: l.oppSimilar, deals: detail.similar),
                 ],
               ),
             ),
@@ -189,7 +198,7 @@ class _CtaBar extends StatelessWidget {
     if (!context.mounted) return;
     switch (r) {
       case Success(:final data):
-        context.push(Routes.opportunityClaimed(vm.id), extra: data);
+        context.push(Routes.opportunityClaimed(vm.opportunityId), extra: data);
       case Failure(:final error):
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorMessageOf(context, error))));
         // Stok bitti / kişi başı sınır doldu / yaş kuralı değişti olabilir (canlıda 422) → güncel durumu çek.
@@ -219,7 +228,8 @@ class _CtaBar extends StatelessWidget {
     final VoidCallback? onPressed = switch (cta) {
       ClaimCta.available => () => AuthGate.guard(context, () => _claim(context)),
       ClaimCta.atCounter => () => AuthGate.guard(context, () => context.push(Routes.qrScan)),
-      ClaimCta.claimed => () => context.push(Routes.opportunityClaimed(vm.id), extra: vm.claim == null ? null : ClaimedExtra(vm.claim!)),
+      ClaimCta.claimed => () =>
+        context.push(Routes.opportunityClaimed(vm.opportunityId), extra: vm.claim == null ? null : ClaimedExtra(vm.claim!)),
       _ => null,
     };
     return StickyBottomBar(

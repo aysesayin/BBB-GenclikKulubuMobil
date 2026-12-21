@@ -113,7 +113,7 @@ class ApiEndpoints {
   static const favorites = '/users/me/favorites'; // Favorilerim (aç/kapa ucu yok, istemcide)
   static const discountTypes = '/discount-types';
   static const discounts = '/users/me/discounts';
-  static String discountDocument(String id) => '/users/me/discounts/$id/document';
+  static const discountDocument = '/users/me/discount-documents';
   static const children = '/users/me/children';
   static const deleteAccount = '/users/me/delete-request';
   static const digitalCard = '/users/me/card'; // dinamik QR token + 4 haneli kod
@@ -151,6 +151,14 @@ class ApiEndpoints {
   /// (`/etkinlikler`; paylaşım metni etkinlik adını taşır). Mock/yerel: uygulama deep link'i.
   static String eventShareLink(String id) =>
       ApiConfig.isLive ? '${ApiConfig.liveSiteUrl}/etkinlikler' : '${ApiConfig.deepLinkBase}/etkinlik/$id';
+
+  /// Fırsat paylaşım bağlantısı: sitedeki detay `/firsatlar/{slug}` (GUID'li adres paylaşılmaz). Slug yoksa canlıda
+  /// fırsat listesi; mock/yerel veride (slug yok) uygulama deep link'i.
+  static String opportunityShareLink({required String id, required String slug}) => slug.isNotEmpty
+      ? '${ApiConfig.liveSiteUrl}/firsatlar/${Uri.encodeComponent(slug)}'
+      : ApiConfig.isLive
+      ? '${ApiConfig.liveSiteUrl}/firsatlar'
+      : '${ApiConfig.deepLinkBase}/firsat/$id';
 
   // Hizmetler (Havuz / Spor Okulu / Tenis)
   static const pools = '/services/pools';

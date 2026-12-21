@@ -14,6 +14,7 @@ import '../../../l10n/l10n.dart';
 import '../view_model/opportunity_list_view_model.dart';
 import '../widgets/category_strip.dart';
 import '../widgets/deal_card.dart';
+import '../widgets/favorite_guard.dart';
 
 /// C1 · Fırsatlar sekmesi.
 class OpportunityListView extends StatelessWidget {
@@ -154,7 +155,8 @@ class _DealList extends StatelessWidget {
             deal: d,
             now: now,
             onTap: () => context.push(Routes.opportunity(d.id)),
-            onFavorite: () async {
+            // Canlıda favori hesaba yazılır → misafirde giriş duvarı.
+            onFavorite: () => guardFavorite(context, () async {
               final messenger = ScaffoldMessenger.of(context);
               final msg = context.l10n;
               final error = await vm.toggleFavorite(d.id);
@@ -166,7 +168,7 @@ class _DealList extends StatelessWidget {
                   messenger.showSnackBar(SnackBar(content: Text(msg.oppFavoriteAdded), duration: const Duration(seconds: 2)));
                 }
               }
-            },
+            }),
           );
         },
       ),

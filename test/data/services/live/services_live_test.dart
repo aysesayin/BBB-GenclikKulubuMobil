@@ -20,6 +20,7 @@ import 'package:bbb_genclik_kulubu_app/data/services/live/live_payment_service.d
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/cart_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/payment_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/services_mappers.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/session/view_model/session_rules.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,6 +82,32 @@ void main() {
       expect(w.participants.first.gender, Gender.female);
       expect(w.participants.last.age, 9);
       expect(w.viewerGender, Gender.female);
+    });
+
+    test('cinsiyet: seans (KARMA|BAY|BAYAN), katılımcı (ERKEK|KADIN|BELIRTILMEMIS), program (HEPSI|KARISIK)', () {
+      expect(SessionMappers.gender('BAY'), Gender.male);
+      expect(SessionMappers.gender('BAYAN'), Gender.female);
+      expect(SessionMappers.gender('KARMA'), Gender.mixed);
+      expect(SessionMappers.gender('ERKEK'), Gender.male);
+      expect(SessionMappers.gender('KADIN'), Gender.female);
+      expect(SessionMappers.gender('HEPSI'), Gender.mixed);
+      expect(SessionMappers.gender('KARISIK'), Gender.mixed);
+      expect(SessionMappers.gender('BELIRTILMEMIS'), Gender.unknown);
+      expect(SessionMappers.gender(null), Gender.unknown);
+      final w = SessionMappers.week(
+        programId: program,
+        takvim: fxList('takvim'),
+        program: fxMap('program_detay'),
+        profile: fxMap('profil'),
+        children: fxList('cocuklar'),
+        from: DateTime(2026, 10, 12),
+        to: DateTime(2026, 10, 18),
+      );
+      // Bay seansı kadın katılımcıya cinsiyet kuralıyla kapanır (eskiden BAY tanınmaz, seans karma sayılırdı).
+      final self = w.participants.first;
+      expect(self.gender, Gender.female);
+      final issues = evaluateRules(rules: w.rules, participant: self, slot: w.slots.first);
+      expect(issues.map((i) => i.kind), contains(RuleIssueKind.gender));
     });
 
     test('spor-dallari + donemler + kategoriler + programlar → SportsCatalog', () {

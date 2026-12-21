@@ -18,6 +18,11 @@ void main() {
       expect(m.matches(back(mobileReturnUrl, {'code': 'k', 'state': 's'})), isTrue);
     });
 
+    test('şifresiz (http) dönüş yakalanmaz: kod ve state yolda okunabilirdi', () {
+      expect(m.matches(Uri.parse('http://genclik.test/giris/donus?code=k&state=s')), isFalse);
+      expect(m.matches(Uri.parse('http://genclik.test/uygulama/giris-donus?code=k&state=s')), isFalse);
+    });
+
     test('başka yol, başka alan ya da http(s) olmayan adres dönüş değildir', () {
       expect(m.matches(Uri.parse('https://genclik.test/odeme/donus/12')), isFalse, reason: '3D Secure dönüşü durdurulmaz');
       expect(m.matches(Uri.parse('https://genclik.test/giris')), isFalse);
@@ -41,7 +46,7 @@ void main() {
 
     test('eksik dönüş OidcCancelled', () {
       expect(() => readOidcReturn(back(returnUrl, {'state': 's1'}), expectedState: 's1'), throwsA(isA<OidcCancelled>()));
-      expect(() => readOidcReturn(back(returnUrl, {'code': 'k1'})), throwsA(isA<OidcCancelled>()));
+      expect(() => readOidcReturn(back(returnUrl, {'code': 'k1'}), expectedState: 's1'), throwsA(isA<OidcCancelled>()));
     });
 
     test('başka state taşıyan dönüş bu tura ait değil', () {
@@ -51,8 +56,13 @@ void main() {
       );
     });
 
-    test('yetkilendirme adresinde state yoksa karşılaştırılmaz', () {
-      expect(readOidcReturn(back(returnUrl, {'code': 'k1', 'state': 's9'})).state, 's9');
+    test('yetkilendirme adresinde state yoksa hiçbir dönüş kabul edilmez', () {
+      for (final expected in [null, '']) {
+        expect(
+          () => readOidcReturn(back(returnUrl, {'code': 'k1', 'state': 's9'}), expectedState: expected),
+          throwsA(isA<OidcCancelled>().having((e) => e.reason, 'reason', missingStateReason)),
+        );
+      }
     });
   });
 
@@ -61,8 +71,9 @@ void main() {
     late List<Uri> opened;
     late Uri? Function() reply;
     late int cleared;
+    late int storageCleared;
 
-    WebViewOidcBrowserFlow flow({Future<void> Function()? clearCookies}) => WebViewOidcBrowserFlow(
+    WebViewOidcBrowserFlow flow({Future<void> Function()? clearCookies, Future<void> Function()? clearStorage}) => WebViewOidcBrowserFlow(
       navigatorKey: key,
       returnUrls: [mobileReturnUrl, returnUrl],
       page: (url, matcher) {
@@ -70,6 +81,7 @@ void main() {
         return _FakePage(reply);
       },
       clearCookies: clearCookies ?? () async => cleared++,
+      clearStorage: clearStorage ?? () async => storageCleared++,
     );
 
     setUp(() {
@@ -77,6 +89,7 @@ void main() {
       opened = [];
       reply = () => null;
       cleared = 0;
+      storageCleared = 0;
     });
 
     Future<void> pumpApp(WidgetTester tester) =>
@@ -137,14 +150,36 @@ void main() {
       expect((await first).code, 'k1');
     });
 
+    testWidgets('yetkilendirme adresinde state yoksa pencere açılmaz', (tester) async {
+      await pumpApp(tester);
+      await expectLater(
+        flow().authorize(Uri.parse('https://hesap.test/connect/authorize?client_id=gk')),
+        throwsA(isA<OidcCancelled>().having((e) => e.reason, 'reason', missingStateReason)),
+      );
+      await expectLater(flow().authorize(authorizeUrl('')), throwsA(isA<OidcCancelled>()));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty);
+      // Reddedilen tur pencereyi meşgul bırakmaz.
+      reply = () => back(returnUrl, {'code': 'k1', 'state': 's1'});
+      final f = flow();
+      final ok = f.authorize(authorizeUrl('s1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('dön'));
+      await tester.pumpAndSettle();
+      expect((await ok).code, 'k1');
+    });
+
     test('gezgin hazır değilse OidcCancelled', () async {
       await expectLater(flow().authorize(authorizeUrl('s1')), throwsA(isA<OidcCancelled>()));
     });
 
-    test('çıkış pencerenin çerezlerini siler; silinemezse çıkış yine biter', () async {
+    test('çıkış pencerenin çerezlerini, yerel deposunu ve önbelleğini siler; biri silinemezse öteki yine silinir', () async {
       await flow().signOut();
-      expect(cleared, 1);
+      expect((cleared, storageCleared), (1, 1));
       await flow(clearCookies: () async => throw StateError('çerez deposu')).signOut();
+      expect(storageCleared, 2);
+      await flow(clearStorage: () async => throw StateError('depo')).signOut();
+      expect(cleared, 2);
     });
   });
 }

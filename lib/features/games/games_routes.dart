@@ -3,12 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/di/locator.dart';
 import '../../core/router/navigator_keys.dart';
-import '../../core/router/routes.dart';
-import '../../core/theme/app_theme.dart';
-import '../../core/widgets/widgets.dart';
 import '../../data/models/games/game.dart';
 import '../../data/models/games/game_settings.dart';
-import '../../l10n/l10n.dart';
 import 'groups/view/groups_view.dart';
 import 'math_sprint/view/math_sprint_view.dart';
 import 'older/view/older_view.dart';
@@ -19,7 +15,7 @@ import 'sudoku/view/sudoku_view.dart';
 import 'target/view/target_view.dart';
 import 'view/games_view.dart';
 import 'where/view/where_is_it_view.dart';
-import 'widgets/game_reward_note.dart';
+import 'widgets/game_closed_screen.dart';
 import 'widgets/memory_game_view.dart';
 import 'word/view/daily_word_view.dart';
 import 'word_search/view/word_search_view.dart';
@@ -107,24 +103,5 @@ class _GameClosedGateState extends State<GameClosedGate> {
       widget.settings ?? (sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>() : null);
 
   @override
-  Widget build(BuildContext context) {
-    if (_open) return widget.child;
-    final l = context.l10n;
-    return Scaffold(
-      backgroundColor: context.palette.bg,
-      body: Column(
-        children: [
-          AppBackHeader(title: Game(id: widget.gameId, title: '').localTitle(l), titleSize: 24),
-          Expanded(
-            child: EmptyState(
-              title: l.gameSettingsClosedTitle,
-              message: l.gameSettingsClosedBody,
-              ctaLabel: l.gameSettingsBackToGames,
-              onCta: () => context.go(Routes.games),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _open ? widget.child : GameClosedScreen(gameId: widget.gameId);
 }

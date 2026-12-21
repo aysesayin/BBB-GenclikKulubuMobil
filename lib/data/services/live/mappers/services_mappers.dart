@@ -259,10 +259,13 @@ abstract final class SessionMappers {
     _ => SlotStatus.unknown,
   };
 
+  /// Seans (`SeansCinsiyeti`: KARMA | BAY | BAYAN, takvim `cinsiyet`), katılımcı (`KatilimciCinsiyeti` /
+  /// `Cinsiyet`: ERKEK | KADIN | BELIRTILMEMIS) ve program sınırı (`CinsiyetSiniri`: HEPSI | ERKEK | KADIN; kart
+  /// `cinsiyetler`de HEPSI = KARISIK) değerlerinin hepsi tanınır.
   static Gender gender(String? v) => switch (v?.toUpperCase()) {
-    'ERKEK' => Gender.male,
-    'KADIN' => Gender.female,
-    'HEPSI' || 'KARMA' => Gender.mixed,
+    'ERKEK' || 'BAY' => Gender.male,
+    'KADIN' || 'BAYAN' => Gender.female,
+    'HEPSI' || 'KARMA' || 'KARISIK' => Gender.mixed,
     'BELIRTILMEMIS' => Gender.unknown,
     _ => Gender.unknown,
   };

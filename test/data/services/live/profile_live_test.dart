@@ -359,6 +359,12 @@ void main() {
       expect(adapter.bodies['POST /api/v1/indirim/basvur'], {'indirimId': 'tip-1'});
     });
 
+    test('LiveProfileService.createDiscount belgeyle → POST /indirim/basvur {indirimId, belgeId}', () async {
+      final (client, adapter) = await _client({'POST /api/v1/indirim/basvur': 'indirim.basvur.post.json'});
+      await LiveProfileService(client, authService: MockAuthService()).createDiscount('tip-1', documentId: 'belge-1');
+      expect(adapter.bodies['POST /api/v1/indirim/basvur'], {'indirimId': 'tip-1', 'belgeId': 'belge-1'});
+    });
+
     test('LiveCouponService.wallet → bakiyem + kuponlarim; redeem → POST /kupon/ekle {kod}', () async {
       final (client, adapter) = await _client({
         'GET /api/v1/bakiyem': 'bakiyem.json',

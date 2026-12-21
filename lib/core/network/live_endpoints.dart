@@ -190,6 +190,8 @@ class LiveEndpoints {
   static const opportunities = '/firsatlar'; // ?kategori=&siralama=ONERILEN|BITIS|YENI|YAKIN&enlem=&boylam=&sayfa=&boyut= → sayfalı FirsatOzeti
   static const opportunityCategories = '/firsatlar/kategoriler'; // → [{kategori, firsatSayisi}]
   static String opportunity(String id) => '/firsatlar/$id'; // ?enlem=&boylam= → FirsatDetayi (uygunluk oturumla)
+  // Sitedeki adresle (`/firsatlar/{slug}`) aynı detay; 404 slug yok ya da görünmüyor.
+  static String opportunityBySlug(String slug) => '/firsatlar/slug/${Uri.encodeComponent(slug)}';
   static String opportunityClaim(String id) => '/firsatlar/$id/talep'; // POST, Idempotency-Key → FirsatTalebiSonucu
   // Kasada okutma (KASADA_QR, karar 0010): POST {f, y, k} ya da kısa kodla {k} → FirsatKullanimSonucu.
   // KASADA_QR fırsatta `talep` 422 firsat.qr_ile_kullanilir döner.
@@ -255,7 +257,11 @@ class LiveEndpoints {
   static const news = '/icerik/haberler';
   static const announcements = '/icerik/duyurular';
   static const contentCategories = '/icerik/kategoriler';
-  static const quizQuestions = '/icerik/bilgi-yarismasi/sorular'; // ?adet=&dil= → yayındaki havuzdan rastgele, anonim
+  // Puansız Bilgi Yarışması turu (anonim; oturum varsa tur kişiye bağlanır). Başlat POST {adet, dil} → {turId,
+  // sorular[{id, soru, secenekler[{id, metin}]}], sonGecerlilikAni} (doğru şık YOK). Denetim POST {turId, soruId, sikId}
+  // → {dogruMu, dogruSikId, aciklama?}. turId yalnız gövdede (adrese konmaz, loglanmaz).
+  static const quizTour = '/icerik/bilgi-yarismasi/tur';
+  static const quizTourCheck = '/icerik/bilgi-yarismasi/tur/denetim';
   static String page(String slug) => '/icerik/sayfa/$slug';
   static const banners = '/icerik/bannerlar'; // ana sayfa bannerları
   static const popups = '/icerik/popuplar'; // ?yol=ekran:<ad>&platform=MOBIL&dil= (kitle/sıklık uygulamada)

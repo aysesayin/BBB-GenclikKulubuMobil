@@ -23,6 +23,10 @@ class FavoriteService {
     ],
   );
 
+  /// [type] türündeki favorilerin hedef kimlikleri (yayından kalkanlar dahil); önbelleksiz, her çağrı ağa çıkar.
+  Future<ApiResult<Set<String>>> targetIds(String type) async =>
+      (await mine()).map((all) => {for (final f in all) if (f.type == type) f.targetId});
+
   /// Favoriye ekler ya da çıkarır → yeni durum (true = favoride).
   Future<ApiResult<bool>> toggle(String type, String targetId) async {
     final key = _key(type, targetId);

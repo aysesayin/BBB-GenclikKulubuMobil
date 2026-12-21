@@ -3,7 +3,7 @@
 Flutter (MVVM + Repository) ile yeniden tasarlanan Gençlik Kulübü uygulaması. Tasarım kaynağı:
 Claude Design canvas'ı (B · Keşfet, C · Fırsatlar, D · Kartım, E · BUAN, F · Oyunlar, G · Etkinlik, H · Hizmetler, I · Profil, S · Durumlar, A · Giriş akışı).
 
-- Android paket adı: `com.bbb.genclikkulubu` (debug `….dev`; minSdk 26, Health Connect için) · iOS 15+ (yalnız iPhone)
+- Android paket adı: `com.bbb.genclikkulubu` (debug `….dev`, demo/mock sürüm `….demo`; minSdk 26, Health Connect için) · iOS 15+ (yalnız iPhone)
 - Arayüz Türkçe; İngilizce Ayarlar'dan seçilir (sunucuda etkin diller, `LocaleController`; `lib/l10n`)
 - Açık / koyu tema (P1 · Bursa Klasik token'ları), dinamik yazı boyutu, "hareketi azalt" desteği
 - Varsayılan veri kaynağı **canlı sistem** (genclik.bursa.bel.tr); mock (`assets/mock/*.json`) yalnız açıkça istenirse
@@ -153,7 +153,9 @@ flutter build apk --release --split-per-abi --target-platform android-arm,androi
 - **İzinler:** sürüm derlemesinde `pedometer`'ın `ACTIVITY_RECOGNITION` izni ve `local_auth`'un biyometrik izinleri
   kaldırılır (`android/app/src/release/AndroidManifest.xml`). Canlı adım görevi Health Connect / HealthKit
   (`READ_STEPS`) ile çalışır; pedometer ve biyometrik giriş yalnız demo (mock) modunda.
-- CI: `dev` = demo (mock) APK, `staging` / `prod` = canlı.
+- CI: `dev` = demo (mock) APK, `staging` / `prod` = canlı. Demo sürüm derlemesi (`--android-project-arg=demo=true` ya da
+  `--dart-define=BACKEND=mock`) ayrı paket adı `com.bbb.genclikkulubu.demo` ve "Gençlik Kulübü DEMO" adıyla, debug
+  anahtarıyla imzalanır: mağaza uygulamasıyla yan yana kurulur, mağaza anahtarını kullanmaz.
 - **Zorunlu güncelleme / bakım:** canlıda açılışta `{LIVE_SITE}/mobil/surum.json` okunur (sözleşme:
   `docs/canliya-gecis/mobil/surum.json`). En düşük sürümün altındaki kurulumlar güncelleme ekranında kalır; dosya
   yoksa ya da okunamazsa uygulama normal açılır.

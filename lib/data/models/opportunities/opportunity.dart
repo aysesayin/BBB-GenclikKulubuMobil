@@ -26,6 +26,9 @@ abstract class Opportunity with _$Opportunity {
     required String id,
     required String title,
     required String brand,
+
+    /// Sitedeki adres `/firsatlar/{slug}` (canlı `slug`; paylaşım bağlantısı). Mock verisinde boş.
+    @Default('') String slug,
     @Default('') String logoText,
     String? logoUrl,
     String? imageUrl,
@@ -156,6 +159,12 @@ abstract class OpportunityDetail with _$OpportunityDetail {
 
     /// Kullanıcı bu fırsatı zaten yakaladıysa (aktif kod var).
     @Default(false) bool isClaimed,
+
+    /// Aynı iş ortağının diğer görünür fırsatları (canlı `isOrtagininDigerleri`, en çok 4; liste kartı alanları).
+    @Default(<Opportunity>[]) List<Opportunity> partnerOthers,
+
+    /// Aynı kategoriden başka iş ortaklarının fırsatları (canlı `benzerler`, en çok 4).
+    @Default(<Opportunity>[]) List<Opportunity> similar,
   }) = _OpportunityDetail;
 
   factory OpportunityDetail.fromJson(Map<String, dynamic> json) => _$OpportunityDetailFromJson(json);

@@ -7,9 +7,13 @@ abstract final class FavoriteType {
   static const instructor = 'EGITMEN';
   static const program = 'PROGRAM';
   static const sportBranch = 'SPOR_DALI';
+  static const opportunity = 'FIRSAT';
 
   /// Favorilerim'deki sıra (sekmeler ve "Tümü"ndeki bölümler; site `favoriGruplama.ts`).
-  static const order = [facility, program, instructor, sportBranch];
+  static const order = [facility, program, instructor, sportBranch, opportunity];
+
+  /// Sitedeki sekme değeri (`/hesabim/favoriler?tur=`) → tür; bildirim bağlantısı bu sekmeyi açar.
+  static const byTab = {'tesis': facility, 'program': program, 'egitmen': instructor, 'spor-dali': sportBranch, 'firsat': opportunity};
 }
 
 /// Favori kaydı (`GET favorilerim` → `FavoriOzeti`). Kaldırma aynı hedefle aç/kapa (`POST favori`), ayrı silme yok.

@@ -55,51 +55,75 @@ void main() {
     expect(vm.issue, DiscountFormIssue.tooLarge);
   });
 
-  test('oluştur → belge yükle → listenin başına eklenir, form sıfırlanır', () async {
-    when(() => repo.createDiscount(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => const Success(created));
+  void stubCreate(ApiResult<UserDiscount> Function() result) => when(
+    () => repo.createDiscount(any(), documentId: any(named: 'documentId'), idempotencyKey: any(named: 'idempotencyKey')),
+  ).thenAnswer((_) async => result());
+
+  void stubUpload(ApiResult<String> Function() result) => when(
+    () => repo.uploadDiscountDocument(path: any(named: 'path'), fileName: any(named: 'fileName')),
+  ).thenAnswer((_) async => result());
+
+  test('önce belge yüklenir, başvuru belge kimliğiyle gider → listenin başına eklenir, form sıfırlanır', () async {
+    final order = <String>[];
+    when(() => repo.uploadDiscountDocument(path: any(named: 'path'), fileName: any(named: 'fileName'))).thenAnswer((_) async {
+      order.add('upload');
+      return const Success('belge-1');
+    });
     when(
-      () => repo.uploadDiscountDocument(
-        any(),
-        path: any(named: 'path'),
-        fileName: any(named: 'fileName'),
-      ),
-    ).thenAnswer((_) async => const Success(null));
+      () => repo.createDiscount(any(), documentId: any(named: 'documentId'), idempotencyKey: any(named: 'idempotencyKey')),
+    ).thenAnswer((_) async {
+      order.add('create');
+      return const Success(created);
+    });
     await vm.load();
     vm
       ..selectType('kardes')
       ..setDocument(doc);
     expect(await vm.submit(), isTrue);
-    verify(() => repo.uploadDiscountDocument('dsc-new', path: '/tmp/belge.jpg', fileName: 'belge.jpg')).called(1);
+    expect(order, ['upload', 'create']);
+    verify(() => repo.uploadDiscountDocument(path: '/tmp/belge.jpg', fileName: 'belge.jpg')).called(1);
+    verify(() => repo.createDiscount('kardes', documentId: 'belge-1', idempotencyKey: any(named: 'idempotencyKey'))).called(1);
     expect(data().mine.first.id, 'dsc-new');
     expect(vm.selectedTypeId, isNull);
     expect(vm.document, isNull);
   });
 
-  test('yükleme başarısızsa tekrar denemede kayıt yeniden oluşturulmaz', () async {
-    when(() => repo.createDiscount(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => const Success(created));
-    when(
-      () => repo.uploadDiscountDocument(
-        any(),
-        path: any(named: 'path'),
-        fileName: any(named: 'fileName'),
-      ),
-    ).thenAnswer((_) async => const Failure(NetworkException()));
+  test('yükleme başarısızsa başvuru gönderilmez', () async {
+    stubUpload(() => const Failure(NetworkException()));
+    stubCreate(() => const Success(created));
     await vm.load();
     vm
       ..selectType('kardes')
       ..setDocument(doc);
     expect(await vm.submit(), isFalse);
     expect(vm.error, isA<NetworkException>());
+    verifyNever(() => repo.createDiscount(any(), documentId: any(named: 'documentId'), idempotencyKey: any(named: 'idempotencyKey')));
+  });
 
-    when(
-      () => repo.uploadDiscountDocument(
-        any(),
-        path: any(named: 'path'),
-        fileName: any(named: 'fileName'),
-      ),
-    ).thenAnswer((_) async => const Success(null));
+  test('başvuru düşerse tekrar denemede aynı belge yeniden yüklenmez', () async {
+    stubUpload(() => const Success('belge-1'));
+    stubCreate(() => const Failure(NetworkException()));
+    await vm.load();
+    vm
+      ..selectType('kardes')
+      ..setDocument(doc);
+    expect(await vm.submit(), isFalse);
+    stubCreate(() => const Success(created));
     expect(await vm.submit(), isTrue);
-    verify(() => repo.createDiscount(any(), idempotencyKey: any(named: 'idempotencyKey'))).called(1);
+    verify(() => repo.uploadDiscountDocument(path: any(named: 'path'), fileName: any(named: 'fileName'))).called(1);
+    verify(() => repo.createDiscount('kardes', documentId: 'belge-1', idempotencyKey: any(named: 'idempotencyKey'))).called(2);
+  });
+
+  test('sunucu belgeyi kabul etmezse (indirim.belge_gecersiz) tekrar denemede belge yeniden yüklenir', () async {
+    stubUpload(() => const Success('belge-1'));
+    stubCreate(() => const Failure(ValidationException(code: 'indirim.belge_gecersiz')));
+    await vm.load();
+    vm
+      ..selectType('kardes')
+      ..setDocument(doc);
+    expect(await vm.submit(), isFalse);
+    expect(await vm.submit(), isFalse);
+    verify(() => repo.uploadDiscountDocument(path: any(named: 'path'), fileName: any(named: 'fileName'))).called(2);
   });
 
   test('yenile: reddedilen indirimin türü seçilir', () async {
@@ -128,11 +152,12 @@ void main() {
     when(() => repo.discountTypes()).thenAnswer(
       (_) async => const Success([DiscountType(id: 'kardes', name: 'Kardeş', documentRequired: false)]),
     );
-    when(() => repo.createDiscount(any(), idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) async => const Success(created));
+    stubCreate(() => const Success(created));
     await vm.load();
     vm.selectType('kardes');
     expect(await vm.submit(), isTrue);
-    verifyNever(() => repo.uploadDiscountDocument(any(), path: any(named: 'path'), fileName: any(named: 'fileName')));
+    verifyNever(() => repo.uploadDiscountDocument(path: any(named: 'path'), fileName: any(named: 'fileName')));
+    verify(() => repo.createDiscount('kardes', idempotencyKey: any(named: 'idempotencyKey'))).called(1);
     expect(data().mine.first.id, 'dsc-new');
   });
 }

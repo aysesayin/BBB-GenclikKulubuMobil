@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/content/site_content.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/notifications/app_notification.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/notification_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/view/buan_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/content/view/news_view.dart';
@@ -62,6 +63,39 @@ void main() {
   test('hedefsiz genel duyuru: push bildirim merkezini açar, satırın gideceği yer yok', () {
     expect(PushPayload.fromData(announcement(null)).route, Routes.notifications);
     expect(NotificationMappers.notification(announcement(null)).link, isNull);
+  });
+
+  group('fırsat olayları (web docs/entegrasyon/mobil-firsat.md › Bildirimler)', () {
+    Map<String, dynamic> event(String code) => {
+      'bildirimId': 'f1',
+      'olayKodu': code,
+      'kanal': 'UYGULAMA_ICI',
+      'baslik': 'Favori fırsatın bitiyor',
+      'icerik': 'Son gün yarın.',
+      'hedefBaglanti': '/hesabim/favoriler?tur=firsat',
+    };
+
+    test('FIRSAT_FAVORI_BITIYOR / STOK_AZ: fırsat ikonu; push ve satır Favoriler › Fırsatlar sekmesini açar', () {
+      for (final code in ['FIRSAT_FAVORI_BITIYOR', 'FIRSAT_FAVORI_STOK_AZ']) {
+        final n = NotificationMappers.notification(event(code));
+        expect(n.category, NotificationCategory.opportunity, reason: code);
+        expect(n.icon, 'tag', reason: code);
+        expect(routeForLink(n.link!), Routes.favoritesTab('firsat'), reason: code);
+        expect(PushPayload.fromData(event(code)).route, Routes.favoritesTab('firsat'), reason: code);
+      }
+    });
+
+    test('bilinmeyen Favoriler sekmesi düz Favoriler’e düşer', () {
+      final j = {...event('FIRSAT_FAVORI_BITIYOR'), 'hedefBaglanti': '/hesabim/favoriler?tur=xyz'};
+      expect(routeForLink(NotificationMappers.link(j)!), Routes.favorites);
+      expect(PushPayload.fromData(j).route, Routes.favorites);
+    });
+
+    test('fırsat detayı sitedeki slug adresiyle açılır', () {
+      final j = {...event('GENEL_DUYURU'), 'hedefBaglanti': '/firsatlar/kahve-indirimi'};
+      expect(routeForLink(NotificationMappers.link(j)!), Routes.opportunityBySlug('kahve-indirimi'));
+      expect(PushPayload.fromData(j).route, Routes.opportunityBySlug('kahve-indirimi'));
+    });
   });
 
   group('uygulamanın yönlendiricisinde', () {

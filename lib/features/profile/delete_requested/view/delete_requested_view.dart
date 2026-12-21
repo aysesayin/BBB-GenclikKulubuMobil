@@ -23,7 +23,8 @@ class DeleteRequestedView extends StatelessWidget {
   Future<void> _signOut(BuildContext context) async {
     final session = context.read<SessionController>();
     final router = GoRouter.of(context);
-    await session.signOut();
+    // Profil › Çıkış ile aynı: sunucu + Bursa Hesabı oturumu da kapanır (yalnız yerel çıkış merkez çerezini bırakırdı).
+    await session.signOutEverywhere();
     router.go(Routes.welcome);
   }
 

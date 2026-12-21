@@ -13,12 +13,19 @@ enum ClaimCta { available, atCounter, claimed, ineligible, soldOut, expired }
 class OpportunityDetailViewModel extends LoadableViewModel<OpportunityDetail> {
   /// [counterScan]: kasada QR'lı fırsatta kod yerine "Kasada QR'ı okut" (canlı sözleşme, karar 0010; canlıda `talep`
   /// 422 `firsat.qr_ile_kullanilir` döner). Mock verisi eski "QR bileti" akışını gösterir; verilmezse yalnız canlıda.
-  OpportunityDetailViewModel(this._repo, this.id, {DateTime Function()? clock, bool? counterScan})
+  ///
+  /// [bySlug]: [id] sitedeki adresin slug'ıdır (`/firsatlar/{slug}`: bildirim, favori, içerik bağlantısı); işlemler
+  /// detay gelince fırsatın kimliğiyle ([opportunityId]) yapılır.
+  OpportunityDetailViewModel(this._repo, this.id, {this.bySlug = false, DateTime Function()? clock, bool? counterScan})
     : _now = clock ?? DateTime.now,
       _counterScan = counterScan ?? ApiConfig.isLive;
 
   final OpportunityRepository _repo;
   final String id;
+  final bool bySlug;
+
+  /// Fırsatın kimliği: slug ile açılınca detaydan, yoksa [id].
+  String get opportunityId => bySlug ? (detail?.summary.id ?? id) : id;
   final DateTime Function() _now;
   final bool _counterScan;
 
@@ -36,10 +43,10 @@ class OpportunityDetailViewModel extends LoadableViewModel<OpportunityDetail> {
   int get expanded => _expanded;
 
   @override
-  Object? get memoKey => id;
+  Object? get memoKey => bySlug ? 'slug:$id' : id;
 
   @override
-  Future<ApiResult<OpportunityDetail>> fetch() => _repo.detail(id);
+  Future<ApiResult<OpportunityDetail>> fetch() => bySlug ? _repo.detailBySlug(id) : _repo.detail(id);
 
   OpportunityDetail? get detail => state.dataOrNull;
 
@@ -66,12 +73,33 @@ class OpportunityDetailViewModel extends LoadableViewModel<OpportunityDetail> {
   }
 
   Future<AppException?> toggleFavorite() async {
+    if (detail == null) return null;
     final value = !isFavorite;
     _favorite = value;
     notify();
-    final r = await _repo.setFavorite(id, value: value);
+    final r = await _repo.setFavorite(opportunityId, value: value);
     if (r case Failure(:final error)) {
       _favorite = !value;
+      notify();
+      return error;
+    }
+    return null;
+  }
+
+  /// Alttaki ilgili kartların (iş ortağının diğerleri, benzerler) iyimser favori durumu.
+  final _related = <String, bool>{};
+
+  bool isRelatedFavorite(Opportunity o) => _related[o.id] ?? o.isFavorite;
+
+  /// İlgili kartın kalbi: önce arayüz, hata olursa geri alınır ve hata döner.
+  Future<AppException?> toggleRelatedFavorite(Opportunity o) async {
+    final value = !isRelatedFavorite(o);
+    _related[o.id] = value;
+    notify();
+    final r = await _repo.setFavorite(o.id, value: value);
+    if (isDisposed) return null;
+    if (r case Failure(:final error)) {
+      _related[o.id] = !value;
       notify();
       return error;
     }
@@ -83,7 +111,7 @@ class OpportunityDetailViewModel extends LoadableViewModel<OpportunityDetail> {
     if (_claiming) return const Failure(CancelledException());
     _claiming = true;
     notify();
-    final r = await _repo.claim(id);
+    final r = await _repo.claim(opportunityId);
     if (isDisposed) return r;
     if (r case Success(:final data)) _claim = data;
     _claiming = false;

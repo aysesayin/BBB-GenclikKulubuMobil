@@ -35,6 +35,9 @@ abstract interface class OpportunityRepository {
   Future<ApiResult<List<Opportunity>>> list({String? category, OpportunityFilter? filter, int page = 1});
   Future<ApiResult<List<OpportunityCategory>>> categories();
   Future<ApiResult<OpportunityDetail>> detail(String id);
+
+  /// Sitedeki adresle (`/firsatlar/{slug}`: bildirim, favori, içerik bağlantısı) detay.
+  Future<ApiResult<OpportunityDetail>> detailBySlug(String slug);
   Future<ApiResult<void>> setFavorite(String id, {required bool value});
   Future<ApiResult<ClaimResult>> claim(String id);
   Future<ApiResult<List<WalletItem>>> mine();
@@ -68,6 +71,9 @@ class OpportunityRepositoryImpl implements OpportunityRepository {
 
   @override
   Future<ApiResult<OpportunityDetail>> detail(String id) => _service.detail(id);
+
+  @override
+  Future<ApiResult<OpportunityDetail>> detailBySlug(String slug) => _service.detailBySlug(slug);
 
   @override
   Future<ApiResult<void>> setFavorite(String id, {required bool value}) async {

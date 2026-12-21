@@ -21,9 +21,7 @@ class SplashScene extends StatelessWidget {
   static double seg(double v, double a, double b, [Curve curve = onbCurve]) =>
       curve.transform(((v * _total - a) / (b - a)).clamp(0.0, 1.0));
 
-  static String figure(String a, String b) =>
-      '<svg viewBox="0 0 64 64"><circle cx="38" cy="12" r="7" fill="$a"/><path d="M22 30 L34 22 L44 30 L52 26 M34 22 L30 40 L40 50 M30 40 L18 48" '
-      'stroke="$b" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  static String figure(String a, String b) => BrandPlaceholder.mark(a, b);
 
   @override
   Widget build(BuildContext context) {
