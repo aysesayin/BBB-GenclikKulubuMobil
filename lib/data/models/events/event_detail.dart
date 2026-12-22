@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../services/program_application.dart';
 import '../services/registration_status.dart';
+import '../services/session.dart' show Gender;
 
 part 'event_detail.freezed.dart';
 part 'event_detail.g.dart';
@@ -92,6 +93,10 @@ abstract class EventDetail with _$EventDetail {
 
     /// Dönemlik programın grupları (canlı `gruplar`, ör. spor okulunda yaş + gün + saat); başvuruda biri seçilir.
     @Default(<ApplicationGroup>[]) List<ApplicationGroup> groups,
+
+    /// Seansla satılan programın haftalık seans düzeni (canlı ayrıntıda `seansDuzeni`; liste ucunda yok). Programın
+    /// kendi `dersGunleri` / saatleri gerçek seansları anlatmaz; haftalık program bu satırlardan çizilir.
+    @Default(<SessionPattern>[]) List<SessionPattern> sessionPattern,
   }) = _EventDetail;
 
   factory EventDetail.fromJson(Map<String, dynamic> json) => _$EventDetailFromJson(json);
@@ -108,6 +113,23 @@ abstract class EventDetail with _$EventDetail {
     final end = d.hour == 0 && d.minute == 0 ? d.add(const Duration(days: 1)) : d;
     return now.isAfter(end);
   }
+}
+
+/// Haftalık seans düzeninin bir satırı (canlı `SeansDuzeniOzetiDto`): günler, saat aralığı ve kime ayrıldığı. Kontenjan
+/// günlük seanstadır, burada yoktur.
+@freezed
+abstract class SessionPattern with _$SessionPattern {
+  const factory SessionPattern({
+    /// 1 = Pazartesi … 7 = Pazar.
+    @Default(<int>[]) List<int> days,
+
+    /// "08:00", "09:00".
+    @Default('') String start,
+    @Default('') String end,
+    @Default(Gender.mixed) Gender gender,
+  }) = _SessionPattern;
+
+  factory SessionPattern.fromJson(Map<String, dynamic> json) => _$SessionPatternFromJson(json);
 }
 
 /// `POST /events/{id}/apply` yanıtı.

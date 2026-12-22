@@ -15,6 +15,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/home/home_items.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/map/map_pin.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/places/place.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart' show Gender;
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_event_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_map_service.dart';
@@ -118,6 +119,25 @@ void main() {
       final bySlug = ContentMappers.programBySlug({'guncelSlug': 'x', 'redirectMi': false, 'detay': base});
       expect(ContentMappers.eventDetail(bySlug).title, 'Uludağ Doğa Yürüyüşü');
       expect(ContentMappers.programBySlug(base), same(base), reason: 'düz detay dönen eski sunucu');
+    });
+
+    test('seansDuzeni (SeansDuzeniOzetiDto) → sessionPattern: TimeOnly kısalır, BAY / BAYAN / KARMA; yoksa boş', () {
+      final base = fixtureMap('program_detay');
+      final d = ContentMappers.eventDetail({
+        ...base,
+        'kayitModeli': 'SEANS',
+        'seansDuzeni': [
+          {'gunler': [6, 7], 'baslangicSaati': '10:00:00', 'bitisSaati': '11:00:00', 'cinsiyet': 'BAYAN'},
+          {'gunler': [1], 'baslangicSaati': '08:00:00', 'bitisSaati': '09:00:00', 'cinsiyet': 'BAY'},
+          {'gunler': [2], 'baslangicSaati': '12:00', 'bitisSaati': '13:00', 'cinsiyet': 'KARMA'},
+        ],
+      });
+      expect(d.sessionPattern.map((s) => (s.days.join(','), s.start, s.end, s.gender)), [
+        ('6,7', '10:00', '11:00', Gender.female),
+        ('1', '08:00', '09:00', Gender.male),
+        ('2', '12:00', '13:00', Gender.mixed),
+      ]);
+      expect(ContentMappers.eventDetail(base).sessionPattern, isEmpty);
     });
 
     test('kayitAlinabilirMi: false → closed (uydurma son başvuru tarihi yok); başvurulmuşsa / bayrak yoksa korunur', () {

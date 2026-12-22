@@ -3,8 +3,10 @@ import '../../../../core/utils/formatters.dart';
 import '../../../models/events/event_detail.dart';
 import '../../../models/events/event_item.dart';
 import '../../../models/home/home_items.dart';
+import '../../../models/services/session.dart' show Gender;
 import 'cart_mappers.dart';
 import 'registration_mappers.dart';
+import 'services_mappers.dart';
 
 /// Canlı Kayıt modülü DTO'ları (`ProgramOzetDto`, `ProgramDetayDto`, `KategoriDto`)
 /// → mobil etkinlik modelleri. Canlıda "etkinlik" = kategorisi `tip == ETKINLIK` olan program.
@@ -184,6 +186,20 @@ abstract final class ContentMappers {
       sport: str(j['sporDaliSlug']),
       days: [for (final d in (j['dersGunleri'] as List?) ?? const []) if (d is num) d.toInt()],
       lessonCount: int_(j['dersSayisi']),
+      sessionPattern: [
+        for (final s in (j['seansDuzeni'] as List?) ?? const [])
+          if (s is Map)
+            SessionPattern(
+              days: [for (final d in (s['gunler'] as List?) ?? const []) if (d is num) d.toInt()],
+              start: _hhmm(s['baslangicSaati']),
+              end: _hhmm(s['bitisSaati']),
+              gender: switch (SessionMappers.gender(s['cinsiyet'] as String?)) {
+                Gender.male => Gender.male,
+                Gender.female => Gender.female,
+                _ => Gender.mixed,
+              },
+            ),
+      ],
       groups: [
         for (final g in (j['gruplar'] as List?) ?? const [])
           if (g is Map)
@@ -194,6 +210,12 @@ abstract final class ContentMappers {
             ),
       ],
     );
+  }
+
+  /// `TimeOnly` ("08:00:00") → "08:00".
+  static String _hhmm(Object? v) {
+    final s = v is String ? v.trim() : '';
+    return s.length >= 5 ? s.substring(0, 5) : s;
   }
 
   /// DTO'da son başvuru tarihi yok; başvurulmamışken `kayitAlinabilirMi == false` → `closed` (CTA kapalı, uydurma

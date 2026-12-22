@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/events/event_detail.dart';
+import '../../../data/models/services/session.dart' show Gender;
 import '../../../l10n/l10n.dart';
 import '../../services/widgets/group_format.dart';
 import '../view_model/weekly_program.dart';
@@ -69,7 +70,13 @@ class _WeeklyRowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final name = row.name ?? '';
+    // Grup adı; seans düzeninde kime ayrıldığı (site: ad ?? cinsiyet etiketi).
+    final name = row.name ??
+        switch (row.gender) {
+          Gender.male => context.l10n.svcGenderMale,
+          Gender.female => context.l10n.svcGenderFemale,
+          _ => '',
+        };
     final left = row.left;
     return Container(
       constraints: const BoxConstraints(minHeight: 44),

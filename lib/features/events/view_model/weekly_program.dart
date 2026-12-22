@@ -1,13 +1,17 @@
 import '../../../data/models/events/event_detail.dart';
+import '../../../data/models/services/session.dart' show Gender;
 
 /// Haftalık programın bir satırı ("şerit"): her hafta aynı günlerde tekrar eden ders ya da grup.
 class WeeklyRow {
-  const WeeklyRow({required this.id, this.name, required this.start, required this.end, required this.days, this.left, this.waitlistOpen = false});
+  const WeeklyRow({required this.id, this.name, this.gender, required this.start, required this.end, required this.days, this.left, this.waitlistOpen = false});
 
   final String id;
 
-  /// Grup adı; programın kendi gün/saatinde null.
+  /// Grup adı; seans düzeninde ve programın kendi gün/saatinde null.
   final String? name;
+
+  /// Seans düzeni satırının kime ayrıldığı (Bay / Bayan); karma seansta ve grupta null.
+  final Gender? gender;
 
   /// "18:00", "19:00".
   final String start, end;
@@ -25,9 +29,9 @@ typedef WeeklyDay = ({int weekday, List<WeeklyRow> rows});
 
 /// Program sayfasındaki haftalık programın satırları; site `utils/haftalikProgram.ts` ile aynı kaynak sırası:
 /// 1. program grupları (her hafta tekrar edenler; tek tarihli grup haftalık programa girmez),
-/// 2. programın kendi ders günleri ve saati.
-/// Sitedeki ara kaynak (SEANS modelinde haftalık seans düzeni, `seansDuzeni`) mobil modelde yok; o programlarda 2. adım
-/// geçerlidir. Veri yalnız API'den; satır yoksa bölüm çizilmez.
+/// 2. seansla satılan programda haftalık seans düzeni (`seansDuzeni`; kalan yer günlük seansta olduğu için yazılmaz),
+/// 3. programın kendi ders günleri ve saati (seansla satılan programda yalnız seans düzeni boşsa).
+/// Veri yalnız API'den; satır yoksa bölüm çizilmez.
 abstract final class WeeklyProgram {
   static List<int> _days(Iterable<int> days) => ({for (final d in days) if (d >= 1 && d <= 7) d}.toList()..sort());
 
@@ -46,6 +50,19 @@ abstract final class WeeklyProgram {
       return [
         for (final g in groups)
           WeeklyRow(id: g.id, name: g.name, start: g.start, end: g.end, days: _days(g.days), left: g.left, waitlistOpen: g.waitlistOpen),
+      ]..sort(_compare);
+    }
+    final pattern = [for (final s in e.sessionPattern) if (_days(s.days).isNotEmpty) s];
+    if (e.sessionSale && pattern.isNotEmpty) {
+      return [
+        for (final (i, s) in pattern.indexed)
+          WeeklyRow(
+            id: 'seans-$i',
+            gender: s.gender == Gender.male || s.gender == Gender.female ? s.gender : null,
+            start: s.start,
+            end: s.end,
+            days: _days(s.days),
+          ),
       ]..sort(_compare);
     }
     final days = _days(e.days);
