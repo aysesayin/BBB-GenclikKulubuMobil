@@ -123,5 +123,63 @@ void main() {
         expect(vm.destination, Routes.appearance);
       });
     });
+
+    group('zorunlu olmayan güncelleme (sonSurum)', () {
+      const store = 'https://play.google.com/store/apps/details?id=com.bbb.genclikkulubu';
+
+      Future<(SplashViewModel, List<String>)> optional(AppConfig config, {String installed = '1.1.0', String? prompted}) async {
+        final session = stubSession(authenticated: true, onboardingSeen: true);
+        final app = stubApp(config);
+        when(app.fetchConfig).thenAnswer((_) async => Success(config));
+        final saved = <String>[];
+        final vm = SplashViewModel(
+          session,
+          app,
+          installedVersion: () async => installed,
+          promptedVersion: () async => saved.lastOrNull ?? prompted,
+          savePromptedVersion: (v) async => saved.add(v),
+        );
+        await vm.start();
+        return (vm, saved);
+      }
+
+      test('daha yeni sürüm varsa ilk açılışta uyarı; "Daha sonra" gideceği yere devam eder', () async {
+        final (vm, saved) = await optional(const AppConfig(latestVersion: '1.2.0', storeUrl: store));
+        expect(vm.phase, SplashPhase.updateAvailable);
+        expect(vm.storeUrl, store);
+        expect(saved, ['1.2.0'], reason: 'gösterildiği an kaydedilir');
+        vm.continueWithoutUpdate();
+        expect(vm.phase, SplashPhase.ready);
+        expect(vm.destination, Routes.home);
+      });
+
+      test('aynı sürüm için ikinci açılışta sormaz; daha yeni sürüm gelince yine sorar', () async {
+        final (again, _) = await optional(const AppConfig(latestVersion: '1.2.0'), prompted: '1.2.0');
+        expect(again.phase, SplashPhase.ready);
+        final (newer, saved) = await optional(const AppConfig(latestVersion: '1.3.0'), prompted: '1.2.0');
+        expect(newer.phase, SplashPhase.updateAvailable);
+        expect(saved, ['1.3.0']);
+      });
+
+      test('son sürüm boş, eşit ya da eskiyse uyarı yok', () async {
+        for (final latest in ['', '1.1.0', '1.0.9']) {
+          final (vm, saved) = await optional(AppConfig(latestVersion: latest));
+          expect(vm.phase, SplashPhase.ready, reason: latest);
+          expect(saved, isEmpty);
+        }
+      });
+
+      test('zorunlu güncelleme önceliklidir; tercih okunamazsa sormaz', () async {
+        final (forced, _) = await optional(const AppConfig(minVersion: '1.2.0', latestVersion: '1.3.0'));
+        expect(forced.phase, SplashPhase.updateRequired);
+
+        final session = stubSession();
+        final app = stubApp(const AppConfig(latestVersion: '9.0.0'));
+        when(app.fetchConfig).thenAnswer((_) async => const Success(AppConfig(latestVersion: '9.0.0')));
+        final vm = SplashViewModel(session, app, installedVersion: () async => '1.0.0', promptedVersion: () async => throw StateError('tercih yok'));
+        await vm.start();
+        expect(vm.phase, SplashPhase.ready);
+      });
+    });
   });
 }

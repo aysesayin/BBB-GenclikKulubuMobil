@@ -108,6 +108,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
       body: switch (phase) {
         SplashPhase.maintenance => const _Maintenance(),
         SplashPhase.updateRequired => const _UpdateRequired(),
+        SplashPhase.updateAvailable => const _UpdateAvailable(),
         // Atlama klavyede de çalışır (Sekme + Enter / Boşluk) (WCAG 2.1.1).
         SplashPhase.loading || SplashPhase.ready => Pressable(
             onTap: _skip,
@@ -173,6 +174,34 @@ class _UpdateRequired extends StatelessWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(failed)));
     }
+  }
+}
+
+/// Zorunlu olmayan güncelleme: mağazada daha yeni sürüm var (`sonSurum`). "Güncelle" mağazayı açar, "Daha sonra"
+/// uygulamaya devam eder; her sürüm için yalnız ilk açılışta gösterilir.
+class _UpdateAvailable extends StatelessWidget {
+  const _UpdateAvailable();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final vm = context.read<SplashViewModel>();
+    final storeUrl = context.select<SplashViewModel, String>((v) => v.storeUrl);
+    return _Notice(
+      mood: MascotMood.happy,
+      title: l.onbUpdateTitle,
+      message: l.onbUpdateOptionalMessage,
+      action: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (storeUrl.isNotEmpty) ...[
+            AppButton(label: l.onbUpdateCta, onPressed: () => _UpdateRequired._openStore(context, storeUrl)),
+            const SizedBox(height: 12),
+          ],
+          AppButton.outline(label: l.onbUpdateLater, onPressed: vm.continueWithoutUpdate),
+        ],
+      ),
+    );
   }
 }
 

@@ -7,6 +7,8 @@
   "onbUpdateTitle": "Yeni sürüm hazır",
   "onbUpdateMessage": "Devam etmek için uygulamanın son sürümünü yüklemen gerekiyor.",
   "onbUpdateCta": "Güncelle",
+  "onbUpdateOptionalMessage": "Uygulamanın yeni sürümü mağazada. Yeniliklerden yararlanmak için güncellemeni öneririz.",
+  "onbUpdateLater": "Daha sonra",
   "onbUpdateOpenFailed": "Mağaza açılamadı. Uygulamayı mağazadan güncelleyebilirsin.",
   "onbStoryEyebrow1": "1 / 2 · Keşfet",
   "onbStoryEyebrow2": "2 / 2 · BUAN",

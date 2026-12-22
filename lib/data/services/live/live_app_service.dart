@@ -73,8 +73,8 @@ class LiveAppService extends AppService {
   }
 
   /// Sözleşme (docs/canliya-gecis/mobil/surum.json):
-  /// `{enDusukSurum, bakimda, bakimMesaji, magaza: {android, ios}}`. Eksik alan varsayılanda kalır, yanlış tip
-  /// hata fırlatır (çağıran varsayılana döner). Boş bakım mesajı → null (ekran genel metni gösterir). Mağaza
+  /// `{enDusukSurum, sonSurum, bakimda, bakimMesaji, magaza: {android, ios}}` (`sonSurum` isteğe bağlı). Eksik alan
+  /// varsayılanda kalır, yanlış tip hata fırlatır (çağıran varsayılana döner). Boş bakım mesajı → null (ekran genel metni gösterir). Mağaza
   /// adresi bu platformunki ([platform], varsayılan [defaultTargetPlatform]); yalnız `https://` kabul edilir.
   static AppConfig fromVersionFile(Object? body, {TargetPlatform? platform}) {
     final json = Json.map(body is String ? jsonDecode(body) : body);
@@ -87,6 +87,7 @@ class LiveAppService extends AppService {
     final message = (json['bakimMesaji'] as String?)?.trim() ?? '';
     return liveConfig.copyWith(
       minVersion: (json['enDusukSurum'] as String?)?.trim() ?? liveConfig.minVersion,
+      latestVersion: (json['sonSurum'] as String?)?.trim() ?? '',
       maintenance: json['bakimda'] as bool? ?? false,
       maintenanceMessage: message.isEmpty ? null : message,
       storeUrl: store.startsWith('https://') ? store : '',

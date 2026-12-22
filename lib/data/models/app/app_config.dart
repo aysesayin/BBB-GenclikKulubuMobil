@@ -10,6 +10,10 @@ abstract class AppConfig with _$AppConfig {
   const factory AppConfig({
     @Default('1.0.0') String minVersion,
 
+    /// Mağazadaki son sürüm (`surum.json` `sonSurum`): kurulu sürüm bunun altındaysa açılışta zorunlu olmayan
+    /// "Yeni sürüm hazır" uyarısı, her sürüm için bir kez. Boşsa uyarı yok.
+    @Default('') String latestVersion,
+
     /// Zorunlu güncellemede "Güncelle" butonunun açacağı mağaza adresi (bu platformun). Boşsa buton gösterilmez.
     @Default('') String storeUrl,
     @Default(false) bool maintenance,

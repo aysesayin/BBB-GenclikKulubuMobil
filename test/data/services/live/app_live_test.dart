@@ -170,5 +170,10 @@ void main() {
       expect(LiveAppService.fromVersionFile({'bakimda': true, 'bakimMesaji': '   '}).maintenanceMessage, isNull);
       expect(LiveAppService.fromVersionFile({'enDusukSurum': ' 1.4.0 '}).minVersion, '1.4.0');
     });
+
+    test('sonSurum (isteğe bağlı) → latestVersion; yoksa boş (uyarı yok)', () {
+      expect(LiveAppService.fromVersionFile({'enDusukSurum': '1.0.0', 'sonSurum': ' 1.1.0 '}).latestVersion, '1.1.0');
+      expect(LiveAppService.fromVersionFile({'enDusukSurum': '1.0.0'}).latestVersion, isEmpty);
+    });
   });
 }

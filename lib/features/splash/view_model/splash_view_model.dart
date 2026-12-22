@@ -1,4 +1,5 @@
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/base/base_view_model.dart';
 import '../../../core/network/api_result.dart';
@@ -8,24 +9,43 @@ import '../../../core/session/session_controller.dart';
 import '../../../core/utils/app_version.dart';
 import '../../../data/repositories/app_repository.dart';
 
-enum SplashPhase { loading, maintenance, updateRequired, ready }
+enum SplashPhase { loading, maintenance, updateRequired, updateAvailable, ready }
 
 /// A1 · Açılış: oturumu geri yükler + uzak yapılandırmayı çeker, sonra
 /// gidilecek yolu belirler: onboarding görülmediyse görünüm tercihi (sonra hikâye), üye ise Keşfet,
 /// değilse karşılama. Bakım modunda bekleme ekranı; kurulu sürüm yapılandırmadaki
-/// en düşük sürümün altındaysa zorunlu güncelleme ekranı (bakım önceliklidir).
+/// en düşük sürümün altındaysa zorunlu güncelleme ekranı (bakım önceliklidir). Son sürümün altındaysa zorunlu
+/// olmayan "Yeni sürüm hazır" uyarısı: her son sürüm için yalnız ilk açılışta, "Daha sonra" ile geçilir.
 class SplashViewModel extends BaseViewModel {
   /// [installedVersion]: kurulu sürüm kaynağı (testte sahte; varsayılan [platformVersion]).
   /// [prefetchHome]: Keşfet akışını önceden ister; üye Keşfet'e gidecekse animasyon sürerken çağrılır.
-  SplashViewModel(this._session, this._app, {Future<String> Function()? installedVersion, void Function()? prefetchHome})
-    : _installedVersion = installedVersion ?? platformVersion,
-      _prefetchHome = prefetchHome;
+  /// [promptedVersion] / [savePromptedVersion]: uyarısı gösterilen son sürüm (testte sahte; varsayılan cihaz tercihi).
+  SplashViewModel(
+    this._session,
+    this._app, {
+    Future<String> Function()? installedVersion,
+    void Function()? prefetchHome,
+    Future<String?> Function()? promptedVersion,
+    Future<void> Function(String version)? savePromptedVersion,
+  }) : _installedVersion = installedVersion ?? platformVersion,
+       _prefetchHome = prefetchHome,
+       _promptedVersion = promptedVersion ?? _readPrompted,
+       _savePromptedVersion = savePromptedVersion ?? _writePrompted;
 
   final SessionController _session;
   final AppRepository _app;
   final Future<String> Function() _installedVersion;
   final void Function()? _prefetchHome;
+  final Future<String?> Function() _promptedVersion;
+  final Future<void> Function(String version) _savePromptedVersion;
   bool _prefetched = false;
+
+  static const _promptedKey = 'app.update_prompted_version';
+
+  static Future<String?> _readPrompted() async => (await SharedPreferences.getInstance()).getString(_promptedKey);
+
+  static Future<void> _writePrompted(String version) async =>
+      (await SharedPreferences.getInstance()).setString(_promptedKey, version);
 
   /// Kurulu sürüm, derleme numarası olmadan (`pubspec` `version: 1.0.0+1` → "1.0.0").
   static Future<String> platformVersion() async => (await PackageInfo.fromPlatform()).version;
@@ -45,7 +65,7 @@ class SplashViewModel extends BaseViewModel {
 
   String _storeUrl = '';
 
-  /// Zorunlu güncellemede açılacak mağaza adresi; boşsa görünüm buton göstermez.
+  /// Güncellemede (zorunlu ya da değil) açılacak mağaza adresi; boşsa görünüm "Güncelle" göstermez.
   String get storeUrl => _storeUrl;
 
   Future<void> start() async {
@@ -86,8 +106,38 @@ class SplashViewModel extends BaseViewModel {
     _destination = !_session.onboardingSeen
         ? Routes.appearance
         : (_session.isAuthenticated ? Routes.home : Routes.welcome);
+    // Zorunlu olmayan uyarı: mağazada daha yeni sürüm var ve bu sürüm için henüz gösterilmedi. Gösterildiği an
+    // kaydedilir; "Daha sonra" da "Güncelle" de bir sonraki açılışta yeniden sormaz.
+    final latest = current.latestVersion;
+    if (installed != null && latest.isNotEmpty && AppVersion.isBelow(installed, latest) && await _shouldPrompt(latest)) {
+      if (isDisposed) return;
+      _storeUrl = current.storeUrl;
+      _phase = SplashPhase.updateAvailable;
+      notify();
+      return;
+    }
+    if (isDisposed) return;
     _phase = SplashPhase.ready;
     notify();
+  }
+
+  /// "Daha sonra": uyarı kapanır, açılış gideceği yere devam eder.
+  void continueWithoutUpdate() {
+    if (_phase != SplashPhase.updateAvailable) return;
+    _phase = SplashPhase.ready;
+    notify();
+  }
+
+  /// Bu sürüm için uyarı daha önce gösterilmediyse true ve gösterildi diye kaydeder. Tercih okunamazsa sormaz.
+  Future<bool> _shouldPrompt(String latest) async {
+    try {
+      final prompted = await _promptedVersion();
+      if (prompted != null && !AppVersion.isBelow(prompted, latest)) return false;
+      await _savePromptedVersion(latest);
+      return true;
+    } on Object {
+      return false;
+    }
   }
 
   /// Yapılandırmayla paralel okunur; hata fırlatmaz (okunamazsa null).

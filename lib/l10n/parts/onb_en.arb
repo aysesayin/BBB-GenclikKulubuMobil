@@ -7,6 +7,8 @@
   "onbUpdateTitle": "A new version is ready",
   "onbUpdateMessage": "To continue, please install the latest version of the app.",
   "onbUpdateCta": "Update",
+  "onbUpdateOptionalMessage": "A new version of the app is in the store. We recommend updating to get the latest features.",
+  "onbUpdateLater": "Later",
   "onbUpdateOpenFailed": "Couldn't open the store. You can update the app from the store.",
   "onbStoryEyebrow1": "1 / 2 · Explore",
   "onbStoryEyebrow2": "2 / 2 · BUAN",
