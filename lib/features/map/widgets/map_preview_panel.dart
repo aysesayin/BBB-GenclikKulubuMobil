@@ -77,7 +77,7 @@ class MapPreviewPanel extends StatelessWidget {
                   ),
                 ),
                 // Sürüklemeden de kapatılabilsin (WCAG 2.5.1, 2.1.1).
-                AppIconButton(icon: AppIcons.close, semanticLabel: l.commonClose, size: 40, iconSize: 18, color: p.mut, onPressed: onClose),
+                AppIconButton(icon: AppIcons.close, semanticLabel: l.commonClose, iconSize: 18, color: p.mut, onPressed: onClose),
               ],
             ),
             const SizedBox(height: 10),

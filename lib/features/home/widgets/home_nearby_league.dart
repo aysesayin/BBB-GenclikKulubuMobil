@@ -100,7 +100,7 @@ class _NearestStrip extends StatelessWidget {
               onTap: onOpen,
               borderRadius: BorderRadius.circular(AppRadii.sm),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,8 +128,8 @@ class _NearestStrip extends StatelessWidget {
               circle: true,
               semanticLabel: l.homeNearbyDirections,
               child: Container(
-                width: 44,
-                height: 44,
+                width: AppSpacing.minTouch,
+                height: AppSpacing.minTouch,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: p.cta, shape: BoxShape.circle),
                 child: AppIcon(_directions, size: 24, color: p.onCta, strokeWidth: 2),
@@ -173,7 +173,7 @@ class _LocationOffStrip extends StatelessWidget {
             onTap: onLocate,
             borderRadius: BorderRadius.circular(22),
             child: Container(
-              height: 44,
+              height: AppSpacing.minTouch,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(color: p.cta, borderRadius: BorderRadius.circular(22)),
               child: Row(

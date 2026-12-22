@@ -231,8 +231,8 @@ class FavoriteButton extends StatelessWidget {
       semanticLabel: active ? context.l10n.oppFavoriteRemove : context.l10n.oppFavoriteAdd,
       child: ExcludeSemantics(
         child: Container(
-          width: 44,
-          height: 44,
+          width: AppSpacing.minTouch,
+          height: AppSpacing.minTouch,
           decoration: BoxDecoration(
             color: background,
             shape: BoxShape.circle,

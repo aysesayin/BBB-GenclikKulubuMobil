@@ -47,7 +47,7 @@ class ProfileTopBar extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 16, 0),
       child: SizedBox(
-        height: 44,
+        height: AppSpacing.minTouch,
         child: Align(
           alignment: Alignment.centerRight,
           child: onSettings == null

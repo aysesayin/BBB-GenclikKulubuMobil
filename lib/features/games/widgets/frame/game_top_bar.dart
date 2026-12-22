@@ -43,7 +43,9 @@ class GameTopBar extends StatelessWidget {
     return AnimatedContainer(
       duration: duration,
       curve: Curves.easeOut,
-      padding: EdgeInsets.fromLTRB(10, MediaQuery.paddingOf(context).top + 8, 10, 8),
+      // Düğmeler 48 dp (AppSpacing.minTouch); dikey boşluk 6: şerit 44 px düğmeli eski yüksekliğinde kalır, oyun alanı
+      // küçülmez.
+      padding: EdgeInsets.fromLTRB(10, MediaQuery.paddingOf(context).top + 6, 10, 6),
       decoration: BoxDecoration(
         color: raised ? p.sf : p.sf.withValues(alpha: 0),
         border: Border(bottom: BorderSide(color: raised ? p.line : p.line.withValues(alpha: 0))),

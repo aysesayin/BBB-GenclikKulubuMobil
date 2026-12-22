@@ -84,7 +84,7 @@ class _Row extends StatelessWidget {
             IconButton(
               onPressed: onCopy,
               tooltip: l.commonCopy,
-              style: IconButton.styleFrom(backgroundColor: p.sf2, minimumSize: const Size(44, 44)),
+              style: IconButton.styleFrom(backgroundColor: p.sf2, minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch)),
               icon: AppIcon(AppIcons.copy, size: 18, color: p.ink, strokeWidth: 2.2),
             ),
         ],

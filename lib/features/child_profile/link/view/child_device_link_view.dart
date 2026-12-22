@@ -384,7 +384,7 @@ class _DeclarationRow extends StatelessWidget {
           checked: value,
           child: ExcludeSemantics(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

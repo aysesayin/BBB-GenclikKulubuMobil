@@ -174,7 +174,7 @@ class _TextAction extends StatelessWidget {
     final p = context.palette;
     return TextButton(
       onPressed: onTap,
-      style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 4), foregroundColor: p.teal),
+      style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), padding: const EdgeInsets.symmetric(horizontal: 4), foregroundColor: p.teal),
       child: Text(label, style: AppTypography.body(14, weight: FontWeight.w900, color: p.teal)),
     );
   }

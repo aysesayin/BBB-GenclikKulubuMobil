@@ -266,18 +266,23 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                 begin: .30,
                 // Çevirme ipucu solda, "Kart bilgileri" (alt sayfa) sağda: ayrıntılar sayfada yer kaplamaz.
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 4, 12, 0),
+                  padding: const EdgeInsets.fromLTRB(24, 8, 12, 0),
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          l.cardFlipHint,
-                          style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                        // Kendi düğümü: ekran okuyucu odağı (ve kontrast ölçümü) yalnız yazıyı kapsar, satırın tamamını
+                        // değil; eğik kartın alt gölgesi satırın üst kenarına taşar.
+                        child: Semantics(
+                          container: true,
+                          child: Text(
+                            l.cardFlipHint,
+                            style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                          ),
                         ),
                       ),
                       TextButton.icon(
                         onPressed: () => _showDetails(card, copy),
-                        style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: p.teal),
+                        style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), foregroundColor: p.teal),
                         icon: AppIcon(AppIcons.info, size: 16, color: p.teal, strokeWidth: 2.4),
                         label: Text(
                           l.cardDetailsTitle,

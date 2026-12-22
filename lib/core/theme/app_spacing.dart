@@ -18,8 +18,8 @@ abstract final class AppSpacing {
   /// Alt navigasyon yüksekliği (88 px; güvenli alan dahil değil).
   static const tabBarHeight = 88.0;
 
-  /// Minimum dokunma hedefi.
-  static const minTouch = 44.0;
+  /// Minimum dokunma hedefi: Material / Android 48 dp (iOS 44 pt ve WCAG 2.5.8 bunun içinde kalır).
+  static const minTouch = 48.0;
 }
 
 /// Köşe yarıçapları: sm 12 (chip/input) · md 16 · lg 22 (kart) · xl 28 (sheet/hero) · pill.

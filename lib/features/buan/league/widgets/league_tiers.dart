@@ -94,7 +94,7 @@ class _TierStep extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppDurations.chip,
           // Büyük yazıda (WCAG 1.4.4) basamak içeriğe göre uzar.
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           decoration: BoxDecoration(
             color: selected ? p.purS : p.sf,

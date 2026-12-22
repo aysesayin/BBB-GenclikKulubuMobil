@@ -109,7 +109,7 @@ class SegmentedTabs extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   child: AnimatedContainer(
                     duration: AppDurations.fast,
-                    constraints: const BoxConstraints(minHeight: 40),
+                    constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(

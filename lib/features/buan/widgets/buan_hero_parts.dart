@@ -54,7 +54,7 @@ class HeroTopRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                  constraints: const BoxConstraints(minHeight: AppSpacing.minTouch, minWidth: AppSpacing.minTouch),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   alignment: Alignment.center,
                   child: Text(

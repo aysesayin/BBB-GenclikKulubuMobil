@@ -267,7 +267,7 @@ class _Header extends StatelessWidget {
       TextButton(
         onPressed: () => context.go(Routes.welcome),
         style: TextButton.styleFrom(
-          minimumSize: const Size(44, 44),
+          minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           foregroundColor: ink,
         ),

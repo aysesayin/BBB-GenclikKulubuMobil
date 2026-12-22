@@ -171,7 +171,7 @@ class _GenericCover extends StatelessWidget {
   }
 }
 
-/// Kapak üstündeki yarı saydam beyaz 44 px yuvarlak buton (geri / paylaş / favori).
+/// Kapak üstündeki yarı saydam beyaz 48 px (AppSpacing.minTouch) yuvarlak buton (geri / paylaş / favori).
 class CoverIconButton extends StatelessWidget {
   const CoverIconButton({super.key, required this.icon, required this.semanticLabel, required this.onPressed, this.color, this.iconSize = 22, this.fill});
 
@@ -191,7 +191,7 @@ class CoverIconButton extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(color: p.paper.withValues(alpha: .92), shape: BoxShape.circle),
         child: SizedBox.square(
-          dimension: 44,
+          dimension: AppSpacing.minTouch,
           child: Center(child: AppIcon(icon, size: iconSize, color: color ?? p.onTile, strokeWidth: 2.4, fill: fill)),
         ),
       ),

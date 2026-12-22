@@ -191,7 +191,7 @@ class OtpStep extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: left > 0 ? null : vm.resendOtp,
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 4)),
+            style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), padding: const EdgeInsets.symmetric(horizontal: 4)),
             child: Text(
               left > 0 ? l.authOtpResendIn('0:${left.toString().padLeft(2, '0')}') : l.authOtpResend,
               style: AppTypography.number(14, weight: FontWeight.w800, color: left > 0 ? p.mut : p.teal),

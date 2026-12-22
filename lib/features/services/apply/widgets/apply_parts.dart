@@ -94,7 +94,7 @@ class ApplyCheckRow extends StatelessWidget {
             checked: value,
             child: ExcludeSemantics(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
                 child: Row(
                   children: [
                     ExcludeFocus(child: Checkbox(value: value, onChanged: (v) => onChanged(v ?? false))),

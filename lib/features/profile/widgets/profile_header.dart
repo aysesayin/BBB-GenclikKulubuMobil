@@ -131,8 +131,8 @@ class ProfileAvatar extends StatelessWidget {
                 circle: true,
                 semanticLabel: context.l10n.profileEditAvatar,
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  width: AppSpacing.minTouch,
+                  height: AppSpacing.minTouch,
                   alignment: Alignment.center,
                   child: Container(
                     width: 40,

@@ -140,7 +140,7 @@ class AppButton extends StatelessWidget {
   }
 }
 
-/// 44×44 yuvarlak ikon butonu (geri, ara, zil…). Erişilebilirlik etiketi zorunlu.
+/// 48×48 yuvarlak ikon butonu (AppSpacing.minTouch) (geri, ara, zil…). Erişilebilirlik etiketi zorunlu.
 class AppIconButton extends StatelessWidget {
   const AppIconButton({
     super.key,
@@ -151,7 +151,7 @@ class AppIconButton extends StatelessWidget {
     this.color,
     this.shadow = false,
     this.badge = false,
-    this.size = 44,
+    this.size = AppSpacing.minTouch,
     this.iconSize = 22,
     this.toggled,
   });
@@ -192,8 +192,8 @@ class AppIconButton extends StatelessWidget {
             AppIcon(icon, size: iconSize, color: color ?? p.ink, strokeWidth: 2.3),
             if (badge)
               Positioned(
-                top: 9,
-                right: 10,
+                top: 11,
+                right: 12,
                 child: Container(
                   width: 10,
                   height: 10,

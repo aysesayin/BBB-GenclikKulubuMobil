@@ -76,7 +76,8 @@ class _DealSearchFieldState extends State<DealSearchField> {
                     isCollapsed: true,
                     filled: false,
                     counterText: '',
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    // 13 + satır + 13 ≥ 48 dp: alanın kendisi de dokunma hedefi (Android 48 dp).
+                    contentPadding: const EdgeInsets.symmetric(vertical: 13),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
@@ -97,7 +98,7 @@ class _DealSearchFieldState extends State<DealSearchField> {
                       semanticLabel: l.searchClearField,
                       child: ExcludeSemantics(
                         child: SizedBox.square(
-                          dimension: 44,
+                          dimension: AppSpacing.minTouch,
                           child: Center(child: AppIcon(AppIcons.close, size: 16, color: p.ink, strokeWidth: 2.6)),
                         ),
                       ),

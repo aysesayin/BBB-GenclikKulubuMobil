@@ -164,7 +164,6 @@ class _NoticeBody extends StatelessWidget {
           AppIconButton(
             icon: AppIcons.close,
             semanticLabel: context.l10n.commonClose,
-            size: 44,
             iconSize: 18,
             color: p.ink,
             onPressed: onClose,

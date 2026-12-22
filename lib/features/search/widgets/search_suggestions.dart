@@ -31,7 +31,7 @@ class SearchSuggestions extends StatelessWidget {
               ),
               TextButton(
                 onPressed: vm.clearRecent,
-                style: TextButton.styleFrom(minimumSize: const Size(44, 44), foregroundColor: p.teal),
+                style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), foregroundColor: p.teal),
                 child: Text(
                   l.searchRecentClear,
                   style: AppTypography.body(14, weight: FontWeight.w900, color: p.teal),

@@ -99,7 +99,7 @@ class SectionHeader extends StatelessWidget {
         ? null
         : TextButton(
             onPressed: onAction,
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 4), foregroundColor: p.teal),
+            style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), padding: const EdgeInsets.symmetric(horizontal: 4), foregroundColor: p.teal),
             child: Text(actionLabel ?? context.l10n.commonSeeAll, style: AppTypography.body(14, weight: FontWeight.w800, color: p.teal)),
           );
     // Büyük yazıda (≥ 1.5) başlık tam genişliği alır, sığmazsa eylem alt satıra iner: sözcük ortadan bölünmez (WCAG 1.4.4).

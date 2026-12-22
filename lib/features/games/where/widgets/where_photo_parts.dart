@@ -119,7 +119,7 @@ class _RetryPill extends StatelessWidget {
       scale: PressScale.small,
       borderRadius: BorderRadius.circular(AppRadii.pill),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
+        constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: p.onNight.withValues(alpha: .12),

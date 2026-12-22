@@ -136,7 +136,7 @@ class BadgeShowcase extends StatelessWidget {
               TextButton(
                   onPressed: onOpen,
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(44, 44),
+                    minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     foregroundColor: p.teal,
                   ),

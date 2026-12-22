@@ -303,7 +303,7 @@ class _ListButton extends StatelessWidget {
       semanticLabel: label,
       child: ExcludeSemantics(
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(24), boxShadow: p.cardShadow),
           child: Row(

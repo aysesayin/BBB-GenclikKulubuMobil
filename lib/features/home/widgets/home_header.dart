@@ -449,8 +449,8 @@ class _Avatar extends StatelessWidget {
       semanticLabel: context.l10n.homeProfileSemantics,
       child: ExcludeSemantics(
         child: Container(
-          width: 44,
-          height: 44,
+          width: AppSpacing.minTouch,
+          height: AppSpacing.minTouch,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: p.yelS,

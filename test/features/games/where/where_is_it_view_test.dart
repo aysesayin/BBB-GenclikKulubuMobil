@@ -158,6 +158,9 @@ void main() {
     expect(find.text('Tur 1/1'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Bursa haritası')), findsOneWidget);
 
+    // 360×640'ta soru bölümü kaydırılır (yüksekliği ekranın %34'ü): ipucu düğmesi görünür alana getirilir.
+    await tester.ensureVisible(find.text('İpucunu göster'));
+    await tester.pump();
     await tester.tap(find.text('İpucunu göster'));
     await tester.pump();
     expect(find.text('İpucu: Kapalıçarşı yanında'), findsOneWidget);

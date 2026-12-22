@@ -142,7 +142,7 @@ class _DistrictButton extends StatelessWidget {
         child: DecoratedBox(
           decoration: ShapeDecoration(color: p.sf, shape: StadiumBorder(side: BorderSide(color: p.line, width: 1.5))),
           child: Container(
-            height: 44,
+            height: AppSpacing.minTouch,
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               mainAxisSize: MainAxisSize.min,

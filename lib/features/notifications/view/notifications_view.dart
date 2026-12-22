@@ -58,7 +58,7 @@ class _Body extends StatelessWidget {
             trailing: [
               TextButton(
                 onPressed: vm.hasUnread && !vm.readingAll ? () => _readAll(context, vm) : null,
-                style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: const EdgeInsets.symmetric(horizontal: 10)),
+                style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), padding: const EdgeInsets.symmetric(horizontal: 10)),
                 child: Text(
                   l.notifReadAll,
                   style: AppTypography.body(14, weight: FontWeight.w900, color: vm.hasUnread ? p.teal : p.mut),

@@ -80,7 +80,7 @@ class _PlaceGalleryState extends State<PlaceGallery> {
                       overlayColor: p.paper,
                       child: SizedBox(
                         width: 28 + 6,
-                        height: 44,
+                        height: AppSpacing.minTouch,
                         child: Center(
                           child: AnimatedContainer(
                             duration: AppDurations.fast,

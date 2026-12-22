@@ -130,7 +130,8 @@ class StreakChip extends StatelessWidget {
 }
 
 /// Çipin tek erişilebilir düğümü: dokunulabilirse `Pressable` (düğme, klavye odağı, dokunma eylemi), değilse yalnız
-/// etiket. Büyük yazıda çip en az 36 px kalıp içeriğe göre uzar.
+/// etiket. Büyük yazıda çip en az 36 px kalıp içeriğe göre uzar. Dokunma alanı görünen çipten büyük: en az
+/// 48 × 48 dp (AppSpacing.minTouch; Android 48 dp, iOS 44 pt), çip ortada kalır.
 class _ChipTap extends StatelessWidget {
   const _ChipTap({required this.label, required this.onTap, required this.child});
 
@@ -147,7 +148,10 @@ class _ChipTap extends StatelessWidget {
       scale: PressScale.small,
       borderRadius: BorderRadius.circular(18),
       semanticLabel: label,
-      child: ExcludeSemantics(child: child),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: AppSpacing.minTouch, minHeight: AppSpacing.minTouch),
+        child: Center(widthFactor: 1, heightFactor: 1, child: ExcludeSemantics(child: child)),
+      ),
     );
   }
 }

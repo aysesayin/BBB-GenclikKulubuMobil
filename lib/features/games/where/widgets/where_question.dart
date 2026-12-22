@@ -213,7 +213,7 @@ class _HintPill extends StatelessWidget {
       scale: PressScale.small,
       borderRadius: BorderRadius.circular(AppRadii.pill),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
+        constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
           color: dark ? p.onNight.withValues(alpha: .14) : p.sf,

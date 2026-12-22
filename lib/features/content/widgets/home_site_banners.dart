@@ -116,7 +116,7 @@ class _Strip extends StatelessWidget {
               ),
               if (banner.link != null)
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: look.fg, minimumSize: const Size(44, 44)),
+                  style: TextButton.styleFrom(foregroundColor: look.fg, minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch)),
                   onPressed: () {
                     Haptics.selection();
                     openLink(context, banner.link);

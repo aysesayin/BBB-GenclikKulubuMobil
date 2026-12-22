@@ -105,7 +105,6 @@ class _ZoomButtons extends StatelessWidget {
     Widget button(String icon, String label, double by, bool enabled) => AppIconButton(
       icon: icon,
       semanticLabel: label,
-      size: 44,
       background: p.sf,
       color: p.ink,
       shadow: true,

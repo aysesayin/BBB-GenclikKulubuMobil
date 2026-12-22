@@ -45,47 +45,15 @@ final _guidelines = <String, AccessibilityGuideline>{
   'kontrast': textContrastGuideline,
 };
 
-/// Bilinen ihlaller (ilk ölçüm 2026-12-22): `'<ekran>|<tema>|<yönerge>'` → ihlalin kısa açıklaması. Rapor ve
-/// öncelik: docs/MOBIL_E2E.md › Erişilebilirlik. `labeledTapTargetGuideline` hiçbir ekranda ihlal vermedi.
-/// "android-hedef" Material'in 48 dp önerisidir (WCAG 2.5.8 AA 24 px ister; uygulama 44 pt ile iOS/2.5.5 düzeyinde).
+/// Bilinen ihlaller: `'<ekran>|<tema>|<yönerge>'` → kısa açıklama. İlk ölçümdeki (2026-12-22) 37 ihlalin 33'ü
+/// düzeltildi: dokunma hedefleri 48 dp (`AppSpacing.minTouch`), alt sekme etiketi 12 pt, Kartım ipucu ayrı düğüm.
+/// Kalan dördü ölçüm yanılgısı (ekran görüntüsüyle doğrulandı): sabit alt çubuğun altına kayan satırın düğümü
+/// çubuğun üst kenarında kesilir (11 px), ölçülen renkler zemin ile çubuğun çizgisidir, yazı değil.
 const _known = <String, String>{
-  'Keşfet|açık|android-hedef': 'başlık: Profilim / Bildirimler 44×44, BUAN bakiyesi 95×36 ve hava durumu çipi 51×36 (< 48 dp)',
-  'Keşfet|koyu|android-hedef': 'başlık: Profilim / Bildirimler 44×44, BUAN bakiyesi 95×36 ve hava durumu çipi 51×36 (< 48 dp)',
-  'Keşfet|açık|ios-hedef': 'başlık: BUAN bakiyesi çipi 95×36 ve hava durumu çipi 51×36 (< 44 pt)',
-  'Keşfet|koyu|ios-hedef': 'başlık: BUAN bakiyesi çipi 95×36 ve hava durumu çipi 51×36 (< 44 pt)',
-  'Keşfet|açık|kontrast': 'alt sekme çubuğu seçili olmayan etiket ("Fırsatlar", 11 pt) 3,37:1 (< 4,5:1)',
-  'Etkinlikler|açık|android-hedef': 'Geri / Takvimi aç / Haritada gör 44×44 (< 48 dp)',
-  'Etkinlikler|koyu|android-hedef': 'Geri / Takvimi aç / Haritada gör 44×44 (< 48 dp)',
-  'Etkinlikler|açık|kontrast': 'alt sekme çubuğu seçili olmayan etiket 11 pt 3,37:1',
-  'Spor okulları|açık|android-hedef': 'Geri 44×44 (< 48 dp)',
-  'Spor okulları|koyu|android-hedef': 'Geri 44×44 (< 48 dp)',
-  'Spor okulları|açık|kontrast': 'alt sekme çubuğu seçili olmayan etiket 11 pt 3,37:1',
-  'SSS|açık|android-hedef': 'Geri 44×44 (< 48 dp)',
-  'SSS|koyu|android-hedef': 'Geri 44×44 (< 48 dp)',
-  'Fırsatlar|açık|android-hedef': 'kartlardaki favori kalbi 44×44, arama alanı 287×47 (< 48 dp)',
-  'Fırsatlar|koyu|android-hedef': 'kartlardaki favori kalbi 44×44, arama alanı 287×47 (< 48 dp)',
-  'Kartım|açık|kontrast': '"QR için kartı çevir" ipucu 12 pt: açıkta 2,48:1, koyuda 1,26:1; açıkta ayrıca sekme etiketi 3,37:1',
-  'Kartım|koyu|kontrast': '"QR için kartı çevir" ipucu 12 pt: açıkta 2,48:1, koyuda 1,26:1; açıkta ayrıca sekme etiketi 3,37:1',
-  "BU'AN|açık|android-hedef": 'Kazan / Pazar / Lig / Rozet bölüm sekmeleri 82–84×40, Geçmiş işlemlerim 74×44 (< 48 dp)',
-  "BU'AN|koyu|android-hedef": 'Kazan / Pazar / Lig / Rozet bölüm sekmeleri 82–84×40, Geçmiş işlemlerim 74×44 (< 48 dp)',
-  "BU'AN|açık|ios-hedef": 'Kazan / Pazar / Lig / Rozet bölüm sekmeleri yüksekliği 40 (< 44 pt)',
-  "BU'AN|koyu|ios-hedef": 'Kazan / Pazar / Lig / Rozet bölüm sekmeleri yüksekliği 40 (< 44 pt)',
-  "BU'AN|açık|kontrast": 'alt sekme çubuğu seçili olmayan etiket 11 pt 3,37:1',
-  'Profil|açık|android-hedef': 'Ayarlar / Avatarı düzenle / Kullanıcı kodunu kopyala 44×44 (< 48 dp)',
-  'Profil|koyu|android-hedef': 'Ayarlar / Avatarı düzenle / Kullanıcı kodunu kopyala 44×44 (< 48 dp)',
-  'Profil|açık|kontrast': 'alt sekme çubuğu seçili olmayan etiket 11 pt 3,37:1',
-  'Favorilerim|açık|android-hedef': 'Geri 44×44 (< 48 dp)',
-  'Favorilerim|koyu|android-hedef': 'Geri 44×44 (< 48 dp)',
-  'Ayarlar|açık|android-hedef': 'Geri 44×44 (< 48 dp)',
-  'Ayarlar|koyu|android-hedef': 'Geri 44×44 (< 48 dp)',
-  'Etkinlik ayrıntısı|açık|android-hedef': 'Geri / Paylaş 44×44 (< 48 dp)',
-  'Etkinlik ayrıntısı|koyu|android-hedef': 'Geri / Paylaş 44×44 (< 48 dp)',
-  'Etkinlik ayrıntısı|açık|kontrast': '"ve 52 kişi katılıyor" 13 pt 1,27:1 (açık) / 1,11:1 (koyu); alt çubuğun arkasında kalan satır, olası yanlış pozitif — elle doğrulanmalı',
-  'Etkinlik ayrıntısı|koyu|kontrast': '"ve 52 kişi katılıyor" 13 pt 1,27:1 (açık) / 1,11:1 (koyu); alt çubuğun arkasında kalan satır, olası yanlış pozitif — elle doğrulanmalı',
-  'Fırsat ayrıntısı|açık|android-hedef': 'Geri / Paylaş / Favorilere ekle 44×44 (< 48 dp)',
-  'Fırsat ayrıntısı|koyu|android-hedef': 'Geri / Paylaş / Favorilere ekle 44×44 (< 48 dp)',
-  'Fırsat ayrıntısı|açık|kontrast': 'Şartlar maddesi ("•" ve metin, 14 pt) 1,35:1 (açık) / 1,49:1 (koyu); alt çubuğun arkasında kalan satır, olası yanlış pozitif — elle doğrulanmalı',
-  'Fırsat ayrıntısı|koyu|kontrast': 'Şartlar maddesi ("•" ve metin, 14 pt) 1,35:1 (açık) / 1,49:1 (koyu); alt çubuğun arkasında kalan satır, olası yanlış pozitif — elle doğrulanmalı',
+  'Etkinlik ayrıntısı|açık|kontrast': '"ve 52 kişi katılıyor" alt çubuğun altında kesik (yanlış pozitif, doğrulandı)',
+  'Etkinlik ayrıntısı|koyu|kontrast': '"ve 52 kişi katılıyor" alt çubuğun altında kesik (yanlış pozitif, doğrulandı)',
+  'Fırsat ayrıntısı|açık|kontrast': 'Şartlar maddesi alt çubuğun altında kesik (yanlış pozitif, doğrulandı)',
+  'Fırsat ayrıntısı|koyu|kontrast': 'Şartlar maddesi alt çubuğun altında kesik (yanlış pozitif, doğrulandı)',
 };
 
 void main() {

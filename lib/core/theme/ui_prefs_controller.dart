@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../storage/cache_store.dart';
+import 'app_spacing.dart';
 
 /// "Kolay Mod": ileri yaş / düşük teknoloji okuryazarlığı için sadeleştirilmiş arayüz.
 /// Açıkken: yazı %20 büyük, animasyonlar kapalı, dokunma hedefleri 56 px,
@@ -91,8 +92,8 @@ extension EasyModeX on BuildContext {
   /// Widget'lar düzen kararı için: `if (context.easyMode) …`. Yeniden çizim için watch eder.
   bool get easyMode => select<UiPrefsController, bool>((c) => c.easyMode);
 
-  /// Kolay modda büyük dokunma hedefi (56) / normalde 44.
-  double get touchTarget => easyMode ? 56 : 44;
+  /// Kolay modda büyük dokunma hedefi (56) / normalde 48 (AppSpacing.minTouch).
+  double get touchTarget => easyMode ? 56 : AppSpacing.minTouch;
 
   /// Düğmeli süreli mesaj (snackbar, bildirim kartı) süre dolunca kapanmasın mı (WCAG 2.2.1)? Ekran okuyucu
   /// açıkken, Kolay Modda ya da Ayarlar'da "Mesajlar kendiliğinden kapanmasın" seçiliyken true. Olay anında okunur

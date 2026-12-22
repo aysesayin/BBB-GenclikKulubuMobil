@@ -164,7 +164,6 @@ class _PushBannerState extends State<_PushBanner> with SingleTickerProviderState
                         child: AppIconButton(
                           icon: AppIcons.close,
                           semanticLabel: context.l10n.commonClose,
-                          size: 40,
                           iconSize: 18,
                           color: p.mut,
                           onPressed: _close,

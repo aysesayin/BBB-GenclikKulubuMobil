@@ -247,7 +247,7 @@ class UnderAgeStep extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: onGuest,
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44), padding: EdgeInsets.zero),
+            style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), padding: EdgeInsets.zero),
             child: Text(
               l.authGuestContinue,
               style: AppTypography.body(15, weight: FontWeight.w900, color: p.teal).copyWith(decoration: TextDecoration.underline, decorationColor: p.teal),

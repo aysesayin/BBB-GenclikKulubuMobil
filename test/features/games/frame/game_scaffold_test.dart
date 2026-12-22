@@ -1,3 +1,4 @@
+import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
@@ -210,7 +211,7 @@ void main() {
       expect(t.widget<Blob>(find.byType(Blob)).color, Colors.pink);
     });
 
-    testWidgets('GameBarButton: 44 px, ekran okuyucu adı; toggled açık / kapalı der', (t) async {
+    testWidgets('GameBarButton: 48 px, ekran okuyucu adı; toggled açık / kapalı der', (t) async {
       final handle = t.ensureSemantics();
       var taps = 0;
       await t.pumpWidget(
@@ -223,7 +224,7 @@ void main() {
         ),
       );
       expect(find.byType(GameBarButton), findsNWidgets(2), reason: 'geri + ek düğme');
-      expect(t.getSize(find.byType(GameBarButton).last), const Size(44, 44));
+      expect(t.getSize(find.byType(GameBarButton).last), const Size(AppSpacing.minTouch, AppSpacing.minTouch));
       expect(t.getSemantics(find.bySemanticsLabel('Karıştır')), containsSemantics(label: 'Karıştır', isToggled: true, hasTapAction: true));
       await t.tap(find.bySemanticsLabel('Karıştır'));
       await t.pumpAndSettle();

@@ -45,7 +45,7 @@ class GameScaffold extends StatefulWidget {
   /// Verilirse sağ üstte "?" düğmesi (genelde `GameIntro.show`).
   final VoidCallback? onHelp;
 
-  /// "?" düğmesinin solundaki ek düğmeler (44 px `AppIconButton`).
+  /// "?" düğmesinin solundaki ek düğmeler (48 px, AppSpacing.minTouch).
   final List<Widget> actions;
   final Widget body;
 

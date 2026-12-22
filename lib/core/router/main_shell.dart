@@ -78,7 +78,7 @@ class AppTabBar extends StatelessWidget {
       label: l.mainNavLabel,
       child: Container(
         // Büyük yazıda (telefon %200'e kadar, WCAG 1.4.4) etiket satırı için çubuk uzar.
-        height: math.max(66.0, 47 + MediaQuery.textScalerOf(context).scale(11) * 1.4) + bottom,
+        height: math.max(66.0, 47 + MediaQuery.textScalerOf(context).scale(12) * 1.4) + bottom,
         padding: EdgeInsets.fromLTRB(8, 8, 8, bottom),
         decoration: BoxDecoration(
           color: p.sf,
@@ -142,10 +142,11 @@ class _Item extends StatelessWidget {
                 child: AppIcon(icon, size: 22, color: c),
               ),
               const SizedBox(height: 3),
-              // Dar sekmede kesilmez: sığmayan etiket genişliğe göre küçülür (büyük yazıda da tamamı okunur).
+              // Dar sekmede kesilmez: sığmayan etiket genişliğe göre küçülür (büyük yazıda da tamamı okunur). 12 pt: 11 pt
+              // incecik çizilip zeminle kontrastı 4,5:1 altına düşüyordu (a11y_guidelines_test, WCAG 1.4.3).
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(label, maxLines: 1, softWrap: false, style: AppTypography.body(11, weight: FontWeight.w800, color: c)),
+                child: Text(label, maxLines: 1, softWrap: false, style: AppTypography.body(12, weight: FontWeight.w800, color: c)),
               ),
             ],
           ),
@@ -201,7 +202,7 @@ class _CenterItem extends StatelessWidget {
                   label,
                   maxLines: 1,
                   softWrap: false,
-                  style: AppTypography.body(11, weight: FontWeight.w800, color: active ? p.pur : p.mut),
+                  style: AppTypography.body(12, weight: FontWeight.w800, color: active ? p.pur : p.mut),
                 ),
               ),
             ],
