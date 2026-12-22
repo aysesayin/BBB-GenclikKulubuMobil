@@ -70,6 +70,7 @@ final List<RouteBase> profileBranchRoutes = [
     builder: (_, state) => ConsentsView(
       popWhenDone: state.uri.queryParameters['donus'] == '1',
       programId: state.uri.queryParameters['program'],
+      institutionId: state.uri.queryParameters['kurum'],
     ),
   ),
   GoRoute(

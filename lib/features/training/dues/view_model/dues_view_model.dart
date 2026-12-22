@@ -1,31 +1,95 @@
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/training/athlete_dues.dart';
+import '../../../../data/models/training/training_approval.dart';
 import '../../../../data/repositories/training_repository.dart';
+import '../widgets/training_approval_texts.dart';
 
 class DuesOverview {
-  const DuesOverview({required this.athletes, this.payments});
+  const DuesOverview({required this.athletes, this.payments, this.approvals = const []});
 
   final List<AthleteDues> athletes;
 
   /// Ödeme geçmişi; okunamadıysa null (bölüm çizilmez, aidatlar yine görünür).
   final List<DuesPayment>? payments;
+
+  /// Onayınızı bekleyen kayıtlar (GK-038); okunamazsa boş (site gibi aidat listesini düşürmez).
+  final List<TrainingApproval> approvals;
 }
 
-/// Profil › Aidatlarım (web `hesabim/aidatlar`): sporcu kayıtları, ay ay aidat ve ödeme geçmişi.
+enum TrainingApprovalAction { accepted, rejected }
+
+/// Son kabul/ret sonucu: listenin üstündeki "… kaydı kabul edildi." iletisi (site `antrenman-onay-sonuc`).
+typedef TrainingApprovalOutcome = ({TrainingApprovalAction action, String name});
+
+/// Profil › Aidatlarım (web `hesabim/aidatlar`): onay bekleyen kayıtlar, sporcu kayıtları, ay ay aidat ve ödeme geçmişi.
+///
+/// Üye onayı (site `AntrenmanOnayKarti`): kabul/ret sonrası iki liste birlikte yenilenir. Hukuki onay eksikse
+/// (`eksikOnaylar` dolu ya da kabul 422 `sepet.onay_eksik`) kart Onaylarım'ı kurumun setiyle açar; dönünce liste yeniden
+/// okunur ve kabul yeniden denenir. [approvalsEnabled] false (çocuk oturumu: uç 403 `cocuk.veli_gerekli`) → istenmez.
 class DuesViewModel extends LoadableViewModel<DuesOverview> {
-  DuesViewModel(this._repo);
+  DuesViewModel(this._repo, {this.approvalsEnabled = true});
 
   final TrainingRepository _repo;
+  final bool approvalsEnabled;
+
+  String? _busyId;
+
+  /// İşlemi süren kaydın kimliği; sürerken öbür kartlar da beklemeye geçmez ama yeni işlem başlamaz.
+  String? get busyId => _busyId;
+
+  final _errors = <String, AppException>{};
+
+  /// Kartın son işleminin hatası (site `antrenman-onay-hata`).
+  AppException? errorFor(String athleteId) => _errors[athleteId];
+
+  TrainingApprovalOutcome? _outcome;
+  TrainingApprovalOutcome? get outcome => _outcome;
 
   @override
   Future<ApiResult<DuesOverview>> fetch() async {
     final paymentsFuture = _repo.duesPayments();
+    final approvalsFuture = approvalsEnabled ? _repo.approvals() : null;
     final athletes = await _repo.dues();
     final payments = await paymentsFuture;
-    return athletes.map((a) => DuesOverview(athletes: a, payments: payments.dataOrNull));
+    final approvals = (await approvalsFuture)?.dataOrNull ?? const <TrainingApproval>[];
+    _errors.removeWhere((id, _) => !approvals.any((a) => a.athleteId == id));
+    return athletes.map((a) => DuesOverview(athletes: a, payments: payments.dataOrNull, approvals: approvals));
   }
 
   @override
-  bool isEmpty(DuesOverview data) => data.athletes.isEmpty && (data.payments?.isEmpty ?? true);
+  bool isEmpty(DuesOverview data) => data.athletes.isEmpty && (data.payments?.isEmpty ?? true) && data.approvals.isEmpty;
+
+  /// "Kaydı kabul et": sporcu aktifleşir, aidat bu aydan başlar. Başarıda true.
+  Future<bool> accept(TrainingApproval approval) =>
+      _run(approval, TrainingApprovalAction.accepted, () => _repo.acceptApproval(approval.athleteId));
+
+  /// "Evet, reddet": kayıt kapanır, eğitmene bildirilir. Başarıda true.
+  Future<bool> reject(TrainingApproval approval) =>
+      _run(approval, TrainingApprovalAction.rejected, () => _repo.rejectApproval(approval.athleteId));
+
+  Future<bool> _run(TrainingApproval approval, TrainingApprovalAction action, Future<ApiResult<void>> Function() call) async {
+    if (_busyId != null) return false;
+    final id = approval.athleteId;
+    _busyId = id;
+    _errors.remove(id);
+    _outcome = null;
+    notify();
+    final r = await call();
+    if (isDisposed) return false;
+    _busyId = null;
+    switch (r) {
+      case Success():
+        _outcome = (action: action, name: approval.name);
+        await load();
+        return true;
+      case Failure(:final error):
+        _errors[id] = error;
+        notify();
+        // Liste eskiyse (metin bu arada değişti ya da yayından kalktı) kart güncel durumla çizilsin.
+        if (TrainingApprovalCodes.needsReload(error)) await load();
+        return false;
+    }
+  }
 }

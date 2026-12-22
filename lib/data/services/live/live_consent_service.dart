@@ -10,6 +10,7 @@ import 'mappers/content_mappers.dart';
 /// Canlı: `GET/POST profil/onaylar` ve `GET dosya/{belgeId}?goruntule=` → `IndirmeYaniti {url}`. Kurum bazlı hukuki
 /// metinler (proje kararı 0015): başvurudan açılınca `?programId=` o programın kurumunun setini okur ve onayı o sete
 /// yazar; kurumu olan programa kayıt yalnız o setin onayını ister (`sepet.onay_eksik` + `eksikTipler`).
+/// Antrenman kaydı onayında (GK-038) program yoktur: `?kurumId=` aidatın gelir sahibi kurumunun setini okur ve yazar.
 /// Onay durumu önbelleğe yazılmaz: eski "onaylı" bilgisi başvuruyu sunucu reddine götürürdü.
 class LiveConsentService extends ConsentService {
   const LiveConsentService(this._live);
@@ -17,13 +18,13 @@ class LiveConsentService extends ConsentService {
   final DioClient _live;
 
   @override
-  Future<ApiResult<List<ConsentStatus>>> consents({String? programId}) =>
-      _live.get(LiveEndpoints.consents, query: _program(programId), parse: (d) => Json.list(d, status));
+  Future<ApiResult<List<ConsentStatus>>> consents({String? programId, String? institutionId}) =>
+      _live.get(LiveEndpoints.consents, query: _set(programId, institutionId), parse: (d) => Json.list(d, status));
 
   @override
-  Future<ApiResult<ConsentApproveResult>> approve(List<String> textIds, {String? programId}) => _live.post(
+  Future<ApiResult<ConsentApproveResult>> approve(List<String> textIds, {String? programId, String? institutionId}) => _live.post(
     LiveEndpoints.consents,
-    query: _program(programId),
+    query: _set(programId, institutionId),
     body: {'onayMetniIdler': textIds},
     parse: (d) {
       final j = Json.map(d);
@@ -50,8 +51,12 @@ class LiveConsentService extends ConsentService {
     };
   }
 
-  static Map<String, dynamic>? _program(String? programId) =>
-      programId == null || programId.isEmpty ? null : {'programId': programId};
+  /// Site `onayEkraniAdresi` ile aynı öncelik: program varsa `programId`, yoksa `kurumId`, ikisi de yoksa genel set.
+  static Map<String, dynamic>? _set(String? programId, String? institutionId) {
+    if (programId != null && programId.isNotEmpty) return {'programId': programId};
+    if (institutionId != null && institutionId.isNotEmpty) return {'kurumId': institutionId};
+    return null;
+  }
 
   static ConsentStatus status(Map<String, dynamic> j) {
     final textId = ContentMappers.str(j['metinId']);

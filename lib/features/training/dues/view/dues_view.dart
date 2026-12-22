@@ -1,29 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
 import '../../../../core/di/locator.dart';
+import '../../../../core/router/routes.dart';
+import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/training/athlete_dues.dart';
+import '../../../../data/models/training/training_approval.dart';
 import '../../../../data/repositories/training_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../profile/consents/consent_gate.dart';
 import '../../../profile/widgets/list_skeleton.dart';
 import '../../../profile/widgets/profile_ui.dart';
 import '../../../services/widgets/svc_format.dart';
 import '../view_model/dues_view_model.dart';
 import '../widgets/athlete_dues_card.dart';
 import '../widgets/dues_format.dart';
+import '../widgets/training_approval_card.dart';
+import '../widgets/training_approval_texts.dart';
 
 /// I · Aidatlarım (tam ekran; web `hesabim/aidatlar`): eğitmenin kaydettiği sporcu kayıtları (kişinin kendisi ya da
-/// çocuğu), ay ay aidat durumu ve ödeme geçmişi.
+/// çocuğu), ay ay aidat durumu ve ödeme geçmişi. Üstte eğitmenin eklediği ve kabulü bekleyen kayıtlar (GK-038, site
+/// `AntrenmanOnayKarti`); çocuk oturumunda istenmez ve çizilmez (veli onaylar; ekran zaten veliye ait).
 class DuesView extends StatelessWidget {
   const DuesView({super.key});
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => DuesViewModel(sl<TrainingRepository>())..load(),
+        create: (c) => DuesViewModel(sl<TrainingRepository>(), approvalsEnabled: !ChildAccessScope.read(c).isChild)..load(),
         child: const _Body(),
       );
 }
@@ -46,7 +54,14 @@ class _Body extends StatelessWidget {
               state: vm.state,
               onRetry: vm.load,
               skeleton: (_) => const ProfileListSkeleton(blocks: [320, 120]),
-              empty: (_) => EmptyState(title: l.aidatEmptyTitle, message: l.aidatEmptyMessage),
+              // Son kayıt reddedildiyse sonuç iletisi boş durumun üstünde kalır (site: sonuç + "aidat yok").
+              empty: (_) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (vm.outcome case final o?) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 0), child: _OutcomeBanner(outcome: o)),
+                  Expanded(child: EmptyState(title: l.aidatEmptyTitle, message: l.aidatEmptyMessage)),
+                ],
+              ),
               builder: (context, data, {required offline}) => RefreshIndicator(
                 onRefresh: vm.refresh,
                 child: ListView(
@@ -55,6 +70,9 @@ class _Body extends StatelessWidget {
                   children: [
                     if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
                     Text(l.aidatIntro, style: AppTypography.body(14, weight: FontWeight.w600, height: 1.5, color: context.palette.mut)),
+                    if (vm.outcome case final o?) ...[const SizedBox(height: 14), _OutcomeBanner(outcome: o)],
+                    if (vm.approvalsEnabled)
+                      for (final a in data.approvals) ...[const SizedBox(height: 14), _ApprovalCard(approval: a)],
                     for (final a in data.athletes) ...[const SizedBox(height: 14), AthleteDuesCard(athlete: a)],
                     if (data.payments case final payments?) ...[
                       const SizedBox(height: 26),
@@ -71,6 +89,64 @@ class _Body extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Kartı görünüm modeline bağlar: kabul, iki adımlı ret, Onaylarım (kurumun seti) ve branş sayfası.
+class _ApprovalCard extends StatelessWidget {
+  const _ApprovalCard({required this.approval});
+
+  final TrainingApproval approval;
+
+  /// Onaylarım'ı aidatın gelir sahibi kurumunun setiyle açar (site `?kurum=`, dönüş buraya); dönünce liste yeniden
+  /// okunur: eksik kalmadıysa "Kaydı kabul et" açılır.
+  Future<void> _approveTexts(BuildContext context) async {
+    final vm = context.read<DuesViewModel>();
+    await ConsentGate.open(context, institutionId: approval.institutionId);
+    if (!vm.isDisposed) await vm.refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<DuesViewModel>();
+    final a = approval;
+    final error = vm.errorFor(a.athleteId);
+    return TrainingApprovalCard(
+      approval: a,
+      busy: vm.busyId == a.athleteId,
+      locked: vm.busyId != null && vm.busyId != a.athleteId,
+      error: error == null ? null : trainingApprovalErrorFor(context.l10n, error),
+      onAccept: () => vm.accept(a),
+      onReject: () => vm.reject(a),
+      onApproveTexts: () => _approveTexts(context),
+      onBranch: a.branchSlug.isEmpty ? null : () => context.push(Routes.trainingBranch(a.branchSlug)),
+    );
+  }
+}
+
+/// "Deniz kaydı kabul edildi." (site `antrenman-onay-sonuc`, `role="status"`).
+class _OutcomeBanner extends StatelessWidget {
+  const _OutcomeBanner({required this.outcome});
+
+  final TrainingApprovalOutcome outcome;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final text = switch (outcome.action) {
+      TrainingApprovalAction.accepted => l.trnOnayAccepted(outcome.name),
+      TrainingApprovalAction.rejected => l.trnOnayRejected(outcome.name),
+    };
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const Key('trainingApprovalOutcome'),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: p.successSoft, borderRadius: BorderRadius.circular(AppRadii.lg)),
+        child: Text(text, style: AppTypography.body(14, weight: FontWeight.w900, color: p.successText, height: 1.4)),
       ),
     );
   }

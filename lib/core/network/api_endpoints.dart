@@ -112,6 +112,10 @@ class ApiEndpoints {
   static const interestOptions = '/interests';
   static const dues = '/users/me/dues'; // Aidatlarım
   static const duesPayments = '/users/me/dues/payments';
+  // Onay bekleyen antrenman kaydı (GK-038): liste, kabul, ret.
+  static const trainingApprovals = '/users/me/dues/approvals';
+  static String trainingApprovalAccept(String athleteId) => '$trainingApprovals/${Uri.encodeComponent(athleteId)}/accept';
+  static String trainingApprovalReject(String athleteId) => '$trainingApprovals/${Uri.encodeComponent(athleteId)}/reject';
   static const favorites = '/users/me/favorites'; // Favorilerim (aç/kapa ucu yok, istemcide)
   static const discountTypes = '/discount-types';
   static const discounts = '/users/me/discounts';

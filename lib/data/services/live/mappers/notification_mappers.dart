@@ -44,11 +44,16 @@ abstract final class NotificationMappers {
   static const _tabParams = {'applications': 'durum', 'favorites': 'tur'};
 
   /// Sunucunun hedef bağlantı yazmadığı olaylar (`olayKodu`) → [AppLink] türü. Kayıt belgesi kararları (proje kararı
-  /// 0013) sitede bağlantısız gelir; mobilde Başvurularım'a açılır (belge orada yeniden yüklenir).
+  /// 0013) sitede bağlantısız gelir; mobilde Başvurularım'a açılır (belge orada yeniden yüklenir). Antrenman üye onayı
+  /// (GK-038) da bağlantısızdır: bekleyen kayıt, hatırlatması ve kabulden sonraki "kayıt onaylandı" Aidatlarım'a açılır
+  /// (kart orada; metin "Aidatlarım sayfasında onaylayın" der).
   static const eventLinks = {
     'KAYIT_BELGE_INCELEMEDE': 'applications',
     'KAYIT_BELGE_UYGUN': 'applications',
     'KAYIT_BELGE_GERI_CEVRILDI': 'applications',
+    'ANTRENMAN_ONAY_BEKLIYOR': 'dues',
+    'ANTRENMAN_ONAY_HATIRLATMA': 'dues',
+    'ANTRENMAN_ESLESTI': 'dues',
   };
 
   /// Önce `hedefBaglanti`, yoksa eski `hedefTipi/hedefId`, o da yoksa olay kodu → [AppLink]; bilinmeyen / boş hedef →
@@ -115,6 +120,10 @@ abstract final class NotificationMappers {
     'COCUK_PUANI_KULLANILDI': 'coin',
     'COCUK_IZIN_DEGISTI': 'settings',
     'COCUK_HAFTALIK_OZET': 'child',
+    // Antrenman üye onayı (GK-038).
+    'ANTRENMAN_ONAY_BEKLIYOR': 'bell',
+    'ANTRENMAN_ONAY_HATIRLATMA': 'bell',
+    'ANTRENMAN_ESLESTI': 'calendar',
   };
 
   /// `olayKodu` (ör. `kayit.onaylandi`, `bekleme.teklif`, `odeme.basarili`, `duyuru.genel`) → kategori.

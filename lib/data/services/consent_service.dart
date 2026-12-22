@@ -7,11 +7,14 @@ import '../models/profile/consent.dart';
 class ConsentService {
   const ConsentService();
 
-  /// [programId]: o programın kurumunun metin seti (proje kararı 0015); verilmezse genel set.
-  Future<ApiResult<List<ConsentStatus>>> consents({String? programId}) async => const Failure(UnavailableException());
+  /// [programId]: o programın kurumunun metin seti (proje kararı 0015); program yoksa [institutionId] kurumunun seti
+  /// (antrenman kaydı onayı); ikisi de yoksa genel set.
+  Future<ApiResult<List<ConsentStatus>>> consents({String? programId, String? institutionId}) async =>
+      const Failure(UnavailableException());
 
   /// Seçili metinleri onaylar (yalnız yürürlükteki sürüm kabul edilir); [programId] verilirse onay o sete yazılır.
-  Future<ApiResult<ConsentApproveResult>> approve(List<String> textIds, {String? programId}) async => const Failure(UnavailableException());
+  Future<ApiResult<ConsentApproveResult>> approve(List<String> textIds, {String? programId, String? institutionId}) async =>
+      const Failure(UnavailableException());
 
   /// Belgenin süreli indirme adresi. [inline]: tarayıcıda görüntülenecek biçimde (PDF/görsel).
   Future<ApiResult<Uri>> documentUrl(String documentId, {bool inline = true}) async => const Failure(UnavailableException());

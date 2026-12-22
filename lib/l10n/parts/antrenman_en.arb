@@ -44,5 +44,22 @@
   "aidatNotApplied": "Refunded (months were already paid)",
   "trnPlacesLeft": "{count, plural, =0{No places left} =1{1 place left} other{{count} places left}}",
   "trnFull": "Full",
-  "trnSeason": "{name} season · {from} – {to}"
+  "trnSeason": "{name} season · {from} – {to}",
+  "trnOnayTitle": "Registration awaiting your approval",
+  "trnOnayBody": "The coach added you (or your child) to this training group. Once you accept, fees start from the month after this one; if you decline, the registration is closed.",
+  "trnOnayChild": "Your child",
+  "trnOnayDeadline": "Please respond by {date}; otherwise the registration is closed.",
+  "trnOnayMissingConsent": "Before accepting, you need to approve the club's current texts (privacy notice, consent…).",
+  "trnOnayApproveTexts": "Read and approve the texts",
+  "trnOnayTextsUnpublished": "The club's texts are not published yet; you cannot accept the registration for now. Please try again later.",
+  "trnOnayAccept": "Accept registration",
+  "trnOnayReject": "Decline",
+  "trnOnayRejectQuestion": "Decline this registration? The coach is notified and the registration is closed.",
+  "trnOnayRejectConfirm": "Yes, decline",
+  "trnOnayCancel": "Cancel",
+  "trnOnayAccepted": "Registration for {name} accepted.",
+  "trnOnayRejected": "Registration for {name} declined.",
+  "trnOnayError": "The action could not be completed. Please try again.",
+  "trnOnayErrTextsUnpublished": "Registrations for this programme can't be accepted right now.",
+  "aidatMenuApproval": "{count} awaiting approval"
 }

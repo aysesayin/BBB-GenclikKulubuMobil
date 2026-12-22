@@ -267,6 +267,14 @@ void main() {
       await svc.approve(['m1'], programId: 'p1');
       expect(server.of('GET', '/profil/onaylar').last.queryParameters, {'programId': 'p1'});
       expect(server.of('POST', '/profil/onaylar').last.queryParameters, {'programId': 'p1'});
+
+      // Antrenman kaydı onayı (GK-038): program yok, aidatın gelir sahibi kurumunun seti `?kurumId=`; program varsa o.
+      await svc.consents(institutionId: 'k1');
+      await svc.approve(['m1'], institutionId: 'k1');
+      expect(server.of('GET', '/profil/onaylar').last.queryParameters, {'kurumId': 'k1'});
+      expect(server.of('POST', '/profil/onaylar').last.queryParameters, {'kurumId': 'k1'});
+      await svc.consents(programId: 'p1', institutionId: 'k1');
+      expect(server.of('GET', '/profil/onaylar').last.queryParameters, {'programId': 'p1'});
     });
 
     test('documentUrl → GET dosya/{id}?goruntule=true → url; 404 dosya.erisilemez; https olmayan adres açılmaz', () async {

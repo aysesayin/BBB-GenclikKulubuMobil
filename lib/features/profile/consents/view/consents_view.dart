@@ -18,15 +18,16 @@ import '../view_model/consents_view_model.dart';
 /// Ayarlar › Onaylarım (site `/hesabim/onaylar`): Gençlik Kulübü onay metinleri. Bekleyen metin okunup işaretlenince
 /// hepsi birlikte onaylanır; verilmiş onaylar tarihleriyle listelenir. [popWhenDone]: başvurudan açıldıysa bekleyen
 /// kalmayınca ekran `true` ile kapanır. [programId]: başvurudan açıldıysa o programın kurumunun metin seti (karar 0015).
+/// [institutionId]: antrenman kaydı onayından açıldıysa (site `?kurum=`) aidatın gelir sahibi kurumunun seti.
 class ConsentsView extends StatelessWidget {
-  const ConsentsView({super.key, this.popWhenDone = false, this.programId});
+  const ConsentsView({super.key, this.popWhenDone = false, this.programId, this.institutionId});
 
   final bool popWhenDone;
-  final String? programId;
+  final String? programId, institutionId;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => ConsentsViewModel(sl<ConsentRepository>(), programId: programId)..load(),
+    create: (_) => ConsentsViewModel(sl<ConsentRepository>(), programId: programId, institutionId: institutionId)..load(),
     child: _Body(popWhenDone: popWhenDone),
   );
 }

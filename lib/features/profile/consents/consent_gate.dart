@@ -21,10 +21,15 @@ class ConsentGate extends StatefulWidget {
 
   static const missingCode = 'sepet.onay_eksik';
 
-  /// Onaylarım'ı açar ([programId] verilirse o programın kurumunun seti); bekleyen kalmadıysa true döner.
-  static Future<bool> open(BuildContext context, {String? programId}) async {
-    final program = programId == null || programId.isEmpty ? '' : '&program=${Uri.encodeQueryComponent(programId)}';
-    return await context.push<bool>('${Routes.consents}?donus=1$program') ?? false;
+  /// Onaylarım'ı açar ([programId] verilirse o programın kurumunun seti, program yoksa [institutionId] kurumunun seti:
+  /// antrenman kaydı onayı, site `?kurum=`); bekleyen kalmadıysa true döner.
+  static Future<bool> open(BuildContext context, {String? programId, String? institutionId}) async {
+    final set = programId != null && programId.isNotEmpty
+        ? '&program=${Uri.encodeQueryComponent(programId)}'
+        : institutionId != null && institutionId.isNotEmpty
+            ? '&kurum=${Uri.encodeQueryComponent(institutionId)}'
+            : '';
+    return await context.push<bool>('${Routes.consents}?donus=1$set') ?? false;
   }
 
   @override

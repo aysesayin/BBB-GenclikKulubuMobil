@@ -121,6 +121,11 @@ class LiveEndpoints {
   static String trainingBranch(String slug) => '/antrenman/branslar/${Uri.encodeComponent(slug)}';
   static const dues = '/aidatlarim';
   static const duesPayments = '/aidatlarim/odemeler';
+  // Antrenman üye onayı (GK-038; yalnız yetişkin, çocuk 403 cocuk.veli_gerekli): bekleyenler, kabul (204; 422
+  // sepet.onay_eksik / onay.metin_yayinda_degil / antrenman.cinsiyet_sarti, 404 antrenman.onay_bulunamadi), ret (204).
+  static const trainingApprovals = '/antrenman/onay-bekleyenler';
+  static String trainingApprovalAccept(String athleteId) => '$trainingApprovals/${Uri.encodeComponent(athleteId)}/kabul';
+  static String trainingApprovalReject(String athleteId) => '$trainingApprovals/${Uri.encodeComponent(athleteId)}/reddet';
   static const favorites = '/favorilerim';
 
   // Katalog (herkese açık)

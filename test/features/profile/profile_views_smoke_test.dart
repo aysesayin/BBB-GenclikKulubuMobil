@@ -29,6 +29,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/profile/survey.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_document.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/user_profile.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/training/athlete_dues.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/training/training_approval.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/child_management_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart';
@@ -51,6 +52,7 @@ import 'package:bbb_genclik_kulubu_app/features/profile/settings/widgets/setting
 import 'package:bbb_genclik_kulubu_app/features/profile/support/view/support_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/support/view/ticket_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/view/profile_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/training/dues/view/dues_view.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -316,19 +318,41 @@ void main() {
 
   testWidgets('çocuk oturumu: veliye ait uçlar (firma/yetkililigim, aidatlarim, anket/bekleyenler) hiç istenmez', (tester) async {
     final before = (firm.membershipsCalls, training.duesCalls, surveys.pendingCalls);
+    final approvalsBefore = training.approvalsCalls;
     await pump(
       tester,
       const ProfileView(),
       child: const ChildAccess(isChild: true, permissions: ChildAccess.allPermissions, ageGroup: ChildAgeGroup.teen),
     );
     expect((firm.membershipsCalls, training.duesCalls, surveys.pendingCalls), before);
+    expect(training.approvalsCalls, approvalsBefore, reason: 'antrenman/onay-bekleyenler çocukta 403: istenmez');
     // Sözleşme §4.1: çocuğun kendi profilinde yaş grubu etiketi.
     expect(find.descendant(of: find.byKey(const Key('profileAgeGroup')), matching: find.text('Genç üye')), findsOneWidget);
     await pump(tester, const ProfileView());
     expect(find.byKey(const Key('profileAgeGroup')), findsNothing);
     expect(firm.membershipsCalls, before.$1 + 1, reason: 'yetişkinde okunur');
     expect(training.duesCalls, before.$2 + 1);
+    expect(training.approvalsCalls, approvalsBefore + 1, reason: 'yetişkinde onay bekleyen kayıtlar da okunur (Aidatlarım satırı)');
     expect(surveys.pendingCalls, before.$3 + 1);
+  });
+
+  testWidgets('çocuk oturumu: Aidatlarım onay bekleyen kayıt kartını istemez ve çizmez; yetişkinde çizer', (tester) async {
+    training
+      ..athletes = const Success([AthleteDues(id: 'a1', name: 'Ela', branch: 'Yüzme')])
+      ..approvalList = const Success([TrainingApproval(athleteId: 's1', name: 'Deniz', branch: 'Judo', group: 'Minikler')]);
+    final calls = training.approvalsCalls;
+    await pump(
+      tester,
+      const DuesView(),
+      child: const ChildAccess(isChild: true, permissions: ChildAccess.allPermissions, ageGroup: ChildAgeGroup.teen),
+    );
+    expect(training.approvalsCalls, calls);
+    expect(find.text('Onayınızı bekleyen kayıt'), findsNothing);
+    expect(find.text('Ela'), findsOneWidget);
+    await pump(tester, const DuesView());
+    expect(training.approvalsCalls, calls + 1);
+    expect(find.text('Onayınızı bekleyen kayıt'), findsOneWidget);
+    expect(find.text('Deniz'), findsOneWidget);
   });
 
   testWidgets('çocuk oturumu: profilde ödeme/kupon/indirim/çocuk/destek talebi satırı yok; izin kapalıysa puan yok', (tester) async {

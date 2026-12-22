@@ -95,7 +95,7 @@ class _MemberBody extends StatelessWidget {
     context.watch<FirmEntryViewModel>(); // "Firma paneli" satırı yetkililik okununca belirir
     context.watch<InterestsEntryViewModel>(); // "İlgi alanlarım" satırı hesaptaki seçim okununca belirir
     context.watch<FavoritesEntryViewModel>(); // "Favorilerim" satırı liste okununca belirir
-    context.watch<DuesEntryViewModel>(); // "Aidatlarım" satırı sporcu kaydı olana belirir
+    context.watch<DuesEntryViewModel>(); // "Aidatlarım" satırı sporcu kaydı ya da onay bekleyen kaydı olana belirir
     final easy = context.easyMode;
     // Çocuk oturumu: veliye ait satırlar ve izni kapalı bölümler çizilmez ([ChildAccessPolicy]); profil değişikliği yok.
     final access = ChildAccessScope.of(context);
@@ -251,7 +251,8 @@ class _MemberBody extends StatelessWidget {
         )
       : null;
 
-  /// Sporcu aidatları (web `hesabim/aidatlar`): yalnız eğitmenin kaydettiği sporcusu olana.
+  /// Sporcu aidatları (web `hesabim/aidatlar`): yalnız eğitmenin kaydettiği sporcusu ya da onay bekleyen kaydı olana.
+  /// Etiket: onay bekleyen kayıt önce (yanıtlanmazsa kapanır), yoksa borç.
   ProfileMenuItem? _dues(BuildContext context) {
     final vm = context.read<DuesEntryViewModel>();
     if (!vm.visible) return null;
@@ -259,7 +260,11 @@ class _MemberBody extends StatelessWidget {
       label: context.l10n.aidatTitle,
       icon: AppIcons.wallet,
       tile: context.palette.tile4,
-      badge: vm.hasDebt ? context.l10n.aidatMenuDebt : null,
+      badge: vm.pendingApprovals > 0
+          ? context.l10n.aidatMenuApproval(vm.pendingApprovals)
+          : vm.hasDebt
+              ? context.l10n.aidatMenuDebt
+              : null,
       route: Routes.dues, onTap: _go(context, Routes.dues),
     );
   }

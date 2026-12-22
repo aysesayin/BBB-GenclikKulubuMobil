@@ -2,6 +2,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/html_text.dart';
 import '../../../models/services/session.dart';
 import '../../../models/training/athlete_dues.dart';
+import '../../../models/training/training_approval.dart';
 import '../../../models/training/training_branch.dart';
 import 'services_mappers.dart';
 
@@ -105,6 +106,30 @@ abstract final class TrainingMappers {
         dueDate: LiveJson.date(j['sonOdemeTarihi']),
         payable: LiveJson.flag(j, 'odenebilir'),
       );
+
+  /// `GET antrenman/onay-bekleyenler` satırı (GK-038): `{sporcuId, sporcuAdi, cocukId, bransAdi, bransSlug, kategoriAdi,
+  /// tesisAdi, gunler, baslangicSaati, bitisSaati, aylikTutar, sonGun, onayKurumId, eksikOnaylar, metinYok}`.
+  static TrainingApproval approval(Map<String, dynamic> j) {
+    final day = LiveJson.str(j, 'sonGun');
+    return TrainingApproval(
+      athleteId: LiveJson.str(j, 'sporcuId'),
+      name: LiveJson.str(j, 'sporcuAdi'),
+      childId: _text(j['cocukId']),
+      branch: LiveJson.str(j, 'bransAdi'),
+      branchSlug: LiveJson.str(j, 'bransSlug'),
+      group: LiveJson.str(j, 'kategoriAdi'),
+      facility: _text(j['tesisAdi']) ?? '',
+      days: _days(j['gunler']),
+      start: _hour(j['baslangicSaati']),
+      end: _hour(j['bitisSaati']),
+      monthlyFee: LiveJson.number(j, 'aylikTutar'),
+      // Gün (DateOnly): saat dilimine çevrilmez; site gibi ilk 10 karakter.
+      deadline: DateTime.tryParse(day.length >= 10 ? day.substring(0, 10) : day),
+      institutionId: _text(j['onayKurumId']),
+      missingConsents: LiveJson.strings(j, 'eksikOnaylar'),
+      textsUnpublished: LiveJson.flag(j, 'metinYok'),
+    );
+  }
 
   /// `GET aidatlarim/odemeler` satırı.
   static DuesPayment payment(Map<String, dynamic> j) => DuesPayment(

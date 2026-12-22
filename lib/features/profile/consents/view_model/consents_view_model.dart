@@ -6,12 +6,15 @@ import '../../../../data/repositories/consent_repository.dart';
 
 /// "Onaylarım": bekleyen metinler (her biri "okudum" işaretlenince toplu onay) ve verilmiş onaylar.
 class ConsentsViewModel extends LoadableViewModel<List<ConsentStatus>> {
-  ConsentsViewModel(this._repo, {this.programId});
+  ConsentsViewModel(this._repo, {this.programId, this.institutionId});
 
   final ConsentRepository _repo;
 
   /// Başvurudan açıldıysa programın kurumunun metin seti (karar 0015); null → genel set.
   final String? programId;
+
+  /// Antrenman kaydı onayından açıldıysa aidatın gelir sahibi kurumunun seti (GK-038); [programId] varken kullanılmaz.
+  final String? institutionId;
 
   final _checked = <String>{};
   bool _sending = false;
@@ -26,7 +29,7 @@ class ConsentsViewModel extends LoadableViewModel<List<ConsentStatus>> {
   bool get canApprove => !_sending && pending.isNotEmpty && pending.every((c) => _checked.contains(c.textId));
 
   @override
-  Future<ApiResult<List<ConsentStatus>>> fetch() => _repo.consents(programId: programId);
+  Future<ApiResult<List<ConsentStatus>>> fetch() => _repo.consents(programId: programId, institutionId: institutionId);
 
   void toggle(String textId, bool on) {
     if (on ? _checked.add(textId) : _checked.remove(textId)) notify();
@@ -38,7 +41,7 @@ class ConsentsViewModel extends LoadableViewModel<List<ConsentStatus>> {
     final ids = [for (final c in pending) c.textId!];
     _sending = true;
     notify();
-    final r = await _repo.approve(ids, programId: programId);
+    final r = await _repo.approve(ids, programId: programId, institutionId: institutionId);
     if (isDisposed) return null;
     _sending = false;
     switch (r) {

@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "sporcuId": "spr-ela-judo",
+        "sporcuAdi": "Ela S. E.",
+        "cocukId": "chd-ela",
+        "bransAdi": "Judo",
+        "bransSlug": "judo",
+        "kategoriAdi": "Judo Minikler",
+        "tesisAdi": "Atatürk Spor Salonu",
+        "gunler": [2, 4],
+        "baslangicSaati": "18:00:00",
+        "bitisSaati": "19:30:00",
+        "aylikTutar": 450,
+        "sonGun": "2027-01-04",
+        "onayKurumId": null,
+        "eksikOnaylar": [],
+        "metinYok": false
+      }
+    ]
+  },
+  "message": "",
+  "errors": []
+}
