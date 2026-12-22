@@ -200,7 +200,7 @@ class _Body extends StatelessWidget {
                         child: Text(l.pdGroupStepHint, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut, height: 1.4)),
                       ),
                     GroupsByAge(
-                      groups: vm.groups,
+                      groups: vm.orderedGroups,
                       age: vm.participant?.age,
                       headerPadding: const EdgeInsets.symmetric(horizontal: 20),
                       itemBuilder: (g) => ApplyGroupRow(

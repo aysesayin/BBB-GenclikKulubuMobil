@@ -304,6 +304,29 @@ void main() {
     });
   });
 
+  group('seans sırası (mobil-program-kayit §5)', () {
+    const full = ApplicationGroup(id: 'g-dolu', name: 'Dolu', days: [1], start: '09:00', end: '10:00');
+    const late = ApplicationGroup(id: 'g-gec', name: 'Geç', days: [3], start: '19:00', end: '20:00', left: 2);
+
+    test('kaydolunabilen gruplar başta, sonra bekleme listesi, en sonda dolu; kişi değişince yeniden sıralanır', () async {
+      stubProgram(_program.copyWith(groups: const [full, _saturday, _evening, late]));
+      when(() => facility.groupAvailability('prg-1', childId: 'chd-deniz')).thenAnswer(
+        (_) async => const Success([GroupAvailability(groupId: 'g-aksam', available: false, message: 'Yaş uygun değil')]),
+      );
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
+      await vm.load();
+      await pumpEventQueue();
+      // Kendisi: uygunluk boş → hepsi uygun; aynı öncelikte sunucunun sırası.
+      expect(vm.orderedGroups.map((g) => g.id), ['g-aksam', 'g-gec', 'g-cmt', 'g-dolu']);
+      expect(vm.groups.map((g) => g.id), ['g-dolu', 'g-cmt', 'g-aksam', 'g-gec']);
+
+      vm.selectParticipant('chd-deniz');
+      await pumpEventQueue();
+      // Çocuğa uymayan grup gizlenmez, sona gider.
+      expect(vm.orderedGroups.map((g) => g.id), ['g-gec', 'g-cmt', 'g-dolu', 'g-aksam']);
+    });
+  });
+
   group('gönderilen bilgiler', () {
     test('yanıtlar kırpılır, boşlar atılır; yalnız işaretli onaylar hash ile; veli izni yalnız 18 yaş altı', () async {
       final vm = build(const ApplicationFormArgs(programId: 'prg-1', sessionId: 's-1'));

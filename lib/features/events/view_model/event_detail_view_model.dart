@@ -56,6 +56,16 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
     notify();
   }
 
+  /// Haftalık program kapalı başlar; kişi "Programı haftalık olarak görmek için tıklayın" ile açar (mobil-program-kayit
+  /// §5.4, site `ProgramSatinAlma`). Program başına ayrı VM olduğundan program değişince yine kapalıdır.
+  bool _weeklyOpen = false;
+  bool get weeklyOpen => _weeklyOpen;
+
+  void toggleWeekly() {
+    _weeklyOpen = !_weeklyOpen;
+    notify();
+  }
+
   EventCta get cta {
     final d = state.dataOrNull;
     if (d == null) return EventCta.apply;

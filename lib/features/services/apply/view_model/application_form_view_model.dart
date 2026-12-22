@@ -14,6 +14,7 @@ import '../../../../data/repositories/event_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../registration_refresher.dart';
+import '../../session_priority.dart';
 import 'application_assist.dart';
 import 'apply_documents.dart';
 import 'apply_eligibility.dart';
@@ -126,6 +127,11 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
   ProgramApplication? get program => state.dataOrNull?.program;
   List<Participant> get participants => program?.participants ?? const [];
   List<ApplicationGroup> get groups => program?.groups ?? const [];
+
+  /// Seçim listesindeki sıra (mobil-program-kayit §5, site `GroupPicker`): seçili kişinin hemen kaydolabileceği gruplar
+  /// başta, sonra bekleme listesi açık olanlar, en sonda uygun olmayan ya da dolu olanlar; aynı öncelikte sunucunun
+  /// sırası. Kişiye uygunluk `gruplar/uygunluk`tan; alınamadıysa grup uygun sayılır. Kişi değişince yeniden sıralanır.
+  List<ApplicationGroup> get orderedGroups => byPriority(groups, (g) => SessionFit.group(g, fits: _assist.unavailable(g.id) == null));
   List<ApplicationField> get fields => program?.fields ?? const [];
   List<ApplicationConsent> get consentItems => program?.consents ?? const [];
 

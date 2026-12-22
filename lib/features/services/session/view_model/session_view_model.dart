@@ -10,6 +10,7 @@ import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../apply/view_model/application_form_view_model.dart';
 import '../../registration_refresher.dart';
+import '../../session_priority.dart';
 import 'session_cells.dart';
 import 'session_poller.dart';
 import 'session_rules.dart';
@@ -57,6 +58,10 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   late DateTime _weekStart;
   late DateTime _focusDay;
   bool _initialLoad = true;
+
+  /// Günü kullanıcı kendisi değiştirdi (gün / hafta gezinme): kişi değişse de ya da yeniden yüklense de gün
+  /// kendiliğinden değişmez (mobil-program-kayit §5.3).
+  bool _dayPicked = false;
   String? _participantId;
   String? _selectedId;
   bool _joiningWaitlist = false;
@@ -115,6 +120,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
       _participantId = week.participants.isEmpty ? null : week.participants.first.id;
     }
     if (selectedSlot == null) _selectedId = null;
+    _openOnSelectableDay();
     _poller?.start();
     notify();
   }
@@ -142,10 +148,41 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   SessionSlot? slotAt(DateTime day, int minuteOfDay) => _slotIndex.at(state.dataOrNull, day, minuteOfDay);
   final _slotIndex = SlotIndex();
 
-  /// Bir günün seansları, saate göre sıralı (Kolay Mod tek gün görünümü).
-  List<SessionSlot> slotsOn(DateTime day) =>
-      [for (final s in state.dataOrNull?.slots ?? const <SessionSlot>[]) if (_day(s.start) == _day(day)) s]
-        ..sort((a, b) => a.start.compareTo(b.start));
+  /// Bir günün seansları (Kolay Mod tek gün görünümü): seçili kişinin hemen kaydolabileceği seanslar başta, sonra
+  /// bekleme listesi açık olanlar, en sonda seçilemeyenler (nedeniyle); aynı öncelikte saat sırası (§5).
+  List<SessionSlot> slotsOn(DateTime day) {
+    final d = days.where((x) => _day(x.date) == _day(day)).firstOrNull ?? SessionDay(date: _day(day), status: DayStatus.open);
+    final byTime = [for (final s in state.dataOrNull?.slots ?? const <SessionSlot>[]) if (_day(s.start) == _day(day)) s]
+      ..sort((a, b) => a.start.compareTo(b.start));
+    return byPriority(byTime, (s) => fitOf(s, d));
+  }
+
+  /// Seansın seçili kişiye göre durumu: uygunluk seansın kuralından (cinsiyet, yaş; kişi yoksa uygun sayılır), açık =
+  /// hücre seçilebilir, bekleme = dolu ve yedek kontenjanı açık.
+  SessionFit fitOf(SessionSlot slot, SessionDay day) {
+    final k = kindOf(slot, day);
+    return SessionFit(
+      fits: ineligibilityOf(slot) == null,
+      open: k == CellKind.open || k == CellKind.selected,
+      waitlist: k == CellKind.full && slot.waitlistOpen,
+    );
+  }
+
+  /// Kişinin seçebileceği (hemen ya da bekleme listesine) seansı olan ilk gün; yoksa null.
+  DateTime? get firstSelectableDay {
+    for (final d in days) {
+      if (_day(d.date).isBefore(_day(_now()))) continue;
+      if (slotsOn(d.date).any((s) => SessionPriority.of(fitOf(s, d)).selectable)) return _day(d.date);
+    }
+    return null;
+  }
+
+  /// Ekran kişinin seçebileceği seansı olan ilk günle açılır (yoksa ilk gün); kullanıcı günü kendisi seçtiyse ya da bir
+  /// seans seçiliyse gün değişmez.
+  void _openOnSelectableDay() {
+    if (_dayPicked || _selectedId != null) return;
+    if (firstSelectableDay case final d?) _focusDay = d;
+  }
 
   bool isToday(DateTime d) => _day(d) == _day(_now());
 
@@ -183,6 +220,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     if (id == _participantId) return;
     _participantId = id;
     if (selectedSlot case final s? when ineligibilityOf(s) != null) _selectedId = null;
+    _openOnSelectableDay();
     notify();
   }
 
@@ -213,6 +251,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
 
   // ---- Hafta / gün gezinme ----
   Future<void> nextWeek() async {
+    _dayPicked = true;
     _weekStart = _weekStart.add(const Duration(days: 7));
     _focusDay = _weekStart;
     _selectedId = null;
@@ -221,6 +260,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
 
   Future<void> prevWeek() async {
     if (!canGoPrev) return;
+    _dayPicked = true;
     _weekStart = _weekStart.subtract(const Duration(days: 7));
     _focusDay = weekEnd;
     _selectedId = null;
@@ -238,6 +278,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   Future<void> nextDay() async {
     final n = focusDay.add(const Duration(days: 1));
     if (n.isAfter(weekEnd)) return nextWeek();
+    _dayPicked = true;
     _focusDay = n;
     _selectedId = null;
     notify();
@@ -247,6 +288,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     if (!canGoPrevDay) return;
     final n = focusDay.subtract(const Duration(days: 1));
     if (n.isBefore(_weekStart)) return prevWeek();
+    _dayPicked = true;
     _focusDay = n;
     _selectedId = null;
     notify();

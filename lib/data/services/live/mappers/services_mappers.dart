@@ -290,6 +290,7 @@ abstract final class SessionMappers {
       booked: booked,
       status: slotStatus(LiveJson.str(s, 'durum'), satilabilir: LiveJson.flag(s, 'satilabilirMi'), kalan: remaining),
       closedBy: _closedBy(s),
+      waitlistOpen: LiveJson.flag(s, 'yedekAcik'),
     );
   }
 

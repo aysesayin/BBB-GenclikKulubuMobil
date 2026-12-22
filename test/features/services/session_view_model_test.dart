@@ -269,6 +269,70 @@ void main() {
     });
   });
 
+  group('seans sırası ve ilk gün (mobil-program-kayit §5)', () {
+    // kNow: Cuma 16 Ekim 12:00; kendisi kadın, çocuk erkek.
+    final onlyLater = [
+      slot('fri-m', DateTime(2026, 10, 16, 18), gender: Gender.male),
+      slot('sat-full', DateTime(2026, 10, 17, 10), booked: 60),
+      slot('sun-open', DateTime(2026, 10, 18, 14)),
+    ];
+
+    test('kişinin seçebileceği seansı olan ilk günle açılır; kişi değişince o kişiye göre', () async {
+      stubWeek(sessionWeek(slots: onlyLater));
+      final vm = build();
+      await vm.load();
+      expect(vm.focusDay, DateTime(2026, 10, 18));
+      vm.selectParticipant('chd-deniz');
+      expect(vm.focusDay, DateTime(2026, 10, 16));
+    });
+
+    test('bekleme listesi açık dolu seans da seçilebilir sayılır', () async {
+      stubWeek(sessionWeek(slots: [onlyLater[0], onlyLater[1].copyWith(waitlistOpen: true), onlyLater[2]]));
+      final vm = build();
+      await vm.load();
+      expect(vm.focusDay, DateTime(2026, 10, 17));
+    });
+
+    test('günü kullanıcı seçtiyse kişi değişince ya da yeniden yüklenince gün değişmez', () async {
+      stubWeek(sessionWeek(slots: onlyLater));
+      final vm = build();
+      await vm.load();
+      await vm.prevDay();
+      expect(vm.focusDay, DateTime(2026, 10, 17));
+      vm.selectParticipant('chd-deniz');
+      await vm.load();
+      expect(vm.focusDay, DateTime(2026, 10, 17));
+    });
+
+    test('seçilebilir seans yoksa ilk gün (bugün)', () async {
+      stubWeek(sessionWeek(slots: [onlyLater[0], onlyLater[1]]));
+      final vm = build();
+      await vm.load();
+      expect(vm.focusDay, DateTime(2026, 10, 16));
+      expect(vm.firstSelectableDay, isNull);
+    });
+
+    test('günün seansları: hemen kaydolunan başta, bekleme listesi sonra, seçilemeyen sonda; aynı öncelikte saat', () async {
+      stubWeek(
+        sessionWeek(
+          slots: [
+            slot('12-open', DateTime(2026, 10, 17, 12)),
+            slot('10-full', DateTime(2026, 10, 17, 10), booked: 60),
+            slot('09-men', DateTime(2026, 10, 17, 9), gender: Gender.male),
+            slot('08-wait', DateTime(2026, 10, 17, 8), booked: 60).copyWith(waitlistOpen: true),
+            slot('11-open', DateTime(2026, 10, 17, 11)),
+          ],
+        ),
+      );
+      final vm = build();
+      await vm.load();
+      final sat = DateTime(2026, 10, 17);
+      expect(vm.slotsOn(sat).map((s) => s.id), ['11-open', '12-open', '08-wait', '09-men', '10-full']);
+      vm.selectParticipant('chd-deniz');
+      expect(vm.slotsOn(sat).map((s) => s.id), ['09-men', '11-open', '12-open', '08-wait', '10-full']);
+    });
+  });
+
   group('başvuru bilgileri ekranına geçiş', () {
     test('seçim yoksa parametre yok; seçimle program, katılımcı, seans ve başlangıç taşınır', () async {
       final vm = build();

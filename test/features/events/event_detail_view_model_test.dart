@@ -161,4 +161,16 @@ void main() {
     await loadWith(_detail().copyWith(sessionSale: true));
     expect((vm.opensSessions, vm.canApply), (true, true));
   });
+
+  test('haftalık program kapalı başlar; düğmeyle açılır ve kapanır (§5.4)', () async {
+    await loadWith(_detail());
+    expect(vm.weeklyOpen, isFalse);
+    var notified = 0;
+    vm
+      ..addListener(() => notified++)
+      ..toggleWeekly();
+    expect(vm.weeklyOpen, isTrue);
+    vm.toggleWeekly();
+    expect((vm.weeklyOpen, notified), (false, 2));
+  });
 }

@@ -85,6 +85,13 @@ void main() {
       expect(w.viewerGender, Gender.female);
     });
 
+    test('dolu seansta yedek kontenjanı (yedekAcik) seans önceliği için okunur; yoksa kapalı', () {
+      const day = {'tarih': '2026-10-12'};
+      const s = {'id': 's1', 'baslangicSaati': '08:00:00', 'bitisSaati': '09:00:00', 'durum': 'DOLU', 'kontenjan': 10, 'kayitliSayisi': 10};
+      expect(SessionMappers.slot(day, {...s, 'yedekAcik': true}).waitlistOpen, isTrue);
+      expect(SessionMappers.slot(day, s).waitlistOpen, isFalse);
+    });
+
     test('cinsiyet: seans (KARMA|BAY|BAYAN), katılımcı (ERKEK|KADIN|BELIRTILMEMIS), program (HEPSI|KARISIK)', () {
       expect(SessionMappers.gender('BAY'), Gender.male);
       expect(SessionMappers.gender('BAYAN'), Gender.female);

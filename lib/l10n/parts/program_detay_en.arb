@@ -26,5 +26,8 @@
   "pdLessonDayGroups": "{days} sessions",
   "pdAgeFits": "Age fits",
   "pdGroupWomenOnly": "Women only",
-  "pdGroupMenOnly": "Men only"
+  "pdGroupMenOnly": "Men only",
+  "pdWeeklyTitle": "Weekly schedule",
+  "pdWeeklyShow": "Click to see the weekly schedule",
+  "pdWeeklyHide": "Hide the weekly schedule"
 }

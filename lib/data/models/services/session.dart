@@ -63,6 +63,9 @@ abstract class SessionSlot with _$SessionSlot {
     /// Seans satılamıyor ve neden programdan (takvim `programKayitKodu`): kayıt henüz açılmadı, kapandı…
     /// null → program kaynaklı engel yok.
     @JsonKey(unknownEnumValue: RegistrationCode.unknown) RegistrationCode? closedBy,
+
+    /// Dolu seansta yedek (bekleme) kontenjanı açık (takvim `yedekAcik`): seans listesinde öncelik için.
+    @Default(false) bool waitlistOpen,
   }) = _SessionSlot;
 
   factory SessionSlot.fromJson(Map<String, dynamic> json) => _$SessionSlotFromJson(json);

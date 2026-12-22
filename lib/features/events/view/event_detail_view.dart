@@ -29,6 +29,7 @@ import '../../services/widgets/registration_notice.dart';
 import '../../services/widgets/services_icons.dart';
 import '../../services/widgets/svc_navigation.dart';
 import '../view_model/event_detail_view_model.dart';
+import '../view_model/weekly_program.dart';
 import '../widgets/cover_overlay.dart';
 import '../widgets/event_apply_bar.dart';
 import '../widgets/event_cover.dart';
@@ -38,6 +39,7 @@ import '../widgets/event_info_sections.dart';
 import '../widgets/events_icons.dart';
 import '../widgets/payment_notice.dart';
 import '../widgets/program_detail_parts.dart';
+import '../widgets/program_weekly_section.dart';
 import '../widgets/sport_photos.dart';
 
 /// G2 · Etkinlik / program detayı (tam ekran), açık tema şablonu Ş1: kapak, kayıt durumu (G1 sayaç ya da U5 engel
@@ -371,6 +373,10 @@ class _Content extends StatelessWidget {
                   if (e.groups.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     EventGroupsSection(groups: e.groups),
+                  ],
+                  if (WeeklyProgram.rows(e).isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    ProgramWeeklySection(event: e, open: vm.weeklyOpen, onToggle: vm.toggleWeekly),
                   ],
                   if (hasDetails) ...[
                     const SizedBox(height: 20),

@@ -6,6 +6,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/events/event_detail.dart';
 import '../../../data/models/services/program_application.dart';
 import '../../../l10n/l10n.dart';
+import '../../services/session_priority.dart';
 import '../../services/widgets/group_format.dart';
 import '../../services/widgets/group_parts.dart';
 import 'event_format.dart';
@@ -192,7 +193,9 @@ class EventPlaceRow extends StatelessWidget {
 }
 
 /// Dönemlik programın grupları ("seans"): yaş aralıkları farklıysa yaşa göre bölümlü; her kartta saat bloğu, günler,
-/// "Haftada 2 gün · 8 ders" ve kalan yer. Sayfada seçilmez: kişi ve seans başvuru ekranında seçilir.
+/// "Haftada 2 gün · 8 ders" ve kalan yer. Sayfada seçilmez: kişi ve seans başvuru ekranında seçilir. Boş yeri olan
+/// gruplar başta, sonra bekleme listesi açık olanlar, en sonda dolular (mobil-program-kayit §5; sayfada kişi seçilmediği
+/// için her grup kişiye uygun sayılır, misafirdeki gibi).
 class EventGroupsSection extends StatelessWidget {
   const EventGroupsSection({super.key, required this.groups});
 
@@ -213,7 +216,7 @@ class EventGroupsSection extends StatelessWidget {
         Text(l.pdGroupsCount(groups.length), style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut, height: 1.4)),
         const SizedBox(height: 12),
         GroupsByAge(
-          groups: groups,
+          groups: byPriority(groups, SessionFit.group),
           itemBuilder: (g) => Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: EventGroupCard(group: g),

@@ -109,5 +109,8 @@
   },
   "pdAgeFits": "Yaşı uygun",
   "pdGroupWomenOnly": "Yalnız kadınlar",
-  "pdGroupMenOnly": "Yalnız erkekler"
+  "pdGroupMenOnly": "Yalnız erkekler",
+  "pdWeeklyTitle": "Haftalık program",
+  "pdWeeklyShow": "Programı haftalık olarak görmek için tıklayın",
+  "pdWeeklyHide": "Haftalık programı gizle"
 }
