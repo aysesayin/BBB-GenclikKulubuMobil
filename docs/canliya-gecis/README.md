@@ -25,7 +25,7 @@ yükseltilir (önce değil: eski sürümler kilitlenir).
 | ✅ | Android yedekleme kapalı (`allowBackup=false` + `data_extraction_rules.xml`); oturum anahtarı yedekten bozuk gelmez | Tamam |
 | ✅ | Bursa Hesabı girişi uygulama içi pencerede (WebView); dönüş pencerede yakalanır, App Link / Universal Link yok (8 Ara 2026); sanal POS dönüşü 3D web görünümünde biter | Tamam · e-Devlet yönlendirmesi gerçek cihazda denenmeli |
 | ✅ | Kullanılmayan izinler sürüm derlemesinden kaldırıldı (pedometer `ACTIVITY_RECOGNITION`, biyometrik); adım görevi Health Connect `READ_STEPS` / Apple Sağlık ile (Play'de Health Connect beyanı gerekir) | Tamam |
-| ✅ | Uygulama simgesi ve açılış ekranı; kaynak `assets/branding/logo_mark.svg` (README → Marka görselleri) | Tamam · kurum onayı ❓ |
+| ✅ | Uygulama simgesi, dönem ikonları ve açılış ekranı; kaynak kurum logosu `assets/branding/kaynak/` (22 Ara 2026; README → Marka görselleri) | Tamam |
 | ✅ | iOS yalnız iPhone (`TARGETED_DEVICE_FAMILY = 1`); ihracat uyumu beyanı (`ITSAppUsesNonExemptEncryption = false`) | Tamam |
 | ✅ | Zorunlu güncelleme ve bakım modu: açılışta `mobil/surum.json` okunur; dosya yoksa uygulama engellenmez | Tamam |
 | ✅ | Güvenli depo: okuma hatası açılışı düşürmez (misafir açılır), yazma hatasında depo temizlenip yeniden denenir; iOS'ta yeniden kurulumda önceki kurulumun jetonları ilk açılışta silinir; iOS jeton erişimi `first_unlock_this_device` | Tamam · iOS cihazda denenecek |

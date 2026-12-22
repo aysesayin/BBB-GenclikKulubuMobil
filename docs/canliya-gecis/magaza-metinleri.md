@@ -92,7 +92,7 @@ Fırsat detayı, Kartım. App Store görüntüleri henüz yok; canlı modda, bo�
 Boyutlar: Play telefon 1080×1920 (en az 2); App Store 6,7" (1290×2796) ve 6,5" (1284×2778) gerekli.
 
 ## Mağaza görselleri (hazır)
-`assets/branding/` altında, `logo_mark.svg`'den üretilir (README → Marka görselleri):
+`assets/branding/` altında, kurum logosundan (`assets/branding/kaynak/`) üretilir (README → Marka görselleri):
 - Play yüksek çözünürlüklü simge: `play_icon_512.png` (512×512, 32 bit PNG)
 - Play öne çıkan görsel: `play_feature_graphic.png` (1024×500, 24 bit PNG, saydamlıksız)
 - App Store simgesi ayrıca yüklenmez; derlemedeki `AppIcon` (1024×1024) kullanılır.

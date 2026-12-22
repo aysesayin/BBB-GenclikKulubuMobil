@@ -159,9 +159,17 @@ flutter build apk --release --split-per-abi --target-platform android-arm,androi
 - **Zorunlu güncelleme / bakım:** canlıda açılışta `{LIVE_SITE}/mobil/surum.json` okunur (sözleşme:
   `docs/canliya-gecis/mobil/surum.json`). En düşük sürümün altındaki kurulumlar güncelleme ekranında kalır; dosya
   yoksa ya da okunamazsa uygulama normal açılır.
-- **Marka görselleri:** uygulama simgesi (Android, iOS, web), açılış ekranı ve Play mağaza görselleri (512 simge,
-  1024×500 öne çıkan görsel) `assets/branding/logo_mark.svg`'den üretilir. SVG değişince sırayla `flutter test tool/branding/render_branding_test.dart`, `dart run flutter_launcher_icons`
-  ve `dart run flutter_native_splash:create` çalıştırın (ayarlar `flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`).
+- **Marka görselleri:** uygulama simgesi (Android, iOS, web), dönem ikonları, push durum çubuğu simgesi, açılış ekranı
+  ve Play mağaza görselleri (512 simge, 1024×500 öne çıkan görsel) kurum logosundan üretilir
+  (`assets/branding/kaynak/logo_isaret_1024.jpg`; yazılı logo `logo_yazili_1024.jpg` yalnız başvuru için). Logo
+  değişince önce `python -I tool/branding/logo_ayikla.py assets/branding/kaynak/logo_isaret_1024.jpg assets/branding/kaynak`
+  (işaret + zemin), sonra sırayla `flutter test tool/branding/render_branding_test.dart`,
+  `flutter test tool/branding/render_app_icons_test.dart`, `dart run flutter_launcher_icons` ve
+  `dart run flutter_native_splash:create` (ayarlar `flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`).
+  `flutter_launcher_icons` `AndroidManifest.xml`'deki dönem ikonlarını ve `project.pbxproj`'daki
+  `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`'i bozar: bu iki dosyadaki değişikliği geri alın. Dönem ikonlarının
+  küçük görselleri (`assets/images/app_icons/`) GK panelinde de var
+  (`panel/super-admin/src/bolumler/icerik/tema/uygulama-ikonlari/`).
 
 ## Backend ekibi için
 

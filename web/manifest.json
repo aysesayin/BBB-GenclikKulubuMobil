@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FAF8F3",
-    "theme_color": "#2BB3C0",
+    "theme_color": "#005860",
     "description": "Bursa Büyükşehir Gençlik Kulübü",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
