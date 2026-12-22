@@ -389,13 +389,29 @@ abstract final class SportsMappers {
   static String termGroup(String s) => s.trim().replaceFirstMapped(RegExp(r'^(\d{4}\s*[-–]\s*\d{4})\s*[-–]\s*'), (m) => '${m[1]} ');
 
   /// [name]'in başındaki [group] (boşluk / tire farkı gözetmeden) atılır; geriye bir şey kalmazsa ad olduğu gibi.
+  ///
+  /// Üst dönem adın başında tam geçmiyorsa (canlıda "2026-2027 Kış Spor Okulları 9. Dönem Hafta Sonu" ⊂
+  /// "… Hafta Sonu", "… 8. Dönem" ⊂ "… Yüzme"): adın başındaki ve sonundaki, üst dönemde de geçen sözcükler atılır;
+  /// geriye yalnız "N. Dönem" kalırsa o kullanılır, yoksa ad olduğu gibi.
   static String shortTermLabel(String name, String group) {
     const sep = r'[\s\-–]+';
-    final words = group.split(RegExp(sep)).where((w) => w.isNotEmpty).map(RegExp.escape).toList();
+    final words = group.split(RegExp(sep)).where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) return name;
-    final m = RegExp('^\\s*${words.join(sep)}[\\s\\-–:·,]*', caseSensitive: false).firstMatch(name);
+    final m = RegExp('^\\s*${words.map(RegExp.escape).join(sep)}[\\s\\-–:·,]*', caseSensitive: false).firstMatch(name);
     final rest = m == null ? '' : name.substring(m.end).trim();
-    return rest.isEmpty ? name : rest;
+    if (rest.isNotEmpty) return rest;
+
+    final inGroup = words.map((w) => w.toLowerCase()).toSet();
+    final tokens = name.trim().split(RegExp(sep)).where((w) => w.isNotEmpty).toList();
+    var from = 0, to = tokens.length;
+    while (from < to && inGroup.contains(tokens[from].toLowerCase())) {
+      from++;
+    }
+    while (to > from && inGroup.contains(tokens[to - 1].toLowerCase())) {
+      to--;
+    }
+    final core = tokens.sublist(from, to).join(' ');
+    return from > 0 && RegExp(r'^\d+\.\s*Dönem$').hasMatch(core) ? core : name;
   }
 
   /// Yaş grubu canlıda kavram değil; kategorilerin (minYas, maksYas) çiftlerinden türetilir.

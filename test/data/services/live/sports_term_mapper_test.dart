@@ -34,6 +34,36 @@ void main() {
       expect((parent.label, parent.group, parent.start), ('2026-2027 Kış Spor Okulları', '', null));
     });
 
+    test('üst dönem adda bölünmüşse başta ve sonda atılır; geriye yalnız "N. Dönem" kalırsa', () {
+      // Canlıdaki adlar (22 Ara 2026, hafta içi / hafta sonu dönem yapısı).
+      expect(
+        SportsMappers.shortTermLabel('2026-2027 Kış Spor Okulları 9. Dönem Hafta Sonu', '2026-2027 Kış Spor Okulları Hafta Sonu'),
+        '9. Dönem',
+      );
+      expect(SportsMappers.shortTermLabel('2026-2027 Kış Spor Okulları 8. Dönem', '2026-2027 Kış Spor Okulları Yüzme'), '8. Dönem');
+      expect(
+        SportsMappers.term({
+          'id': 'y8',
+          'ad': '2026-2027 Yetişkin Kış Sezonu 8. Dönem',
+          'ustDonemAdi': '2026-2027-Yetişkin Kış Sezonu Hafta İçi',
+        }).label,
+        '8. Dönem',
+      );
+      expect(
+        SportsMappers.shortTermLabel('2026-2027 Kış Spor Okulları Hafta İçi 9. Dönem', '2026-2027 Kış Spor Okulları Hafta İçi'),
+        '9. Dönem',
+      );
+      // Geriye "N. Dönem" dışında bir şey kalan ad kısaltılmaz.
+      expect(
+        SportsMappers.shortTermLabel(
+          '2026-2027 Kış Spor Okulları Satranç 3 Aylık Paket (30.01–30.04.2027)',
+          '2026-2027 Kış Spor Okulları Yüzme',
+        ),
+        '2026-2027 Kış Spor Okulları Satranç 3 Aylık Paket (30.01–30.04.2027)',
+      );
+      expect(SportsMappers.shortTermLabel('Kış Dönemi', 'Kış Spor Okulları'), 'Kış Dönemi');
+    });
+
     test('spor okulu (DONEMLIK) programı takvimde açılmaz; tesis, yaş, gün ve saat listede', () {
       final o = SportsMappers.offer({
         'id': 'p1',
