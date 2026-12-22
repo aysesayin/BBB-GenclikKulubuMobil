@@ -128,10 +128,55 @@ void main() {
       stubCoupon(const CouponCheck(valid: false, message: 'Kuponun geçerlilik süresi dolmuş.'));
       final vm = build();
       await vm.load();
-      expect(await vm.applyCouponCode('ESKI'), 'Kuponun geçerlilik süresi dolmuş.');
+      final p = await vm.applyCouponCode('ESKI');
+      expect((p?.isInvalidCoupon, p?.message, p?.error), (true, 'Kuponun geçerlilik süresi dolmuş.', null));
       expect(vm.couponCode, isNull);
       expect(vm.total, 20);
     });
+
+    test('kupon geçersiz, sebep yok: invalid (mesajsız) → ekranda kupon uyarısı', () async {
+      stubCoupon(const CouponCheck(valid: false));
+      final vm = build();
+      await vm.load();
+      final p = await vm.applyCouponCode('YOK');
+      expect((p?.isInvalidCoupon, p?.message), (true, null));
+    });
+
+    void stubCouponFailure(AppException e) => when(
+      () => repo.verifyCoupon(
+        any(),
+        amount: any(named: 'amount'),
+        programId: any(named: 'programId'),
+        childId: any(named: 'childId'),
+      ),
+    ).thenAnswer((_) async => Failure(e));
+
+    for (final (name, e, invalid) in [
+      ('kupon.gecersiz 400', const ValidationException(code: 'kupon.gecersiz', serverMessage: 'Kupon bulunamadı.'), true),
+      ('kupon.kullanilmis', const ConflictException(code: 'kupon.kullanilmis'), true),
+      ('kodsuz 400', const ValidationException(), true),
+      ('çocuk 403 veli_gerekli', const ForbiddenException(code: 'cocuk.veli_gerekli', serverMessage: 'Veli gerekli'), false),
+      ('çocuk 403 izin_kapali', const ForbiddenException(code: 'cocuk.izin_kapali'), false),
+      ('ağ hatası', const NetworkException(), false),
+      ('sunucu hatası', const ServerException(), false),
+    ]) {
+      test('kupon isteği düşerse: $name → ${invalid ? 'kupon uyarısı' : 'ortak hata (kupon geçersiz denmez)'}', () async {
+        stubCouponFailure(e);
+        final vm = build();
+        await vm.load();
+        final p = await vm.applyCouponCode('KOD');
+        expect(p, isNotNull);
+        expect(p!.isInvalidCoupon, invalid);
+        if (invalid) {
+          expect(p.error, isNull);
+          expect(p.message, e.serverMessage);
+        } else {
+          expect(p.error, same(e));
+          expect(p.message, isNull);
+        }
+        expect(vm.couponCode, isNull);
+      });
+    }
 
     test('kupon önizlemesi kodun uygulandığı kalemle: veli eşliğinde velinin fiyatı ve programı, çocuksuz', () async {
       const parent = CartItem(id: 'k-veli', title: 'Veli', itemId: 'prg-1', forSelf: true, price: 50, escort: Escort.parent);

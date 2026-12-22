@@ -8,6 +8,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/buan_tasks/watch_video.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/buan_tasks_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/buan_task_events.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/watch/view_model/watch_earn_view_model.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -35,6 +36,27 @@ void main() {
   });
 
   tearDown(() => vm.dispose());
+
+  /// Sahte saatle: heartbeat zamanlayıcısı, tamamlama beklemesi ve VM'nin "şimdi"si aynı sahte zamandan ilerler
+  /// ([FakeAsync.elapse]); tam takım yükünde gerçek gecikme sırayı bozmaz. [now] sunucunun en erken anını kurmak için.
+  void fake(void Function(FakeAsync async, WatchEarnViewModel vm, DateTime Function() now) body) => fakeAsync((async) {
+    final start = DateTime(2026, 12, 22, 12);
+    DateTime now() => start.add(async.elapsed);
+    final v = WatchEarnViewModel(repo, heartbeatInterval: const Duration(milliseconds: 20), now: now);
+    unawaited(v.load());
+    async.flushMicrotasks();
+    body(async, v, now);
+    v.dispose();
+    async.flushMicrotasks();
+  });
+
+  /// [watchTo]'nun sahte saatli biçimi.
+  void watchFake(FakeAsync async, WatchEarnViewModel v, double end, {double from = 11}) {
+    for (var s = from; s <= end; s += 1.5) {
+      v.onPosition(s);
+    }
+    async.flushMicrotasks();
+  }
 
   test('kaldığı yerden başlar', () async {
     await vm.load();
@@ -93,33 +115,37 @@ void main() {
     expect(vm.error, isNull, reason: 'aynı ekranda bir kez');
   });
 
-  test('izleme_erken iki kez üst üste: tek bekleyip yeniden denemeden sonra hata; sonraki heartbeat\'te yeniden denenir', () async {
+  test('izleme_erken iki kez üst üste: tek bekleyip yeniden denemeden sonra hata; sonraki heartbeat\'te yeniden denenir', () {
     when(
       () => repo.complete(any(), watchedSec: any(named: 'watchedSec')),
     ).thenAnswer((_) async => const Failure(ValidationException(code: 'buan.izleme_erken')));
-    await vm.load();
-    vm.setPlaying(true);
-    for (var s = 11.0; s <= 92; s += 1.5) {
-      vm.onPosition(s);
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    verify(() => repo.complete('v1', watchedSec: any(named: 'watchedSec'))).called(2);
-    expect(vm.error, isA<ValidationException>());
-    expect(vm.done, isFalse);
-    when(
-      () => repo.complete(any(), watchedSec: any(named: 'watchedSec')),
-    ).thenAnswer((_) async => const Success(VideoCompleteResult(awarded: 1000)));
-    // Periyodik heartbeat (20 ms) tamamlamayı yeniden dener.
-    await Future<void>.delayed(const Duration(milliseconds: 80));
-    expect(vm.done, isTrue);
+    fake((async, vm, _) {
+      vm.setPlaying(true);
+      watchFake(async, vm, 92);
+      verify(() => repo.complete('v1', watchedSec: any(named: 'watchedSec'))).called(1);
+      // Kalan süre bilinmiyor: hemen (0 ms) bir kez yeniden denenir; ilk periyodik heartbeat (20 ms) daha gelmedi.
+      async.elapse(const Duration(milliseconds: 10));
+      verify(() => repo.complete('v1', watchedSec: any(named: 'watchedSec'))).called(1);
+      expect(vm.error, isA<ValidationException>());
+      expect(vm.done, isFalse);
+      when(
+        () => repo.complete(any(), watchedSec: any(named: 'watchedSec')),
+      ).thenAnswer((_) async => const Success(VideoCompleteResult(awarded: 1000)));
+      // Periyodik heartbeat (20 ms) tamamlamayı yeniden dener.
+      async.elapse(const Duration(milliseconds: 10));
+      verify(() => repo.complete('v1', watchedSec: any(named: 'watchedSec'))).called(1);
+      expect(vm.done, isTrue);
+    });
   });
 
-  test('heartbeat periyodik gönderilir', () async {
-    await vm.load();
-    vm.setPlaying(true);
-    vm.onPosition(11);
-    await Future<void>.delayed(const Duration(milliseconds: 70));
-    verify(() => repo.heartbeat('v1', positionSec: 11, watchedSec: 11)).called(greaterThanOrEqualTo(2));
+  test('heartbeat periyodik gönderilir', () {
+    fake((async, vm, _) {
+      vm.setPlaying(true);
+      vm.onPosition(11);
+      async.elapse(const Duration(milliseconds: 70));
+      verify(() => repo.heartbeat('v1', positionSec: 11, watchedSec: 11)).called(3); // 20, 40, 60 ms
+      vm.setPlaying(false);
+    });
   });
 
   test('%90 → complete, ödül sunucudan', () async {
@@ -214,38 +240,44 @@ void main() {
     expect(vm.done, isTrue);
   });
 
-  test('en erken an gelmeden tamamlanmaz: geri sayım (completesAt), an gelince tek istek', () async {
-    heartbeatReturns(WatchSession(requiredSec: 90, earliestCompleteAt: DateTime.now().add(const Duration(milliseconds: 120))));
-    await vm.load();
-    vm.setPlaying(true);
-    await Future<void>.delayed(Duration.zero);
-    await watchTo(92);
-    expect(vm.thresholdReached, isTrue);
-    expect(vm.completesAt, isNotNull);
-    expect(vm.done, isFalse);
-    verifyNever(() => repo.complete(any(), watchedSec: any(named: 'watchedSec')));
-    vm.onPosition(92.5);
-    await Future<void>.delayed(const Duration(milliseconds: 250));
-    verify(() => repo.complete('v1', watchedSec: any(named: 'watchedSec'))).called(1);
-    expect(vm.done, isTrue);
-    expect(vm.completesAt, isNull);
+  test('en erken an gelmeden tamamlanmaz: geri sayım (completesAt), an gelince tek istek', () {
+    fake((async, vm, now) {
+      final earliest = now().add(const Duration(milliseconds: 120));
+      heartbeatReturns(WatchSession(requiredSec: 90, earliestCompleteAt: earliest));
+      vm.setPlaying(true);
+      async.flushMicrotasks();
+      watchFake(async, vm, 92);
+      expect(vm.thresholdReached, isTrue);
+      expect(vm.completesAt, earliest);
+      expect(vm.done, isFalse);
+      verifyNever(() => repo.complete(any(), watchedSec: any(named: 'watchedSec')));
+      vm.onPosition(92.5);
+      async.elapse(const Duration(milliseconds: 119));
+      verifyNever(() => repo.complete(any(), watchedSec: any(named: 'watchedSec')));
+      async.elapse(const Duration(milliseconds: 131));
+      verify(() => repo.complete('v1', watchedSec: any(named: 'watchedSec'))).called(1);
+      expect(vm.done, isTrue);
+      expect(vm.completesAt, isNull);
+    });
   });
 
-  test('izleme_erken: kalan süre beklenip bir kez yeniden denenir, hata gösterilmez', () async {
+  test('izleme_erken: kalan süre beklenip bir kez yeniden denenir, hata gösterilmez', () {
     var calls = 0;
     when(() => repo.complete(any(), watchedSec: any(named: 'watchedSec'))).thenAnswer(
       (_) async => ++calls == 1
           ? const Failure(ValidationException(code: 'buan.izleme_erken', extras: {'kalanSaniye': 0}))
           : const Success(VideoCompleteResult(awarded: 1000)),
     );
-    await vm.load();
-    vm.setPlaying(true);
-    await watchTo(92);
-    expect(vm.error, isNull);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(calls, 2);
-    expect(vm.done, isTrue);
-    expect(vm.error, isNull);
+    fake((async, vm, _) {
+      vm.setPlaying(true);
+      watchFake(async, vm, 92);
+      expect(vm.error, isNull);
+      expect(calls, 1);
+      async.elapse(const Duration(milliseconds: 10));
+      expect(calls, 2);
+      expect(vm.done, isTrue);
+      expect(vm.error, isNull);
+    });
   });
 
   test('onaya düşen izleme: bitti ama kazanılmış sayılmaz (pending), liste yine yenilenir', () async {
@@ -307,96 +339,104 @@ void main() {
 
   group('sunucu oturumu reddetti (izleme_gecersiz / izleme_suresi_doldu)', () {
     for (final code in ['buan.izleme_gecersiz', 'buan.izleme_suresi_doldu']) {
-      test('$code: hata gösterilmez; heartbeat yeni oturum açar, tamamlama yeni en erken ana kurulur', () async {
+      test('$code: hata gösterilmez; heartbeat yeni oturum açar, tamamlama yeni en erken ana kurulur', () {
         var completes = 0;
         when(() => repo.complete(any(), watchedSec: any(named: 'watchedSec'))).thenAnswer(
           (_) async => ++completes == 1 ? Failure(ValidationException(code: code)) : const Success(VideoCompleteResult(awarded: 1000)),
         );
-        // Servis açık oturumu yeniden kullanır: ilk oturum, reddedildikten sonra açılan yeni oturum (en erken anı ileride).
-        WatchSession? second;
-        when(() => repo.heartbeat(any(), positionSec: any(named: 'positionSec'), watchedSec: any(named: 'watchedSec'))).thenAnswer(
-          (_) async => Success(
-            completes == 0
-                ? const WatchSession(requiredSec: 60)
-                : (second ??= WatchSession(requiredSec: 60, earliestCompleteAt: DateTime.now().add(const Duration(milliseconds: 80)))),
-          ),
-        );
-        await vm.load();
-        vm.setPlaying(true);
-        await Future<void>.delayed(Duration.zero);
-        await watchTo(62);
-        await Future<void>.delayed(Duration.zero);
-        expect(completes, 1);
-        expect(vm.error, isNull);
-        expect(second, isNotNull, reason: 'heartbeat yeni oturum açtı');
-        expect(vm.session, same(second));
-        expect(vm.completesAt, second!.earliestCompleteAt, reason: 'yeni oturumun en erken anı bekleniyor');
-        expect(vm.done, isFalse);
-        await Future<void>.delayed(const Duration(milliseconds: 150));
-        expect(completes, 2);
-        expect(vm.done, isTrue);
-        expect(vm.error, isNull);
-        vm.setPlaying(false);
+        fake((async, vm, now) {
+          // Servis açık oturumu yeniden kullanır: ilk oturum, reddedildikten sonra açılan yeni oturum (en erken anı ileride).
+          WatchSession? second;
+          when(
+            () => repo.heartbeat(any(), positionSec: any(named: 'positionSec'), watchedSec: any(named: 'watchedSec')),
+          ).thenAnswer(
+            (_) async => Success(
+              completes == 0
+                  ? const WatchSession(requiredSec: 60)
+                  : (second ??= WatchSession(requiredSec: 60, earliestCompleteAt: now().add(const Duration(milliseconds: 80)))),
+            ),
+          );
+          vm.setPlaying(true);
+          async.flushMicrotasks();
+          watchFake(async, vm, 62);
+          expect(completes, 1);
+          expect(vm.error, isNull);
+          expect(second, isNotNull, reason: 'heartbeat yeni oturum açtı');
+          expect(vm.session, same(second));
+          expect(vm.completesAt, second!.earliestCompleteAt, reason: 'yeni oturumun en erken anı bekleniyor');
+          expect(vm.done, isFalse);
+          async.elapse(const Duration(milliseconds: 79));
+          expect(completes, 1, reason: 'en erken andan önce gitmez');
+          async.elapse(const Duration(milliseconds: 71));
+          expect(completes, 2);
+          expect(vm.done, isTrue);
+          expect(vm.error, isNull);
+          vm.setPlaying(false);
+        });
       });
     }
 
-    test('yeni oturum açılırken oynatıcının konumu tamamlamayı tetiklemez; tamamlama yeni en erken ana kurulur', () async {
+    test('yeni oturum açılırken oynatıcının konumu tamamlamayı tetiklemez; tamamlama yeni en erken ana kurulur', () {
       var completes = 0;
       when(() => repo.complete(any(), watchedSec: any(named: 'watchedSec'))).thenAnswer(
         (_) async => ++completes == 1
             ? const Failure(ValidationException(code: 'buan.izleme_gecersiz'))
             : const Success(VideoCompleteResult(awarded: 1000)),
       );
-      // Yenileme heartbeat'i yavaş: yanıt gelene dek video oynamayı sürdürür.
-      final renewal = Completer<ApiResult<WatchSession?>>();
-      when(() => repo.heartbeat(any(), positionSec: any(named: 'positionSec'), watchedSec: any(named: 'watchedSec'))).thenAnswer(
-        (_) => completes == 0 ? Future.value(const Success(WatchSession(requiredSec: 60))) : renewal.future,
-      );
-      await vm.load();
-      vm.setPlaying(true);
-      await Future<void>.delayed(Duration.zero);
-      await watchTo(62);
-      await Future<void>.delayed(Duration.zero);
-      expect(completes, 1);
+      fake((async, vm, now) {
+        // Yenileme heartbeat'i yavaş: yanıt gelene dek video oynamayı sürdürür. (Sahte bölgede kurulur: tamamlanınca
+        // dinleyicisi sahte mikro görevle çalışır.)
+        final renewal = Completer<ApiResult<WatchSession?>>();
+        when(
+          () => repo.heartbeat(any(), positionSec: any(named: 'positionSec'), watchedSec: any(named: 'watchedSec')),
+        ).thenAnswer((_) => completes == 0 ? Future.value(const Success(WatchSession(requiredSec: 60))) : renewal.future);
+        vm.setPlaying(true);
+        async.flushMicrotasks();
+        watchFake(async, vm, 62);
+        expect(completes, 1);
 
-      for (final s in [63.0, 64.5, 66.0]) {
-        vm.onPosition(s);
-        await Future<void>.delayed(Duration.zero);
-      }
-      await vm.complete();
-      expect(completes, 1, reason: 'yenileme sürerken tamamlama gitmez (yeni token izleme_erken alırdı)');
-      expect(vm.done, isFalse);
+        for (final s in [63.0, 64.5, 66.0]) {
+          vm.onPosition(s);
+          async.flushMicrotasks();
+        }
+        unawaited(vm.complete());
+        async.flushMicrotasks();
+        expect(completes, 1, reason: 'yenileme sürerken tamamlama gitmez (yeni token izleme_erken alırdı)');
+        expect(vm.done, isFalse);
 
-      final second = WatchSession(requiredSec: 60, earliestCompleteAt: DateTime.now().add(const Duration(milliseconds: 80)));
-      renewal.complete(Success(second));
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      expect(vm.session, same(second));
-      expect(vm.completesAt, second.earliestCompleteAt, reason: 'yeni oturumun en erken anı bekleniyor');
-      expect(completes, 1);
-      await Future<void>.delayed(const Duration(milliseconds: 150));
-      expect(completes, 2);
-      expect(vm.done, isTrue);
-      expect(vm.error, isNull);
-      vm.setPlaying(false);
+        final second = WatchSession(requiredSec: 60, earliestCompleteAt: now().add(const Duration(milliseconds: 80)));
+        renewal.complete(Success(second));
+        async.elapse(const Duration(milliseconds: 10));
+        expect(vm.session, same(second));
+        expect(vm.completesAt, second.earliestCompleteAt, reason: 'yeni oturumun en erken anı bekleniyor');
+        expect(completes, 1);
+        async.elapse(const Duration(milliseconds: 150));
+        expect(completes, 2);
+        expect(vm.done, isTrue);
+        expect(vm.error, isNull);
+        vm.setPlaying(false);
+      });
     });
 
-    test('yeni oturum da reddedilirse döngü yok: hata bir kez gösterilir', () async {
+    test('yeni oturum da reddedilirse döngü yok: hata bir kez gösterilir', () {
       var completes = 0;
       when(() => repo.complete(any(), watchedSec: any(named: 'watchedSec'))).thenAnswer((_) async {
         completes++;
         return const Failure(ValidationException(code: 'buan.izleme_gecersiz'));
       });
       heartbeatReturns(const WatchSession(requiredSec: 60));
-      await vm.load();
-      vm.setPlaying(true);
-      await Future<void>.delayed(Duration.zero);
-      await watchTo(62);
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-      expect(completes, 2);
-      expect(vm.error, isA<ValidationException>());
-      await vm.heartbeat();
-      expect(completes, 2, reason: 'kesin ret yeniden gönderilmez');
-      vm.setPlaying(false);
+      fake((async, vm, _) {
+        vm.setPlaying(true);
+        async.flushMicrotasks();
+        watchFake(async, vm, 62);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(completes, 2);
+        expect(vm.error, isA<ValidationException>());
+        unawaited(vm.heartbeat());
+        async.flushMicrotasks();
+        expect(completes, 2, reason: 'kesin ret yeniden gönderilmez');
+        vm.setPlaying(false);
+      });
     });
   });
 

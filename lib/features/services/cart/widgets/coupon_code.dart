@@ -6,6 +6,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
+import '../view_model/cart_data.dart';
 
 /// Sepet · "Kupon kodu" satırı (kupon bakiyesi satırıyla aynı kart). Kod yoksa "Ekle" → kod sayfası; uygulanmışsa
 /// kod, önizlenen indirim, kuponun artan kısmının nereye gideceği ve "Kaldır". İndirim onaylamada kesinleşir (sunucu
@@ -77,14 +78,22 @@ class CouponCodeRow extends StatelessWidget {
 /// Kupon kodu sayfası: kod yazılır, [onApply] önizler. Geçerliyse sayfa kapanır (true); değilse sunucunun sebebi ya
 /// da genel uyarı alanın altında görünür.
 abstract final class CouponCodeSheet {
-  static Future<bool?> show(BuildContext context, {required Future<String?> Function(String code) onApply}) =>
+  static Future<bool?> show(BuildContext context, {required Future<CouponProblem?> Function(String code) onApply}) =>
       AppSheet.show<bool>(context, builder: (_) => _CouponCodeBody(onApply: onApply));
 }
+
+/// Kupon sayfasındaki uyarı: geçersiz kuponda sunucunun sebebi (yoksa kupon uyarısı); başka hata (çocuk profili 403,
+/// ağ, bakım …) ortak hata metniyle ([errorMessageFor]) — "kupon geçersiz" denmez.
+String couponProblemText(AppLocalizations l, CouponProblem p) => switch (p) {
+  CouponProblem(:final error?) => errorMessageFor(l, error),
+  CouponProblem(:final message?) when message.trim().isNotEmpty => message,
+  _ => l.svcCouponCodeInvalid,
+};
 
 class _CouponCodeBody extends StatefulWidget {
   const _CouponCodeBody({required this.onApply});
 
-  final Future<String?> Function(String code) onApply;
+  final Future<CouponProblem?> Function(String code) onApply;
 
   @override
   State<_CouponCodeBody> createState() => _CouponCodeBodyState();
@@ -118,7 +127,7 @@ class _CouponCodeBodyState extends State<_CouponCodeBody> {
     }
     setState(() {
       _busy = false;
-      _error = problem.isEmpty ? l.svcCouponCodeInvalid : problem;
+      _error = couponProblemText(l, problem);
     });
   }
 

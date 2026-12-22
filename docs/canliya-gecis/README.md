@@ -1,7 +1,13 @@
 # Canlıya Geçiş Kontrol Listesi — Gençlik Kulübü Mobil
 
-Son güncelleme: 15 Ara 2026 · Mobil sürüm `1.0.0` (derleme numarası CI'dan) · Canlı veri sayımları 1 Ara 2026
+Son güncelleme: 22 Ara 2026 · Mobil sürüm `1.1.0` (derleme numarası CI'dan) · Canlı veri sayımları 1 Ara 2026
 Durum: ✅ tamam · ⏳ bekliyor · ❓ teyit edilmeli
+
+**Sürüm 1.1.0** (çocuk profili, tek mağaza sürümü): çocuk profili (erişime göre menü, PIN'li sign-out, cihaz bağlama
+kod/QR/ata, veli yönetim ekranları, hediye cüzdanı "Kimin puanıyla?"); çocuk 403 metinleri (`cocuk.veli_gerekli`,
+`cocuk.izin_kapali`; sepet kupon denetimi dahil); GK 0.44 HTML alanları; banner görünümü; eğitim grubu alanları; SSS
+kategorileri panelden; E2E/a11y testleri. Mağazaya çıkınca `mobil/surum.json` `enDusukSurum` GK oturumunca `1.1.0`'a
+yükseltilir (önce değil: eski sürümler kilitlenir).
 
 ## 1. Mobil uygulama (kod) — mobil ekip
 | | İş | Durum |

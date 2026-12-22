@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/services/benefits.dart';
 import '../../../../data/models/services/cart.dart';
 import '../../../../data/models/services/payment.dart';
@@ -161,9 +162,10 @@ class CartViewModel extends LoadableViewModel<CartData> {
   }
 
   /// Kupon kodunu önizler (`kupon/dogrula`; kupon harcanmaz). Geçerliyse kod onaylamada gönderilir ve indirim
-  /// toplamda görünür. Geçersizse sunucunun sebebi döner (yoksa boş metin → ekranda genel uyarı).
+  /// toplamda görünür. Geçersizse [CouponProblem.invalid] (sunucunun sebebiyle; yoksa ekranda kupon uyarısı); istek
+  /// başka bir hatayla düştüyse (çocuk profili 403, ağ …) [CouponProblem.error]: ekran ortak hata metnini gösterir.
   /// Sunucunun kodu uyguladığı kalemle sorulur (eşlikte velininki): kategori/kurum kuponu programsız geçmez.
-  Future<String?> applyCouponCode(String code) async {
+  Future<CouponProblem?> applyCouponCode(String code) async {
     final trimmed = code.trim();
     if (trimmed.isEmpty || _checkingCoupon) return null;
     _checkingCoupon = true;
@@ -178,7 +180,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
     );
     _checkingCoupon = false;
     if (isDisposed) return null;
-    String? problem;
+    CouponProblem? problem;
     switch (r) {
       case Success(:final data) when data.valid:
         _couponCode = trimmed;
@@ -186,13 +188,24 @@ class CartViewModel extends LoadableViewModel<CartData> {
         _couponCheck = data;
         _idempotencyKey = null; // farklı gövdeyle aynı anahtar sunucuda `idempotency.farkli_istek` verir
       case Success(data: CouponCheck(:final message)):
-        problem = message ?? '';
+        problem = CouponProblem.invalid(message);
+      case Failure(:final error) when isInvalidCouponError(error):
+        final m = error.serverMessage?.trim();
+        problem = CouponProblem.invalid(m == null || m.isEmpty ? null : m);
       case Failure(:final error):
-        problem = error.serverMessage ?? '';
+        problem = CouponProblem.error(error);
     }
     notify();
     return problem;
   }
+
+  /// Sunucunun "kupon geçersiz" kodları (`BakiyeController`/`KuponYonetimController`: `kupon.gecersiz`,
+  /// `kupon.kullanilmis`). `kupon/dogrula` geçersiz kuponu 200 `{gecerli:false, mesaj}` ile verir; 400 de gelirse
+  /// (kodsuz gövde doğrulaması dahil) kupon metniyle gösterilir. Öteki hatalar ortak hata metnine gider.
+  static const invalidCouponCodes = {'kupon.gecersiz', 'kupon.kullanilmis'};
+
+  static bool isInvalidCouponError(AppException e) =>
+      invalidCouponCodes.contains(e.code) || (e is ValidationException && (e.code?.startsWith('kupon.') ?? true));
 
   void removeCouponCode() {
     if (_couponCode == null) return;

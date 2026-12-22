@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/steps/view_model/step_source.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
@@ -125,13 +126,17 @@ void main() {
     late StreamController<int> phone;
     late bool phoneGranted;
 
-    HealthStepSensor sensor({Duration phoneEvery = Duration.zero}) => HealthStepSensor(
+    // Adım geçmişi yok (testte kanal yanıtsız: `status` unavailable, `steps` null). Sahte nesneyle aynı sonuç gerçek
+    // platform mesajı beklenmeden gelir: okuma sırası tam takım yükünde de değişmez, sahte saatle de çalışır.
+    HealthStepSensor sensor({Duration phoneEvery = Duration.zero, Duration? interval}) => HealthStepSensor(
       health: health,
       clock: () => clock,
       tracker: tracker,
       phoneSteps: () => phone.stream,
       phonePermission: ({required ask}) async => phoneGranted,
+      history: _FakeHistory(state: PhoneStepHistory.unavailable),
       phoneEvery: phoneEvery,
+      interval: interval ?? const Duration(minutes: 1),
     );
 
     setUp(() {
@@ -227,20 +232,24 @@ void main() {
       expect(events, [700]);
     });
 
-    test('telefon sayarındaki artış her adımda değil, en sık phoneEvery aralıkla bildirilir', () async {
+    test('telefon sayarındaki artış her adımda değil, en sık phoneEvery aralıkla bildirilir', () {
       when(() => health.isHealthConnectAvailable()).thenAnswer((_) async => false);
       final got = <int>[];
-      final sub = sensor(phoneEvery: const Duration(milliseconds: 150)).stepsSinceBoot().listen(got.add);
-      await tick();
-      phone.add(100); // ilk okuma hemen
-      await tick();
-      for (var i = 1; i <= 5; i++) {
-        phone.add(100 + i);
-      }
-      await tick();
-      expect(got, [0], reason: 'aralık dolmadan yeni değer yok');
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      await sub.cancel();
+      // Sahte saat: aralık zamanlayıcısı tam takım yükünde gecikmez.
+      fakeAsync((async) {
+        final sub = sensor(phoneEvery: const Duration(milliseconds: 150)).stepsSinceBoot().listen(got.add);
+        async.elapse(const Duration(milliseconds: 20));
+        phone.add(100); // ilk okuma hemen
+        async.elapse(const Duration(milliseconds: 20));
+        for (var i = 1; i <= 5; i++) {
+          phone.add(100 + i);
+        }
+        async.elapse(const Duration(milliseconds: 149));
+        expect(got, [0], reason: 'aralık dolmadan yeni değer yok');
+        async.elapse(const Duration(milliseconds: 51));
+        unawaited(sub.cancel());
+        async.flushMicrotasks();
+      });
       expect(got, [0, 5], reason: 'aralık dolunca son değer bir kez');
     });
 
@@ -350,25 +359,21 @@ void main() {
       expect(got, [2400]);
     });
 
-    test('Health Connect toplamı gün içinde düşmez (okuma yarım ya da boş dönerse)', () async {
+    test('Health Connect toplamı gün içinde düşmez (okuma yarım ya da boş dönerse)', () {
       var answer = [_steps('android', 1500)];
       _stubAndroid(health, (_) => answer);
       final got = <int>[];
-      final s = HealthStepSensor(
-        health: health,
-        clock: () => clock,
-        tracker: tracker,
-        phoneSteps: () => phone.stream,
-        phonePermission: ({required ask}) async => true,
-        interval: const Duration(milliseconds: 40),
-      );
-      final sub = s.stepsSinceBoot().listen(got.add);
-      await tick();
-      answer = const [];
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      await sub.cancel();
-      expect(got, isNotEmpty);
-      expect(got, everyElement(1500));
+      // Sahte saat: ilk okuma kesin boş yanıttan önce biter, 40 ms'lik okumalar tam takım yükünde kaymaz.
+      fakeAsync((async) {
+        final sub = sensor(interval: const Duration(milliseconds: 40)).stepsSinceBoot().listen(got.add);
+        async.flushMicrotasks();
+        expect(got, [1500], reason: 'ilk okuma');
+        answer = const [];
+        async.elapse(const Duration(milliseconds: 100)); // 40 ve 80 ms'de iki boş okuma
+        unawaited(sub.cancel());
+        async.flushMicrotasks();
+      });
+      expect(got, [1500, 1500, 1500], reason: 'her okuma bildirilir; boş okuma toplamı düşürmez');
     });
 
     test('kaynak satırı: adımlar telefon sayarından gelirken "Adım sayar", Health Connect büyükken değil', () async {
@@ -455,31 +460,37 @@ void main() {
       expect(history.asked.first, DateTime(now.year, now.month, now.day), reason: 'gece yarısından beri');
     });
 
-    test('sonraki okuma gecikmeli kaynağı düşük yazsa da gösterilen sayı düşmez; yeni okumadan sonra artış yeniden', () async {
-      final s = HealthStepSensor(
-        health: health,
-        clock: () => clock,
-        tracker: tracker,
-        phoneSteps: () => phone.stream,
-        phonePermission: ({required ask}) async => true,
-        history: history,
-        phoneEvery: Duration.zero,
-        interval: const Duration(milliseconds: 60),
-      );
+    test('sonraki okuma gecikmeli kaynağı düşük yazsa da gösterilen sayı düşmez; yeni okumadan sonra artış yeniden', () {
       final got = <int>[];
-      final sub = s.stepsSinceBoot().listen(got.add);
-      await tick(); // geçmiş 7400
-      phone.add(100);
-      await tick();
-      clock = clock.add(const Duration(minutes: 5)); // okumalar arasında dakikalar geçer
-      phone.add(400); // okumadan sonra 300 adım → 7700
-      await tick();
-      history.total = 7600; // geçmiş son dakikaları henüz yazmamış
-      await Future<void>.delayed(const Duration(milliseconds: 70));
-      expect(got.last, 7700, reason: 'düşmez');
-      phone.add(500); // yeni okumadan sonra 100 adım
-      await tick();
-      await sub.cancel();
+      // Sahte saat: 60 ms'deki okuma kesin geçmiş 7600'e döndükten sonra (gerçek saatte bu sıra yükte kayardı).
+      fakeAsync((async) {
+        final s = HealthStepSensor(
+          health: health,
+          clock: () => clock,
+          tracker: tracker,
+          phoneSteps: () => phone.stream,
+          phonePermission: ({required ask}) async => true,
+          history: history,
+          phoneEvery: Duration.zero,
+          interval: const Duration(milliseconds: 60),
+        );
+        final sub = s.stepsSinceBoot().listen(got.add);
+        async.elapse(const Duration(milliseconds: 20)); // geçmiş 7400
+        phone.add(100);
+        async.elapse(const Duration(milliseconds: 20));
+        clock = clock.add(const Duration(minutes: 5)); // okumalar arasında dakikalar geçer
+        phone.add(400); // okumadan sonra 300 adım → 7700
+        async.elapse(const Duration(milliseconds: 10));
+        expect(got.last, 7700);
+        history.total = 7600; // geçmiş son dakikaları henüz yazmamış
+        async.elapse(const Duration(milliseconds: 20)); // 60 ms: okuma 7600
+        expect(history.asked, hasLength(2));
+        expect(got.last, 7700, reason: 'düşmez');
+        phone.add(500); // yeni okumadan sonra 100 adım
+        async.elapse(const Duration(milliseconds: 20));
+        unawaited(sub.cancel());
+        async.flushMicrotasks();
+      });
       expect(got.last, 7700, reason: '7600 + 100: gösterilenin altında kalır, sayı yine düşmez');
       expect(got, orderedEquals([...got]..sort()));
     });

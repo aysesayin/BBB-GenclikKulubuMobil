@@ -25,6 +25,22 @@ extension CartCouponItem on Cart {
       items.firstOrNull;
 }
 
+/// Kupon kodu önizlemesinin geçmeme sebebi. Kupon geçersizse [invalid] (sunucunun sebebi [message]; yoksa ekran kupon
+/// uyarısını gösterir); istek başka bir hatayla düştüyse (çocuk profili 403, ağ, bakım …) [error]: ekran onu ortak
+/// hata metniyle yerelleştirir, "kupon geçersiz" demez.
+class CouponProblem {
+  const CouponProblem.invalid([this.message]) : error = null;
+  const CouponProblem.error(AppException this.error) : message = null;
+
+  /// Geçersiz kupon için sunucunun sebebi; boşsa null.
+  final String? message;
+
+  /// Kupondan bağımsız istek hatası; geçersiz kuponda null.
+  final AppException? error;
+
+  bool get isInvalidCoupon => error == null;
+}
+
 class CheckoutOutcome {
   const CheckoutOutcome(
     this.kind, {
