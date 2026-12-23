@@ -1,0 +1,12 @@
+{
+  "@@locale": "tr",
+  "kyeRegister": "Kaydol",
+  "kyeApply": "Başvur",
+  "kyeRegisterPaid": "Kaydol · {ucret}",
+  "@kyeRegisterPaid": {"placeholders": {"ucret": {"type": "String"}}},
+  "kyeApplyPaid": "Başvur · {ucret}",
+  "@kyeApplyPaid": {"placeholders": {"ucret": {"type": "String"}}},
+  "kyeSubmitRegisterPay": "Kaydol ve öde",
+  "kyeSubmitApplication": "Başvuruyu gönder",
+  "kyeSubmitComplete": "Kaydı tamamla"
+}

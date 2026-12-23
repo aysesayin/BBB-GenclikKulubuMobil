@@ -9,6 +9,12 @@ enum RegistrationCode { open, notYetOpen, salesEnded, programStarted, closed, in
 /// `doluluk`: kayıt durumundan bağımsız. SEANS modelinde program hep [available] döner (yer seans başınadır).
 enum Occupancy { available, waitlist, full, unknown }
 
+/// Kayıt düğmesinin eylemi (`kayitEylemi`, ortak karar 0071; site `utils/kayitEylemi.ts`). Sunucu söyler, uygulama
+/// tahmin etmez: [register] `KAYDOL` (yer o an kesinleşir, "Kaydol"), [apply] `BASVUR` (zorunlu belge personel
+/// incelemesine girer, "Başvur"), [none] `YOK` (vatandaş kendisi kaydolamaz, DAVETLI; düğme yok). Bilinmeyen ya da
+/// eksik değer [register] okunur (eski sunucu alanı taşımaz).
+enum RegistrationAction { register, apply, none }
+
 /// Programın kayıt durumu ve açılış takvimi (Paket A). Geri sayım cihaz saatine değil sunucunun kalan süresine
 /// dayanır: [opensAt] = yanıt alındığı an + `acilisaKalanSaniye`.
 @freezed
@@ -25,6 +31,9 @@ abstract class RegistrationStatus with _$RegistrationStatus {
     /// Geri sayımın bitiş anı; yalnız [RegistrationCode.notYetOpen] ve açılış tarihi varken dolu.
     DateTime? opensAt,
     @JsonKey(unknownEnumValue: Occupancy.unknown) @Default(Occupancy.unknown) Occupancy occupancy,
+
+    /// Kayıt düğmesinin eylemi (`kayitEylemi`); yalnız program ayrıntısında gelir, listede hep [RegistrationAction.register].
+    @JsonKey(unknownEnumValue: RegistrationAction.register) @Default(RegistrationAction.register) RegistrationAction action,
   }) = _RegistrationStatus;
 
   factory RegistrationStatus.fromJson(Map<String, dynamic> json) => _$RegistrationStatusFromJson(json);

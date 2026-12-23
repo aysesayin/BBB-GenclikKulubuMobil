@@ -3,6 +3,7 @@ import '../../../models/services/cart.dart';
 import '../../../models/services/program_application.dart';
 import '../../../models/services/program_conditions.dart';
 import '../../../models/services/session.dart';
+import 'registration_mappers.dart';
 import 'services_mappers.dart';
 
 // `ApplicationMappers` ayrı dosyada; onu buradan import eden dosyalar değişmez.
@@ -275,6 +276,8 @@ abstract final class ProgramApplicationMappers {
       maxAge: ((p['uygunluk'] as Map?)?['maksYas'] as num?)?.toInt(),
       sport: LiveJson.str(p, 'sporDaliSlug'),
       categoryLabel: LiveJson.str(p, 'kategoriAdi'),
+      action: RegistrationMappers.action(p['kayitEylemi']),
+      paid: p['ucretliMi'] == true,
     );
   }
 

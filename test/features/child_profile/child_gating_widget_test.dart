@@ -117,12 +117,12 @@ void main() {
     }
   });
 
-  testWidgets('etkinlik alt çubuğu: çocukta "Başvur" yok, takvim kalır', (tester) async {
+  testWidgets('etkinlik alt çubuğu: çocukta "Kaydol" yok, takvim kalır', (tester) async {
     await pump(tester, EventApplyBar(cta: EventCta.apply, busy: false, onApply: () {}, onCalendar: () {}, showApply: false));
-    expect(find.text('Başvur'), findsNothing);
+    expect(find.text('Kaydol'), findsNothing);
     expect(find.bySemanticsLabel('Takvime ekle'), findsWidgets);
     await pump(tester, EventApplyBar(cta: EventCta.apply, busy: false, onApply: () {}, onCalendar: () {}));
-    expect(find.text('Başvur'), findsOneWidget);
+    expect(find.text('Kaydol'), findsOneWidget);
   });
 
   testWidgets('kapalı ekran: veliye ait ve izin kapalı metinleri', (tester) async {
@@ -146,7 +146,7 @@ void main() {
     expect(find.text('Velini davet et'), findsNothing);
   });
 
-  testWidgets('etkinlik alt çubuğu çocukta "Başvur" yerine veli notu', (tester) async {
+  testWidgets('etkinlik alt çubuğu çocukta "Kaydol" yerine veli notu', (tester) async {
     await pump(
       tester,
       EventApplyBar(cta: EventCta.apply, busy: false, onApply: () {}, onCalendar: () {}, showApply: false),

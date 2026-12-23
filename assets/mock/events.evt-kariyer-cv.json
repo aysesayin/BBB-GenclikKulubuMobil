@@ -25,7 +25,8 @@
     "cover": "generic",
     "icon": "briefcase",
     "tone": "tile1",
-    "applicationStatus": "none"
+    "applicationStatus": "none",
+    "registration": {"action": "none"}
   },
   "message": "",
   "errors": []

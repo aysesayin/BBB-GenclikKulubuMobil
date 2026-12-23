@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'registration_status.dart';
 import 'session.dart';
 
 part 'program_application.freezed.dart';
@@ -108,6 +109,12 @@ abstract class ProgramApplication with _$ProgramApplication {
     /// Spor dalı (`sporDaliSlug`) ve kategori adı: çocuk ekleme penceresinin "Basketbol için" etiketi.
     @Default('') String sport,
     @Default('') String categoryLabel,
+
+    /// Kayıt düğmesinin eylemi (`kayitEylemi`, ortak karar 0071): gönder düğmesinin metni buna göre seçilir.
+    @JsonKey(unknownEnumValue: RegistrationAction.register) @Default(RegistrationAction.register) RegistrationAction action,
+
+    /// Ücretli program (`ucretliMi`): gönder düğmesi "Kaydol ve öde".
+    @Default(false) bool paid,
   }) = _ProgramApplication;
 
   factory ProgramApplication.fromJson(Map<String, dynamic> json) => _$ProgramApplicationFromJson(json);

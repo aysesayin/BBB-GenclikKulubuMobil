@@ -23,6 +23,13 @@ abstract final class RegistrationMappers {
     _ => Occupancy.unknown,
   };
 
+  /// `kayitEylemi` (ortak karar 0071): bilinmeyen ya da eksik değer `KAYDOL`.
+  static RegistrationAction action(Object? kayitEylemi) => switch (kayitEylemi?.toString().trim().toUpperCase()) {
+    'BASVUR' => RegistrationAction.apply,
+    'YOK' => RegistrationAction.none,
+    _ => RegistrationAction.register,
+  };
+
   /// `ProgramOzetDto` / `ProgramDetayDto` → [RegistrationStatus]. `kayitDurumu` yoksa (eski sunucu)
   /// `kayitAlinabilirMi`'den. [now] yanıtın alındığı an (testte sabitlenir).
   static RegistrationStatus status(Map<String, dynamic> j, {DateTime? now}) {
@@ -47,6 +54,7 @@ abstract final class RegistrationMappers {
           ? (now ?? DateTime.now()).add(Duration(seconds: seconds.toInt()))
           : null,
       occupancy: occupancy(j['doluluk']),
+      action: action(j['kayitEylemi']),
     );
   }
 

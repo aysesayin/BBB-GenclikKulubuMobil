@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../../data/models/services/registration_status.dart';
 import '../../../l10n/l10n.dart';
 import '../../child_profile/widgets/child_parent_note.dart';
 import '../view_model/event_detail_view_model.dart';
@@ -18,6 +20,8 @@ class EventApplyBar extends StatelessWidget {
     this.leading,
     this.opensLabel,
     this.showApply = true,
+    this.action = RegistrationAction.register,
+    this.price = 0,
   });
 
   final EventCta cta;
@@ -34,6 +38,13 @@ class EventApplyBar extends StatelessWidget {
   /// false → başvuru düğmesi yerine "Bu işlemi velin yapabilir" notu (çocuk oturumu: başvuru veliye ait; site
   /// `ProgramKayitCta`); takvim / ücret kalır.
   final bool showApply;
+
+  /// Kayıt düğmesinin eylemi (`kayitEylemi`, ortak karar 0071; site `EventDetailPanel`): "Kaydol" ya da "Başvur".
+  /// [RegistrationAction.none] görünümde [EventCta.invited] olarak gelir, düğme çizilmez.
+  final RegistrationAction action;
+
+  /// Ücret (0 → ücretsiz). Ücretli programda düğme "Kaydol · ₺…" yazar; ücret [leading]'de gösteriliyorsa yazmaz.
+  final num price;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +80,7 @@ class EventApplyBar extends StatelessWidget {
   Widget _cta(BuildContext context) {
     final l = context.l10n;
     return switch (cta) {
-      EventCta.apply => AppButton(label: l.eventApply, busy: busy, onPressed: onApply),
+      EventCta.apply => AppButton(label: _applyLabel(context), busy: busy, onPressed: onApply),
       EventCta.waitlist => AppButton(label: l.eventJoinWaitlist, busy: busy, onPressed: onApply, variant: AppButtonVariant.outlineInk),
       EventCta.applied => _DoneButton(label: l.eventApplied),
       EventCta.waitlisted => _DoneButton(label: l.eventWaitlisted),
@@ -83,6 +94,15 @@ class EventApplyBar extends StatelessWidget {
       // Davetli programda kayıt düğmesi yok; bilgi notu detayda.
       EventCta.invited => _InfoLabel(label: l.kytBadgeInvited),
     };
+  }
+
+  /// Site `EventDetailPanel` `cta`: `BASVUR` → "Başvur", diğerleri "Kaydol"; ücretliyse "· ücret" eklenir.
+  String _applyLabel(BuildContext context) {
+    final l = context.l10n;
+    final apply = action == RegistrationAction.apply;
+    if (leading != null || price <= 0) return apply ? l.kyeApply : l.kyeRegister;
+    final fee = Fmt.currency(price);
+    return apply ? l.kyeApplyPaid(fee) : l.kyeRegisterPaid(fee);
   }
 }
 

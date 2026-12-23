@@ -189,7 +189,8 @@ void main() {
       expect(find.text('Bu seansın 8 dersi'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Veli telefonu *'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Veli telefonu *'), findsOneWidget);
-      AppButton submit() => tester.widget<AppButton>(find.widgetWithText(AppButton, 'Satın al'));
+      // Mock program `kayitEylemi: BASVUR` (ortak karar 0071): site gibi "Başvuruyu gönder".
+      AppButton submit() => tester.widget<AppButton>(find.widgetWithText(AppButton, 'Başvuruyu gönder'));
       expect(submit().onPressed, isNull);
       expect(find.textContaining('Önce bunları tamamla:'), findsOneWidget);
 
@@ -282,7 +283,7 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
       await tester.pump();
       expect(onScreen(find.text('Veli telefonu *')), isFalse);
-      await tester.tap(find.widgetWithText(AppButton, 'Satın al'));
+      await tester.tap(find.widgetWithText(AppButton, 'Başvuruyu gönder'));
       await settle();
       expect(vm.showMissing, isTrue);
       expect(onScreen(find.text('Veli telefonu *')), isTrue);

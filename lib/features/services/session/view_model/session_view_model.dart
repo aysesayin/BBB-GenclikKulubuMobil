@@ -243,11 +243,13 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   // ---- Kayıt durumu ----
   RegistrationStatus? get registration => state.dataOrNull?.registration;
 
-  /// Program kayda kapalı (açılmadı, bitti, davetli…); kod bilinmiyorsa eski davranış.
-  bool get registrationBlocks => switch (registration?.code) {
-    null || RegistrationCode.unknown || RegistrationCode.open => false,
-    _ => true,
-  };
+  /// Program kayda kapalı (açılmadı, bitti, davetli, `kayitEylemi: YOK`…); kod bilinmiyorsa eski davranış.
+  bool get registrationBlocks =>
+      registration?.action == RegistrationAction.none ||
+      switch (registration?.code) {
+        null || RegistrationCode.unknown || RegistrationCode.open => false,
+        _ => true,
+      };
 
   // ---- Hafta / gün gezinme ----
   Future<void> nextWeek() async {

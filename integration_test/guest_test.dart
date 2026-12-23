@@ -96,8 +96,9 @@ void main() {
     await expectVisible(tester, find.text('Kapadokya Kültür Gezisi'));
     expect(find.textContaining('₺'), findsWidgets);
 
-    // Misafirin "Başvur"u üyelik ister: başvuru formu açılmaz, giriş/üyelik yolu gösterilir.
-    await tapAndSettle(tester, find.text('Başvur'), settleFor: const Duration(seconds: 3));
+    // Misafirin "Kaydol" / "Başvur"u (sunucunun `kayitEylemi`) üyelik ister: başvuru formu açılmaz, giriş/üyelik yolu
+    // gösterilir.
+    await tapAndSettle(tester, find.textContaining(RegExp(r'^(Kaydol|Başvur)( · |$)')), settleFor: const Duration(seconds: 3));
     dumpScreen(tester, 'misafir-basvur');
     await expectVisible(tester, find.textContaining('Bursa Hesabı'));
     expect(currentLocation(tester), isNot(startsWith('/basvuru/')));

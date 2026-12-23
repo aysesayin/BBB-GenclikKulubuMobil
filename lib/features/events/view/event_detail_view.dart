@@ -188,6 +188,8 @@ class _Body extends StatelessWidget {
               leading: _multiDay(data) ? EventPriceLabel(price: data.price) : null,
               // Çocuk oturumunda başvuru veliye ait (sunucu 403 `cocuk.veli_gerekli`): düğme yok.
               showApply: !ChildAccessScope.of(context).isChild,
+              action: vm.action,
+              price: data.price,
               opensLabel: switch (data.registration?.salesStart) {
                 final d? => l.pbCtaOpensAt(Fmt.pattern('d MMM HH:mm', Localizations.localeOf(context).toString()).format(d.toLocal())),
                 null => null,

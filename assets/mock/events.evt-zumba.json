@@ -22,7 +22,8 @@
     "cover": "generic",
     "icon": "music",
     "tone": "tile6",
-    "applicationStatus": "none"
+    "applicationStatus": "none",
+    "registration": {"action": "register"}
   },
   "message": "",
   "errors": []

@@ -330,11 +330,15 @@ class ApplySubmitBar extends StatelessWidget {
       if (m.waitlist) l.svcApplyMissingWaitlist,
     ];
     final error = vm.submitError;
+    // Site `basvuru` sayfası `dugmeEtiketi` (ortak karar 0071): bekleme listesi, incelemeye giden başvuru, ücretli kayıt,
+    // ücretsiz kayıt.
     final label = vm.willWaitlist
         ? l.svcApplySubmitWaitlist
-        : vm.args.source == ApplySource.event
-        ? l.eventApply
-        : l.svcBuy;
+        : vm.submitsForReview
+        ? l.kyeSubmitApplication
+        : vm.program?.paid ?? false
+        ? l.kyeSubmitRegisterPay
+        : l.kyeSubmitComplete;
     return StickyBottomBar(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -380,8 +384,11 @@ class ApplySubmitBar extends StatelessWidget {
             _MissingBox(text: l.eksikBarText(items.join(', ')), onShow: onShowMissing),
             const SizedBox(height: 8),
           ],
+          // `kayitEylemi: YOK`: vatandaş kendisi kaydolamaz, düğme yok.
+          if (vm.noSelfRegistration)
+            const SizedBox.shrink()
           // Eksik varken kapalı düğmeye dokunmak da eksiği gösterir (ekran okuyucuda "Göster" düğmesi var).
-          if (items.isNotEmpty && !vm.canSubmit && onShowMissing != null && !vm.submitting)
+          else if (items.isNotEmpty && !vm.canSubmit && onShowMissing != null && !vm.submitting)
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,

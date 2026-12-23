@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/registration_notice.dart';
@@ -11,7 +12,8 @@ import '../../widgets/svc_format.dart';
 import '../view_model/session_view_model.dart';
 import 'session_cell_sheet.dart';
 
-/// Alt şerit: kural uyarıları, seçim özeti ve "Satın al" (başvuru bilgileri ekranını açar).
+/// Alt şerit: kural uyarıları, seçim özeti ve "Kaydol" / "Başvur" (başvuru bilgileri ekranını açar; site
+/// `ProgramSatinAlma`, ortak karar 0071). `kayitEylemi: YOK` → düğme yok.
 class SessionBottomBar extends StatelessWidget {
   const SessionBottomBar({super.key, required this.vm, required this.onAdd});
 
@@ -24,6 +26,7 @@ class SessionBottomBar extends StatelessWidget {
     final l = context.l10n;
     final slot = vm.selectedSlot;
     final registration = vm.registration;
+    final action = registration?.action ?? RegistrationAction.register;
     return StickyBottomBar(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -47,11 +50,17 @@ class SessionBottomBar extends StatelessWidget {
               style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut),
             ),
           ),
-          const SizedBox(height: 10),
-          AppButton(
-            label: vm.registrationBlocks ? registrationCta(context, registration!.code) : l.svcBuy,
-            onPressed: vm.canAdd ? onAdd : null,
-          ),
+          if (action != RegistrationAction.none) ...[
+            const SizedBox(height: 10),
+            AppButton(
+              label: vm.registrationBlocks
+                  ? registrationCta(context, registration!.code)
+                  : action == RegistrationAction.apply
+                  ? l.kyeApply
+                  : l.kyeRegister,
+              onPressed: vm.canAdd ? onAdd : null,
+            ),
+          ],
         ],
       ),
     );

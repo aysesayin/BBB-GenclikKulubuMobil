@@ -1,6 +1,7 @@
 import '../../../../data/models/services/application_details.dart';
 import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/program_conditions.dart';
+import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/session.dart';
 import 'application_form_view_model.dart';
 
@@ -87,7 +88,15 @@ extension ApplyRules on ApplicationFormViewModel {
     if (waitlistMissing) ApplyTargetId.waitlist,
   ];
 
+  /// `kayitEylemi: YOK` (ortak karar 0071): vatandaş kendisi kaydolamaz; gönder düğmesi çizilmez.
+  bool get noSelfRegistration => program?.action == RegistrationAction.none;
+
+  /// Gönderim personel incelemesine girer (site `basvuru` sayfası `belgeIncelenecek`): program `BASVUR` ya da
+  /// incelenecek belge yüklendi → "Başvuruyu gönder".
+  bool get submitsForReview => program?.action == RegistrationAction.apply || documentUploads.isNotEmpty;
+
   bool get blocked =>
+      noSelfRegistration ||
       closedCode != null ||
       precheck?.block != null ||
       (isFull && !waitlistOpen) ||

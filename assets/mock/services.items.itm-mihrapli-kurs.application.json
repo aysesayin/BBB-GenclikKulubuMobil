@@ -4,6 +4,8 @@
     "programId": "itm-mihrapli-kurs",
     "title": "Yüzme Kursu · Güz 2026",
     "facilityName": "Mihraplı Havuzu",
+    "action": "apply",
+    "paid": true,
     "left": 4,
     "waitlistOpen": true,
     "groups": [

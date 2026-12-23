@@ -188,7 +188,8 @@ void main() {
       expect(find.text('QR okutunca +300'), findsOneWidget);
       expect(find.text('16–30 yaş'), findsOneWidget);
       expect(find.text('34 / 50'), findsOneWidget);
-      expect(find.text('Başvur'), findsOneWidget);
+      // `kayitEylemi` yok → "Kaydol" (ortak karar 0071).
+      expect(find.text('Kaydol'), findsOneWidget);
     });
   }
 }

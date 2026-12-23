@@ -72,6 +72,8 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
     if (d.hasApplied) return EventCta.applied;
     if (d.isWaitlisted) return EventCta.waitlisted;
     final r = d.registration;
+    // `kayitEylemi: YOK` (ortak karar 0071): vatandaş kendisi kaydolamaz, düğme yok (davetli programla aynı).
+    if (r?.action == RegistrationAction.none) return EventCta.invited;
     if (r == null || r.code == RegistrationCode.unknown) {
       final now = _clock();
       // Eski yanıt: canlıda kayıt kapalı (`kayitAlinabilirMi: false`) ya da tarih geçti.
@@ -98,6 +100,9 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
     final end = e.hour == 0 && e.minute == 0 ? e.add(const Duration(days: 1)) : e;
     return now.isAfter(end);
   }
+
+  /// Kayıt düğmesinin eylemi (`kayitEylemi`); ayrıntı yüklenmediyse ya da alan yoksa "Kaydol".
+  RegistrationAction get action => state.dataOrNull?.registration?.action ?? RegistrationAction.register;
 
   bool get canApply => !_applying && (cta == EventCta.apply || cta == EventCta.waitlist);
 

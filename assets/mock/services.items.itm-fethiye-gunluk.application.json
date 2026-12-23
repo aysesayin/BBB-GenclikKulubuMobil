@@ -4,6 +4,8 @@
     "programId": "itm-fethiye-gunluk",
     "title": "Günlük Giriş",
     "facilityName": "Fethiye Havuzu",
+    "action": "register",
+    "paid": true,
     "left": 20,
     "waitlistOpen": false,
     "requiresSwimConfirmation": true,

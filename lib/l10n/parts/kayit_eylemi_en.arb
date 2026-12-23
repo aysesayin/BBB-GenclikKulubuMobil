@@ -1,0 +1,12 @@
+{
+  "@@locale": "en",
+  "kyeRegister": "Register",
+  "kyeApply": "Apply",
+  "kyeRegisterPaid": "Register · {ucret}",
+  "@kyeRegisterPaid": {"placeholders": {"ucret": {"type": "String"}}},
+  "kyeApplyPaid": "Apply · {ucret}",
+  "@kyeApplyPaid": {"placeholders": {"ucret": {"type": "String"}}},
+  "kyeSubmitRegisterPay": "Register and pay",
+  "kyeSubmitApplication": "Submit application",
+  "kyeSubmitComplete": "Complete registration"
+}
