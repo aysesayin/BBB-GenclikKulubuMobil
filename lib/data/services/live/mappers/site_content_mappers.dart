@@ -132,7 +132,8 @@ abstract final class SiteContentMappers {
   // ---- Banner
 
   /// `BannerGorunumu {bannerId, tur, gorunum, metin, baglantiMetni, baglanti, gorsel, gorselMobil, alt, kapatilabilirMi,
-  /// siraNo}`. `gorunum` yalnız şeritte anlamlı; bilinmeyen değer BILGI (sözleşme `mobil-banner.md`).
+  /// siraNo, kaydirma, kayanYazi}`. `gorunum`, `kaydirma` ve `kayanYazi` yalnız şeritte anlamlı; bilinmeyen görünüm
+  /// BILGI, bilinmeyen kaydırma KAYAR (sözleşme `mobil-banner.md` §1, §2.5).
   static SiteBanner? banner(Map<String, dynamic> j) {
     final kind = _s(j['tur']) == 'UST_SERIT' ? SiteBannerKind.strip : SiteBannerKind.image;
     final image = _image(j['gorselMobil']) ?? _image(j['gorsel']);
@@ -149,6 +150,8 @@ abstract final class SiteContentMappers {
       imageUrl: image,
       imageAlt: _n(j['alt']),
       dismissible: j['kapatilabilirMi'] == true,
+      scroll: kind == SiteBannerKind.strip ? SiteBannerScroll.of(_s(j['kaydirma']).trim().toUpperCase()) : SiteBannerScroll.scrolls,
+      marquee: kind == SiteBannerKind.strip && j['kayanYazi'] == true,
     );
   }
 

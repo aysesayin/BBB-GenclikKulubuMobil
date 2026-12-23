@@ -9,11 +9,55 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../l10n/l10n.dart';
 import '../../home/home_links.dart';
+import '../banner_scroll.dart';
 import '../optional_content.dart';
 import '../view_model/home_site_content_view_model.dart';
 
+/// Ana sayfa bannerlarının ViewModel'i ekran düzeyinde (sözleşme `mobil-banner.md` §2.5): KAYAR şeritler ve görseller
+/// listede ([HomeSiteBanners]), SABIT ve GIZLENIR şeritler listenin üstünde ([HomePinnedStrips]) aynı yanıttan çizilir.
+/// İçerik deposu kayıtlı değilse yalnız [child] çizilir.
+class HomeSiteBannersScope extends StatefulWidget {
+  const HomeSiteBannersScope({super.key, required this.child});
+
+  final Widget child;
+
+  /// Üstteki kapsamın ViewModel'i (bağımlılık kurmadan); kapsam yoksa `null`.
+  static HomeBannersViewModel? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<_BannersScope>()?.notifier;
+
+  @override
+  State<HomeSiteBannersScope> createState() => _HomeSiteBannersScopeState();
+}
+
+class _HomeSiteBannersScopeState extends State<HomeSiteBannersScope> {
+  HomeBannersViewModel? _vm;
+
+  @override
+  void initState() {
+    super.initState();
+    final repo = optionalContentRepository();
+    if (repo != null) _vm = HomeBannersViewModel(repo)..load();
+  }
+
+  @override
+  void dispose() {
+    _vm?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => switch (_vm) {
+    final vm? => _BannersScope(notifier: vm, child: widget.child),
+    null => widget.child,
+  };
+}
+
+class _BannersScope extends InheritedNotifier<HomeBannersViewModel> {
+  const _BannersScope({required super.notifier, required super.child});
+}
+
 /// Panelden yönetilen ana sayfa bannerları (site `AppBanner` ile aynı uç): `UST_SERIT` ince duyuru şeridi, `GORSEL`
 /// geniş görsel kart. Boşken ya da uç düşünce hiçbir şey çizilmez; stok görsel yok (ortak karar 0048).
+/// [HomeSiteBannersScope] altındaysa yalnız KAYAR şeritleri çizer (SABIT/GIZLENIR [HomePinnedStrips]'te); değilse hepsini.
 class HomeSiteBanners extends StatefulWidget {
   const HomeSiteBanners({super.key});
 
@@ -30,26 +74,31 @@ class _HomeSiteBannersState extends State<HomeSiteBanners> with AutomaticKeepAli
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    if (HomeSiteBannersScope.maybeOf(context) case final scoped?) {
+      return ChangeNotifierProvider.value(value: scoped, child: const _Body(scoped: true));
+    }
     final repo = optionalContentRepository();
     if (repo == null) return const SizedBox.shrink();
-    return ChangeNotifierProvider(create: (_) => HomeBannersViewModel(repo)..load(), child: const _Body());
+    return ChangeNotifierProvider(create: (_) => HomeBannersViewModel(repo)..load(), child: const _Body(scoped: false));
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body();
+  const _Body({required this.scoped});
+
+  final bool scoped;
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<HomeBannersViewModel>();
-    final strips = vm.strips, images = vm.images;
+    final strips = scoped ? vm.scrollingStrips : vm.strips, images = vm.images;
     if (strips.isEmpty && images.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final b in strips) ...[_Strip(banner: b, onDismiss: () => vm.dismiss(b)), const SizedBox(height: AppSpacing.xs)],
+          for (final b in strips) ...[_Strip(key: ValueKey(b.id), banner: b, onDismiss: () => vm.dismiss(b)), const SizedBox(height: AppSpacing.xs)],
           for (final b in images) ...[_ImageCard(banner: b, onDismiss: () => vm.dismiss(b)), const SizedBox(height: AppSpacing.sm)],
         ],
       ),
@@ -57,8 +106,114 @@ class _Body extends StatelessWidget {
   }
 }
 
-class _Strip extends StatelessWidget {
-  const _Strip({required this.banner, required this.onDismiss});
+/// SABIT ve GIZLENIR üst şeritler (sözleşme `mobil-banner.md` §2.5, site `AppUstSeritler`): kaydırılan listenin dışında,
+/// ekranın üstünde; liste onların altından başlar (üstüne binmez, üst güvenli alan şeritlerde). Önce GIZLENIR (aşağı
+/// kaydırınca gizlenir, yukarı kaydırınca hemen döner; odak ya da ekran okuyucu açıkken gizlenmez), sonra SABIT (yerinde
+/// kalır). Şerit gelip gitse de ağaç aynı kalır: liste yeniden kurulup kaydırma konumunu yitirmez.
+class HomePinnedStrips extends StatefulWidget {
+  const HomePinnedStrips({super.key, required this.builder});
+
+  /// Kaydırılan içerik. Üst bölgede şerit varken `MediaQuery.padding.top` 0 gelir (güvenli alan şeritlerde).
+  final WidgetBuilder builder;
+
+  @override
+  State<HomePinnedStrips> createState() => _HomePinnedStripsState();
+}
+
+class _HomePinnedStripsState extends State<HomePinnedStrips> {
+  final _hidingKey = GlobalKey();
+  bool _hidden = false, _focused = false;
+  double _last = 0;
+
+  bool _onScroll(ScrollUpdateNotification n) {
+    final m = n.metrics;
+    if (n.depth != 0 || m.axis != Axis.vertical) return false;
+    // Alt uçtaki esnek geri sekme yön sayılmaz (gizlenince liste uzar; geri sekme şeridi yeniden açmasın).
+    if (m.pixels > m.maxScrollExtent) {
+      _last = m.maxScrollExtent;
+      return false;
+    }
+    final top = _hidingKey.currentContext?.size?.height ?? 0;
+    final focused = _focused || MediaQuery.accessibleNavigationOf(context);
+    final next = BannerScroll.hidden(hidden: _hidden, previous: _last, current: m.pixels, top: top, focused: focused);
+    // Kısa adımlar birikir: yön eşiği geçilene dek başlangıç noktası korunur.
+    if ((m.pixels - _last).abs() >= BannerScroll.directionThreshold || m.pixels <= top) _last = m.pixels;
+    if (next != _hidden) setState(() => _hidden = next);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.dependOnInheritedWidgetOfExactType<_BannersScope>()?.notifier;
+    final hiding = vm?.hidingStrips ?? const <SiteBanner>[], fixed = vm?.fixedStrips ?? const <SiteBanner>[];
+    final any = hiding.isNotEmpty || fixed.isNotEmpty;
+    final hidden = _hidden && hiding.isNotEmpty;
+    Widget slot(SiteBanner b) => Padding(
+      padding: const EdgeInsets.fromLTRB(20, AppSpacing.xs, 20, 0),
+      child: _Strip(key: ValueKey(b.id), banner: b, onDismiss: () => vm?.dismiss(b)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (any)
+          Padding(
+            key: const ValueKey('banner-pinned'),
+            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: AppSpacing.xs),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (hiding.isNotEmpty)
+                  Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    onFocusChange: (f) => _focused = f,
+                    child: ClipRect(
+                      child: AnimatedAlign(
+                        key: const ValueKey('banner-hiding'),
+                        alignment: Alignment.bottomCenter,
+                        heightFactor: hidden ? 0 : 1,
+                        duration: context.reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
+                        curve: Curves.easeOut,
+                        // Gizliyken ne dokunulur ne odaklanır ne okunur.
+                        child: ExcludeSemantics(
+                          excluding: hidden,
+                          child: IgnorePointer(
+                            ignoring: hidden,
+                            child: ExcludeFocus(
+                              excluding: hidden,
+                              child: Column(
+                                key: _hidingKey,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [for (final b in hiding) slot(b)],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                for (final b in fixed) slot(b),
+              ],
+            ),
+          ),
+        Expanded(
+          key: const ValueKey('banner-scrolled'),
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: _onScroll,
+            child: MediaQuery.removePadding(context: context, removeTop: any, child: Builder(builder: widget.builder)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tek üst şerit. Kayan yazıda (`kayanYazi`, site `AppUstSerit`) metin iki kez yan yana çizilir ve bir kopya boyu kayınca
+/// kesintisiz döner; ekran okuyucu metni bir kez ve tam okur (kayan iz erişilebilirlikten gizli, UYARI'nın canlı bölgesi
+/// aynı). Dokununca ya da durdur düğmesiyle durur (WCAG 2.2.2); hareketi azalt açıksa hiç kaymaz, metin tamamıyla
+/// (gerekirse çok satır) görünür.
+class _Strip extends StatefulWidget {
+  const _Strip({super.key, required this.banner, required this.onDismiss});
 
   final SiteBanner banner;
   final VoidCallback onDismiss;
@@ -79,11 +234,63 @@ class _Strip extends StatelessWidget {
   };
 
   @override
+  State<_Strip> createState() => _StripState();
+}
+
+class _StripState extends State<_Strip> with SingleTickerProviderStateMixin {
+  AnimationController? _marquee;
+  bool _paused = false;
+
+  SiteBanner get banner => widget.banner;
+
+  bool get _moving => banner.marquee && !context.reduceMotion;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _Strip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  /// Kayan yazı yalnız açıkken ve durdurulmamışken akar; hareketi azalt sonradan açılırsa durur.
+  void _sync() {
+    if (!_moving) {
+      _marquee?.stop();
+      return;
+    }
+    final c = _marquee ??= AnimationController(vsync: this);
+    c.duration = BannerScroll.marqueeDuration(banner.text ?? '');
+    if (_paused) {
+      c.stop();
+    } else if (!c.isAnimating) {
+      c.repeat();
+    }
+  }
+
+  void _toggle() {
+    Haptics.selection();
+    setState(() => _paused = !_paused);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _marquee?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final look = styleOf(p, banner.look);
-    final kind = labelOf(l, banner.look);
+    final look = _Strip.styleOf(p, banner.look);
+    final kind = _Strip.labelOf(l, banner.look);
+    final moving = _moving && _marquee != null;
     final warning = banner.look == SiteBannerLook.warning;
     final style = AppTypography.body(14, weight: FontWeight.w800, color: look.fg);
     final radius = BorderRadius.circular(AppRadii.md);
@@ -111,7 +318,19 @@ class _Strip extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   // UYARI canlı bölge: Android accessibilityLiveRegion=polite, iOS duyuru (site role="status").
-                  child: Semantics(liveRegion: warning, child: Text(banner.text ?? '', style: style)),
+                  child: moving
+                      ? Semantics(
+                          liveRegion: warning,
+                          label: banner.text ?? '',
+                          child: ExcludeSemantics(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _toggle,
+                              child: _MarqueeTrack(text: banner.text ?? '', style: style, animation: _marquee!),
+                            ),
+                          ),
+                        )
+                      : Semantics(liveRegion: warning, child: Text(banner.text ?? '', style: style)),
                 ),
               ),
               if (banner.link != null)
@@ -126,13 +345,72 @@ class _Strip extends StatelessWidget {
                     style: style.copyWith(decoration: TextDecoration.underline, decorationColor: look.fg),
                   ),
                 ),
+              if (moving)
+                IconButton(
+                  key: const ValueKey('banner-marquee-pause'),
+                  tooltip: _paused ? l.icrBannerMarqueeResume : l.icrBannerMarqueePause,
+                  onPressed: _toggle,
+                  icon: AppIcon(_paused ? AppIcons.play : AppIcons.pause, size: 16, color: look.fg, strokeWidth: 2.6),
+                ),
               if (banner.dismissible)
                 IconButton(
                   tooltip: l.icrBannerDismiss,
-                  onPressed: onDismiss,
+                  onPressed: widget.onDismiss,
                   icon: AppIcon(AppIcons.close, size: 16, color: look.fg, strokeWidth: 2.6),
                 ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kayan yazı izi: metin tek satır, iki kopya arasında boşluk; [animation] 0→1 bir kopya boyu (sağdan sola, RTL'de
+/// soldan sağa) kaydırır. İkinci kopya yalnız görseldir (ekran okuyucu metni üstteki etiketten okur).
+class _MarqueeTrack extends StatelessWidget {
+  const _MarqueeTrack({required this.text, required this.style, required this.animation});
+
+  final String text;
+  final TextStyle style;
+  final Animation<double> animation;
+
+  /// Site `pe-16` (4rem).
+  static const gap = 64.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final dir = Directionality.of(context);
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: dir,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final unit = painter.width + gap, height = painter.height;
+    painter.dispose();
+    final sign = dir == TextDirection.rtl ? 1.0 : -1.0;
+    Widget copy(Key key) => Text(text, key: key, style: style, maxLines: 1, softWrap: false);
+    return SizedBox(
+      key: const ValueKey('banner-marquee'),
+      height: height,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: AlignmentDirectional.centerStart,
+          minWidth: 0,
+          maxWidth: double.infinity,
+          child: AnimatedBuilder(
+            animation: animation,
+            builder: (_, child) => Transform.translate(offset: Offset(sign * animation.value * unit, 0), child: child),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                copy(const ValueKey('banner-marquee-text')),
+                const SizedBox(width: gap),
+                copy(const ValueKey('banner-marquee-copy')),
+                const SizedBox(width: gap),
+              ],
+            ),
           ),
         ),
       ),

@@ -111,6 +111,20 @@ enum SiteBannerLook {
   static SiteBannerLook of(Object? v) => values.firstWhere((l) => l.code == v, orElse: () => info);
 }
 
+/// Üst şeridin sayfa kaydırılınca davranışı (`kaydirma`; sözleşme `mobil-banner.md` §2.5, site `bannerKaydirma.ts`):
+/// [scrolls] içerikle kayar, [fixed] ekranın üstünde sabit kalır, [hides] aşağı kaydırınca gizlenir, yukarı kaydırınca
+/// döner. Bilinmeyen ya da boş değer [scrolls] sayılır; görsel bannerda hep [scrolls].
+enum SiteBannerScroll {
+  scrolls('KAYAR'),
+  fixed('SABIT'),
+  hides('GIZLENIR');
+
+  const SiteBannerScroll(this.code);
+  final String code;
+
+  static SiteBannerScroll of(Object? v) => values.firstWhere((s) => s.code == v, orElse: () => scrolls);
+}
+
 /// `GET icerik/bannerlar` öğesi.
 class SiteBanner {
   const SiteBanner({
@@ -123,6 +137,8 @@ class SiteBanner {
     this.imageUrl,
     this.imageAlt,
     this.dismissible = false,
+    this.scroll = SiteBannerScroll.scrolls,
+    this.marquee = false,
   });
 
   final String id;
@@ -131,6 +147,10 @@ class SiteBanner {
   final String? text, linkLabel, imageUrl, imageAlt;
   final AppLink? link;
   final bool dismissible;
+  final SiteBannerScroll scroll;
+
+  /// `kayanYazi`: şerit metni yatay akar (hareketi azalt açıksa akmaz, tam görünür).
+  final bool marquee;
 }
 
 /// Haber / duyuru listesi öğesi (`IcerikOzeti`).

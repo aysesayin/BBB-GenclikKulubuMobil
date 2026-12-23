@@ -14,6 +14,14 @@ class HomeBannersViewModel extends BaseViewModel {
 
   List<SiteBanner> _banners = const [];
   List<SiteBanner> get strips => _banners.where((b) => b.kind == SiteBannerKind.strip).toList();
+
+  /// Şerit bölgeleri (site `seritBolgeleri`): ekranın üstündeki bölgede önce [hidingStrips] (GIZLENIR), sonra
+  /// [fixedStrips] (SABIT); [scrollingStrips] (KAYAR) içerikle kayar. Her bölgede panel sırası korunur.
+  List<SiteBanner> get hidingStrips => _stripsBy(SiteBannerScroll.hides);
+  List<SiteBanner> get fixedStrips => _stripsBy(SiteBannerScroll.fixed);
+  List<SiteBanner> get scrollingStrips => _stripsBy(SiteBannerScroll.scrolls);
+
+  List<SiteBanner> _stripsBy(SiteBannerScroll scroll) => strips.where((b) => b.scroll == scroll).toList();
   List<SiteBanner> get images => _banners.where((b) => b.kind == SiteBannerKind.image).toList();
 
   Future<void> load() async {

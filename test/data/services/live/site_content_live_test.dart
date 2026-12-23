@@ -118,6 +118,26 @@ void main() {
       expect(server.of('GET', '/icerik/bannerlar').single.queryParameters, {'yol': '/'});
     });
 
+    test('banner kaydirma/kayanYazi: KAYAR · SABIT · GIZLENIR; bilinmeyen/eksik KAYAR; görsel bannerda hep KAYAR, kaymaz', () async {
+      final server = _FakeServer({
+        'GET /icerik/bannerlar': (_) => [
+              {'bannerId': 's1', 'tur': 'UST_SERIT', 'metin': 'Bir', 'kaydirma': 'SABIT', 'kayanYazi': true},
+              {'bannerId': 's2', 'tur': 'UST_SERIT', 'metin': 'İki', 'kaydirma': 'gizlenir'},
+              {'bannerId': 's3', 'tur': 'UST_SERIT', 'metin': 'Üç', 'kaydirma': 'YENI_DEGER', 'kayanYazi': 'true'},
+              {'bannerId': 's4', 'tur': 'UST_SERIT', 'metin': 'Dört'},
+              {'bannerId': 'g1', 'tur': 'GORSEL', 'gorsel': '/api/v1/medya/g/icerik', 'alt': 'Kamp', 'kaydirma': 'SABIT', 'kayanYazi': true},
+            ],
+      });
+      final r = (await (await service(server)).banners()).dataOrNull!;
+      expect(r.map((b) => (b.id, b.scroll, b.marquee)), [
+        ('s1', SiteBannerScroll.fixed, true),
+        ('s2', SiteBannerScroll.hides, false),
+        ('s3', SiteBannerScroll.scrolls, false),
+        ('s4', SiteBannerScroll.scrolls, false),
+        ('g1', SiteBannerScroll.scrolls, false),
+      ]);
+    });
+
     test('haberler / duyurular sayfalı, kategori süzgeci; kategoriler türe göre', () async {
       final server = _FakeServer({
         'GET /icerik/haberler': (_) => [

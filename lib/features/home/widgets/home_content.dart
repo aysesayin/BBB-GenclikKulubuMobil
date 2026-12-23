@@ -43,26 +43,34 @@ class HomeContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (context.easyMode) return HomeEasyContent(feed: feed, greeting: greeting, offline: offline, onRefresh: onRefresh);
-    final pad = MediaQuery.paddingOf(context);
     final access = ChildAccessScope.of(context);
     return BlobBackground(
       blobOpacity: tabBlobOpacity,
-      child: RefreshIndicator(
-        onRefresh: onRefresh,
-        color: context.palette.teal,
-        edgeOffset: pad.top,
-        child: ListView(
-          padding: EdgeInsets.only(bottom: AppSpacing.tabBarHeight + pad.bottom),
-          children: [
-            if (offline) OfflineBanner(margin: EdgeInsets.fromLTRB(16, pad.top + 8, 16, 0)),
-            HomeHeader(feed: feed, greeting: greeting, topInset: offline ? 12 : null),
-            const HomeSearchField(),
-            // Panelden yönetilen site bannerları ve son haberler (kendi uçlarından; boşsa çizilmez).
-            const HomeSiteBanners(),
-            for (final b in HomeViewModel.blocksOf(feed, access: access)) _block(b),
-            const HomeNewsSection(),
-            if (HomeViewModel.hasNoContent(feed, access: access)) const HomeEmptyCard(),
-          ],
+      // Site bannerları tek uçtan: SABIT/GIZLENIR şeritler listenin üstünde, KAYAR şeritler ve görseller listede.
+      child: HomeSiteBannersScope(
+        child: HomePinnedStrips(
+          builder: (context) {
+            // Üstte sabit şerit varsa güvenli alan onlarda; liste üst boşluğu 0 alır.
+            final pad = MediaQuery.paddingOf(context);
+            return RefreshIndicator(
+              onRefresh: onRefresh,
+              color: context.palette.teal,
+              edgeOffset: pad.top,
+              child: ListView(
+                padding: EdgeInsets.only(bottom: AppSpacing.tabBarHeight + pad.bottom),
+                children: [
+                  if (offline) OfflineBanner(margin: EdgeInsets.fromLTRB(16, pad.top + 8, 16, 0)),
+                  HomeHeader(feed: feed, greeting: greeting, topInset: offline ? 12 : null),
+                  const HomeSearchField(),
+                  // Panelden yönetilen site bannerları ve son haberler (kendi uçlarından; boşsa çizilmez).
+                  const HomeSiteBanners(),
+                  for (final b in HomeViewModel.blocksOf(feed, access: access)) _block(b),
+                  const HomeNewsSection(),
+                  if (HomeViewModel.hasNoContent(feed, access: access)) const HomeEmptyCard(),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
