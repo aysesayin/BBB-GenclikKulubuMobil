@@ -70,6 +70,13 @@ void main() {
       expect(vm.tab, 2);
     });
 
+    test('açılış sekmesi verilebilir (Profil › Kullandığın fırsat → Kullanıldı)', () async {
+      when(() => repo.mine()).thenAnswer((_) async => Success(walletItems));
+      final vm = MyOpportunitiesViewModel(repo, initialStatus: WalletStatus.used);
+      await vm.load();
+      expect((vm.tab, vm.status, vm.items.length), (1, WalletStatus.used, 1));
+    });
+
     test('ağ hatası', () async {
       when(() => repo.mine()).thenAnswer((_) async => const Failure(NetworkException()));
       final vm = MyOpportunitiesViewModel(repo);

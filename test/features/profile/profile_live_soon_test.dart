@@ -37,4 +37,26 @@ void main() {
     await tester.tap(find.text('İlçe sıralaman'));
     expect(opened, 1);
   });
+
+  testWidgets('BUAN, etkinlik ve fırsat karoları kendi ekranını açar; geri çağrısı yoksa dokunulmaz', (tester) async {
+    final opened = <String>[];
+    const stats = ProfileStats(totalBuanEarned: 350, eventsAttended: 3, opportunitiesUsed: 2);
+    await tester.pumpWidget(app(ProfileStatsRow(
+      stats: stats,
+      onBuan: () => opened.add('buan'),
+      onEvents: () => opened.add('events'),
+      onOpportunities: () => opened.add('opportunities'),
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Toplam kazanılan BUAN'));
+    await tester.tap(find.text('Katıldığın etkinlik'));
+    await tester.tap(find.text('Kullandığın fırsat'));
+    expect(opened, ['buan', 'events', 'opportunities']);
+
+    await tester.pumpWidget(app(ProfileStatsRow(stats: stats, onBuan: () => opened.add('buan'))));
+    await tester.pumpAndSettle();
+    expect(tester.getSemantics(find.text('Kullandığın fırsat')).flagsCollection.isButton, isFalse);
+    await tester.tap(find.text('Kullandığın fırsat'), warnIfMissed: false);
+    expect(opened, hasLength(3), reason: 'çocukta kapalı ekranın karosu dokunulmaz');
+  });
 }

@@ -8,13 +8,15 @@ import '../../../data/models/profile/profile_stats.dart';
 import '../../../l10n/l10n.dart';
 import 'profile_icons.dart';
 
-/// Sayaç ızgarası: toplam BUAN (mor), etkinlik (turkuaz), fırsat (pembe) ve ilçe sırası (yeşil,
-/// dokununca lig tablosu). Sıra 0 ise (ilçe ligine katılmamış ya da lig okunamadı) karo gizlenir.
+/// Sayaç ızgarası: toplam BUAN (mor), etkinlik (turkuaz), fırsat (pembe) ve ilçe sırası (yeşil). Her karo
+/// dokununca ayrıntısını açar (Puanlarım, Başvurularım, Fırsatlarım › Kullanıldı, lig tablosu); geri çağrısı
+/// verilmeyen karo (ör. çocuk oturumunda kapalı ekran) dokunulmaz. Sıra 0 ise (ilçe ligine katılmamış ya da lig
+/// okunamadı) karo gizlenir.
 class ProfileStatsRow extends StatelessWidget {
-  const ProfileStatsRow({super.key, required this.stats, this.onRank});
+  const ProfileStatsRow({super.key, required this.stats, this.onBuan, this.onEvents, this.onOpportunities, this.onRank});
 
   final ProfileStats stats;
-  final VoidCallback? onRank;
+  final VoidCallback? onBuan, onEvents, onOpportunities, onRank;
 
   @override
   Widget build(BuildContext context) {
@@ -22,9 +24,9 @@ class ProfileStatsRow extends StatelessWidget {
     final l = context.l10n;
     final rank = stats.districtRank;
     final items = [
-      _StatTile(value: stats.totalBuanEarned, label: l.profileStatBuan, color: p.purT),
-      _StatTile(value: stats.eventsAttended, label: l.profileStatEvents, color: p.teal),
-      _StatTile(value: stats.opportunitiesUsed, label: l.profileStatOpportunities, color: p.pinkT),
+      _StatTile(value: stats.totalBuanEarned, label: l.profileStatBuan, color: p.purT, onTap: onBuan),
+      _StatTile(value: stats.eventsAttended, label: l.profileStatEvents, color: p.teal, onTap: onEvents),
+      _StatTile(value: stats.opportunitiesUsed, label: l.profileStatOpportunities, color: p.pinkT, onTap: onOpportunities),
       if (rank > 0)
         _StatTile(
           value: rank,

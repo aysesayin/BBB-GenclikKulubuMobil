@@ -136,7 +136,14 @@ class _MemberBody extends StatelessWidget {
                   // Canlı: sayaçlar `puanlarim`, `profil` ve `firsatlarim`dan; ilçe sırası `buan/lig`, rozetler
                   // `buan/rozetler`'den. Uçları okunamazsa o parça çizilmez.
                   // Sayaçlar ve rozetler BU'AN'dır: çocuk oturumunda BUAN kapalıysa çizilmez.
-                  if (buanOn) ProfileStatsRow(stats: data.stats, onRank: () => context.push(Routes.league)),
+                  if (buanOn)
+                    ProfileStatsRow(
+                      stats: data.stats,
+                      onBuan: _open(context, access, Routes.points),
+                      onEvents: _open(context, access, Routes.applications),
+                      onOpportunities: _open(context, access, Routes.myOpportunities, query: 'durum=kullanildi'),
+                      onRank: () => context.push(Routes.league),
+                    ),
                   if (buanOn && (!ApiConfig.isLive || data.stats.badgesLive))
                     BadgeShowcase(stats: data.stats, onOpen: () => context.push(Routes.badges)),
                   ProfileMenu(label: context.l10n.profileMenuLabel, items: visible(_items(context, data))),
@@ -216,6 +223,10 @@ class _MemberBody extends StatelessWidget {
 
   VoidCallback _go(BuildContext context, String route) =>
       () => context.push(route);
+
+  /// Sayaç karosunun hedefi; çocuk oturumunda kapalı ekransa null (karo dokunulmaz).
+  VoidCallback? _open(BuildContext context, ChildAccess access, String route, {String? query}) =>
+      ChildAccessPolicy.blocks(access, route) ? null : _go(context, query == null ? route : '$route?$query');
 
   /// Canlıda program memnuniyet anketleri ("N açık" = yanıt bekleyenler); mock tasarımda "Cevapla Kazan" quiz'i.
   ProfileMenuItem _surveys(BuildContext context, ProfileOverview data) {

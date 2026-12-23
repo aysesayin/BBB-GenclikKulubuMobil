@@ -5,13 +5,14 @@ import '../../../data/repositories/opportunity_repository.dart';
 
 /// C4 · Fırsatlarım (cüzdan): Aktif / Kullanıldı / Süresi doldu.
 class MyOpportunitiesViewModel extends LoadableViewModel<List<WalletItem>> {
-  MyOpportunitiesViewModel(this._repo);
+  MyOpportunitiesViewModel(this._repo, {WalletStatus? initialStatus})
+      : _tab = initialStatus == null ? 0 : segments.indexOf(initialStatus).clamp(0, segments.length - 1);
 
   final OpportunityRepository _repo;
 
   static const segments = [WalletStatus.active, WalletStatus.used, WalletStatus.expired];
 
-  int _tab = 0;
+  int _tab;
   int get tab => _tab;
   WalletStatus get status => segments[_tab];
 

@@ -16,11 +16,16 @@ import 'claimed_view.dart';
 
 /// C4 · Fırsatlarım (`/firsatlar/cuzdan`, alt navigasyon görünür).
 class MyOpportunitiesView extends StatelessWidget {
-  const MyOpportunitiesView({super.key});
+  const MyOpportunitiesView({super.key, this.initialStatus});
+
+  /// Açılışta seçili sekme; null → Aktif.
+  final WalletStatus? initialStatus;
 
   @override
-  Widget build(BuildContext context) =>
-      ChangeNotifierProvider(create: (_) => MyOpportunitiesViewModel(sl<OpportunityRepository>())..load(), child: const _Body());
+  Widget build(BuildContext context) => ChangeNotifierProvider(
+    create: (_) => MyOpportunitiesViewModel(sl<OpportunityRepository>(), initialStatus: initialStatus)..load(),
+    child: const _Body(),
+  );
 }
 
 class _Body extends StatelessWidget {
