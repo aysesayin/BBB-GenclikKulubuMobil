@@ -468,6 +468,33 @@ void main() {
         [PaymentStatus.pending, PaymentStatus.failed, PaymentStatus.refunded, PaymentStatus.refunded, PaymentStatus.completed, PaymentStatus.unknown],
       );
 
+      // Banka reddi (2026-12-23): durum BEKLEMEDE kalır, yer rezervasyonBitis'e kadar tutulur.
+      final paid = PaymentMappers.state(fxMap('odeme_durum'));
+      expect((paid.status, paid.retryable, paid.rejection, paid.holdUntil), (PaymentStatus.completed, false, null, null));
+      final rejected = PaymentMappers.state(fxMap('odeme_durum_reddedildi'));
+      expect((rejected.status, rejected.retryable, rejected.rejection), (PaymentStatus.pending, true, PaymentRejection.bankDeclined));
+      expect(rejected.holdUntil!.isAtSameMomentAs(DateTime.utc(2026, 12, 23, 9, 15)), isTrue);
+      expect(rejected.holdUntil!.isUtc, isFalse, reason: 'ekranda yerel saat');
+      expect((rejected.isRejected, rejected.isClosed, rejected.isWaiting), (true, false, false));
+
+      PaymentState of(Map<String, dynamic> j) => PaymentMappers.state({'durum': 'BEKLEMEDE', ...j});
+      final noHold = of({'yenidenDenenebilir': true, 'redTuru': 'DOGRULANAMADI', 'rezervasyonBitis': null});
+      expect((noHold.isRejected, noHold.rejection, noHold.holdUntil), (true, PaymentRejection.notVerified, null));
+      expect(of({'yenidenDenenebilir': true, 'redTuru': 'YENI_TUR'}).rejection, PaymentRejection.other, reason: 'bilinmeyen → DIGER');
+      final expired = of({'yenidenDenenebilir': false, 'redTuru': 'BAGLANTI'});
+      expect((expired.isRejected, expired.isClosed, expired.isWaiting), (false, true, false));
+      final waiting = of({});
+      expect((waiting.isRejected, waiting.isClosed, waiting.isWaiting, waiting.rejection), (false, false, true, null));
+      expect(PaymentMappers.state({'durum': 'BASARISIZ', 'redTuru': null}).isClosed, isTrue);
+
+      expect(
+        PaymentRejection.values.map((r) => PaymentRejection.parse('odeme.red_${r.wire.toLowerCase()}')),
+        PaymentRejection.values,
+        reason: 'kod = odeme.red_ + küçük harfli redTuru',
+      );
+      expect([PaymentRejection.parse(null), PaymentRejection.parse(''), PaymentRejection.parse('odeme.red_')], [null, null, null]);
+      expect((PaymentRejection.isCode('odeme.red_diger'), PaymentRejection.isCode('kayit.rezervasyon_doldu')), (true, false));
+
       const card = CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123');
       expect(PaymentMappers.startBody('k', card: card), {
         'kayitId': 'k',
@@ -846,7 +873,7 @@ void main() {
       final sent = call('POST', '/odeme/baslat').data as Map;
       expect((sent['taksitSayisi'], (sent['kart'] as Map)['kartSahibi']), (1, 'AYŞE YILMAZ'));
 
-      expect((await s.status('01933000-0000-7000-8000-000000000701')).dataOrNull, PaymentStatus.completed);
+      expect((await s.status('01933000-0000-7000-8000-000000000701')).dataOrNull?.status, PaymentStatus.completed);
     });
 
     test('ödeme servisi: başlatma reddi (basarili:false) gerekçesiyle ValidationException', () async {

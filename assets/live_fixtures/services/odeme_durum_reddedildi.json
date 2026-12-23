@@ -1,0 +1,12 @@
+{
+  "odemeId": "01933000-0000-7000-8000-000000000702",
+  "kayitId": "01932000-0000-7000-8000-000000000602",
+  "durum": "BEKLEMEDE",
+  "tutar": 100.0,
+  "iadeEdilenTutar": 0,
+  "baslatmaTarihi": "2026-12-23T09:00:00Z",
+  "tamamlanmaTarihi": null,
+  "yenidenDenenebilir": true,
+  "redTuru": "BANKA_REDDETTI",
+  "rezervasyonBitis": "2026-12-23T09:15:00Z"
+}

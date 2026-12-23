@@ -6,7 +6,7 @@ import '../models/services/payment.dart';
 abstract interface class PaymentService {
   Future<ApiResult<PaymentSummary>> summary(String registrationId);
   Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card);
-  Future<ApiResult<PaymentStatus>> status(String paymentId);
+  Future<ApiResult<PaymentState>> status(String paymentId);
 }
 
 /// Mock / yerel mod: banka yok; geçerli kartla ödeme hemen tamamlanır (3D adımı atlanır). Tutar çağıranın bildiğidir.
@@ -25,8 +25,8 @@ class MockPaymentService implements PaymentService {
   }
 
   @override
-  Future<ApiResult<PaymentStatus>> status(String paymentId) async {
+  Future<ApiResult<PaymentState>> status(String paymentId) async {
     await _wait();
-    return const Success(PaymentStatus.completed);
+    return const Success(PaymentState.completed);
   }
 }

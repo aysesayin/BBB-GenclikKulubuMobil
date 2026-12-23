@@ -58,6 +58,14 @@ abstract final class PaymentMappers {
     };
   }
 
+  /// `OdemeDurumSonucu` → [PaymentState]: durum + banka reddi (`yenidenDenenebilir`, `redTuru`, `rezervasyonBitis`).
+  static PaymentState state(Map<String, dynamic> j) => PaymentState(
+    status(j),
+    retryable: LiveJson.flag(j, 'yenidenDenenebilir'),
+    rejection: PaymentRejection.parse(j['redTuru']),
+    holdUntil: LiveJson.date(j['rezervasyonBitis'])?.toLocal(),
+  );
+
   /// `OdemeDurumu` adla ya da sayıyla.
   static PaymentStatus status(Map<String, dynamic> j) => switch ('${j['durum'] ?? ''}') {
     'BEKLEMEDE' || '1' => PaymentStatus.pending,

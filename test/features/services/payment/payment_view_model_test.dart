@@ -137,22 +137,22 @@ void main() {
 
     test('başlatılamadı, kayıt artık ödeme beklemiyor → ekran gerekçeyle kapanır', () async {
       repo
-        ..startResult = const Failure(ConflictException(code: 'kayit.rezervasyon_doldu', serverMessage: 'Ödeme süresi doldu.'))
+        ..startResult = const Failure(ConflictException(code: 'pos.bulunamadi', serverMessage: 'Kayıt kapandı.'))
         ..summaryResult = const Failure(NotFoundException());
       final end = await build().submit(_valid);
-      expect((end?.reason, end?.serverMessage), (PaymentEndReason.closed, 'Ödeme süresi doldu.'));
+      expect((end?.reason, end?.serverMessage), (PaymentEndReason.closed, 'Kayıt kapandı.'));
     });
 
     test('önceki deneme bu arada tamamlandıysa ikinci başlatma reddi ödeme alındı sayılır', () async {
       final vm = await atBank();
-      repo.statuses.addAll([const Success(PaymentStatus.pending), const Success(PaymentStatus.pending)]);
+      repo.statuses.addAll([const Success(PaymentState.pending), const Success(PaymentState.pending)]);
       expect(await vm.bankClosed(), isNull);
       expect((vm.phase, vm.notice), (PaymentPhase.form, PaymentNotice.bankIncomplete));
 
       repo
         ..startResult = const Failure(ConflictException(code: 'kayit.odeme_bekliyor'))
         ..summaryResult = const Failure(NotFoundException())
-        ..statuses.add(const Success(PaymentStatus.completed));
+        ..statuses.add(const Success(PaymentState.completed));
       expect((await vm.submit(_valid))?.reason, PaymentEndReason.paid);
     });
   });
@@ -165,7 +165,7 @@ void main() {
 
       repo
         ..startResult = const Success(PaymentStart(kind: PaymentStartKind.completed, paymentId: 'p2'))
-        ..statuses.add(const Success(PaymentStatus.completed));
+        ..statuses.add(const Success(PaymentState.completed));
       expect((await build().submit(_valid))?.reason, PaymentEndReason.paid);
       expect(repo.statusChecks, ['p2']);
     });
@@ -186,7 +186,7 @@ void main() {
   group('banka dönüşü', () {
     test('dönüş → artan aralıkla yoklama; tamamlandı → ödendi', () async {
       final vm = await atBank();
-      repo.statuses.addAll([const Success(PaymentStatus.pending), const Success(PaymentStatus.completed)]);
+      repo.statuses.addAll([const Success(PaymentState.pending), const Success(PaymentState.completed)]);
       final end = await vm.bankReturned();
       expect((end?.reason, end?.outcome), (PaymentEndReason.paid, PaymentOutcome.success));
       expect(repo.statusChecks, ['p1', 'p1']);
@@ -194,13 +194,14 @@ void main() {
       expect(vm.bankPage, isNull);
     });
 
-    test('red → declined; iade → refunded', () async {
+    test('BASARISIZ → kayıt kapandı (yeniden kaydol); iade → refunded', () async {
       var vm = await atBank();
-      repo.statuses.add(const Success(PaymentStatus.failed));
-      expect((await vm.bankReturned())?.reason, PaymentEndReason.declined);
+      repo.statuses.add(const Success(PaymentState(PaymentStatus.failed, rejection: PaymentRejection.bankDeclined)));
+      final end = await vm.bankReturned();
+      expect((end?.reason, end?.outcome), (PaymentEndReason.expired, PaymentOutcome.failed));
 
       vm = await atBank();
-      repo.statuses.add(const Success(PaymentStatus.refunded));
+      repo.statuses.add(const Success(PaymentState(PaymentStatus.refunded)));
       expect((await vm.bankReturned())?.reason, PaymentEndReason.refunded);
     });
 
@@ -221,7 +222,7 @@ void main() {
       expect(vm.notice, isNull);
 
       vm = await atBank();
-      repo.statuses.add(const Success(PaymentStatus.completed));
+      repo.statuses.add(const Success(PaymentState.completed));
       expect((await vm.bankClosed())?.reason, PaymentEndReason.paid);
     });
 
@@ -244,7 +245,7 @@ void main() {
       repo.statusChecks.clear();
       vm = await atBank();
       vm.bankReplied();
-      repo.statuses.addAll([const Success(PaymentStatus.pending), const Success(PaymentStatus.completed)]);
+      repo.statuses.addAll([const Success(PaymentState.pending), const Success(PaymentState.completed)]);
       expect((await vm.bankFailed())?.reason, PaymentEndReason.paid);
     });
 
@@ -254,6 +255,90 @@ void main() {
       expect(await vm.submit(_valid), isNull);
       expect(await vm.bankClosed(), isNull);
       expect((vm.phase, vm.notice, repo.statusChecks.length), (PaymentPhase.form, PaymentNotice.bankIncomplete, PaymentViewModel.closedPolls));
+    });
+  });
+
+  group('banka reddi ve yeniden deneme', () {
+    final until = DateTime(2026, 12, 5, 0, 15);
+    PaymentState rejected({PaymentRejection? r = PaymentRejection.bankDeclined, DateTime? hold, bool retryable = true}) =>
+        PaymentState(PaymentStatus.pending, retryable: retryable, rejection: r, holdUntil: hold);
+
+    test('reddedildi, yer tutuluyor → yoklama durur; neden, son an ve kalan süre; ekran kapanmaz', () async {
+      final vm = await atBank();
+      repo.statuses.addAll([const Success(PaymentState.pending), Success(rejected(hold: until))]);
+      expect(await vm.bankReturned(), isNull);
+      expect(repo.statusChecks, hasLength(2), reason: 'red gelince yoklama durur');
+      expect((vm.phase, vm.rejection, vm.holdUntil), (PaymentPhase.rejected, PaymentRejection.bankDeclined, until));
+      expect(vm.holdLeft, const Duration(minutes: 15));
+      expect(vm.busy, isFalse);
+      expect(await vm.submit(_valid), isNull, reason: 'red ekranında form gönderilmez');
+      expect(repo.starts, hasLength(1));
+    });
+
+    test('"Başka kartla dene": aynı kayıtla yeniden başlatılır, durum son başlatmanın odemeId\'siyle sorulur', () async {
+      final vm = await atBank();
+      repo.statuses.add(Success(rejected(hold: until)));
+      await vm.bankReturned();
+      vm.retry();
+      expect((vm.phase, vm.rejection), (PaymentPhase.form, null));
+      expect(vm.holdUntil, until, reason: 'süre redle uzamaz; son an aynı');
+
+      repo.startResult = const Success(PaymentStart(kind: PaymentStartKind.bankForm, paymentId: 'p9', attemptNo: 'GK2', pageKey: 'anahtar-2'));
+      expect(await vm.submit(_valid), isNull);
+      expect(repo.starts.map((s) => s.$1), ['k1', 'k1']);
+      repo.statuses.add(const Success(PaymentState.completed));
+      expect((await vm.bankReturned())?.reason, PaymentEndReason.paid);
+      expect(repo.statusChecks.last, 'p9');
+    });
+
+    test('süresiz kayıt (rezervasyonBitis yok): sayaç yok, yeniden denenebilir', () async {
+      final vm = await atBank();
+      repo.statuses.add(Success(rejected(r: null)));
+      expect(await vm.bankReturned(), isNull);
+      expect((vm.phase, vm.rejection, vm.holdUntil, vm.holdLeft), (PaymentPhase.rejected, PaymentRejection.other, null, null));
+      expect(vm.holdExpired(), isNull, reason: 'süresiz kayıt kendiliğinden kapanmaz');
+    });
+
+    test('reddedildi, süre doldu (yenidenDenenebilir: false) → BASARISIZ gibi kapanır', () async {
+      final vm = await atBank();
+      repo.statuses.add(Success(rejected(retryable: false)));
+      expect((await vm.bankReturned())?.reason, PaymentEndReason.expired);
+      expect(repo.statusChecks, hasLength(1));
+    });
+
+    test('red ekranında sayaç sıfırlanınca kayıt kapanır; süre dolmadan yok sayılır', () async {
+      var clock = DateTime(2026, 12, 5);
+      final vm = PaymentViewModel(repo, request: const PaymentRequest(registrationId: 'k1', amount: 120), now: () => clock, wait: (_) async {});
+      await vm.submit(_valid);
+      repo.statuses.add(Success(rejected(hold: until)));
+      await vm.bankReturned();
+      expect(vm.holdExpired(), isNull);
+      clock = until;
+      expect(vm.holdLeft, Duration.zero);
+      expect(vm.holdExpired()?.reason, PaymentEndReason.expired);
+    });
+
+    test('3D\'siz POS reddi (422 odeme.red_*): form açık kalır, neden satır içinde; kayıt durumu sorulmaz', () async {
+      repo.startResult = const Failure(ValidationException(code: 'odeme.red_kart_3d_kayitli_degil', serverMessage: 'ham'));
+      final vm = build();
+      var sent = 0;
+      expect(await vm.submit(_valid, onSent: () => sent++), isNull);
+      expect((vm.phase, vm.rejection, vm.error, sent), (PaymentPhase.form, PaymentRejection.cardNot3dEnrolled, null, 1));
+      expect(repo.summaries, isEmpty);
+
+      vm.edited(_valid);
+      expect(vm.rejection, PaymentRejection.cardNot3dEnrolled, reason: 'neden bir sonraki gönderime kadar görünür');
+      repo.startResult = const Failure(ValidationException(code: 'odeme.red_yeni_bir_tur'));
+      await vm.submit(_valid);
+      expect(vm.rejection, PaymentRejection.other, reason: 'bilinmeyen tür → genel metin');
+      expect(repo.starts, hasLength(2));
+    });
+
+    test('422 kayit.rezervasyon_doldu → süre doldu, yeniden kaydol (kayıt durumu sorulmadan)', () async {
+      repo.startResult = const Failure(ValidationException(code: 'kayit.rezervasyon_doldu', serverMessage: 'Ödeme süresi doldu.'));
+      final end = await build().submit(_valid);
+      expect((end?.reason, end?.outcome), (PaymentEndReason.expired, PaymentOutcome.failed));
+      expect(repo.summaries, isEmpty);
     });
   });
 

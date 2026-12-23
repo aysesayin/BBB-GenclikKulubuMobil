@@ -20,6 +20,7 @@ import '../card_rules.dart';
 import '../test_card.dart';
 import '../view_model/payment_view_model.dart';
 import '../widgets/bank_web_view.dart';
+import '../widgets/payment_rejection.dart';
 import '../widgets/test_card_notice.dart';
 
 typedef BankViewBuilder =
@@ -161,19 +162,19 @@ class _BodyState extends State<_Body> {
     if (leave ?? false) await _bankDone(vm.bankClosed);
   }
 
+  /// Redden sonra beklenirken tutma süresi doldu: kayıt kapandı, yeniden kaydolunur.
+  void _holdExpired(PaymentViewModel vm) {
+    if (vm.holdExpired() case final end?) _finish(end);
+  }
+
   Future<void> _finish(PaymentEnd end) async {
     if (!mounted || _finished) return;
     _finished = true;
-    // Banka reddi: ekran kapanmadan kart bilgilerini kontrol etmesi söylenir (sunucu ret nedenini durum yanıtında
-    // vermiyor; ret neredeyse her zaman karttan: yanlış bilgi, 3D Secure'a kapalı kart, yetersiz bakiye).
-    if (end.reason == PaymentEndReason.declined) {
-      await _showCardDeclined();
-      if (!mounted) return;
-    }
+    if (end.reason == PaymentEndReason.expired) Haptics.error();
     final l = context.l10n;
     final message = switch (end.reason) {
       PaymentEndReason.paid || PaymentEndReason.pending => null,
-      PaymentEndReason.declined => l.svcPayDeclined,
+      PaymentEndReason.expired => l.svcPayExpired,
       PaymentEndReason.refunded => l.svcPayRefunded,
       PaymentEndReason.closed => end.serverMessage ?? l.svcPayClosed,
     };
@@ -185,30 +186,6 @@ class _BodyState extends State<_Body> {
       ..pop(PaymentResult(end.outcome, message: message, closed: end.outcome == PaymentOutcome.failed));
   }
 
-  Future<void> _showCardDeclined() {
-    final l = context.l10n;
-    // Açık alt sayfa varsa (3D'den çıkış sorusu) önce o kapanır.
-    final route = ModalRoute.of(context);
-    Navigator.of(context).popUntil((r) => r == route);
-    Haptics.error();
-    return AppSheet.show<void>(
-      context,
-      builder: (ctx) {
-        final p = ctx.palette;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(header: true, child: Text(l.svcPayCardTitle, style: AppTypography.display(24, color: p.ink))),
-            const SizedBox(height: 10),
-            Text(l.svcPayCardBody, style: AppTypography.body(15, color: p.mut, height: 1.4)),
-            const SizedBox(height: 20),
-            AppButton(label: l.commonDone, onPressed: () => Navigator.of(ctx).pop()),
-          ],
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<PaymentViewModel>();
@@ -216,7 +193,8 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     final page = vm.bankPage;
     return PopScope(
-      canPop: vm.phase == PaymentPhase.form,
+      // Redden sonra geri: kayıt süre dolana kadar ödeme bekler (Başvurularım'dan ödenir).
+      canPop: vm.phase == PaymentPhase.form || vm.phase == PaymentPhase.rejected,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && vm.phase == PaymentPhase.bank) _leaveBank(vm);
       },
@@ -246,6 +224,21 @@ class _BodyState extends State<_Body> {
               ),
             ],
           ),
+          PaymentPhase.rejected when vm.rejection != null => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppBackHeader(title: l.svcCardTitle, titleSize: 28),
+              Expanded(
+                child: PaymentRejectedPanel(
+                  rejection: vm.rejection!,
+                  holdUntil: vm.holdUntil,
+                  left: () => vm.holdLeft ?? Duration.zero,
+                  onRetry: vm.retry,
+                  onExpired: () => _holdExpired(vm),
+                ),
+              ),
+            ],
+          ),
           PaymentPhase.verifying || PaymentPhase.bank => const _Verifying(),
           _ => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -260,6 +253,7 @@ class _BodyState extends State<_Body> {
                   holder: _holder,
                   onEdited: () => vm.edited(_draft),
                   onFillTestCard: TestCard.enabled ? () => _fillTestCard(vm) : null,
+                  onHoldExpired: () => _holdExpired(vm),
                 ),
               ),
             ],
@@ -287,11 +281,15 @@ class _CardForm extends StatelessWidget {
     required this.holder,
     required this.onEdited,
     this.onFillTestCard,
+    required this.onHoldExpired,
   });
 
   final PaymentViewModel vm;
   final TextEditingController number, expiry, cvv, holder;
   final VoidCallback onEdited;
+
+  /// Formda gösterilen tutma sayacı sıfırlandı (redden sonra süre doldu).
+  final VoidCallback onHoldExpired;
 
   /// Yalnız test sürümünde ([TestCard.enabled]); null → test kartı kutusu çizilmez.
   final VoidCallback? onFillTestCard;
@@ -320,6 +318,8 @@ class _CardForm extends StatelessWidget {
       null => null,
     };
     final error = vm.error;
+    final rejection = vm.rejection;
+    final holdUntil = vm.holdUntil;
     return AutofillGroup(
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
@@ -329,6 +329,19 @@ class _CardForm extends StatelessWidget {
           // Bankadan dönüş notu ve ödeme hatası sonradan belirir: ekran okuyucu kendiliğinden okur (WCAG 4.1.3).
           if (notice != null) ApplyNotice(text: notice, tone: NoticeTone.warning, live: true),
           if (error != null) ApplyNotice(text: errorMessageOf(context, error), tone: NoticeTone.danger, live: true),
+          // 3D'siz POS reddi (`odeme.red_*`): form açık kalır; neden ve (bu ekranda öğrenildiyse) son an + kalan süre.
+          if (rejection != null)
+            ApplyNotice(
+              text: rejectionMessageFor(l, rejection),
+              tone: NoticeTone.danger,
+              live: true,
+              child: holdUntil == null
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.only(left: 24, top: 6),
+                      child: HoldCountdown(until: holdUntil, left: () => vm.holdLeft ?? Duration.zero, onExpired: onHoldExpired, color: p.pinkT),
+                    ),
+            ),
           if (onFillTestCard != null) TestCardNotice(onFill: enabled ? onFillTestCard : null),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),

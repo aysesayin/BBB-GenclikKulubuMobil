@@ -265,7 +265,7 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
   bool _isFresh(ApplicationTicket? t) => t != null && (t.validUntil == null || t.validUntil!.isAfter(_now()));
 
   /// Ödeme bekleyen kaydı öder (kart + 3D Secure ekranı). Kaydın durumu değiştiyse liste yenilenir (onaylandı,
-  /// sonucu bekleniyor ya da banka reddiyle iptal edildi). Aynı kayıt için ikinci dokunuş yok sayılır (null).
+  /// sonucu bekleniyor ya da ödeme süresi dolup iptal edildi). Aynı kayıt için ikinci dokunuş yok sayılır (null).
   Future<PaymentAttempt?> pay(String id, {String? title}) async {
     if (_paying.contains(id) || _busy.contains(id)) return null;
     _paying.add(id);

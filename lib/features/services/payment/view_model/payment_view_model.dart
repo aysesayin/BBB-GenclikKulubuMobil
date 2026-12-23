@@ -20,6 +20,9 @@ enum PaymentPhase {
 
   /// Sonuç sunucuya soruluyor.
   verifying,
+
+  /// Banka reddetti, yer hâlâ tutuluyor: neden, son an ve kalan süre + "Başka kartla dene" ([PaymentViewModel.retry]).
+  rejected,
 }
 
 enum CardField { number, expiry, cvv, holder }
@@ -40,8 +43,9 @@ enum PaymentEndReason {
   /// Banka yanıtı gecikti; mutabakat kapatır.
   pending,
 
-  /// Banka reddetti: kayıt iptal edildi, yer bırakıldı.
-  declined,
+  /// Kayıt kapandı: ödeme süresi doldu (reddedilen ödeme süre içinde yeniden denenmedi); yer bırakıldı, programa
+  /// yeniden kaydolunur. Banka reddi tek başına buraya düşmez ([PaymentPhase.rejected]).
+  expired,
 
   /// Ödeme rezervasyon süresinden sonra ulaştı, iade edildi.
   refunded,
@@ -115,7 +119,8 @@ class BankPage {
 /// Kart bilgileri + 3D Secure (sitenin `OdemeKartFormu` + `/odeme` dönüş yoklamasıyla aynı akış; taksit yok).
 ///
 /// Kart verisi VM'de durmaz: [submit] taslağı alır, isteği kurar, bırakır. Başarısız başlatmada kayıt hâlâ ödeme
-/// bekliyorsa form kalır; banka reddi kaydı sunucuda iptal eder (ekran kapanır).
+/// bekliyorsa form kalır. Banka reddi yalnız denemeyi kapatır (2026-12-23): yer süre dolana kadar tutulur, aynı kayıtla
+/// başka kartla yeniden denenir; süre dolunca kayıt kapanır ([PaymentEndReason.expired]).
 class PaymentViewModel extends BaseViewModel {
   PaymentViewModel(this._repo, {required this.request, Clock? now, Future<void> Function(Duration)? wait})
     : _now = now ?? DateTime.now,
@@ -171,6 +176,22 @@ class PaymentViewModel extends BaseViewModel {
 
   String? _paymentId;
 
+  /// Son denemenin red nedeni: [PaymentPhase.rejected]'te ekranın, formda (3D'siz POS reddi) satır içi notun konusu.
+  PaymentRejection? _rejection;
+  PaymentRejection? get rejection => _rejection;
+
+  /// Yerin tutulduğu son an (son durum yanıtının `rezervasyonBitis`'i); bilinmiyorsa ya da süresizse null (sayaç yok).
+  DateTime? _holdUntil;
+  DateTime? get holdUntil => _holdUntil;
+
+  /// Kalan tutma süresi (sayaç); [holdUntil] yoksa null.
+  Duration? get holdLeft {
+    final until = _holdUntil;
+    if (until == null) return null;
+    final left = until.difference(_now());
+    return left.isNegative ? Duration.zero : left;
+  }
+
   bool get busy => _phase == PaymentPhase.starting || _phase == PaymentPhase.verifying;
 
   /// Tutar çağırandan gelmediyse sunucuya sorulur. Kayıt artık ödeme beklemiyorsa ekran kapanır.
@@ -225,12 +246,13 @@ class PaymentViewModel extends BaseViewModel {
   /// Ödemeyi başlatır. Ekran kapanacaksa sonucu döner; bankaya gidilecekse [bankPage] dolar (null döner).
   /// [onSent]: istek yanıtlandı (başarılı ya da değil): görünüm kart alanlarını hemen siler (web ile aynı).
   Future<PaymentEnd?> submit(CardDraft d, {void Function()? onSent}) async {
-    if (busy || _phase == PaymentPhase.bank) return null;
+    if (_phase != PaymentPhase.form) return null;
     _tried = true;
     _errors = validate(d);
     _serverField = null;
     _error = null;
     _notice = null;
+    _rejection = null;
     if (_errors.isNotEmpty) {
       notify();
       return null;
@@ -285,6 +307,19 @@ class PaymentViewModel extends BaseViewModel {
   }
 
   Future<PaymentEnd?> _startFailed(AppException e, int cvvLength) async {
+    // 3D'siz POS reddi: yalnız deneme kapandı, form açık kalır (neden satır içinde; bilinen son an varsa sayaçla).
+    if (PaymentRejection.isCode(e.code)) {
+      _rejection = PaymentRejection.parse(e.code);
+      _phase = PaymentPhase.form;
+      notify();
+      return null;
+    }
+    // Ödeme süresi doldu: kayıt kapandı (önceki deneme bu arada tamamlandıysa ödeme alınmıştır).
+    if (e.code == expiredCode) {
+      if (_paymentId != null && (await _status())?.status == PaymentStatus.completed) return const PaymentEnd(PaymentEndReason.paid);
+      if (isDisposed) return null;
+      return const PaymentEnd(PaymentEndReason.expired);
+    }
     if (_serverFields[e.code] case final field?) {
       _serverField = (field, switch (field) {
         CardField.cvv => 'cvv:$cvvLength',
@@ -301,7 +336,7 @@ class PaymentViewModel extends BaseViewModel {
     if (isDisposed) return null;
     if (still case Failure(error: NotFoundException())) {
       // Önceki deneme bu arada tamamlandıysa (ör. 3D'den erken çıkıldı) ödeme alınmıştır.
-      if (_paymentId != null && await _status() == PaymentStatus.completed) return const PaymentEnd(PaymentEndReason.paid);
+      if (_paymentId != null && (await _status())?.status == PaymentStatus.completed) return const PaymentEnd(PaymentEndReason.paid);
       return PaymentEnd(PaymentEndReason.closed, serverMessage: e.serverMessage);
     }
     _error = e;
@@ -338,25 +373,58 @@ class PaymentViewModel extends BaseViewModel {
     return _verify(1, onPending: PaymentNotice.bankPageFailed);
   }
 
+  /// Durum yoklaması: reddedildiyse (yeniden denenebilir) yoklama durur, [PaymentPhase.rejected] açılır; süresi
+  /// dolmuş red `BASARISIZ` gibi kapanır.
   Future<PaymentEnd?> _verify(int polls, {PaymentNotice? onPending}) async {
     _bankPage = null;
     _phase = PaymentPhase.verifying;
     notify();
-    var status = PaymentStatus.pending;
+    var state = PaymentState.pending;
     for (var i = 1; i <= polls; i++) {
-      status = await _status() ?? PaymentStatus.pending;
+      state = await _status() ?? PaymentState.pending;
       if (isDisposed) return null;
-      if (status != PaymentStatus.pending && status != PaymentStatus.unknown) break;
+      if (!state.isWaiting) break;
       if (i < polls) await _wait(Duration(seconds: i));
       if (isDisposed) return null;
     }
-    return switch (status) {
+    if (state.isRejected) return _rejected(state);
+    if (state.isClosed) return const PaymentEnd(PaymentEndReason.expired);
+    return switch (state.status) {
       PaymentStatus.completed => const PaymentEnd(PaymentEndReason.paid),
-      PaymentStatus.failed => const PaymentEnd(PaymentEndReason.declined),
       PaymentStatus.refunded => const PaymentEnd(PaymentEndReason.refunded),
-      PaymentStatus.pending || PaymentStatus.unknown => onPending == null ? const PaymentEnd(PaymentEndReason.pending) : _backToForm(onPending),
+      _ => onPending == null ? const PaymentEnd(PaymentEndReason.pending) : _backToForm(onPending),
     };
   }
+
+  PaymentEnd? _rejected(PaymentState s) {
+    _rejection = s.rejection ?? PaymentRejection.other;
+    _holdUntil = s.holdUntil;
+    _phase = PaymentPhase.rejected;
+    notify();
+    return null;
+  }
+
+  /// "Başka kartla dene": form aynı kayıt için yeniden açılır (süre redle uzamaz; son an aynı kalır).
+  void retry() {
+    if (_phase != PaymentPhase.rejected) return;
+    _rejection = null;
+    _notice = null;
+    _error = null;
+    _phase = PaymentPhase.form;
+    notify();
+  }
+
+  /// Sayaç sıfırlandı (redden sonra ekranda ya da formda beklenirken süre doldu): kayıt kapandı, yeniden kaydolunur.
+  /// Ödeme sürerken (başlatma, banka, doğrulama) yok sayılır; sonucu sunucu verir.
+  PaymentEnd? holdExpired() {
+    if (_phase != PaymentPhase.rejected && _phase != PaymentPhase.form) return null;
+    final left = holdLeft;
+    if (left == null || left > Duration.zero) return null;
+    return const PaymentEnd(PaymentEndReason.expired);
+  }
+
+  /// Ödeme süresi doldu (`baslat` 422): kayıt kapandı.
+  static const expiredCode = 'kayit.rezervasyon_doldu';
 
   PaymentEnd? _backToForm(PaymentNotice notice) {
     _bankPage = null;
@@ -366,7 +434,8 @@ class PaymentViewModel extends BaseViewModel {
     return null;
   }
 
-  Future<PaymentStatus?> _status() async {
+  /// Son `baslat` yanıtının `odemeId`'siyle sorulur (yeniden denemede yeni olabilir).
+  Future<PaymentState?> _status() async {
     final id = _paymentId;
     if (id == null) return null;
     return (await _repo.status(id)).dataOrNull;

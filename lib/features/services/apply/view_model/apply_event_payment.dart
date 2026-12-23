@@ -4,8 +4,8 @@ import '../../../../data/services/cart_payment_launcher.dart';
 import '../../payment/registration_payment.dart';
 
 /// Ücretli etkinlik: kayıt oluştu ama yer süreli bloke edildi (`paymentPending`) → ödeme hemen başlatılır.
-/// Başarılıysa sonuç `applied`; sonuç gelmediyse `paymentProcessing`; banka reddettiyse `paymentFailed` (kayıt
-/// iptal, yer bırakıldı); ödeme yapılamadıysa `paymentPending` kalır (gerekçe [EventApplyResult.message]) ve
+/// Başarılıysa sonuç `applied`; sonuç gelmediyse `paymentProcessing`; ödeme süresi dolduysa `paymentFailed` (kayıt
+/// iptal, yer bırakıldı; banka reddi ödeme ekranında yeniden denenir); ödeme yapılamadıysa `paymentPending` kalır (gerekçe [EventApplyResult.message]) ve
 /// kullanıcı Başvurularım'dan öder. Veli eşliğinde velinin kendi kaydı da ödeme bekleyebilir: kayıtlar sırayla
 /// ödenir; biri ödenmezse sonuç `paymentPending` kalır (süre dolunca sunucu ikisini birlikte iptal eder).
 Future<EventApplyResult> payEventIfNeeded(

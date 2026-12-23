@@ -82,14 +82,80 @@ class PaymentStart {
 
 /// Ödemenin sunucudaki durumu.
 enum PaymentStatus {
-  /// Bankadan sonuç bekleniyor (mutabakat birkaç dakikada kapatır).
+  /// Bankadan sonuç bekleniyor (mutabakat birkaç dakikada kapatır) ya da son deneme reddedildi ([PaymentState.rejection]).
   pending,
   completed,
 
-  /// Banka reddetti: kayıt iptal edildi, yer bırakıldı.
+  /// Kayıt kapandı (ödeme süresi doldu): yer bırakıldı, programa yeniden kaydolunur.
   failed,
 
   /// Ödeme rezervasyon süresi dolduktan sonra ulaştı ve iade edildi.
   refunded,
   unknown,
+}
+
+/// Banka reddinin vatandaşa gösterilen nedeni (`redTuru`; 3D'siz POS'ta `odeme.red_<tür>` kodu). Ham banka kodu ve
+/// iletisi istemciye gelmez.
+enum PaymentRejection {
+  cancelled('VAZGECILDI'),
+  cardNot3dEnrolled('KART_3D_KAYITLI_DEGIL'),
+  notVerified('DOGRULANAMADI'),
+  bankDeclined('BANKA_REDDETTI'),
+  connection('BAGLANTI'),
+  notCompleted('TAMAMLANMADI'),
+  other('DIGER');
+
+  const PaymentRejection(this.wire);
+
+  /// Sunucudaki `OdemeRedTuru` adı.
+  final String wire;
+
+  /// Red kodlarının öneki (`odeme.red_banka_reddetti`).
+  static const codePrefix = 'odeme.red_';
+
+  /// `redTuru` ya da `odeme.red_*` kodu → neden; boş → null, bilinmeyen → [other].
+  static PaymentRejection? parse(Object? v) {
+    var s = '${v ?? ''}'.trim();
+    if (s.startsWith(codePrefix)) s = s.substring(codePrefix.length);
+    if (s.isEmpty) return null;
+    final upper = s.toUpperCase();
+    return values.where((r) => r.wire == upper).firstOrNull ?? other;
+  }
+
+  /// Başlatma hatası banka reddi mi (3D'siz POS, 422 `odeme.red_*`).
+  static bool isCode(String? code) => code?.startsWith(codePrefix) ?? false;
+}
+
+/// `odeme/{id}/durum` yanıtı: durum + banka reddi bilgisi (2026-12-23). Banka reddi yalnız denemeyi kapatır: ödeme
+/// `BEKLEMEDE` kalır, yer [holdUntil]'e kadar tutulur ve aynı kayıtla başka kartla yeniden denenir.
+@immutable
+class PaymentState {
+  const PaymentState(this.status, {this.retryable = false, this.rejection, this.holdUntil});
+
+  final PaymentStatus status;
+
+  /// `yenidenDenenebilir`: son deneme reddedildi, yer hâlâ tutuluyor.
+  final bool retryable;
+
+  /// `redTuru`: son denemenin red nedeni; reddedilmediyse null.
+  final PaymentRejection? rejection;
+
+  /// `rezervasyonBitis`: yerin tutulduğu son an; yalnız [retryable] iken, süresi olmayan kayıtta (antrenman) null.
+  final DateTime? holdUntil;
+
+  static const pending = PaymentState(PaymentStatus.pending);
+  static const completed = PaymentState(PaymentStatus.completed);
+
+  /// Reddedildi, yeniden denenebilir.
+  bool get isRejected => status == PaymentStatus.pending && retryable;
+
+  /// Kayıt kapandı: `BASARISIZ` ya da reddedilip süresi doldu (`BEKLEMEDE` + `redTuru` + `yenidenDenenebilir: false`;
+  /// temizlik işi çalışana kadar sunucu böyle döner).
+  bool get isClosed => status == PaymentStatus.failed || (status == PaymentStatus.pending && !retryable && rejection != null);
+
+  /// Bankanın sonucu henüz gelmedi (yoklama sürer).
+  bool get isWaiting => (status == PaymentStatus.pending || status == PaymentStatus.unknown) && !isRejected && !isClosed;
+
+  @override
+  String toString() => 'PaymentState(${status.name}, $retryable, ${rejection?.name}, $holdUntil)';
 }

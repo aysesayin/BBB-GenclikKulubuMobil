@@ -30,8 +30,8 @@ class LivePaymentService implements PaymentService {
   }
 
   @override
-  Future<ApiResult<PaymentStatus>> status(String paymentId) =>
-      _live.get(LiveEndpoints.paymentStatus(paymentId), parse: (d) => PaymentMappers.status(Json.map(d)));
+  Future<ApiResult<PaymentState>> status(String paymentId) =>
+      _live.get(LiveEndpoints.paymentStatus(paymentId), parse: (d) => PaymentMappers.state(Json.map(d)));
 }
 
 Future<ApiResult<PaymentSummary>> livePaymentSummary(DioClient live, String kayitId) => live.get(

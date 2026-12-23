@@ -18,7 +18,8 @@ class PaymentResult {
   final PaymentOutcome outcome;
   final String? message;
 
-  /// Kayıt artık ödeme beklemiyor (banka reddi ya da iade kaydı iptal etti, kayıt kapanmış): yeniden ödenemez.
+  /// Kayıt artık ödeme beklemiyor (ödeme süresi doldu ya da iade kaydı iptal etti, kayıt kapanmış): yeniden ödenemez.
+  /// Banka reddi tek başına kaydı kapatmaz: ödeme ekranında başka kartla yeniden denenir.
   final bool closed;
 }
 

@@ -8,7 +8,7 @@ class FakePaymentRepository implements PaymentRepository {
   ApiResult<PaymentStart> startResult = const Success(
     PaymentStart(kind: PaymentStartKind.bankForm, paymentId: 'p1', attemptNo: 'GK1', pageKey: 'anahtar-1'),
   );
-  final statuses = <ApiResult<PaymentStatus>>[];
+  final statuses = <ApiResult<PaymentState>>[];
 
   final summaries = <String>[];
   final starts = <(String, CardInput)>[];
@@ -27,8 +27,8 @@ class FakePaymentRepository implements PaymentRepository {
   }
 
   @override
-  Future<ApiResult<PaymentStatus>> status(String paymentId) async {
+  Future<ApiResult<PaymentState>> status(String paymentId) async {
     statusChecks.add(paymentId);
-    return statuses.isEmpty ? const Success(PaymentStatus.pending) : statuses.removeAt(0);
+    return statuses.isEmpty ? const Success(PaymentState.pending) : statuses.removeAt(0);
   }
 }

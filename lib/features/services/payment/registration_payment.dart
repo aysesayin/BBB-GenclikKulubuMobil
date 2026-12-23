@@ -17,7 +17,7 @@ class PaymentAttempt {
   /// Sunucunun ya da ödeme ekranının gerekçesi (ör. rezervasyon süresi doldu, banka reddetti).
   final String? message;
 
-  /// Kayıt kapandı (banka reddi / iade): Başvurularım'dan yeniden ödenemez ([PaymentResult.closed]).
+  /// Kayıt kapandı (ödeme süresi doldu / iade): Başvurularım'dan yeniden ödenemez ([PaymentResult.closed]).
   final bool closed;
 }
 

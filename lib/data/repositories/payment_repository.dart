@@ -7,9 +7,11 @@ abstract interface class PaymentRepository {
   /// Ödenecek tutar (sunucudaki hizmet bedeli). Kayıt artık ödeme beklemiyorsa `NotFoundException`.
   Future<ApiResult<PaymentSummary>> summary(String registrationId);
 
-  /// Ödemeyi başlatır; tek çekim (taksit yok).
+  /// Ödemeyi başlatır; tek çekim (taksit yok). Redden sonra yeniden deneme aynı kayıtla yapılır; durum yanıttaki
+  /// (yeni olabilir) `odemeId` ile sorulur. 3D'siz POS reddi 422 `odeme.red_*`; süre dolduysa `kayit.rezervasyon_doldu`.
   Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card);
-  Future<ApiResult<PaymentStatus>> status(String paymentId);
+  /// Durum + banka reddi; reddedildiyse yer [PaymentState.holdUntil]'e kadar tutulur, aynı kayıtla yeniden denenir.
+  Future<ApiResult<PaymentState>> status(String paymentId);
 }
 
 class PaymentRepositoryImpl implements PaymentRepository {
@@ -24,5 +26,5 @@ class PaymentRepositoryImpl implements PaymentRepository {
   Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card) => _service.start(registrationId, card);
 
   @override
-  Future<ApiResult<PaymentStatus>> status(String paymentId) => _service.status(paymentId);
+  Future<ApiResult<PaymentState>> status(String paymentId) => _service.status(paymentId);
 }

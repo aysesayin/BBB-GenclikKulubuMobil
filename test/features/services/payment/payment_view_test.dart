@@ -38,7 +38,7 @@ void main() {
   tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SecureScreen.channel, null));
 
   /// Ödeme ekranını bir önceki sayfadan açar (sonuç `Navigator.pop` ile döner); banka görünümü sahte.
-  Future<void> open(WidgetTester tester, {PaymentRequest request = _request}) async {
+  Future<void> open(WidgetTester tester, {PaymentRequest request = _request, DateTime Function()? now}) async {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -62,7 +62,7 @@ void main() {
                     MaterialPageRoute(
                       builder: (_) => PaymentView(
                         request: request,
-                        createViewModel: () => PaymentViewModel(repo, request: request, now: () => DateTime(2026, 12, 5), wait: (_) async {}),
+                        createViewModel: () => PaymentViewModel(repo, request: request, now: now ?? () => DateTime(2026, 12, 5), wait: (_) async {}),
                         bankViewBuilder: (context, page, {required onReturned, required onFailed, required onReplied}) => Column(
                           children: [
                             Text('banka ${page.uri.path} ${page.body?['anahtar']}'),
@@ -128,7 +128,7 @@ void main() {
     final (_, card) = repo.starts.single;
     expect((card.number, card.expiryMonth, card.expiryYear), ('4543600299100712', 12, 2030));
 
-    repo.statuses.add(const Success(PaymentStatus.completed));
+    repo.statuses.add(const Success(PaymentState.completed));
     await tester.tap(find.text('bankadan dön'));
     await tester.pumpAndSettle();
 
@@ -213,26 +213,84 @@ void main() {
     expect(find.textContaining('Eşlik eden velinin kaydı ayrıca ödenir'), findsOneWidget);
   });
 
-  testWidgets('banka reddetti → "Kart onaylanmadı" uyarısı, Tamam ile ekran gerekçe ve "kayıt kapandı" ile kapanır', (tester) async {
+  testWidgets('banka reddetti, yer tutuluyor → neden, son an, kalan süre; "Başka kartla dene" aynı kayıtla yeniden öder', (tester) async {
     await open(tester);
     await fill(tester);
     await tester.tap(find.text('120,00 ₺ öde'));
     await tester.pumpAndSettle();
-    repo.statuses.add(const Success(PaymentStatus.failed));
+    repo.statuses.add(
+      Success(PaymentState(PaymentStatus.pending, retryable: true, rejection: PaymentRejection.bankDeclined, holdUntil: DateTime(2026, 12, 5, 0, 15))),
+    );
     await tester.tap(find.text('bankadan dön'));
-    // Arkada doğrulama göstergesi döner (pumpAndSettle bitmez): uyarının açılması beklenir.
+    // Sayaç saniyede bir yenilenir (pumpAndSettle bitmez).
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('Kart onaylanmadı'), findsOneWidget);
-    expect(find.textContaining('Kart numarasını, son kullanma tarihini ve güvenlik kodunu kontrol et'), findsOneWidget);
-    expect(closed, false);
-    await tester.tap(find.text('Tamam'));
+    expect(closed, isFalse, reason: 'banka reddi ekranı kapatmaz');
+    expect(find.text('Ödeme alınamadı'), findsOneWidget);
+    expect(find.text('Bankan ödemeyi onaylamadı. Başka bir kartla dene ya da bankanı ara.'), findsOneWidget);
+    expect(find.textContaining('5 Aralık 00:15 saatine kadar sana ayrılı'), findsOneWidget);
+    expect(find.text('Kalan süre: 15:00'), findsOneWidget);
+    expect(find.textContaining('yeniden kaydol'), findsNothing, reason: 'redde "yeniden kaydol" denmez');
+
+    await tester.tap(find.text('Başka kartla dene'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kart bilgileri'), findsOneWidget);
+    await fill(tester, number: '4938410157705591');
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+    expect(repo.starts.map((s) => s.$1), ['k1', 'k1']);
+    repo.statuses.add(const Success(PaymentState.completed));
+    await tester.tap(find.text('bankadan dön'));
+    await tester.pumpAndSettle();
+    expect((closed, result?.outcome), (true, PaymentOutcome.success));
+  });
+
+  testWidgets('redden sonra sayaç sıfırlanınca ekran "yeniden kaydol" gerekçesiyle kapanır', (tester) async {
+    var clock = DateTime(2026, 12, 5);
+    await open(tester, now: () => clock);
+    await fill(tester);
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+    repo.statuses.add(
+      Success(PaymentState(PaymentStatus.pending, retryable: true, rejection: PaymentRejection.connection, holdUntil: DateTime(2026, 12, 5, 0, 0, 3))),
+    );
+    await tester.tap(find.text('bankadan dön'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Kalan süre: 00:03'), findsOneWidget);
+
+    clock = DateTime(2026, 12, 5, 0, 0, 3);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect((closed, result?.outcome, result?.closed), (true, PaymentOutcome.failed, true));
+    expect(result?.message, startsWith('Ödeme süresi dolduğu için ayrılan yerin bırakıldı'));
+  });
+
+  testWidgets('kayıt kapandı (BASARISIZ) → ekran "yeniden kaydol" gerekçesiyle kapanır', (tester) async {
+    await open(tester);
+    await fill(tester);
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+    repo.statuses.add(const Success(PaymentState(PaymentStatus.failed)));
+    await tester.tap(find.text('bankadan dön'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Kart onaylanmadı'), findsNothing);
     expect((result?.outcome, result?.closed), (PaymentOutcome.failed, true));
-    expect(result?.message, startsWith('Ödeme tamamlanamadı.'));
+    expect(result?.message, endsWith('Tekrar denemek için programa yeniden kaydol.'));
+  });
+
+  testWidgets('3D\'siz POS reddi (422 odeme.red_*): form açık kalır, neden satır içinde', (tester) async {
+    repo.startResult = const Failure(ValidationException(code: 'odeme.red_baglanti', serverMessage: 'ham banka iletisi'));
+    await open(tester);
+    await fill(tester);
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+
+    expect(closed, isFalse);
+    expect(find.text('Bankaya şu an ulaşılamıyor. Birkaç dakika sonra yeniden dene.'), findsOneWidget);
+    expect(find.text('ham banka iletisi'), findsNothing);
+    expect(find.text('120,00 ₺ öde'), findsOneWidget);
   });
 
   testWidgets('formda geri → sonuç yok (vazgeçti)', (tester) async {
