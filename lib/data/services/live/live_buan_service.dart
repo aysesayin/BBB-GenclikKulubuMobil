@@ -15,9 +15,9 @@ import 'mappers/buan_mappers.dart';
 import 'mappers/gift_mappers.dart';
 
 /// Canlı BU'AN: görevler (`buan/gorevler`, oturumla kişi durumu dolar), tamamlama (`buan/gorevler/{kod}/tamamla`)
-/// ve görev geçmişi (`buan/gorevlerim`), seviye (`buan/seviye`), giriş serisi (`buan/seri`), rozetler
-/// (`buan/rozetler`) ve haftalık lig (`buan/lig`). Puan Bursa Hesabı cüzdanına yazılır; bakiye bu API'de yok →
-/// [UnavailableException] (ekran bakiye yerine cüzdan notunu çizer).
+/// ve BU'AN geçmişi (`buan/gecmisim`, eski sunucuda `buan/gorevlerim`), özet (`buan/ozetim`), seviye (`buan/seviye`),
+/// giriş serisi (`buan/seri`), rozetler (`buan/rozetler`) ve haftalık lig (`buan/lig`). Puan Bursa Hesabı cüzdanına
+/// yazılır; cüzdan ucu (`wallet`) yok → [UnavailableException]: bakiye `buan/ozetim`'den, o da yoksa eski türetmeyle.
 class LiveBuanService extends BuanService {
   LiveBuanService(super.live) : _live = live;
 
@@ -29,6 +29,12 @@ class LiveBuanService extends BuanService {
 
   @override
   Future<ApiResult<BuanWallet>> wallet() => _none();
+
+  /// `GET buan/ozetim`: bakiye kutusunun tek kaynağı (harcanabilir, rezerve, döküm, cüzdan durumu). Önbelleğe alınmaz
+  /// (bakiye anlık). Uç yoksa (404, eski sunucu) [UnavailableException]: çağıran eski türetmeye döner.
+  @override
+  Future<ApiResult<BuanSummary>> summary() =>
+      _soonIfMissing(_live.get(LiveEndpoints.buanSummary, parse: (d) => BuanMappers.summary(Json.map(d))));
 
   /// `GET buan/seviye`: seviye bu sitede kazanılan puanın yerel toplamıdır (görev + seri + program tamamlama).
   @override
@@ -68,14 +74,32 @@ class LiveBuanService extends BuanService {
     parse: (d) => BuanMappers.completeResult(Json.map(d)),
   );
 
-  /// Görev geçmişi en yeni önce; imleç sayfa numarasıdır. Bu sistemde harcama yok: "Harcama" süzgeci boş döner.
+  /// `buan/gecmisim` yok (404, eski sunucu): geçmiş bu oturumda `buan/gorevlerim`'den okunur.
+  bool _historyMissing = false;
+
+  /// BU'AN geçmişi en yeni önce (`buan/gecmisim`: görev gönderimleri + görev dışı bonuslar); imleç sayfa numarasıdır.
+  /// Eski sunucuda uç yoksa (404) yalnız görev satırları (`buan/gorevlerim`). Bu sistemde harcama yok: "Harcama"
+  /// süzgeci boş döner.
   @override
   Future<ApiResult<BuanTransactionPage>> transactions({required BuanTxFilter filter, String? cursor}) async {
     if (filter == BuanTxFilter.spend) return const Success(BuanTransactionPage());
     final page = int.tryParse(cursor ?? '') ?? 1;
-    final r = await _live.get(
+    final query = {'sayfa': page, 'boyut': historyPageSize};
+    var r = _historyMissing
+        ? null
+        : await _live.get(
+            LiveEndpoints.buanHistory,
+            query: query,
+            parse: (d) => Json.list(d, BuanMappers.historyEntry),
+            cacheKey: page == 1 ? 'buan.history' : null,
+          );
+    if (r case Failure(error: NotFoundException())) {
+      _historyMissing = true;
+      r = null;
+    }
+    r ??= await _live.get(
       LiveEndpoints.buanMyTasks,
-      query: {'sayfa': page, 'boyut': historyPageSize},
+      query: query,
       parse: (d) => Json.list(d, BuanMappers.transaction),
       cacheKey: page == 1 ? 'buan.transactions' : null,
     );

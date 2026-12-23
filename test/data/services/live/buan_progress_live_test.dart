@@ -2,6 +2,8 @@ import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_league.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_transaction.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_buan_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/buan_mappers.dart';
 import 'package:dio/dio.dart';
@@ -208,6 +210,120 @@ void main() {
       expect(BuanMappers.homeLeague(BuanMappers.league(lig(etkin: false)), now: now), isNull);
       final top = BuanMappers.homeLeague(BuanMappers.league(lig(kalan: null, ust: null)), now: now)!;
       expect((top.topTier, top.progress), (true, 1));
+    });
+  });
+
+  group('geçmiş (buan/gecmisim)', () {
+    Map<String, dynamic> gecmis(List<Object> rows, {int total = 45}) =>
+        {'kayitlar': rows, 'sayfa': 1, 'boyut': LiveBuanService.historyPageSize, 'toplamKayit': total};
+    final rows = <Object>[
+      {
+        'id': 'b1',
+        'kaynak': 'BONUS',
+        'ad': 'Giriş serisi: 14 gün',
+        'tutar': 500,
+        'durum': 'YAZILDI',
+        'tarih': '2026-12-22T06:10:00Z',
+        'gorevKodu': null,
+        'gorevTuru': null,
+        'bonusTuru': 'SERI',
+        'retGerekcesi': null,
+      },
+      {
+        'id': 'g1',
+        'kaynak': 'BUAN',
+        'ad': 'Takip Et Kazan',
+        'tutar': 300,
+        'durum': 'REDDEDILDI',
+        'tarih': '2026-12-21T18:02:00Z',
+        'gorevKodu': 'takip-instagram',
+        'gorevTuru': 'SOSYAL_TAKIP',
+        'bonusTuru': null,
+        'retGerekcesi': 'Takip görünmüyor.',
+      },
+      // Sonradan eklenen bonus türü atlanmaz: "Bonus" olarak listelenir. Bonusta gerekçe gelse de yazılmaz.
+      {'id': 'b2', 'kaynak': 'BONUS', 'ad': 'Yeni bonus', 'tutar': 40, 'durum': 'YAZILACAK', 'tarih': '2026-12-20T08:00:00Z', 'bonusTuru': 'YENI', 'retGerekcesi': 'x'},
+      for (final (i, t) in ['SEVIYE', 'ROZET', 'LIG', 'FIRSAT'].indexed)
+        {'id': 'k$i', 'kaynak': 'BONUS', 'ad': t, 'tutar': 10, 'durum': 'YAZILAMADI', 'tarih': '2026-12-19T08:00:00Z', 'bonusTuru': t},
+    ];
+
+    test('görev + bonus satırları: kaynak, bonus türü, durum, ret gerekçesi yalnız görevde; sayfa imleci', () async {
+      final svc = await service({'GET /buan/gecmisim': (_) => gecmis(rows)});
+      final first = (await svc.transactions(filter: BuanTxFilter.all)).dataOrNull!;
+      expect(calls.single.path, '/buan/gecmisim');
+      expect(calls.single.queryParameters, {'sayfa': 1, 'boyut': LiveBuanService.historyPageSize});
+      expect(first.items.map((t) => t.source), [BuanTxSource.bonus, BuanTxSource.buan, ...List.filled(5, BuanTxSource.bonus)]);
+      expect(first.items.map((t) => t.bonusKind), [
+        BuanBonusKind.streak,
+        null,
+        null,
+        BuanBonusKind.level,
+        BuanBonusKind.badge,
+        BuanBonusKind.league,
+        BuanBonusKind.opportunity,
+      ]);
+      expect(first.items.take(3).map((t) => t.status), [BuanTxStatus.done, BuanTxStatus.rejected, BuanTxStatus.queued]);
+      expect(first.items.map((t) => t.note), [null, 'Takip görünmüyor.', null, null, null, null, null]);
+      expect((first.items.first.title, first.items.first.amount), ('Giriş serisi: 14 gün', 500));
+      expect(first.nextCursor, '2');
+
+      await svc.transactions(filter: BuanTxFilter.all, cursor: '2');
+      expect(calls.last.queryParameters['sayfa'], 2);
+      expect((await svc.transactions(filter: BuanTxFilter.spend)).dataOrNull!.items, isEmpty);
+      expect(calls, hasLength(2));
+    });
+
+    test('eski sunucu (404): gorevlerim\'e düşer ve bu oturumda gecmisim yeniden istenmez', () async {
+      final svc = await service({
+        'GET /buan/gorevlerim': (_) => gecmis([
+          {'id': 'g1', 'gorevKodu': 'TEK_ANKET', 'gorevAdi': 'Tanışma anketi', 'durum': 'YAZILDI', 'tutar': 30, 'tarih': '2026-12-01T10:00:00Z'},
+        ], total: 1),
+      });
+      final first = (await svc.transactions(filter: BuanTxFilter.all)).dataOrNull!;
+      expect(calls.map((c) => c.path), ['/buan/gecmisim', '/buan/gorevlerim']);
+      expect((first.items.single.title, first.items.single.source), ('Tanışma anketi', BuanTxSource.buan));
+      expect(first.nextCursor, isNull);
+      await svc.transactions(filter: BuanTxFilter.all);
+      expect(calls.map((c) => c.path), ['/buan/gecmisim', '/buan/gorevlerim', '/buan/gorevlerim']);
+    });
+  });
+
+  group('özet (buan/ozetim)', () {
+    test('cüzdan açık: harcanabilir, rezerve, döküm', () async {
+      final svc = await service({
+        'GET /buan/ozetim': (_) => {
+          'harcanabilir': 1200,
+          'rezerve': 300,
+          'toplamKazanilan': 2500,
+          'harcanan': 1000,
+          'onayBekleyen': 50,
+          'cuzdan': 'ACIK',
+        },
+      });
+      final s = (await svc.summary()).dataOrNull!;
+      expect(s, const BuanSummary(spendable: 1200, reserved: 300, totalEarned: 2500, spent: 1000, pendingApproval: 50));
+      expect(s.hasSpendable, isTrue);
+    });
+
+    test('cüzdan durumları; cüzdan alanları null; tanınmayan durum "alınamadı"', () {
+      BuanSummary of(String cuzdan) => BuanMappers.summary({
+        'harcanabilir': null,
+        'rezerve': null,
+        'toplamKazanilan': 2500,
+        'harcanan': null,
+        'onayBekleyen': 50,
+        'cuzdan': cuzdan,
+      });
+      expect(of('KAPALI').wallet, BuanWalletState.closed);
+      expect(of('HESAP_BAGLI_DEGIL').wallet, BuanWalletState.notLinked);
+      expect(of('ALINAMADI').wallet, BuanWalletState.unavailable);
+      expect(of('YENI').wallet, BuanWalletState.unavailable);
+      final k = of('KAPALI');
+      expect((k.spendable, k.reserved, k.spent, k.totalEarned, k.pendingApproval, k.hasSpendable), (null, null, null, 2500, 50, false));
+    });
+
+    test('uç yoksa (404) UnavailableException', () async {
+      expect((await (await service({})).summary()).errorOrNull, isA<UnavailableException>());
     });
   });
 }

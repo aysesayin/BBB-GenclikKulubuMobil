@@ -94,6 +94,9 @@ class _Content extends StatelessWidget {
               level: data.level,
               guest: isBuanGuest(context),
               onHistory: () => context.push(Routes.history),
+              summary: vm.summary,
+              summaryFailed: vm.summaryFailed,
+              onRetrySummary: vm.retrySummary,
             ),
           ),
           // Kazanılmış ama hesaba henüz yüklenmemiş puan: üstteki sayı eksik görünebilir.

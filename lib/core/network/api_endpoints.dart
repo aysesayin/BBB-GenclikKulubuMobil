@@ -204,6 +204,7 @@ class ApiEndpoints {
 
   // BUAN
   static const buanWallet = '/buan/wallet';
+  static const buanSummary = '/buan/summary'; // → BuanSummary (bakiye kutusu)
   static const buanLevel = '/buan/level';
   static const buanTasks = '/buan/tasks';
   static String completeTask(String id) => '/buan/tasks/$id/complete';

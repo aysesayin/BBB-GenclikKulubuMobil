@@ -321,15 +321,49 @@ abstract final class BuanMappers {
       'BONUS' => BuanTxSource.bonus,
       _ => BuanTxSource.buan,
     },
-    bonusKind: switch (_str(j['bonusTuru']).toUpperCase()) {
-      'SERI' => BuanBonusKind.streak,
-      'SEVIYE' => BuanBonusKind.level,
-      'ROZET' => BuanBonusKind.badge,
-      'LIG' => BuanBonusKind.league,
-      'FIRSAT' => BuanBonusKind.opportunity,
-      _ => null,
-    },
+    bonusKind: bonusKind(j['bonusTuru']),
     forChild: _opt(j['cocukId']) != null,
+  );
+
+  /// `bonusTuru` → [BuanBonusKind]; tanınmayan (sonradan eklenen) tür null ("Bonus").
+  static BuanBonusKind? bonusKind(Object? v) => switch (_str(v).toUpperCase()) {
+    'SERI' => BuanBonusKind.streak,
+    'SEVIYE' => BuanBonusKind.level,
+    'ROZET' => BuanBonusKind.badge,
+    'LIG' => BuanBonusKind.league,
+    'FIRSAT' => BuanBonusKind.opportunity,
+    _ => null,
+  };
+
+  /// `GecmisSatiri` (`buan/gecmisim`) → geçmiş satırı: görev gönderimi (`BUAN`) ya da görev dışı bonus (`BONUS`).
+  /// Bonusta ret gerekçesi yoktur (gelse de yazılmaz); bu uçta harcama yok, hepsi kazanç.
+  static BuanTransaction historyEntry(Map<String, dynamic> j) {
+    final bonus = _str(j['kaynak']).toUpperCase() == 'BONUS';
+    return BuanTransaction(
+      id: _str(j['id']),
+      title: _str(j['ad']),
+      amount: _int(j['tutar']) ?? 0,
+      createdAt: _time(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+      status: txStatus(j['durum']),
+      note: bonus ? null : _opt(j['retGerekcesi']),
+      source: bonus ? BuanTxSource.bonus : BuanTxSource.buan,
+      bonusKind: bonus ? bonusKind(j['bonusTuru']) : null,
+    );
+  }
+
+  /// `BuanOzetim` (`buan/ozetim`) → [BuanSummary]. Tanınmayan `cuzdan` değeri "şu an alınamadı" sayılır.
+  static BuanSummary summary(Map<String, dynamic> j) => BuanSummary(
+    spendable: _int(j['harcanabilir']),
+    reserved: _int(j['rezerve']),
+    totalEarned: _int(j['toplamKazanilan']) ?? 0,
+    spent: _int(j['harcanan']),
+    pendingApproval: _int(j['onayBekleyen']) ?? 0,
+    wallet: switch (_str(j['cuzdan']).toUpperCase()) {
+      'ACIK' => BuanWalletState.open,
+      'KAPALI' => BuanWalletState.closed,
+      'HESAP_BAGLI_DEGIL' => BuanWalletState.notLinked,
+      _ => BuanWalletState.unavailable,
+    },
   );
 
   /// `GET buan/seri` (web ve mobil girişe ortak giriş serisi) → [BuanStreak]. `gun` bugün girilmediyse dünle biten

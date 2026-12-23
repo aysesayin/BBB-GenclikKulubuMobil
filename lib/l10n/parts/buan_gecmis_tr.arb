@@ -1,0 +1,19 @@
+{
+  "@@locale": "tr",
+  "buanGecmisAciklama": "Gönderdiğin görevler ve kazandığın bonuslar (seri, rozet, seviye, lig, fırsat), durumlarıyla, en yeni önce.",
+  "buanGecmisBos": "Henüz BU'AN kazanmadın.",
+  "buanGecmisBosAciklama": "Bir görev gönderdiğinde ya da bonus kazandığında durumunu burada izlersin.",
+  "buanGecmisTurGorev": "Görev",
+  "buanGecmisTurSeri": "Seri bonusu",
+  "buanGecmisDurumYazildi": "Puan yüklendi",
+  "buanGecmisDurumYazilacak": "Yüklenecek",
+  "buanGecmisDurumYazilamadi": "Yüklenemedi",
+  "buanGecmisRet": "Gerekçe: {gerekce}",
+  "@buanGecmisRet": {
+    "placeholders": {
+      "gerekce": {
+        "type": "String"
+      }
+    }
+  }
+}

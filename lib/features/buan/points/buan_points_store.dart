@@ -33,9 +33,11 @@ class BuanPendingItem {
 /// Her sayfanın gösterdiği BU'AN puanı tek yerde: ana sayfa çipi, BU'AN, Kolay Mod, Kartım, hediye pazarı ve
 /// Puanlarım aynı sayıyı ve aynı "yolda" puanını okur.
 ///
-/// Gösterilen puan: paylaşılan bakiye ([BuanRepository.balance]; canlıda pazar açıkken Bursa Hesabı'nda harcanabilir
-/// puan), yoksa cüzdan (mock), o da yoksa bu sitede yazılmış toplam (`puanlarim` `kazanilanToplam`). Yolda puan
-/// ([pending]): kazanılmış ama hesaba henüz yazılmamış ya da onay bekleyen (`bekleyenToplam`). Sunucu puanı merkeze
+/// Tek kaynak BU'AN özetidir ([summary], canlı `buan/ozetim`; sitedeki bakiye kutusuyla aynı sayılar). Gösterilen puan:
+/// paylaşılan bakiye ([BuanRepository.balance]; özet ya da `hediye-bakiyem` cüzdanı okuduysa harcanabilir puan), yoksa
+/// cüzdan (mock), o da yoksa bu sitede yazılmış toplam (özetin `toplamKazanilan`'ı; özet ucu yoksa `puanlarim`
+/// `kazanilanToplam`). Yolda puan ([pending]): kazanılmış ama hesaba henüz yazılmamış ya da onay bekleyen (özetin
+/// `onayBekleyen`'i; yoksa `bekleyenToplam`). Sunucu puanı merkeze
 /// toplu yazdığı için bir süre sayılar tutmaz; o sürede sayfalar "24 saat içinde yüklenecek" uyarısını gösterir.
 class BuanPointsStore extends ChangeNotifier {
   /// [session] oturum değişince bildirir, [userId] oturumdaki kullanıcıyı verir: kullanıcı değişince eski kişinin
@@ -55,6 +57,10 @@ class BuanPointsStore extends ChangeNotifier {
   int? _earned;
   int _pending = 0;
 
+  /// Son okunan özet; okunamazsa eski değer kalır. Uç yoksa (eski sunucu) hiç dolmaz.
+  BuanSummary? _summary;
+  bool _summaryFailed = false;
+
   /// `puanlarim` ilk sayfasındaki yüklenmemiş satırlar (yeniden eskiye; çocuğun hesabına yazılanlar hariç).
   List<BuanPendingItem> _pendingRows = const [];
   DateTime? _readAt;
@@ -73,6 +79,12 @@ class BuanPointsStore extends ChangeNotifier {
 
   /// Gösterilen BU'AN puanı; hiç okunamadıysa null (sayının yerinde iskelet, sahte sayı yok).
   int? get balance => _repo.balance.value ?? _walletBalance ?? _earned;
+
+  /// BU'AN özeti (bakiye kutusu); okunmadıysa ya da uç yoksa null (sayfa eski türetmeyle çizer).
+  BuanSummary? get summary => _summary;
+
+  /// Özet hiç okunamadı (ağ / sunucu hatası; uç yokluğu değil): kutu "Bakiyen şu an alınamadı." + "Yeniden dene".
+  bool get summaryFailed => _summary == null && _summaryFailed;
 
   /// Kazanılmış ama hesaba henüz yüklenmemiş puan (0 → uyarı yok).
   int get pending => _pending + _expected.fold(0, (sum, e) => sum + e.amount);
@@ -105,6 +117,8 @@ class BuanPointsStore extends ChangeNotifier {
     _walletBalance = null;
     _earned = null;
     _pending = 0;
+    _summary = null;
+    _summaryFailed = false;
     _pendingRows = const [];
     _readAt = null;
     _expected.clear();
@@ -129,27 +143,38 @@ class BuanPointsStore extends ChangeNotifier {
       return (wallet: const Failure<BuanWallet>(UnavailableException()), marketOpen: false, earned: null);
     }
     final before = _serverTotal;
-    // `puanlarim` (toplamlar + yüklenmemiş satırların ayrıntısı) cüzdanla aynı anda. Canlıda cüzdan ucu yok (ağa
-    // çıkmadan döner): pazar durumu ve harcanabilir bakiye de aynı turda.
+    // Özet (tek kaynak) ve `puanlarim` (yüklenmemiş satırların ayrıntısı) cüzdanla aynı anda. Canlıda cüzdan ucu yok
+    // (ağa çıkmadan döner): pazar durumu da aynı turda; özet ucu yoksa harcanabilir bakiye `hediye-bakiyem`'den.
     final pointsF = _repo.points();
+    final summaryF = _repo.summary();
     final wallet = await _repo.wallet();
+    final summaryRead = await summaryF;
+    final summary = summaryRead.dataOrNull;
     var marketOpen = false;
     final live = switch (wallet) {
       Failure(error: UnavailableException()) => true,
       _ => false,
     };
     if (live) {
-      final (open, _) = await (_repo.giftMarketEnabled(), _repo.loadGiftBalance()).wait;
-      marketOpen = open;
+      marketOpen = summary != null
+          ? await _repo.giftMarketEnabled()
+          : (await (_repo.giftMarketEnabled(), _repo.loadGiftBalance()).wait).$1;
     }
     final points = await pointsF;
     final fresh = switch (points) {
       Success(:final data, :final fromCache) when !fromCache => data,
       _ => null,
     };
-    final earned = live ? points.dataOrNull?.earned : null;
-    final pending = wallet.dataOrNull?.pending ?? fresh?.pending;
+    final earned = live ? summary?.totalEarned ?? points.dataOrNull?.earned : null;
+    final pending = summary?.pendingApproval ?? wallet.dataOrNull?.pending ?? fresh?.pending;
     if (owner == _owner) {
+      if (summary != null) {
+        _summary = summary;
+        _summaryFailed = false;
+      } else if (summaryRead case Failure(:final error)) {
+        // Uç yok (eski sunucu) ya da misafir: kutu çizilmez, eski türetme; başka hata: "şu an alınamadı".
+        _summaryFailed = error is! UnavailableException && error is! UnauthorizedException;
+      }
       if (wallet.dataOrNull case final w?) _walletBalance = w.balance;
       if (earned != null) _earned = earned;
       if (pending != null) _pending = pending;

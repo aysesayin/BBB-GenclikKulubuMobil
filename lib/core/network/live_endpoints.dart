@@ -256,6 +256,11 @@ class LiveEndpoints {
   /// `buan/gorevlerim` tür süzgecinin parametresi; tekrarlanabilir (`?tur=FIKIR&tur=FOTOGRAF`), süzgeç sunucudadır.
   /// Değer liste verilir: Dio listeyi tekrarlanan parametre olarak yazar (`ListFormat.multi`, varsayılan).
   static const buanMyTasksType = 'tur';
+  // Görev + bonus tek listede (`?sayfa=&boyut=` → sayfalı GecmisSatiri {id, kaynak BUAN|BONUS, ad, tutar, durum, tarih,
+  // gorevKodu?, gorevTuru?, bonusTuru?, retGerekcesi?}); eski sunucuda 404 → `buan/gorevlerim`.
+  static const buanHistory = '/buan/gecmisim';
+  // Bakiye kutusunun tek kaynağı → {harcanabilir?, rezerve?, toplamKazanilan, harcanan?, onayBekleyen, cuzdan}.
+  static const buanSummary = '/buan/ozetim';
   static const buanMobileStatus = '/buan/mobil-durumu'; // oturumsuz → {etkin}
   static const buanSteps = '/buan/adim'; // POST {tarih, adimSayisi, cihazKimligi, kaynak} (mobil kanal) → kazanım
   static const buanAppLogin = '/buan/uygulama-girisi'; // POST {cihazKimligi} (mobil kanal), günde bir

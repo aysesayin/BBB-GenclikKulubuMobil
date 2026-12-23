@@ -52,6 +52,15 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
   Future<void> _readTotal() async {
     if (isDisposed || _totalRead || me == null) return;
     _totalRead = true;
+    // Tek kaynak BU'AN özeti: cüzdan okunduysa harcanabilir puan paylaşılan bakiyeye yazılır, okunamadıysa toplam
+    // kazanılan. Özet ucu yoksa (eski sunucu) ya da okunamazsa eski türetme (`hediye-bakiyem`, `puanlarim`).
+    if ((await _repo.summary()).dataOrNull case final s?) {
+      if (isDisposed) return;
+      if (!s.hasSpendable) _earned = s.totalEarned;
+      notify();
+      return;
+    }
+    if (isDisposed) return;
     await _repo.loadGiftBalance();
     if (isDisposed || _repo.balance.value != null) return;
     _earned = (await _repo.points()).dataOrNull?.earned ?? _earned;

@@ -69,6 +69,17 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
   /// yoksa kazanılan toplam). Hiçbiri okunamazsa null (sayının yerinde iskelet). Aşağı çekip yenilerken eski değer kalır.
   int? get balance => _points.balance ?? _data?.wallet?.balance ?? _data?.earned;
 
+  /// BU'AN özeti (`buan/ozetim`; hero'daki bakiye kutusu). Uç yoksa null: hero eski türetilmiş [balance]'ı çizer.
+  BuanSummary? get summary => _points.summary;
+
+  /// Özet hiç okunamadı: kutuda "Bakiyen şu an alınamadı." + "Yeniden dene".
+  bool get summaryFailed => _points.summaryFailed;
+
+  /// Kutudaki "Yeniden dene": yalnız puan yeniden okunur (görev listesi iskelete düşmez).
+  Future<void> retrySummary() async {
+    await _points.refresh();
+  }
+
   /// Kazanılmış ama hesaba henüz yüklenmemiş puan: > 0 iken "24 saat içinde yüklenecek" uyarısı.
   int get pendingPoints => _points.pending;
 

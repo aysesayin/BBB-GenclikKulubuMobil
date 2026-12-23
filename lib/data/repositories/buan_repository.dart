@@ -20,6 +20,10 @@ abstract interface class BuanRepository {
   ValueListenable<int?> get balance;
 
   Future<ApiResult<BuanWallet>> wallet();
+
+  /// BU'AN özeti (canlı `buan/ozetim`): bakiye kutusunun tek kaynağı. Cüzdan okunduysa harcanabilir puan [balance]'a
+  /// yazılır. Uç yoksa (eski sunucu) [UnavailableException]: çağıran eski türetmeye döner.
+  Future<ApiResult<BuanSummary>> summary();
   Future<ApiResult<BuanLevel>> level();
   Future<ApiResult<BuanStreak>> streak();
   Future<ApiResult<List<BuanTaskGroup>>> tasks();
@@ -104,6 +108,14 @@ class BuanRepositoryImpl implements BuanRepository {
     final owner = _owner;
     final r = await _service.wallet();
     if (r case Success(:final data)) _setBalance(data.balance, owner);
+    return r;
+  }
+
+  @override
+  Future<ApiResult<BuanSummary>> summary() async {
+    final owner = _owner;
+    final r = await _service.summary();
+    if (r case Success(data: BuanSummary(hasSpendable: true, :final spendable?))) _setBalance(spendable, owner);
     return r;
   }
 

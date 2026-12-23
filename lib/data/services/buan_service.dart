@@ -22,6 +22,10 @@ class BuanService {
   Future<ApiResult<BuanWallet>> wallet() =>
       _client.get(ApiEndpoints.buanWallet, parse: (d) => BuanWallet.fromJson(Json.map(d)), cacheKey: 'buan.wallet');
 
+  /// BU'AN özeti (bakiye kutusu): harcanabilir, rezerve, toplam kazanılan, harcanan, onay bekleyen, cüzdan durumu.
+  Future<ApiResult<BuanSummary>> summary() =>
+      _client.get(ApiEndpoints.buanSummary, parse: (d) => BuanSummary.fromJson(Json.map(d)));
+
   Future<ApiResult<BuanLevel>> level() =>
       _client.get(ApiEndpoints.buanLevel, parse: (d) => BuanLevel.fromJson(Json.map(d)), cacheKey: 'buan.level');
 

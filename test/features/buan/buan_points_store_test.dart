@@ -40,6 +40,54 @@ void main() {
     expect(store.balance, 900);
   });
 
+  group('BU\'AN özeti (buan/ozetim, tek kaynak)', () {
+    test('cüzdan açık: harcanabilir paylaşılan bakiyeye, onay bekleyen yolda puana; hediye-bakiyem istenmez', () async {
+      live(earned: 1250, pending: 300, market: true);
+      when(() => repo.summary()).thenAnswer((_) async {
+        repo.balanceNotifier.value = 900; // gerçek repository harcanabilir puanı paylaşılan bakiyeye yazar
+        return const Success(BuanSummary(spendable: 900, reserved: 100, totalEarned: 2000, spent: 500, pendingApproval: 70));
+      });
+      final store = BuanPointsStore(repo);
+      final r = await store.refresh();
+      expect((store.balance, store.pending, r.earned, r.marketOpen), (900, 70, 2000, true));
+      expect(store.summary?.reserved, 100);
+      expect(store.summaryFailed, isFalse);
+      verifyNever(() => repo.loadGiftBalance());
+    });
+
+    test('cüzdan kapalı: sayı toplam kazanılan (özetten), kutu notu çizer', () async {
+      live(earned: 1250);
+      when(() => repo.summary())
+          .thenAnswer((_) async => const Success(BuanSummary(totalEarned: 2000, pendingApproval: 0, wallet: BuanWalletState.closed)));
+      final store = BuanPointsStore(repo);
+      await store.refresh();
+      expect(store.balance, 2000);
+      expect(store.summary?.wallet, BuanWalletState.closed);
+    });
+
+    test('uç yoksa (eski sunucu) eski türetme: puanlarim + hediye-bakiyem; kutu yok', () async {
+      live(earned: 1250, pending: 300, market: true);
+      final store = BuanPointsStore(repo);
+      await store.refresh();
+      expect((store.balance, store.pending, store.summary, store.summaryFailed), (1250, 300, null, false));
+      verify(() => repo.loadGiftBalance()).called(1);
+    });
+
+    test('ağ hatası: hiç okunmadıysa "alınamadı"; okunmuş özet hatada kalır', () async {
+      live(earned: 1250);
+      when(() => repo.summary()).thenAnswer((_) async => const Failure(NetworkException()));
+      final store = BuanPointsStore(repo);
+      await store.refresh();
+      expect((store.summary, store.summaryFailed), (null, true));
+      when(() => repo.summary()).thenAnswer((_) async => const Success(BuanSummary(totalEarned: 5, wallet: BuanWalletState.notLinked)));
+      await store.refresh();
+      expect((store.summary?.wallet, store.summaryFailed), (BuanWalletState.notLinked, false));
+      when(() => repo.summary()).thenAnswer((_) async => const Failure(NetworkException()));
+      await store.refresh();
+      expect((store.summary?.wallet, store.summaryFailed), (BuanWalletState.notLinked, false));
+    });
+  });
+
   test('mock cüzdanın bakiyesi ve bekleyeni okunur', () async {
     when(() => repo.wallet()).thenAnswer((_) async => const Success(BuanWallet(balance: 12450, pending: 2000)));
     final store = BuanPointsStore(repo);

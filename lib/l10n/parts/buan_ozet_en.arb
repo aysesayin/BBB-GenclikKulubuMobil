@@ -1,0 +1,18 @@
+{
+  "@@locale": "en",
+  "buanOzetBaslik": "Spendable BU'AN",
+  "buanOzetBirim": "BU'AN",
+  "buanOzetHata": "Your balance could not be loaded right now.",
+  "buanOzetYenidenDene": "Try again",
+  "buanOzetRezerve": "{n} BU'AN reserved for gift requests",
+  "buanOzetYok": "—",
+  "buanOzetCuzdanKapali": "Your balance and the gift market are coming here soon.",
+  "buanOzetCuzdanHesapBagliDegil": "Link your account with Bursa Hesabı to see your balance.",
+  "buanOzetCuzdanAlinamadi": "Your balance could not be loaded right now.",
+  "buanOzetKazanilan": "Total earned",
+  "buanOzetKazanilanAciklama": "Earned on this site, bonuses included",
+  "buanOzetHarcanan": "Spent",
+  "buanOzetHarcananAciklama": "Spent on gifts",
+  "buanOzetBekleyen": "Awaiting approval",
+  "buanOzetBekleyenAciklama": "Added to your balance once approved"
+}

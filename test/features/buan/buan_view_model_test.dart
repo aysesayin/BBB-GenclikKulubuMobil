@@ -125,6 +125,30 @@ void main() {
     vm.dispose();
   });
 
+  test('canlı: özet (buan/ozetim) hero\'nun tek kaynağı; "Yeniden dene" yalnız puanı okur', () async {
+    final live = MockBuanRepository();
+    when(() => live.wallet()).thenAnswer((_) async => const Failure(UnavailableException()));
+    when(() => live.level()).thenAnswer((_) async => const Success(level));
+    when(() => live.streak()).thenAnswer((_) async => Success(streak));
+    when(() => live.tasks()).thenAnswer((_) async => const Success(<BuanTaskGroup>[]));
+    when(() => live.points(page: any(named: 'page'))).thenAnswer((_) async => const Success(PointsPage(earned: 1250)));
+    when(() => live.giftMarketEnabled()).thenAnswer((_) async => true);
+    when(() => live.summary()).thenAnswer((_) async => const Failure(NetworkException()));
+    final vm = BuanViewModel(live);
+    await vm.load();
+    // Özet okunamadı: kutu "alınamadı" + "Yeniden dene"; görev listesi yine açılır.
+    expect((vm.state is ViewSuccess, vm.summary, vm.summaryFailed), (true, null, true));
+
+    when(() => live.summary()).thenAnswer((_) async {
+      live.balanceNotifier.value = 700;
+      return const Success(BuanSummary(spendable: 700, reserved: 50, totalEarned: 1300, spent: 600, pendingApproval: 40));
+    });
+    await vm.retrySummary();
+    expect((vm.summary?.spendable, vm.summaryFailed, vm.balance, vm.pendingPoints), (700, false, 700, 40));
+    verify(() => live.tasks()).called(1);
+    vm.dispose();
+  });
+
   test('cüzdan ucu yokken görev listesi hata verirse hata durumu', () async {
     when(() => repo.wallet()).thenAnswer((_) async => const Failure(UnavailableException()));
     when(() => repo.tasks()).thenAnswer((_) async => const Failure(NetworkException()));

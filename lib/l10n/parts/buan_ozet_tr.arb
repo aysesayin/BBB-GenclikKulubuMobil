@@ -1,0 +1,25 @@
+{
+  "@@locale": "tr",
+  "buanOzetBaslik": "Harcanabilir BU'AN",
+  "buanOzetBirim": "BU'AN",
+  "buanOzetHata": "Bakiyen şu an alınamadı.",
+  "buanOzetYenidenDene": "Yeniden dene",
+  "buanOzetRezerve": "{n} BU'AN hediye talebine ayrıldı",
+  "@buanOzetRezerve": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "buanOzetYok": "—",
+  "buanOzetCuzdanKapali": "Bakiyen ve hediye pazarı yakında burada.",
+  "buanOzetCuzdanHesapBagliDegil": "Bakiyeni görmek için hesabını Bursa Hesabı ile bağla.",
+  "buanOzetCuzdanAlinamadi": "Bakiyen şu an alınamadı.",
+  "buanOzetKazanilan": "Toplam kazanılan",
+  "buanOzetKazanilanAciklama": "Bu sitede kazandığın, bonuslar dahil",
+  "buanOzetHarcanan": "Harcanan",
+  "buanOzetHarcananAciklama": "Hediyelere harcadığın",
+  "buanOzetBekleyen": "Onay bekleyen",
+  "buanOzetBekleyenAciklama": "Onaylanınca bakiyene eklenecek"
+}

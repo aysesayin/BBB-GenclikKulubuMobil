@@ -4,7 +4,9 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/more_backoff.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/buan/buan_transaction.dart';
+import '../../../../data/models/buan/buan_wallet.dart';
 import '../../../../data/repositories/buan_repository.dart';
 
 /// Puanlarım (uygulama içi cüzdan): bu sistemde kazanılan puanlar (BU'AN görevi + program tamamlama), toplamlar,
@@ -22,6 +24,15 @@ class PointsViewModel extends BaseViewModel {
   /// Bursa Hesabı cüzdanında hediyede harcanabilir bakiye (paylaşılan değer). Okunamadıysa null: özet, bakiyenin
   /// Bursa Hesabı'nda olduğunu yazar.
   int? get balance => _repo.balance.value;
+
+  /// BU'AN özeti (`buan/ozetim`, sitedeki bakiye kutusu): okunduysa özet kartı onu çizer. Uç yoksa (eski sunucu) null:
+  /// eski özet (kazanılan + `hediye-bakiyem`).
+  BuanSummary? _summary;
+  BuanSummary? get summary => _summary;
+
+  /// Özet okunamadı (uç yokluğu değil): kartta "Bakiyen şu an alınamadı." + "Yeniden dene".
+  bool _summaryFailed = false;
+  bool get summaryFailed => _summary == null && _summaryFailed;
 
   /// Kişinin kendi yazılmış puanı ve onay/yazım bekleyen BU'AN puanı (ilk sayfadan).
   ({int earned, int pending})? _totals;
@@ -62,11 +73,30 @@ class PointsViewModel extends BaseViewModel {
 
   Future<void> refresh() => load();
 
-  /// Cüzdan bakiyesi yalnız hediye pazarı açıkken okunur (`hediye-pazari` → `hediye-bakiyem`); kapalıysa, hesap
-  /// bağlı değilse ya da okunamazsa bakiye boş kalır.
+  /// Bakiye tek kaynaktan: BU'AN özeti (cüzdan okunduysa harcanabilir puan paylaşılan bakiyeye yazılır). Özet ucu yoksa
+  /// cüzdan bakiyesi yalnız hediye pazarı açıkken okunur (`hediye-pazari` → `hediye-bakiyem`); kapalıysa, hesap bağlı
+  /// değilse ya da okunamazsa bakiye boş kalır.
   Future<void> _loadBalance() async {
+    final r = await _repo.summary();
+    if (isDisposed) return;
+    switch (r) {
+      case Success(:final data):
+        _summary = data;
+        _summaryFailed = false;
+        notify();
+        return;
+      case Failure(error: UnavailableException() || UnauthorizedException()):
+        break;
+      case Failure():
+        _summaryFailed = true;
+        notify();
+        return;
+    }
     if (await _repo.giftMarketEnabled()) await _repo.loadGiftBalance();
   }
+
+  /// Özet kartındaki "Yeniden dene": yalnız bakiye yeniden okunur.
+  Future<void> retrySummary() => _loadBalance();
 
   /// Liste sonuna yaklaşınca çağrılır.
   Future<void> loadMore() async {

@@ -35,6 +35,12 @@ class _Body extends StatelessWidget {
       body: Column(
         children: [
           AppBackHeader(title: l.buanHistoryTitle),
+          // Canlı: sitedeki Geçmiş sekmesinin açıklaması (görevler ve bonuslar, durumlarıyla).
+          if (LiveFeatures.on(LiveDomain.buan))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Text(l.buanGecmisAciklama, style: AppTypography.body(13, color: context.palette.mut, height: 1.35)),
+            ),
           if (vm.summary case final s?)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
@@ -56,9 +62,10 @@ class _Body extends StatelessWidget {
               onRetry: vm.load,
               skeleton: (_) =>
                   MediaQuery.removePadding(context: context, removeTop: true, child: const BuanSkeleton(rows: 8, rowHeight: 56)),
+              // Canlıda sitedeki metin ("Henüz BU'AN kazanmadın."); mock'ta harcama da listelenir.
               empty: (_) => EmptyState(
-                title: l.buanHistoryEmptyTitle,
-                message: l.buanHistoryEmptyMessage,
+                title: LiveFeatures.on(LiveDomain.buan) ? l.buanGecmisBos : l.buanHistoryEmptyTitle,
+                message: LiveFeatures.on(LiveDomain.buan) ? l.buanGecmisBosAciklama : l.buanHistoryEmptyMessage,
                 ctaLabel: l.buanHistoryEmptyCta,
                 onCta: () => Navigator.of(context).maybePop(),
               ),
@@ -85,7 +92,7 @@ class _Timeline extends StatelessWidget {
     final bottom = AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom;
     final children = <Widget>[
       if (offline) const OfflineBanner(margin: EdgeInsets.only(top: 12)),
-      for (final d in days) ...[HistoryDayHeader(label: historyDayLabel(context, d.day)), for (final t in d.items) TransactionRow(tx: t)],
+      for (final d in days) ...[HistoryDayHeader(label: historyDayLabel(context, d.day)), for (final t in d.items) TransactionRow(tx: t, history: true)],
       if (loadingMore)
         const Padding(
           padding: EdgeInsets.all(16),

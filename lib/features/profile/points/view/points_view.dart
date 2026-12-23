@@ -8,6 +8,7 @@ import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_transaction.dart';
+import '../../../../data/models/buan/buan_wallet.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../buan/history/view_model/history_view_model.dart';
@@ -16,6 +17,7 @@ import '../../../buan/points/buan_pending_notice.dart';
 import '../../../buan/points/buan_points_builder.dart';
 import '../../../buan/points/buan_points_store.dart';
 import '../../../buan/widgets/buan_skeleton.dart';
+import '../../../buan/widgets/buan_summary_box.dart';
 import '../view_model/points_view_model.dart';
 import '../widgets/points_summary.dart';
 
@@ -74,13 +76,22 @@ class _Timeline extends StatelessWidget {
     final loadingMore = context.select<PointsViewModel, bool>((v) => v.loadingMore);
     final totals = context.select<PointsViewModel, ({int earned, int pending})?>((v) => v.totals);
     final balance = context.select<PointsViewModel, int?>((v) => v.balance);
+    final summary = context.select<PointsViewModel, BuanSummary?>((v) => v.summary);
+    final summaryFailed = context.select<PointsViewModel, bool>((v) => v.summaryFailed);
     final days = HistoryViewModel.groupByDay(items);
     final bottom = MediaQuery.paddingOf(context).bottom;
     final children = <Widget>[
       if (offline) const OfflineBanner(margin: EdgeInsets.only(top: 12)),
-      if (totals != null) ...[
+      // Özet okunduysa (ya da okunamadıysa) sitedeki bakiye kutusu; özet ucu yoksa eski özet.
+      if (summary != null || summaryFailed) ...[
         const SizedBox(height: 14),
-        PointsSummary(earned: totals.earned, balance: balance),
+        BuanSummaryBox(summary: summary, failed: summaryFailed, onRetry: vm.retrySummary, framed: true),
+      ],
+      if (totals != null) ...[
+        if (summary == null && !summaryFailed) ...[
+          const SizedBox(height: 14),
+          PointsSummary(earned: totals.earned, balance: balance),
+        ],
         // Yazım ya da onay bekleyen puan, diğer sayfalarla aynı sayı (ortak depo; yoksa bu sayfanın toplamı). Sayfa
         // yenilenince depo da tazelenir.
         BuanPointsBuilder(

@@ -56,3 +56,36 @@ abstract class BuanStreakDay with _$BuanStreakDay {
 
   factory BuanStreakDay.fromJson(Map<String, dynamic> json) => _$BuanStreakDayFromJson(json);
 }
+
+/// Bursa Hesabı cüzdanının okunma durumu (canlı `cuzdan`): okundu, kapalı ("yakında"), hesap bağlı değil, şu an alınamadı.
+enum BuanWalletState { open, closed, notLinked, unavailable }
+
+/// BU'AN özeti (canlı `GET buan/ozetim`, mock `GET /buan/summary`): bakiye kutusunun tek kaynağı. Büyük sayı
+/// [spendable] (Bursa Hesabı'nda harcanabilir; cüzdan okunamazsa null, yerine [wallet] notu), altında döküm.
+@freezed
+abstract class BuanSummary with _$BuanSummary {
+  const BuanSummary._();
+
+  const factory BuanSummary({
+    /// Hediye için harcanabilir (bakiye − rezerve); cüzdan okunamazsa null.
+    int? spendable,
+
+    /// Açık hediye taleplerine ayrılmış puan; cüzdan okunamazsa null.
+    int? reserved,
+
+    /// Bu sitede kazanılıp hesaba yazılan (görev + bonus + program; `puanlarim.kazanilanToplam` ile aynı).
+    @Default(0) int totalEarned,
+
+    /// Hediyeye harcanan (iadeler düşülmüş); cüzdan okunamazsa null.
+    int? spent,
+
+    /// Onay ya da hesaba yazılma bekleyen puan (görev + bonus).
+    @Default(0) int pendingApproval,
+    @JsonKey(unknownEnumValue: BuanWalletState.unavailable) @Default(BuanWalletState.open) BuanWalletState wallet,
+  }) = _BuanSummary;
+
+  factory BuanSummary.fromJson(Map<String, dynamic> json) => _$BuanSummaryFromJson(json);
+
+  /// Büyük sayının yerine geçecek not: cüzdan okunamadı ya da sayı yok.
+  bool get hasSpendable => wallet == BuanWalletState.open && spendable != null;
+}

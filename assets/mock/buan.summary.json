@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "data": {
+    "spendable": 12450,
+    "reserved": 800,
+    "totalEarned": 21250,
+    "spent": 8000,
+    "pendingApproval": 900,
+    "wallet": "open"
+  },
+  "message": null,
+  "errors": []
+}

@@ -91,17 +91,50 @@ class HistoryDayHeader extends StatelessWidget {
   );
 }
 
+/// BU'AN geçmişi satırının tür etiketi (sitedeki `gecmisTuruEtiketi`): görev "Görev", bonus türüne göre ("Seri
+/// bonusu", "Seviye bonusu" …), tanınmayan bonus türü "Bonus". Program tamamlama bu listede gelmez.
+String historyKindLabel(BuildContext context, BuanTransaction tx) {
+  final l = context.l10n;
+  return switch (tx.source) {
+    BuanTxSource.buan => l.buanGecmisTurGorev,
+    BuanTxSource.program => l.pointsSourceProgram,
+    BuanTxSource.bonus => switch (tx.bonusKind) {
+      BuanBonusKind.streak => l.buanGecmisTurSeri,
+      BuanBonusKind.level => l.puanBonusLevel,
+      BuanBonusKind.badge => l.puanBonusBadge,
+      BuanBonusKind.league => l.puanBonusLeague,
+      BuanBonusKind.opportunity => l.puanBonusOpportunity,
+      null => l.puanBonus,
+    },
+  };
+}
+
+/// BU'AN geçmişi satırının durum etiketi (sitedeki `GECMIS_DURUMU_ETIKETI`).
+String historyStatusLabel(BuildContext context, BuanTxStatus status) {
+  final l = context.l10n;
+  return switch (status) {
+    BuanTxStatus.done => l.buanGecmisDurumYazildi,
+    BuanTxStatus.queued => l.buanGecmisDurumYazilacak,
+    BuanTxStatus.pending => l.buanTxPending,
+    BuanTxStatus.rejected => l.buanTxRejected,
+    BuanTxStatus.failed => l.buanGecmisDurumYazilamadi,
+  };
+}
+
 /// Zaman çizelgesi satırı: + yeşil yukarı ok / − mor aşağı ok ve işaret karakteri.
+///
+/// [history] → BU'AN geçmişi (sitedeki Geçmiş sekmesi): her kazanç satırında tür etiketi ([historyKindLabel]) ve durum
+/// ([historyStatusLabel], "Puan yüklendi" dahil); ret gerekçesi yalnız reddedilen görevde "Gerekçe: …" (bonusta yok).
 class TransactionRow extends StatelessWidget {
-  const TransactionRow({super.key, required this.tx});
+  const TransactionRow({super.key, required this.tx, this.history = false});
 
   final BuanTransaction tx;
+  final bool history;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
+    if (history) return _row(context, meta: _historyMeta(context), note: _historyNote(context));
     final l = context.l10n;
-    final earn = tx.isEarn;
     // Onay bekleyen, reddedilen ya da yüklenemeyen puan henüz cüzdanda değil → soluk tutar ve durum etiketi.
     final status = switch (tx.status) {
       BuanTxStatus.done => null,
@@ -110,9 +143,6 @@ class TransactionRow extends StatelessWidget {
       BuanTxStatus.rejected => l.buanTxRejected,
       BuanTxStatus.failed => l.buanTxFailed,
     };
-    final settled = tx.status == BuanTxStatus.done || tx.status == BuanTxStatus.queued;
-    final c = !settled ? p.mut : (earn ? p.grnT : p.purT);
-    final amount = Fmt.number(tx.amount.abs());
     final time = Fmt.time(tx.createdAt.toLocal(), Localizations.localeOf(context).languageCode);
     // Puanlarım satırları: program tamamlama ödülü, bonus (seri, seviye, rozet, lig) ve çocuğun hesabına yazılan puan ayrıca belirtilir.
     final meta = [
@@ -132,6 +162,27 @@ class TransactionRow extends StatelessWidget {
       if (tx.forChild) l.pointsForChild,
       ?status,
     ].join(' · ');
+    return _row(context, meta: meta, note: tx.note);
+  }
+
+  /// Geçmiş satırının alt metni: saat · tür · durum. Harcama satırı (yalnız mock) tür ve durum taşımaz.
+  String _historyMeta(BuildContext context) => [
+    Fmt.time(tx.createdAt.toLocal(), Localizations.localeOf(context).languageCode),
+    if (tx.isEarn) ...[historyKindLabel(context, tx), historyStatusLabel(context, tx.status)],
+  ].join(' · ');
+
+  String? _historyNote(BuildContext context) => switch (tx) {
+    BuanTransaction(source: BuanTxSource.buan, status: BuanTxStatus.rejected, :final note?) => context.l10n.buanGecmisRet(note),
+    _ => null,
+  };
+
+  Widget _row(BuildContext context, {required String meta, required String? note}) {
+    final p = context.palette;
+    final l = context.l10n;
+    final earn = tx.isEarn;
+    final settled = tx.status == BuanTxStatus.done || tx.status == BuanTxStatus.queued;
+    final c = !settled ? p.mut : (earn ? p.grnT : p.purT);
+    final amount = Fmt.number(tx.amount.abs());
     return MergeSemantics(
       child: Container(
         constraints: const BoxConstraints(minHeight: 60),
@@ -160,7 +211,7 @@ class TransactionRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(meta, style: AppTypography.body(12, color: p.mut)),
-                    if (tx.note case final note?) ...[const SizedBox(height: 2), Text(note, style: AppTypography.body(12, color: p.mut))],
+                    if (note != null) ...[const SizedBox(height: 2), Text(note, style: AppTypography.body(12, color: p.mut))],
                   ],
                 ),
               ),

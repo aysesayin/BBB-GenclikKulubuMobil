@@ -20,6 +20,8 @@ class MockBuanRepository extends Mock implements BuanRepository {
         null => const Failure(UnavailableException()),
       },
     );
+    // BU'AN özeti: varsayılan olarak uç yok (eski sunucu) → sayfalar eski türetmeyle çizer.
+    when(summary).thenAnswer((_) async => const Failure(UnavailableException()));
     // Ortak puan deposu `puanlarim`'ı (yolda puanın ayrıntısı) her okumada ister: varsayılan boş sayfa.
     when(() => points(page: any(named: 'page'))).thenAnswer((_) async => const Success(PointsPage()));
     // Lig ekranının veli bölümü: varsayılan olarak çocuk yok (bölüm gizli).

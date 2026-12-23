@@ -4,6 +4,7 @@ import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_transaction.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/points/view_model/points_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -35,6 +36,40 @@ void main() {
     expect(vm.hasMore, isFalse);
     await vm.loadMore();
     verify(() => repo.points(page: 2)).called(1);
+  });
+
+  group('bakiye: BU\'AN özeti (buan/ozetim) tek kaynak', () {
+    setUp(() => when(() => repo.points()).thenAnswer((_) async => Success(PointsPage(items: [_row('a')], earned: 300))));
+
+    test('özet okunursa kart onu çizer; hediye-bakiyem istenmez', () async {
+      when(() => repo.summary()).thenAnswer((_) async => const Success(BuanSummary(totalEarned: 300, wallet: BuanWalletState.closed)));
+      final vm = PointsViewModel(repo);
+      await vm.load();
+      await pumpEventQueue();
+      expect((vm.summary?.wallet, vm.summaryFailed), (BuanWalletState.closed, false));
+      verifyNever(() => repo.giftMarketEnabled());
+      verifyNever(() => repo.loadGiftBalance());
+    });
+
+    test('uç yoksa (eski sunucu) eski yol: pazar açıksa hediye-bakiyem', () async {
+      when(() => repo.giftMarketEnabled()).thenAnswer((_) async => true);
+      final vm = PointsViewModel(repo);
+      await vm.load();
+      await pumpEventQueue();
+      expect((vm.summary, vm.summaryFailed), (null, false));
+      verify(() => repo.loadGiftBalance()).called(1);
+    });
+
+    test('okunamazsa "alınamadı"; "Yeniden dene" özeti yeniden okur', () async {
+      when(() => repo.summary()).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = PointsViewModel(repo);
+      await vm.load();
+      await pumpEventQueue();
+      expect(vm.summaryFailed, isTrue);
+      when(() => repo.summary()).thenAnswer((_) async => const Success(BuanSummary(spendable: 10, totalEarned: 300)));
+      await vm.retrySummary();
+      expect((vm.summary?.spendable, vm.summaryFailed), (10, false));
+    });
   });
 
   test('sayfa alınamazsa kaydırma hemen yeniden istemez; yenileme sıfırlar', () async {

@@ -3,6 +3,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_league.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_transaction.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/league/view_model/league_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +58,25 @@ void main() {
     final vm = LeagueViewModel(repo);
     await vm.load();
     expect(vm.total, 1250);
+  });
+
+  test('özet (buan/ozetim) tek kaynak: cüzdan açıksa harcanabilir, kapalıysa toplam kazanılan; eski yol istenmez', () async {
+    when(repo.summary).thenAnswer((_) async {
+      repo.balanceNotifier.value = 900;
+      return const Success(BuanSummary(spendable: 900, totalEarned: 2000));
+    });
+    final open = LeagueViewModel(repo);
+    await open.load();
+    expect(open.total, 900);
+    open.dispose();
+
+    repo.balanceNotifier.value = null;
+    when(repo.summary).thenAnswer((_) async => const Success(BuanSummary(totalEarned: 2000, wallet: BuanWalletState.notLinked)));
+    final closed = LeagueViewModel(repo);
+    await closed.load();
+    expect(closed.total, 2000);
+    verifyNever(repo.loadGiftBalance);
+    verifyNever(() => repo.points(page: any(named: 'page')));
   });
 
   test('podyum, liste ve KVKK kısaltılmış adlar', () async {

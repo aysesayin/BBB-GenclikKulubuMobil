@@ -1,0 +1,12 @@
+{
+  "@@locale": "en",
+  "buanGecmisAciklama": "Tasks you submitted and bonuses you earned (streak, badge, level, league, offer) with their status, newest first.",
+  "buanGecmisBos": "You haven't earned any BU'AN yet.",
+  "buanGecmisBosAciklama": "When you submit a task or earn a bonus, you can follow its status here.",
+  "buanGecmisTurGorev": "Task",
+  "buanGecmisTurSeri": "Streak bonus",
+  "buanGecmisDurumYazildi": "Points loaded",
+  "buanGecmisDurumYazilacak": "Pending",
+  "buanGecmisDurumYazilamadi": "Not loaded",
+  "buanGecmisRet": "Reason: {gerekce}"
+}

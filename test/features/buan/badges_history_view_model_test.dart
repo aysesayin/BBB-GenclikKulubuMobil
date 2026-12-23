@@ -70,6 +70,26 @@ void main() {
       });
     }
 
+    test('BU\'AN geçmişi: görev ve bonus satırları (tanınmayan bonus türü dahil) atlanmadan, sırasıyla', () async {
+      final rows = [
+        BuanTransaction(id: 'b1', title: 'Giriş serisi', amount: 500, createdAt: d16, source: BuanTxSource.bonus, bonusKind: BuanBonusKind.streak),
+        BuanTransaction(id: 'g1', title: 'Takip Et', amount: 300, createdAt: d16, status: BuanTxStatus.rejected, note: 'Takip görünmüyor.'),
+        BuanTransaction(id: 'b2', title: 'Yeni bonus', amount: 40, createdAt: d15, source: BuanTxSource.bonus),
+      ];
+      when(() => repo.transactions(filter: any(named: 'filter'), cursor: any(named: 'cursor')))
+          .thenAnswer((_) async => Success(BuanTransactionPage(items: rows)));
+      final vm = HistoryViewModel(repo);
+      await vm.load();
+      final items = (vm.state as ViewSuccess<List<BuanTransaction>>).data;
+      expect(items.map((t) => (t.id, t.source, t.bonusKind)), [
+        ('b1', BuanTxSource.bonus, BuanBonusKind.streak),
+        ('g1', BuanTxSource.buan, null),
+        ('b2', BuanTxSource.bonus, null),
+      ]);
+      expect(HistoryViewModel.groupByDay(items).map((d) => d.items.length), [2, 1]);
+      expect(vm.hasMore, isFalse);
+    });
+
     test('ilk sayfa + ay özeti', () async {
       stub();
       final vm = HistoryViewModel(repo);

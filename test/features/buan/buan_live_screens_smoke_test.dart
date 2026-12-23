@@ -488,8 +488,10 @@ void main() {
       expect(find.text('Harcama'), findsNothing);
       expect(find.textContaining('Onay bekliyor'), findsOneWidget);
       expect(find.textContaining('Reddedildi'), findsOneWidget);
-      expect(find.text('Kanıt eksik'), findsOneWidget);
+      // Sitedeki gibi: ret gerekçesi "Gerekçe: …", her satırda tür ("Görev") ve durum ("Puan yüklendi" dahil).
+      expect(find.text('Gerekçe: Kanıt eksik'), findsOneWidget);
       expect(find.text('Günlük Şans'), findsOneWidget);
+      expect(find.textContaining('· Görev · Puan yüklendi'), findsOneWidget);
     });
   });
 }

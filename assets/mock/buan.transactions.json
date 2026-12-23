@@ -3,6 +3,29 @@
   "data": {
     "items": [
       {
+        "id": "txn-b01",
+        "title": "Giriş serisi: 14 gün",
+        "amount": 500,
+        "createdAt": "2026-10-16T10:05:00",
+        "source": "bonus",
+        "bonusKind": "streak"
+      },
+      {
+        "id": "txn-b02",
+        "title": "Takip Et Kazan",
+        "amount": 300,
+        "createdAt": "2026-10-16T09:40:00",
+        "status": "rejected",
+        "note": "Takip görünmüyor."
+      },
+      {
+        "id": "txn-b03",
+        "title": "Gönül Dostu",
+        "amount": 500,
+        "createdAt": "2026-10-16T09:30:00",
+        "status": "pending"
+      },
+      {
         "id": "txn-001",
         "title": "Adım At",
         "amount": 750,
@@ -15,6 +38,15 @@
         "createdAt": "2026-10-16T08:05:00"
       },
       {
+        "id": "txn-b04",
+        "title": "Kâşif seviyesine ulaştın",
+        "amount": 1000,
+        "createdAt": "2026-10-15T20:00:00",
+        "source": "bonus",
+        "bonusKind": "level",
+        "status": "queued"
+      },
+      {
         "id": "txn-003",
         "title": "Teleferik + sucuk ekmek",
         "amount": -8000,
@@ -25,6 +57,14 @@
         "title": "QR okutma · Aşık Veysel GM",
         "amount": 100,
         "createdAt": "2026-10-15T16:22:00"
+      },
+      {
+        "id": "txn-b05",
+        "title": "İlk Adım rozeti",
+        "amount": 200,
+        "createdAt": "2026-10-15T13:00:00",
+        "source": "bonus",
+        "bonusKind": "badge"
       },
       {
         "id": "txn-005",
@@ -42,7 +82,9 @@
         "id": "txn-007",
         "title": "Fırsat kullandın · Burfaş",
         "amount": 100,
-        "createdAt": "2026-10-14T15:47:00"
+        "createdAt": "2026-10-14T15:47:00",
+        "source": "bonus",
+        "bonusKind": "opportunity"
       },
       {
         "id": "txn-008",
@@ -55,6 +97,23 @@
         "title": "Davet Et · Mert K. katıldı",
         "amount": 2000,
         "createdAt": "2026-10-13T18:30:00"
+      },
+      {
+        "id": "txn-b06",
+        "title": "Haftanın ligi: Gümüş'e yükseldin",
+        "amount": 750,
+        "createdAt": "2026-10-13T08:00:00",
+        "source": "bonus",
+        "bonusKind": "league"
+      },
+      {
+        "id": "txn-b07",
+        "title": "Yeni bonus",
+        "amount": 150,
+        "createdAt": "2026-10-12T19:00:00",
+        "source": "bonus",
+        "bonusKind": "yeniTur",
+        "status": "failed"
       }
     ],
     "nextCursor": null,
