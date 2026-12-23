@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -64,15 +65,27 @@ class GeolocatorLocationProvider implements LocationProvider {
 
   static void _remember(double lat, double lng) => _recent = (DateTime.now(), lat, lng);
 
+  /// Kullanıcı istemeden okunan konumun ayarı. Android'de Google Play Services yerine LocationManager: Play
+  /// Services konum ayarı yetmeyince (servis kapalı, "konum doğruluğu" kapalı) sistem penceresi açar; kullanıcının
+  /// başlatmadığı okumada pencere çıkmamalı. Diğer platformlarda pencere yok.
+  static LocationSettings silentSettings(LocationAccuracy accuracy, Duration timeLimit) =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+          ? AndroidSettings(accuracy: accuracy, timeLimit: timeLimit, forceLocationManager: true)
+          : LocationSettings(accuracy: accuracy, timeLimit: timeLimit);
+
   /// İzin önceden verilmişse cihaz konumu; izin istemez (Keşfet'teki "Yakınındaki Yerler", fırsat mesafeleri).
   /// Sıra: son [recentTtl] içinde bulunan konum → son bilinen konum → düşük doğrulukla anlık konum (en çok
   /// [quickFixLimit]). Son bilinen konum Android'de çoğu zaman boştur, web'de hiç yoktur; yalnız ona bakmak konumu
   /// açık kişiyi "konumun kapalı" gösteriyordu. İzin yok, servis kapalı ya da konum alınamadı → null.
+  ///
+  /// Hiçbir pencere açmaz: konum servisi kapalıysa okumaz (Android'de Google Play Services "konumu aç" penceresini
+  /// kendiliğinden açıyordu; Keşfet her açılışta ve yenilemede soruyordu), anlık konumu [silentSettings] ile ister.
   static Future<(double, double)?> grantedLastKnown() async {
     if (_recent case (final at, final lat, final lng) when DateTime.now().difference(at) < recentTtl) return (lat, lng);
     try {
       final permission = await Geolocator.checkPermission();
       if (permission != LocationPermission.always && permission != LocationPermission.whileInUse) return null;
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
       Position? p;
       try {
         p = await Geolocator.getLastKnownPosition();
@@ -108,7 +121,7 @@ class GeolocatorLocationProvider implements LocationProvider {
     if (fixing == null) {
       _fixStarted = now;
       fixing = _fixing = Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.low, timeLimit: fixTimeLimit),
+        locationSettings: silentSettings(LocationAccuracy.low, fixTimeLimit),
       ).then<(double, double)?>(
         (p) {
           _remember(p.latitude, p.longitude);

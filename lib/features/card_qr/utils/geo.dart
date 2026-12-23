@@ -1,8 +1,9 @@
 import 'package:geolocator/geolocator.dart';
 
 import '../../../data/models/card/digital_card.dart';
+import '../../map/location/location_provider.dart';
 
-/// Check-in için konum. İzin istemez; yalnız önceden verilmişse gönderir.
+/// Check-in için konum. İzin istemez, pencere açmaz (servis kapalıysa okumaz); yalnız önceden verilmişse gönderir.
 // TODO(varsayım): konum izni A akışındaki izin ekranında alınır; burada sorulmaz, yoksa geo=null gider.
 Future<GeoPoint?> currentGeoIfPermitted() async {
   try {
@@ -10,8 +11,9 @@ Future<GeoPoint?> currentGeoIfPermitted() async {
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever || perm == LocationPermission.unableToDetermine) {
       return null;
     }
+    if (!await Geolocator.isLocationServiceEnabled()) return null;
     final pos = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium, timeLimit: Duration(seconds: 4)),
+      locationSettings: GeolocatorLocationProvider.silentSettings(LocationAccuracy.medium, const Duration(seconds: 4)),
     );
     return GeoPoint(pos.latitude, pos.longitude);
   } on Object {
