@@ -27,5 +27,7 @@
   "basvuruIncompleteNote": "Kayıt oluşmadı, ücret çekilmedi.",
   "basvuruActRetry": "Yeniden dene",
   "basvuruRefundNote": "İade: {status} · {amount}",
-  "@basvuruRefundNote": {"placeholders": {"status": {"type": "String"}, "amount": {"type": "String"}}}
+  "@basvuruRefundNote": {"placeholders": {"status": {"type": "String"}, "amount": {"type": "String"}}},
+  "basvuruRefundStatusNote": "İade: {status}",
+  "@basvuruRefundStatusNote": {"placeholders": {"status": {"type": "String"}}}
 }

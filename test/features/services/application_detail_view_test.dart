@@ -70,6 +70,28 @@ void main() {
     expect(find.textContaining('K-77'), findsOneWidget);
   });
 
+  testWidgets('iade tutarı: karar verilmeden ve rette gösterilmez, onaylanınca onaylanan tutar (site iadeTutari)', (tester) async {
+    when(() => repo.refundRequests()).thenAnswer(
+      (_) async => const Success([
+        RefundRequest(registrationId: 'k1', status: RequestStatus.pending, requested: 450),
+        RefundRequest(registrationId: 'k1', status: RequestStatus.rejected, requested: 320),
+        RefundRequest(registrationId: 'k1', status: RequestStatus.completed, requested: 200, approved: 150),
+      ]),
+    );
+    await pump(tester);
+
+    expect(find.textContaining('450'), findsNothing);
+    expect(find.textContaining('320'), findsNothing);
+    expect(find.textContaining('150'), findsOneWidget);
+  });
+
+  test('iade tutarı: TALEP, ONAY_BEKLIYOR, RED → yok; ONAYLANDI → istenen (onaylanan yoksa)', () {
+    for (final s in [RequestStatus.requested, RequestStatus.pending, RequestStatus.rejected]) {
+      expect(RefundRequest(registrationId: 'k', status: s, requested: 100).shownAmount, isNull, reason: '$s');
+    }
+    expect(const RefundRequest(registrationId: 'k', status: RequestStatus.approved, requested: 100).shownAmount, 100);
+  });
+
   testWidgets('telafi: yeniden yükleme uzun sürse de "alındı" bildirimi gösterilir', (tester) async {
     when(
       () => repo.requestMakeUp('k1', lessonId: 'd1', reason: MakeUpReason.excuse, note: any(named: 'note')),

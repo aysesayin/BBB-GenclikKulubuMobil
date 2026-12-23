@@ -225,13 +225,17 @@ class _RefundSection extends StatelessWidget {
       children: [
         for (final r in details.refunds)
           DetailLine(
-            title: Fmt.currency(r.approved ?? r.requested),
+            // Karar verilmeden ve rette tutar yok (site gibi): başlık durum olur.
+            title: switch (r.shownAmount) {
+              final amount? => Fmt.currency(amount),
+              null => requestStatusText(context, r.status),
+            },
             subtitle: [
               detailDate(context, r.createdAt),
               if (r.couponCode != null) l.svcDetRefundCouponCode(r.couponCode!),
               if (r.balanceInstitution != null) l.svcDetRefundToBalance(r.balanceInstitution!),
             ].where((s) => s.isNotEmpty).join(' · '),
-            trailing: requestStatusText(context, r.status),
+            trailing: r.shownAmount == null ? null : requestStatusText(context, r.status),
           ),
       ],
     );

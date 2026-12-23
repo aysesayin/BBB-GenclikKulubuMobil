@@ -25,5 +25,6 @@
   "basvuruStatusIncomplete": "Payment not completed",
   "basvuruIncompleteNote": "No registration was made and you were not charged.",
   "basvuruActRetry": "Try again",
-  "basvuruRefundNote": "Refund: {status} · {amount}"
+  "basvuruRefundNote": "Refund: {status} · {amount}",
+  "basvuruRefundStatusNote": "Refund: {status}"
 }

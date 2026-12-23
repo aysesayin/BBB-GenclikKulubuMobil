@@ -95,6 +95,12 @@ void main() {
       final n = NotificationMappers.notification(const {'bildirimId': 'b', 'olayKodu': 'ANTRENMAN_ONAY_BEKLIYOR', 'baslik': 'Antrenman kaydınızı onaylayın'});
       expect((n.icon, n.link?.type), ('bell', 'dues'));
     });
+
+    test('IADE_INCELEMEDE: sunucu hedefiyle Başvurularım iptal ve iadeler sekmesi; hedefsizse Başvurularım', () {
+      final linked = NotificationMappers.link(const {'olayKodu': 'IADE_INCELEMEDE', 'hedefBaglanti': '/hesabim/basvurular?durum=iptal-iade'})!;
+      expect((linked.type, linked.id), ('applications', 'iptal-iade'));
+      expect(NotificationMappers.link(const {'olayKodu': 'IADE_INCELEMEDE'})?.type, 'applications');
+    });
   });
 
   group('canlı uçlar', () {

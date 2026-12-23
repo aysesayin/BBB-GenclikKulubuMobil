@@ -52,7 +52,11 @@ class ApplicationCard extends StatelessWidget {
       if (coupon > 0) l.svcAppCouponNote(SvcFmt.price(context, coupon)),
       if (app.status == ApplicationStatus.paymentIncomplete && refund == null) l.basvuruIncompleteNote,
       // Kayda açılan para iadesi (site gibi): durum ve tutar; bakiyeye ya da kupona döndüyse o da.
-      if (refund != null) l.basvuruRefundNote(requestStatusText(context, refund.status), Fmt.currency(refund.approved ?? refund.requested)),
+      if (refund != null)
+        switch (refund.shownAmount) {
+          final amount? => l.basvuruRefundNote(requestStatusText(context, refund.status), Fmt.currency(amount)),
+          null => l.basvuruRefundStatusNote(requestStatusText(context, refund.status)),
+        },
       if (refund?.balanceInstitution case final institution?) l.svcDetRefundToBalance(institution),
       if (refund?.couponCode case final code?) l.svcDetRefundCouponCode(code),
       if (app.escort == Escort.parent && app.isActive) l.svcEscortParentCancelNote,

@@ -67,6 +67,13 @@ class RefundRequest {
   /// Bakiyeye tamamlanan iadede kurum adı (`bakiyeKurumAdi`, karar 0007): "İaden {kurum} bakiyene eklendi".
   final String? balanceInstitution;
 
+  /// Vatandaşa gösterilecek tutar (sitenin `iadeTutari`'yla aynı): karar verilmeden (`TALEP`, `ONAY_BEKLIYOR`) ve
+  /// rette null; istenen tutar öneridir, yönetici düşürebilir (proje kararı 0014).
+  num? get shownAmount => switch (status) {
+    RequestStatus.requested || RequestStatus.pending || RequestStatus.rejected => null,
+    _ => approved ?? requested,
+  };
+
   /// Sunucu onaylanmış (ödemesi bekleyen; gider pusulasında kalıcı) ve ödemesi başarısız talebi de açık sayar
   /// (`iade.talep_mevcut`): bunlardan biri varken yeni iade istenemez. Gönderilmekte olan da beklenir.
   bool get open => switch (status) {

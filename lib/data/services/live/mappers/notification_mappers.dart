@@ -54,6 +54,8 @@ abstract final class NotificationMappers {
     'ANTRENMAN_ONAY_BEKLIYOR': 'dues',
     'ANTRENMAN_ONAY_HATIRLATMA': 'dues',
     'ANTRENMAN_ESLESTI': 'dues',
+    // Sistemin iptal ettiği ödenmiş kaydın iadesi personel onayında (GK-043); sunucu `?durum=iptal-iade` hedefini yazar.
+    'IADE_INCELEMEDE': 'applications',
   };
 
   /// Önce `hedefBaglanti`, yoksa eski `hedefTipi/hedefId`, o da yoksa olay kodu → [AppLink]; bilinmeyen / boş hedef →
