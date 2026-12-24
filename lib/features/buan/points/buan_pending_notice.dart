@@ -109,6 +109,9 @@ class _ItemList extends StatelessWidget {
   final List<BuanPendingItem> items;
   final int more;
 
+  /// Tutarın satırın yanında durabildiği en dar kutu (yazı boyutu 1.0'da); daha darda tutar alta iner.
+  static const sideAmountMinWidth = 180.0;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -121,28 +124,33 @@ class _ItemList extends StatelessWidget {
         children: [
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) Divider(height: 12, thickness: 1, color: p.line),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        BuanPendingNotice._name(l, items[i]),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink, height: 1.3),
-                      ),
-                      Text(
-                        BuanPendingNotice._status(l, items[i]),
-                        style: AppTypography.body(12, weight: FontWeight.w700, color: p.warningText, height: 1.3),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(Fmt.signed(items[i].amount), style: AppTypography.number(14, color: p.ink)),
-              ],
+            // Dar kutuda (küçük ekran, büyük yazı) tutar yanda yer kaparsa durum kelime ortasından bölünür: tutar alta iner.
+            LayoutBuilder(
+              builder: (context, box) {
+                final name = Text(
+                  BuanPendingNotice._name(l, items[i]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink, height: 1.3),
+                );
+                final status = Text(
+                  BuanPendingNotice._status(l, items[i]),
+                  style: AppTypography.body(12, weight: FontWeight.w700, color: p.warningText, height: 1.3),
+                );
+                final amount = Text(Fmt.signed(items[i].amount), style: AppTypography.number(14, color: p.ink));
+                if (box.maxWidth < MediaQuery.textScalerOf(context).scale(_ItemList.sideAmountMinWidth)) {
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [name, status, amount]);
+                }
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [name, status]),
+                    ),
+                    const SizedBox(width: 8),
+                    amount,
+                  ],
+                );
+              },
             ),
           ],
           if (more > 0) ...[

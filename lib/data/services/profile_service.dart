@@ -129,12 +129,6 @@ class ProfileService {
         parse: (d) => Json.map(d)['documentId'] as String,
       );
 
-  Future<ApiResult<void>> uploadAvatar({required String path, required String fileName}) async => _client.upload(
-    ApiEndpoints.meAvatar,
-    form: FormData.fromMap({'file': await MultipartFile.fromFile(path, filename: fileName)}),
-    parse: Json.ignore,
-  );
-
   Future<ApiResult<DeleteRequestReceipt>> requestDeletion({String? reason}) => _client.post(
     ApiEndpoints.deleteAccount,
     body: {'reason': ?reason},

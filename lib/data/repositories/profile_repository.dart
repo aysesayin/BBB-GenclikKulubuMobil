@@ -80,8 +80,6 @@ abstract interface class ProfileRepository {
   /// Başvuru kriterleri için belge yükler (sahibi [childId] ya da kişinin kendisi, türü [type]).
   Future<ApiResult<void>> uploadDocument({required String path, required String fileName, String? childId, String? type});
 
-  Future<ApiResult<void>> uploadAvatar({required String path, required String fileName});
-
   /// KVKK hesap silme talebi; makbuz (talep no + süreç bitiş tarihi) döner.
   Future<ApiResult<DeleteRequestReceipt>> requestDeletion({String? reason});
   Future<ApiResult<void>> logout();
@@ -196,10 +194,6 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<ApiResult<void>> uploadDocument({required String path, required String fileName, String? childId, String? type}) =>
       _service.uploadDocument(path: path, fileName: fileName, childId: childId, type: type);
-
-  @override
-  Future<ApiResult<void>> uploadAvatar({required String path, required String fileName}) =>
-      _service.uploadAvatar(path: path, fileName: fileName);
 
   @override
   Future<ApiResult<DeleteRequestReceipt>> requestDeletion({String? reason}) => _service.requestDeletion(reason: reason);

@@ -142,7 +142,6 @@ class ApiEndpoints {
   static const deleteAccount = '/users/me/delete-request';
   static const digitalCard = '/users/me/card'; // dinamik QR token + 4 haneli kod
   static const digitalCardToken = '/users/me/card/token'; // 30 sn'lik dönen token
-  static const meAvatar = '/users/me/avatar'; // çok parçalı profil fotoğrafı yükleme
 
   // İçerik
   static const home = '/home'; // banner, story, kısayollar, öneriler (tek çağrı)

@@ -241,20 +241,57 @@ class _StatStrip extends StatelessWidget {
     return AppCard(
       padding: EdgeInsets.zero,
       clip: true,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < shown.length; i++) ...[
-              if (i > 0) VerticalDivider(width: 1, thickness: 1, color: p.line),
-              Expanded(
-                child: _StatCellView(cell: shown[i], onRetry: onRetry),
-              ),
-            ],
-          ],
-        ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Etiketin en uzun kelimesi hücreye sığmıyorsa (dar ekran, büyük yazı) kelime ortadan bölünmesin: alt alta.
+          final cellWidth = (box.maxWidth - (shown.length - 1)) / shown.length;
+          if (shown.length > 1 && _longestWord(context, shown) + _StatCellView.horizontalPadding > cellWidth) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < shown.length; i++) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: p.line),
+                  _StatCellView(cell: shown[i], onRetry: onRetry),
+                ],
+              ],
+            );
+          }
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < shown.length; i++) ...[
+                  if (i > 0) VerticalDivider(width: 1, thickness: 1, color: p.line),
+                  Expanded(
+                    child: _StatCellView(cell: shown[i], onRetry: onRetry),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
       ),
     );
+  }
+
+  /// Etiket ve notlardaki en uzun kelimenin çizim genişliği (kişinin yazı boyutuyla).
+  static double _longestWord(BuildContext context, List<_StatCell> cells) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    var widest = 0.0;
+    for (final c in cells) {
+      final texts = [(c.label, _StatCellView.labelStyle(context)), if (c.note case final n?) (n, _StatCellView.noteStyle(context))];
+      for (final (text, style) in texts) {
+        for (final word in text.split(RegExp(r'\s+'))) {
+          if (word.isEmpty) continue;
+          final painter = TextPainter(text: TextSpan(text: word, style: style), textDirection: direction, textScaler: scaler, maxLines: 1)
+            ..layout();
+          if (painter.width > widest) widest = painter.width;
+          painter.dispose();
+        }
+      }
+    }
+    return widest;
   }
 }
 
@@ -283,6 +320,15 @@ class _StatCellView extends StatelessWidget {
 
   final _StatCell cell;
   final Future<void> Function() onRetry;
+
+  /// İç boşluğun yatay toplamı (12 + 10): sığma hesabı ([_StatStrip]) bununla yapılır.
+  static const horizontalPadding = 22.0;
+
+  static TextStyle labelStyle(BuildContext context) =>
+      AppTypography.body(12, weight: FontWeight.w700, color: context.palette.mut, height: 1.25);
+
+  static TextStyle noteStyle(BuildContext context) =>
+      AppTypography.body(11, weight: FontWeight.w800, color: context.palette.warningText, height: 1.25);
 
   @override
   Widget build(BuildContext context) {
@@ -339,14 +385,14 @@ class _StatCellView extends StatelessWidget {
                 cell.label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.body(12, weight: FontWeight.w700, color: p.mut, height: 1.25),
+                style: labelStyle(context),
               ),
               if (cell.note case final note?)
                 Text(
                   note,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.body(11, weight: FontWeight.w800, color: p.warningText, height: 1.25),
+                  style: noteStyle(context),
                 ),
             ],
           ),
@@ -512,6 +558,9 @@ class _Deadlines extends StatelessWidget {
   final List<WalletItem>? deals;
   final DateTime now;
 
+  /// Rozetin başlığın yanında durabildiği en dar satır (yazı boyutu 1.0'da); daha darda rozet alta iner.
+  static const sideBadgeMinWidth = 240.0;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -597,10 +646,18 @@ class _Deadlines extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 semanticLabel: [if (d.brand.isNotEmpty) d.brand, title, until, ?daysLeft, l.cardStateUnused].join(', '),
                 child: ExcludeSemantics(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final badge = TagBadge(
+                        label: l.cardStateUnused,
+                        background: p.successSoft,
+                        foreground: p.successText,
+                        fontSize: 11,
+                      );
+                      // Dar ekranda / büyük yazıda rozet başlığın yanında yer kaparsa başlık kelime ortasından bölünür:
+                      // rozet alta iner.
+                      final narrow = box.maxWidth < MediaQuery.textScalerOf(context).scale(_Deadlines.sideBadgeMinWidth);
+                      final details = Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (d.brand.isNotEmpty)
@@ -622,17 +679,12 @@ class _Deadlines extends StatelessWidget {
                                 if (daysLeft != null) Text(' · $daysLeft', style: dateStyle),
                               ],
                             ),
+                            if (narrow) ...[const SizedBox(height: 6), badge],
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      TagBadge(
-                        label: l.cardStateUnused,
-                        background: p.successSoft,
-                        foreground: p.successText,
-                        fontSize: 11,
-                      ),
-                    ],
+                        );
+                      if (narrow) return details;
+                      return Row(children: [Expanded(child: details), const SizedBox(width: 10), badge]);
+                    },
                   ),
                 ),
               );

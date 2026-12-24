@@ -129,12 +129,13 @@ class _Body extends StatelessWidget {
           onAction: toApplications,
         );
       case EventApplyKind.failed:
+        // Kayıt kapandı: banka reddi değil (o ödeme ekranında yeniden denenir), ödeme süresi doldu (site metni).
         PaymentNotice.show(
           context,
           tone: PaymentNoticeTone.failed,
           title: l.eventPayFailedTitle,
-          body: l.eventPayFailedBody,
-          detail: outcome.message,
+          body: l.svcPayExpired,
+          detail: outcome.message == l.svcPayExpired ? null : outcome.message,
         );
       case EventApplyKind.waitlisted || EventApplyKind.applied:
         final text = outcome.kind == EventApplyKind.waitlisted

@@ -401,9 +401,6 @@ class LiveProfileService extends ProfileService {
         documentType: type,
       )).map((_) {});
 
-  @override
-  Future<ApiResult<void>> uploadAvatar({required String path, required String fileName}) async => const Failure(notInLive);
-
   /// KVKK silme merkezi hesapta yürütülür; Gençlik Kulübü'nde uç yok.
   @override
   Future<ApiResult<DeleteRequestReceipt>> requestDeletion({String? reason}) async {

@@ -39,7 +39,6 @@
   "eventPayCheckingTitle": "Checking your payment",
   "eventPayCheckingBody": "The result will appear in My applications within a few minutes. Don't pay again.",
   "eventPayFailedTitle": "Payment failed",
-  "eventPayFailedBody": "Your card wasn't charged and your application was cancelled. Apply again to retry.",
   "eventFullCta": "Fully booked",
   "eventClosedCta": "Applications closed",
   "eventQuotaBlockedCta": "Quota used",

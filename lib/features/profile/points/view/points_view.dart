@@ -87,11 +87,10 @@ class _Timeline extends StatelessWidget {
         const SizedBox(height: 14),
         BuanSummaryBox(summary: summary, failed: summaryFailed, onRetry: vm.retrySummary, framed: true),
       ],
-      if (totals != null) ...[
-        if (summary == null && !summaryFailed) ...[
-          const SizedBox(height: 14),
-          PointsSummary(earned: totals.earned, balance: balance),
-        ],
+      // Özet kutusu varken bekleyen puan onun "Onay bekleyen" satırındadır (site gibi, ayrı uyarı yok); eski özette uyarı.
+      if (totals != null && summary == null && !summaryFailed) ...[
+        const SizedBox(height: 14),
+        PointsSummary(earned: totals.earned, balance: balance),
         // Yazım ya da onay bekleyen puan, diğer sayfalarla aynı sayı (ortak depo; yoksa bu sayfanın toplamı). Sayfa
         // yenilenince depo da tazelenir.
         BuanPointsBuilder(

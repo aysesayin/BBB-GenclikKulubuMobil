@@ -39,7 +39,6 @@
   "eventPayCheckingTitle": "Ödemen kontrol ediliyor",
   "eventPayCheckingBody": "Sonuç birkaç dakika içinde Başvurularım'da görünür. Tekrar ödeme yapma.",
   "eventPayFailedTitle": "Ödeme yapılamadı",
-  "eventPayFailedBody": "Kartından para çekilmedi ve başvurun iptal edildi. Tekrar denemek için yeniden başvurabilirsin.",
   "eventFullCta": "Kontenjan dolu",
   "eventClosedCta": "Başvurular kapandı",
   "eventQuotaBlockedCta": "Kota hakkın dolu",
