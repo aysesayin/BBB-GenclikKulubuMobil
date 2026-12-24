@@ -54,15 +54,6 @@ class _Body extends StatelessWidget {
                 if (!ApiConfig.isLive || vm.hasBalance) BuanBalanceChip(balance: vm.balance),
               ],
             ),
-            // Hesaba henüz yüklenmemiş puan harcanamaz: bakiyenin neden eksik göründüğü burada da yazar.
-            BuanPointsBuilder(
-              builder: (context, points) => BuanPendingNotice(
-                amount: points.pending,
-                items: points.items,
-                onTap: () => context.push(Routes.points),
-                margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              ),
-            ),
             Expanded(
               child: ViewStateBuilder<BuanMarket>(
                 state: vm.state,
@@ -109,6 +100,16 @@ class _Content extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.only(bottom: bottom + 24),
           children: [
+            // Hesaba henüz yüklenmemiş puan harcanamaz: bakiyenin neden eksik göründüğü burada da yazar. Listeyle
+            // kayar; sabit başlık altında dursa büyük yazıda ekrana sığmaz.
+            BuanPointsBuilder(
+              builder: (context, points) => BuanPendingNotice(
+                amount: points.pending,
+                items: points.items,
+                onTap: () => context.push(Routes.points),
+                margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              ),
+            ),
             if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
             if (featured != null)
               Padding(

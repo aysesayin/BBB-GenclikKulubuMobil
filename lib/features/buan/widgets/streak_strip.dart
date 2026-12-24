@@ -13,6 +13,9 @@ class StreakStrip extends StatelessWidget {
 
   final BuanStreak streak;
 
+  /// Bonus notunun başlıkla yan yana kalması için gereken en dar genişlik (yazı ölçeği 1'de).
+  static const double sideBonusMinWidth = 240;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -29,22 +32,36 @@ class StreakStrip extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                AppIcon(AppIcons.flame, size: 22, color: p.ctaShadow, fill: p.cta, strokeWidth: 1.5),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l.buanStreakTitle(st.days),
-                    style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink),
-                  ),
-                ),
-                if (bonusDay != null && bonus != null)
-                  Text(
-                    l.buanStreakBonus(bonusDay, Fmt.number(bonus)),
-                    style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
-                  ),
-              ],
+            LayoutBuilder(
+              builder: (context, box) {
+                final title = Text(
+                  l.buanStreakTitle(st.days),
+                  style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink),
+                );
+                final bonusText = bonusDay != null && bonus != null
+                    ? Text(
+                        l.buanStreakBonus(bonusDay, Fmt.number(bonus)),
+                        style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                      )
+                    : null;
+                // Dar ekranda / büyük yazıda bonus notu başlığın altına iner; yan yana kalırsa başlık kelime ortasından bölünür.
+                final narrow = box.maxWidth < MediaQuery.textScalerOf(context).scale(StreakStrip.sideBonusMinWidth);
+                return Row(
+                  children: [
+                    AppIcon(AppIcons.flame, size: 22, color: p.ctaShadow, fill: p.cta, strokeWidth: 1.5),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: narrow && bonusText != null
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [title, const SizedBox(height: 2), bonusText],
+                            )
+                          : title,
+                    ),
+                    if (!narrow && bonusText != null) bonusText,
+                  ],
+                );
+              },
             ),
             if (week.isNotEmpty) ...[
               const SizedBox(height: 10),

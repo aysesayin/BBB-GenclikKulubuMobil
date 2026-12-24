@@ -90,7 +90,8 @@ class RewardCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
+                      // İki sütunda büyük yazıda uzun sözcük harf ortasından bölünmez, sığacak kadar küçülür.
+                      child: UnbrokenText(
                         reward.title,
                         style: AppTypography.body(14, weight: FontWeight.w800, height: 1.25, color: p.ink),
                       ),
