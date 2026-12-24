@@ -145,7 +145,8 @@ class HeroBalance extends StatelessWidget {
   }
 }
 
-/// Seviye kartı: "Sv 3 · Kâşif" çipi + "Efsane seviyesine 7.550", ilerleme çubuğu, seviye adları.
+/// Seviye kartı: "Sv 3 · Kâşif" çipi + "Efsane seviyesine 7.550", ilerleme çubuğu, seviye adları (çok seviyede her ad
+/// kendi payında solarak kısalır).
 class HeroLevelCard extends StatelessWidget {
   const HeroLevelCard({super.key, required this.level});
 
@@ -168,31 +169,42 @@ class HeroLevelCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(color: p.cta, borderRadius: BorderRadius.circular(10)),
-                child: Text(
-                  l.buanLevelChip(lv.level, lv.name),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: AppTypography.body(13, weight: FontWeight.w900, color: p.onCta),
-                ),
-              ),
-              const Spacer(),
-              if (next != null)
-                Flexible(
-                  flex: 3,
-                  child: Text(
-                    l.buanLevelToNext(next, Fmt.number(lv.pointsToNext)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: AppTypography.number(13, color: soft),
+          // Seviye adı panelden serbest (15+ seviye, uzun ad): çip satırın en çok yarısını alır ve tek satırda kısalır,
+          // kalan yer "sonraki seviyeye" metninin. Kısalan metni ekran okuyucu yine tam okur.
+          LayoutBuilder(
+            builder: (context, c) {
+              final chip = l.buanLevelChip(lv.level, lv.name);
+              return Row(
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: next == null ? c.maxWidth : c.maxWidth * .5),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(color: p.cta, borderRadius: BorderRadius.circular(10)),
+                      child: Text(
+                        chip,
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.body(13, weight: FontWeight.w900, color: p.onCta),
+                      ),
+                    ),
                   ),
-                ),
-            ],
+                  if (next != null) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l.buanLevelToNext(next, Fmt.number(lv.pointsToNext)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: AppTypography.number(13, color: soft),
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
           const SizedBox(height: 8),
           Semantics(

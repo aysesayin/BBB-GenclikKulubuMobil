@@ -19,8 +19,11 @@ abstract class DigitalCard with _$DigitalCard {
 
     /// "0016 4821"
     required String memberNo,
-    @Default(1) int level,
-    @Default('') String levelName,
+
+    /// Belediye ya da bağlı kuruluş personeli (canlıda `profil.nitelikler` içinde `personel` ya da `personel:{kurum}`;
+    /// yakın niteliği sayılmaz): kart yüzünde "Personel" etiketi. Yalnız bilgidir, kurum kodu gösterilmez. Seviye
+    /// rozeti karta `GET buan/seviye`'den gelir (kart modelinde değil).
+    @Default(false) bool staff,
 
     /// KVKK: yalnız maskeli TCKN gelir ("1234*****90").
     String? maskedTckn,

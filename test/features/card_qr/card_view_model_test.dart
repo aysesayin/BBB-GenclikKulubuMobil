@@ -1,7 +1,9 @@
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/card/digital_card.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/view_model/card_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -11,7 +13,7 @@ import 'card_mocks.dart';
 void main() {
   late MockCardRepository repo;
   late DateTime now;
-  const card = DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '0016 4821', level: 3, levelName: 'Kâşif', maskedTckn: '1234*****90');
+  const card = DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '0016 4821', maskedTckn: '1234*****90');
   const token = CardToken(token: 'tok-1', pin: '8315');
 
   setUp(() {
@@ -105,5 +107,58 @@ void main() {
     vm.setActive(true);
     await Future<void>.delayed(Duration.zero);
     verify(() => repo.token()).called(2);
+  });
+
+  group('seviye rozeti (buan/seviye)', () {
+    late MockUsageBuanRepository buan;
+    const level = BuanLevel(level: 12, name: 'Efsanevi Gençlik Kulübü Büyük Kaşifi', tiers: ['Çaylak', 'Gezgin']);
+
+    setUp(() {
+      buan = MockUsageBuanRepository();
+      when(() => buan.level()).thenAnswer((_) async => const Success(level));
+    });
+
+    CardViewModel withBuan({ChildAccess access = ChildAccess.adult}) =>
+        CardViewModel(repo, clock: () => now, autoTick: false, buan: buan, childAccess: () => access);
+
+    test('seviye tanımlıysa yalnız seviye adı ("Sv N" yok)', () async {
+      final vm = withBuan();
+      await vm.load();
+      expect(vm.levelName, 'Efsanevi Gençlik Kulübü Büyük Kaşifi');
+    });
+
+    test('seviyeler boşsa ya da ad boşsa rozet yok', () async {
+      when(() => buan.level()).thenAnswer((_) async => const Success(BuanLevel(level: 1, name: 'Çaylak')));
+      final vm = withBuan();
+      await vm.load();
+      expect(vm.levelName, isNull);
+      when(() => buan.level()).thenAnswer((_) async => const Success(BuanLevel(level: 1, name: '  ', tiers: ['Çaylak'])));
+      await vm.load();
+      expect(vm.levelName, isNull);
+    });
+
+    test('seviye okunamazsa rozet yok; kart yine gelir', () async {
+      when(() => buan.level()).thenAnswer((_) async => const Failure(ServerException()));
+      final vm = withBuan();
+      await vm.load();
+      expect(vm.levelName, isNull);
+      expect(vm.card.dataOrNull?.fullName, 'Ayşe Su');
+    });
+
+    test('çocukta BUAN izni kapalıysa seviye hiç istenmez; açıksa gelir', () async {
+      final off = withBuan(access: const ChildAccess(isChild: true, permissions: {ChildPermission.game}));
+      await off.load();
+      expect(off.levelName, isNull);
+      verifyNever(() => buan.level());
+      final on = withBuan(access: const ChildAccess(isChild: true, permissions: {ChildPermission.buan}));
+      await on.load();
+      expect(on.levelName, level.name);
+    });
+
+    test('BuanRepository verilmezse (turnike) seviye istenmez', () async {
+      final vm = build();
+      await vm.load();
+      expect(vm.levelName, isNull);
+    });
   });
 }

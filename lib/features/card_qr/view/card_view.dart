@@ -45,7 +45,14 @@ class CardView extends StatelessWidget {
     if (!member) return const CardGuestWall();
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => CardViewModel(sl<CardRepository>())..load()),
+        ChangeNotifierProvider(
+          create: (_) => CardViewModel(
+            sl<CardRepository>(),
+            // Kart yüzündeki seviye rozeti (`buan/seviye`); çocukta BUAN izni kapalıysa istenmez.
+            buan: sl<BuanRepository>(),
+            childAccess: () => ChildAccessScope.read(context),
+          )..load(),
+        ),
         ChangeNotifierProvider(
           create: (_) => CardUsageViewModel(
             opportunities: sl<OpportunityRepository>(),
@@ -175,9 +182,9 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
       ..showSnackBar(SnackBar(content: Text(context.l10n.cardUserCodeCopied)));
   }
 
-  void _showDetails(DigitalCard card, VoidCallback? copy) => AppSheet.show<void>(
+  void _showDetails(DigitalCard card, VoidCallback? copy, String? level) => AppSheet.show<void>(
     context,
-    builder: (_) => CardDetails(card: card, onCopyCode: copy),
+    builder: (_) => CardDetails(card: card, levelName: level, onCopyCode: copy),
   );
 
   @override
@@ -192,7 +199,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
   Widget build(BuildContext context) {
     // Model her saniye bildirir (turnike ekranı için); sayfa yalnız bu alanlar değişince yeniden kurulur, geri sayım arka
     // yüzde kendi satırında yenilenir. Burada modelden yeni bir alan okunursa bu listeye de eklenmeli.
-    context.select<CardViewModel, Object>((vm) => (vm.card, vm.offline, vm.active, vm.token?.token, vm.pin, vm.ttl));
+    context.select<CardViewModel, Object?>((vm) => (vm.card, vm.offline, vm.active, vm.token?.token, vm.pin, vm.ttl, vm.levelName));
     final vm = context.read<CardViewModel>();
     final p = context.palette;
     final l = context.l10n;
@@ -205,11 +212,17 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
     // Kullanıcı kodu ekrandaki biçimiyle (`ABCD-EFGH`) kopyalanır, profildeki gibi.
     final code = card?.displayUserCode;
     final VoidCallback? copy = code == null ? null : () => _copyCode(code);
+    // "Personel" etiketi çocuk oturumunda çizilmez (velinin niteliği çocuğun kartına geçmez; sözleşme §7).
+    final staff = (card?.staff ?? false) && !ChildAccessScope.of(context).isChild;
+    final level = vm.levelName;
+    // Site `dugmeAdi` sırası: ad, kullanıcı kodu, Personel, seviye; çevirme ipucu düğümün hint'inde (FlipCard).
     final frontLabel = card == null
         ? ''
         : [
-            card.memberNo.isEmpty ? card.fullName : l.cardSemantics(card.fullName, card.memberNo, card.levelName),
+            card.memberNo.isEmpty ? card.fullName : l.cardSemantics(card.fullName, card.memberNo),
             if (code != null) l.cardUserCodeSemantics(code),
+            if (staff) l.cardStaffTag,
+            ?level,
           ].join(', ');
     return Scaffold(
       backgroundColor: p.bg,
@@ -252,7 +265,8 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                       name: card.fullName,
                       memberNo: card.memberNo,
                       userCode: code,
-                      levelLabel: card.level > 0 ? l.cardLevelBadge(card.level, card.levelName) : null,
+                      levelLabel: level,
+                      staff: staff,
                       semanticLabel: frontLabel,
                     ),
                     back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.countdown, ttl: vm.ttl),
@@ -280,13 +294,16 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                           ),
                         ),
                       ),
-                      TextButton.icon(
-                        onPressed: () => _showDetails(card, copy),
-                        style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), foregroundColor: p.teal),
-                        icon: AppIcon(AppIcons.info, size: 16, color: p.teal, strokeWidth: 2.4),
-                        label: Text(
-                          l.cardDetailsTitle,
-                          style: AppTypography.body(13, weight: FontWeight.w800, color: p.teal),
+                      // Büyük yazıda (320 px, ×2) düğme satırı taşırmaz: etiketi kendi payında alt satıra geçer.
+                      Flexible(
+                        child: TextButton.icon(
+                          onPressed: () => _showDetails(card, copy, level),
+                          style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), foregroundColor: p.teal),
+                          icon: AppIcon(AppIcons.info, size: 16, color: p.teal, strokeWidth: 2.4),
+                          label: Text(
+                            l.cardDetailsTitle,
+                            style: AppTypography.body(13, weight: FontWeight.w800, color: p.teal),
+                          ),
                         ),
                       ),
                     ],

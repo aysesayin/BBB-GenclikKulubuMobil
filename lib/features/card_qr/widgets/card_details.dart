@@ -6,12 +6,15 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/card/digital_card.dart';
 import '../../../l10n/l10n.dart';
 
-/// Kartım › "Kart bilgileri": kartın ayrıntıları alt alta. Değeri olmayan satır çizilmez (canlıda üye no / seviye yok).
-/// Kullanıcı kodu satırının yanındaki düğme kodu kopyalar ([onCopyCode]).
+/// Kartım › "Kart bilgileri": kartın ayrıntıları alt alta. Değeri olmayan satır çizilmez (canlıda üye no yok; seviye
+/// rozeti yoksa seviye satırı da yok). Kullanıcı kodu satırının yanındaki düğme kodu kopyalar ([onCopyCode]).
 class CardDetails extends StatelessWidget {
-  const CardDetails({super.key, required this.card, this.onCopyCode});
+  const CardDetails({super.key, required this.card, this.levelName, this.onCopyCode});
 
   final DigitalCard card;
+
+  /// Kart yüzündeki seviye rozetinin adı (`GET buan/seviye`); null → satır çizilmez.
+  final String? levelName;
   final VoidCallback? onCopyCode;
 
   @override
@@ -22,7 +25,7 @@ class CardDetails extends StatelessWidget {
       if (card.displayUserCode case final code?) _Row(label: l.cardDetailUserCode, value: code, mono: true, onCopy: onCopyCode),
       _Row(label: l.cardDetailName, value: card.fullName),
       if (card.memberNo.isNotEmpty) _Row(label: l.cardDetailMemberNo, value: card.memberNo, mono: true),
-      if (card.level > 0) _Row(label: l.cardDetailLevel, value: l.cardLevelBadge(card.level, card.levelName)),
+      if (levelName case final level?) _Row(label: l.cardDetailLevel, value: level),
       if (card.maskedTckn case final t? when t.isNotEmpty) _Row(label: l.cardDetailTckn, value: t, mono: true),
       if (card.birthDate case final d?) _Row(label: l.cardDetailBirth, value: Fmt.fullDate(d, locale)),
       // Üyelik durumu ("Aktif üye") ve üyelik başlangıcı kartta hiç yazmaz (16 Ara kullanıcı kararı).

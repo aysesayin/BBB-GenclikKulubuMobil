@@ -5,26 +5,45 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
+import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
+import '../../../core/network/live_features.dart';
 import '../../../data/models/card/digital_card.dart';
+import '../../../data/models/profile/child_access.dart';
+import '../../../data/repositories/buan_repository.dart';
 import '../../../data/repositories/card_repository.dart';
 
 /// D1 · Kartım: kart bilgisi + 30 sn'de bir yenilenen dinamik QR.
 ///
 /// Çevrimdışıyken (token alınamazsa) güvenli depodaki son geçerli 4 haneli kod gösterilir.
 /// Görünüm sekme görünür değilken [setActive] ile sayacı durdurur.
+///
+/// [buan] verilirse kart yüzündeki seviye rozeti `GET buan/seviye`'den okunur (site `GenclikKarti.vue`); verilmezse
+/// (turnike ekranı) rozet istenmez.
 class CardViewModel extends BaseViewModel {
-  CardViewModel(this._repo, {DateTime Function()? clock, this.autoTick = true}) : _now = clock ?? DateTime.now;
+  CardViewModel(this._repo, {DateTime Function()? clock, this.autoTick = true, BuanRepository? buan, ChildAccess Function()? childAccess})
+    : _now = clock ?? DateTime.now,
+      _buan = buan,
+      _childAccess = childAccess ?? (() => ChildAccess.adult);
 
   final CardRepository _repo;
   final DateTime Function() _now;
+  final BuanRepository? _buan;
+
+  /// Oturumun çocuk erişimi: BUAN izni kapalıysa seviye istenmez (sunucu 403 döner).
+  final ChildAccess Function() _childAccess;
 
   /// Testlerde false → zamanlayıcı yerine [tick] elle çağrılır.
   final bool autoTick;
 
   ViewState<DigitalCard> _card = const ViewIdle();
   ViewState<DigitalCard> get card => _card;
+
+  /// Kart yüzündeki seviye rozeti: yalnız seviye adı (site gibi "Sv N" yok). Seviye tanımı yoksa (`seviyeler` boş),
+  /// ad boşsa, okunamazsa ya da çocuğun BUAN izni kapalıysa null → rozet çizilmez (karar 0048).
+  String? _levelName;
+  String? get levelName => _levelName;
 
   CardToken? _token;
   CardToken? get token => _token;
@@ -83,7 +102,7 @@ class CardViewModel extends BaseViewModel {
   Future<void> load() async {
     _card = ViewLoading(previous: _card.dataOrNull);
     notify();
-    await Future.wait([_loadCard(), refreshToken()]);
+    await Future.wait([_loadCard(), refreshToken(), _loadLevel()]);
   }
 
   Future<void> refresh() => load();
@@ -94,6 +113,22 @@ class CardViewModel extends BaseViewModel {
     _card = switch (r) {
       Success(:final data, :final fromCache) => ViewSuccess(data, fromCache: fromCache),
       Failure(:final error, :final cached) => ViewError(error, cached: cached),
+    };
+    notify();
+  }
+
+  Future<void> _loadLevel() async {
+    final buan = _buan;
+    final off = ApiConfig.isLive && !LiveFeatures.on(LiveDomain.buan);
+    if (buan == null || off || !_childAccess().allows(ChildPermission.buan)) {
+      _levelName = null;
+      return;
+    }
+    final r = await buan.level();
+    if (isDisposed) return;
+    _levelName = switch (r) {
+      Success(:final data) when data.tiers.isNotEmpty && data.name.trim().isNotEmpty => data.name.trim(),
+      _ => null,
     };
     notify();
   }

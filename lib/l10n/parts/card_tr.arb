@@ -1,17 +1,7 @@
 {
   "@@locale": "tr",
   "cardBrightnessUp": "Parlaklık arttı",
-  "cardLevelBadge": "Sv {level} · {name}",
-  "@cardLevelBadge": {
-    "placeholders": {
-      "level": {
-        "type": "int"
-      },
-      "name": {
-        "type": "String"
-      }
-    }
-  },
+  "cardStaffTag": "Personel",
   "cardMemberNoLabel": "ÜYE NO",
   "cardUserCodeLabel": "KULLANICI KODU",
   "cardUserCodeSemantics": "kullanıcı kodu {code}",
@@ -22,16 +12,13 @@
       }
     }
   },
-  "cardSemantics": "Dijital Gençlik Kartı: {name}, üye no {no}, seviye {level}",
+  "cardSemantics": "Dijital Gençlik Kartı: {name}, üye no {no}",
   "@cardSemantics": {
     "placeholders": {
       "name": {
         "type": "String"
       },
       "no": {
-        "type": "String"
-      },
-      "level": {
         "type": "String"
       }
     }

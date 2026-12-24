@@ -19,6 +19,7 @@ class HoloCard extends StatefulWidget {
     required this.memberNo,
     this.userCode,
     this.levelLabel,
+    this.staff = false,
     required this.semanticLabel,
     this.live = true,
     this.qrBadge = false,
@@ -30,8 +31,17 @@ class HoloCard extends StatefulWidget {
   /// gizlenir. Üyelik durumu ve katılış tarihi kart yüzünde yok (yalnız "Kart bilgileri"nde).
   final String? userCode;
 
-  /// Seviye rozeti (BUAN); canlıda yok → gizlenir.
+  /// Seviye rozeti (BUAN): yalnız seviye adı (`GET buan/seviye`); yoksa gizlenir. Uzun ad rozette tek satırda kısalır
+  /// (satırın en çok %40'ı), tam adı [semanticLabel] okur.
   final String? levelLabel;
+
+  /// Belediye personeli: marka başlığının altında "Personel" etiketi (site `GenclikKarti.vue`). Çocuk oturumunda
+  /// çağıran false verir; kurum kodu yazılmaz.
+  final bool staff;
+
+  /// Seviye rozetinin başlık satırındaki en büyük payı: uzun seviye adı (15+ seviye, panelden serbest ad) marka
+  /// başlığını ve QR simgesini itmez, kısalır.
+  static const levelMaxShare = .4;
 
   /// false → sensör dinlenmez (sekme gizli, misafir önizlemesi).
   final bool live;
@@ -181,36 +191,46 @@ class _HoloCardState extends State<HoloCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(l.brandCity, style: AppTypography.script(20, color: p.secondary)),
-                                  Text(l.brandClub, style: AppTypography.display(18, height: .95, color: p.onBuan).copyWith(letterSpacing: .6)),
-                                ],
-                              ),
-                            ),
-                            if (widget.levelLabel case final level?)
-                              Transform.rotate(
-                                angle: 4 * deg,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(
-                                    color: p.cta,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: p.onTile, width: 2),
-                                  ),
-                                  child: Text(
-                                    level,
-                                    style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta),
-                                  ),
+                        // Satır genişliği ShrinkToFit'ten gelir (sınırlı): rozetin en büyük genişliği ondan hesaplanır.
+                        LayoutBuilder(
+                          builder: (context, c) => Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(l.brandCity, style: AppTypography.script(20, color: p.secondary)),
+                                    Text(l.brandClub, style: AppTypography.display(18, height: .95, color: p.onBuan).copyWith(letterSpacing: .6)),
+                                    if (widget.staff) const _StaffTag(),
+                                  ],
                                 ),
                               ),
-                            if (widget.qrBadge) ...[const SizedBox(width: 10), const _QrBadge()],
-                          ],
+                              if (widget.levelLabel case final level?)
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(maxWidth: c.maxWidth * HoloCard.levelMaxShare),
+                                  child: Transform.rotate(
+                                    angle: 4 * deg,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: p.cta,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(color: p.onTile, width: 2),
+                                      ),
+                                      child: Text(
+                                        level,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTypography.body(12, weight: FontWeight.w900, color: p.onCta),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              if (widget.qrBadge) ...[const SizedBox(width: 10), const _QrBadge()],
+                            ],
+                          ),
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,6 +258,29 @@ class _HoloCardState extends State<HoloCard> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Marka başlığının altındaki "Personel" etiketi: koyu zeminde açık yazı, küçük yuvarlak köşeli çip (site
+/// `genclik-karti-personel`). Dar kartta tek satırda kısalır.
+class _StaffTag extends StatelessWidget {
+  const _StaffTag();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: p.onTile, borderRadius: BorderRadius.circular(8)),
+      child: Text(
+        context.l10n.cardStaffTag,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.body(11, weight: FontWeight.w900, color: p.paper, height: 1.25),
       ),
     );
   }

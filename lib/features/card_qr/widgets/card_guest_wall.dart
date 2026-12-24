@@ -28,7 +28,7 @@ class CardGuestWall extends StatelessWidget {
                 live: false,
                 name: l.cardGuestName,
                 memberNo: l.cardGuestMemberNo,
-                levelLabel: l.cardLevelBadge(1, l.cardGuestLevel),
+                levelLabel: l.cardGuestLevel,
                 semanticLabel: l.cardGuestPreview,
               ),
             ),

@@ -23,10 +23,10 @@ void main() {
   const kod = {'kod': 'eyJ5dWsi.c2lnbmF0dXJl', 'kisaKod': '004213', 'gecerlilik': '2026-12-01T10:01:00Z', 'sunucuZamani': '2026-12-01T10:00:00Z'};
 
   group('MemberCardMappers', () {
-    test('profil → kart yüzü: ad soyad; üye no ve seviye canlıda yok (ekranda gizlenir)', () {
+    test('profil → kart yüzü: ad soyad; üye no canlıda yok (ekranda gizlenir), nitelik yoksa personel değil', () {
       final c = MemberCardMappers.card({'id': 'v1', 'ad': 'Ayşe', 'soyad': 'Su'});
       expect(c.fullName, 'Ayşe Su');
-      expect((c.memberNo, c.level, c.maskedTckn), ('', 0, null));
+      expect((c.memberNo, c.maskedTckn, c.staff), ('', null, false));
       // Kullanıcı kodu claim'i gelmediyse kartta kod satırı yok (iç kimlik `id` gösterilmez).
       expect((c.userCode, c.displayUserCode), ('', null));
     });
@@ -53,6 +53,19 @@ void main() {
       expect(MemberCardMappers.card({'ad': 'A', 'durum': 'ASKIDA'}).status, MemberStatus.suspended);
       expect(MemberCardMappers.card({'ad': 'A', 'durum': 'YASAKLI'}).status, MemberStatus.banned);
       expect(MemberCardMappers.card({'ad': 'A'}).status, MemberStatus.unknown);
+    });
+
+    test('personel niteliği (site personelMi): personel ve personel:{kurum} sayılır, yakını ve diğerleri sayılmaz', () {
+      expect(MemberCardMappers.isStaff(['personel']), isTrue);
+      expect(MemberCardMappers.isStaff(['ogrenci', 'personel:buski']), isTrue);
+      expect(MemberCardMappers.isStaff(['personel_yakini:buski']), isFalse);
+      expect(MemberCardMappers.isStaff(['personel_yakini', 'ogrenci', 'engelli', 'personelx', 'eski_personel']), isFalse);
+      expect(MemberCardMappers.isStaff(const []), isFalse);
+      expect(MemberCardMappers.card({'ad': 'A', 'nitelikler': ['personel:buski']}).staff, isTrue);
+      expect(MemberCardMappers.card({'ad': 'A', 'nitelikler': ['personel_yakini:bbb']}).staff, isFalse);
+      // Liste dışı biçim (null, metin olmayan öğe) kartı düşürmez.
+      expect(MemberCardMappers.card({'ad': 'A', 'nitelikler': null}).staff, isFalse);
+      expect(MemberCardMappers.card({'ad': 'A', 'nitelikler': [1, 'personel']}).staff, isTrue);
     });
 
     test('kartim/kod → QR değeri + 6 haneli kod; ömrün yarısında yenilenir (sunucu saatiyle)', () {

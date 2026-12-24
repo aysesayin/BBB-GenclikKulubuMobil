@@ -11,7 +11,7 @@ abstract final class MemberCardMappers {
     firstName: LiveJson.str(profil, 'ad'),
     lastName: LiveJson.str(profil, 'soyad'),
     memberNo: '',
-    level: 0,
+    staff: isStaff(LiveJson.strings(profil, 'nitelikler')),
     userCode: LiveJson.str(profil, 'kullaniciKodu').trim(),
     maskedTckn: switch (LiveJson.str(profil, 'tcNoMaskeli')) {
       '' => null,
@@ -28,6 +28,10 @@ abstract final class MemberCardMappers {
     phoneMasked: LiveJson.str(profil, 'telefonMaskeli'),
     emailMasked: LiveJson.str(profil, 'epostaMaskeli'),
   );
+
+  /// Bursa Hesabı'nın personel niteliği: `personel` ya da `personel:{kurum}` (site `personelMi`). Yakın niteliği
+  /// (`personel_yakini:*`) personel sayılmaz.
+  static bool isStaff(Iterable<String> codes) => codes.any((c) => c == 'personel' || c.startsWith('personel:'));
 
   /// Kod ömrünün yarısında yenilenir: okutulan kodun en az yarı ömrü kalır (cihaz saati kullanılmaz; ömür sunucu
   /// saatinden hesaplanır).

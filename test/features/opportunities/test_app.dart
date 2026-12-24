@@ -1,11 +1,14 @@
 import 'dart:convert';
 
+import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/session/child_access_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/app/app_config.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -32,7 +35,8 @@ Future<SessionController> testSession({required bool member}) async {
   return s;
 }
 
-/// 393×852 iOS artboard boyutunda, Türkçe, açık temalı test uygulaması.
+/// 393×852 iOS artboard boyutunda (ya da [size]), Türkçe, açık temalı test uygulaması. [childAccess] verilirse oturum
+/// çocuk erişim kapsamıyla (`ChildAccessScope`) kurulur.
 Future<void> pumpTestApp(
   WidgetTester tester, {
   required SessionController session,
@@ -40,9 +44,11 @@ Future<void> pumpTestApp(
   required String initial,
   ThemeData? theme,
   bool easyMode = false,
+  Size size = const Size(393, 852),
+  ChildAccess? childAccess,
 }) async {
   tester.view
-    ..physicalSize = const Size(393 * 3, 852 * 3)
+    ..physicalSize = size * 3
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final router = GoRouter(initialLocation: initial, routes: routes);
@@ -51,8 +57,15 @@ Future<void> pumpTestApp(
   when(() => appRepo.current).thenReturn(const AppConfig());
   final prefs = UiPrefsController(await CacheStore.create());
   if (easyMode) await prefs.setEasyMode(true);
+  ChildAccessController? access;
+  if (childAccess != null) {
+    access = ChildAccessController(session: session, fetch: () async => Success(childAccess));
+    await access.refresh();
+    addTearDown(access.dispose);
+  }
+  Widget scoped(Widget app) => access == null ? app : ChildAccessScope(controller: access, child: app);
   await tester.pumpWidget(
-    MultiProvider(
+    scoped(MultiProvider(
       providers: [
         ChangeNotifierProvider<SessionController>.value(value: session),
         ChangeNotifierProvider<UiPrefsController>.value(value: prefs),
@@ -70,7 +83,7 @@ Future<void> pumpTestApp(
         ],
         routerConfig: router,
       ),
-    ),
+    )),
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));

@@ -1,11 +1,11 @@
 {
   "@@locale": "en",
   "cardBrightnessUp": "Brightness up",
-  "cardLevelBadge": "Lv {level} · {name}",
+  "cardStaffTag": "Staff",
   "cardMemberNoLabel": "MEMBER NO",
   "cardUserCodeLabel": "USER CODE",
   "cardUserCodeSemantics": "user code {code}",
-  "cardSemantics": "Digital Youth Card: {name}, member no {no}, level {level}",
+  "cardSemantics": "Digital Youth Card: {name}, member no {no}",
   "cardRefreshIn": "Code refreshes in {seconds} s",
   "cardQrSemantics": "QR code to scan",
   "cardPinHint": "Can’t scan? Tell this code to the staff",

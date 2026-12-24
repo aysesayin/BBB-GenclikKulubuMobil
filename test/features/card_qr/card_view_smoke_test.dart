@@ -7,6 +7,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/card/digital_card.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/opportunities/claim.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/coupon.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/discount.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/buan_repository.dart';
@@ -43,8 +44,6 @@ void main() {
           firstName: 'Ayşe',
           lastName: 'Su',
           memberNo: '0016 4821',
-          level: 3,
-          levelName: 'Kâşif',
           userCode: 'K7M2X9PA',
           maskedTckn: '1234*****90',
           birthDate: DateTime(2007, 4, 23),
@@ -63,6 +62,7 @@ void main() {
     profile = MockUsageProfileRepository();
     when(() => opps.mine()).thenAnswer((_) async => const Success(<WalletItem>[]));
     when(() => buan.wallet()).thenAnswer((_) async => const Success(BuanWallet(balance: 1250)));
+    when(() => buan.level()).thenAnswer((_) async => const Success(BuanLevel(level: 3, name: 'Kâşif', tiers: ['Çaylak', 'Gezgin', 'Kâşif'])));
     when(() => buan.myGifts()).thenAnswer((_) async => const Success(MyGiftsPage()));
     when(() => coupons.wallet()).thenAnswer((_) async => const Success(CouponWallet()));
     when(() => profile.discounts()).thenAnswer((_) async => const Success(<UserDiscount>[]));
@@ -76,8 +76,16 @@ void main() {
   tearDown(() => sl.reset());
 
   /// Kartım açılış animasyonu (1,1 sn) bitene kadar ilerletir.
-  Future<void> open(WidgetTester tester, {bool easyMode = false}) async {
-    await pumpTestApp(tester, session: await testSession(member: true), routes: routes, initial: Routes.card, easyMode: easyMode);
+  Future<void> open(WidgetTester tester, {bool easyMode = false, Size size = const Size(393, 852), ChildAccess? child}) async {
+    await pumpTestApp(
+      tester,
+      session: await testSession(member: true),
+      routes: routes,
+      initial: Routes.card,
+      easyMode: easyMode,
+      size: size,
+      childAccess: child,
+    );
     await tester.pump(const Duration(milliseconds: 1200));
   }
 
@@ -93,7 +101,8 @@ void main() {
   testWidgets('üye: QR sayfada açık değil; kart çevrilince arka yüzde QR + kod, tekrar dokununca ön yüz', (tester) async {
     await open(tester);
     expect(onCard('Ayşe Su'), findsOneWidget);
-    expect(onCard('Sv 3 · Kâşif'), findsOneWidget);
+    expect(onCard('Kâşif'), findsOneWidget); // yalnız seviye adı (site gibi)
+    expect(find.textContaining('Sv '), findsNothing);
     // Sol üst köşede küçük QR simgesi (kartın arkasında QR olduğunu gösterir).
     expect(tester.widget<HoloCard>(find.byType(HoloCard)).qrBadge, isTrue);
     expect(find.text('QR için kartı çevir'), findsOneWidget);
@@ -179,13 +188,16 @@ void main() {
   });
 
   testWidgets('canlı kart yüzü: kullanıcı kodu, üye no ve seviye yoksa gizlenir', (tester) async {
-    when(() => repo.card()).thenAnswer((_) async => const Success(DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '', level: 0)));
+    when(() => repo.card()).thenAnswer((_) async => const Success(DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '')));
+    when(() => buan.level()).thenAnswer((_) async => const Failure(ServerException()));
     when(() => repo.token()).thenAnswer((_) async => const Success(CardToken(token: 'tok-1', pin: '004213')));
     await open(tester);
     expect(onCard('Ayşe Su'), findsOneWidget);
     expect(find.textContaining('ÜYE NO'), findsNothing);
     expect(find.textContaining('KULLANICI KODU'), findsNothing);
     expect(find.textContaining('Sv '), findsNothing);
+    expect(find.text('Kâşif'), findsNothing);
+    expect(find.text('Personel'), findsNothing);
     expect(find.text('Yakında'), findsNothing);
     await flip(tester, 'Ayşe Su');
     expect(pin('004213'), findsOneWidget);
@@ -323,5 +335,84 @@ void main() {
     expect(find.text('Kartımı oluştur'), findsOneWidget);
     verifyNever(() => repo.card());
     await disposeApp(tester);
+  });
+
+  group('Personel etiketi ve seviye rozeti', () {
+    const long = 'Efsanevi Gençlik Kulübü Büyük Kaşifi';
+    final tiers = [for (var i = 1; i <= 15; i++) 'Seviye $i'];
+
+    void staffCard() => when(() => repo.card()).thenAnswer(
+      (_) async => const Success(DigitalCard(firstName: 'Ayşe', lastName: 'Su', memberNo: '', userCode: 'K7M2X9PA', staff: true)),
+    );
+
+    testWidgets('personel: kart yüzünde "Personel"; ekran okuyucu sırası ad, kullanıcı kodu, Personel, seviye', (tester) async {
+      staffCard();
+      final handle = tester.ensureSemantics();
+      await open(tester);
+      expect(onCard('Personel'), findsOneWidget);
+      expect(onCard('Kâşif'), findsOneWidget);
+      // Etiket marka başlığının altında, seviye rozetinin solunda.
+      expect(tester.getTopLeft(onCard('Personel')).dy, greaterThan(tester.getTopLeft(onCard('GENÇLİK KULÜBÜ')).dy));
+      const label = 'Ayşe Su, kullanıcı kodu K7M2-X9PA, Personel, Kâşif';
+      expect(tester.widget<HoloCard>(find.byType(HoloCard)).semanticLabel, label);
+      expect(find.bySemanticsLabel(RegExp(RegExp.escape(label))), findsOneWidget);
+      handle.dispose();
+      await disposeApp(tester);
+    });
+
+    testWidgets('çocuk oturumunda "Personel" çizilmez; BUAN izni kapalıysa seviye rozeti de yok', (tester) async {
+      staffCard();
+      await open(tester, child: const ChildAccess(isChild: true, permissions: {ChildPermission.game}));
+      expect(onCard('Ayşe Su'), findsOneWidget);
+      expect(find.text('Personel'), findsNothing);
+      expect(find.text('Kâşif'), findsNothing);
+      expect(tester.widget<HoloCard>(find.byType(HoloCard)).semanticLabel, isNot(contains('Personel')));
+      verifyNever(() => buan.level());
+      await disposeApp(tester);
+    });
+
+    testWidgets('çocukta BUAN izni açıksa seviye rozeti görünür, "Personel" yine yok', (tester) async {
+      staffCard();
+      await open(tester, child: const ChildAccess(isChild: true, permissions: {ChildPermission.buan}));
+      expect(onCard('Kâşif'), findsOneWidget);
+      expect(find.text('Personel'), findsNothing);
+      await disposeApp(tester);
+    });
+
+    testWidgets('seviye tanımı yoksa (seviyeler boş) rozet yok; "Kart bilgileri"nde seviye satırı da yok', (tester) async {
+      when(() => buan.level()).thenAnswer((_) async => const Success(BuanLevel(level: 1, name: 'Çaylak')));
+      await open(tester);
+      expect(find.text('Çaylak'), findsNothing);
+      await tester.tap(find.text('Kart bilgileri'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
+      expect(find.text('Seviye'), findsNothing);
+      await disposeApp(tester);
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('320 px, yazı ×$scale: 15. seviyenin uzun adı ve Personel kartı taşırmaz, rozet kısalır', (tester) async {
+        staffCard();
+        when(() => buan.level()).thenAnswer((_) async => Success(BuanLevel(level: 15, name: long, tiers: tiers)));
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await open(tester, size: const Size(320, 640));
+        expect(tester.takeException(), isNull);
+        final badge = onCard(long);
+        expect(badge, findsOneWidget);
+        final text = tester.widget<Text>(badge);
+        expect((text.maxLines, text.overflow), (1, TextOverflow.ellipsis));
+        // Rozet satırın en çok %40'ı: marka başlığı ve QR simgesi yerinde kalır.
+        final card = tester.getSize(find.byType(HoloCard));
+        expect(tester.getSize(badge).width, lessThanOrEqualTo(card.width * HoloCard.levelMaxShare));
+        expect(onCard('Personel'), findsOneWidget);
+        // Tam ad ekran okuyucuda.
+        expect(tester.widget<HoloCard>(find.byType(HoloCard)).semanticLabel, contains(long));
+        await tester.tap(find.text('Kart bilgileri'));
+        await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
+        expect(tester.takeException(), isNull);
+        expect(find.descendant(of: find.byType(CardDetails), matching: find.text(long)), findsOneWidget);
+        await disposeApp(tester);
+      });
+    }
   });
 }

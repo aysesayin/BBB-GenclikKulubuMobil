@@ -106,71 +106,85 @@ class _Front extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(l.brandCity, maxLines: 1, style: AppTypography.script(19, color: p.onBuan)),
-                          ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              l.brandClub,
-                              maxLines: 1,
-                              style: AppTypography.display(17, height: .9, color: p.onBuan).copyWith(letterSpacing: .6),
+            // Kart boyu sabit (300×190): büyük yazıda (×2) yazılar sığmazsa yüz orantılı küçülür (HoloCard gibi).
+            child: ShrinkToFit(
+              fillHeight: true,
+              alignment: AlignmentDirectional.centerStart,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(l.brandCity, maxLines: 1, style: AppTypography.script(19, color: p.onBuan)),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (level.isNotEmpty)
-                      Transform.rotate(
-                        angle: 5 * math.pi / 180,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: p.tile5,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: p.onTile, width: 2),
-                          ),
-                          child: Text(
-                            level,
-                            style: AppTypography.body(12, weight: FontWeight.w900, color: p.onTile),
-                          ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                l.brandClub,
+                                maxLines: 1,
+                                style: AppTypography.display(17, height: .9, color: p.onBuan).copyWith(letterSpacing: .6),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.display(26, height: 1, color: p.onBuan),
-                    ),
-                    const SizedBox(height: 2),
-                    // Saydamlık yok: mor zeminde düz beyaz ≥4.5:1 (WCAG 1.4.3).
-                    if (memberNo.isNotEmpty)
+                      // Uzun seviye adı (panelden serbest) marka başlığını itmez: rozet en çok 110 px, tek satırda kısalır;
+                      // tam ad kartın Semantics etiketinde.
+                      if (level.isNotEmpty)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 110),
+                          child: Transform.rotate(
+                            angle: 5 * math.pi / 180,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: p.tile5,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: p.onTile, width: 2),
+                              ),
+                              child: Text(
+                                level,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.body(12, weight: FontWeight.w900, color: p.onTile),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        l.onbSummitMemberNo(memberNo),
-                        style: AppTypography.number(12, color: p.onBuan).copyWith(letterSpacing: 1.5),
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.display(26, height: 1, color: p.onBuan),
                       ),
-                  ],
-                ),
-              ],
+                      const SizedBox(height: 2),
+                      // Saydamlık yok: mor zeminde düz beyaz ≥4.5:1 (WCAG 1.4.3).
+                      if (memberNo.isNotEmpty)
+                        Text(
+                          l.onbSummitMemberNo(memberNo),
+                          style: AppTypography.number(12, color: p.onBuan).copyWith(letterSpacing: 1.5),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
