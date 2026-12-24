@@ -135,6 +135,10 @@ class ApiEndpoints {
   static String childDevices(String childId) => '/users/me/children/$childId/devices';
   static String childSignOutRequests(String childId) => '/users/me/children/$childId/sign-out-requests';
   static String childPermissions(String childId) => '/users/me/children/$childId/access';
+  // Profil görseli (mock; canlısı LiveEndpoints.profilePicture*). Yalnız okuma fixture'dan
+  // (`users.me.profile-picture.json`, `users.me.children._.profile-picture.json`); değişiklik bellekte.
+  static const profilePicture = '/users/me/profile-picture';
+  static String childProfilePicture(String childId) => '/users/me/children/$childId/profile-picture';
   static const deleteAccount = '/users/me/delete-request';
   static const digitalCard = '/users/me/card'; // dinamik QR token + 4 haneli kod
   static const digitalCardToken = '/users/me/card/token'; // 30 sn'lik dönen token

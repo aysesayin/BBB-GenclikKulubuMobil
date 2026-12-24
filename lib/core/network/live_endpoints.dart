@@ -46,6 +46,11 @@ class LiveEndpoints {
   // Niteliklerim (öğrenci, engelli vb.): GET ?refreshToken… → başvurular; POST multipart (belge); DELETE {id} geri çek
   static const qualificationApplications = '/auth/bursa-hesap/nitelik-basvurulari';
   static String qualificationApplication(String id) => '/auth/bursa-hesap/nitelik-basvurulari/${Uri.encodeComponent(id)}';
+  // Profil görseli (mobil-profil-gorseli.md): GET|DELETE [?cocukId=] · PUT avatar [?cocukId=] {avatarId} · POST fotograf
+  // (multipart `dosya`, yalnız kendisi). Hepsi X-Oturum-Token; yazanlar Idempotency-Key → ProfilGorseliDto
+  static const profilePicture = '/auth/bursa-hesap/profil/gorsel';
+  static const profilePictureAvatar = '/auth/bursa-hesap/profil/gorsel/avatar';
+  static const profilePicturePhoto = '/auth/bursa-hesap/profil/gorsel/fotograf';
   static const refreshToken = '/auth/token-yenile'; // {refreshToken} → TokenYaniti
 
   // Profil

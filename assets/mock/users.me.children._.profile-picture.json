@@ -1,0 +1,44 @@
+{
+  "success": true,
+  "data": {
+    "durum": "acik",
+    "tur": "avatar",
+    "adres": "https://hesap.bursa.bel.tr/api/v1/avatarlar/7c010c36-6011-46d8-a988-c4290226b05f.webp",
+    "avatarId": "7c010c36-6011-46d8-a988-c4290226b05f",
+    "fotografYuklenebilir": false,
+    "avatarlar": [
+      {
+        "id": "1249d9e7-ec67-411c-a667-7fb0cfe7a20e",
+        "ad": "Tilki",
+        "adres": "https://hesap.bursa.bel.tr/api/v1/avatarlar/1249d9e7-ec67-411c-a667-7fb0cfe7a20e.webp"
+      },
+      {
+        "id": "7c010c36-6011-46d8-a988-c4290226b05f",
+        "ad": "Baykuş",
+        "adres": "https://hesap.bursa.bel.tr/api/v1/avatarlar/7c010c36-6011-46d8-a988-c4290226b05f.webp"
+      },
+      {
+        "id": "210e8d4e-6338-4f63-a577-f9a4a4f0dab4",
+        "ad": "Kaplumbağa",
+        "adres": "https://hesap.bursa.bel.tr/api/v1/avatarlar/210e8d4e-6338-4f63-a577-f9a4a4f0dab4.webp"
+      },
+      {
+        "id": "16158c4f-739b-4fd3-a8bd-d3037a307a41",
+        "ad": "Sincap",
+        "adres": "https://hesap.bursa.bel.tr/api/v1/avatarlar/16158c4f-739b-4fd3-a8bd-d3037a307a41.webp"
+      },
+      {
+        "id": "627054b7-c87d-4036-a248-66db4db307d0",
+        "ad": "Penguen",
+        "adres": "https://hesap.bursa.bel.tr/api/v1/avatarlar/627054b7-c87d-4036-a248-66db4db307d0.webp"
+      },
+      {
+        "id": "16b81eb4-f9f5-4e56-a5e1-45cb04d36a0c",
+        "ad": "Yunus",
+        "adres": "https://hesap.bursa.bel.tr/api/v1/avatarlar/16b81eb4-f9f5-4e56-a5e1-45cb04d36a0c.webp"
+      }
+    ]
+  },
+  "message": "",
+  "errors": []
+}

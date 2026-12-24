@@ -13,15 +13,25 @@ import 'user_code_row.dart';
 
 /// Profil başlığı: blob avatar (baş harfler) + düzenle butonu, ad, seviye çipi, üye no, kullanıcı kodu, maskeli TCKN.
 class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({super.key, required this.user, required this.onEditAvatar, this.avatarBusy = false, this.ageGroupLabel});
+  const ProfileHeader({
+    super.key,
+    required this.user,
+    required this.onEditAvatar,
+    this.avatarBusy = false,
+    this.ageGroupLabel,
+    this.editAvatarLabel,
+  });
 
   final UserProfile user;
 
   /// Çocuk oturumunda kişinin kendi adı ("Genç üye" / "Minik üye"); yetişkinde ve yaş grubu bilinmiyorsa null.
   final String? ageGroupLabel;
-  /// null → düzenleme düğmesi yok (ör. çocuk oturumu: profil değişikliği veliye ait).
+  /// null → düzenleme düğmesi yok (görsel ucu yok ya da kapalı, velinin bağladığı çocuk cihazı).
   final VoidCallback? onEditAvatar;
   final bool avatarBusy;
+
+  /// Düzenleme düğmesinin ekran okuyucu adı ("Fotoğrafını değiştir" / "Avatarını değiştir").
+  final String? editAvatarLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -29,11 +39,15 @@ class ProfileHeader extends StatelessWidget {
     final l = context.l10n;
     return Column(
       children: [
-        // Canlıda fotoğraf yükleme ucu yok, düzenleme yok: görsel Bursa Hesabı'ndan (`avatarUrl`, `picture` claim'i) gelir;
-        // boşsa ya da yüklenemezse ad-soyadın baş harfleri.
-        ApiConfig.isLive
-            ? ProfileAvatar(initials: user.initials, avatarUrl: user.avatarUrl)
-            : ProfileAvatar(initials: user.initials, avatarUrl: user.avatarUrl, onEdit: onEditAvatar, busy: avatarBusy),
+        // Görsel Bursa Hesabı'ndan (`avatarUrl`) gelir; boşsa ya da yüklenemezse ad-soyadın baş harfleri. Düzenleme
+        // profil görseli ucu (`auth/bursa-hesap/profil/gorsel`) yapılacak bir iş bildirdiyse çizilir.
+        ProfileAvatar(
+          initials: user.initials,
+          avatarUrl: user.avatarUrl,
+          onEdit: onEditAvatar,
+          busy: avatarBusy,
+          editLabel: editAvatarLabel,
+        ),
         const SizedBox(height: 10),
         Semantics(
           header: true,
@@ -77,12 +91,15 @@ class ProfileHeader extends StatelessWidget {
 
 /// 108 px blob avatar. [onEdit] null ise düzenle butonu gizlenir.
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key, required this.initials, this.avatarUrl, this.onEdit, this.busy = false, this.icon});
+  const ProfileAvatar({super.key, required this.initials, this.avatarUrl, this.onEdit, this.busy = false, this.icon, this.editLabel});
 
   final String initials;
   final String? avatarUrl;
   final VoidCallback? onEdit;
   final bool busy;
+
+  /// Düzenle butonunun ekran okuyucu adı; null → "Avatarı düzenle".
+  final String? editLabel;
 
   /// Baş harf yerine ikon (misafir).
   final String? icon;
@@ -132,7 +149,7 @@ class ProfileAvatar extends StatelessWidget {
                 onTap: busy ? null : onEdit,
                 scale: PressScale.small,
                 circle: true,
-                semanticLabel: context.l10n.profileEditAvatar,
+                semanticLabel: editLabel ?? context.l10n.profileEditAvatar,
                 child: Container(
                   width: AppSpacing.minTouch,
                   height: AppSpacing.minTouch,

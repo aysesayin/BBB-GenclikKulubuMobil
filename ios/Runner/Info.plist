@@ -8,9 +8,9 @@
 			<string>https</string>
 		</array>
 		<key>NSCameraUsageDescription</key>
-		<string>İndirim belgeni fotoğraflayıp yüklemek için kamera gerekir.</string>
+		<string>Profil fotoğrafı, indirim belgesi ve BU'AN fotoğraflı rapor çekmek ve QR kod okutmak için kamera gerekir.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>İndirim belgesi için galeriden fotoğraf seçebilirsin.</string>
+		<string>Profil fotoğrafı, indirim belgesi ve BU'AN fotoğraflı rapor için galeriden fotoğraf seçebilirsin.</string>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 		<string>Yakınındaki tesisleri ve etkinlikleri göstermek için konumunu kullanırız.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>

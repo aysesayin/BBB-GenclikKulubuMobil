@@ -6,6 +6,7 @@ import '../../../data/repositories/consent_repository.dart';
 import '../../../data/repositories/contact_change_repository.dart';
 import '../../../data/repositories/coupon_repository.dart';
 import '../../../data/repositories/favorite_repository.dart';
+import '../../../data/repositories/profile_picture_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
 import '../../../data/repositories/rating_repository.dart';
 import '../../../data/repositories/support_repository.dart';
@@ -19,10 +20,12 @@ import '../../../data/services/live/live_consent_service.dart';
 import '../../../data/services/live/live_contact_change_service.dart';
 import '../../../data/services/live/live_coupon_service.dart';
 import '../../../data/services/live/live_favorite_service.dart';
+import '../../../data/services/live/live_profile_picture_service.dart';
 import '../../../data/services/live/live_profile_service.dart';
 import '../../../data/services/live/live_rating_service.dart';
 import '../../../data/services/live/live_support_service.dart';
 import '../../../data/services/live/live_survey_service.dart';
+import '../../../data/services/profile_picture_service.dart';
 import '../../../data/services/profile_service.dart';
 import '../../../data/services/rating_service.dart';
 import '../../../data/services/support_service.dart';
@@ -80,5 +83,12 @@ void registerProfileModule(GetIt sl) {
     ..registerLazySingleton<LiveAccountExtraService>(
       () => LiveAccountExtraService(sl<DioClient>(instanceName: liveInstance), refreshToken: () => sl<SecureStorage>().refreshToken),
     )
-    ..registerLazySingleton<AccountExtrasRepository>(() => AccountExtrasRepositoryImpl(sl()));
+    ..registerLazySingleton<AccountExtrasRepository>(() => AccountExtrasRepositoryImpl(sl()))
+    // Profil görseli: canlıda `auth/bursa-hesap/profil/gorsel*`, mock'ta fixture + bellek.
+    ..registerLazySingleton<ProfilePictureService>(
+      () => live
+          ? LiveProfilePictureService(sl<DioClient>(instanceName: liveInstance), refreshToken: () => sl<SecureStorage>().refreshToken)
+          : ProfilePictureService(sl()),
+    )
+    ..registerLazySingleton<ProfilePictureRepository>(() => ProfilePictureRepositoryImpl(sl()));
 }

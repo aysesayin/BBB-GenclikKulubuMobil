@@ -20,7 +20,8 @@ enum _Source { camera, gallery, files }
 /// Kamera, galeri ya da dosyalardan (PDF) seçim sunar ve seçileni [PickedDocument] olarak döndürür.
 /// [files] dosyalardan seçilebilecek uzantılardır; boşsa yalnız görsel seçilir (profil fotoğrafı).
 /// [PickedDocument.maxBytes]'ı aşan dosya kopyalanmaz; çağıran [PickedDocument.tooLarge] ile engeller.
-Future<PickedDocument?> pickDocument(BuildContext context, {List<String> files = documentExtensions}) async {
+/// [maxDimension] verilirse kamera/galeri görseli iki kenarda da bu boya küçültülür (profil fotoğrafı: 1600).
+Future<PickedDocument?> pickDocument(BuildContext context, {List<String> files = documentExtensions, double? maxDimension}) async {
   final l = context.l10n;
   final source = await AppSheet.show<_Source>(
     context,
@@ -46,7 +47,8 @@ Future<PickedDocument?> pickDocument(BuildContext context, {List<String> files =
       final file = await ImagePicker().pickImage(
         source: source == _Source.camera ? ImageSource.camera : ImageSource.gallery,
         imageQuality: 85,
-        maxWidth: 2400,
+        maxWidth: maxDimension ?? 2400,
+        maxHeight: maxDimension,
       );
       if (file == null) return null;
       return PickedDocument(path: file.path, name: file.name, sizeBytes: await file.length());

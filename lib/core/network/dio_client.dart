@@ -104,8 +104,8 @@ class DioClient {
     onHeaders: onHeaders,
   );
 
-  Future<ApiResult<T>> put<T>(String path, {required JsonParser<T> parse, Object? body}) =>
-      _send(() => _dio.put<Object?>(path, data: body), parse: parse);
+  Future<ApiResult<T>> put<T>(String path, {required JsonParser<T> parse, Object? body, Map<String, dynamic>? query, Map<String, String>? headers}) =>
+      _send(() => _dio.put<Object?>(path, data: body, queryParameters: query, options: Options(headers: headers)), parse: parse);
 
   Future<ApiResult<T>> delete<T>(String path, {required JsonParser<T> parse, Object? body, Map<String, String>? headers}) =>
       _send(() => _dio.delete<Object?>(path, data: body, options: Options(headers: headers)), parse: parse);

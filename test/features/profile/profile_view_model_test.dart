@@ -59,25 +59,14 @@ void main() {
     verifyNever(session.signOut);
   });
 
-  test('avatar yükleme hatası döner, başarıda profil yenilenir', () async {
+  test('profil görseli değişince başlık yeniden okumadan yeni adresi gösterir', () async {
     when(() => repo.me()).thenAnswer((_) async => const Success(demoUser));
     when(() => repo.stats()).thenAnswer((_) async => const Success(demoStats));
-    when(
-      () => repo.uploadAvatar(
-        path: any(named: 'path'),
-        fileName: any(named: 'fileName'),
-      ),
-    ).thenAnswer((_) async => const Failure(ValidationException()));
-    expect(await vm.uploadAvatar(path: '/a.jpg', fileName: 'a.jpg'), isA<ValidationException>());
-    expect(vm.avatarBusy, isFalse);
-
-    when(
-      () => repo.uploadAvatar(
-        path: any(named: 'path'),
-        fileName: any(named: 'fileName'),
-      ),
-    ).thenAnswer((_) async => const Success(null));
-    expect(await vm.uploadAvatar(path: '/a.jpg', fileName: 'a.jpg'), isNull);
+    await vm.load();
+    vm.applyPicture('https://hesap.test/a1.webp');
+    expect(vm.state.dataOrPrevious?.user.avatarUrl, 'https://hesap.test/a1.webp');
+    vm.applyPicture(null);
+    expect(vm.state.dataOrPrevious?.user.avatarUrl, isNull);
     verify(() => repo.me()).called(1);
   });
 

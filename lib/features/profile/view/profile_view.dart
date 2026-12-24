@@ -30,12 +30,13 @@ import '../../firm/view_model/firm_entry_view_model.dart';
 import '../../training/dues/view_model/dues_entry_view_model.dart';
 import '../favorites/view_model/favorites_entry_view_model.dart';
 import '../interests/view_model/interests_entry_view_model.dart';
+import '../picture/profile_picture_flow.dart';
+import '../picture/view_model/profile_picture_view_model.dart';
 import '../todo/view_model/profile_todo_view_model.dart';
 import '../todo/widgets/profile_todo_card.dart';
 import '../view_model/profile_view_model.dart';
 import '../widgets/app_info_footer.dart';
 import '../widgets/confirm_sheet.dart';
-import '../widgets/document_picker.dart';
 import '../widgets/easy_profile_menu.dart';
 import '../widgets/guest_profile.dart';
 import '../widgets/profile_header.dart';
@@ -43,7 +44,6 @@ import '../widgets/profile_icons.dart';
 import '../widgets/profile_layout.dart';
 import '../widgets/profile_menu.dart';
 import '../widgets/profile_stats_row.dart';
-import '../widgets/profile_ui.dart';
 
 /// I1 · Profil sekmesi. Misafirde kayıt çağrılı varyant gösterilir.
 /// Kolay Mod: avatar + ad, ardından en fazla 5 büyük satır; sayaçlar ve rozet vitrini gizli,
@@ -62,6 +62,8 @@ class ProfileView extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ProfileViewModel(sl<ProfileRepository>())..load()),
+        // Profil görseli: velinin kodla ya da PIN'le bağladığı çocuk cihazında hiç istenmez (düğme yok).
+        ChangeNotifierProvider(create: (c) => createProfilePictureViewModel(enabled: profilePictureAllowed(ChildAccessScope.read(c)))),
         ChangeNotifierProvider(create: (c) => _loadIf(FirmEntryViewModel(sl<FirmRepository>()), open(c, Routes.firmPanel), (vm) => vm.load())),
         ChangeNotifierProvider(
           create: (c) => _loadIf(InterestsEntryViewModel(sl<InterestsRepository>()), open(c, Routes.myInterests), (vm) => vm.load()),
@@ -92,6 +94,7 @@ class _MemberBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<ProfileViewModel>();
+    final picture = context.watch<ProfilePictureViewModel>();
     context.watch<FirmEntryViewModel>(); // "Firma paneli" satırı yetkililik okununca belirir
     context.watch<InterestsEntryViewModel>(); // "İlgi alanlarım" satırı hesaptaki seçim okununca belirir
     context.watch<FavoritesEntryViewModel>(); // "Favorilerim" satırı liste okununca belirir
@@ -121,8 +124,8 @@ class _MemberBody extends StatelessWidget {
                   user: data.user,
                   // Çocuğun kendi ekranında "Genç üye" / "Minik üye" (sözleşme §4.1); sürekli şerit yok.
                   ageGroupLabel: childAgeGroupLabel(context.l10n, access),
-                  avatarBusy: vm.avatarBusy,
-                  onEditAvatar: access.isChild ? null : () => _editAvatar(context),
+                  editAvatarLabel: profilePictureButtonText(context.l10n, forChild: false, childSession: access.isChild),
+                  onEditAvatar: picture.showButton ? () => _editPicture(context, data) : null,
                 ),
                 // Yanıt bekleyen anket, süresi dolan belge, sonucu beklenen indirim; iş yoksa görünmez. Hepsi veliye ait.
                 if (!access.isChild) ProfileTodoCard(large: easy),
@@ -370,14 +373,17 @@ class _MemberBody extends StatelessWidget {
     );
   }
 
-  Future<void> _editAvatar(BuildContext context) async {
-    final vm = context.read<ProfileViewModel>();
-    final file = await pickDocument(context, files: const []);
-    if (file == null || !context.mounted) return;
-    final l = context.l10n;
-    final error = await vm.uploadAvatar(path: file.path, fileName: file.name);
-    if (!context.mounted) return;
-    showProfileSnack(context, error == null ? l.profileAvatarUpdated : errorMessageOf(context, error));
+  /// "Fotoğrafını değiştir": başarıda profil başlığı ve oturum kullanıcısı aynı anda yeni görseli gösterir.
+  Future<void> _editPicture(BuildContext context, ProfileOverview data) async {
+    final profile = context.read<ProfileViewModel>();
+    final session = context.read<SessionController>();
+    final picture = context.read<ProfilePictureViewModel>()
+      ..onChanged = (p) {
+        profile.applyPicture(p.url);
+        unawaited(session.updateAvatar(p.url));
+      };
+    final title = profilePictureButtonText(context.l10n, forChild: false, childSession: ChildAccessScope.read(context).isChild);
+    await openProfilePicture(context, picture, title: title, initials: data.user.initials);
   }
 
   Future<void> _signOut(BuildContext context) async {

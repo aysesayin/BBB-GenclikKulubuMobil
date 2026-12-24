@@ -1,6 +1,6 @@
 import '../../../core/base/base_view_model.dart';
+import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
-import '../../../core/network/app_exception.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../data/models/profile/profile_stats.dart';
 import '../../../data/models/profile/user_profile.dart';
@@ -20,9 +20,6 @@ class ProfileViewModel extends LoadableViewModel<ProfileOverview> {
 
   final ProfileRepository _repo;
 
-  bool _avatarBusy = false;
-  bool get avatarBusy => _avatarBusy;
-
   @override
   Object? get memoKey => '';
 
@@ -41,20 +38,13 @@ class ProfileViewModel extends LoadableViewModel<ProfileOverview> {
     };
   }
 
-  /// Avatar yükler ve profili sessizce yeniler. null → başarı.
-  Future<AppException?> uploadAvatar({required String path, required String fileName}) async {
-    if (_avatarBusy) return null;
-    _avatarBusy = true;
-    notify();
-    final result = await _repo.uploadAvatar(path: path, fileName: fileName);
-    _avatarBusy = false;
-    if (isDisposed) return null;
-    if (result case Failure(:final error)) {
-      notify();
-      return error;
-    }
-    await load();
-    return null;
+  /// Profil görseli değişti: dönen adres ([url], yalnız https; null → baş harfler) ekranda hemen kullanılır. Yeniden
+  /// okumaya gerek yok (sözleşme §3: değiştiren uç görselin yeni hâlini verir, `GET profil` de aynı anda güncellenir).
+  void applyPicture(String? url) {
+    final current = state.dataOrPrevious;
+    if (current == null) return;
+    final safe = url != null && url.startsWith('https://') ? url : null;
+    state = ViewSuccess(ProfileOverview(user: current.user.copyWith(avatarUrl: safe), stats: current.stats));
   }
 
   /// Sunucu ve Bursa Hesabı oturumunu kapatmayı dener (hata yok sayılır), sonra yerel oturumu temizler.

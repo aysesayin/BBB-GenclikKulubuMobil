@@ -1,0 +1,59 @@
+{
+  "@@locale": "en",
+  "profilePicChange": "Change your photo",
+  "profilePicChangeAvatar": "Change your avatar",
+  "profilePicChangeChild": "Change avatar",
+  "profilePicAvatars": "Ready-made avatars",
+  "profilePicUpload": "Upload a photo",
+  "profilePicUploadHint": "JPG, PNG, or WebP · max 10 MB",
+  "profilePicSelected": "Selected file: {name}",
+  "@profilePicSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePicRemovePhoto": "Remove photo",
+  "profilePicRemoveAvatar": "Remove avatar",
+  "profilePicSave": "Save",
+  "profilePicCancel": "Cancel",
+  "profilePicChanged": "Picture updated.",
+  "profilePicRemoved": "Picture removed.",
+  "profilePicReconnect": "To change the picture, reconnect to Bursa Account once; you will come back to this page.",
+  "profilePicReconnectTitle": "Reconnect to Bursa Account",
+  "profilePicReconnectAction": "Reconnect",
+  "profilePicErrGeneral": "The request could not be sent; check your connection and try again.",
+  "profilePicRetryIn": "{count, plural, =1{Try again in {count} second.} other{Try again in {count} seconds.}}",
+  "@profilePicRetryIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profilePicErrKapali": "The profile picture cannot be changed on this site yet.",
+  "profilePicErrScopeYetersiz": "To change the picture, sign in again with your Bursa Account.",
+  "profilePicErrVeliGerekli": "Your parent can change the profile picture from their own account.",
+  "profilePicErrCocukBulunamadi": "Child not found; refresh the list.",
+  "profilePicErrCocukBagliDegil": "This child is not linked to a Bursa Account; refresh the list and try again.",
+  "profilePicErrAvatarGerekli": "Choose an avatar.",
+  "profilePicErrAvatarBulunamadi": "This avatar is no longer available; choose another one.",
+  "profilePicErrYasSiniri": "Only people aged 18 or over can upload a photo, and only to their own profile.",
+  "profilePicErrIcerikTuruGecersiz": "The photo could not be sent; refresh the page and try again.",
+  "profilePicErrDosyaGerekli": "Choose a photo.",
+  "profilePicErrCokBuyuk": "The photo can be at most 10 MB.",
+  "profilePicErrTurIzinsiz": "You can only upload JPEG, PNG or WebP.",
+  "profilePicErrCozulemedi": "The photo could not be opened; try another file.",
+  "profilePicErrZararli": "Harmful content was found in the file; it was not uploaded.",
+  "profilePicErrTaramaYapilamadi": "The photo cannot be saved right now; try again shortly.",
+  "profilePicErrCakisma": "The picture was changed elsewhere at the same time; try again.",
+  "profilePicErrIslemSuruyor": "Your picture is still being saved; refresh the page shortly.",
+  "profilePicErrIdempotencyCatisiyor": "The picture could not be saved; try again.",
+  "profilePicErrIdempotencyKeyGecersiz": "Invalid request; refresh the page and try again.",
+  "profilePicErrYogun": "Many photos are being uploaded right now.",
+  "profilePicErrCokSik": "Too many attempts.",
+  "profilePicErrMerkezUlasilamiyor": "Bursa Account cannot be reached right now; try again shortly.",
+  "profilePicErrYapilandirmaHatasi": "The profile picture cannot be changed right now; try again shortly.",
+  "profilePicErrDegistirilemedi": "The picture could not be changed; try again shortly."
+}

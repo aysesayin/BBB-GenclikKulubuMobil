@@ -226,6 +226,10 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | POST | `/auth/bursa-hesap/profil/eposta/degisim` | ✅ bağlı | live_contact_change_service |
 | POST | `/auth/bursa-hesap/profil/eposta/degisim/dogrula` | ✅ bağlı | live_contact_change_service |
 | POST | `/auth/bursa-hesap/profil/eposta/degisim/tamamla` | ✅ bağlı | live_contact_change_service |
+| DELETE | `/auth/bursa-hesap/profil/gorsel` | ✅ bağlı | live_profile_picture_service |
+| GET | `/auth/bursa-hesap/profil/gorsel` | ✅ bağlı | live_profile_picture_service |
+| PUT | `/auth/bursa-hesap/profil/gorsel/avatar` | ✅ bağlı | live_profile_picture_service |
+| POST | `/auth/bursa-hesap/profil/gorsel/fotograf` | ✅ bağlı | live_profile_picture_service |
 | POST | `/auth/bursa-hesap/profil/telefon/degisim` | ✅ bağlı | live_contact_change_service |
 | POST | `/auth/bursa-hesap/profil/telefon/degisim/tamamla` | ✅ bağlı | live_contact_change_service |
 | POST | `/auth/bursa-hesap/scope-reddi` | ✅ bağlı | live_auth_service |

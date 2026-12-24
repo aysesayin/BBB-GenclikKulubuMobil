@@ -1,0 +1,59 @@
+{
+  "@@locale": "tr",
+  "profilePicChange": "Fotoğrafını değiştir",
+  "profilePicChangeAvatar": "Avatarını değiştir",
+  "profilePicChangeChild": "Avatarı değiştir",
+  "profilePicAvatars": "Hazır avatarlar",
+  "profilePicUpload": "Fotoğraf yükle",
+  "profilePicUploadHint": "JPG, PNG veya WebP · en çok 10 MB",
+  "profilePicSelected": "Seçilen dosya: {name}",
+  "@profilePicSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePicRemovePhoto": "Fotoğrafı kaldır",
+  "profilePicRemoveAvatar": "Avatarı kaldır",
+  "profilePicSave": "Kaydet",
+  "profilePicCancel": "Vazgeç",
+  "profilePicChanged": "Görsel güncellendi.",
+  "profilePicRemoved": "Görsel kaldırıldı.",
+  "profilePicReconnect": "Görseli değiştirmek için Bursa Hesabı'na bir kez yeniden bağlan; sonra bu sayfaya dönersin.",
+  "profilePicReconnectTitle": "Bursa Hesabı'na yeniden bağlan",
+  "profilePicReconnectAction": "Yeniden bağlan",
+  "profilePicErrGeneral": "İstek gönderilemedi; bağlantını denetleyip tekrar dene.",
+  "profilePicRetryIn": "{count, plural, other{{count} saniye sonra tekrar dene.}}",
+  "@profilePicRetryIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profilePicErrKapali": "Profil görseli bu sitede henüz değiştirilemiyor.",
+  "profilePicErrScopeYetersiz": "Görseli değiştirmek için Bursa Hesabı ile yeniden giriş yap.",
+  "profilePicErrVeliGerekli": "Profil görselini velin kendi hesabından değiştirebilir.",
+  "profilePicErrCocukBulunamadi": "Çocuk bulunamadı; listeyi yenile.",
+  "profilePicErrCocukBagliDegil": "Bu çocuk Bursa Hesabı'na bağlı değil; listeyi yenileyip tekrar dene.",
+  "profilePicErrAvatarGerekli": "Bir avatar seç.",
+  "profilePicErrAvatarBulunamadi": "Bu avatar artık seçilemiyor; başka bir avatar seç.",
+  "profilePicErrYasSiniri": "Fotoğrafı yalnız 18 yaşını dolduranlar kendi profiline yükleyebilir.",
+  "profilePicErrIcerikTuruGecersiz": "Fotoğraf gönderilemedi; sayfayı yenileyip tekrar dene.",
+  "profilePicErrDosyaGerekli": "Bir fotoğraf seç.",
+  "profilePicErrCokBuyuk": "Fotoğraf en çok 10 MB olabilir.",
+  "profilePicErrTurIzinsiz": "Yalnız JPEG, PNG ya da WebP yükleyebilirsin.",
+  "profilePicErrCozulemedi": "Fotoğraf açılamadı; başka bir dosya dene.",
+  "profilePicErrZararli": "Dosyada zararlı içerik bulundu; yüklenmedi.",
+  "profilePicErrTaramaYapilamadi": "Fotoğraf şu anda kaydedilemiyor; biraz sonra tekrar dene.",
+  "profilePicErrCakisma": "Görsel aynı anda başka bir yerden değişti; tekrar dene.",
+  "profilePicErrIslemSuruyor": "Görselin hâlâ kaydediliyor; biraz sonra sayfayı yenile.",
+  "profilePicErrIdempotencyCatisiyor": "Görsel kaydedilemedi; tekrar dene.",
+  "profilePicErrIdempotencyKeyGecersiz": "İstek geçersiz; sayfayı yenileyip tekrar dene.",
+  "profilePicErrYogun": "Şu anda çok sayıda fotoğraf yükleniyor.",
+  "profilePicErrCokSik": "Çok sık denendi.",
+  "profilePicErrMerkezUlasilamiyor": "Bursa Hesabı'na şu anda ulaşılamıyor; biraz sonra tekrar dene.",
+  "profilePicErrYapilandirmaHatasi": "Profil görseli şu anda değiştirilemiyor; biraz sonra tekrar dene.",
+  "profilePicErrDegistirilemedi": "Görsel değiştirilemedi; biraz sonra tekrar dene."
+}

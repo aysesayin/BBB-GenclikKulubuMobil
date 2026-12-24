@@ -19,6 +19,7 @@ import '../../../../data/repositories/child_management_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../child_profile/link/view/child_device_link_view.dart';
 import '../../../child_profile/link/widgets/child_link_entries.dart';
+import '../../picture/widgets/child_picture_section.dart';
 import '../../widgets/confirm_sheet.dart';
 import '../../widgets/list_skeleton.dart';
 import '../../widgets/profile_ui.dart';
@@ -227,6 +228,8 @@ class _BodyState extends State<_Body> {
         padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           if (error is NetworkException) const OfflineBanner(),
+          // Görsel ve "Avatarı değiştir" (yalnız avatar); uç yoksa bölüm yok.
+          ChildPictureSection(childId: vm.childId, name: summary.name ?? widget.args.name ?? ''),
           ChildSummaryCard(summary: summary),
           ChildSignOutRequestsCard(
             children: [(id: vm.childId, name: summary.name ?? widget.args.name ?? '')],

@@ -143,6 +143,18 @@ class SessionController extends ChangeNotifier {
     await signIn(accessToken: accessToken, refreshToken: refreshToken, user: user);
   }
 
+  /// Profil görseli değişti (Profil › "Fotoğrafını değiştir"): oturum kullanıcısının görsel adresi hemen yenilenir,
+  /// yeniden giriş ya da token yenileme gerekmez. [url] yalnız https ise yazılır; değilse baş harfler.
+  Future<void> updateAvatar(String? url) async {
+    final u = _user;
+    if (u == null) return;
+    final safe = url != null && url.startsWith('https://') ? url : null;
+    final next = SessionUser(id: u.id, firstName: u.firstName, lastName: u.lastName, avatarUrl: safe);
+    _user = next;
+    await _cache.writeJson(_kUser, next.toJson());
+    notifyListeners();
+  }
+
   void continueAsGuest() {
     _status = SessionStatus.guest;
     notifyListeners();
