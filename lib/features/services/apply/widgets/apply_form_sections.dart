@@ -10,6 +10,7 @@ import '../../../profile/consents/consent_gate.dart';
 import '../../widgets/group_format.dart';
 import '../../widgets/registration_notice.dart';
 import '../../widgets/services_icons.dart';
+import '../../widgets/staff_only_parts.dart';
 import '../view_model/application_form_view_model.dart';
 import 'apply_parts.dart';
 import 'fit_parts.dart';
@@ -344,7 +345,7 @@ class ApplySubmitBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (error != null) ...[
+          if (error != null && !vm.outsideAudience) ...[
             Semantics(
               liveRegion: true,
               child: Text(
@@ -380,13 +381,16 @@ class ApplySubmitBar extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
-          if (items.isNotEmpty && vm.state.dataOrNull != null) ...[
+          if (items.isNotEmpty && vm.state.dataOrNull != null && !vm.outsideAudience) ...[
             _MissingBox(text: l.eksikBarText(items.join(', ')), onShow: onShowMissing),
             const SizedBox(height: 8),
           ],
           // `kayitEylemi: YOK`: vatandaş kendisi kaydolamaz, düğme yok.
           if (vm.noSelfRegistration)
             const SizedBox.shrink()
+          // Personele özel programda hedef kitlede olmayan kişi: düğme yerine açıklama (site `ProgramPersonelNotu`).
+          else if (vm.outsideAudience)
+            const StaffOnlyNote()
           // Eksik varken kapalı düğmeye dokunmak da eksiği gösterir (ekran okuyucuda "Göster" düğmesi var).
           else if (items.isNotEmpty && !vm.canSubmit && onShowMissing != null && !vm.submitting)
             GestureDetector(

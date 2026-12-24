@@ -3,6 +3,7 @@ import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/program_conditions.dart';
 import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/session.dart';
+import '../../widgets/staff_only_parts.dart';
 import 'application_form_view_model.dart';
 
 /// Formda doldurulması gereken yerlerin kimlikleri: "Göster" ilk eksiğe kaydırır ([ApplyRules.missingTargets]).
@@ -95,8 +96,14 @@ extension ApplyRules on ApplicationFormViewModel {
   /// incelenecek belge yüklendi → "Başvuruyu gönder".
   bool get submitsForReview => program?.action == RegistrationAction.apply || documentUploads.isNotEmpty;
 
+  /// Personele özel programda katılımcı hedef kitlede değil (ortak karar 0078): şartlarda `HEDEF_KITLE` eksik ya da
+  /// ön denetim / yer tutma `uygunluk.hedef_kitle` dedi. Beyan ya da belgeyle giderilemez; gönder düğmesi yerine açıklama.
+  bool get outsideAudience =>
+      (conditions?.outsideAudience ?? false) || audienceBlocked(precheck: precheck, error: submitError);
+
   bool get blocked =>
       noSelfRegistration ||
+      outsideAudience ||
       closedCode != null ||
       precheck?.block != null ||
       (isFull && !waitlistOpen) ||

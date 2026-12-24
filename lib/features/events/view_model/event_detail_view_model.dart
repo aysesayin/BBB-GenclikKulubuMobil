@@ -2,13 +2,17 @@ import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
 import '../../../data/models/events/event_detail.dart';
+import '../../../data/models/services/program_conditions.dart';
 import '../../../data/models/services/registration_status.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../services/registration_refresher.dart';
 
 /// Alt CTA'nın durumu. [notYetOpen]…[invited]: sunucunun kayıt kodu (`kayitDurumu.kod`); [closed] KAPALI ya da kod
-/// gelmeyen eski yanıtta kapalı.
-enum EventCta { apply, applied, waitlist, waitlisted, full, closed, quotaBlocked, notYetOpen, salesEnded, started, invited }
+/// gelmeyen eski yanıtta kapalı. [staffOnly]: personele özel programda kişi hedef kitlede değil (düğme yerine açıklama).
+enum EventCta { apply, applied, waitlist, waitlisted, full, closed, quotaBlocked, notYetOpen, salesEnded, started, invited, staffOnly }
+
+/// Kişinin (kendisi için) katılım şartları; misafirde ve çocuk oturumunda null döner (istek atılmaz).
+typedef AudienceCheck = Future<ApiResult<ProgramConditions>>? Function(String programId);
 
 /// [paymentPending]: kayıt oluştu, ödeme yapılmadı (Başvurularım'dan ödenir). [paymentProcessing]: ödeme sayfası açıldı,
 /// sonuç henüz kesinleşmedi. [failed]: ödeme reddedildi, kayıt iptal edildi (başvurulmamış sayılır).
@@ -29,8 +33,14 @@ class EventApplyOutcome {
 /// G2 · Etkinlik detayı. Başvuru, başvuru bilgileri ekranında (form, onay, beyan, bekleme onayı) yapılır;
 /// sonucu [applied] ile işlenir. Kota/yaş/kontenjan kontrolü sunucudadır.
 class EventDetailViewModel extends LoadableViewModel<EventDetail> with RegistrationWatch<EventDetail> {
-  EventDetailViewModel(this._repo, this.eventId, {DateTime Function()? clock, Future<void> Function(Duration)? delay})
-    : _clock = clock ?? DateTime.now {
+  EventDetailViewModel(
+    this._repo,
+    this.eventId, {
+    DateTime Function()? clock,
+    Future<void> Function(Duration)? delay,
+    AudienceCheck? audience,
+  }) : _clock = clock ?? DateTime.now,
+       _audience = audience {
     registrationRefresher = RegistrationRefresher<EventDetail>(
       fetch: () => _repo.detail(eventId),
       statusOf: (d) => d.registration,
@@ -43,8 +53,14 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
   final EventRepository _repo;
   final String eventId;
   final DateTime Function() _clock;
+  final AudienceCheck? _audience;
   @override
   late final RegistrationRefresher<EventDetail> registrationRefresher;
+
+  /// Personele özel programda (ortak karar 0078) kişi hedef kitlede değil: karar sunucunun katılım şartlarındaki
+  /// `HEDEF_KITLE` maddesi (site `usePersonelDisi`). Yanıt alınamazsa engellenmez; yer tutmada sunucu yine denetler.
+  bool _outsideAudience = false;
+  bool get outsideAudience => _outsideAudience;
 
   /// Başvuru ekranı açıkken çift dokunmayı önler.
   bool _applying = false;
@@ -87,6 +103,7 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
         _ => EventCta.closed,
       };
     }
+    if (_outsideAudience) return EventCta.staffOnly;
     if (d.quota case final q? when !q.eligible) return EventCta.quotaBlocked;
     if (r?.occupancy == Occupancy.full) return EventCta.full;
     if (r?.occupancy == Occupancy.waitlist) return EventCta.waitlist;
@@ -118,6 +135,22 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
 
   @override
   Future<ApiResult<EventDetail>> fetch() => _repo.detail(eventId);
+
+  @override
+  Future<void> load() async {
+    await super.load();
+    await _checkAudience();
+  }
+
+  /// Yalnız personele özel programda, oturum açık yetişkin için şartlar okunur.
+  Future<void> _checkAudience() async {
+    final d = state.dataOrNull;
+    final pending = d == null || !(d.registration?.staffOnly ?? false) ? null : _audience?.call(d.id);
+    final outside = pending == null ? false : (await pending).dataOrNull?.outsideAudience ?? false;
+    if (isDisposed || outside == _outsideAudience) return;
+    _outsideAudience = outside;
+    notify();
+  }
 
   /// Bekleme listesi CTA'sından mı başvuruluyor (başvuru ekranı bekleme kutusu işaretli açılır)?
   bool get waitlistMode => cta == EventCta.waitlist;

@@ -115,6 +115,9 @@ abstract class ProgramApplication with _$ProgramApplication {
 
     /// Ücretli program (`ucretliMi`): gönder düğmesi "Kaydol ve öde".
     @Default(false) bool paid,
+
+    /// İndirimsiz dönem ücreti (₺, `ucret`; ücretsizse 0): kayıt özetindeki indirim önizlemesine gider.
+    @Default(0) num fee,
   }) = _ProgramApplication;
 
   factory ProgramApplication.fromJson(Map<String, dynamic> json) => _$ProgramApplicationFromJson(json);

@@ -58,6 +58,11 @@ class CartService {
   Future<ApiResult<CouponWallet>> coupons() =>
       _client.get(ApiEndpoints.coupons, parse: (d) => CouponWallet.fromJson(Json.map(d)));
 
+  /// Programda kendiliğinden uygulanacak indirimlerin dökümü ([amount] ₺, indirimsiz ücret). Mock sözleşmesinde uç yok:
+  /// döküm boş, kayıt özetinde satır çizilmez (ortak karar 0048: sunucudan gelmeyen tutar gösterilmez).
+  Future<ApiResult<DiscountPreview>> discountPreview({required String programId, required num amount, String? childId}) async =>
+      const Success(DiscountPreview.none);
+
   /// Kupon kodu önizlemesi. Mock sözleşmesinde uç yok: yalnız [CartDemo.couponCode] geçerlidir; kapsam
   /// ([programId], [childId]) yalnız canlıda kullanılır.
   Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount, String? programId, String? childId}) async {

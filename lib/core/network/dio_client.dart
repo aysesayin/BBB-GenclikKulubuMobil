@@ -15,11 +15,19 @@ typedef JsonParser<T> = T Function(Object? data);
 /// isteğe bağlı olarak yanıtı çevrimdışı kullanım için önbelleğe yazar.
 ///
 /// Zarf: `{ "success": bool, "data": ..., "message": string, "errors": [], "meta": {page,pageSize,total} }`
+///
+/// **Kişiye göre önbellek:** [cacheOwner] oturumdaki kişinin kimliğini verir; saklanan yanıtların anahtarı kişiye göre
+/// ayrılır (`api.u.<kimlik>.<anahtar>`, misafirde `api.<anahtar>`). Yanıt kişiye göre değişebilir (personele özel
+/// program, mobil-program-kayit §7): bir kişinin listesi misafire ya da başka kişiye önbellekten çizilmez.
 class DioClient {
-  DioClient({required Dio dio, required CacheStore cache, this.envelope = true}) : _dio = dio, _cache = cache;
+  DioClient({required Dio dio, required CacheStore cache, this.envelope = true, String? Function()? cacheOwner})
+    : _dio = dio,
+      _cache = cache,
+      _cacheOwner = cacheOwner;
 
   final Dio _dio;
   final CacheStore _cache;
+  final String? Function()? _cacheOwner;
 
   /// false → canlı API: gövde doğrudan veridir, zarf yoktur. Sayfalı yanıt
   /// `{kayitlar, sayfa, boyut, toplamKayit}` ise [PageMeta] otomatik türetilir.
@@ -177,9 +185,11 @@ class DioClient {
   static Future<Object?> _decodeOff(String raw) => Isolate.run(() => jsonDecode(raw));
 
   String _key(String base, Map<String, dynamic>? query) {
-    if (query == null || query.isEmpty) return 'api.$base';
+    final owner = _cacheOwner?.call();
+    final scope = owner == null || owner.isEmpty ? 'api.' : 'api.u.$owner.';
+    if (query == null || query.isEmpty) return '$scope$base';
     final parts = query.entries.map((e) => '${e.key}=${e.value}').toList()..sort();
-    return 'api.$base?${parts.join('&')}';
+    return '$scope$base?${parts.join('&')}';
   }
 }
 

@@ -27,6 +27,10 @@ class MockCartRepository extends Mock implements CartRepository {
   MockCartRepository() {
     when(() => itemApplication(any())).thenAnswer((_) async => const Success(null));
     when(() => itemConsents(any())).thenAnswer((_) async => const Success(<AcceptedConsent>[]));
+    // İndirim önizlemesi varsayılanı boş döküm: kayıt özeti çizilmez.
+    when(
+      () => discountPreview(programId: any(named: 'programId'), amount: any(named: 'amount'), childId: any(named: 'childId')),
+    ).thenAnswer((_) async => const Success(DiscountPreview.none));
   }
 }
 

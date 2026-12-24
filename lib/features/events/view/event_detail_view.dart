@@ -6,19 +6,25 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/base/base_view.dart';
+import '../../../core/base/view_state.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
+import '../../../core/network/api_result.dart';
+import '../../../core/network/app_exception.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/services/device_calendar.dart';
 import '../../../core/session/child_access_controller.dart';
+import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/models/events/event_detail.dart';
 import '../../../data/models/profile/my_rating.dart';
+import '../../../data/models/services/program_conditions.dart';
 import '../../../data/models/services/registration_status.dart';
 import '../../../data/repositories/event_repository.dart';
+import '../../../data/repositories/facility_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../catalog/widgets/program_lessons_section.dart';
 import '../../faq/widgets/faq_section.dart';
@@ -52,9 +58,19 @@ class EventDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => EventDetailViewModel(sl<EventRepository>(), id)..load(),
+        create: (_) => EventDetailViewModel(sl<EventRepository>(), id, audience: _audience)..load(),
         child: const _Body(),
       );
+
+  /// Personele özel programda kişinin (kendisi için) şartları: misafirde ve çocuk oturumunda istek yok (çocukta kayıt
+  /// veliye ait, düğme zaten yok).
+  static Future<ApiResult<ProgramConditions>>? _audience(String programId) {
+    final session = sl<SessionController>();
+    final user = session.user;
+    if (!session.isAuthenticated || user == null) return null;
+    if (sl.isRegistered<ChildAccessController>() && sl<ChildAccessController>().isChild) return null;
+    return sl<FacilityRepository>().programConditions(programId, participantId: user.id);
+  }
 }
 
 class _Body extends StatelessWidget {
@@ -170,12 +186,23 @@ class _Body extends StatelessWidget {
               trailing: data == null
                   ? null
                   : CoverIconButton(icon: EventIcons.share, iconSize: 20, semanticLabel: l.commonShare, onPressed: () => _share(context, data)),
-              child: ViewStateBuilder<EventDetail>(
-                state: vm.state,
-                onRetry: vm.load,
-                skeleton: (_) => const _DetailSkeleton(),
-                builder: (context, e, {required offline}) => _Content(event: e, offline: offline),
-              ),
+              // 404: program yok, yayından kalktı ya da kişiye görünmüyor (personele özel program, mobil-program-kayit §7).
+              // Hepsi aynı "Program bulunamadı"; programın personele özel olduğu söylenmez (varlığını açıklardı).
+              child: switch (vm.state) {
+                ViewError(error: NotFoundException(), cached: null) => EmptyState(
+                  mood: MascotMood.surprised,
+                  title: l.pprNotFoundTitle,
+                  message: l.pprNotFoundBody,
+                  ctaLabel: l.commonBack,
+                  onCta: () => context.canPop() ? context.pop() : context.go(Routes.events),
+                ),
+                final state => ViewStateBuilder<EventDetail>(
+                  state: state,
+                  onRetry: vm.load,
+                  skeleton: (_) => const _DetailSkeleton(),
+                  builder: (context, e, {required offline}) => _Content(event: e, offline: offline),
+                ),
+              },
             ),
           ),
           if (data != null)
@@ -327,6 +354,7 @@ class _Content extends StatelessWidget {
       EventCta.started,
       EventCta.invited,
       EventCta.quotaBlocked,
+      EventCta.staffOnly,
     }.contains(cta);
     final status = _status(context, vm, cta);
     final hasDetails = e.program.isNotEmpty || e.placeName.isNotEmpty;
@@ -453,7 +481,8 @@ class _Content extends StatelessWidget {
         body: e.quota?.message,
         icon: EventIcons.alert,
       ),
-      EventCta.applied || EventCta.waitlisted => null,
+      // Açıklama kayıt düğmesinin yerinde (alt çubuk); burada ikinci kez yazılmaz.
+      EventCta.applied || EventCta.waitlisted || EventCta.staffOnly => null,
     };
   }
 

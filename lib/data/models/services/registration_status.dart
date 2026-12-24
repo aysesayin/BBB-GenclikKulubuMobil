@@ -34,6 +34,10 @@ abstract class RegistrationStatus with _$RegistrationStatus {
 
     /// Kayıt düğmesinin eylemi (`kayitEylemi`); yalnız program ayrıntısında gelir, listede hep [RegistrationAction.register].
     @JsonKey(unknownEnumValue: RegistrationAction.register) @Default(RegistrationAction.register) RegistrationAction action,
+
+    /// Belediye ve bağlı kuruluş personeline ayrılmış program (`personeleOzel`, ortak karar 0078): kartta ve ayrıntıda
+    /// "Personele özel" etiketi. Kişinin hedef kitlede olup olmadığına sunucu karar verir (şartlarda `HEDEF_KITLE`).
+    @Default(false) bool staffOnly,
   }) = _RegistrationStatus;
 
   factory RegistrationStatus.fromJson(Map<String, dynamic> json) => _$RegistrationStatusFromJson(json);

@@ -22,11 +22,18 @@ abstract final class ProfileMappers {
     tcknMasked: _s(j['tcNoMaskeli']),
     phoneMasked: _s(j['telefonMaskeli']),
     emailMasked: _s(j['epostaMaskeli']),
-    avatarUrl: j['avatarUrl'] as String?,
+    avatarUrl: avatarUrl(j['avatarUrl']),
     userCode: _opt(j['kullaniciKodu']),
     birthDate: _day(j['dogumTarihi']),
     gender: gender(j['cinsiyet']),
   );
+
+  /// Bursa Hesabı'nın `picture` claim'i (mutlak HTTPS, girişte güncellenir); boş ya da HTTPS değilse null → baş harfler
+  /// (site `kimlik.ts` ile aynı kural).
+  static String? avatarUrl(Object? v) {
+    final s = v is String ? v.trim() : '';
+    return s.startsWith('https://') ? s : null;
+  }
 
   /// `Cinsiyet` (metin ya da sayı): alan yoksa null; tanınmayan değer "belirtilmemiş".
   static Gender? gender(Object? v) => switch (v) {

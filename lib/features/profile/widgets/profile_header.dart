@@ -29,9 +29,10 @@ class ProfileHeader extends StatelessWidget {
     final l = context.l10n;
     return Column(
       children: [
-        // Canlıda fotoğraf yükleme ucu yok: avatar ad-soyad baş harflerinden otomatik çizilir, düzenleme yok.
+        // Canlıda fotoğraf yükleme ucu yok, düzenleme yok: görsel Bursa Hesabı'ndan (`avatarUrl`, `picture` claim'i) gelir;
+        // boşsa ya da yüklenemezse ad-soyadın baş harfleri.
         ApiConfig.isLive
-            ? ProfileAvatar(initials: user.initials)
+            ? ProfileAvatar(initials: user.initials, avatarUrl: user.avatarUrl)
             : ProfileAvatar(initials: user.initials, avatarUrl: user.avatarUrl, onEdit: onEditAvatar, busy: avatarBusy),
         const SizedBox(height: 10),
         Semantics(
@@ -90,6 +91,9 @@ class ProfileAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final url = avatarUrl;
+    final Widget fallback = icon != null
+        ? AppIcon(icon!, size: 44, color: p.onTile, strokeWidth: 2.2)
+        : ExcludeSemantics(child: Text(initials, style: AppTypography.display(40, color: p.onTile)));
     return SizedBox.square(
       dimension: 108,
       child: Stack(
@@ -105,20 +109,19 @@ class ProfileAvatar extends StatelessWidget {
             child: Center(
               child: url != null && url.isNotEmpty
                   ? ClipOval(
-                      // 92 px kutu için tam çözünürlük çözmek yerine genişliğe göre küçült (bellek/CPU).
+                      // 92 px kutu için tam çözünürlük çözmek yerine genişliğe göre küçült (bellek/CPU). Yüklenirken ve
+                      // yüklenemezse baş harfler kalır.
                       child: CachedNetworkImage(
                         imageUrl: url,
                         width: 92,
                         height: 92,
                         fit: BoxFit.cover,
                         memCacheWidth: (2 * 92 * MediaQuery.devicePixelRatioOf(context)).round(),
+                        placeholder: (_, _) => fallback,
+                        errorWidget: (_, _, _) => fallback,
                       ),
                     )
-                  : icon != null
-                  ? AppIcon(icon!, size: 44, color: p.onTile, strokeWidth: 2.2)
-                  : ExcludeSemantics(
-                      child: Text(initials, style: AppTypography.display(40, color: p.onTile)),
-                    ),
+                  : fallback,
             ),
           ),
           if (onEdit != null)

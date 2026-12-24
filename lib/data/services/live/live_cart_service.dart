@@ -202,6 +202,20 @@ class LiveCartService extends CartService {
 
   /// `POST kupon/dogrula {kod, tutar, programId, cocukId}` → `KuponDogrulamaSonucu {gecerli, indirimTutari, mesaj, artan,
   /// artanBakiyeyeGecer}`.
+  /// `GET indirim/onizleme?programId&tutar&cocukId`: kendiliğinden uygulanacak indirimler (personel indirimi dahil).
+  /// Önbelleğe alınmaz (kişiye ve tutara göre değişir). Çocuk oturumunda 403 (ödeme velide): çağıran bölümü gizler.
+  @override
+  Future<ApiResult<DiscountPreview>> discountPreview({required String programId, required num amount, String? childId}) =>
+      _live.get(
+        LiveEndpoints.discountPreview,
+        query: {
+          'programId': programId,
+          'tutar': CartMappers.amountParam(amount),
+          if (childId != null && childId.isNotEmpty) 'cocukId': childId,
+        },
+        parse: (d) => CartMappers.discountPreview(Json.map(d)),
+      );
+
   /// Önizlemedir, kupon harcanmaz. [programId] verilince sunucu kategori/kurum kapsamını programdan çözer ve tutarı
   /// katılımcının ([childId]; yoksa kendisi) indirim haklarından sonraki fiyata indirir (site de ikisini gönderir).
   @override

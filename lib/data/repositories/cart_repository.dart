@@ -35,6 +35,10 @@ abstract interface class CartRepository {
   /// Kupon kodu önizlemesi; kupon harcanmaz. [amount] = kalemin indirimden önceki fiyatı; [programId] ve [childId]
   /// (çocuk kaydında) verilince sunucu kuponun kapsamını ve katılımcının indirim haklarını onlardan çözer.
   Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount, String? programId, String? childId});
+
+  /// Kayıt özetindeki indirim dökümü (`indirim/onizleme`): [amount] programın indirimsiz ücreti (₺), [childId] çocuk
+  /// adına kayıtta. Önizleme alınamazsa kayıt engellenmez; kesin tutar ödeme başlatılırken sunucudan gelir.
+  Future<ApiResult<DiscountPreview>> discountPreview({required String programId, required num amount, String? childId});
   Future<ApiResult<CheckoutResult>> checkout({
     required String? discountId,
     required bool useCoupon,
@@ -173,6 +177,10 @@ class CartRepositoryImpl implements CartRepository {
   @override
   Future<ApiResult<CouponCheck>> verifyCoupon(String code, {required num amount, String? programId, String? childId}) =>
       _service.verifyCoupon(code, amount: amount, programId: programId, childId: childId);
+
+  @override
+  Future<ApiResult<DiscountPreview>> discountPreview({required String programId, required num amount, String? childId}) =>
+      _service.discountPreview(programId: programId, amount: amount, childId: childId);
 
   @override
   Future<ApiResult<CheckoutResult>> checkout({

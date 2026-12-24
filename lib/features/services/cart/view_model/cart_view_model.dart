@@ -54,6 +54,11 @@ class CartViewModel extends LoadableViewModel<CartData> {
   CouponCheck? _couponCheck;
   bool _checkingCoupon = false;
 
+  /// Kendiliğinden uygulanacak indirimler (`indirim/onizleme`, kalem başına; personel indirimi dahil). Yalnız
+  /// [autoDiscounts] açıkken istenir; alınamazsa (çocuk oturumunda 403) ya da boşsa satır çizilmez.
+  List<DiscountLine> _previewLines = const [];
+  int _previewSeq = 0;
+
   Cart? get cart => state.dataOrNull?.cart;
   List<EligibleDiscount> get discounts => state.dataOrNull?.discounts ?? const [];
   CouponWallet get wallet => state.dataOrNull?.wallet ?? const CouponWallet();
@@ -94,7 +99,36 @@ class CartViewModel extends LoadableViewModel<CartData> {
     if (!_couponTouched) _useCoupon = data.wallet.balance > 0;
     checkExpiry();
     notify();
+    if (autoDiscounts) await _loadDiscountPreview(data.cart.items);
   }
+
+  /// Ücretli, yeri tutulmuş her kalem için ayrı döküm (veli eşliğinde velinin kalemi velinin kendisi için); satırlar
+  /// koda göre toplanır. Yanıt gelmeden ödeme engellenmez: kesin tutar ödeme başlatılırken sunucudan gelir.
+  Future<void> _loadDiscountPreview(List<CartItem> items) async {
+    final seq = ++_previewSeq;
+    final paid = [for (final i in items) if (!i.waitlist && i.price > 0 && i.itemId.isNotEmpty) i];
+    if (paid.isEmpty) {
+      _previewLines = const [];
+      return;
+    }
+    final results = await Future.wait([
+      for (final i in paid) _repo.discountPreview(programId: i.itemId, amount: i.price, childId: i.childId),
+    ]);
+    if (isDisposed || seq != _previewSeq) return;
+    // Bir kalemin dökümü alınamadıysa hiçbiri gösterilmez: eksik döküm toplamı yanlış gösterirdi.
+    final lines = results.every((r) => r is Success)
+        ? DiscountPreview.mergeLines([for (final r in results) r.dataOrNull ?? DiscountPreview.none])
+        : const <DiscountLine>[];
+    if (lines.isEmpty && _previewLines.isEmpty) return;
+    _previewLines = lines;
+    _idempotencyKey = null;
+    notify();
+  }
+
+  List<DiscountLine> get discountLines => _expired ? const [] : _previewLines;
+
+  /// [discountLines] toplamı: ödenecekten düşülür (sunucudaki sıra: indirim, kupon kodu, bakiye).
+  num get previewDiscount => _round(discountLines.fold<num>(0, (t, l) => t + l.amount));
 
   // ---- Rezerv sayacı ----
   Duration get remaining {
@@ -230,13 +264,15 @@ class CartViewModel extends LoadableViewModel<CartData> {
   num get discountAmount => _round(subtotal * discountRate / 100);
 
   /// Kupon kodu indirimi: önizlemedeki tutar, ödenecekten fazla olamaz (sunucu da tam fiyatı aşmaz).
-  num get couponCodeAmount => _couponCode == null ? 0 : _round(math.max(0, math.min(_couponCodeDiscount, subtotal - discountAmount)));
+  num get couponCodeAmount => _couponCode == null ? 0 : _round(math.max(0, math.min(_couponCodeDiscount, _afterDiscounts)));
 
   /// Bakiye kupondan sonra kalan tutarı karşılar (sunucudaki sıra).
   num get couponAmount =>
-      _useCoupon ? _round(math.max(0, math.min(wallet.balance, subtotal - discountAmount - couponCodeAmount))) : 0;
+      _useCoupon ? _round(math.max(0, math.min(wallet.balance, _afterDiscounts - couponCodeAmount))) : 0;
 
-  num get total => _round(math.max(0, subtotal - discountAmount - couponCodeAmount - couponAmount));
+  num get total => _round(math.max(0, _afterDiscounts - couponCodeAmount - couponAmount));
+
+  num get _afterDiscounts => subtotal - discountAmount - previewDiscount;
 
   static num _round(num v) => (v * 100).round() / 100;
 

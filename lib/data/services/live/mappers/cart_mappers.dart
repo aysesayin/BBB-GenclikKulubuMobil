@@ -13,6 +13,33 @@ export 'application_mappers.dart';
 abstract final class CartMappers {
   static const selfType = 'KENDISI';
 
+  /// Sorgudaki ₺ tutarı: ondalık ayracı nokta, en çok iki hane ("1000", "149.9").
+  static String amountParam(num v) {
+    final kurus = (v * 100).round();
+    if (kurus % 100 == 0) return '${kurus ~/ 100}';
+    return (kurus / 100).toStringAsFixed(2).replaceFirst(RegExp(r'0$'), '');
+  }
+
+  /// `IndirimOnizlemeDto {indirimsizFiyat, toplamIndirim, nihaiFiyat, indirimler: [{kod, ad, tutar}], tavanUygulandi}`.
+  /// Tutar sayı ya da metin gelebilir; kodsuz ve sıfır tutarlı satır atılır.
+  static DiscountPreview discountPreview(Map<String, dynamic> j) => DiscountPreview(
+    listPrice: _money(j['indirimsizFiyat']),
+    totalDiscount: _money(j['toplamIndirim']),
+    finalPrice: _money(j['nihaiFiyat']),
+    capped: j['tavanUygulandi'] == true,
+    lines: [
+      for (final i in LiveJson.maps(j['indirimler']))
+        if (LiveJson.str(i, 'kod').isNotEmpty && _money(i['tutar']) > 0)
+          DiscountLine(code: LiveJson.str(i, 'kod'), name: LiveJson.str(i, 'ad').trim(), amount: _money(i['tutar'])),
+    ],
+  );
+
+  static num _money(Object? v) => switch (v) {
+    final num n => n,
+    final String s => num.tryParse(s.trim()) ?? 0,
+    _ => 0,
+  };
+
   /// Kontenjan dolu, yer tutulamamış kalem (`SepetKalemDurumu`).
   static const quotaFull = 'KONTENJAN_DOLDU';
 
@@ -278,6 +305,7 @@ abstract final class ProgramApplicationMappers {
       categoryLabel: LiveJson.str(p, 'kategoriAdi'),
       action: RegistrationMappers.action(p['kayitEylemi']),
       paid: p['ucretliMi'] == true,
+      fee: p['ucretliMi'] == true ? LiveJson.number(p, 'ucret') : 0,
     );
   }
 

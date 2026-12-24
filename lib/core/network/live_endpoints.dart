@@ -204,6 +204,8 @@ class LiveEndpoints {
   static const couponAdd = '/kupon/ekle';
   static const couponVerify = '/kupon/dogrula';
   static const myDiscounts = '/indirimlerim';
+  // ?programId&tutar(₺, nokta ayraç)&cocukId → IndirimOnizlemeDto; yetişkin oturumu ister (çocukta 403), cache'lenmez
+  static const discountPreview = '/indirim/onizleme';
   static const discountDefinitions = '/indirim/tanimlar';
   static const discountApply = '/indirim/basvur';
   static const fileUpload = '/dosya/yukle';

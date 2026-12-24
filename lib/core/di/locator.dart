@@ -136,9 +136,11 @@ Future<void> setupLocator() async {
     ChildAccessInterceptor(onPermissionOff: childPermissionOff, onRestricted: childRestricted),
     RefreshInterceptor(dio: dio, secure: sl(), refresher: refresher),
   ]);
+  // Saklanan yanıtlar kişiye göre ayrılır (personele özel program, mobil-program-kayit §7).
+  String? cacheOwner() => sl<SessionController>().isAuthenticated ? sl<SessionController>().user?.id : null;
   sl
     ..registerSingleton<Dio>(dio)
-    ..registerSingleton<DioClient>(DioClient(dio: dio, cache: cache));
+    ..registerSingleton<DioClient>(DioClient(dio: dio, cache: cache, cacheOwner: cacheOwner));
 
   // Canlı API istemcisi (zarfsız, Türkçe uçlar). Mock Dio'su eşlenmemiş alanlar için kalır.
   if (ApiConfig.isLive) {
@@ -153,7 +155,7 @@ Future<void> setupLocator() async {
     sl
       ..registerSingleton<Dio>(live, instanceName: liveInstance)
       ..registerSingleton<DioClient>(
-        DioClient(dio: live, cache: cache, envelope: false),
+        DioClient(dio: live, cache: cache, envelope: false, cacheOwner: cacheOwner),
         instanceName: liveInstance,
       )
       // Bursa Hesabı girişi uygulama içi pencerede; dönüş (mobil kanal ya da sitenin dönüşü) orada yakalanır.

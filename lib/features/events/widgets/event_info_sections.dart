@@ -5,6 +5,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/events/event_detail.dart';
 import '../../../l10n/l10n.dart';
+import '../../services/widgets/staff_only_parts.dart';
 import 'discover_palette.dart';
 import 'events_icons.dart';
 
@@ -219,6 +220,8 @@ class EventChips extends StatelessWidget {
             child: Text(event.categoryLabel, style: AppTypography.body(12, weight: FontWeight.w900, color: p.onTile)),
           ),
         ),
+        // Personele özel program (ortak karar 0078): kurum kodu gösterilmez, yalnız etiket.
+        if (event.registration?.staffOnly ?? false) const StaffOnlyTag(),
         if (buan != null && buan > 0)
           Container(
             constraints: const BoxConstraints(minHeight: 28),

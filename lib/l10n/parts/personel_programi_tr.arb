@@ -1,0 +1,11 @@
+{
+  "@@locale": "tr",
+  "pprTag": "Personele özel",
+  "pprNote": "Bu program yalnız belediye ve bağlı kuruluş personeline açık.",
+  "pprNotFoundTitle": "Program bulunamadı",
+  "pprNotFoundBody": "Bağlantı eski olabilir ya da program artık yayında değil.",
+  "pprSummaryTitle": "Kayıt özeti",
+  "pprTermFee": "Dönem ücreti",
+  "pprTotal": "Toplam",
+  "pprStaffDiscount": "Personel indirimi"
+}

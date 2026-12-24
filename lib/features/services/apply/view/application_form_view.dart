@@ -18,6 +18,7 @@ import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../notifications/push_reprompt.dart';
 import '../../../profile/consents/consent_gate.dart';
+import '../../widgets/discount_lines.dart';
 import '../../widgets/group_parts.dart';
 import '../view_model/application_form_view_model.dart';
 import '../widgets/add_child_sheet.dart';
@@ -248,6 +249,9 @@ class _Body extends StatelessWidget {
                   ...requiredDocumentsSection(context, vm, step: step),
                   ..._capacity(context, vm),
                   ..._precheck(context, vm),
+                  // Kayıt özeti yalnız sunucu indirim döndürdüyse (personel indirimi…); boşsa hiçbir şey çizilmez.
+                  if (vm.discountLines.isNotEmpty)
+                    DiscountSummaryCard(fee: vm.summaryFee, lines: vm.discountLines, total: vm.summaryTotal),
                 ],
                 ),
               );

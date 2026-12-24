@@ -51,6 +51,13 @@ abstract class ConditionItem with _$ConditionItem {
   static const parentConsentType = 'VELI_IZNI';
   static const escortCode = 'REFAKATCI';
 
+  /// Personele özel programın hedef kitlesi (ortak karar 0078): beyan ya da belgeyle giderilemez; `EKSIK` ise kişi
+  /// kaydolamaz, kayıt düğmesi yerine açıklama gösterilir.
+  static const audienceType = 'HEDEF_KITLE';
+
+  /// Ön denetimde ve yer tutmada aynı engelin neden kodu.
+  static const audienceReasonCode = 'uygunluk.hedef_kitle';
+
   bool get isCompetence => type == competenceType;
 
   /// Kutulardan biri yeter (belgeye denk beyan, veli izni); değilse hepsi işaretlenmeli.
@@ -96,6 +103,10 @@ abstract class ProgramConditions with _$ProgramConditions {
   factory ProgramConditions.fromJson(Map<String, dynamic> json) => _$ProgramConditionsFromJson(json);
 
   bool get parentRegistration => parentFee != null;
+
+  /// Personele özel programda katılımcı hedef kitlede değil (`HEDEF_KITLE` maddesi `EKSIK`; site `personelDisiMi`).
+  bool get outsideAudience =>
+      items.any((i) => i.type == ConditionItem.audienceType && i.status == ConditionStatus.missing);
 
   /// Şartların tanıdığı beyan kodları; yer tutmaya yalnız bunlar gider.
   Set<String> get declarationCodes => {

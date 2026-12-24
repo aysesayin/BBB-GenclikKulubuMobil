@@ -55,6 +55,7 @@ abstract final class RegistrationMappers {
           : null,
       occupancy: occupancy(j['doluluk']),
       action: action(j['kayitEylemi']),
+      staffOnly: j['personeleOzel'] == true,
     );
   }
 

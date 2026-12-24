@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../data/models/services/benefits.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/discount_lines.dart';
 import '../../widgets/svc_format.dart';
 
-/// Ara toplam · İndirim · Kupon kodu (varsa) · Kupon bakiyesi · Ödenecek.
+/// Ara toplam · İndirim (ya da sunucunun indirim dökümü) · Kupon kodu (varsa) · Kupon bakiyesi · Ödenecek.
 class CartTotals extends StatelessWidget {
   const CartTotals({
     super.key,
@@ -13,12 +15,16 @@ class CartTotals extends StatelessWidget {
     required this.coupon,
     required this.total,
     this.couponCode = 0,
+    this.discountLines = const [],
   });
 
   final num subtotal, discount, coupon, total;
 
   /// Kupon kodu önizleme indirimi (onaylamada kesinleşir).
   final num couponCode;
+
+  /// Kendiliğinden uygulanacak indirimler (`indirim/onizleme`): doluysa genel "İndirim" satırının yerine adlarıyla.
+  final List<DiscountLine> discountLines;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +47,10 @@ class CartTotals extends StatelessWidget {
       child: Column(
         children: [
           row(l.svcSubtotal, SvcFmt.money(context, subtotal)),
-          row(l.svcDiscountLine, minus(discount), color: p.grnT),
+          if (discountLines.isEmpty)
+            row(l.svcDiscountLine, minus(discount), color: p.grnT)
+          else
+            for (final line in discountLines) row(discountLineLabel(context, line), minus(line.amount), color: p.grnT),
           if (couponCode > 0) row(l.svcCouponCodeLine, minus(couponCode), color: p.grnT),
           row(l.svcCouponLine, minus(coupon), color: p.grnT),
           Container(

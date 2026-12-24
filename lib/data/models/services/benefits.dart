@@ -26,6 +26,62 @@ class CouponCheck {
   final bool leftoverToBalance;
 }
 
+/// Ödemeden önce kendiliğinden uygulanacak tek indirim (`IndirimSatiriDto {kod, ad, tutar}`, ₺). [name] sunucunun
+/// Türkçe adıdır; [staffCode] uygulamanın dilinde gösterilir (site `PERSONEL_INDIRIMI`).
+@immutable
+class DiscountLine {
+  const DiscountLine({required this.code, this.name = '', required this.amount});
+
+  final String code, name;
+  final num amount;
+
+  /// Personel indirimi (ortak karar 0078).
+  static const staffCode = 'PERSONEL_INDIRIMI';
+
+  bool get isStaff => code == staffCode;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DiscountLine && other.code == code && other.name == name && other.amount == amount;
+
+  @override
+  int get hashCode => Object.hash(code, name, amount);
+}
+
+/// `GET indirim/onizleme` (`IndirimOnizlemeDto`, ₺): programda kendiliğinden uygulanacak indirimlerin dökümü. Kupon
+/// ve bakiye dahil değil; kesin tutar ödeme başlatılırken sunucudan gelir. Oran uygulamada hesaplanmaz.
+@immutable
+class DiscountPreview {
+  const DiscountPreview({
+    this.listPrice = 0,
+    this.totalDiscount = 0,
+    this.finalPrice = 0,
+    this.lines = const [],
+    this.capped = false,
+  });
+
+  final num listPrice, totalDiscount, finalPrice;
+  final List<DiscountLine> lines;
+
+  /// Toplanan indirimler birleşme tavanına takıldı (`tavanUygulandi`).
+  final bool capped;
+
+  static const none = DiscountPreview();
+
+  /// Aynı kayıttaki dökümlerin satırları koda göre toplanır; sıfır ve eksi tutar gösterilmez (site `indirimSatirlari`).
+  static List<DiscountLine> mergeLines(Iterable<DiscountPreview> previews) {
+    final merged = <String, DiscountLine>{};
+    for (final line in previews.expand((p) => p.lines)) {
+      if (line.amount <= 0) continue;
+      final old = merged[line.code];
+      merged[line.code] = DiscountLine(code: line.code, name: line.name, amount: _round((old?.amount ?? 0) + line.amount));
+    }
+    return merged.values.toList();
+  }
+
+  static num _round(num v) => (v * 100).round() / 100;
+}
+
 /// `GET /users/me/discounts` öğesi — sepetteki "Uygun indirimler" satırı.
 @freezed
 abstract class EligibleDiscount with _$EligibleDiscount {

@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "pprTag": "Staff only",
+  "pprNote": "This programme is open only to staff of the municipality and its affiliates.",
+  "pprNotFoundTitle": "Program not found",
+  "pprNotFoundBody": "The link may be outdated or the program is no longer published.",
+  "pprSummaryTitle": "Registration summary",
+  "pprTermFee": "Term fee",
+  "pprTotal": "Total",
+  "pprStaffDiscount": "Staff discount"
+}

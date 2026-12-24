@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/services/application_details.dart';
+import '../../../../data/models/services/benefits.dart';
 import '../../../../data/models/services/cart.dart';
 import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/program_conditions.dart';
@@ -84,6 +87,11 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
 
   /// Sunucu kaydı kapalı dedi (422 `program.kayit_kapali` / `program.davetli`): gönderim kapanır.
   RegistrationCode? _closedCode;
+
+  /// Kayıt özetinin indirim satırları (`indirim/onizleme`, site `basvuru` sayfası); son istenen tutar ve kişi.
+  List<DiscountLine> _discountLines = const [];
+  (String, num, String?)? _previewFor;
+  int _previewSeq = 0;
 
   @override
   Future<ApiResult<ApplicationFormData>> fetch() async {
@@ -233,6 +241,10 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     _showMissing = false;
     _check.reset();
     _docs.reset();
+    // Önceki kişinin indirimi yeni kişiye gösterilmez; döküm şartlar gelince yeniden istenir.
+    _discountLines = const [];
+    _previewFor = null;
+    _previewSeq++;
     notify();
     _runPrecheck();
     _loadConditions();
@@ -289,6 +301,48 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
     final p = program, who = participant;
     if (p == null || who == null) return;
     if (await _check.loadConditions(p.programId, who) && !isDisposed) notify();
+    // Ücret muafiyeti ve veli kaydı ücreti şartlardan gelir: indirimsiz tutar ancak şimdi belli.
+    if (!isDisposed) await _loadDiscountPreview();
+  }
+
+  // ---- Kayıt özeti: indirim önizlemesi ----
+  /// Kayıt özetinde gösterilecek indirimler (personel indirimi dahil); boşsa özet çizilmez (ortak karar 0048).
+  List<DiscountLine> get discountLines => _discountLines;
+
+  /// İndirimsiz tutar (₺): ücret muafiyeti yoksa dönem ücreti, veli kaydı ücretliyse dahil (site `basvuru` `ana`).
+  /// Seansla satılan programın özeti satın alma ekranındadır; burada 0.
+  num get summaryFee {
+    final p = program;
+    if (p == null || !p.paid || p.sessionSale || args.source != ApplySource.event) return 0;
+    final c = conditions;
+    return (c?.feeExemption != null ? 0 : p.fee) + (c?.parentFee ?? 0);
+  }
+
+  /// İndirimlerden sonraki tahmini toplam; kesin tutar ödeme başlatılırken sunucudan gelir.
+  num get summaryTotal => math.max(0, summaryFee - _discountLines.fold<num>(0, (t, l) => t + l.amount));
+
+  /// Tutar ya da kişi değiştiyse önizleme yeniden istenir. Alınamazsa (çocuk oturumunda 403, ağ hatası) satır çizilmez,
+  /// kayıt engellenmez.
+  Future<void> _loadDiscountPreview() async {
+    final p = program, who = participant;
+    final amount = summaryFee;
+    final childId = who?.relation == Relation.child ? who!.id : null;
+    final key = p == null || who == null || amount <= 0 ? null : (p.programId, amount, childId);
+    if (key == _previewFor) return;
+    _previewFor = key;
+    final seq = ++_previewSeq;
+    if (_discountLines.isNotEmpty) {
+      _discountLines = const [];
+      notify();
+    }
+    if (key == null) return;
+    final r = await _cart.discountPreview(programId: key.$1, amount: amount, childId: childId);
+    if (isDisposed || seq != _previewSeq) return;
+    _discountLines = switch (r) {
+      Success(:final data) => DiscountPreview.mergeLines([data]),
+      Failure() => const [],
+    };
+    if (_discountLines.isNotEmpty) notify();
   }
 
   // ---- İstenen belgeler ----

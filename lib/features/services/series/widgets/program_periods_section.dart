@@ -11,6 +11,7 @@ import '../../../../data/models/services/program_extras.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/registration_notice.dart';
+import '../../widgets/staff_only_parts.dart';
 import '../../widgets/svc_navigation.dart';
 import '../view_model/program_periods_view_model.dart';
 
@@ -114,9 +115,16 @@ class _PeriodRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(meta, style: AppTypography.body(12, color: p.mut)),
                 ],
-                if (badge != null) ...[
+                if (badge != null || period.registration.staffOnly) ...[
                   const SizedBox(height: 6),
-                  TagBadge(label: badge, background: p.sf, foreground: p.ink, fontSize: 11),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (period.registration.staffOnly) const StaffOnlyTag(fontSize: 11),
+                      if (badge != null) TagBadge(label: badge, background: p.sf, foreground: p.ink, fontSize: 11),
+                    ],
+                  ),
                 ],
               ],
             ),

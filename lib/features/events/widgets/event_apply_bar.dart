@@ -6,6 +6,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/services/registration_status.dart';
 import '../../../l10n/l10n.dart';
 import '../../child_profile/widgets/child_parent_note.dart';
+import '../../services/widgets/staff_only_parts.dart';
 import '../view_model/event_detail_view_model.dart';
 import 'events_icons.dart';
 
@@ -93,6 +94,8 @@ class EventApplyBar extends StatelessWidget {
       EventCta.started => _Locked(label: l.kytCtaProgramStarted),
       // Davetli programda kayıt düğmesi yok; bilgi notu detayda.
       EventCta.invited => _InfoLabel(label: l.kytBadgeInvited),
+      // Personele özel programda hedef kitlede olmayan kişi: düğme yerine açıklama (ortak karar 0078).
+      EventCta.staffOnly => const StaffOnlyNote(),
     };
   }
 

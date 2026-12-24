@@ -210,6 +210,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                       CartTotals(
                         subtotal: vm.subtotal,
                         discount: vm.discountAmount,
+                        discountLines: vm.discountLines,
                         couponCode: vm.couponCodeAmount,
                         coupon: vm.couponAmount,
                         total: vm.total,
