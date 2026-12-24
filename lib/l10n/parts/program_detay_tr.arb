@@ -22,7 +22,7 @@
       }
     }
   },
-  "pdWaitlistBadge": "Bekleme listesi",
+  "pdWaitlistBadge": "Yedek liste",
   "pdChildAge": "Çocuğum · {age} yaş",
   "@pdChildAge": {
     "placeholders": {

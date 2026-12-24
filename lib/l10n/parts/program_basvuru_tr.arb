@@ -5,7 +5,7 @@
   "@pbDeadline": {"placeholders": {"date": {"type": "String"}}},
   "pbSpots": "{count} yer boş",
   "@pbSpots": {"placeholders": {"count": {"type": "int"}}},
-  "pbWaitlist": "Kontenjan doldu · bekleme listesi açık",
+  "pbWaitlist": "Kontenjan doldu · yedek liste açık",
 
   "pbOpensInTitle": "KAYITLARIN AÇILMASINA",
   "pbDays": "GÜN",
