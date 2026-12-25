@@ -1,4 +1,5 @@
 // GK-121 sayfa üstü slider (sözleşme `mobil-slider.md`): atama yokken / hatada iz bırakmaz; slaytlar, butonlar, geçiş.
+import 'package:bbb_genclik_kulubu_app/core/content/slider_paths.dart';
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -128,6 +129,29 @@ void main() {
     await _pump(tester, path: '/duyurular');
     expect(find.byType(PageSlideCard), findsNothing);
   });
+
+  for (final (name, result, shown) in <(String, ApiResult<PageSlider?>, bool)>[
+    ('slider var', const Success(_two), true),
+    ('204', const Success(null), false),
+    ('hata', const Failure(NetworkException()), false),
+  ]) {
+    testWidgets('$name: ekrana bir kez bildirilir', (tester) async {
+      _register(result);
+      final reports = <bool>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: ListView(children: [PageTopSlider(SliderPaths.home, onShown: reports.add)])),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(reports, [shown]);
+    });
+  }
 
   testWidgets('dar ekran ve büyük yazıda taşmaz', (tester) async {
     _register(const Success(_two));

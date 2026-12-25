@@ -17,10 +17,13 @@ import 'page_slide_card.dart';
 /// Ekranın üstünde, panelde o sayfaya atanan slider (site `SayfaUstSlider`; sözleşme `mobil-slider.md`). [path]:
 /// `SliderPaths`. Yüklenirken, atama yokken ya da uç düşünce hiçbir şey çizilmez, yer de ayrılmaz ([margin] dahil).
 class PageTopSlider extends StatefulWidget {
-  const PageTopSlider(this.path, {super.key, this.margin = const EdgeInsets.fromLTRB(20, 12, 20, 0)});
+  const PageTopSlider(this.path, {super.key, this.margin = const EdgeInsets.fromLTRB(20, 12, 20, 0), this.onShown});
 
   final String path;
   final EdgeInsets margin;
+
+  /// Sonuç belli olunca (ve değişince): slider çiziliyor mu. Ekran kendi vitrinini buna göre gizler.
+  final ValueChanged<bool>? onShown;
 
   /// Canlı kalan sekmeye (BU'AN, Fırsatlar) dönülünce bundan eski slider yeniden sorulur.
   static const maxAge = Duration(minutes: 1);
@@ -35,6 +38,8 @@ class _PageTopSliderState extends State<PageTopSlider> with AutomaticKeepAliveCl
   DateTime? _loadedAt;
   String? _language;
   int _request = 0;
+  bool _resolved = false;
+  bool? _reported;
 
   @override
   bool get wantKeepAlive => true;
@@ -61,11 +66,15 @@ class _PageTopSliderState extends State<PageTopSlider> with AutomaticKeepAliveCl
 
   Future<void> _load() async {
     final repo = optionalContentRepository();
-    if (repo == null) return;
+    if (repo == null) {
+      _resolved = true;
+      return;
+    }
     final request = ++_request;
     _loadedAt = DateTime.now();
     final result = await repo.pageSlider(widget.path);
     if (!mounted || request != _request) return;
+    setState(() => _resolved = true);
     switch (result) {
       case Success(:final data):
         setState(() => _slider = data);
@@ -75,11 +84,22 @@ class _PageTopSliderState extends State<PageTopSlider> with AutomaticKeepAliveCl
     }
   }
 
+  void _report(bool shown) {
+    if (!_resolved || widget.onShown == null || shown == _reported) return;
+    _reported = shown;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onShown?.call(shown);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final slider = _slider;
-    if (slider == null) return const SizedBox.shrink();
+    if (slider == null) {
+      _report(false);
+      return const SizedBox.shrink();
+    }
     final member = context.select<SessionController?, bool>((s) => s?.isAuthenticated ?? false);
     final access = ChildAccessScope.of(context);
     bool hidden(SlideAction a) => a.link.type != 'web' && isHiddenRoute(routeForLink(a.link), access);
@@ -95,6 +115,7 @@ class _PageTopSliderState extends State<PageTopSlider> with AutomaticKeepAliveCl
             ],
           ),
     ];
+    _report(slides.isNotEmpty);
     if (slides.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: widget.margin,

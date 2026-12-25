@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/content/slider_paths.dart';
 import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
@@ -7,6 +8,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
 import '../../content/widgets/home_news_section.dart';
 import '../../content/widgets/home_site_banners.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../view_model/home_view_model.dart';
 import 'home_banner_carousel.dart';
 import 'home_deals.dart';
@@ -21,13 +23,27 @@ import 'home_tasks.dart';
 
 /// B1 içerik: başlık + arama + paneldeki sırayla bloklar. Blob zemini sabit kalır. Verisi olmayan blok çizilmez.
 /// Kolay Modda [HomeEasyContent] çizilir.
-class HomeContent extends StatelessWidget {
+class HomeContent extends StatefulWidget {
   const HomeContent({super.key, required this.feed, required this.greeting, required this.offline, required this.onRefresh});
 
   final HomeFeed feed;
   final HomeGreeting greeting;
   final bool offline;
   final Future<void> Function() onRefresh;
+
+  @override
+  State<HomeContent> createState() => _HomeContentState();
+}
+
+class _HomeContentState extends State<HomeContent> {
+  /// Ana sayfaya atanan sayfa üstü slider çiziliyor mu; belli olana dek null. Ekranda en çok bir slider olur: varsa
+  /// banner karuseli çizilmez, belli olmadan da çizilmez ki belirip kaybolmasın.
+  bool? _topSlider;
+
+  HomeFeed get feed => widget.feed;
+  HomeGreeting get greeting => widget.greeting;
+  bool get offline => widget.offline;
+  Future<void> Function() get onRefresh => widget.onRefresh;
 
   Widget _block(HomeBlock b) => switch (b) {
     HomeBlock.stories => HomeStories(stories: feed.stories),
@@ -62,11 +78,17 @@ class HomeContent extends StatelessWidget {
                   if (offline) OfflineBanner(margin: EdgeInsets.fromLTRB(16, pad.top + 8, 16, 0)),
                   HomeHeader(feed: feed, greeting: greeting, topInset: offline ? 12 : null),
                   const HomeSearchField(),
+                  PageTopSlider(
+                    SliderPaths.home,
+                    key: const ValueKey(SliderPaths.home),
+                    onShown: (shown) => setState(() => _topSlider = shown),
+                  ),
                   // Panelden yönetilen site bannerları ve son haberler (kendi uçlarından; boşsa çizilmez).
                   const HomeSiteBanners(),
-                  for (final b in HomeViewModel.blocksOf(feed, access: access)) _block(b),
+                  for (final b in HomeViewModel.blocksOf(feed, access: access))
+                    if (b != HomeBlock.banners || _topSlider == false) _block(b),
                   const HomeNewsSection(),
-                  if (HomeViewModel.hasNoContent(feed, access: access)) const HomeEmptyCard(),
+                  if (_topSlider != true && HomeViewModel.hasNoContent(feed, access: access)) const HomeEmptyCard(),
                 ],
               ),
             );

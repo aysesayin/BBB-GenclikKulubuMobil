@@ -2,6 +2,7 @@
 /// atanır, ekran kendi karşılığını sorar. Hesap, sepet, ödeme, giriş, kayıt ve başvuru ekranlarının burada yeri yok:
 /// oralarda slider gösterilmez, istek de atılmaz (sözleşme `docs/entegrasyon/mobil-slider.md` §2).
 abstract final class SliderPaths {
+  static const home = 'ekran:anasayfa';
   static const buan = 'ekran:buan';
   static const opportunities = '/firsatlar';
   static const events = '/etkinlikler';

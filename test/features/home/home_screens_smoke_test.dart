@@ -12,6 +12,7 @@ import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/content/page_slider.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/home_feed.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/home_items.dart';
@@ -19,11 +20,13 @@ import 'package:bbb_genclik_kulubu_app/data/models/notifications/app_notificatio
 import 'package:bbb_genclik_kulubu_app/data/models/search/search_response.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/search/search_result.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/stories/story.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/content_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/home_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/notification_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/search_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/story_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
+import 'package:bbb_genclik_kulubu_app/features/content/widgets/page_slide_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/view/home_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/view_model/home_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_banner_carousel.dart';
@@ -53,6 +56,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _Content extends Mock implements ContentRepository {}
 
 class _Home extends Mock implements HomeRepository {}
 
@@ -179,6 +184,29 @@ void main() {
       expect(find.bySemanticsLabel('Yol tarifi al'), findsOneWidget);
       expect(find.text('14. sıradasın · sezon 2g 14s sonra biter'), findsOneWidget);
     });
+  });
+
+  testWidgets('B1 Keşfet — ana sayfaya atanan slider varsa banner karuselinin yerini alır, yoksa karusel kalır', (tester) async {
+    tester.view.physicalSize = const Size(393, 5200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final content = _Content();
+    sl.registerSingleton<ContentRepository>(content);
+    addTearDown(() => sl.unregister<ContentRepository>());
+    when(content.banners).thenAnswer((_) async => const Success([]));
+    when(() => content.news(limit: any(named: 'limit'))).thenAnswer((_) async => const Success([]));
+    for (final slider in [const PageSlider(slides: [PageSlide(title: 'Kampanya')], campaign: true), null]) {
+      when(() => content.pageSlider('ekran:anasayfa')).thenAnswer((_) async => Success(slider));
+      await tester.pumpWidget(
+        _app(HomeContent(feed: feed, greeting: HomeGreeting.day, offline: false, onRefresh: () async {}), dark: false),
+      );
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(PageSlideCard), slider == null ? findsNothing : findsOneWidget);
+      expect(find.byType(HomeBannerCarousel), slider == null ? findsOneWidget : findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('B1 Keşfet — geniş ekranda (412 px) da seri çipi başlıkta', (tester) async {
