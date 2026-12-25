@@ -10,6 +10,7 @@ export 'auth_gate.dart';
 export 'blob.dart';
 export 'brand_placeholder.dart';
 export 'buan_widgets.dart';
+export 'carousel_dots.dart';
 export 'category_art.dart';
 export 'celebration.dart';
 export 'chips.dart';

@@ -2,6 +2,7 @@ import '../../core/network/api_endpoints.dart';
 import '../../core/network/api_result.dart';
 import '../../core/network/app_exception.dart';
 import '../../core/network/dio_client.dart';
+import '../models/content/page_slider.dart';
 import '../models/content/site_content.dart';
 import '../models/profile/support.dart';
 
@@ -31,6 +32,9 @@ class ContentService {
 
   /// Ana sayfa bannerları (şerit + görsel), sırasıyla.
   Future<ApiResult<List<SiteBanner>>> banners() async => const Success(<SiteBanner>[]);
+
+  /// Sayfanın üstündeki slider; [path] sitedeki adres (`SliderPaths`). Atanmış slider yoksa null.
+  Future<ApiResult<PageSlider?>> pageSlider(String path) async => const Success(null);
 
   Future<ApiResult<List<NewsItem>>> news({NewsKind kind = NewsKind.news, String? category, int offset = 0, int limit = 20}) async =>
       const Success(<NewsItem>[]);

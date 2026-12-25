@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
+import '../../../core/content/slider_paths.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/repositories/content_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../../profile/widgets/list_skeleton.dart';
 import '../view_model/news_view_model.dart';
 import '../widgets/news_row.dart';
@@ -72,11 +74,17 @@ class _Body extends StatelessWidget {
                   onRefresh: vm.load,
                   child: ListView.separated(
                     padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.paddingOf(context).bottom + 32),
-                    itemCount: items.length + (offline ? 1 : 0) + (vm.loadingMore ? 1 : 0),
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemCount: 1 + items.length + (offline ? 1 : 0) + (vm.loadingMore ? 1 : 0),
+                    separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 0 : 10),
                     itemBuilder: (context, i) {
-                      if (offline && i == 0) return const OfflineBanner();
-                      final index = i - (offline ? 1 : 0);
+                      if (i == 0) {
+                        return PageTopSlider(
+                          news ? SliderPaths.news : SliderPaths.announcements,
+                          margin: const EdgeInsets.only(bottom: 16),
+                        );
+                      }
+                      if (offline && i == 1) return const OfflineBanner();
+                      final index = i - 1 - (offline ? 1 : 0);
                       if (index >= items.length) return const Center(child: CircularProgressIndicator.adaptive());
                       return NewsRow(item: items[index], kind: vm.kind);
                     },

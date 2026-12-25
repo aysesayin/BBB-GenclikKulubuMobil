@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
+import '../../../core/content/slider_paths.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -11,6 +12,7 @@ import '../../../data/models/events/event_item.dart';
 import '../../../data/models/map/map_pin.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../view_model/event_list_view_model.dart';
 import '../widgets/day_strip.dart';
 import '../widgets/event_card.dart';
@@ -98,6 +100,7 @@ class _Content extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const PageTopSlider(SliderPaths.events),
               if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 6, 20, 0)),
               Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 4),

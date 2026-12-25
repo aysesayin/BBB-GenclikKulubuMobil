@@ -162,6 +162,47 @@ void main() {
       expect(server.of('GET', '/icerik/kategoriler').single.queryParameters, {'tip': 'HABER'});
     });
 
+    test('sayfa üstü slider: yol + platform MOBIL; slayt alanları; 204, slaytsız ve hata', () async {
+      final server = _FakeServer({
+        'GET /icerik/slider': (_) => {
+              'slaytlar': [
+                {
+                  'sekme': 'Havuzlar',
+                  'ustBaslik': 'Yaz dönemi',
+                  'baslik': 'Kayıtlar açık',
+                  'metin': 'Seansını seç, **yerini ayırt**.',
+                  'gorsel': 'm1',
+                  'gorselMobil': null,
+                  'alt': 'Havuz',
+                  'ton': 2,
+                  'butonlar': [
+                    {'metin': 'Havuzları gör', 'hedef': {'tur': 'LISTE', 'deger': '/havuzlar'}},
+                    {'metin': '', 'hedef': {'tur': 'LISTE', 'deger': '/tesisler'}},
+                  ],
+                },
+                {'baslik': ''},
+                {'baslik': 'Görselsiz', 'ton': 9, 'gorsel': 'm1', 'gorselMobil': 'm2'},
+              ],
+              'otomatikGecisSn': 9,
+              'gorunum': 'yeni-gorunum',
+            },
+      });
+      final r = (await (await service(server)).pageSlider('/havuzlar')).dataOrNull!;
+      expect(server.of('GET', '/icerik/slider').single.queryParameters, {'yol': '/havuzlar', 'platform': 'MOBIL'});
+      expect((r.slides.length, r.interval, r.campaign), (2, const Duration(seconds: 9), false));
+      final s = r.slides.first;
+      expect((s.title, s.kicker, s.tone, s.imageAlt), ('Kayıtlar açık', 'Yaz dönemi', 2, 'Havuz'));
+      expect(s.imageUrl, endsWith('/medya/m1/icerik?boy=800'));
+      expect(s.body, [(text: 'Seansını seç, ', strong: false), (text: 'yerini ayırt', strong: true), (text: '.', strong: false)]);
+      expect(s.actions.single.link.type, 'pools');
+      expect(r.slides.last.tone, 1, reason: 'bilinmeyen ton');
+      expect(r.slides.last.imageUrl, endsWith('/medya/m2/icerik?boy=800'), reason: 'mobil görsel önce');
+
+      expect(SiteContentMappers.pageSlider(null), isNull, reason: '204');
+      expect(SiteContentMappers.pageSlider({'slaytlar': <Object>[]}), isNull);
+      expect((await (await service(_FakeServer({}))).pageSlider('/havuzlar')).dataOrNull, isNull);
+    });
+
     test('içerik sayfası: gövde, kapak, galeri medya adresleri', () async {
       final server = _FakeServer({
         'GET /icerik/sayfa/kamp-acildi': (_) => {

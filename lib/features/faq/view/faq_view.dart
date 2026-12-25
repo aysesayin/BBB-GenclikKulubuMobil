@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
+import '../../../core/content/slider_paths.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/profile/support.dart';
 import '../../../data/repositories/content_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../../profile/support/widgets/support_lists.dart';
 import '../../profile/widgets/list_skeleton.dart';
 import '../view_model/faq_view_model.dart';
@@ -47,6 +49,7 @@ class _Body extends StatelessWidget {
               builder: (context, items, {required offline}) => ListView(
                 padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 32),
                 children: [
+                  const PageTopSlider(SliderPaths.faq, margin: EdgeInsets.only(bottom: 8)),
                   if (offline) const OfflineBanner(),
                   for (final (n, g) in vm.groupsOf(items).indexed) ...[
                     if (g.title case final title?)

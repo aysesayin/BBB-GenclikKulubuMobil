@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/base/base_view.dart';
+import '../../../core/content/slider_paths.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -17,6 +18,7 @@ import '../../../data/models/profile/my_rating.dart';
 import '../../../data/repositories/place_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../catalog/widgets/place_services_section.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../../content/widgets/safe_html_text.dart';
 import '../../events/widgets/event_cover.dart';
 import '../../faq/widgets/faq_section.dart';
@@ -175,6 +177,7 @@ class _Content extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  PageTopSlider(SliderPaths.facility(place.id), margin: const EdgeInsets.only(bottom: 16)),
                   if (offline) const Padding(padding: EdgeInsets.only(bottom: 16), child: OfflineBanner(margin: EdgeInsets.zero)),
                   if (kicker.isNotEmpty) Text(kicker, style: AppTypography.body(13, weight: FontWeight.w900, color: p.pinkT)),
                   const SizedBox(height: 4),

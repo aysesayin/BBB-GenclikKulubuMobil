@@ -27,6 +27,7 @@ import '../../../data/repositories/event_repository.dart';
 import '../../../data/repositories/facility_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../catalog/widgets/program_lessons_section.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../../faq/widgets/faq_section.dart';
 import '../../ratings/widgets/ratings_section.dart';
 import '../../services/apply/view_model/application_form_view_model.dart';
@@ -382,6 +383,7 @@ class _Content extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (e.sitePath case final path?) PageTopSlider(path, margin: const EdgeInsets.only(bottom: 16)),
                   if (offline) const Padding(padding: EdgeInsets.only(bottom: 16), child: OfflineBanner(margin: EdgeInsets.zero)),
                   EventChips(event: e),
                   const SizedBox(height: 14),

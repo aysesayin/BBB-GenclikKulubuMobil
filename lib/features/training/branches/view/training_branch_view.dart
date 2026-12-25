@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
+import '../../../../core/content/slider_paths.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -14,6 +15,7 @@ import '../../../../data/models/services/session.dart';
 import '../../../../data/models/training/training_branch.dart';
 import '../../../../data/repositories/training_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/page_top_slider.dart';
 import '../../../content/widgets/safe_html_text.dart';
 import '../../../services/widgets/group_format.dart';
 import '../../../services/widgets/services_icons.dart';
@@ -78,6 +80,7 @@ class _Content extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(context).bottom + 32),
       children: [
+        PageTopSlider(SliderPaths.branch(b.slug), margin: const EdgeInsets.only(bottom: 16)),
         if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
         if (b.coverUrl case final url?) ...[_Cover(url: url), const SizedBox(height: 16)],
         _Summary(branch: b),

@@ -10,6 +10,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/repositories/content_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../../profile/widgets/list_skeleton.dart';
 import '../view_model/content_page_view_model.dart';
 import '../widgets/safe_html_text.dart';
@@ -66,6 +67,7 @@ class _Content extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 32),
       children: [
+        if (page.sitePath case final path?) PageTopSlider(path, margin: const EdgeInsets.only(bottom: 16)),
         if (offline) const OfflineBanner(),
         if (page.coverUrl case final url?) ...[
           _Image(url: url, alt: page.coverAlt),

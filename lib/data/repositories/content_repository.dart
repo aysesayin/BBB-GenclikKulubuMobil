@@ -1,5 +1,6 @@
 import '../../core/network/api_result.dart';
 import '../../core/storage/cache_store.dart';
+import '../models/content/page_slider.dart';
 import '../models/content/site_content.dart';
 import '../models/profile/support.dart';
 import '../services/content_service.dart';
@@ -11,6 +12,9 @@ abstract interface class ContentRepository {
   /// listeye döner, kullanıcıya hata gösterilmez.
   Future<List<FaqCategoryInfo>> faqCategories();
   Future<ApiResult<List<SiteBanner>>> banners();
+
+  /// Sayfanın üstündeki slider ([path]: `SliderPaths`); atanmamışsa null.
+  Future<ApiResult<PageSlider?>> pageSlider(String path);
   Future<ApiResult<List<NewsItem>>> news({NewsKind kind = NewsKind.news, String? category, int offset = 0, int limit = 20});
   Future<ApiResult<List<ContentCategory>>> newsCategories(NewsKind kind);
   Future<ApiResult<ContentPage>> page(String slug);
@@ -56,6 +60,9 @@ class ContentRepositoryImpl implements ContentRepository {
     final r = await _service.banners();
     return r.map((list) => list.where((b) => !b.dismissible || !isBannerDismissed(b.id)).toList());
   }
+
+  @override
+  Future<ApiResult<PageSlider?>> pageSlider(String path) => _service.pageSlider(path);
 
   @override
   Future<ApiResult<List<NewsItem>>> news({NewsKind kind = NewsKind.news, String? category, int offset = 0, int limit = 20}) =>

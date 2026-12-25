@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/view_state.dart';
+import '../../../core/content/slider_paths.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/session_controller.dart';
@@ -11,6 +12,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../view_model/opportunity_list_view_model.dart';
 import '../widgets/category_strip.dart';
 import '../widgets/deal_card.dart';
@@ -60,6 +62,7 @@ class _Body extends StatelessWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 const SliverToBoxAdapter(child: _Header()),
+                const SliverToBoxAdapter(child: PageTopSlider(SliderPaths.opportunities, margin: EdgeInsets.fromLTRB(20, 4, 20, 12))),
                 SliverToBoxAdapter(
                   child: DealSearchField(
                     applied: vm.search,

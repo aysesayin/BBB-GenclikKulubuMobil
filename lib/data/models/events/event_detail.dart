@@ -40,6 +40,10 @@ abstract class EventDetail with _$EventDetail {
     required DateTime startsAt,
     DateTime? endsAt,
     DateTime? applyDeadline,
+
+    /// Sitedeki adres (`SliderPaths.program`); üstteki slider bununla sorulur. Mock'ta yok.
+    String? sitePath,
+
     @Default('') String placeName,
     String? placeNote,
     String? placeId,

@@ -1,4 +1,6 @@
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../models/content/page_slider.dart';
 import '../../../models/content/site_content.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/profile/support.dart';
@@ -155,6 +157,54 @@ abstract final class SiteContentMappers {
     );
   }
 
+  // ---- Sayfa üstü slider
+
+  /// `SliderGorunumu {slaytlar[], otomatikGecisSn, gorunum}`; boş yanıt (204) ya da çizilecek slayt yoksa null.
+  static PageSlider? pageSlider(Object? d) {
+    if (d is! Map) return null;
+    final slides = [
+      for (final s in (d['slaytlar'] as List?) ?? const [])
+        if (s is Map) ?_slide(s.cast<String, dynamic>()),
+    ];
+    if (slides.isEmpty) return null;
+    final seconds = ContentMappers.int_(d['otomatikGecisSn']);
+    return PageSlider(
+      slides: slides,
+      interval: seconds >= 3 && seconds <= 30 ? Duration(seconds: seconds) : PageSlider.defaultInterval,
+      campaign: _s(d['gorunum']) == 'B',
+    );
+  }
+
+  /// Slayt `{sekme, ustBaslik, baslik, metin, gorsel, gorselMobil, alt, ton, butonlar[]}`; başlıksız slayt düşer.
+  static PageSlide? _slide(Map<String, dynamic> j) {
+    final title = _n(j['baslik']);
+    if (title == null || j['aktif'] == false) return null;
+    final tone = ContentMappers.int_(j['ton'], 1);
+    return PageSlide(
+      title: title,
+      kicker: _n(j['ustBaslik']),
+      body: [
+        for (final (i, part) in _s(j['metin']).split('**').indexed)
+          if (part.isNotEmpty) (text: part, strong: i.isOdd),
+      ],
+      tone: tone >= 1 && tone <= 4 ? tone : 1,
+      imageUrl: _media(j['gorselMobil']) ?? _media(j['gorsel']),
+      imageAlt: _n(j['alt']),
+      actions: [
+        for (final b in ((j['butonlar'] as List?) ?? const []).take(2))
+          if (b is Map)
+            if (HomeContentMappers.slideButton(b.cast<String, dynamic>()) case (final label, final link)) (label: label, link: link),
+      ],
+    );
+  }
+
+  /// Slayt görseli medya kimliğidir; adres gelirse olduğu gibi okunur. 800 px telefon genişliğine yeter.
+  static String? _media(Object? v) {
+    final raw = _n(v);
+    if (raw == null) return null;
+    return raw.contains('/') ? _image(raw) : '${LiveEndpoints.mediaUrl(raw)}?boy=800';
+  }
+
   // ---- Haber / duyuru
 
   /// `IcerikOzeti {id, baslik, slug, ozet, kapakGorsel, yayinTarihi, oneCikan}`.
@@ -180,8 +230,9 @@ abstract final class SiteContentMappers {
     return slug.isEmpty ? null : ContentCategory(name: _s(j['ad']), slug: slug);
   }
 
-  /// `SayfaGorunumu {baslik, ozet, icerik, kapakGorsel, kapakAlt, gorseller[{medyaId, alt}]}`.
+  /// `SayfaGorunumu {siteYolu, baslik, ozet, icerik, kapakGorsel, kapakAlt, gorseller[{medyaId, alt}]}`.
   static ContentPage page(Map<String, dynamic> j, {required String Function(String id) mediaUrl}) => ContentPage(
+    sitePath: _n(j['siteYolu']),
     title: _s(j['baslik']),
     summary: _n(j['ozet']),
     html: _s(j['icerik']),

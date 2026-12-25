@@ -181,9 +181,12 @@ enum NewsKind {
 
 /// `GET icerik/sayfa/{slug}` (haber, duyuru ya da kurumsal sayfa). [html] sunucuda temizlenmiş gövde.
 class ContentPage {
-  const ContentPage({required this.title, this.summary, this.html = '', this.coverUrl, this.coverAlt, this.gallery = const []});
+  const ContentPage({required this.title, this.sitePath, this.summary, this.html = '', this.coverUrl, this.coverAlt, this.gallery = const []});
 
   final String title;
+
+  /// Sitedeki adres (`siteYolu`: `/haberler/…`, `/duyurular/…`, `/sayfa/…`); üstteki slider bununla sorulur.
+  final String? sitePath;
   final String? summary, coverUrl, coverAlt;
   final String html;
   final List<String> gallery;

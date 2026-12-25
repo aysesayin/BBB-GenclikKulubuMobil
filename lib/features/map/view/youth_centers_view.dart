@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
+import '../../../core/content/slider_paths.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -12,6 +13,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/places/place.dart';
 import '../../../data/repositories/place_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../../events/widgets/discover_palette.dart';
 import '../../places/utils/directions.dart';
 import '../location/location_provider.dart';
@@ -60,6 +62,8 @@ class _Body extends StatelessWidget {
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(20, 6, 20, bottom),
                   children: [
+                    // Sitede gençlik merkezleri Tesisler sayfasındadır.
+                    const PageTopSlider(SliderPaths.facilities, margin: EdgeInsets.only(bottom: 12)),
                     if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
                     Text(l.mapYouthCentersSummary(items.length), style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),
                     if (vm.usingFallback) ...[

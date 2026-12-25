@@ -1,6 +1,7 @@
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/dio_client.dart';
+import '../../models/content/page_slider.dart';
 import '../../models/content/site_content.dart';
 import '../../models/profile/support.dart';
 import '../content_service.dart';
@@ -56,6 +57,19 @@ class LiveContentService extends ContentService {
     cacheQuery: _cq(),
   );
 
+  /// 204 (atanmış slider yok) → null.
+  @override
+  Future<ApiResult<PageSlider?>> pageSlider(String path) {
+    final q = {'yol': path, 'platform': 'MOBIL'};
+    return _live.get(
+      LiveEndpoints.pageSlider,
+      query: q,
+      parse: SiteContentMappers.pageSlider,
+      cacheKey: 'content.slider',
+      cacheQuery: _cq(q),
+    );
+  }
+
   @override
   Future<ApiResult<List<NewsItem>>> news({NewsKind kind = NewsKind.news, String? category, int offset = 0, int limit = 20}) {
     final q = {'limit': limit, if (offset > 0) 'atla': offset, if (category != null && category.isNotEmpty) 'kategori': category};
@@ -80,6 +94,7 @@ class LiveContentService extends ContentService {
   @override
   Future<ApiResult<ContentPage>> page(String slug) => _live.get(
     LiveEndpoints.page(Uri.encodeComponent(slug)),
+    query: const {'platform': 'MOBIL'},
     parse: (d) => SiteContentMappers.page(Json.map(d), mediaUrl: LiveEndpoints.mediaUrl),
     cacheKey: 'content.page.$slug',
     cacheQuery: _cq(),

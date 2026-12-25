@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/base/base_view.dart';
+import '../../../core/content/slider_paths.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
@@ -16,6 +17,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../data/repositories/opportunity_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../view_model/opportunity_detail_view_model.dart';
 import '../widgets/counter_use_sheet.dart';
 import '../widgets/detail_accordion.dart';
@@ -161,6 +163,7 @@ class _Content extends StatelessWidget {
                       child: DetailBrandRow(detail: detail),
                     ),
                   ),
+                  PageTopSlider(SliderPaths.opportunity(slug: s.slug, id: s.id), margin: const EdgeInsets.only(top: 16)),
                   if (offline) const OfflineBanner(margin: EdgeInsets.only(top: 16)),
                   const SizedBox(height: 16),
                   Semantics(

@@ -227,7 +227,13 @@ class LiveHomeService extends HomeService {
 
   /// Her blok: (veri, hata). Hata olsa da boş veriyle döner; tümü hatalıysa akış hata verir.
   Future<(List<HomeBanner>, AppException?)> _banners() async {
-    final page = await _live.get(LiveEndpoints.homeContent, parse: Json.map, cacheKey: 'home.anasayfa');
+    final page = await _live.get(
+      LiveEndpoints.homeContent,
+      // Panelde "yalnız web" işaretli slider uygulamada gelmez.
+      query: const {'platform': 'MOBIL'},
+      parse: Json.map,
+      cacheKey: 'home.anasayfa',
+    );
     final fromPage = page.dataOrNull == null
         ? const <HomeBanner>[]
         : HomeContentMappers.bannersFromPage(page.dataOrNull!, signedIn: _currentUser() != null);

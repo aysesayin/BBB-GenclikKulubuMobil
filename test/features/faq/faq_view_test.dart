@@ -40,6 +40,7 @@ void main() {
     sl.allowReassignment = true;
     sl.registerSingleton<ContentRepository>(repo);
     when(() => repo.faq()).thenAnswer((_) async => const Success(_items));
+    when(() => repo.pageSlider(any())).thenAnswer((_) async => const Success(null));
   });
 
   tearDown(sl.reset);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
+import '../../../../core/content/slider_paths.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
@@ -11,6 +12,7 @@ import '../../../../data/models/content/site_content.dart';
 import '../../../../data/models/services/facility.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/page_top_slider.dart';
 import '../../../faq/widgets/faq_section.dart';
 import '../../widgets/services_icons.dart';
 import '../view_model/pools_view_model.dart';
@@ -56,6 +58,7 @@ class _Body extends StatelessWidget {
                 child: ListView(
                   padding: EdgeInsets.only(bottom: AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom),
                   children: [
+                    const PageTopSlider(SliderPaths.pools),
                     if (offline) const OfflineBanner(),
                     PoolPicker(pools: catalog.items, selectedId: vm.selectedId, onSelect: vm.select),
                     ViewStateBuilder<List<ServiceItem>>(

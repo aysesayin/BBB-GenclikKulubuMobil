@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/base/base_view.dart';
+import '../../../core/content/slider_paths.dart';
 import '../../../core/di/locator.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/child_access_controller.dart';
@@ -12,6 +13,7 @@ import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/repositories/buan_repository.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../../content/widgets/popup_host.dart';
 import '../market/widgets/gift_market_entry.dart';
 import '../points/buan_pending_notice.dart';
@@ -99,6 +101,7 @@ class _Content extends StatelessWidget {
               onRetrySummary: vm.retrySummary,
             ),
           ),
+          const SliverToBoxAdapter(child: PageTopSlider(SliderPaths.buan)),
           // Kazanılmış ama hesaba henüz yüklenmemiş puan: üstteki sayı eksik görünebilir.
           if (!isBuanGuest(context) && vm.pendingPoints > 0)
             SliverToBoxAdapter(

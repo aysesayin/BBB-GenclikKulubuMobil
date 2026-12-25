@@ -1,3 +1,4 @@
+import '../../../../core/content/slider_paths.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../models/events/event_detail.dart';
@@ -157,6 +158,13 @@ abstract final class ContentMappers {
     final lessons = ProgramApplicationMappers.lessonDates(j);
     return EventDetail(
       id: str(j['id']),
+      sitePath: SliderPaths.program(
+        slug: str(j['seo'] is Map ? (j['seo'] as Map)['slug'] : null).trim(),
+        id: str(j['id']),
+        sport: str(j['sporDaliSlug']),
+        facilitySlug: str(j['tesisSlug']),
+        sportsSchool: j['sporOkuluMu'] == true,
+      ),
       title: str(j['ad']),
       categoryId: catId,
       categoryLabel: catLabel,

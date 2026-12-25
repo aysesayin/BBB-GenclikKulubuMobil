@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/content/slider_paths.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_top_slider.dart';
 import '../market/widgets/gift_market_entry.dart';
 import '../points/buan_pending_notice.dart';
 import '../points/buan_points_store.dart';
@@ -39,6 +41,7 @@ class BuanEasyBody extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(20, mq.top + 12, 20, AppSpacing.tabBarHeight + mq.bottom + 28),
         children: [
           _EasyBalance(balance: balance, guest: isBuanGuest(context), onHistory: () => context.push(Routes.history)),
+          const PageTopSlider(SliderPaths.buan, margin: EdgeInsets.only(top: 14)),
           if (!isBuanGuest(context))
             BuanPendingNotice(
               amount: context.select<BuanViewModel, int>((v) => v.pendingPoints),

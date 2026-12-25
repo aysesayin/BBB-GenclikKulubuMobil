@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/content/slider_paths.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/content/site_content.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/page_top_slider.dart';
 import '../../../faq/widgets/faq_section.dart';
 import '../../sports_school/view_model/sports_school_view_model.dart';
 import '../../sports_school/widgets/sports_filter.dart';
@@ -58,6 +60,7 @@ class _Body extends StatelessWidget {
             child: ListView(
               padding: EdgeInsets.only(bottom: AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom),
               children: [
+                const PageTopSlider(SliderPaths.tennis),
                 Padding(
                   padding: EdgeInsets.fromLTRB(20, ages.isNotEmpty ? 12 : 10, 20, 24),
                   child: TennisList(ageGroupId: ageId),

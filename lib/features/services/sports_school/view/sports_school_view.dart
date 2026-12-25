@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
+import '../../../../core/content/slider_paths.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
@@ -11,6 +12,7 @@ import '../../../../data/models/services/sports.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../data/repositories/training_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/page_top_slider.dart';
 import '../../../faq/widgets/faq_section.dart';
 import '../../../training/branches/view_model/training_branches_view_model.dart';
 import '../../../training/branches/widgets/training_branches_section.dart';
@@ -75,6 +77,7 @@ class _SchoolsTab extends StatelessWidget {
             child: ListView(
               padding: _listPadding(context),
               children: [
+                const PageTopSlider(SliderPaths.sportsSchools),
                 if (offline) const OfflineBanner(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),

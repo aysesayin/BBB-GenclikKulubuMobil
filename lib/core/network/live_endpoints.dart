@@ -305,7 +305,7 @@ class LiveEndpoints {
   static const pointMovements = '/puan-hareketlerim'; // Bursa Hesabı puan hareketleri (pazar açıkken)
 
   // İçerik / dil
-  static const homeContent = '/icerik/anasayfa';
+  static const homeContent = '/icerik/anasayfa'; // ?platform=MOBIL (slider bloğu platforma göre süzülür)
   static const news = '/icerik/haberler';
   static const announcements = '/icerik/duyurular';
   static const contentCategories = '/icerik/kategoriler';
@@ -316,6 +316,7 @@ class LiveEndpoints {
   static const quizTourCheck = '/icerik/bilgi-yarismasi/tur/denetim';
   static String page(String slug) => '/icerik/sayfa/$slug';
   static const banners = '/icerik/bannerlar'; // ana sayfa bannerları
+  static const pageSlider = '/icerik/slider'; // ?yol=<site yolu | ekran:buan>&platform=MOBIL&dil= → 204 slider yok
   static const popups = '/icerik/popuplar'; // ?yol=ekran:<ad>&platform=MOBIL&dil= (kitle/sıklık uygulamada)
   static const faq = '/icerik/sss'; // ?kategori=<kod>&dil= (kod panelden; ekran bölümleri sabit kodunu ister)
   // Görünür ve yayında sorusu olan kategoriler [{kod, ad, sira}], panel sırasıyla (anonim). Eski sunucuda 404: SSS

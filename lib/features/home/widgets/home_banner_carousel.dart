@@ -10,6 +10,7 @@ import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
+import '../hero_tones.dart';
 import '../home_links.dart';
 import 'home_facility_sticker.dart';
 import 'home_hero_scene.dart';
@@ -92,7 +93,6 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
     final n = widget.banners.length;
     final autoplay = _autoplay;
@@ -129,52 +129,17 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
                 ),
               ),
               if (n > 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Noktalar dokunulabilir (en az 24 px hedef): kaydırmadan afiş seçilir. Pasif nokta zeminde ≥ 3:1.
-                      for (var i = 0; i < n; i++)
-                        Pressable(
-                          onTap: i == _index ? null : () => _goTo(i),
-                          selected: i == _index,
-                          scale: PressScale.none,
-                          overlay: false,
-                          borderRadius: BorderRadius.circular(12),
-                          semanticLabel: l.homeBannerPosition(i + 1, n),
-                          child: SizedBox(
-                            height: 28,
-                            child: Center(
-                              child: AnimatedContainer(
-                                duration: context.reduceMotion ? Duration.zero : AppDurations.fast,
-                                margin: const EdgeInsets.symmetric(horizontal: 4),
-                                width: i == _index ? 22 : 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: i == _index ? p.teal : p.borderStrong,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (autoplay) ...[
-                        const SizedBox(width: 4),
-                        AppIconButton(
-                          icon: _paused ? AppIcons.play : AppIcons.pause,
-                          semanticLabel: _paused ? l.a11yAutoplayPlay : l.a11yAutoplayPause,
-                          size: 32,
-                          iconSize: 16,
-                          color: p.mut,
-                          onPressed: () {
-                            setState(() => _paused = !_paused);
-                            _restartTimer();
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
+                CarouselDots(
+                  count: n,
+                  index: _index,
+                  onSelect: _goTo,
+                  paused: _paused,
+                  onTogglePause: autoplay
+                      ? () {
+                          setState(() => _paused = !_paused);
+                          _restartTimer();
+                        }
+                      : null,
                 ),
             ],
           ),
@@ -252,37 +217,6 @@ class _BannerTitle extends StatelessWidget {
   }
 }
 
-/// Sitedeki hero zemini (`tokens.css` `--hero-1…4`): 135° geçiş ve vurgu rengi (etiket noktası, hale, yıldızlar).
-typedef _Hero = ({List<Color> colors, List<double> stops, Color accent});
-
-const _heroes = <String, _Hero>{
-  // Kulüp: gençlik merkezleri ve fırsatlar.
-  'opportunity': (
-    colors: [Color(0xFF2BB3C0), Color(0xFF57C08A), Color(0xFF8CC63F)],
-    stops: [0, .52, 1],
-    accent: Color(0xFF3FE0DA),
-  ),
-  // Havuz: havuzlar, kurslar.
-  'event': (
-    colors: [Color(0xFF0F6E8C), Color(0xFF1F9BB5), Color(0xFF4FD4E0)],
-    stops: [0, .46, 1],
-    accent: Color(0xFF8DF0FF),
-  ),
-  // Spor: spor okulları ve tesisleri.
-  'spin': (
-    colors: [Color(0xFF3D6B1F), Color(0xFF6EA52F), Color(0xFFA8D24A)],
-    stops: [0, .48, 1],
-    accent: Color(0xFFDCF96F),
-  ),
-  'buan': (
-    colors: [Color(0xFF4A0850), Color(0xFF7D1B86), Color(0xFFC45AA0)],
-    stops: [0, .46, 1],
-    accent: Color(0xFFFFB3E6),
-  ),
-};
-
-_Hero _heroOf(String tone) => _heroes[tone] ?? _heroes['buan']!;
-
 /// Zemindeki üç yumuşak leke (sitedeki hero blob'ları) — 353×202 tasarım karesinde.
 String _blobs(Color accent) =>
     '<svg viewBox="0 0 353 202"><ellipse cx="60" cy="10" rx="96" ry="72" fill="${accent.hex}" fill-opacity=".4"/>'
@@ -294,9 +228,6 @@ String _halo(Color accent) =>
     '<svg viewBox="0 0 353 202"><circle cx="268" cy="100" r="80" fill="${accent.hex}" fill-opacity=".13"/>'
     '<circle cx="268" cy="100" r="80" fill="none" stroke="${accent.hex}" stroke-opacity=".3" stroke-width="1.5" '
     'stroke-dasharray="3 6"/></svg>';
-
-/// Metin okunsun diye zeminin üstündeki koyu örtü (sitede `rgba(8,6,20,.45)`).
-const _scrim = Color(0x73080614);
 
 /// Banner kartı, sitedeki hero'nun küçük hâli (S1): tonun geçişi, lekeler ve koyu örtü; solda noktalı üst etiket,
 /// eğik beyaz başlık ve gölgeli sarı CTA. Sağda slaytın sahnesi ([HomeHeroScene]; sahnesiz duyuru/kursta genel sahne).
@@ -338,7 +269,7 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
   Widget build(BuildContext context) {
     final l = context.l10n;
     final banner = widget.banner;
-    final hero = _heroOf(banner.tone);
+    final hero = heroToneOf(banner.tone);
     final photo = banner.image;
     final place = banner.place;
     final cta = banner.ctaLabel;
@@ -383,7 +314,7 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
                   Positioned.fill(
                     child: SvgArt(_blobs(hero.accent), fit: BoxFit.fill, width: w, height: h),
                   ),
-                  const Positioned.fill(child: ColoredBox(color: _scrim)),
+                  const Positioned.fill(child: ColoredBox(color: heroScrim)),
                   if (photo == null)
                     Positioned(
                       right: -4 * s,
@@ -595,7 +526,7 @@ class _Photo extends StatelessWidget {
 
   final String url;
   final String? icon;
-  final _Hero hero;
+  final HeroTone hero;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
