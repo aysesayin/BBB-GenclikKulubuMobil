@@ -17,8 +17,10 @@ String? conditionBand(AppLocalizations l, int? min, int? max) => switch ((min, m
   _ => null,
 };
 
-/// Bilinen beyan kodu uygulama dilinde; diğerleri sunucunun (kayıtta saklanan) metni.
+/// Panelde yazılan metin aynen (kayda o geçer: kişi gördüğünü onaylar); standart cümlede bilinen kod uygulama dilinde,
+/// diğerleri sunucunun metni.
 String declarationText(AppLocalizations l, ConditionDeclaration d) => switch (d.code) {
+  _ when d.customText && d.text.isNotEmpty => d.text,
   'YUZME_BILEN' => l.svcCondDeclSwim,
   'REFAKATCI' => l.svcCondDeclEscort,
   'VELI_IZNI' => l.svcCondDeclParent,
@@ -131,6 +133,7 @@ class ConditionCard extends StatelessWidget {
               ],
             ],
           ),
+          if (item.note case final text?) note(text),
           if (item.isCompetence && item.status != ConditionStatus.met) note(l.svcCondCompetence),
           if (hint != null) ApplyMissingNote(hint, error: error) else if (escortOrDoc) note(l.svcCondEscortOrDoc),
           if (item.status != ConditionStatus.met && item.declarations.isNotEmpty) ...[

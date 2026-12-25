@@ -7,10 +7,12 @@ part 'program_conditions.g.dart';
 enum ConditionStatus { met, missing }
 
 /// Şartın istediği beyan. [code] yer tutmada `beyanlar` sözlüğüne `"true"` ile gider; [text] sunucunun Türkçe metni
-/// (kayıtta saklanan metin), bilinen kodlar uygulama dilinde gösterilir.
+/// (kayıtta saklanan metin). [customText]: metin panelde yazıldı, aynen gösterilir; değilse standart cümledir, bilinen
+/// kodlar uygulama dilinde gösterilir.
 @freezed
 abstract class ConditionDeclaration with _$ConditionDeclaration {
-  const factory ConditionDeclaration({required String code, @Default('') String text}) = _ConditionDeclaration;
+  const factory ConditionDeclaration({required String code, @Default('') String text, @Default(false) bool customText}) =
+      _ConditionDeclaration;
 
   factory ConditionDeclaration.fromJson(Map<String, dynamic> json) => _$ConditionDeclarationFromJson(json);
 }
@@ -27,6 +29,8 @@ abstract class ConditionItem with _$ConditionItem {
     /// Sağlanmazsa başvuru alınmaz (uygulama `ENGELLE`); değilse bilgi/uyarı.
     @Default(false) bool required,
     @Default('') String title,
+
+    /// Panelde yazılan açıklama ([note]).
     @Default('') String message,
     int? ageMin,
     int? ageMax,
@@ -71,6 +75,14 @@ abstract class ConditionItem with _$ConditionItem {
     final parentConsent = type == parentConsentType;
     bool counts(ConditionDeclaration d) => checked.contains(d.code) && (child || !parentConsent || d.code != escortCode);
     return declarationReplacesDocument || parentConsent ? declarations.any(counts) : declarations.every(counts);
+  }
+
+  /// Başlığın altındaki açıklama; ekrandaki beyan kutusunun cümlesi zaten buysa ikinci kez yazılmaz. Sunucu sağlandı
+  /// dediyse kutu çizilmez, açıklama kalır.
+  String? get note {
+    final text = message.trim();
+    final repeated = status != ConditionStatus.met && declarations.any((d) => d.text.trim() == text);
+    return text.isEmpty || repeated ? null : text;
   }
 
   /// Eksikse Belgelerim'de yüklenecek tür: eylemdeki, yoksa şartın belge türü.

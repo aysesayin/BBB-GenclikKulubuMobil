@@ -308,6 +308,7 @@ void main() {
             'durum': null,
             'beyanlar': [
               {'kod': 'YUZME_BILEN', 'metin': 'x'},
+              {'kod': 'SAGLIK_BEYANI', 'metin': 'Panelde yazılan.', 'ozelMetin': true},
               {'kod': '', 'metin': 'boş kod atılır'},
             ],
           },
@@ -315,7 +316,10 @@ void main() {
       });
       expect((bare.age, bare.feeExemption, bare.parentRegistration), (null, null, false));
       expect(bare.items.single.status, isNull);
-      expect(bare.items.single.declarations.map((d) => d.code), ['YUZME_BILEN']);
+      expect(bare.items.single.declarations.map((d) => (d.code, d.customText)), [
+        ('YUZME_BILEN', false), // eski sunucu alanı göndermez
+        ('SAGLIK_BEYANI', true),
+      ]);
       expect(bare.items.single.uploadType, isNull);
     });
 

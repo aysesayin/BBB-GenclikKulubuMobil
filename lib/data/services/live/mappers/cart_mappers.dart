@@ -351,7 +351,12 @@ abstract final class ConditionMappers {
     },
     declarations: [
       for (final b in LiveJson.maps(m['beyanlar']))
-        if (LiveJson.str(b, 'kod').isNotEmpty) ConditionDeclaration(code: LiveJson.str(b, 'kod'), text: LiveJson.str(b, 'metin')),
+        if (LiveJson.str(b, 'kod').isNotEmpty)
+          ConditionDeclaration(
+            code: LiveJson.str(b, 'kod'),
+            text: LiveJson.str(b, 'metin'),
+            customText: LiveJson.flag(b, 'ozelMetin'),
+          ),
     ],
     documentType: m['belgeTuru'] as String?,
     declarationReplacesDocument: LiveJson.flag(m, 'beyanBelgeyeDenk'),
