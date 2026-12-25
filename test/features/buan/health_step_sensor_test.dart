@@ -28,6 +28,12 @@ class _FakeHistory extends PhoneStepHistory {
   @override
   Future<void> subscribe() async => subscribed++;
 
+  /// Telefon sayarının şu anki değeri (null: yanıt yok).
+  int? raw;
+
+  @override
+  Future<int?> counter() async => raw;
+
   @override
   Future<int?> steps(DateTime from, DateTime to, {Duration timeout = Duration.zero}) async {
     asked.add(from);
@@ -605,6 +611,129 @@ void main() {
       await tick();
       await sub.cancel();
       expect(got, [0, 120]);
+    });
+  });
+
+  group('Telefon sayarı: gece yarısını aşan artış ve bekletilen değer', () {
+    late StepTracker t;
+    setUp(() {
+      String? store;
+      t = StepTracker(read: () => store, write: (v) async => store = v);
+    });
+
+    test('adım geçmişi yoksa önceki okumadan beri atılanlar süreye göre dün ile bugün arasında bölünür', () {
+      t
+        ..record(49000, DateTime(2026, 12, 17, 20), split: true)
+        ..record(50000, DateTime(2026, 12, 17, 22), split: true); // dün 1000
+      expect(t.record(58000, DateTime(2026, 12, 18, 18), split: true), 7200, reason: '20 saatin 18 saati bugün');
+      expect(t.yesterday(DateTime(2026, 12, 18, 18)), 1800);
+      expect(t.record(58100, DateTime(2026, 12, 18, 18, 5), split: true), 7300);
+    });
+
+    test('birkaç gün açılmadıysa yalnız dünün ve bugünün payı yazılır', () {
+      t.record(10000, DateTime(2026, 12, 15), split: true);
+      expect(t.record(17000, DateTime(2026, 12, 18, 12), split: true), 1000);
+      expect(t.yesterday(DateTime(2026, 12, 18, 12)), 2000);
+    });
+
+    test('adım geçmişi varsa bölünmez; telefon yeniden başladıysa ve olamayacak artışta da', () {
+      t.record(50000, DateTime(2026, 12, 17, 22));
+      expect(t.record(58000, DateTime(2026, 12, 18, 18)), 0);
+      expect(t.record(300, DateTime(2026, 12, 19, 9), split: true), 0, reason: 'yeniden başladı');
+      expect(t.record(500000, DateTime(2026, 12, 20, 9), split: true), 0, reason: 'bir günde 500 bin olmaz');
+    });
+
+    test('önce eski, hemen ardından güncel değer gelirse aradaki adımlar silinmez', () {
+      t.record(50000, DateTime(2026, 12, 18, 9), split: true);
+      expect(t.record(50000, DateTime(2026, 12, 18, 12), split: true), 0);
+      expect(t.record(53000, DateTime(2026, 12, 18, 12, 0, 1), split: true), 3000);
+      expect(t.record(73000, DateTime(2026, 12, 18, 12, 0, 2), split: true), 3000, reason: 'ani sıçrama yine sayılmaz');
+    });
+
+    test('günün ilk okuması dünkü değeri tekrarlarsa da bölünür', () {
+      t.record(50000, DateTime(2026, 12, 17, 22), split: true);
+      expect(t.record(50000, DateTime(2026, 12, 18, 18), split: true), 0);
+      final now = DateTime(2026, 12, 18, 18, 0, 1);
+      expect(t.record(58000, now, split: true), 7200);
+      expect(t.yesterday(now), 800);
+    });
+  });
+
+  group('Android: sayar yeni adım beklenmeden okunur', () {
+    late StepTracker tracker;
+    late StreamController<int> phone;
+    late _FakeHistory history;
+
+    HealthStepSensor sensor() => HealthStepSensor(
+      health: health,
+      clock: () => clock,
+      tracker: tracker,
+      phoneSteps: () => phone.stream,
+      phonePermission: ({required ask}) async => true,
+      history: history,
+      phoneEvery: Duration.zero,
+    );
+    Future<void> tick() => Future<void>.delayed(const Duration(milliseconds: 20));
+    void lifecycle(List<AppLifecycleState> states) => states.forEach(TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged);
+
+    setUp(() {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      String? store;
+      tracker = StepTracker(read: () => store, write: (v) async => store = v);
+      phone = StreamController<int>.broadcast();
+      history = _FakeHistory(state: PhoneStepHistory.unavailable);
+      when(() => health.isHealthConnectAvailable()).thenAnswer((_) async => false);
+      _stubAndroid(health, (_) => throw StateError('Health Connect yok'));
+    });
+
+    tearDown(() async {
+      debugDefaultTargetPlatformOverride = null;
+      await phone.close();
+    });
+
+    test('Google\'sız Huawei: açılışta, öne gelince ve "Adımlarımı güncelle"de; dünün payı düne', () async {
+      await tracker.markConsent();
+      tracker.record(50000, DateTime(2026, 12, 17, 21), split: true);
+      history.raw = 56000; // 18 saatte 6000: 15 saati bugün
+      final s = sensor();
+      final got = <int>[];
+      final sub = s.stepsSinceBoot().listen(got.add);
+      await tick();
+      expect(got.last, 5000);
+      expect(await s.yesterdayTotal(), 1000);
+      lifecycle([AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]);
+      clock = clock.add(const Duration(hours: 1));
+      history.raw = 58000;
+      lifecycle([AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      await tick();
+      expect(got.last, 7000, reason: 'arka planda atılan 2000, yeni adım beklenmeden');
+      clock = clock.add(const Duration(minutes: 5));
+      history.raw = 58400;
+      expect(await s.todayTotal(), 7400);
+      await sub.cancel();
+    });
+
+    test('adım geçmişi varken arka planda atılanlar iki kez sayılmaz', () async {
+      history = _FakeHistory(total: 2000)..raw = 50000;
+      final got = <int>[];
+      final sub = sensor().stepsSinceBoot().listen(got.add);
+      await tick();
+      phone.add(50000);
+      await tick();
+      expect(got.last, 2000);
+      lifecycle([AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]);
+      clock = clock.add(const Duration(hours: 1));
+      history
+        ..total = 5000
+        ..raw = 53000;
+      lifecycle([AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      await tick();
+      expect(got.last, 5000);
+      clock = clock.add(const Duration(minutes: 1));
+      phone.add(53010); // dinleme ilk yeni adımda gelir
+      await tick();
+      expect(got.last, 5010, reason: '8010 değil');
+      await sub.cancel();
     });
   });
 

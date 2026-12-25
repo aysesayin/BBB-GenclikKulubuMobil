@@ -4,8 +4,12 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener2
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailabilityLight
 import com.google.android.gms.fitness.FitnessLocal
@@ -24,6 +28,7 @@ import java.util.concurrent.TimeUnit
  *
  * `status`: -1 kullanılamaz (adım sensörü yok ya da Play hizmetleri yok / eski: ör. Google'sız Huawei), 2 Fiziksel
  * etkinlik izni yok, 3 hazır. `subscribe`: kaydı başlatır (izin verildiyse; tekrar çağrılabilir, kayıt bundan sonrasını tutar).
+ * `counter`: adım sayarının (TYPE_STEP_COUNTER) şu anki değeri; Play hizmetleri gerekmez, okunamazsa null.
  * `steps`: aralığın toplamı (`from`/`to` ms; süresine göre olamayacak kayıt sayılmaz: [maxSteps]), okunamazsa null.
  */
 object StepHistory {
@@ -31,6 +36,7 @@ object StepHistory {
     private const val UNAVAILABLE = -1
     private const val DENIED = 2
     private const val READY = 3
+    private const val COUNTER_WAIT_MS = 1500L
 
     /** Saatte en çok bu kadar adım ve okuma kayması payı (Dart: maxStepsPerHour, stepSlack; ikisi aynı kalmalı). */
     private const val MAX_STEPS_PER_HOUR = 20_000L
@@ -49,6 +55,7 @@ object StepHistory {
             when (call.method) {
                 "status" -> result.success(status(app))
                 "subscribe" -> subscribe(app, result)
+                "counter" -> counter(app, result)
                 "steps" -> steps(app, call.argument<Number>("from")?.toLong(), call.argument<Number>("to")?.toLong(), result)
                 else -> result.notImplemented()
             }
@@ -66,10 +73,57 @@ object StepHistory {
             ConnectionResult.SERVICE_MISSING
         }
         if (gms != ConnectionResult.SUCCESS) return UNAVAILABLE
-        // Android 9 ve öncesinde bu izin yok (kurulumda verilir).
-        val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
-            context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
-        return if (granted) READY else DENIED
+        return if (granted(context)) READY else DENIED
+    }
+
+    // Android 9 ve öncesinde bu izin yok (kurulumda verilir).
+    private fun granted(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+        context.checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Yeni bir dinleyiciyle bir kez okur. Bazı telefonlar önce bekletilen eski değeri, sonra güncelini verir: `flush`
+     * bekleyenleri getirtir, bitince en son gelen değer döner. [COUNTER_WAIT_MS] içinde bitmezse eldeki değer (yoksa null).
+     */
+    private fun counter(context: Context, result: MethodChannel.Result) {
+        val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val sensor = sensors?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+        if (sensor == null || !granted(context)) {
+            result.success(null)
+            return
+        }
+        val handler = Handler(Looper.getMainLooper())
+        var latest: Long? = null
+        var done = false
+        lateinit var listener: SensorEventListener2
+        fun finish() {
+            if (done) return
+            done = true
+            handler.removeCallbacksAndMessages(null)
+            sensors.unregisterListener(listener)
+            result.success(latest)
+        }
+        listener = object : SensorEventListener2 {
+            override fun onSensorChanged(event: SensorEvent) {
+                latest = event.values[0].toLong()
+            }
+
+            // Değer henüz gelmediyse beklenir (süre dolunca biter).
+            override fun onFlushCompleted(sensor: Sensor) {
+                if (latest != null) finish()
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
+        }
+        try {
+            if (!sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL, 0, handler)) {
+                finish()
+                return
+            }
+            sensors.flush(listener)
+            handler.postDelayed({ finish() }, COUNTER_WAIT_MS)
+        } catch (e: Exception) {
+            finish()
+        }
     }
 
     private fun subscribe(context: Context, result: MethodChannel.Result) {

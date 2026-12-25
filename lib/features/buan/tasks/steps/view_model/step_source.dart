@@ -74,7 +74,8 @@ abstract interface class DailyTotalSensor implements StepSensor {
 ///   kapalıyken de kaydeder, günün tamamı ve önceki günler bilinir. İzin adım ekranında sorulur; Android'de kayıt
 ///   izinden sonra başlar.
 /// - [tracker] (yalnız Android) telefonun adım sayarı (TYPE_STEP_COUNTER): Play hizmetleri olmayan telefonlarda da
-///   çalışır ama yalnız uygulamanın o gün ilk okuduğu andan sonrasını bilir ([StepTracker]); canlı artış da ondan.
+///   çalışır ama önceki okumadan beri toplamı bilir, hangi saatte atıldığını bilmez: [history] yoksa gece yarısını aşan
+///   artış süreye göre iki güne bölünür ([StepTracker.record]); canlı artış da ondan.
 /// Hiçbiri yoksa sensör "kullanılamıyor" (izin reddedildiyse "izin yok") olur.
 class HealthStepSensor implements DailyTotalSensor {
   HealthStepSensor({
@@ -269,6 +270,7 @@ class HealthStepSensor implements DailyTotalSensor {
     int? last;
     var lastAt = DateTime.fromMillisecondsSinceEpoch(0);
     var phoneSeen = false;
+    var listening = true;
 
     void emit({bool always = true}) {
       pending?.cancel();
@@ -294,13 +296,19 @@ class HealthStepSensor implements DailyTotalSensor {
       out.add(value);
     }
 
-    Future<void> read() async {
+    Future<void> read({bool refreshPhone = false}) async {
       final now = _clock();
       final day = isoDay(now);
       final ({int? health, int? phone}) r;
+      // Sayarın şu anki değeri okumayla birlikte alınır: arka planda atılanlar okumadaki toplamda zaten var, sayarın
+      // sonraki adımda gelen değeriyle bir kez daha eklenmesin.
+      final counter = phone && refreshPhone ? _recordNow() : null;
       try {
         r = await _read(DateTime(now.year, now.month, now.day), now, health: health);
+        await counter;
       } on Object {
+        await counter;
+        if (!listening) return;
         // Telefon sayarı yoksa eskisi gibi "kullanılamıyor"; varsa onunla devam.
         if (phone) {
           emit();
@@ -309,6 +317,7 @@ class HealthStepSensor implements DailyTotalSensor {
         }
         return;
       }
+      if (!listening) return;
       // Gün içinde toplam azalmaz: arka planda okuma izni olmayınca ya da okuma yarım kalınca 0 dönebilir.
       int? keep(int? old, int? fresh) =>
           fresh == null ? (readDay == day ? old : null) : math.max(readDay == day ? old ?? 0 : 0, fresh);
@@ -327,7 +336,7 @@ class HealthStepSensor implements DailyTotalSensor {
 
     void onPhone(int raw) {
       final now = _clock();
-      _tracker!.record(raw, now);
+      _tracker!.record(raw, now, split: !history);
       if (!phoneSeen) {
         phoneSeen = true;
         // İlk okuma hemen (kayıtlı değer zaten bildirildiyse yalnız değiştiyse); sağlık / geçmiş okuması bekleniyorsa
@@ -349,20 +358,31 @@ class HealthStepSensor implements DailyTotalSensor {
       poll = Timer.periodic(interval, (_) => unawaited(read()));
     }
 
+    // Yalnız telefon sayarı: dinleme yeni adımı bekler, arka planda atılanlar için sayar hemen okunur.
+    Future<void> readPhoneOnly() async {
+      if (await _recordNow() && listening) emit();
+    }
+
     out = StreamController<int>(
       onListen: () {
         if (health || history) {
-          unawaited(read());
+          unawaited(read(refreshPhone: true));
           startPolling();
-          // Arka planda okunmaz (pil; sağlık kaynakları arka planda boş dönebilir); öne gelince hemen okunur.
-          lifecycle = AppLifecycleListener(
-            onPause: () => poll?.cancel(),
-            onResume: () {
-              unawaited(read());
-              startPolling();
-            },
-          );
+        } else {
+          unawaited(readPhoneOnly());
         }
+        // Arka planda okunmaz (pil; sağlık kaynakları arka planda boş dönebilir); öne gelince hemen okunur.
+        lifecycle = AppLifecycleListener(
+          onPause: () => poll?.cancel(),
+          onResume: () {
+            if (health || history) {
+              unawaited(read(refreshPhone: true));
+              startPolling();
+            } else {
+              unawaited(readPhoneOnly());
+            }
+          },
+        );
         if (phone) {
           phoneSub = _phoneSteps().listen(
             onPhone,
@@ -381,6 +401,7 @@ class HealthStepSensor implements DailyTotalSensor {
         }
       },
       onCancel: () async {
+        listening = false;
         poll?.cancel();
         pending?.cancel();
         first?.cancel();
@@ -421,6 +442,24 @@ class HealthStepSensor implements DailyTotalSensor {
     return total;
   }
 
+  Future<bool> _mayReadPhone() async => _usesPhone && _tracker!.consented && await _phonePermission(ask: false);
+
+  /// Telefon sayarının şu anki değerini okuyup kaydeder (dinlemenin tersine yeni adım beklenmez). İzin yoksa, adım
+  /// görevi hiç açılmadıysa ya da sayar yanıt vermediyse false.
+  Future<bool> _recordNow() async {
+    if (!await _mayReadPhone()) return false;
+    final raw = await _history.counter();
+    if (raw == null) return false;
+    await _record(raw);
+    return true;
+  }
+
+  /// Gece yarısını aşan artış yalnız adım geçmişi yokken bölünür: varken günün gerçek toplamı bilinir.
+  Future<void> _record(int raw) async {
+    final split = await _history.status() == PhoneStepHistory.unavailable;
+    _tracker!.record(raw, _clock(), split: split);
+  }
+
   /// Android'de telefon sayarını izin sormadan bir kez okuyup kaydeder: günün ilk okuması ne kadar erken olursa telefon
   /// sayarı o kadar çok adım bilir. İzin varsa adım geçmişinin kaydını da başlatır (izin bu sürümden önce verildiyse).
   /// İzin yoksa (ya da Android değilse) false.
@@ -428,8 +467,9 @@ class HealthStepSensor implements DailyTotalSensor {
   /// Kişi adım görevini hiç açıp izin vermediyse okunmaz: Android 8–9'da bu izin yoktur (hep "verildi"), adımlar onaysız
   /// okunup gönderilirdi.
   Future<bool> recordPhoneSilently() async {
-    if (!_usesPhone || !_tracker!.consented || !await _phonePermission(ask: false)) return false;
+    if (!await _mayReadPhone()) return false;
     await _history.subscribe();
+    if (await _recordNow()) return true;
     final reading = Completer<int>();
     StreamSubscription<int>? sub;
     try {
@@ -437,7 +477,7 @@ class HealthStepSensor implements DailyTotalSensor {
         (raw) => reading.isCompleted ? null : reading.complete(raw),
         onError: (Object e) => reading.isCompleted ? null : reading.completeError(e),
       );
-      _tracker.record(await reading.future.timeout(const Duration(seconds: 3)), _clock());
+      await _record(await reading.future.timeout(const Duration(seconds: 3)));
     } on Object {
       // Sayar yok ya da adım ekranı zaten dinliyor (yayın akışında ilk değer yeni adımla gelir): kayıtlı değer geçerli.
     } finally {
@@ -449,6 +489,8 @@ class HealthStepSensor implements DailyTotalSensor {
 
   @override
   Future<int?> yesterdayTotal() async {
+    // Günün ilk okuması dünün payını da yazar: dün bir kez bildirildiği için önce okunur.
+    await _recordNow();
     final now = _clock();
     final today = DateTime(now.year, now.month, now.day);
     int? total;
@@ -464,6 +506,7 @@ class HealthStepSensor implements DailyTotalSensor {
 
   @override
   Future<int?> todayTotal() async {
+    await _recordNow();
     final now = _clock();
     try {
       final r = await _read(DateTime(now.year, now.month, now.day), now);
@@ -537,6 +580,17 @@ class PhoneStepHistory {
     }
   }
 
+  /// Android: telefon sayarının (TYPE_STEP_COUNTER) şu anki değeri, yeni adım beklemeden; okunamazsa null. Play
+  /// hizmetleri gerekmez.
+  Future<int?> counter() async {
+    if (_channel != androidChannel) return null;
+    try {
+      return await androidChannel.invokeMethod<int>('counter').timeout(_wait);
+    } on Object {
+      return null;
+    }
+  }
+
   /// Aralığın adım toplamı; izin yoksa ya da okunamazsa null. iOS'ta izin henüz sorulmadıysa sistem sorar (cevap için
   /// daha uzun [timeout] verilir).
   Future<int?> steps(DateTime from, DateTime to, {Duration timeout = _wait}) async {
@@ -590,7 +644,7 @@ class PedometerStepSensor implements StepSensor {
 }
 
 /// "Açılıştan beri" sayacını günlük adıma çevirir ve cihazda saklar.
-/// Uygulama gün içinde ilk açıldığında önceki adımlar bilinemez (sunucu değeri korunur).
+/// Uygulama gün içinde ilk açıldığında önceki adımların saati bilinemez: [record] istenirse süreye göre böler.
 class StepTracker {
   StepTracker({required String? Function() read, required Future<void> Function(String) write}) : _read = read, _write = write;
 
@@ -609,8 +663,28 @@ class StepTracker {
   /// - önceki okumadan beri geçen süreye göre olamayacak kadar büyük artış ([maxStepsIn]) ya da günü [maxDailySteps]
   ///   üstüne çıkaran artış adım değildir (sayar başka bir tabandan saymaya başladı): eklenmez, yeni değer taban olur;
   /// - eski sürümün tavanı aşan kaydı bugün sıfırdan sayılır.
-  int record(int raw, DateTime now) {
+  ///
+  /// Değer değişmediyse tabanın anı da değişmez: bazı telefonlar dinleme başlayınca önce eski, hemen ardından güncel
+  /// değeri verir; aradaki adımlar "bir saniyede binlerce adım" sanılıp atılmasın.
+  ///
+  /// [split] (telefonda adım geçmişi yok, ör. Google'sız Huawei): önceki okuma önceki bir gündeyse o zamandan beri atılan
+  /// adımlar geçen süreye göre günlere bölünür; bugünün payı bugüne, dünün payı düne yazılır (tahmindir). false iken gün
+  /// sıfırdan başlar. Telefon arada yeniden başladıysa öncesi bilinmez, bölünmez.
+  int record(int raw, DateTime now, {bool split = false}) {
     final today = isoDay(now);
+    final midnight = DateTime(now.year, now.month, now.day);
+    final yesterdayStart = DateTime(now.year, now.month, now.day - 1);
+    // [from]–[now] arasında atılan [step] adımın iki güne düşen payı; bölünemiyorsa sıfır.
+    ({int today, int yesterday}) shares(int step, DateTime from) {
+      const none = (today: 0, yesterday: 0);
+      final span = now.difference(from);
+      if (!split || step <= 0 || span <= Duration.zero || step > maxStepsIn(span)) return none;
+      int part(DateTime start) => (step * (start.isAfter(from) ? now.difference(start) : span).inMilliseconds / span.inMilliseconds).round();
+      final t = part(midnight);
+      final y = part(yesterdayStart) - t;
+      return t > maxDailySteps || y > maxDailySteps ? none : (today: t, yesterday: y);
+    }
+
     var acc = 0;
     int? last = raw == 0 ? null : raw;
     // Tabanın okunduğu an (artışın süresi buna göre); eski kayıtta yoksa gece yarısı.
@@ -625,9 +699,18 @@ class StepTracker {
         prevAcc = (j['prevAcc'] as num?)?.toInt();
         final prevAt = (j['at'] as num?)?.toInt();
         if ((j['last'] as num?)?.toInt() case final prev?) {
-          if (raw == 0) {
+          final from = prevAt == null ? null : DateTime.fromMillisecondsSinceEpoch(prevAt);
+          if (raw == 0 || raw == prev) {
             last = prev;
             at = prevAt;
+          } else if (from != null && from.isBefore(midnight)) {
+            // Bugünkü ilk okuma dünkü değeri tekrarlamıştı; artış dünden beri.
+            final s = shares(raw - prev, from);
+            if (acc + s.today <= maxDailySteps) acc += s.today;
+            if (s.yesterday > 0) {
+              prevAcc = math.min(maxDailySteps, (prevDay == isoDay(yesterdayStart) ? prevAcc ?? 0 : 0) + s.yesterday);
+              prevDay = isoDay(yesterdayStart);
+            }
           } else {
             final step = raw >= prev ? raw - prev : raw; // raw < prev → cihaz yeniden başladı
             final since = now.difference(
@@ -639,6 +722,21 @@ class StepTracker {
       } else if (j['day'] case final String day) {
         prevDay = day;
         prevAcc = (j['acc'] as num).toInt();
+        final prev = (j['last'] as num?)?.toInt();
+        final prevAt = (j['at'] as num?)?.toInt();
+        if (split && prev != null && prevAt != null) {
+          if (raw == 0 || raw == prev) {
+            last = prev;
+            at = prevAt;
+          } else {
+            final s = shares(raw - prev, DateTime.fromMillisecondsSinceEpoch(prevAt));
+            acc = s.today;
+            if (s.yesterday > 0) {
+              prevAcc = math.min(maxDailySteps, (day == isoDay(yesterdayStart) ? _sane(prevAcc) ?? 0 : 0) + s.yesterday);
+              prevDay = isoDay(yesterdayStart);
+            }
+          }
+        }
       }
     } on Object {
       acc = 0;
