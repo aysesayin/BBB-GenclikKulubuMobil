@@ -10,14 +10,16 @@ import '../view_model/application_form_view_model.dart';
 import 'apply_form_sections.dart';
 import 'apply_parts.dart';
 
-/// Başvuru ekranındaki grup satırı: solda saat bloğu, başlıkta günler ("Cumartesi ve Pazar"), altında "Haftada 2 gün ·
+/// Program sayfasında seçilen grup satırı: solda saat bloğu, başlıkta günler ("Cumartesi ve Pazar"), altında "Haftada 2 gün ·
 /// 8 ders" ve kalan yer. Seçiliyken grubun ders tarihleri açılır: kişi hangi günlerde derse geleceğini görür.
 class ApplyGroupRow extends StatelessWidget {
   const ApplyGroupRow({super.key, required this.group, required this.selected, required this.onTap, this.unavailable});
 
   final ApplicationGroup group;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// null → seçilemez (kişi programa uymuyor ya da grup dolu ve yedek listesi kapalı).
+  final VoidCallback? onTap;
 
   /// Seçili katılımcıya uygun değil (`gruplar/uygunluk`): neden gösterilir, seçilemez.
   final GroupAvailability? unavailable;

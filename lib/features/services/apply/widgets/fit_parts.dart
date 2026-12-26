@@ -1,5 +1,5 @@
-// Başvuru ekranında kişinin programa uyumu: rozet metinleri ("Katılamaz · yaş sınırı 7–15"), "Kendi adına
-// başvuramazsın" uyarısının nedeni ve "Çocuğunu ekle" satırı.
+// Program sayfasında kişinin programa uyumu: rozet metinleri ("Katılamaz · yaş sınırı 7–15"), kilit uyarısı
+// ("{ad} bu programa kayıt olamaz.") ve "Çocuk ekle" satırı.
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -43,15 +43,19 @@ String? fitBadge(AppLocalizations l, PersonFit fit) {
   };
 }
 
-/// Kişinin katılamama nedeni, tam cümle ("Kendi adına başvuramazsın" uyarısı).
+/// Kişinin katılamama nedeni, tam cümle (site `program.kimin.uyari.*`).
 String blockText(AppLocalizations l, PersonFit fit) => switch (fit.fit) {
   AgeFit.noGroup => switch (fit.reason) {
-    NoGroupReason.womenOnly => l.pbNoGroupWomen,
-    NoGroupReason.menOnly => l.pbNoGroupMen,
-    NoGroupReason.genderMissing => l.pbNoGroupGender,
-    _ => l.pbNoGroupOther,
+    NoGroupReason.womenOnly => l.pscWhyWomen,
+    NoGroupReason.menOnly => l.pscWhyMen,
+    NoGroupReason.genderMissing => l.pscWhyNoGender,
+    _ => l.pscWhyNoSession,
   },
-  _ => l.pbProgramAges(ageSpan(l, fit.min, fit.max)),
+  _ => l.pscWhyAge(switch ((fit.min, fit.max)) {
+    (final a?, final b?) => l.pscAgesRange('$a', '$b'),
+    (final a?, null) => l.pscAgesFrom('$a'),
+    (_, final b) => l.pscAgesUpTo('${b ?? ''}'),
+  }),
 };
 
 /// Program kişiye göre sınırlı mı (yaş aralığı, yaşa ya da cinsiyete ayrılmış seanslar): değilse kişi kartlarında uyum
@@ -59,37 +63,18 @@ String blockText(AppLocalizations l, PersonFit fit) => switch (fit.fit) {
 bool fitLimited(ProgramFitInfo e) =>
     e.ageMin != null || e.ageMax != null || e.groups.any((g) => g.minAge != null || g.maxAge != null || g.genderOnly);
 
-/// "Kendi adına başvuramazsın": seçili kişi kendisi ve programa katılamıyor. Neden (yaş sınırı, seanslar yalnız
-/// kadınlara...), uyan çocuğu varsa onu seçme ipucu, altta "Çocuğunu ekle".
-class SelfBlockAlert extends StatelessWidget {
-  const SelfBlockAlert({super.key, required this.fit, required this.hasChildren, required this.hasFittingChild, required this.onAddChild});
+/// Seçili kişi programa katılamıyor: "{ad} bu programa kayıt olamaz." ve nedeni. Sonradan belirdiği için ekran okuyucuya
+/// kendiliğinden okunur (WCAG 4.1.3).
+class PersonBlockAlert extends StatelessWidget {
+  const PersonBlockAlert({super.key, required this.name, required this.fit});
 
+  final String name;
   final PersonFit fit;
-  final bool hasChildren, hasFittingChild;
-  final VoidCallback onAddChild;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      child: ProgramAlert(
-        title: l.pbSelfBlockedTitle,
-        body: blockText(l, fit),
-        footer: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              hasFittingChild ? l.pbPickChildHint : l.pbAddChildHint,
-              style: AppTypography.body(13, weight: FontWeight.w700, color: p.ink, height: 1.4),
-            ),
-            const SizedBox(height: 10),
-            AddChildRow(sub: hasChildren ? l.pbAddAnotherSub : l.pbNoChildSub, onTap: onAddChild),
-          ],
-        ),
-      ),
-    );
+    return Semantics(liveRegion: true, child: ProgramAlert(title: l.pscLock(name), body: blockText(l, fit)));
   }
 }
 
@@ -124,7 +109,7 @@ class FitBadge extends StatelessWidget {
   }
 }
 
-/// "Çocuğunu ekle" satırı: "Kendi adına başvuramazsın" uyarısının altında.
+/// "Çocuk ekle" satırı: kişi kartlarının sonunda.
 class AddChildRow extends StatelessWidget {
   const AddChildRow({super.key, required this.sub, required this.onTap});
 
@@ -139,7 +124,7 @@ class AddChildRow extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       borderRadius: br,
-      semanticLabel: '${l.pbAddChild}, $sub',
+      semanticLabel: '${l.pscAddChild}, $sub',
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -162,7 +147,7 @@ class AddChildRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l.pbAddChild,
+                    l.pscAddChild,
                     style: AppTypography.body(15, weight: FontWeight.w900, color: p.teal),
                   ),
                   Text(

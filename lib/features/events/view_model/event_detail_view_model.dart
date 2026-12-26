@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../core/base/base_view_model.dart';
 import '../../../core/base/view_state.dart';
 import '../../../core/network/api_result.dart';
@@ -6,6 +8,7 @@ import '../../../data/models/services/program_conditions.dart';
 import '../../../data/models/services/registration_status.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../services/registration_refresher.dart';
+import '../../services/selection/view_model/program_selection_view_model.dart';
 
 /// Alt CTA'nın durumu. [notYetOpen]…[invited]: sunucunun kayıt kodu (`kayitDurumu.kod`); [closed] KAPALI ya da kod
 /// gelmeyen eski yanıtta kapalı. [staffOnly]: personele özel programda kişi hedef kitlede değil (düğme yerine açıklama).
@@ -15,11 +18,12 @@ enum EventCta { apply, applied, waitlist, waitlisted, full, closed, quotaBlocked
 typedef AudienceCheck = Future<ApiResult<ProgramConditions>>? Function(String programId);
 
 /// [paymentPending]: kayıt oluştu, ödeme yapılmadı (Başvurularım'dan ödenir). [paymentProcessing]: ödeme sayfası açıldı,
-/// sonuç henüz kesinleşmedi. [failed]: ödeme reddedildi, kayıt iptal edildi (başvurulmamış sayılır).
-enum EventApplyKind { applied, waitlisted, paymentPending, paymentProcessing, failed }
+/// sonuç henüz kesinleşmedi. [failed]: ödeme reddedildi, kayıt iptal edildi (başvurulmamış sayılır). [documentReview]:
+/// kayıt oluştu, belgeleri personel inceliyor; ödemesi belgeler uygun bulununca açılır.
+enum EventApplyKind { applied, documentReview, waitlisted, paymentPending, paymentProcessing, failed }
 
 class EventApplyOutcome {
-  const EventApplyOutcome(this.kind, {this.message, this.payBy});
+  const EventApplyOutcome(this.kind, {this.message, this.payBy, this.paymentAfterReview = false});
 
   final EventApplyKind kind;
 
@@ -28,9 +32,15 @@ class EventApplyOutcome {
 
   /// [EventApplyKind.paymentPending]: son ödeme anı; bilinmiyorsa null.
   final DateTime? payBy;
+
+  /// [EventApplyKind.documentReview]: kayıt ücretli, ödeme incelemeden sonra.
+  final bool paymentAfterReview;
 }
 
-/// G2 · Etkinlik detayı. Başvuru, başvuru bilgileri ekranında (form, onay, beyan, bekleme onayı) yapılır;
+/// Programın seçim view model'ini kurar; seçim yapılamıyorsa (çocuk oturumu) null.
+typedef SelectionFactory = ProgramSelectionViewModel? Function(EventDetail program);
+
+/// G2 · Etkinlik detayı. Kişi ve seans bu sayfada seçilir ([selection]); form, onay, beyan başvuru bilgileri ekranında;
 /// sonucu [applied] ile işlenir. Kota/yaş/kontenjan kontrolü sunucudadır.
 class EventDetailViewModel extends LoadableViewModel<EventDetail> with RegistrationWatch<EventDetail> {
   EventDetailViewModel(
@@ -39,8 +49,10 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
     DateTime Function()? clock,
     Future<void> Function(Duration)? delay,
     AudienceCheck? audience,
+    SelectionFactory? selection,
   }) : _clock = clock ?? DateTime.now,
-       _audience = audience {
+       _audience = audience,
+       _createSelection = selection {
     registrationRefresher = RegistrationRefresher<EventDetail>(
       fetch: () => _repo.detail(eventId),
       statusOf: (d) => d.registration,
@@ -54,6 +66,7 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
   final String eventId;
   final DateTime Function() _clock;
   final AudienceCheck? _audience;
+  final SelectionFactory? _createSelection;
   @override
   late final RegistrationRefresher<EventDetail> registrationRefresher;
 
@@ -126,9 +139,55 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
   /// Başvuruda gönderilen program kimliği: yüklenen detayınki (ekran CMS bağlantısından slug ile açılmış olabilir).
   String get programId => state.dataOrNull?.id ?? eventId;
 
-  /// Seans seçilerek satılan program (ör. kort kiralama; hikâye, bildirim ya da bağlantıyla bu ekrana gelmiş olabilir):
-  /// başvuru düğmesi başvuru formu yerine seans ekranını açar, tarih ve saat orada seçilir.
-  bool get opensSessions => state.dataOrNull?.sessionSale ?? false;
+  // ---- Seçim (kimin için, seans) ----
+  ProgramSelectionViewModel? _selection;
+
+  bool get _selectable => state.dataOrNull != null && (cta == EventCta.apply || cta == EventCta.waitlist);
+
+  /// Kayıt açıkken sayfadaki seçim (site `ProgramSatinAlma`); kayıt kapalıyken ya da başvurulmuşken null.
+  ProgramSelectionViewModel? get selection => _selectable ? _selection : null;
+
+  /// Seçili kişi personele özel programın hedef kitlesinde değilse düğme yerine açıklama.
+  EventCta get barCta => (selection?.outsideAudience ?? false) ? EventCta.staffOnly : cta;
+
+  void _syncSelection() {
+    final d = state.dataOrNull;
+    if (d == null || isDisposed || !_selectable) return;
+    if (_selection case final s?) {
+      s.price = d.price;
+      return;
+    }
+    final s = _createSelection?.call(d);
+    if (s == null) return;
+    _selection = s..addListener(notify);
+    s.load();
+  }
+
+  /// Misafirken kurulan seçim girişten sonra üyenin kişileriyle yeniden kurulur; seçimi kişi sayfada yapar.
+  void restartSelection() {
+    _dropSelection();
+    _syncSelection();
+    notify();
+  }
+
+  void _dropSelection() {
+    _selection
+      ?..removeListener(notify)
+      ..dispose();
+    _selection = null;
+  }
+
+  @override
+  set state(ViewState<EventDetail> value) {
+    super.state = value;
+    _syncSelection();
+  }
+
+  @override
+  void dispose() {
+    _dropSelection();
+    super.dispose();
+  }
 
   @override
   Object? get memoKey => eventId;
@@ -138,14 +197,17 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
 
   @override
   Future<void> load() async {
+    final known = _selection;
     await super.load();
+    if (!isDisposed && known != null && known == _selection) unawaited(known.load());
     await _checkAudience();
   }
 
-  /// Yalnız personele özel programda, oturum açık yetişkin için şartlar okunur.
+  /// Yalnız personele özel programda, oturum açık yetişkin için şartlar okunur. Sayfada seçim varsa kural seçili kişiye
+  /// göre [ProgramSelectionViewModel.outsideAudience]'tadır (site `ProgramSatinAlma`), burada ayrıca sorulmaz.
   Future<void> _checkAudience() async {
     final d = state.dataOrNull;
-    final pending = d == null || !(d.registration?.staffOnly ?? false) ? null : _audience?.call(d.id);
+    final pending = d == null || _selection != null || !(d.registration?.staffOnly ?? false) ? null : _audience?.call(d.id);
     final outside = pending == null ? false : (await pending).dataOrNull?.outsideAudience ?? false;
     if (isDisposed || outside == _outsideAudience) return;
     _outsideAudience = outside;
@@ -164,6 +226,7 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
       'paymentPending' => EventApplyKind.paymentPending,
       'paymentProcessing' => EventApplyKind.paymentProcessing,
       'paymentFailed' => EventApplyKind.failed,
+      _ when data.documentReview => EventApplyKind.documentReview,
       _ => EventApplyKind.applied,
     };
     if (kind == EventApplyKind.failed) return EventApplyOutcome(kind, message: data.message);
@@ -174,6 +237,6 @@ class EventDetailViewModel extends LoadableViewModel<EventDetail> with Registrat
       attendeeCount: data.attendeeCount ?? (waitlisted ? current.attendeeCount : current.attendeeCount + 1),
     ));
     final payBy = kind == EventApplyKind.paymentPending ? data.payBy : null;
-    return EventApplyOutcome(kind, message: data.message, payBy: payBy);
+    return EventApplyOutcome(kind, message: data.message, payBy: payBy, paymentAfterReview: data.paymentAfterReview);
   }
 }

@@ -4,12 +4,14 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/base/view_state.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
+import '../../../../data/models/services/benefits.dart';
 import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../apply/view_model/application_form_view_model.dart';
 import '../../registration_refresher.dart';
+import '../../selection/view_model/program_discount.dart';
 import '../../session_priority.dart';
 import 'session_cells.dart';
 import 'session_poller.dart';
@@ -24,6 +26,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   SessionViewModel(
     this._repo, {
     required String itemId,
+    CartRepository? cart,
     Future<ApiResult<String>> Function(String itemId)? resolveId,
     Clock? now,
     // TODO(varsayım): Canlı kontenjan için WebSocket paketi yok; 30 sn'de bir sessiz yenileme yapılır.
@@ -34,6 +37,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
         _now = now ?? DateTime.now {
     _weekStart = mondayOf(_now());
     _focusDay = _day(_now());
+    _discount = cart == null ? null : ProgramDiscount(cart, _repo, onChanged: notify);
     registrationRefresher = RegistrationRefresher<SessionWeek>(
       fetch: fetch,
       statusOf: (w) => w.registration,
@@ -45,6 +49,9 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   }
 
   final FacilityRepository _repo;
+
+  /// Seçilen seansın indirimi; sepet deposu verilmediyse sorulmaz.
+  late final ProgramDiscount? _discount;
   final Clock _now;
 
   /// Programın kimliği. Sitedeki havuz adresi (`/havuzlar/{tesis}/{program}`) program kimliği yerine adını (slug)
@@ -122,7 +129,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     if (selectedSlot == null) _selectedId = null;
     _openOnSelectableDay();
     _poller?.start();
-    notify();
+    _selectionChanged();
   }
 
   // ---- Izgara ----
@@ -221,14 +228,28 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     _participantId = id;
     if (selectedSlot case final s? when ineligibilityOf(s) != null) _selectedId = null;
     _openOnSelectableDay();
-    notify();
+    _selectionChanged();
   }
 
   void select(SessionSlot slot, SessionDay day) {
     final k = kindOf(slot, day);
     if (k != CellKind.open && k != CellKind.selected) return;
     _selectedId = slot.id;
+    _selectionChanged();
+  }
+
+  /// Seçilen seansın indirimsiz ücreti: eksen bazlı fiyat tanımı varsa o, yoksa seansınki; seçim yoksa null.
+  num? get selectedPrice => switch (selectedSlot) {
+    final s? => state.dataOrNull?.listPrice ?? s.price,
+    null => null,
+  };
+
+  /// Seçili kişiye bu seansta uygulanacak indirim; yoksa null.
+  DiscountPreview? get discount => selectedSlot == null ? null : _discount?.preview;
+
+  void _selectionChanged() {
     notify();
+    unawaited(_discount?.request(itemId, amount: selectedPrice ?? 0, who: participant));
   }
 
   List<RuleIssue> get issues {
@@ -307,12 +328,20 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   ApplicationFormArgs? applicationArgs() {
     final slot = selectedSlot, p = participant;
     if (!canAdd || slot == null || p == null) return null;
-    return ApplicationFormArgs(programId: itemId, participantId: p.id, sessionId: slot.id, slotStart: slot.start);
+    return ApplicationFormArgs(programId: itemId, participantId: p.id, sessionId: slot.id, slotStart: slot.start, slotEnd: slot.end, price: selectedPrice);
   }
 
   /// Dolu seans için bekleme listesi başvurusu (canlı): başvuru ekranı bekleme kutusu işaretli açılır.
   ApplicationFormArgs waitlistArgs(SessionSlot slot) =>
-      ApplicationFormArgs(programId: itemId, participantId: participant?.id, sessionId: slot.id, slotStart: slot.start, waitlistMode: true);
+      ApplicationFormArgs(
+        programId: itemId,
+        participantId: participant?.id,
+        sessionId: slot.id,
+        slotStart: slot.start,
+        slotEnd: slot.end,
+        price: state.dataOrNull?.listPrice ?? slot.price,
+        waitlistMode: true,
+      );
 
   /// POST /services/items/{id}/waitlist → sıra numarası; başarısızsa [takeError].
   Future<int?> joinWaitlist(SessionSlot slot) async {

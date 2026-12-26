@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'discover_test_app.dart';
+import 'selection_test_deps.dart';
 
 class _MockRepo extends Mock implements EventRepository {}
 
@@ -32,6 +33,7 @@ void main() {
     sl.registerSingleton<EventRepository>(repo);
     final catalog = _MockCatalog();
     sl.registerSingleton<CatalogRepository>(catalog);
+    registerSelectionDeps();
     // Üst görseldeki tesis kartı: fotoğraf yok → tesis ikonu.
     final places = _MockPlaces();
     sl.registerSingleton<PlaceRepository>(places);
@@ -190,6 +192,7 @@ void main() {
       expect(find.text('34 / 50'), findsOneWidget);
       // `kayitEylemi` yok → "Kaydol" (ortak karar 0071).
       expect(find.text('Kaydol'), findsOneWidget);
+      expect(find.text('KİMİN İÇİN?'), findsOneWidget);
     });
   }
 }

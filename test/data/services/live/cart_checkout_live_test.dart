@@ -88,6 +88,44 @@ void main() {
     }
   });
 
+  group('belge incelemesi (`belgeIncelemede`)', () {
+    Map<String, dynamic> review(Map<String, dynamic> k) => {...k, 'belgeIncelemede': true, 'odemeBekliyor': false};
+
+    test('tek kalem: ödeme hazırlanmaz, sonuç incelemede ve ücretli; muafiyette (tutar 0) ödeme sonrası yok', () async {
+      for (final (fee, paid) in [(100.0, true), (0.0, false)]) {
+        final ok = _confirmed();
+        final item = (ok['kalemler'] as List).single as Map<String, dynamic>;
+        final server = FakeLiveServer({
+          _confirm: () => {
+            ...ok,
+            'kalemler': [review({...item, 'tutar': fee})],
+          },
+        });
+        final s = LiveCartService(await server.client(), currentUserId: () => _self);
+        final r = (await s.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k')).dataOrNull!;
+        expect((r.status, r.documentReview, r.paymentAfterReview), (CheckoutStatus.paid, true, paid));
+        expect(server.paths, [_confirm]);
+      }
+    });
+
+    test('çocuk incelemede, velinin kaydı ödeme bekliyor → yalnız velininki ödenir, inceleme bilgisi taşınır', () async {
+      final pair = _confirmedPair();
+      final items = (pair['kalemler'] as List).cast<Map<String, dynamic>>();
+      final server = FakeLiveServer({
+        _confirm: () => {
+          ...pair,
+          'kalemler': [review(items[0]), items[1]],
+        },
+        _summary(_parentReg): () => _fee(100),
+      });
+      final s = LiveCartService(await server.client(), currentUserId: () => _self);
+      final r = (await s.checkout(discountId: null, useCoupon: false, idempotencyKey: 'k')).dataOrNull!;
+      expect((r.status, r.orderId), (CheckoutStatus.pending3ds, _parentReg));
+      expect(r.moreOrderIds, isEmpty);
+      expect(r.documentReview, isTrue);
+    });
+  });
+
   group('veli eşliği, iki kayıt ödeme bekliyor; biri hazırlanamadı', () {
     Future<(CheckoutResult, List<String>)> checkout(Map<String, FutureOr<Object?> Function()> payment) async {
       final server = FakeLiveServer({_confirm: _confirmedPair, ...payment});

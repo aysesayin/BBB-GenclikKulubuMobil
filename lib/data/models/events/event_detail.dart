@@ -155,6 +155,12 @@ abstract class EventApplyResult with _$EventApplyResult {
 
     /// Ödeme bekleyen kaydın son ödeme anı (`rezervasyonBitis`): bu ana kadar ödenmezse kayıt iptal olur, yer bırakılır.
     DateTime? payBy,
+
+    /// Kayıt istenen belgelerin personel incelemesinde (canlı `belgeIncelemede`): ödemesi şimdi alınmaz.
+    @Default(false) bool documentReview,
+
+    /// İncelemedeki kayıt ücretli: belgeler uygun bulununca ödeme adımı Başvurularım'da açılır.
+    @Default(false) bool paymentAfterReview,
   }) = _EventApplyResult;
 
   factory EventApplyResult.fromJson(Map<String, dynamic> json) => _$EventApplyResultFromJson(json);

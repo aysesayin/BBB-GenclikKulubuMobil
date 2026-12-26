@@ -179,8 +179,11 @@ class LiveEventService extends EventService {
     if (status == 'TAMAMLANDI') {
       // Ödeme bekleyen kayıtlar: önce kendi kaydı, sonra veli eşliğinde velinin kaydı; her biri ayrı ödenir.
       final group = item['eslikGrubuId'];
+      final own = [item, ...items.where((k) => !identical(k, item) && group != null && k['eslikGrubuId'] == group)];
+      // Belge incelemesindeki kayıt ödeme beklemez; ödemesi belgeler uygun bulununca açılır.
+      final review = CartMappers.documentReview(own);
       final unpaid = [
-        for (final k in [item, ...items.where((k) => !identical(k, item) && group != null && k['eslikGrubuId'] == group)])
+        for (final k in own)
           if (k['odemeBekliyor'] == true && (k['kayitId']?.toString() ?? '').isNotEmpty) k,
       ];
       if (unpaid.isNotEmpty) {
@@ -197,10 +200,14 @@ class LiveEventService extends EventService {
             moreRegistrationIds: pending.sublist(1),
             message: message,
             payBy: payBy,
+            documentReview: review.any,
+            paymentAfterReview: review.paid,
           ),
         );
       }
-      return Success(EventApplyResult(status: 'applied', message: message));
+      return Success(
+        EventApplyResult(status: 'applied', message: message, documentReview: review.any, paymentAfterReview: review.paid),
+      );
     }
     if (status == 'KONTENJAN_DOLDU' && item['beklemeSirasi'] != null) {
       return Success(EventApplyResult(status: 'waitlisted', message: message));

@@ -13,13 +13,14 @@ class ApplyTargets {
 
   GlobalKey keyOf(String id) => _keys.putIfAbsent(id, () => GlobalKey(debugLabel: 'apply-$id'));
 
-  /// [id]'li yeri ekranın üst kısmına getirir; çizili değilse bir şey yapmaz.
-  Future<void> reveal(String id) async {
+  /// [id]'li yeri ekranın üst kısmına getirir; çizili değilse bir şey yapmaz. [alignment]: üstten uzaklık (0–1); içeriğin
+  /// üstünde duran başlığı olan sayfada büyütülür.
+  Future<void> reveal(String id, {double alignment = .1}) async {
     final ctx = _keys[id]?.currentContext;
     if (ctx == null || !ctx.mounted) return;
     await Scrollable.ensureVisible(
       ctx,
-      alignment: .1,
+      alignment: alignment,
       duration: ctx.reduceMotion ? Duration.zero : AppDurations.sheet,
       curve: Curves.easeOutCubic,
     );

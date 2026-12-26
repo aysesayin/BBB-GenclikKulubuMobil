@@ -273,7 +273,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
   /// "Bakiyemi kullan" çizilir mi: kullanılabilir bakiye ve ödenecek tutar varsa. Yedek listede ve belge incelemesinde
   /// kayıt anında ödeme yoktur, sunucu bakiyeyi kullanmaz: kutu çizilmez, `bakiyeKullan: false` gider.
   bool get balanceOffered =>
-      wallet.balance > 0 && _beforeBalance > 0 && !hasWaitlist && !(cart?.items.any((i) => i.documentReview) ?? false);
+      wallet.balance > 0 && _beforeBalance > 0 && !hasWaitlist && !documentReview;
 
   /// Bu kayıtta bakiyeden karşılanacak tutar.
   num get balanceAmount => balanceOffered && _useBalance ? _round(math.min(wallet.balance, _beforeBalance)) : 0;
@@ -292,6 +292,10 @@ class CartViewModel extends LoadableViewModel<CartData> {
 
   /// Sepetteki her kalem bekleme listesine gidecek: ödeme yok, sayaç yok.
   bool get allWaitlist => (cart?.items.isNotEmpty ?? false) && cart!.items.every((i) => i.waitlist);
+
+  /// Belge yüklenen kayıt: ödeme şimdi alınmaz, düğme "Başvuruyu gönder" (site `belgeIncelenecek`). Sepet yanıtında belge
+  /// bilgisi olmadığından yer tutmadaki yüklemeden bilinir; sonuç ekranı sunucunun onay yanıtına bakar.
+  bool get documentReview => cart?.items.any((i) => i.documentReview) ?? false;
 
   /// Bekleme listesine yazılma onayı eksik: kullanıcı onaylayana kadar onay düğmesi kapalı.
   bool get needsWaitlistConsent => cart?.items.any((i) => i.waitlist && !i.waitlistConsent) ?? false;
@@ -330,7 +334,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
     if (isDisposed) return const CheckoutOutcome(PaymentOutcome.failed);
     final outcome = switch (r) {
       Failure(:final error) => CheckoutOutcome(PaymentOutcome.failed, error: error),
-      Success(:final data) when data.status == CheckoutStatus.paid => const CheckoutOutcome(PaymentOutcome.success, confirmed: true),
+      Success(:final data) when data.status == CheckoutStatus.paid => CheckoutOutcome.done(data),
       Success(:final data) when data.status == CheckoutStatus.pending3ds => await _pay(data),
       Success(:final data) => CheckoutOutcome.paymentNotStarted(data),
     };
@@ -363,6 +367,6 @@ class CartViewModel extends LoadableViewModel<CartData> {
         return CheckoutOutcome(r.outcome, message: r.message, confirmed: true, unpaidLeft: ids.length > 1 && !r.closed);
       }
     }
-    return const CheckoutOutcome(PaymentOutcome.success, confirmed: true);
+    return CheckoutOutcome.done(data);
   }
 }

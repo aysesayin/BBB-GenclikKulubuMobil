@@ -118,6 +118,15 @@ abstract class ProgramApplication with _$ProgramApplication {
 
     /// İndirimsiz dönem ücreti (₺, `ucret`; ücretsizse 0): kayıt özetindeki indirim önizlemesine gider.
     @Default(0) num fee,
+
+    /// Hizmet özeti (site `HizmetOzetKutusu`): dönem adı (`donemAdi`), tarih aralığı, programın kendi günleri ve
+    /// saatleri. Grup ya da seans seçiliyse takvim onunkidir; bilinmeyen alanın satırı çizilmez.
+    @Default('') String termName,
+    DateTime? startsOn,
+    DateTime? endsOn,
+    @Default(<int>[]) List<int> days,
+    @Default('') String start,
+    @Default('') String end,
   }) = _ProgramApplication;
 
   factory ProgramApplication.fromJson(Map<String, dynamic> json) => _$ProgramApplicationFromJson(json);

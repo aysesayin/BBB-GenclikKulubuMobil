@@ -141,5 +141,16 @@
     }
   },
   "kyiFormDocApprovedBefore": "Daha önceki başvurunda uygun bulundu; yeniden yüklemen gerekmez.",
-  "kyiFormDocFailed": "Belge yüklenemedi. Tekrar dene."
+  "kyiFormDocFailed": "Belge yüklenemedi. Tekrar dene.",
+  "kyiReviewTitle": "Başvurun alındı, belgelerin inceleniyor",
+  "kyiReviewBody": "{program} başvurun alındı. İnceleme sonucunu Başvurularım'dan takip edebilirsin.",
+  "@kyiReviewBody": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReviewPay": "Belgeler uygun bulununca ödeme adımı açılır; ödemeyi Başvurularım'dan yaparsın.",
+  "kyiReviewPayNote": "Belgelerin incelendikten sonra uygun bulunursa ödeme adımı açılır; ödemeyi Başvurularım'dan yaparsın."
 }

@@ -156,13 +156,10 @@ void main() {
       expect((vm.summaryFee, vm.summaryTotal), (1000, 800));
     });
 
-    test('çocuk seçilince çocuğun kimliğiyle yeniden istenir', () async {
+    test('çocuk adına kayıtta çocuğun kimliğiyle istenir', () async {
       stubPreview(const Success(DiscountPreview(lines: [_staffLine])));
-      final vm = build();
+      final vm = build(a: ApplicationFormArgs(programId: 'p1', participantId: kChild.id, source: ApplySource.event));
       await vm.load();
-      vm.selectParticipant(kChild.id);
-      expect(vm.discountLines, isEmpty); // önceki kişinin indirimi gösterilmez
-      await pumpEventQueue();
       verify(() => cart.discountPreview(programId: 'p1', amount: 1000, childId: kChild.id)).called(1);
       expect(vm.discountLines, [_staffLine]);
     });

@@ -50,5 +50,16 @@
   "kyiFormDocChange": "Change",
   "kyiFormDocReady": "{name} uploaded",
   "kyiFormDocApprovedBefore": "Approved in an earlier application; no need to upload again.",
-  "kyiFormDocFailed": "The document could not be uploaded. Try again."
+  "kyiFormDocFailed": "The document could not be uploaded. Try again.",
+  "kyiReviewTitle": "Application received, your documents are under review",
+  "kyiReviewBody": "Your application for {program} has been received. You can follow the review result in My applications.",
+  "@kyiReviewBody": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "kyiReviewPay": "The payment step opens once the documents are approved; you pay from My applications.",
+  "kyiReviewPayNote": "Once your documents are reviewed and approved, the payment step opens; you pay from My applications."
 }

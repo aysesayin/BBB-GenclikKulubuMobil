@@ -5,7 +5,7 @@ import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 
 /// Başvuru ekranında katılımcının uygunluğu: sunucunun ön denetimi (engel ve nedenler) ile katılım şartları ve
-/// işaretlenen beyanlar. Şartlar ve beyanlar kişiye özgüdür, katılımcı değişince [reset] edilir. Her istek kendi
+/// işaretlenen beyanlar. Her istek kendi
 /// sırasını taşır: arada yenisi başladıysa eski sonuç bırakılır (yükleyiciler false döner). Ekranı yenilemek
 /// view model'in işidir.
 class ApplyEligibility {
@@ -32,11 +32,6 @@ class ApplyEligibility {
     if (!(_conditions?.declarationCodes.contains(code) ?? false)) return false;
     value ? _declared.add(code) : _declared.remove(code);
     return true;
-  }
-
-  void reset() {
-    _conditions = null;
-    _declared.clear();
   }
 
   Future<bool> runPrecheck(String programId, String participantId, {String? groupId, String? sessionId}) async {

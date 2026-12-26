@@ -5,11 +5,64 @@ import '../../../data/models/services/benefits.dart';
 import '../../../l10n/l10n.dart';
 import 'svc_format.dart';
 
-/// İndirim satırının adı: personel indirimi uygulamanın dilinde, diğerleri yöneticinin yazdığı adla (site
+/// İndirim satırının adı: personel ve kardeş indirimi uygulamanın dilinde, diğerleri yöneticinin yazdığı adla (site
 /// `basvuru` özeti); ad gelmezse genel "İndirim".
 String discountLineLabel(BuildContext c, DiscountLine line) {
   if (line.isStaff) return c.l10n.pprStaffDiscount;
+  if (line.isSibling) return c.l10n.pscSiblingDiscount;
   return line.name.isEmpty ? c.l10n.svcDiscountLine : line.name;
+}
+
+/// "Personel indirimi %20 + Kardeş indirimi %10" (site `ProgramSatinAlma` `indirimEtiketi`).
+String discountTag(BuildContext c, DiscountPreview d) => [
+  for (final line in DiscountPreview.mergeLines([d]))
+    c.l10n.pscDiscountPercent(discountLineLabel(c, line), SvcFmt.percent(c, d.percentOf(line))),
+].join(' + ');
+
+/// Ücret: indirim varsa indirimsiz fiyat üstü çizili, yanında sunucunun indirimli fiyatı, altında indirimin adı ve
+/// yüzdesi; yoksa düz fiyat. Ekran okuyucu "İndirimsiz ücret: … İndirimli ücret: …" okur.
+class DiscountedPrice extends StatelessWidget {
+  const DiscountedPrice({super.key, required this.price, this.discount, this.fontSize = 16});
+
+  final num price;
+  final DiscountPreview? discount;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    final d = discount;
+    final strong = AppTypography.body(fontSize, weight: FontWeight.w900, color: p.ink);
+    if (d == null) return Semantics(liveRegion: true, child: Text(SvcFmt.price(context, price), style: strong));
+    final old = SvcFmt.price(context, price), now = SvcFmt.price(context, d.finalPrice), tag = discountTag(context, d);
+    return Semantics(
+      liveRegion: true,
+      label: '${l.pscListPrice} $old, ${l.pscDiscountedPrice} $now, $tag',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Wrap(
+            spacing: 8,
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                old,
+                style: AppTypography.body(fontSize - 2, weight: FontWeight.w700, color: p.mut)
+                    .copyWith(decoration: TextDecoration.lineThrough, decorationColor: p.mut),
+              ),
+              Text(now, style: strong),
+            ],
+          ),
+          if (tag.isNotEmpty)
+            Text(tag, textAlign: TextAlign.end, style: AppTypography.body(13, weight: FontWeight.w800, color: p.grnT)),
+        ],
+      ),
+    );
+  }
 }
 
 /// Kayıt özeti (site `basvuru` sayfası `ozet`): dönem ücreti, kendiliğinden uygulanan indirimler (`indirim/onizleme`)

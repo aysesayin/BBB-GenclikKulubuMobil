@@ -22,9 +22,6 @@
   "pbCtaOpensAt": "Opens {date}",
   "@pbCtaOpensAt": {"placeholders": {"date": {"type": "String"}}},
 
-  "pbSelfBlockedTitle": "You can't apply for yourself",
-  "pbAddChildHint": "Add your child and apply on their behalf.",
-  "pbPickChildHint": "Pick a child above who fits and apply on their behalf.",
 
   "pbFits": "Eligible",
   "pbFitsGroup": "Eligible · {group} session",
@@ -37,10 +34,6 @@
   "pbNotEligibleMen": "Not eligible · sessions are for men only",
   "pbNotEligibleGender": "Not eligible · no gender on your account",
   "pbNotEligibleGroups": "Not eligible · no suitable session",
-  "pbNoGroupWomen": "This program's sessions are for women only.",
-  "pbNoGroupMen": "This program's sessions are for men only.",
-  "pbNoGroupGender": "Sessions are split by gender, and your Bursa Account has no gender.",
-  "pbNoGroupOther": "There is no session that suits you.",
   "pbAddChild": "Add your child",
   "pbNoChildSub": "No children on your account",
 
@@ -65,11 +58,9 @@
   "@pbChildFitsGroup": {"placeholders": {"age": {"type": "int"}, "group": {"type": "String"}}},
   "pbChildNotFit": "Age {age} · this program's age limit is {range}",
   "@pbChildNotFit": {"placeholders": {"age": {"type": "int"}, "range": {"type": "String"}}},
-  "pbBackWithChild": "Once added, you'll return to the application with your child selected.",
+  "pbBackWithChild": "Once added, you'll return to the program with your child selected.",
   "pbDetails": "Details",
   "pbAbout": "About the program",
-  "pbPlace": "Venue and getting there",
+  "pbPlace": "Venue and getting there"
 
-  "pbProgramAges": "This program is for ages {range}.",
-  "@pbProgramAges": {"placeholders": {"range": {"type": "String"}}}
 }

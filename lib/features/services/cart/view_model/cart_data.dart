@@ -49,7 +49,18 @@ class CheckoutOutcome {
     this.confirmed = false,
     this.unpaidLeft = false,
     this.notStarted = false,
+    this.documentReview = false,
+    this.paymentAfterReview = false,
   });
+
+  /// Onay geçti, ödenecek kayıt kalmadı; belge incelemesi sunucunun yanıtından ([CheckoutResult.documentReview]).
+  CheckoutOutcome.done(CheckoutResult r)
+    : this(
+        PaymentOutcome.success,
+        confirmed: true,
+        documentReview: r.documentReview,
+        paymentAfterReview: r.paymentAfterReview,
+      );
 
   /// Onay geçti, ödeme başlatılamadı (sunucu sonucu `failed`); öteki kayıt da ödeme bekliyorsa [unpaidLeft].
   CheckoutOutcome.paymentNotStarted(CheckoutResult r)
@@ -76,4 +87,8 @@ class CheckoutOutcome {
 
   /// Onay geçti ama ödeme başlatılamadı: kayıt Başvurularım'da ödeme bekliyor (ekranda gerekçeden önce söylenir).
   final bool notStarted;
+
+  /// Kayıt belge incelemesine girdi: "ödemen alındı" değil, incelemenin sürdüğü yazılır. [paymentAfterReview]: ücretli,
+  /// ödeme adımı belgeler uygun bulununca Başvurularım'da açılır.
+  final bool documentReview, paymentAfterReview;
 }

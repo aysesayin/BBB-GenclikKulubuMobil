@@ -4,6 +4,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/application_details.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/registration_status.dart';
@@ -63,9 +64,11 @@ void main() {
 
   tearDown(sl.reset);
 
-  Future<void> pump(WidgetTester tester, {RegistrationAction action = RegistrationAction.register, bool paid = false}) async {
+  late ApplicationFormViewModel vm;
+
+  Future<void> pump(WidgetTester tester, {RegistrationAction action = RegistrationAction.register, bool paid = false, num fee = 0}) async {
     when(() => facility.programApplication(any())).thenAnswer(
-      (_) async => Success(ProgramApplication(programId: 'p1', title: 'Atölye', participants: const [kSelf], action: action, paid: paid)),
+      (_) async => Success(ProgramApplication(programId: 'p1', title: 'Atölye', participants: const [kSelf], action: action, paid: paid, fee: fee)),
     );
     const args = ApplicationFormArgs(programId: 'p1', participantId: 'usr-demo');
     final prefs = await testUiPrefs();
@@ -84,7 +87,7 @@ void main() {
           ],
           home: ApplicationFormView(
             args: args,
-            createViewModel: () => ApplicationFormViewModel(
+            createViewModel: () => vm = ApplicationFormViewModel(
               facility,
               cart,
               _MockEventRepository(),
@@ -116,6 +119,22 @@ void main() {
     await pump(tester, action: RegistrationAction.apply, paid: true);
     expect(find.widgetWithText(AppButton, 'Başvuruyu gönder'), findsOneWidget);
     expect(find.text('Kaydol ve öde'), findsNothing);
+  });
+
+  testWidgets('ücretli kayıtta belge yüklenince → "Başvuruyu gönder" ve ödemenin sonra açılacağı notu', (tester) async {
+    const doc = RequiredDocument(id: 's1', name: 'Sağlık raporu', required: false);
+    const note = "Belgelerin incelendikten sonra uygun bulunursa ödeme adımı açılır; ödemeyi Başvurularım'dan yaparsın.";
+    when(() => cart.requiredDocuments(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success([doc]));
+    when(
+      () => cart.uploadRegistrationDocument(path: any(named: 'path'), name: any(named: 'name'), childId: any(named: 'childId')),
+    ).thenAnswer((_) async => const Success('b-1'));
+    await pump(tester, paid: true, fee: 250);
+    expect(find.widgetWithText(AppButton, 'Kaydol ve öde'), findsOneWidget);
+    expect(find.text(note), findsNothing);
+    await vm.uploadDocument(doc, path: '/r.jpg', name: 'r.jpg');
+    await tester.pump();
+    expect(find.widgetWithText(AppButton, 'Başvuruyu gönder'), findsOneWidget);
+    expect(find.text(note), findsOneWidget);
   });
 
   testWidgets('YOK → gönder düğmesi yok', (tester) async {

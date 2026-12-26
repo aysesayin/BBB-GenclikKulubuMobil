@@ -27,7 +27,7 @@ class CouponCheck {
 }
 
 /// Ödemeden önce kendiliğinden uygulanacak tek indirim (`IndirimSatiriDto {kod, ad, tutar}`, ₺). [name] sunucunun
-/// Türkçe adıdır; [staffCode] uygulamanın dilinde gösterilir (site `PERSONEL_INDIRIMI`).
+/// Türkçe adıdır; [staffCode] ve [siblingCode] uygulamanın dilinde gösterilir (site `indirimOzeti.ts` `CEVRILEN`).
 @immutable
 class DiscountLine {
   const DiscountLine({required this.code, this.name = '', required this.amount});
@@ -38,7 +38,11 @@ class DiscountLine {
   /// Personel indirimi (ortak karar 0078).
   static const staffCode = 'PERSONEL_INDIRIMI';
 
+  /// Kardeş indirimi (mobil-program-kayit §10).
+  static const siblingCode = 'KARDES_INDIRIMI';
+
   bool get isStaff => code == staffCode;
+  bool get isSibling => code == siblingCode;
 
   @override
   bool operator ==(Object other) =>
@@ -49,7 +53,7 @@ class DiscountLine {
 }
 
 /// `GET indirim/onizleme` (`IndirimOnizlemeDto`, ₺): programda kendiliğinden uygulanacak indirimlerin dökümü. Kupon
-/// ve bakiye dahil değil; kesin tutar ödeme başlatılırken sunucudan gelir. Oran uygulamada hesaplanmaz.
+/// ve bakiye dahil değil; kesin tutar ödeme başlatılırken sunucudan gelir.
 @immutable
 class DiscountPreview {
   const DiscountPreview({
@@ -67,6 +71,16 @@ class DiscountPreview {
   final bool capped;
 
   static const none = DiscountPreview();
+
+  /// Program sayfasında indirimli fiyat gösterilir mi (site `programIndirimi`): sunucunun nihai fiyatı daha düşükse.
+  bool get applies => listPrice > 0 && finalPrice < listPrice;
+
+  /// İndirimin etiketteki yüzdesi: sunucunun uyguladığı tutarın indirimsiz fiyata oranı (birleşme tavanı tutarı
+  /// küçültmüş olabilir), en çok bir ondalık.
+  num percentOf(DiscountLine line) {
+    final v = (line.amount / listPrice * 1000).round() / 10;
+    return v % 1 == 0 ? v.toInt() : v;
+  }
 
   /// Aynı kayıttaki dökümlerin satırları koda göre toplanır; sıfır ve eksi tutar gösterilmez (site `indirimSatirlari`).
   static List<DiscountLine> mergeLines(Iterable<DiscountPreview> previews) {

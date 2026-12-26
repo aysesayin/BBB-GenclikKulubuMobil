@@ -22,9 +22,6 @@
   "pbCtaOpensAt": "Kayıt {date} açılır",
   "@pbCtaOpensAt": {"placeholders": {"date": {"type": "String"}}},
 
-  "pbSelfBlockedTitle": "Kendi adına başvuramazsın",
-  "pbAddChildHint": "Çocuğunu ekleyip onun adına başvurabilirsin.",
-  "pbPickChildHint": "Uyan çocuğunu yukarıdan seçip onun adına başvurabilirsin.",
 
   "pbFits": "Uygun",
   "pbFitsGroup": "Uygun · {group} seansı",
@@ -37,10 +34,6 @@
   "pbNotEligibleMen": "Katılamaz · seanslar yalnız erkekler için",
   "pbNotEligibleGender": "Katılamaz · hesabında cinsiyet bilgisi yok",
   "pbNotEligibleGroups": "Katılamaz · uygun seans yok",
-  "pbNoGroupWomen": "Bu programın seansları yalnız kadınlar için.",
-  "pbNoGroupMen": "Bu programın seansları yalnız erkekler için.",
-  "pbNoGroupGender": "Seanslar kadın ve erkek olarak ayrılmış; Bursa Hesabı'nda cinsiyet bilgin yok.",
-  "pbNoGroupOther": "Sana uygun bir seans yok.",
   "pbAddChild": "Çocuğunu ekle",
   "pbNoChildSub": "Hesabında ekli çocuk yok",
 
@@ -65,11 +58,9 @@
   "@pbChildFitsGroup": {"placeholders": {"age": {"type": "int"}, "group": {"type": "String"}}},
   "pbChildNotFit": "{age} yaş · bu programın yaş sınırı {range}",
   "@pbChildNotFit": {"placeholders": {"age": {"type": "int"}, "range": {"type": "String"}}},
-  "pbBackWithChild": "Eklenince başvuruya çocuğun seçili olarak dönersin.",
+  "pbBackWithChild": "Eklenince programa çocuğun seçili olarak dönersin.",
   "pbDetails": "Ayrıntılar",
   "pbAbout": "Program hakkında",
-  "pbPlace": "Tesis ve ulaşım",
+  "pbPlace": "Tesis ve ulaşım"
 
-  "pbProgramAges": "Bu program {range} yaş için.",
-  "@pbProgramAges": {"placeholders": {"range": {"type": "String"}}}
 }

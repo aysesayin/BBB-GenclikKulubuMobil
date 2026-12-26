@@ -275,6 +275,52 @@ void main() {
     });
   }
 
+  group('belge incelemesi (proje kararı 0013)', () {
+    const title = 'Başvurun alındı, belgelerin inceleniyor';
+    const later = "Belgeler uygun bulununca ödeme adımı açılır; ödemeyi Başvurularım'dan yaparsın.";
+    const body = "Bayan Günlük Giriş başvurun alındı. İnceleme sonucunu Başvurularım'dan takip edebilirsin.";
+
+    Future<void> send(WidgetTester tester, String button) async {
+      await tester.tap(find.text(button));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('basvurular-ekrani'), findsOneWidget);
+      expect(find.text('Ödemen alındı, başvurun onaylandı.'), findsNothing);
+      verifyNever(() => payment.pay(any()));
+    }
+
+    testWidgets('belge yüklenen ücretli kayıt: "Başvuruyu gönder", kart açılmaz, ödemenin sonra açılacağı yazar', (tester) async {
+      final snapshot = cartSnapshot(kNow.add(const Duration(minutes: 5)), items: [kCartItem.copyWith(documentReview: true)]);
+      when(() => repo.cart()).thenAnswer((_) async => Success(snapshot));
+      stubCheckout(
+        () async => const Success(
+          CheckoutResult(orderId: 'o1', status: CheckoutStatus.paid, documentReview: true, paymentAfterReview: true),
+        ),
+      );
+      await pumpCart(tester);
+      expect(find.textContaining('Ödemeye geç'), findsNothing);
+      expect(
+        find.text("Belgelerin incelendikten sonra uygun bulunursa ödeme adımı açılır; ödemeyi Başvurularım'dan yaparsın."),
+        findsOneWidget,
+      );
+      await send(tester, 'Başvuruyu gönder');
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(body), findsOneWidget);
+      expect(find.text(later), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('bellekte belge bilgisi yoksa da (uygulama yeniden açıldı) sonuç sunucunun yanıtından', (tester) async {
+      stubCheckout(
+        () async => const Success(CheckoutResult(orderId: 'o1', status: CheckoutStatus.paid, documentReview: true)),
+      );
+      await pumpCart(tester);
+      await send(tester, 'Ödemeye geç · 20,00 ₺');
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(later), findsNothing, reason: 'ücretsiz kayıtta ödeme satırı yok');
+    });
+  });
+
   testWidgets('ödemeye geçmeden geri → ayrılan yer bırakılır', (tester) async {
     await pumpCart(tester, fromPools: true);
     expect(find.text('Bayan Günlük Giriş'), findsOneWidget);

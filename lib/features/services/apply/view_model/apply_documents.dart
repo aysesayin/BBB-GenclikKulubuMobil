@@ -3,8 +3,7 @@ import '../../../../data/models/services/application_details.dart';
 import '../../../../data/repositories/cart_repository.dart';
 
 /// Başvuru ekranındaki istenen belgeler (proje kararı 0013): programın belge şartları katılımcıya göre gelir (önceki
-/// uygun karar kişiye bağlı). Yüklenenler şart kimliğine göre tutulur; belge kişiye bağlı olduğundan katılımcı değişince
-/// [reset] edilir. Ekranı yenilemek (notify) ve katılımcı değişimini denetlemek view model'in işidir.
+/// uygun karar kişiye bağlı). Yüklenenler şart kimliğine göre tutulur. Ekranı yenilemek (notify) view model'in işidir.
 class ApplyDocuments {
   ApplyDocuments(this._cart);
 
@@ -39,13 +38,6 @@ class ApplyDocuments {
       if (d.needsUpload)
         if (_uploaded[d.id] case final u?) d.id: u.id,
   };
-
-  void reset() {
-    _items = const [];
-    _uploaded.clear();
-    _uploading.clear();
-    _failed.clear();
-  }
 
   /// Alınamazsa liste boş kalır: zorunlu belge eksikse sunucu yer tutmada `kayit.belge_eksik` ile söyler. Bu arada
   /// yeni bir istek başladıysa sonuç bırakılır ve false döner.

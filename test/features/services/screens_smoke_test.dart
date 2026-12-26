@@ -25,6 +25,8 @@ import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart'
 import 'package:bbb_genclik_kulubu_app/features/services/applications/view/applications_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/apply/view/application_form_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/apply/view_model/application_form_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/apply/widgets/apply_form_rows.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/apply/widgets/apply_form_sections.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/apply/widgets/condition_parts.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/payment/view/payment_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/payment/view_model/payment_view_model.dart';
@@ -151,7 +153,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Başvuru bilgileri @$width: sepet uyarısı, grup, form, onay, katılım şartları; doldurunca düğme açılır', (tester) async {
+    testWidgets('Başvuru bilgileri @$width: sepet uyarısı, hizmet özeti, form, onay, katılım şartları; doldurunca düğme açılır', (tester) async {
       final cart = MockCartRepository();
       when(() => cart.requiredDocuments(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success([]));
       when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(items: [kCartItem]), deadline: null)));
@@ -183,10 +185,13 @@ void main() {
       );
       expect(find.text('Başvuru bilgileri'), findsOneWidget);
       expect(find.textContaining('bırakılacak'), findsOneWidget);
-      // Grup kartı günleri yazar (sunucunun grup adı değil); seçili grubun ders tarihleri açılır.
-      await tester.scrollUntilVisible(find.text('Salı ve Perşembe'), 200, scrollable: find.byType(Scrollable).first);
+      // Program sayfasında seçilen kişi ve seans özetlenir, yeniden sorulmaz.
+      expect(find.text('Kaydolacağın hizmet'), findsOneWidget);
       expect(find.text('Salı ve Perşembe'), findsOneWidget);
-      expect(find.text('Bu seansın 8 dersi'), findsOneWidget);
+      expect(find.text('17:00–18:30'), findsOneWidget);
+      expect(find.text('Seçimi değiştir'), findsOneWidget);
+      expect(find.byType(ApplyWhoPicker), findsNothing);
+      expect(find.byType(ApplyGroupRow), findsNothing);
       await tester.scrollUntilVisible(find.text('Veli telefonu *'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Veli telefonu *'), findsOneWidget);
       // Mock program `kayitEylemi: BASVUR` (ortak karar 0071): site gibi "Başvuruyu gönder".
@@ -198,6 +203,9 @@ void main() {
         ..setAnswer('VELI_TELEFONU', '05550000000')
         ..setAnswer('soru:q-alerji', 'HAYIR')
         ..setConsent('mad-kvkk', value: true);
+      await tester.pump();
+      expect(find.text('Önce bunları tamamla: tarih ve saat onayı, Veli izni, Sağlık beyanı'), findsOneWidget);
+      vm.setConfirmed(value: true);
       await tester.pump();
       expect(find.text('Önce bunları tamamla: Veli izni, Sağlık beyanı'), findsOneWidget);
       final list = find.byType(Scrollable).first;
@@ -279,7 +287,15 @@ void main() {
       expect(find.text('Bu alanı doldurman gerekiyor.'), findsNothing);
       expect(find.text('Göster'), findsOneWidget);
 
-      // Kapalı düğme: ilk eksik (veli telefonu) ekrana gelir; boş zorunlu sorular ve KVKK onayı kırmızı.
+      // İlk eksik hizmet özetinin onayı.
+      await tester.tap(find.text('Göster'));
+      await settle();
+      expect(find.text('Devam etmek için tarih ve saatleri kontrol ettiğini işaretle.'), findsOneWidget);
+      vm.setConfirmed(value: true);
+      await tester.pump();
+      expect(find.text('Devam etmek için tarih ve saatleri kontrol ettiğini işaretle.'), findsNothing);
+
+      // Kapalı düğme: sıradaki eksik (veli telefonu) ekrana gelir; boş zorunlu sorular ve KVKK onayı kırmızı.
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
       await tester.pump();
       expect(onScreen(find.text('Veli telefonu *')), isFalse);
@@ -337,7 +353,7 @@ void main() {
         (_) async => Success(ProgramApplication.fromJson(Json.map(_data('services.items.itm-mihrapli-kurs.application.json')))),
       );
       stubDemoConditions();
-      const args = ApplicationFormArgs(programId: 'itm-mihrapli-kurs', participantId: 'chd-deniz');
+      const args = ApplicationFormArgs(programId: 'itm-mihrapli-kurs', participantId: 'chd-deniz', groupId: 'grp-sal-per');
       await pump(
         tester,
         ApplicationFormView(
@@ -362,66 +378,6 @@ void main() {
         findsOneWidget,
         reason: 'eksik belge nedeninde; yeterlilikte yok',
       );
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('Başvuru bilgileri @$width: kendi adına başvuramazsın (yaş ve yalnız kadın seansı), çocuğunu ekle', (tester) async {
-      final cart = MockCartRepository();
-      when(() => cart.requiredDocuments(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success([]));
-      when(() => cart.cart()).thenAnswer((_) async => const Success(CartSnapshot(cart: Cart(), deadline: null)));
-      when(
-        () => cart.precheck(
-          programId: any(named: 'programId'),
-          participantId: any(named: 'participantId'),
-          groupId: any(named: 'groupId'),
-          sessionId: any(named: 'sessionId'),
-        ),
-      ).thenAnswer((_) async => const Success(Precheck()));
-      when(
-        () => facility.programConditions(any(), participantId: any(named: 'participantId'), child: any(named: 'child')),
-      ).thenAnswer((_) async => const Failure(NotFoundException()));
-      const man = Participant(id: 'usr-ali', name: 'Ali Yılmaz', age: 30, gender: Gender.male);
-      const women = ApplicationGroup(id: 'g-k', name: 'Salı–Perşembe · Kadın', days: [2, 4], start: '20:00', end: '21:00', left: 12, gender: Gender.female);
-      Future<ApplicationFormViewModel> open(ProgramApplication program) async {
-        when(() => facility.programApplication(any())).thenAnswer((_) async => Success(program));
-        const args = ApplicationFormArgs(programId: 'prg-1');
-        late ApplicationFormViewModel vm;
-        await pump(
-          tester,
-          // Yeni anahtar: ikinci açılışta ekran baştan kurulur (aynı yerde aynı tür, durum korunmasın).
-          ApplicationFormView(key: UniqueKey(), args: args, createViewModel: () => vm = ApplicationFormViewModel(
-            facility,
-            cart,
-            _MockEventRepository(),
-            applications: MockApplicationRepository(),
-            payment: MockPaymentLauncher(),
-            args: args,
-          )),
-          width,
-        );
-        return vm;
-      }
-
-      // Yalnız kadın seansı, çocuk yok: uyarı, neden ve "Çocuğunu ekle".
-      await open(const ProgramApplication(programId: 'prg-1', title: 'Yüzme Bilen Üye – 5. Dönem', groups: [women], participants: [man]));
-      expect(find.text('Kimin için'), findsOneWidget);
-      expect(find.text('Kendi adına başvuramazsın'), findsOneWidget);
-      expect(find.text('Bu programın seansları yalnız kadınlar için.'), findsOneWidget);
-      expect(find.text('Çocuğunu ekle'), findsOneWidget);
-      expect(find.text('Hesabında ekli çocuk yok'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-
-      // Yaşı uymuyor, uyan çocuğu var: çocuk seçili gelir; kendisi seçilince uyarı ve kartlarda rozet.
-      final vm = await open(const ProgramApplication(programId: 'prg-1', title: 'Basketbol', minAge: 7, maxAge: 15, participants: [man, kChild]));
-      expect(vm.participant?.id, 'chd-deniz');
-      expect(find.text('Kendi adına başvuramazsın'), findsNothing);
-      expect(find.text('Katılamaz · yaş sınırı 7–15'), findsOneWidget);
-      expect(find.text('Uygun'), findsOneWidget);
-      vm.selectParticipant('usr-ali');
-      await tester.pump();
-      expect(find.text('Kendi adına başvuramazsın'), findsOneWidget);
-      expect(find.text('Bu program 7–15 yaş için.'), findsOneWidget);
-      expect(find.text('Uyan çocuğunu yukarıdan seçip onun adına başvurabilirsin.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

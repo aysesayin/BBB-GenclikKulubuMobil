@@ -139,7 +139,22 @@ abstract final class CartMappers {
   /// Ödeme gerekmeyen (ücretsiz / bekleme listesi) onay → [CheckoutStatus.paid].
   static CheckoutResult checkoutWithoutPayment(Map<String, dynamic> checkout) {
     final first = LiveJson.maps(checkout['kalemler']).firstOrNull;
-    return CheckoutResult(orderId: (first?['kayitId'] as String?) ?? LiveJson.str(checkout, 'sepetId'), status: CheckoutStatus.paid);
+    return withReview(
+      CheckoutResult(orderId: (first?['kayitId'] as String?) ?? LiveJson.str(checkout, 'sepetId'), status: CheckoutStatus.paid),
+      checkout,
+    );
+  }
+
+  /// Onay yanıtındaki belge incelemesi (`KalemSonucu.belgeIncelemede`) sonuca işlenir; ücretli mi, kalemin `tutar`ından.
+  static CheckoutResult withReview(CheckoutResult r, Map<String, dynamic> checkout) {
+    final review = documentReview(LiveJson.maps(checkout['kalemler']));
+    return r.copyWith(documentReview: review.any, paymentAfterReview: review.paid);
+  }
+
+  /// Kalemlerden belge incelemesine giren var mı ([any]) ve ücretli mi ([paid]: muafiyette `tutar` 0'dır).
+  static ({bool any, bool paid}) documentReview(Iterable<Map<String, dynamic>> items) {
+    final review = items.where((k) => LiveJson.flag(k, 'belgeIncelemede'));
+    return (any: review.isNotEmpty, paid: review.any((k) => _money(k['tutar']) > 0));
   }
 
   /// `IndirimDurumOzeti` → [EligibleDiscount]. Yalnız YUZDE tipi oran taşır; TUTAR tipi oran 0 (sepette kullanılamaz).
@@ -306,6 +321,12 @@ abstract final class ProgramApplicationMappers {
       action: RegistrationMappers.action(p['kayitEylemi']),
       paid: p['ucretliMi'] == true,
       fee: p['ucretliMi'] == true ? LiveJson.number(p, 'ucret') : 0,
+      termName: LiveJson.str(p, 'donemAdi').trim(),
+      startsOn: DateTime.tryParse(p['baslangicTarihi']?.toString() ?? ''),
+      endsOn: DateTime.tryParse(p['bitisTarihi']?.toString() ?? ''),
+      days: [for (final d in (p['dersGunleri'] as List?) ?? const []) (d as num).toInt()],
+      start: _hhmm(p['baslangicSaati']),
+      end: _hhmm(p['bitisSaati']),
     );
   }
 

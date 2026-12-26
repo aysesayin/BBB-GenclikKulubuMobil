@@ -170,6 +170,30 @@ void main() {
     });
   });
 
+  test('etkinlik başvurusu belge incelemesine girerse ödeme başlatılmaz; sonuç incelemede', () async {
+    final server = FakeLiveServer({
+      'GET /rezervasyon': () => const FakeStatus(404),
+      'GET /profil': () => {'id': _self},
+      'POST /rezervasyon': () => _held('yeni', '2026-10-16T15:05:00Z'),
+      'POST /rezervasyon/onayla': () => {
+        'tamamlananSayisi': 1,
+        'kalemler': [
+          {
+            'kalemId': 'yeni',
+            'programId': _program,
+            'durum': 'TAMAMLANDI',
+            'kayitId': 'k1',
+            'tutar': 250,
+            'odemeBekliyor': false,
+            'belgeIncelemede': true,
+          },
+        ],
+      },
+    });
+    final r = (await LiveEventService(await server.client()).apply(_sub, idempotencyKey: 'k')).dataOrNull!;
+    expect((r.status, r.documentReview, r.paymentAfterReview, r.registrationId), ('applied', true, true, null));
+  });
+
   test('etkinlik başvurusu: sepet boşaltılırken veli kaleminin 404\'ü engel değil; yer tutulup onaylanır', () async {
     final server = FakeLiveServer({
       'GET /rezervasyon': () => _cart(_escortPair()),

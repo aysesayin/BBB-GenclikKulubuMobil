@@ -1,9 +1,13 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/events/event_detail.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/event_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/view_model/event_detail_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/selection/view_model/program_selection_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../services/svc_fixtures.dart';
 
 class _MockRepo extends Mock implements EventRepository {}
 
@@ -154,12 +158,60 @@ void main() {
     expect(vm.canApply, isFalse);
   });
 
-  test('seans seçilerek satılan program (kort kiralama) başvuruda seans ekranını açar', () async {
-    expect(vm.opensSessions, isFalse, reason: 'yüklenmeden önce');
+  group('sayfadaki seçim', () {
+    late MockFacilityRepository facility;
+    late List<ProgramSelectionViewModel> made;
+
+    setUp(() {
+      facility = MockFacilityRepository();
+      made = [];
+      when(() => facility.programApplication(any())).thenAnswer(
+        (_) async => const Success(ProgramApplication(programId: 'evt-uludag-yuruyus', participants: [kSelf, kChild])),
+      );
+      vm = EventDetailViewModel(
+        repo,
+        'evt-uludag-yuruyus',
+        clock: () => now,
+        selection: (d) {
+          final s = ProgramSelectionViewModel(facility, MockCartRepository(), programId: d.id, price: d.price, guest: made.isEmpty);
+          made.add(s);
+          return s;
+        },
+      );
+    });
+
+    test('kayıt açıkken bir kez kurulur; kapalıyken ve başvurulmuşken yok', () async {
+      expect(vm.selection, isNull, reason: 'yüklenmeden önce');
+      await loadWith(_detail(status: 'closed'));
+      expect((vm.selection, made.length), (null, 0));
+      await loadWith(_detail());
+      await loadWith(_detail(waitlist: true, count: 50));
+      expect((vm.selection, made.length), (made.single, 1));
+      vm.applied(const EventApplyResult());
+      expect(vm.selection, isNull);
+      vm.dispose();
+      expect(made.single.isDisposed, isTrue);
+    });
+
+    test('misafir giriş yapınca seçim üyenin kişileriyle yeniden kurulur', () async {
+      await loadWith(_detail());
+      await pumpEventQueue();
+      expect((vm.selection!.guest, vm.selection!.participants.length), (true, 0));
+      vm.restartSelection();
+      await pumpEventQueue();
+      expect(made.first.isDisposed, isTrue);
+      expect((vm.selection!.guest, vm.selection!.participant?.id), (false, 'usr-demo'));
+      vm.dispose();
+    });
+  });
+
+  test('belge incelemesine giren başvuru: documentReview; ödeme bekleyen kayıt varsa ödeme sonucu önce gelir', () async {
     await loadWith(_detail());
-    expect(vm.opensSessions, isFalse);
-    await loadWith(_detail().copyWith(sessionSale: true));
-    expect((vm.opensSessions, vm.canApply), (true, true));
+    final review = vm.applied(const EventApplyResult(documentReview: true, paymentAfterReview: true));
+    expect((review?.kind, review?.paymentAfterReview, vm.cta), (EventApplyKind.documentReview, true, EventCta.applied));
+    await loadWith(_detail());
+    final pending = vm.applied(const EventApplyResult(status: 'paymentPending', documentReview: true));
+    expect(pending?.kind, EventApplyKind.paymentPending);
   });
 
   test('haftalık program kapalı başlar; düğmeyle açılır ve kapanır (§5.4)', () async {

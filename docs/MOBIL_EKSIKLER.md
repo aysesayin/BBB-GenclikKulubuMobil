@@ -67,7 +67,7 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 | B16 | CMS sayfaları ve haberler | ✅ `icerik/haberler` + `icerik/duyurular` + `icerik/kategoriler` (Keşfet bölümü, `/haberler`), `icerik/sayfa/{slug}` (`/icerik/:slug`), SSS `icerik/sss` (Destek ve ekran başına kategori), popup `icerik/popuplar`. `icerik/menu/{konum}` site menüsü, mobile gerekmez |
 | B17 | Fiyat hesaplama (`fiyat/hesapla`) | ✅ seans başlığında liste fiyatı |
 | B18 | Hesap devri (`hesap-devir/*`) | ✅ gerekmez: denetleyici `[YerelVatandasKimligi]`, canlıda kapalı |
-| B19 | Grup uygunluğu (`programlar/{id}/gruplar/uygunluk`) | ✅ başvuru formunda uygun olmayan grup soluk, nedeniyle, seçilemez |
+| B19 | Grup uygunluğu (`programlar/{id}/gruplar/uygunluk`) | ✅ program sayfasındaki seans seçiminde uygun olmayan grup soluk, nedeniyle, seçilemez |
 | B20 | "Diğer dönemler" (`programlar/{id}/seri`) | ✅ etkinlik detayında bölüm, seans ekranında alt sayfa |
 | B21 | Başvuru formu önerileri (`rezervasyon/basvuru-onerileri`: okul, veli adı, veli telefonu) | ✅ form ön doldurması (sitedeki kural) |
 | B22 | Ana sayfa bannerları (`icerik/bannerlar`) | ✅ Keşfet'te şerit ve görsel banner; kapatılan banner gizli kalır |
@@ -84,7 +84,7 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 | B33 | Çocuk ligi (`buan/lig/cocuklar*`) ve puan hareketleri (`puan-hareketlerim`) | ✅ Lig ekranında veli bölümü; `/profil/puan-hareketleri` |
 | B34 | Firma paneli (`firma/*`, karar 0010) | ✅ `/firma` (yalnız yetkiliye menüde), dönen QR, günün kullanımları, eski kod, davet (QR okutucudan da) |
 | B35 | Giriş bağlantıları (`profil/giris-baglantilari`) | ✅ Ayarlar › Bağlı giriş yöntemleri (+ kaldırma) |
-| B36 | Kayıtta istenen belgeler (karar 0013: `rezervasyon/istenen-belgeler?programId=&cocukId=`, `kayitlarim/{id}/belgeler`) | ✅ 14 Ara: başvuru formunda belge yükleme (`varlikTipi=KAYIT`, yer-tut gövdesinde `istenenBelgeler`; boyut sınırını aşan dosya uyarıyla geri çevrilir), daha önce uygun bulunan belge yeniden istenmez; başvuru detayında belge durumu (incelemede / uygun / geri çevrildi) ve geri çevrilen belgeyi yeniden yükleme; `ApplicationStatus.documentReview` |
+| B36 | Kayıtta istenen belgeler (karar 0013: `rezervasyon/istenen-belgeler?programId=&cocukId=`, `kayitlarim/{id}/belgeler`) | ✅ 14 Ara: başvuru formunda belge yükleme (`varlikTipi=KAYIT`, yer-tut gövdesinde `istenenBelgeler`; boyut sınırını aşan dosya uyarıyla geri çevrilir), daha önce uygun bulunan belge yeniden istenmez; başvuru detayında belge durumu (incelemede / uygun / geri çevrildi) ve geri çevrilen belgeyi yeniden yükleme; `ApplicationStatus.documentReview`. 26 Ara: belge yüklenen ücretli kayıtta ödeme istenmez, sonuç onay yanıtındaki `belgeIncelemede`'den |
 | B37 | Kullanıcı kodu (`profil` → `kullaniciKodu`) | ✅ 14 Ara: profil başlığında, kopyalanabilir; 16 Ara: Kartım'da da (kart yüzünde adın altında, üyelik durumu ve katılış yerine; Kart bilgileri'nde iç kimlik `id` yerine) |
 
 **Mobile gerekmeyen** (gerekçeleri `WEB_MOBIL_API_ESLEME.md` §3): `tema`, `icerik/menu/{konum}`, `aktif-dil/*`, `captcha/*`,

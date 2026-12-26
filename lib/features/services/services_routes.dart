@@ -55,12 +55,14 @@ final List<RouteBase> servicesRootRoutes = [
     redirect: (_, s) => s.extra is PaymentRequest ? null : Routes.applications,
     builder: (_, s) => PaymentView(request: s.extra! as PaymentRequest),
   ),
+  // Kişi ve seans program sayfasında seçilir: seçimsiz (bağlantıyla) gelen program sayfasına gider.
   GoRoute(
     path: '/basvuru/:programId',
-    builder: (_, s) {
+    redirect: (_, s) {
       final id = s.pathParameters['programId'] ?? '';
       final extra = s.extra;
-      return ApplicationFormView(args: extra is ApplicationFormArgs && extra.programId == id ? extra : ApplicationFormArgs(programId: id));
+      return extra is ApplicationFormArgs && extra.programId == id ? null : Routes.event(id);
     },
+    builder: (_, s) => ApplicationFormView(args: s.extra! as ApplicationFormArgs),
   ),
 ];

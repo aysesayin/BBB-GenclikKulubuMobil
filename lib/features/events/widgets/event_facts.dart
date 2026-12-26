@@ -193,7 +193,7 @@ class EventPlaceRow extends StatelessWidget {
 }
 
 /// Dönemlik programın grupları ("seans"): yaş aralıkları farklıysa yaşa göre bölümlü; her kartta saat bloğu, günler,
-/// "Haftada 2 gün · 8 ders" ve kalan yer. Sayfada seçilmez: kişi ve seans başvuru ekranında seçilir. Boş yeri olan
+/// "Haftada 2 gün · 8 ders" ve kalan yer. Kayıt kapalıyken yalnız gösterim; açıkken seçim `ProgramSelectionSection`'da. Boş yeri olan
 /// gruplar başta, sonra bekleme listesi açık olanlar, en sonda dolular (mobil-program-kayit §5; sayfada kişi seçilmediği
 /// için her grup kişiye uygun sayılır, misafirdeki gibi).
 class EventGroupsSection extends StatelessWidget {

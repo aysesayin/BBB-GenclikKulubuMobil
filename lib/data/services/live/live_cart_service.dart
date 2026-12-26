@@ -240,7 +240,8 @@ class LiveCartService extends CartService {
   /// [discountId] canlıda gönderilmez: onaylı indirim hakkı sunucuda otomatik uygulanır.
   /// [useCoupon] → `bakiyeKullan` (cüzdan bakiyesi). [joinWaitlist] → `beklemeyeDus` (yalnız kullanıcı onayıyla).
   /// [couponCode] → `kuponKodu`: sunucu önce kuponu (tam fiyata, tek kaleme), sonra bakiyeyi uygular; geçersiz kupon
-  /// kaydı engellemez, uyarısı kalem `mesaj`ında döner.
+  /// kaydı engellemez, uyarısı kalem `mesaj`ında döner. Belge incelemesine giren kalem (`belgeIncelemede`) ödeme beklemez:
+  /// kart ekranı açılmaz, sonuç [CheckoutResult.documentReview] ile döner.
   @override
   Future<ApiResult<CheckoutResult>> checkout({
     required String? discountId,
@@ -263,7 +264,7 @@ class LiveCartService extends CartService {
     }
     final pending = CartMappers.paymentPendingIds(checkout);
     if (pending.isEmpty) return Success(CartMappers.checkoutWithoutPayment(checkout));
-    return _preparePayments(pending);
+    return (await _preparePayments(pending)).map((r) => CartMappers.withReview(r, checkout));
   }
 
   /// Ödeme bekleyen her kayıt kart adımına hazırlanır ([prepareLivePayment]; ücretsize düşen kartsız onaylanır). Kart

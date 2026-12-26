@@ -8,7 +8,7 @@ import 'application_form_view_model.dart';
 
 /// Formda doldurulması gereken yerlerin kimlikleri: "Göster" ilk eksiğe kaydırır ([ApplyRules.missingTargets]).
 abstract final class ApplyTargetId {
-  static const group = 'group', swim = 'swim', waitlist = 'waitlist';
+  static const summary = 'summary', swim = 'swim', waitlist = 'waitlist';
   static String field(String key) => 'field:$key';
   static String consent(String id) => 'consent:$id';
   static String condition(String id) => 'cond:$id';
@@ -56,6 +56,7 @@ extension ApplyRules on ApplicationFormViewModel {
 
   ApplyMissing get missing => ApplyMissing(
     group: needsGroup && group == null,
+    confirmation: !confirmed,
     fields: [
       for (final f in fields)
         if (fieldMissing(f)) f.label,
@@ -73,10 +74,10 @@ extension ApplyRules on ApplicationFormViewModel {
     documents: missingDocuments,
   );
 
-  /// Eksiklerin kimlikleri ([ApplyTargetId]), ekrandaki sırayla: kişi seans, sorular, onaylar, katılım şartları,
+  /// Eksiklerin kimlikleri ([ApplyTargetId]), ekrandaki sırayla: hizmet özeti, sorular, onaylar, katılım şartları,
   /// belgeler, bekleme listesi.
   List<String> get missingTargets => [
-    if (needsGroup && group == null) ApplyTargetId.group,
+    if (!confirmed || (needsGroup && group == null)) ApplyTargetId.summary,
     for (final f in fields)
       if (fieldMissing(f)) ApplyTargetId.field(f.key),
     for (final c in consentItems)
@@ -96,6 +97,9 @@ extension ApplyRules on ApplicationFormViewModel {
   /// incelenecek belge yüklendi → "Başvuruyu gönder".
   bool get submitsForReview => program?.action == RegistrationAction.apply || documentUploads.isNotEmpty;
 
+  /// Ücretli kayıtta belge yüklendi: ödeme şimdi değil, belgeler uygun bulununca (site `basvuru-belge-odeme-notu`).
+  bool get paysAfterReview => documentUploads.isNotEmpty && serviceFee > 0 && !feeExempt;
+
   /// Personele özel programda katılımcı hedef kitlede değil (ortak karar 0078): şartlarda `HEDEF_KITLE` eksik ya da
   /// ön denetim / yer tutma `uygunluk.hedef_kitle` dedi. Beyan ya da belgeyle giderilemez; gönder düğmesi yerine açıklama.
   bool get outsideAudience =>
@@ -106,8 +110,7 @@ extension ApplyRules on ApplicationFormViewModel {
       outsideAudience ||
       closedCode != null ||
       precheck?.block != null ||
-      (isFull && !waitlistOpen) ||
-      (group != null && groupUnavailable(group!.id) != null);
+      (isFull && !waitlistOpen);
 
   bool get canSubmit =>
       !submitting && !conditionsLoading && !documentsBusy && participant != null && !blocked && missing.isEmpty;

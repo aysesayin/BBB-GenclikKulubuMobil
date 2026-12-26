@@ -23,14 +23,6 @@
     }
   },
   "pdWaitlistBadge": "Yedek liste",
-  "pdChildAge": "Çocuğum · {age} yaş",
-  "@pdChildAge": {
-    "placeholders": {
-      "age": {
-        "type": "String"
-      }
-    }
-  },
   "pdSelectedGroup": "Seçilen seans: {group}",
   "@pdSelectedGroup": {
     "placeholders": {
@@ -50,7 +42,6 @@
       }
     }
   },
-  "pdGroupStep": "Seansını seç",
   "pdGroupStepHint": "Seanslar aynı programın farklı gün ve saatleridir. Dönem boyunca yalnız seçtiğin seansın derslerine katılırsın.",
   "pdPerWeek": "Haftada {count} gün",
   "@pdPerWeek": {

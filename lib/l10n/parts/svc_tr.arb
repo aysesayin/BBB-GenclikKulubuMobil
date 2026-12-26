@@ -434,8 +434,6 @@
   "svcAcceptedCards": "Kabul edilen kartlar",
   "svcCardBrands": "Visa|Mastercard|Troy",
   "svcApplyTitle": "Başvuru bilgileri",
-  "svcApplyWho": "Kimin için",
-  "svcApplyGroup": "Seans",
   "svcApplyGroupLeft": "{count} yer",
   "@svcApplyGroupLeft": {"placeholders": {"count": {"type": "String"}}},
   "svcApplyGroupFull": "Dolu",

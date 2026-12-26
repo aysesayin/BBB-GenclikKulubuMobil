@@ -17,6 +17,7 @@ import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../../apply/widgets/apply_parts.dart';
 import '../../widgets/card_brands.dart';
+import '../../widgets/document_review_notice.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/cart_view_model.dart';
 import '../widgets/cart_sections.dart';
@@ -112,12 +113,18 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   Future<void> _pay(CartViewModel vm) async {
     final l = context.l10n;
     final waitlistOnly = vm.allWaitlist;
+    final program = vm.cart?.items.firstOrNull?.title ?? '';
     final o = await vm.checkout();
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     // Veli eşliği: öteki kaydın ödemesi kaldıysa kullanıcı bilmeli (süre dolunca ikisi birlikte iptal edilir).
     final more = o.unpaidLeft ? l.svcPayMoreDue : null;
     switch (o.kind) {
+      // Belge incelemesi (sunucunun onay yanıtı): ödeme alınmadı, belgeler uygun bulununca açılır.
+      case PaymentOutcome.success when o.documentReview:
+        Haptics.medium();
+        showDocumentReviewNotice(context, program: program, paid: o.paymentAfterReview);
+        context.go(Routes.applications);
       case PaymentOutcome.success:
         Haptics.medium();
         messenger.showSnackBar(SnackBar(content: Text(waitlistOnly ? l.svcPurchaseWaitlistDone : l.svcPaySuccess)));
@@ -269,6 +276,8 @@ class _PayBar extends StatelessWidget {
   final CartViewModel vm;
   final VoidCallback onPay, onReselect;
 
+  bool get _review => vm.documentReview && !vm.allWaitlist && !vm.expired;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -278,9 +287,10 @@ class _PayBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // Tutarın tamamı bakiyedense kart istenmez: kart markaları yerine bunu söyleyen not.
-          if (vm.balanceCovers)
+          // Belge yüklenen kayıtta da ödeme şimdi alınmaz: ödemenin ne zaman açılacağı yazar.
+          if (vm.balanceCovers || _review)
             Text(
-              l.svcBalanceCovers,
+              _review ? l.kyiReviewPayNote : l.svcBalanceCovers,
               textAlign: TextAlign.center,
               style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
             )
@@ -301,6 +311,8 @@ class _PayBar extends StatelessWidget {
             AppButton(label: l.svcReselect, onPressed: onReselect)
           else if (vm.allWaitlist)
             AppButton(label: l.svcApplySubmitWaitlist, busy: vm.paying, onPressed: vm.canPay ? onPay : null)
+          else if (_review)
+            AppButton(label: l.kyeSubmitApplication, busy: vm.paying, onPressed: vm.canPay ? onPay : null)
           else
             AppButton(label: vm.balanceCovers ? l.svcBalancePay : l.svcPayCta(SvcFmt.money(context, vm.total)), busy: vm.paying, onPressed: vm.canPay ? onPay : null),
         ],

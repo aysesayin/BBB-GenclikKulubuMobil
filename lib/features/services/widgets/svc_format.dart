@@ -20,6 +20,9 @@ abstract final class SvcFmt {
   /// Her zaman 2 hane: 100 → "100,00 ₺" (toplamlar).
   static String money(BuildContext c, num v) => c.l10n.svcPrice(_money.format(v));
 
+  /// 12.5 → "12,5" (İngilizcede "12.5"); en çok bir ondalık.
+  static String percent(BuildContext c, num v) => NumberFormat('0.#', _locale(c)).format(v);
+
   static String _plain(num v) => v % 1 == 0 ? Fmt.number(v) : _decimal.format(v);
 
   static String unit(BuildContext c, PriceUnit u) => switch (u) {

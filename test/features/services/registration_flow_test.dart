@@ -221,13 +221,15 @@ void main() {
       when(() => repo.applicationSuggestions(childId: 'chd-deniz')).thenAnswer((_) async => const Success({'OKUL': 'Okul A'}));
       final assist = ApplicationAssist(repo, 'p1');
       final answers = <String, String>{};
-      expect(await assist.load(kChild, answers, const ['OKUL']), isTrue);
-      expect(assist.unavailable('g1'), isNull);
-      expect(assist.unavailable('g2')?.message, 'Yaş uygun değil');
+      expect(await assist.loadGroups(kChild), isTrue);
+      await assist.loadSuggestions(kChild, answers, const ['OKUL']);
+      expect(assist.availabilityFor('chd-deniz')?['g1']?.available, isTrue);
+      expect(assist.availabilityFor('chd-deniz')?['g2']?.message, 'Yaş uygun değil');
       expect(answers['OKUL'], 'Okul A');
       expect(assist.isSuggested('OKUL', 'Okul A'), isTrue);
 
-      await assist.load(kSelf, answers, const ['OKUL']);
+      await assist.loadGroups(kSelf);
+      await assist.loadSuggestions(kSelf, answers, const ['OKUL']);
       verify(() => repo.groupAvailability('p1')).called(1);
       verify(() => repo.applicationSuggestions()).called(1);
     });

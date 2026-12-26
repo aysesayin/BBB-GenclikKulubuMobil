@@ -10,6 +10,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/session.dart';
+import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/facility_repository.dart';
 import '../../../../data/repositories/search_repository.dart';
 import '../../../../l10n/l10n.dart';
@@ -32,29 +33,33 @@ class SessionView extends StatelessWidget {
         create: (_) => SessionViewModel(
           sl<FacilityRepository>(),
           itemId: itemId,
+          cart: sl<CartRepository>(),
           // Canlıda havuz bağlantısı programın adını (slug) taşıyabilir: `programlar/slug/{slug}` ile kimliğe çevrilir.
           resolveId: ApiConfig.isLive ? sl<SearchRepository>().programIdForSlug : null,
         )..load(),
-        child: const _PollWhileVisible(child: _Body()),
+        child: const SessionPollScope(child: _Body()),
       );
 }
 
 /// Üstüne tam ekran bir sayfa (başvuru, sepet, giriş) açılınca yönlendirici bu sayfayı `TickerMode(false)` ile sarar:
 /// kontenjan yoklaması durur, sayfa yeniden en üste gelince sürer.
-class _PollWhileVisible extends StatefulWidget {
-  const _PollWhileVisible({required this.child});
+class SessionPollScope extends StatefulWidget {
+  const SessionPollScope({super.key, this.vm, required this.child});
+
+  /// Takvimin view model'i; verilmezse üstteki sağlayıcıdan okunur.
+  final SessionViewModel? vm;
 
   final Widget child;
 
   @override
-  State<_PollWhileVisible> createState() => _PollWhileVisibleState();
+  State<SessionPollScope> createState() => _SessionPollScopeState();
 }
 
-class _PollWhileVisibleState extends State<_PollWhileVisible> {
+class _SessionPollScopeState extends State<SessionPollScope> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    context.read<SessionViewModel>().setVisible(TickerMode.of(context));
+    (widget.vm ?? context.read<SessionViewModel>()).setVisible(TickerMode.of(context));
   }
 
   @override

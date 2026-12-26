@@ -19,18 +19,17 @@ import '../../../../l10n/l10n.dart';
 import '../../../notifications/push_reprompt.dart';
 import '../../../profile/consents/consent_gate.dart';
 import '../../widgets/discount_lines.dart';
-import '../../widgets/group_parts.dart';
 import '../view_model/application_form_view_model.dart';
-import '../widgets/add_child_sheet.dart';
 import '../widgets/apply_form_rows.dart';
 import '../widgets/apply_form_sections.dart';
 import '../widgets/apply_parts.dart';
+import '../widgets/apply_summary.dart';
 import '../widgets/condition_parts.dart';
-import '../widgets/fit_parts.dart';
 import '../widgets/missing_parts.dart';
 import '../widgets/required_documents.dart';
 
-/// Başvuru bilgileri (tam ekran): `/basvuru/:programId`. Seans ekranından gelindiyse başarıda sepete geçer,
+/// Başvuru bilgileri (tam ekran): `/basvuru/:programId`. Kişi ve seans program sayfasında seçilmiş gelir; burada hizmet
+/// özetinde gösterilir ve onaylanır. Seans ekranından gelindiyse başarıda sepete geçer,
 /// etkinlikten gelindiyse sonuçla ([EventApplyResult]) geri döner.
 class ApplicationFormView extends StatelessWidget {
   const ApplicationFormView({super.key, required this.args, @visibleForTesting this.createViewModel});
@@ -96,14 +95,9 @@ class _Body extends StatelessWidget {
       ..ensureVisualUpdate();
   }
 
-  /// "Çocuğunu ekle" (U8): eklenen çocuk kişiler arasına gelir ve seçilir.
-  static Future<void> _addChild(BuildContext context, ApplicationFormViewModel vm) async {
-    final info = vm.fitInfo;
-    if (info == null) return;
-    final added = await addChildForProgram(context, info);
-    if (added == null || !context.mounted) return;
-    await vm.childAdded(added.child?.id);
-  }
+  /// "Seçimi değiştir": seçimin yapıldığı program sayfasına döner.
+  static void _changeSelection(BuildContext context, ApplicationFormViewModel vm) =>
+      context.canPop() ? context.pop() : context.go(Routes.event(vm.args.programId));
 
   /// Belgelerim (kişi ve tür seçili); dönünce belge durumu ve engel yeniden okunur.
   static Future<void> _upload(BuildContext context, ApplicationFormViewModel vm, [String? type]) async {
@@ -120,7 +114,7 @@ class _Body extends StatelessWidget {
     final data = vm.state.dataOrNull;
     return Scaffold(
       backgroundColor: p.bg,
-      bottomNavigationBar: data == null
+      bottomNavigationBar: data == null || vm.selectionMissing
           ? null
           : ApplySubmitBar(
               vm: vm,
@@ -155,6 +149,14 @@ class _Body extends StatelessWidget {
                 ),
               ),
               builder: (context, data, {required offline}) {
+                if (vm.selectionMissing) {
+                  return EmptyState(
+                    title: l.pscNoSelectionTitle,
+                    message: l.pscNoSelectionBody,
+                    ctaLabel: l.pscChange,
+                    onCta: () => _changeSelection(context, vm),
+                  );
+                }
                 // Bölümler sırayla numaralanır (yalnız çizilenler).
                 var n = 0;
                 int step() => ++n;
@@ -163,7 +165,6 @@ class _Body extends StatelessWidget {
                     vm.consentItems.any((c) => c.required) ||
                     vm.requiredDocuments.any((d) => d.required) ||
                     (!vm.conditionsLoading && vm.conditions == null && vm.requiresSwim);
-                final selfBlock = vm.selfBlock;
                 // Tek sütun (tembel liste değil): "Göster" ekranda olmayan eksiğe de kaydırabilsin.
                 return SingleChildScrollView(
                 padding: const EdgeInsets.only(bottom: 24),
@@ -171,47 +172,13 @@ class _Body extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (offline) const OfflineBanner(),
-                  ApplyProgramHeader(program: data.program),
+                  ApplyTarget(
+                    id: ApplyTargetId.summary,
+                    child: ApplySummaryCard(vm: vm, onChange: () => _changeSelection(context, vm)),
+                  ),
                   if (vm.replacedCartItems.isNotEmpty)
                     ApplyNotice(text: l.svcApplyReplaceHeld(vm.replacedCartItems.map((i) => i.title).toSet().join('", "'))),
                   if (hasRequired) const RequiredLegend(),
-                  // Kişi tekse ve katılabiliyorsa seçim gösterilmez; katılamıyorsa uyarı ve "Çocuğunu ekle" burada.
-                  if (vm.participants.length > 1 || selfBlock != null) ...[
-                    ApplyStepTitle(step: step(), text: l.svcApplyWho),
-                    if (vm.participants.length > 1) ApplyWhoPicker(vm: vm),
-                    if (selfBlock != null)
-                      SelfBlockAlert(
-                        fit: selfBlock,
-                        hasChildren: vm.hasChildren,
-                        hasFittingChild: vm.hasFittingChild,
-                        onAddChild: () => unawaited(_addChild(context, vm)),
-                      ),
-                  ],
-                  if (vm.groups.isNotEmpty) ...[
-                    ApplyTarget(
-                      id: ApplyTargetId.group,
-                      child: ApplyStepTitle(step: step(), text: vm.groups.length > 1 ? l.pdGroupStep : l.svcApplyGroup),
-                    ),
-                    if (vm.showMissing && vm.group == null)
-                      ApplyMissingNote(l.eksikGroupError, padding: const EdgeInsets.fromLTRB(20, 0, 20, 10)),
-                    // Grubun ne olduğu: aynı programın ayrı gün/saati; dönem boyunca yalnız o grubun derslerine gelinir.
-                    if (vm.groups.length > 1)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                        child: Text(l.pdGroupStepHint, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut, height: 1.4)),
-                      ),
-                    GroupsByAge(
-                      groups: vm.orderedGroups,
-                      age: vm.participant?.age,
-                      headerPadding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemBuilder: (g) => ApplyGroupRow(
-                        group: g,
-                        selected: vm.group?.id == g.id,
-                        unavailable: vm.groupUnavailable(g.id),
-                        onTap: () => vm.selectGroup(g.id),
-                      ),
-                    ),
-                  ],
                   if (vm.fields.isNotEmpty) ...[
                     ApplyStepTitle(step: step(), text: l.svcApplyQuestions),
                     if (vm.showsPrefillNote) ApplyNotice(text: l.kytPrefilled),

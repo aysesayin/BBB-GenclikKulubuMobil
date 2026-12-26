@@ -1,4 +1,5 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/application_details.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/benefits.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
@@ -18,6 +19,9 @@ class MockFacilityRepository extends Mock implements FacilityRepository {
     when(() => groupAvailability(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success(<GroupAvailability>[]));
     when(() => programSeries(any())).thenAnswer((_) async => const Success(<ProgramPeriod>[]));
     when(() => applicationSuggestions(childId: any(named: 'childId'))).thenAnswer((_) async => const Success(<String, String>{}));
+    when(
+      () => programConditions(any(), participantId: any(named: 'participantId'), child: any(named: 'child')),
+    ).thenAnswer((_) async => const Failure(NotFoundException()));
     when(cachedSportsCatalog).thenReturn(null);
     when(cachedTennisProducts).thenReturn(null);
   }
@@ -84,6 +88,8 @@ SessionWeek sessionWeek({bool swim = true, List<SessionDay>? days, List<SessionS
         slot('s-sat-14', DateTime(2026, 10, 17, 14)),
       ],
 );
+
+SessionDay sessionDay(DateTime date) => SessionDay(date: date, status: DayStatus.open);
 
 SessionSlot slot(String id, DateTime start, {Gender gender = Gender.mixed, int booked = 20, SlotStatus status = SlotStatus.open}) =>
     SessionSlot(

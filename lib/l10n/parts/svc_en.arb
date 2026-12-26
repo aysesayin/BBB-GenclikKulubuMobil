@@ -163,8 +163,6 @@
   "svcAcceptedCards": "Accepted cards",
   "svcCardBrands": "Visa|Mastercard|Troy",
   "svcApplyTitle": "Application details",
-  "svcApplyWho": "Who is it for",
-  "svcApplyGroup": "Session",
   "svcApplyGroupLeft": "{count} spots",
   "svcApplyGroupFull": "Full",
   "svcApplyQuestions": "Questions",

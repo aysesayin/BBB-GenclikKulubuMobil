@@ -14,22 +14,27 @@ class ApplicationFormArgs {
     this.participantId,
     this.sessionId,
     this.slotStart,
+    this.slotEnd,
     this.groupId,
+    this.price,
     this.waitlistMode = false,
   });
 
   final String programId;
   final ApplySource source;
 
-  /// Seans ekranında seçilen katılımcı (hazır seçili gelir).
+  /// Program sayfasında (ya da seans ekranında) seçilen katılımcı; başvuru ekranı yeniden sormaz. null → kendisi.
   final String? participantId;
 
-  /// Seçilen seans (canlıda yalnız SEANS modelinde gönderilir) ve başlangıcı (grubu önceden seçmek için).
+  /// Seçilen seans (canlıda yalnız SEANS modelinde gönderilir) ve başlangıcı / bitişi (hizmet özeti ve grubu bulmak için).
   final String? sessionId;
-  final DateTime? slotStart;
+  final DateTime? slotStart, slotEnd;
 
-  /// Program sayfasında dokunulan grup (hazır seçili gelir).
+  /// Program sayfasında seçilen grup.
   final String? groupId;
+
+  /// Seçilen programın ya da seansın indirimsiz ücreti (₺, hizmet özeti); null → programın ücreti.
+  final num? price;
 
   /// Kullanıcı "Bekleme listesine gir"e basarak geldi: bekleme kutusu işaretli gelir.
   final bool waitlistMode;
@@ -60,6 +65,7 @@ class ApplyOutcome {
 class ApplyMissing {
   const ApplyMissing({
     this.group = false,
+    this.confirmation = false,
     this.fields = const [],
     this.consents = const [],
     this.declarations = const [],
@@ -70,10 +76,13 @@ class ApplyMissing {
 
   final bool group, swim, waitlist;
 
+  /// Hizmet özetinin "kontrol ettim" kutusu işaretlenmedi (site `kayit.ozet.onay`).
+  final bool confirmation;
+
   /// Boş zorunlu alanların etiketleri, işaretlenmemiş zorunlu onayların, beyan bekleyen zorunlu şartların ve
   /// yüklenmemiş zorunlu istenen belgelerin adları.
   final List<String> fields, consents, declarations, documents;
 
   bool get isEmpty =>
-      !group && !swim && !waitlist && fields.isEmpty && consents.isEmpty && declarations.isEmpty && documents.isEmpty;
+      !group && !confirmation && !swim && !waitlist && fields.isEmpty && consents.isEmpty && declarations.isEmpty && documents.isEmpty;
 }

@@ -2,55 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../../../data/models/services/program_application.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../events/widgets/event_format.dart';
 import '../../../profile/consents/consent_gate.dart';
-import '../../widgets/group_format.dart';
 import '../../widgets/registration_notice.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/staff_only_parts.dart';
 import '../view_model/application_form_view_model.dart';
+import '../view_model/program_fit_rule.dart';
 import 'apply_parts.dart';
 import 'fit_parts.dart';
 import 'missing_parts.dart';
 
-/// Başvurulan program kartı: ad (tesis öneki atılmış) ve tesis.
-class ApplyProgramHeader extends StatelessWidget {
-  const ApplyProgramHeader({super.key, required this.program});
-
-  final ProgramApplication program;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final title = EventFormat.shortTitle(program.title, program.facilityName);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.tile)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: AppTypography.body(17, weight: FontWeight.w900, color: p.ink, height: 1.25)),
-          if (program.facilityName.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                AppIcon(AppIcons.pin, size: 16, color: p.teal, strokeWidth: 2.4),
-                const SizedBox(width: 6),
-                Expanded(child: Text(program.facilityName, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut))),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Numaralı bölüm başlığı: "① Kimin için".
+/// Numaralı bölüm başlığı: "① Sorular".
 class ApplyStepTitle extends StatelessWidget {
   const ApplyStepTitle({super.key, required this.step, required this.text});
 
@@ -120,7 +84,7 @@ class ApplyChoiceCard extends StatelessWidget {
     final br = BorderRadius.circular(18);
     final muted = onTap == null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Pressable(
         onTap: onTap,
         haptic: PressHaptic.selection,
@@ -199,16 +163,23 @@ class _Radio extends StatelessWidget {
   }
 }
 
-/// Kimin için: birden çok katılımcı varsa kişi kartları (baş harf, ad, kendim / çocuğum · yaş).
+/// Kimin için (program sayfası, site `WhoPicker`): kişi kartları (baş harf, ad, "Kendim · 19 yaş"). [participants] boşsa
+/// (misafir) seçilemeyen "Kendim · Üye olunca adın gelir" kartı.
 class ApplyWhoPicker extends StatelessWidget {
-  const ApplyWhoPicker({super.key, required this.vm});
+  const ApplyWhoPicker({super.key, required this.participants, required this.selectedId, required this.onSelect, this.fitInfo, this.fitOf});
 
-  final ApplicationFormViewModel vm;
+  final List<Participant> participants;
+  final String? selectedId;
+  final ValueChanged<String> onSelect;
+
+  /// Uyum rozeti için programın kuralı ve kişinin uyumu.
+  final ProgramFitInfo? fitInfo;
+  final PersonFit? Function(Participant x)? fitOf;
 
   /// Program kişiye göre sınırlıysa uyum rozeti ("Uygun · 7–9 yaş seansı", "Katılamaz · yaş sınırı 7–15").
   Widget? _fit(AppLocalizations l, Participant x) {
-    final info = vm.fitInfo;
-    final fit = vm.fitOf(x);
+    final info = fitInfo;
+    final fit = fitOf?.call(x);
     if (info == null || fit == null || !fitLimited(info)) return null;
     final text = fitBadge(l, fit);
     if (text == null) return null;
@@ -218,40 +189,55 @@ class ApplyWhoPicker extends StatelessWidget {
     );
   }
 
+  Widget _avatar(AppPalette p, String name, {required bool child}) => Container(
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(color: child ? p.yelS : p.tealS, shape: BoxShape.circle),
+    alignment: Alignment.center,
+    // Baş harf büyük yazıda dairede kalır (WCAG 1.4.4).
+    child: Padding(
+      padding: const EdgeInsets.all(4),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase(),
+          maxLines: 1,
+          style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
+        ),
+      ),
+    ),
+  );
+
+  String _role(AppLocalizations l, Participant x) {
+    final role = x.relation == Relation.child ? l.pscMyChild : l.svcWhoSelf;
+    return x.age > 0 ? l.pscRoleAge(role, '${x.age}') : role;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
     return Semantics(
       container: true,
-      label: l.svcApplyWho,
+      label: l.pscWhoGroup,
       child: Column(
         children: [
-          for (final x in vm.participants)
+          if (participants.isEmpty)
+            ApplyChoiceCard(
+              title: l.svcWhoSelf,
+              subtitle: l.pscGuestName,
+              selected: true,
+              onTap: null,
+              leading: _avatar(p, l.svcWhoSelf, child: false),
+            ),
+          for (final x in participants)
             ApplyChoiceCard(
               title: x.name.isEmpty ? l.svcWhoSelf : x.name,
-              subtitle: x.relation == Relation.child ? l.pdChildAge('${x.age}') : l.svcWhoSelf,
-              selected: vm.participant?.id == x.id,
-              onTap: () => vm.selectParticipant(x.id),
+              subtitle: _role(l, x),
+              selected: selectedId == x.id,
+              onTap: () => onSelect(x.id),
               detail: _fit(l, x),
-              leading: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: x.relation == Relation.child ? p.yelS : p.tealS, shape: BoxShape.circle),
-                alignment: Alignment.center,
-                // Baş harf büyük yazıda dairede kalır (WCAG 1.4.4).
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      x.name.trim().isEmpty ? '?' : x.name.trim().characters.first.toUpperCase(),
-                      maxLines: 1,
-                      style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
-                    ),
-                  ),
-                ),
-              ),
+              leading: _avatar(p, x.name, child: x.relation == Relation.child),
             ),
         ],
       ),
@@ -323,6 +309,7 @@ class ApplySubmitBar extends StatelessWidget {
     final m = vm.missing;
     final items = [
       if (m.group) l.svcApplyMissingGroup,
+      if (m.confirmation) l.pscMissingConfirm,
       ...m.fields,
       ...m.consents,
       ...m.declarations,
@@ -365,24 +352,16 @@ class ApplySubmitBar extends StatelessWidget {
               ),
             const SizedBox(height: 8),
           ],
-          // Eksik kalmadıysa son onay: seçilen grup (çubuk eksik listesinden uzun olmasın diye yalnız o zaman).
-          if (vm.group case final g? when vm.groups.length > 1 && items.isEmpty) ...[
-            Row(
-              children: [
-                AppIcon(AppIcons.check, size: 16, color: p.grnT, strokeWidth: 3),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l.pdSelectedGroup(GroupFormat.label(context, g)),
-                    style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
           if (items.isNotEmpty && vm.state.dataOrNull != null && !vm.outsideAudience) ...[
             _MissingBox(text: l.eksikBarText(items.join(', ')), onShow: onShowMissing),
+            const SizedBox(height: 8),
+          ],
+          if (vm.paysAfterReview && !vm.noSelfRegistration && !vm.outsideAudience) ...[
+            Text(
+              l.kyiReviewPayNote,
+              textAlign: TextAlign.center,
+              style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut, height: 1.35),
+            ),
             const SizedBox(height: 8),
           ],
           // `kayitEylemi: YOK`: vatandaş kendisi kaydolamaz, düğme yok.

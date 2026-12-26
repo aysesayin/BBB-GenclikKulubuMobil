@@ -23,6 +23,7 @@ class EventApplyBar extends StatelessWidget {
     this.showApply = true,
     this.action = RegistrationAction.register,
     this.price = 0,
+    this.enabled = true,
   });
 
   final EventCta cta;
@@ -46,6 +47,9 @@ class EventApplyBar extends StatelessWidget {
 
   /// Ücret (0 → ücretsiz). Ücretli programda düğme "Kaydol · ₺…" yazar; ücret [leading]'de gösteriliyorsa yazmaz.
   final num price;
+
+  /// Kayıt açık ama sayfadaki seçim kilitli (seçili kişi programa uymuyor) ya da yükleniyor: düğme pasif.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -81,8 +85,8 @@ class EventApplyBar extends StatelessWidget {
   Widget _cta(BuildContext context) {
     final l = context.l10n;
     return switch (cta) {
-      EventCta.apply => AppButton(label: _applyLabel(context), busy: busy, onPressed: onApply),
-      EventCta.waitlist => AppButton(label: l.eventJoinWaitlist, busy: busy, onPressed: onApply, variant: AppButtonVariant.outlineInk),
+      EventCta.apply => AppButton(label: _applyLabel(context), busy: busy, onPressed: enabled ? onApply : null),
+      EventCta.waitlist => AppButton(label: l.eventJoinWaitlist, busy: busy, onPressed: enabled ? onApply : null, variant: AppButtonVariant.outlineInk),
       EventCta.applied => _DoneButton(label: l.eventApplied),
       EventCta.waitlisted => _DoneButton(label: l.eventWaitlisted),
       // Kapalı düğmeler kilitli görünür: neden ve sonraki adım sayfadaki kartta.

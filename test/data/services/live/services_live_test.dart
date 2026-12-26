@@ -212,6 +212,18 @@ void main() {
         ('0193e000-0000-7000-8000-000000000302', false, 'c3d4'),
       ]);
 
+      final term = ProgramApplicationMappers.application({
+        ...fxMap('program_detay'),
+        'donemAdi': 'Güz 2026',
+        'baslangicTarihi': '2026-10-05',
+        'bitisTarihi': '2026-12-25',
+        'dersGunleri': [2, 4],
+        'baslangicSaati': '17:00:00',
+        'bitisSaati': '18:30:00',
+      });
+      expect((term.termName, term.start, term.end), ('Güz 2026', '17:00', '18:30'));
+      expect(term.days, [2, 4]);
+      expect((term.startsOn, term.endsOn), (DateTime(2026, 10, 5), DateTime(2026, 12, 25)));
       final empty = ProgramApplicationMappers.application(fxMap('program_detay'));
       expect([...empty.groups, ...empty.fields, ...empty.consents, ...empty.participants], isEmpty);
 

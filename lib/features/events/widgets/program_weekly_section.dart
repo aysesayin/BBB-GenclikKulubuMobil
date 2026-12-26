@@ -9,7 +9,7 @@ import '../../services/widgets/group_format.dart';
 import '../view_model/weekly_program.dart';
 
 /// Program sayfasının haftalık programı (site `WeeklyProgram`, dar ekran listesi): ders olan her gün bir başlık, altında
-/// o günün saatleri, grup adı ve kalan yer. Yalnız gösterim; seçim başvuru / seans ekranında.
+/// o günün saatleri, grup adı ve kalan yer. Yalnız gösterim; seans üstündeki seçimden seçilir.
 ///
 /// Kapalı başlar (mobil-program-kayit §5.4): "Programı haftalık olarak görmek için tıklayın" düğmesiyle açılır,
 /// "Haftalık programı gizle" ile kapanır; açık / kapalı durumu ekran okuyucuya düğmenin `expanded` bilgisiyle gider.

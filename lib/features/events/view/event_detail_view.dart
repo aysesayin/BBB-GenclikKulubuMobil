@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -23,6 +25,7 @@ import '../../../data/models/events/event_detail.dart';
 import '../../../data/models/profile/my_rating.dart';
 import '../../../data/models/services/program_conditions.dart';
 import '../../../data/models/services/registration_status.dart';
+import '../../../data/repositories/cart_repository.dart';
 import '../../../data/repositories/event_repository.dart';
 import '../../../data/repositories/facility_repository.dart';
 import '../../../l10n/l10n.dart';
@@ -30,11 +33,14 @@ import '../../catalog/widgets/program_lessons_section.dart';
 import '../../content/widgets/page_top_slider.dart';
 import '../../faq/widgets/faq_section.dart';
 import '../../ratings/widgets/ratings_section.dart';
-import '../../services/apply/view_model/application_form_view_model.dart';
+import '../../services/apply/widgets/missing_parts.dart';
+import '../../services/selection/view_model/program_selection_view_model.dart';
+import '../../services/selection/widgets/program_selection_section.dart';
 import '../../services/series/widgets/program_periods_section.dart';
+import '../../services/session/view_model/session_view_model.dart';
+import '../../services/widgets/document_review_notice.dart';
 import '../../services/widgets/registration_notice.dart';
 import '../../services/widgets/services_icons.dart';
-import '../../services/widgets/svc_navigation.dart';
 import '../view_model/event_detail_view_model.dart';
 import '../view_model/weekly_program.dart';
 import '../widgets/cover_overlay.dart';
@@ -50,8 +56,8 @@ import '../widgets/program_weekly_section.dart';
 import '../widgets/sport_photos.dart';
 
 /// G2 · Etkinlik / program detayı (tam ekran), açık tema şablonu Ş1: kapak, kayıt durumu (G1 sayaç ya da U5 engel
-/// kartı), özet, seanslar, "Ayrıntılar". Başvur → başvuru ekranı: kişi ("Kimin için"), seans, kişinin uygunluğu ("Kendi
-/// adına başvuramazsın") ve çocuk ekleme orada; program sayfası kişiye göre karar vermez.
+/// kartı), özet, seçim (site `ProgramSatinAlma`: kimin için, seans, "SEÇİMİN" özeti ve indirimli ücret), "Ayrıntılar".
+/// Kaydol → başvuru ekranı seçimi yeniden sormaz. Kayıt kapalıyken ve çocuk oturumunda seanslar yalnız gösterilir.
 class EventDetailView extends StatelessWidget {
   const EventDetailView({super.key, required this.id});
 
@@ -59,9 +65,27 @@ class EventDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (_) => EventDetailViewModel(sl<EventRepository>(), id, audience: _audience)..load(),
-        child: const _Body(),
+        create: (_) => EventDetailViewModel(sl<EventRepository>(), id, audience: _audience, selection: _selection)..load(),
+        // Seçim yapılmadan "Kaydol"a basılınca sayfa seans seçimine kayar.
+        child: Provider(create: (_) => ApplyTargets(), child: const _Body()),
       );
+
+  static bool get _isChild => sl.isRegistered<ChildAccessController>() && sl<ChildAccessController>().isChild;
+
+  /// Sayfadaki seçim; çocuk oturumunda yok (kayıt veliye ait).
+  static ProgramSelectionViewModel? _selection(EventDetail d) {
+    if (_isChild) return null;
+    final facility = sl<FacilityRepository>(), cart = sl<CartRepository>();
+    return ProgramSelectionViewModel(
+      facility,
+      cart,
+      programId: d.id,
+      price: d.price,
+      guest: !sl<SessionController>().isAuthenticated,
+      staffOnly: d.registration?.staffOnly ?? false,
+      sessions: d.sessionSale ? SessionViewModel(facility, itemId: d.id, cart: cart) : null,
+    );
+  }
 
   /// Personele özel programda kişinin (kendisi için) şartları: misafirde ve çocuk oturumunda istek yok (çocukta kayıt
   /// veliye ait, düğme zaten yok).
@@ -69,7 +93,7 @@ class EventDetailView extends StatelessWidget {
     final session = sl<SessionController>();
     final user = session.user;
     if (!session.isAuthenticated || user == null) return null;
-    if (sl.isRegistered<ChildAccessController>() && sl<ChildAccessController>().isChild) return null;
+    if (_isChild) return null;
     return sl<FacilityRepository>().programConditions(programId, participantId: user.id);
   }
 }
@@ -77,21 +101,25 @@ class EventDetailView extends StatelessWidget {
 class _Body extends StatelessWidget {
   const _Body();
 
-  /// Başvur: başvuru bilgileri ekranını açar (kimin için, seans, form, onay, beyan, bekleme onayı); başarıda sonuçla
-  /// döner. Seans seçilerek satılan programda (kort kiralama) önce tarih ve saat gerekir: seans ekranı açılır, başvuru
-  /// oradan sürer.
+  /// Kaydol: sayfadaki seçimi başvuru bilgileri ekranına (hizmet özeti, form, onay, beyan) taşır; başarıda sonuçla döner.
+  /// Seans seçilmediyse ekran açılmaz, seçim yeri işaretlenip gösterilir.
   Future<void> _apply(BuildContext context, EventDetailViewModel vm) async {
     if (!vm.canApply) return;
-    if (vm.opensSessions) {
-      openSessions(context, vm.programId);
+    final selection = vm.selection;
+    if (selection == null) return;
+    // Misafir sayfada giriş yaptı: önce kimin için kaydolacağını seçer.
+    if (selection.guest) return vm.restartSelection();
+    if (selection.needsChoice) {
+      final targets = context.read<ApplyTargets>();
+      selection.revealMissing();
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => unawaited(targets.reveal(programChoiceTarget, alignment: .2)))
+        ..ensureVisualUpdate();
       return;
     }
+    final args = selection.args(waitlistMode: vm.waitlistMode);
+    if (args == null) return;
     final l = context.l10n;
-    final args = ApplicationFormArgs(
-      programId: vm.programId,
-      source: ApplySource.event,
-      waitlistMode: vm.waitlistMode,
-    );
     vm.setApplying(value: true);
     final result = await context.push<EventApplyResult>(Routes.apply(vm.programId), extra: args);
     if (vm.isDisposed) return;
@@ -138,6 +166,13 @@ class _Body extends StatelessWidget {
           body: l.svcPayExpired,
           detail: outcome.message == l.svcPayExpired ? null : outcome.message,
         );
+      case EventApplyKind.documentReview:
+        showDocumentReviewNotice(
+          context,
+          program: vm.state.dataOrNull?.title ?? '',
+          paid: outcome.paymentAfterReview,
+          onApplications: toApplications,
+        );
       case EventApplyKind.waitlisted || EventApplyKind.applied:
         final text = outcome.kind == EventApplyKind.waitlisted
             ? outcome.message ?? l.eventWaitlisted
@@ -173,6 +208,7 @@ class _Body extends StatelessWidget {
     final l = context.l10n;
     final vm = context.watch<EventDetailViewModel>();
     final data = vm.state.dataOrNull;
+    final selection = vm.selection;
     return Scaffold(
       backgroundColor: p.sf,
       body: Column(
@@ -209,16 +245,17 @@ class _Body extends StatelessWidget {
           ),
           if (data != null)
             EventApplyBar(
-              cta: vm.cta,
+              cta: vm.barCta,
               busy: vm.applying,
+              enabled: selection == null || selection.guest || selection.canContinue,
               onApply: () => AuthGate.guard(context, () => _apply(context, vm), title: l.eventGuestTitle),
               onCalendar: () => _addToCalendar(context, data),
               // Çok günlü programda (spor okulu, kurs) tek takvim kaydı anlamsız: yerine ücret.
-              leading: _multiDay(data) ? EventPriceLabel(price: data.price) : null,
+              leading: _multiDay(data) ? EventPriceLabel(price: selection?.finalFee ?? data.price) : null,
               // Çocuk oturumunda başvuru veliye ait (sunucu 403 `cocuk.veli_gerekli`): düğme yok.
               showApply: !ChildAccessScope.of(context).isChild,
               action: vm.action,
-              price: data.price,
+              price: selection?.finalFee ?? data.price,
               opensLabel: switch (data.registration?.salesStart) {
                 final d? => l.pbCtaOpensAt(Fmt.pattern('d MMM HH:mm', Localizations.localeOf(context).toString()).format(d.toLocal())),
                 null => null,
@@ -345,6 +382,7 @@ class _Content extends StatelessWidget {
     final vm = context.watch<EventDetailViewModel>();
     final e = event;
     final cta = vm.cta;
+    final selection = vm.selection;
     final placeId = e.placeId;
     final openPlace = placeId == null ? null : () => context.push(Routes.place(placeId));
     final photo = SportPhotos.of(sport: e.sport, icon: e.icon, cover: e.cover, category: e.categoryLabel);
@@ -403,13 +441,24 @@ class _Content extends StatelessWidget {
                   EventFactsCard(event: e),
                   if (e.capacity > 0 && e.attendees.isNotEmpty) ...[const SizedBox(height: 16), EventCapacityBox(event: e)],
                   if (e.quota != null && cta != EventCta.quotaBlocked) ...[const SizedBox(height: 16), EventQuotaNote(quota: e.quota!)],
-                  if (e.groups.isNotEmpty) ...[
+                  if (selection != null) ...[
+                    const SizedBox(height: 24),
+                    ProgramSelectionSection(vm: selection),
+                  ] else if (e.groups.isNotEmpty) ...[
                     const SizedBox(height: 24),
                     EventGroupsSection(groups: e.groups),
                   ],
                   if (WeeklyProgram.rows(e).isNotEmpty) ...[
                     const SizedBox(height: 24),
                     ProgramWeeklySection(event: e, open: vm.weeklyOpen, onToggle: vm.toggleWeekly),
+                  ],
+                  if (selection?.sessions case final sessions?) ...[
+                    const SizedBox(height: 24),
+                    ProgramSessionPicker(vm: selection!, sessions: sessions),
+                  ],
+                  if (selection != null) ...[
+                    const SizedBox(height: 24),
+                    ProgramSelectionSummary(vm: selection, title: EventFormat.shortTitle(e.title, e.placeName)),
                   ],
                   if (hasDetails) ...[
                     const SizedBox(height: 20),

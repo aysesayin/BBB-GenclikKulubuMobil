@@ -159,7 +159,7 @@ void main() {
       _MockEventRepository(),
       applications: MockApplicationRepository(),
       payment: MockPaymentLauncher(),
-      args: const ApplicationFormArgs(programId: 'prg-1'),
+      args: const ApplicationFormArgs(programId: 'prg-1', groupId: 'g-aksam'),
       now: () => kNow,
     );
 
@@ -187,25 +187,6 @@ void main() {
       when(() => cart.requiredDocuments(any(), childId: any(named: 'childId'))).thenAnswer((_) async => const Success([]));
     });
 
-    test('uygun olmayan grup seçilemez, seçiliyse kalkar; çocuğa geçince yeniden sorulur', () async {
-      when(() => facility.groupAvailability('prg-1', childId: 'chd-deniz')).thenAnswer(
-        (_) async => const Success([GroupAvailability(groupId: 'g-cmt', available: false, message: 'Yaş uygun değil')]),
-      );
-      final vm = build();
-      await vm.load();
-      vm.selectGroup('g-cmt');
-      expect(vm.group?.id, 'g-cmt');
-
-      vm.selectParticipant('chd-deniz');
-      await pumpEventQueue();
-      expect(vm.groupUnavailable('g-cmt')?.message, 'Yaş uygun değil');
-      expect(vm.group, isNull, reason: 'uygun olmayan seçim kalkar');
-      vm.selectGroup('g-cmt');
-      expect(vm.group, isNull);
-      vm.selectGroup('g-aksam');
-      expect(vm.group?.id, 'g-aksam');
-    });
-
     test('öneriler boş alanı doldurur ve not gösterilir; elle değişince not kalkar', () async {
       when(() => facility.applicationSuggestions()).thenAnswer((_) async => const Success({'OKUL': 'Okul A'}));
       final vm = build();
@@ -223,7 +204,7 @@ void main() {
       );
       final vm = build();
       await vm.load();
-      vm.selectGroup('g-aksam');
+      vm.setConfirmed(value: true);
       await vm.submit();
       expect(vm.closedCode, RegistrationCode.salesEnded);
       expect(vm.blocked, isTrue);

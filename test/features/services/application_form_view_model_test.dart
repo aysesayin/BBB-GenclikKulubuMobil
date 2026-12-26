@@ -8,8 +8,6 @@ import 'package:bbb_genclik_kulubu_app/data/models/services/cart.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_conditions.dart';
-import 'package:bbb_genclik_kulubu_app/data/models/services/program_extras.dart';
-import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/event_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/apply/view_model/application_form_view_model.dart';
@@ -112,7 +110,8 @@ void main() {
       ..setAnswer('VELI_TELEFONU', ' 05550000000 ')
       ..setAnswer('soru:q1', 'HAYIR')
       ..setConsent('m-kvkk', value: true)
-      ..setSwimConfirmed(value: true);
+      ..setSwimConfirmed(value: true)
+      ..setConfirmed(value: true);
   }
 
   setUpAll(() {
@@ -159,7 +158,7 @@ void main() {
       expect(term.submission.sessionSale, isFalse);
     });
 
-    test('tek grup otomatik seçilir; seans yoksa çoklu grupta seçim kullanıcıya kalır', () async {
+    test('tek grup otomatik seçilir; çoklu grupta seçim gelmediyse form açılmaz', () async {
       stubProgram(_program.copyWith(groups: const [_evening]));
       final single = build(const ApplicationFormArgs(programId: 'prg-1'));
       await single.load();
@@ -170,7 +169,14 @@ void main() {
       final multi = build(const ApplicationFormArgs(programId: 'prg-1'));
       await multi.load();
       expect(multi.group, isNull);
-      expect(multi.missing.group, isTrue);
+      expect((multi.missing.group, multi.selectionMissing), (true, true));
+      expect(single.selectionMissing, isFalse);
+    });
+
+    test('program sayfasında seçilen kişi listede yoksa başkasına düşülmez', () async {
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-yok', groupId: 'g-aksam'));
+      await vm.load();
+      expect((vm.participant, vm.selectionMissing, vm.canSubmit), (null, true, false));
     });
 
     test('sepette kalem varsa bırakılacakları listeler', () async {
@@ -181,66 +187,20 @@ void main() {
     });
   });
 
-  group('kendi adına başvuramazsın', () {
-    test('yaşı uymuyorsa uyan çocuk seçili gelir; kendisi seçilince uyarı ve neden', () async {
-      stubProgram(_program.copyWith(minAge: 6, maxAge: 12));
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
-      await vm.load();
-      expect(vm.participant?.id, 'chd-deniz');
-      expect(vm.selfBlock, isNull);
-      vm.selectParticipant('usr-demo');
-      final block = vm.selfBlock!;
-      expect(block.fit, AgeFit.tooOld);
-      expect((block.min, block.max), (6, 12));
-      expect(vm.hasFittingChild, isTrue);
-    });
-
-    test('seanslar yalnız erkeklere: kadın kendisi için uyarı; sunucunun seans kararı da sayılır', () async {
-      const men = ApplicationGroup(id: 'g-e', name: 'Erkek', gender: Gender.male, left: 4);
-      const women = ApplicationGroup(id: 'g-k', name: 'Kadın', gender: Gender.female, left: 4);
-      stubProgram(_program.copyWith(groups: const [men], participants: const [kSelf]));
-      final local = build(const ApplicationFormArgs(programId: 'prg-1'));
-      await local.load();
-      expect(local.selfBlock?.reason, NoGroupReason.menOnly);
-      expect(local.hasChildren, isFalse);
-
-      // Kadın seansı da var ama sunucu ikisini de kapatıyor (ör. başka bir kural): yine uyarı.
-      when(() => facility.groupAvailability(any(), childId: any(named: 'childId'))).thenAnswer(
-        (_) async => const Success([
-          GroupAvailability(groupId: 'g-e', available: false),
-          GroupAvailability(groupId: 'g-k', available: false),
-        ]),
-      );
-      stubProgram(_program.copyWith(groups: const [men, women], participants: const [kSelf]));
-      final server = build(const ApplicationFormArgs(programId: 'prg-1'));
-      await server.load();
-      expect(server.selfBlock?.fit, AgeFit.noGroup);
-    });
-
-    test('eklenen çocuk kişiler arasına gelir ve seçilir', () async {
-      stubProgram(_program.copyWith(minAge: 6, maxAge: 12, participants: const [kSelf]));
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
-      await vm.load();
-      expect(vm.selfBlock, isNotNull);
-      expect(vm.hasFittingChild, isFalse);
-      stubProgram(_program.copyWith(minAge: 6, maxAge: 12));
-      await vm.childAdded(null);
-      expect(vm.participant?.id, 'chd-deniz');
-      expect(vm.selfBlock, isNull);
-    });
-  });
-
   group('gönderim kapısı', () {
-    test('zorunlu alan, onay, yüzme beyanı ve grup tamamlanınca gönderilebilir', () async {
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
+    test('zorunlu alan, onay, yüzme beyanı ve hizmet özeti onayı tamamlanınca gönderilebilir', () async {
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', groupId: 'g-aksam'));
       await vm.load();
       expect(vm.canSubmit, isFalse);
       expect(vm.missing.fields, ['Veli telefonu', 'Alerji?']);
       expect(vm.missing.consents, ['KVKK']);
       expect(vm.missing.swim, isTrue);
+      expect(vm.missingTargets.first, ApplyTargetId.summary);
       fill(vm);
+      vm.setConfirmed(value: false);
+      expect(vm.missing.confirmation, isTrue);
       expect(vm.canSubmit, isFalse);
-      vm.selectGroup('g-aksam');
+      vm.setConfirmed(value: true);
       expect(vm.missing.isEmpty, isTrue);
       expect(vm.canSubmit, isTrue);
     });
@@ -253,10 +213,9 @@ void main() {
     });
 
     test('dolu grup + bekleme açık: kutu işaretlenmeden gönderilemez; işaretlenince bekleme listesine yazılır', () async {
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', groupId: 'g-cmt'));
       await vm.load();
       fill(vm);
-      vm.selectGroup('g-cmt');
       expect(vm.isFull, isTrue);
       expect(vm.waitlistConsent, isFalse, reason: 'varsayılan işaretsiz');
       expect(vm.missing.waitlist, isTrue);
@@ -265,10 +224,6 @@ void main() {
       expect(vm.willWaitlist, isTrue);
       expect(vm.canSubmit, isTrue);
       expect(vm.submission.waitlistConsent, isTrue);
-
-      vm.selectGroup('g-aksam'); // boş grup: kutu işaretli kalsa da normal yer tutulur
-      expect(vm.willWaitlist, isFalse);
-      expect(vm.submission.waitlistConsent, isFalse);
     });
 
     test('"Bekleme listesine gir"den gelindiyse kutu işaretli; bekleme kapalı doluda gönderim yok', () async {
@@ -288,52 +243,25 @@ void main() {
 
     test('ön denetim engeli gönderimi kapatır; uyarı kapatmaz', () async {
       stubPrecheck(const Precheck(block: PrecheckItem(code: 'kayit.mukerrer', message: 'Zaten kayıtlısın.')));
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', groupId: 'g-aksam'));
       await vm.load();
       fill(vm);
-      vm.selectGroup('g-aksam');
-      await pumpEventQueue();
       expect(vm.precheck?.block?.message, 'Zaten kayıtlısın.');
       expect(vm.canSubmit, isFalse);
 
       stubPrecheck(const Precheck(warnings: [PrecheckItem(code: 'kayit.yakin_saat', message: 'Yakın saat')]));
-      vm.selectParticipant('chd-deniz');
-      await pumpEventQueue();
+      await vm.recheck();
       expect(vm.precheck?.block, isNull);
       expect(vm.canSubmit, isTrue);
     });
   });
 
-  group('seans sırası (mobil-program-kayit §5)', () {
-    const full = ApplicationGroup(id: 'g-dolu', name: 'Dolu', days: [1], start: '09:00', end: '10:00');
-    const late = ApplicationGroup(id: 'g-gec', name: 'Geç', days: [3], start: '19:00', end: '20:00', left: 2);
-
-    test('kaydolunabilen gruplar başta, sonra bekleme listesi, en sonda dolu; kişi değişince yeniden sıralanır', () async {
-      stubProgram(_program.copyWith(groups: const [full, _saturday, _evening, late]));
-      when(() => facility.groupAvailability('prg-1', childId: 'chd-deniz')).thenAnswer(
-        (_) async => const Success([GroupAvailability(groupId: 'g-aksam', available: false, message: 'Yaş uygun değil')]),
-      );
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
-      await vm.load();
-      await pumpEventQueue();
-      // Kendisi: uygunluk boş → hepsi uygun; aynı öncelikte sunucunun sırası.
-      expect(vm.orderedGroups.map((g) => g.id), ['g-aksam', 'g-gec', 'g-cmt', 'g-dolu']);
-      expect(vm.groups.map((g) => g.id), ['g-dolu', 'g-cmt', 'g-aksam', 'g-gec']);
-
-      vm.selectParticipant('chd-deniz');
-      await pumpEventQueue();
-      // Çocuğa uymayan grup gizlenmez, sona gider.
-      expect(vm.orderedGroups.map((g) => g.id), ['g-gec', 'g-cmt', 'g-dolu', 'g-aksam']);
-    });
-  });
-
   group('gönderilen bilgiler', () {
     test('yanıtlar kırpılır, boşlar atılır; yalnız işaretli onaylar hash ile; veli izni yalnız 18 yaş altı', () async {
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1', sessionId: 's-1'));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', sessionId: 's-1', groupId: 'g-aksam'));
       await vm.load();
       fill(vm);
       vm
-        ..selectGroup('g-aksam')
         ..setAnswer('soru:q2', '   ')
         ..setHealth(value: true)
         ..setParentConsent(value: true);
@@ -346,10 +274,11 @@ void main() {
       expect(s.consents, {'m-kvkk': 'h1'});
       expect((s.health, s.parentConsent, s.swimConfirmed), (true, false, true));
 
-      vm.selectParticipant('chd-deniz');
-      await pumpEventQueue();
-      expect(vm.showParentConsent, isTrue);
-      s = vm.submission;
+      final child = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz', groupId: 'g-aksam'));
+      await child.load();
+      child.setParentConsent(value: true);
+      expect(child.showParentConsent, isTrue);
+      s = child.submission;
       expect(s.participantId, 'chd-deniz');
       expect(s.parentConsent, isTrue);
     });
@@ -358,7 +287,7 @@ void main() {
   group('katılım şartları', () {
     test('çocuğun şartları yüklenir; sabit kutular kalkar; zorunlu beyanlar işaretlenince gönderilir', () async {
       stubConditions((_) => const Success(_childConditions));
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz'));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz', groupId: 'g-aksam'));
       await vm.load();
       verify(() => facility.programConditions('prg-1', participantId: 'chd-deniz', child: true)).called(1);
       expect(vm.conditions?.parentRegistration, isTrue);
@@ -368,7 +297,7 @@ void main() {
         ..setAnswer('VELI_TELEFONU', '05550000000')
         ..setAnswer('soru:q1', 'HAYIR')
         ..setConsent('m-kvkk', value: true)
-        ..selectGroup('g-aksam');
+        ..setConfirmed(value: true);
       await pumpEventQueue();
       expect(vm.missing.swim, isFalse, reason: 'yüzme beyanı artık şartlardan ve isteğe bağlı');
       expect(vm.missing.declarations, ['Veli izni', 'Sağlık beyanı']);
@@ -388,21 +317,17 @@ void main() {
       expect((s.health, s.parentConsent, s.swimConfirmed), (false, false, false));
     });
 
-    test('katılımcı değişince beyanlar sıfırlanır, kendisi için çocuksuz istenir; yüklenirken gönderilemez', () async {
-      stubConditions((who) => Success(who == 'chd-deniz' ? _childConditions : const ProgramConditions(items: [_health])));
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz'));
-      await vm.load();
-      fill(vm);
-      vm
-        ..selectGroup('g-aksam')
-        ..setDeclaration('REFAKATCI', value: true)
-        ..setDeclaration('SAGLIK_BEYANI', value: true);
+    test('kendisi için şartlar çocuksuz istenir; yüklenirken gönderilemez', () async {
+      final answer = Completer<ApiResult<ProgramConditions>>();
+      when(
+        () => facility.programConditions(any(), participantId: any(named: 'participantId'), child: any(named: 'child')),
+      ).thenAnswer((_) => answer.future);
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'usr-demo', groupId: 'g-aksam'));
+      unawaited(vm.load());
       await pumpEventQueue();
-      expect(vm.canSubmit, isTrue);
-
-      vm.selectParticipant('usr-demo');
+      fill(vm);
       expect((vm.conditionsLoading, vm.legacyDeclarations, vm.canSubmit), (true, false, false));
-      expect(vm.declared('SAGLIK_BEYANI'), isFalse);
+      answer.complete(const Success(ProgramConditions(items: [_health])));
       await pumpEventQueue();
       verify(() => facility.programConditions('prg-1', participantId: 'usr-demo')).called(1);
       expect(vm.conditions?.items.single.id, 'k-saglik');
@@ -410,25 +335,8 @@ void main() {
       expect(vm.missing.declarations, ['Sağlık beyanı']);
     });
 
-    test('geç gelen eski katılımcı yanıtı yenisini ezmez', () async {
-      final answers = <String, Completer<ApiResult<ProgramConditions>>>{};
-      when(
-        () => facility.programConditions(any(), participantId: any(named: 'participantId'), child: any(named: 'child')),
-      ).thenAnswer((i) => (answers[i.namedArguments[#participantId] as String] = Completer()).future);
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz'));
-      unawaited(vm.load());
-      await pumpEventQueue();
-      vm.selectParticipant('usr-demo');
-      answers['usr-demo']!.complete(const Success(ProgramConditions()));
-      await pumpEventQueue();
-      answers['chd-deniz']!.complete(const Success(_childConditions));
-      await pumpEventQueue();
-      expect(vm.conditions?.items, isEmpty);
-      expect(vm.conditionsLoading, isFalse);
-    });
-
     test('şart ucu yoksa sabit kutular; Belgelerim dönüşü (recheck) beyanları korur, durumu yeniler', () async {
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz'));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz', groupId: 'g-aksam'));
       await vm.load();
       expect((vm.legacyDeclarations, vm.requiresSwim, vm.showParentConsent), (true, true, true));
       vm.setDeclaration('REFAKATCI', value: true);
@@ -462,7 +370,7 @@ void main() {
         declarations: [ConditionDeclaration(code: 'VELI_IZNI'), ConditionDeclaration(code: 'REFAKATCI')],
       );
       stubConditions((_) => const Success(ProgramConditions(items: [consentOrEscort])));
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz'));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz', groupId: 'g-aksam'));
       await vm.load();
       expect(vm.missing.declarations, ['Veli izni ya da veli eşliği']);
       vm.setDeclaration('VELI_IZNI', value: true);
@@ -479,7 +387,7 @@ void main() {
 
     test('belge yüklenip şart sağlanınca gizlenen işaretli beyan gönderilmez', () async {
       stubConditions((_) => const Success(_childConditions));
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz'));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', participantId: 'chd-deniz', groupId: 'g-aksam'));
       await vm.load();
       vm
         ..setDeclaration('REFAKATCI', value: true)
@@ -508,13 +416,16 @@ void main() {
       expect(vm.missing.documents, ['Sağlık raporu']);
       expect(vm.canSubmit, isFalse);
 
+      expect(vm.paysAfterReview, isFalse);
       expect(await vm.uploadDocument(report, path: '/r.jpg', name: 'r.jpg'), isTrue);
+      expect(vm.submitsForReview, isTrue);
+      expect(vm.paysAfterReview, isFalse, reason: 'ücretsiz programda ödeme notu yok');
       expect(vm.uploadedDocument('s-rapor')?.name, 'r.jpg');
       expect(vm.missing.documents, isEmpty);
       expect(vm.submission.documents, {'s-rapor': 'b-1'});
     });
 
-    test('yükleme düşerse hata işaretlenir; katılımcı değişince yüklenenler silinir ve kendisi için sorulur', () async {
+    test('yükleme düşerse hata işaretlenir, yeniden denenince belge eklenir', () async {
       when(() => cart.requiredDocuments('prg-1', childId: any(named: 'childId'))).thenAnswer((_) async => const Success([report]));
       when(
         () => cart.uploadRegistrationDocument(path: any(named: 'path'), name: any(named: 'name'), childId: any(named: 'childId')),
@@ -529,21 +440,15 @@ void main() {
       ).thenAnswer((_) async => const Success('b-2'));
       await vm.uploadDocument(report, path: '/r.jpg', name: 'r.jpg');
       expect(vm.submission.documents, {'s-rapor': 'b-2'});
-
-      vm.selectParticipant('usr-demo');
-      await pumpEventQueue();
-      expect(vm.submission.documents, isEmpty);
-      verify(() => cart.requiredDocuments('prg-1')).called(1);
     });
   });
 
   group('gönderim', () {
     test('seans: sepete yer tutulur', () async {
       when(() => cart.hold(any())).thenAnswer((_) async => const Success(CartHold(cartItemId: 'crt-1')));
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', groupId: 'g-aksam'));
       await vm.load();
       fill(vm);
-      vm.selectGroup('g-aksam');
       final o = await vm.submit();
       expect(o.kind, ApplyOutcomeKind.held);
       expect(o.hold?.cartItemId, 'crt-1');
@@ -552,10 +457,9 @@ void main() {
 
     test('422: hata gösterilir, doldurulanlar korunur, ön denetim yenilenir', () async {
       when(() => cart.hold(any())).thenAnswer((_) async => const Failure(ValidationException(serverMessage: 'Onay metni değişti')));
-      final vm = build(const ApplicationFormArgs(programId: 'prg-1'));
+      final vm = build(const ApplicationFormArgs(programId: 'prg-1', groupId: 'g-aksam'));
       await vm.load();
       fill(vm);
-      vm.selectGroup('g-aksam');
       clearInteractions(cart);
       final o = await vm.submit();
       expect(o.kind, ApplyOutcomeKind.failed);
@@ -571,7 +475,8 @@ void main() {
       stubProgram(_program.copyWith(groups: const [], requiresSwimConfirmation: false, fields: const [], consents: const []));
       final vm = build(const ApplicationFormArgs(programId: 'prg-1', source: ApplySource.event));
       await vm.load();
-      expect(vm.canSubmit, isTrue, reason: 'form ve onay yoksa ekran tek bakışta geçilir');
+      vm.setConfirmed(value: true);
+      expect(vm.canSubmit, isTrue, reason: 'form ve onay yoksa yalnız hizmet özeti onaylanır');
       await vm.submit();
       when(() => events.apply(any(), idempotencyKey: any(named: 'idempotencyKey')))
           .thenAnswer((_) async => const Success(EventApplyResult(status: 'waitlisted')));
@@ -595,6 +500,7 @@ void main() {
         when(() => applications.pay('kyt-1')).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'kyt-1', amount: 50)));
         final vm = build(const ApplicationFormArgs(programId: 'prg-1', source: ApplySource.event));
         await vm.load();
+        vm.setConfirmed(value: true);
         return vm;
       }
 

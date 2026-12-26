@@ -6,6 +6,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/session.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/discount_lines.dart';
 import '../../widgets/registration_notice.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
@@ -42,7 +43,7 @@ class SessionBottomBar extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
-          for (final issue in vm.issues) ...[_IssueRow(issue: issue), const SizedBox(height: 8)],
+          for (final issue in vm.issues) ...[SessionIssueRow(issue: issue), const SizedBox(height: 8)],
           Semantics(
             liveRegion: true,
             child: Text(
@@ -50,6 +51,10 @@ class SessionBottomBar extends StatelessWidget {
               style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut),
             ),
           ),
+          if (slot != null && vm.discount != null) ...[
+            const SizedBox(height: 6),
+            DiscountedPrice(price: vm.selectedPrice ?? slot.price, discount: vm.discount),
+          ],
           if (action != RegistrationAction.none) ...[
             const SizedBox(height: 10),
             AppButton(
@@ -81,8 +86,9 @@ class SessionBottomBar extends StatelessWidget {
   }
 }
 
-class _IssueRow extends StatelessWidget {
-  const _IssueRow({required this.issue});
+/// Seçilen seansın kural uyarısı (seans ekranı ve program sayfası).
+class SessionIssueRow extends StatelessWidget {
+  const SessionIssueRow({super.key, required this.issue});
 
   final RuleIssue issue;
 

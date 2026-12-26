@@ -98,6 +98,13 @@ abstract class CheckoutResult with _$CheckoutResult {
     /// sırayla ödenir; sonuç [CheckoutStatus.failed] ise bunlar da Başvurularım'da ödenmeyi bekler. Biri ödenmezse süre
     /// dolunca sunucu eşlik zincirini birlikte iptal eder.
     @Default(<String>[]) List<String> moreOrderIds,
+
+    /// Kayıt istenen belgelerin personel incelemesinde (canlı `belgeIncelemede`, proje kararı 0013): ödemesi şimdi
+    /// alınmaz. [moreOrderIds]'te ya da [orderId]'de ödeme bekleyen kayıt varsa o, incelemedeki değil öteki kayıttır.
+    @Default(false) bool documentReview,
+
+    /// İncelemedeki kayıt ücretli: belgeler uygun bulununca ödeme adımı Başvurularım'da açılır.
+    @Default(false) bool paymentAfterReview,
   }) = _CheckoutResult;
 
   factory CheckoutResult.fromJson(Map<String, dynamic> json) => _$CheckoutResultFromJson(json);
