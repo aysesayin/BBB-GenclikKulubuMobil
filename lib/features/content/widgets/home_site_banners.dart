@@ -10,6 +10,7 @@ import '../../../data/models/content/site_content.dart';
 import '../../../l10n/l10n.dart';
 import '../../home/home_links.dart';
 import '../banner_scroll.dart';
+import '../image_link_name.dart';
 import '../optional_content.dart';
 import '../view_model/home_site_content_view_model.dart';
 
@@ -435,8 +436,15 @@ class _ImageCard extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final link = banner.link;
-    // Alt metin yoksa görsel adsız kalmaz: bağlantıda bağlantı adı, değilse "Duyuru" (WCAG 1.1.1, 2.4.4).
-    final label = banner.imageAlt ?? banner.text ?? banner.linkLabel ?? (link != null ? l.icrBannerMore : l.icrBannerRegion);
+    // Alt metin yoksa görsel adsız kalmaz: metni, o da boşsa bağlantının gittiği yer; bağlantısızda "Duyuru"
+    // (sözleşme `mobil-banner.md` §1; WCAG 1.1.1, 2.4.4).
+    final label =
+        banner.imageAlt ??
+        banner.text ??
+        switch (banner.linkAddress) {
+          final address? when link != null => imageLinkName(l, address),
+          _ => banner.linkLabel ?? (link != null ? l.icrBannerMore : l.icrBannerRegion),
+        };
     final image = Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(AppRadii.card)),

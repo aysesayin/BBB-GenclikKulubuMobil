@@ -10,8 +10,8 @@ import '../../../l10n/l10n.dart';
 import 'opp_style.dart';
 
 /// C1 fırsat kartı: 1050×360 görsel alanı (indirim rozeti sol üst, tip rozeti sağ üst), logo karosu,
-/// "12 gün kaldı ▬▬ Son 40 kod" satırı (stok çubuğu ortada), favori kalbi gövdenin sağında.
-/// Kolay Mod: başlık 18 px; büyük yazı sığsın diye kalan gün/stok tek satır, çubuk altında.
+/// "12 gün kaldı" satırı, altında stok çubuğu ve "Kalan: 120 / 500" (tükenince "Tükendi"; sınırsız ya da sayısı gizli
+/// stokta hiçbiri), favori kalbi gövdenin sağında. Kolay Mod: başlık 18 px, satırlar 14 px.
 class DealCard extends StatelessWidget {
   const DealCard({super.key, required this.deal, required this.now, required this.onTap, required this.onFavorite});
 
@@ -29,10 +29,9 @@ class DealCard extends StatelessWidget {
     final urgent = deal.isEndingSoon(now);
     final stock = l.stockLabel(deal);
     final left = days == null ? l.oppNoEndDate : l.daysLeft(days);
-    final meta = l.oppMetaLine(left, stock);
     // Bitmek üzere olan fırsat yalnız renkle değil alev simgesiyle de belli olur (WCAG 1.4.1).
     final clock = urgent ? AppIcons.flame : AppIcons.clock;
-    final bar = AppProgressBar(value: deal.stockRatio, color: deal.isLowStock ? p.hotFill : p.primary, semanticsValue: stock);
+    final hot = deal.soldOut || deal.isLowStock;
     return Stack(
       children: [
         AppCard(
@@ -42,7 +41,7 @@ class DealCard extends StatelessWidget {
           onTap: onTap,
           semanticLabel: [
             if (deal.isPopular) l.oppFilterPopular,
-            l.oppCardSemantics(deal.brand, deal.title, deal.discountLabel, left, stock),
+            [l.oppCardSemantics(deal.brand, deal.title, deal.discountLabel, left), ?stock].join(', '),
           ].join('. '),
           child: ExcludeSemantics(
             child: Column(
@@ -78,47 +77,31 @@ class DealCard extends StatelessWidget {
                                 style: AppTypography.body(easy ? 18 : 16, weight: FontWeight.w800, height: 1.25, color: p.ink),
                               ),
                               const SizedBox(height: 8),
-                              if (easy) ...[
-                                Row(
-                                  children: [
-                                    AppIcon(clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        meta,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.body(14, weight: FontWeight.w800, color: urgent ? p.pinkT : p.mut),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                bar,
-                              ] else
-                                Row(
-                                  children: [
-                                    AppIcon(clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        left,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppTypography.body(12, weight: FontWeight.w800, color: urgent ? p.pinkT : p.mut),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(child: bar),
-                                    const SizedBox(width: 10),
-                                    Text(
-                                      stock,
+                              Row(
+                                children: [
+                                  AppIcon(clock, size: 14, color: urgent ? p.pinkT : p.mut, strokeWidth: 2.4),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      left,
                                       maxLines: 1,
-                                      softWrap: false,
-                                      style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w800, color: urgent ? p.pinkT : p.mut),
                                     ),
-                                  ],
+                                  ),
+                                ],
+                              ),
+                              if (stock != null) ...[
+                                const SizedBox(height: 8),
+                                if (deal.stockRatio case final ratio?) ...[
+                                  AppProgressBar(value: ratio, color: hot ? p.hotFill : p.primary),
+                                  const SizedBox(height: 4),
+                                ],
+                                Text(
+                                  stock,
+                                  style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w800, color: hot ? p.pinkT : p.mut),
                                 ),
+                              ],
                             ],
                           ),
                         ),

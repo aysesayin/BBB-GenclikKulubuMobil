@@ -43,8 +43,12 @@ abstract class Opportunity with _$Opportunity {
 
     /// Boş = süresiz (canlı `bitisAni` null).
     DateTime? endsAt,
-    @Default(0) int stockRemaining,
-    @Default(0) int stockTotal,
+
+    /// Kalan kod (canlı `kalanStok`): 0 = tükendi; null = stok sınırsız ya da panelde sayı gizli.
+    int? stockRemaining,
+
+    /// Toplam kod (canlı `stok`); sınırsızsa ya da sayı gizliyse null.
+    int? stockTotal,
     @Default(false) bool isFavorite,
     @Default(false) bool isNew,
 
@@ -60,11 +64,20 @@ abstract class Opportunity with _$Opportunity {
 
   factory Opportunity.fromJson(Map<String, dynamic> json) => _$OpportunityFromJson(json);
 
-  /// Stok sınırsızsa ([stockTotal] 0, canlı `stok` null) çubuk dolu: kartta "Kod mevcut", ayrıntıda "Sınırsız".
-  double get stockRatio => stockTotal <= 0 ? 1 : (stockRemaining / stockTotal).clamp(0, 1).toDouble();
+  /// Tükendi: yalnız kalan sayıdan anlaşılır; sayısı gizli fırsatta [stockTotal] boş gelir (sözleşme `mobil-firsat.md`).
+  bool get soldOut => stockRemaining == 0;
 
-  /// Stok %20'nin altında → sıcak pembe çubuk ve kartta "Son N kod".
-  bool get isLowStock => stockTotal > 0 && stockRatio < .2;
+  /// Çubuğun doluluğu; sayı yoksa (sınırsız ya da gizli) null, çubuk çizilmez.
+  double? get stockRatio => switch ((stockRemaining, stockTotal)) {
+    (final left?, final total?) when total > 0 => (left / total).clamp(0, 1).toDouble(),
+    _ => null,
+  };
+
+  /// Stok %20'nin altında → sıcak pembe çubuk ve yazı.
+  bool get isLowStock => switch (stockRatio) {
+    final r? => r < .2,
+    null => false,
+  };
 
   /// Takvim günü farkı (bugün bitiyorsa 0); süresiz fırsatta null.
   int? daysLeft(DateTime now) {
@@ -173,5 +186,5 @@ abstract class OpportunityDetail with _$OpportunityDetail {
 
   factory OpportunityDetail.fromJson(Map<String, dynamic> json) => _$OpportunityDetailFromJson(json);
 
-  bool get soldOut => summary.stockTotal > 0 && summary.stockRemaining <= 0;
+  bool get soldOut => summary.soldOut;
 }

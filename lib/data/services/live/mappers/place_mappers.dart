@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/html_text.dart';
+import '../../../models/content/page_slider.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/home/home_feed.dart';
 import '../../../models/home/home_items.dart';
 import '../../../models/map/map_pin.dart';
 import '../../../models/places/place.dart';
 import 'content_mappers.dart';
+import 'site_content_mappers.dart';
 
 /// Canlı Tesisler modülü (`TesisOzetDto`, `TesisDetayDto`) ve İçerik modülü
 /// (`BlokGorunumu`/`BlokOgesi`, `IcerikOzeti`) → mobil yer / ana sayfa modelleri.
@@ -497,8 +499,9 @@ abstract final class HomeContentMappers {
     return out;
   }
 
-  /// Sitedeki hero slaytları (`SLIDER.icerik.slaytlar[]`) → [HomeBanner]; sitedeki gibi başlıksız ya da pasif
-  /// (`aktif: false`) slayt düşer.
+  /// Sitedeki hero slaytları (`SLIDER.icerik.slaytlar[]`) → [HomeBanner]; sitedeki gibi pasif (`aktif: false`) ve ne
+  /// başlığı ne görseli olan slayt düşer. Başlıksız slayt [HomeBanner.slide] ile taşınır: sayfa üstü slider'la aynı
+  /// kodla çizilir; `gorunum: B` blokta yalnız ilk butonu.
   /// - Üst etiket: kısa sekme adı (`sekme`, ör. "Havuzlar"); yoksa `ustBaslik`. Başlık: `baslik`.
   /// - CTA ve dokunma hedefi: en çok iki butondan ilki ([slideButton]); açılamayan buton atlanır. Üyelik butonu
   ///   misafirde kayda açılır, girişli kişide atlanır (sitede "Hesabım" olur; uygulamada Profil sekmesi zaten var).
@@ -512,7 +515,20 @@ abstract final class HomeContentMappers {
     for (final s in list) {
       if (s is! Map || s['aktif'] == false) continue;
       final title = ContentMappers.str(s['baslik']).trim();
-      if (title.isEmpty) continue;
+      if (title.isEmpty) {
+        if (SiteContentMappers.slide(s.cast<String, dynamic>()) case final slide?) {
+          out.add(
+            HomeBanner(
+              id: 'slayt-${out.length + 1}',
+              title: slide.name,
+              link: const AppLink(type: 'announcement'),
+              slide: slide,
+              campaign: ContentMappers.str(block['gorunum']) == 'B',
+            ),
+          );
+        }
+        continue;
+      }
       final buttons = [
         for (final b in ((s['butonlar'] as List?) ?? const []).take(2))
           if (b is Map) slideButton(b.cast<String, dynamic>(), signedIn: signedIn),
@@ -561,6 +577,25 @@ abstract final class HomeContentMappers {
       _ => null,
     };
     return label.isEmpty || link == null ? null : (label, link);
+  }
+
+  /// Yazısız slayttaki görselin bağlantısı (`gorselHedef {tur, deger}`, buton hedefiyle aynı biçim) → adres ve uygulama
+  /// hedefi; açılamayan hedef null. Üyelik misafirde kayıt; girişli kişide çizen "Hesabım"a çevirir (sitedeki gibi).
+  static SlideTarget? slideTarget(Object? target) {
+    if (target is! Map) return null;
+    final value = ContentMappers.str(target['deger']).trim();
+    final address = switch (ContentMappers.str(target['tur']).toUpperCase()) {
+      'UYELIK' => '/kayit',
+      'LISTE' when value.startsWith('/') && !value.startsWith('//') => value,
+      'SAYFA' when _slug.hasMatch(value) => '/sayfa/$value',
+      'TESIS' when _slug.hasMatch(value) => '/tesisler/$value',
+      'DIS' when value.toLowerCase().startsWith('https://') => value,
+      _ => null,
+    };
+    if (address == null) return null;
+    final link = linkFor(address);
+    // Sitenin kökü: `linkFor` karşılık vermez, görselin bağlantısı ise boşa düşmemeli.
+    return (address: address, link: link.type == 'announcement' ? const AppLink(type: 'home') : link);
   }
 
   static final _slug = RegExp(r'^[a-z0-9][a-z0-9-]*$');

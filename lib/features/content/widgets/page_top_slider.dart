@@ -10,7 +10,6 @@ import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/page_slider.dart';
 import '../../../l10n/l10n.dart';
-import '../../home/home_links.dart';
 import '../optional_content.dart';
 import 'page_slide_card.dart';
 
@@ -102,33 +101,27 @@ class _PageTopSliderState extends State<PageTopSlider> with AutomaticKeepAliveCl
     }
     final member = context.select<SessionController?, bool>((s) => s?.isAuthenticated ?? false);
     final access = ChildAccessScope.of(context);
-    bool hidden(SlideAction a) => a.link.type != 'web' && isHiddenRoute(routeForLink(a.link), access);
     final slides = [
       for (final s in slider.slides)
         // İlk butonu kapalı bölüme (ör. BU'AN) giden slayt sitedeki gibi hiç gösterilmez.
-        if (s.actions.isEmpty || !hidden(s.actions.first))
-          (
-            slide: s,
-            actions: [
-              for (final a in slider.campaign ? s.actions.take(1) : s.actions)
-                if (!hidden(a) && !(member && a.link.type == 'register')) a,
-            ],
-          ),
+        if (s.actions.isEmpty || !isSlideLinkHidden(s.actions.first.link, access))
+          slideItemFor(s, member: member, access: access, campaign: slider.campaign),
     ];
     _report(slides.isNotEmpty);
     if (slides.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: widget.margin,
       // Slaytlar değişince (yenileme, dil) baştan başlar.
-      child: _Carousel(key: ObjectKey(slider), slides: slides, interval: slider.campaign ? null : slider.interval),
+      child: _Carousel(key: ObjectKey(slider), slides: slides, campaign: slider.campaign, interval: slider.campaign ? null : slider.interval),
     );
   }
 }
 
 class _Carousel extends StatefulWidget {
-  const _Carousel({super.key, required this.slides, required this.interval});
+  const _Carousel({super.key, required this.slides, required this.campaign, required this.interval});
 
-  final List<({PageSlide slide, List<SlideAction> actions})> slides;
+  final List<SlideItem> slides;
+  final bool campaign;
 
   /// null → kendiliğinden ilerlemez.
   final Duration? interval;
@@ -230,13 +223,14 @@ class _CarouselState extends State<_Carousel> {
             },
             child: GestureDetector(
               onHorizontalDragEnd: n > 1 ? _onSwipe : null,
-              child: PageSlideCard(slides: widget.slides, index: _index),
+              child: PageSlideCard(slides: widget.slides, index: _index, campaign: widget.campaign),
             ),
           ),
           if (n > 1)
             CarouselDots(
               count: n,
               index: _index,
+              labels: [for (final (i, s) in widget.slides.indexed) slideDotLabel(l, s.slide.name, i)],
               onSelect: _goTo,
               paused: _paused,
               onTogglePause: _autoplay

@@ -3,13 +3,17 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../core/session/child_access_controller.dart';
+import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/image_sizing.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
+import '../../content/widgets/page_slide_card.dart';
 import '../hero_tones.dart';
 import '../home_links.dart';
 import 'home_facility_sticker.dart';
@@ -19,6 +23,7 @@ import 'home_icons.dart';
 /// Banner karuseli: oran 1.75 (yükseklik = (genişlik − 40) / 1.75), noktalar,
 /// otomatik ilerleme ("Hareketi azalt" ve ekran okuyucu açıkken kapalı). WCAG 2.2.2 / 2.5.1: otomatik geçiş
 /// durdurulabilir (düğme; karuselde odak varken de durur), noktalara dokunarak afiş seçilir (kaydırmak şart değil). Her banner kendi `tone` zeminini ve `scene` çizimini taşır.
+/// Başlıksız slayt ([HomeBanner.slide]) sayfa üstü slider'ın kartıyla ([PageSlideCard]) çizilir.
 class HomeBannerCarousel extends StatefulWidget {
   const HomeBannerCarousel({super.key, required this.banners});
 
@@ -91,10 +96,19 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
     _restartTimer();
   }
 
+  /// Kart oranı. Bütün afişler butonsuz yazısız görselse sitedeki görsel oranı: altta üstte boş şerit kalmaz.
+  double get _aspect {
+    final slides = widget.banners.map((b) => b.slide).nonNulls.toList();
+    final imagesOnly = slides.length == widget.banners.length && slides.every((s) => s.imageOnly && s.actions.isEmpty);
+    return imagesOnly ? PageSlideCard.imageAspect(slides) : 1.75;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final n = widget.banners.length;
+    final member = context.select<SessionController?, bool>((s) => s?.isAuthenticated ?? false);
+    final access = ChildAccessScope.of(context);
     final autoplay = _autoplay;
     return Semantics(
       container: true,
@@ -105,7 +119,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
           builder: (context, c) => Column(
             children: [
               SizedBox(
-                height: (c.maxWidth / 1.75).roundToDouble(),
+                height: (c.maxWidth / _aspect).roundToDouble(),
                 // Afişlerden birinde klavye odağı varken otomatik geçiş durur (odaklı kart kaymasın).
                 child: Focus(
                   canRequestFocus: false,
@@ -123,7 +137,17 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
                       controller: _controller,
                       itemCount: n,
                       onPageChanged: (i) => setState(() => _index = i),
-                      itemBuilder: (_, i) => _BannerCard(banner: widget.banners[i], position: l.homeBannerPosition(i + 1, n)),
+                      itemBuilder: (_, i) => switch (widget.banners[i]) {
+                        HomeBanner(:final slide?, :final campaign) => PageSlideCard(
+                          slides: [slideItemFor(slide, member: member, access: access, campaign: campaign)],
+                          campaign: campaign,
+                          index: 0,
+                          radius: 26,
+                          fitted: true,
+                          firstNumber: i,
+                        ),
+                        final banner => _BannerCard(banner: banner, position: l.homeBannerPosition(i + 1, n)),
+                      },
                     ),
                   ),
                 ),
@@ -132,6 +156,7 @@ class _HomeBannerCarouselState extends State<HomeBannerCarousel> {
                 CarouselDots(
                   count: n,
                   index: _index,
+                  labels: [for (final (i, b) in widget.banners.indexed) slideDotLabel(l, b.title, i)],
                   onSelect: _goTo,
                   paused: _paused,
                   onTogglePause: autoplay

@@ -116,7 +116,7 @@ void main() {
       expect(first.claimType, ClaimType.qr);
       expect(first.locationLabel, '2,4 km');
       expect(first.logoUrl, endsWith('/api/v1/medya/m1/icerik?boy=800'));
-      expect(first.stockTotal, 0, reason: 'stok boş = sınırsız');
+      expect(first.stockTotal, isNull, reason: 'stok boş = sınırsız ya da gizli');
       expect(first.daysLeft(DateTime.now()), isNull, reason: 'bitiş yok = süresiz');
       expect(list[1].stockTotal, 10);
       expect(list[1].stockRemaining, 9);

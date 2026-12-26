@@ -1,0 +1,11 @@
+{
+  "@@locale": "tr",
+  "icrSlideName": "Slayt {number}",
+  "@icrSlideName": {"placeholders": {"number": {"type": "int"}}},
+  "icrSlideDot": "{number}. slayt: {name}",
+  "@icrSlideDot": {"placeholders": {"number": {"type": "int"}, "name": {"type": "String"}}},
+  "icrImageLink": "Bağlantı: {name}",
+  "@icrImageLink": {"placeholders": {"name": {"type": "String"}}},
+  "icrLinkTarget": "{page, select, home{Ana sayfa} signUp{Hemen Üye Ol} account{Hesabım} services{Hizmetler} pools{Havuzlar} sportsSchools{Spor Okulları} tennis{Tenis} events{Etkinlikler} facilities{Tesisler} opportunities{Fırsatlar} about{Hakkımızda} contact{İletişim} membershipGuide{Nasıl üye olunur?} termsRegistration{Kayıt Şartları} privacy{Gizlilik Politikası} kvkk{KVKK Aydınlatma Metni} health{Sağlık Beyanı} explicitConsent{Açık Rıza Metni} other{}}",
+  "@icrLinkTarget": {"placeholders": {"page": {"type": "String"}}}
+}

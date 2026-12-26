@@ -9,6 +9,7 @@ import '../../../core/utils/haptics.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/models/home/app_link.dart';
 import '../../../data/repositories/content_repository.dart';
+import '../../../l10n/l10n.dart';
 import '../../home/home_links.dart';
 import '../optional_content.dart';
 import 'popup_views.dart';
@@ -184,6 +185,8 @@ class _PopupHostState extends State<PopupHost> with SingleTickerProviderStateMix
                   child: Semantics(
                     container: true,
                     liveRegion: true,
+                    // Başlıksız kart da adsız kalmaz (site `aria-label`); başlık varsa kendisi okunur.
+                    label: card.title == null ? card.imageAlt ?? context.l10n.icrPopupDialogLabel : null,
                     child: Center(
                       child: SitePopupCard(key: _cardKey, popup: card, compact: true, onLink: _closeCard, onClose: _closeCard),
                     ),

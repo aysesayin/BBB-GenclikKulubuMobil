@@ -44,7 +44,7 @@ void main() {
     await pumpApp(tester, await session(member: true));
 
     expect(find.text('Başlık $id'), findsOneWidget);
-    expect(find.text('18 / 200'), findsOneWidget);
+    expect(find.text('Kalan: 18 / 200 · az kaldı'), findsOneWidget);
 
     await tester.tap(find.text('Fırsatı Yakala'));
     await tester.pump();

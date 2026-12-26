@@ -70,6 +70,7 @@ class SitePopup {
     this.imageAlt,
     this.primaryLabel,
     this.primaryLink,
+    this.primaryAddress,
     this.secondaryLabel,
     this.secondaryLink,
     this.format = PopupFormat.modal,
@@ -83,6 +84,9 @@ class SitePopup {
   final String id;
   final String? title, html, imageUrl, imageAlt, primaryLabel, secondaryLabel;
   final AppLink? primaryLink, secondaryLink;
+
+  /// [primaryLink]'in paneldeki adresi: adsız afişte ekran okuyucuya bağlantının gittiği yer söylenir.
+  final String? primaryAddress;
   final PopupFormat format;
   final PopupAudience audience;
   final PopupTrigger trigger;
@@ -134,6 +138,7 @@ class SiteBanner {
     this.text,
     this.linkLabel,
     this.link,
+    this.linkAddress,
     this.imageUrl,
     this.imageAlt,
     this.dismissible = false,
@@ -146,6 +151,9 @@ class SiteBanner {
   final SiteBannerLook look;
   final String? text, linkLabel, imageUrl, imageAlt;
   final AppLink? link;
+
+  /// [link]'in paneldeki adresi: adsız görselde ekran okuyucuya bağlantının gittiği yer söylenir.
+  final String? linkAddress;
   final bool dismissible;
   final SiteBannerScroll scroll;
 

@@ -17,17 +17,18 @@
   "oppTypeCode": "İndirim kodu",
   "oppTypeQr": "Kasada okut",
   "oppTypePnr": "PNR → QR",
-  "oppStockLast": "Son {count} kod",
-  "@oppStockLast": {
+  "oppStockLeft": "Kalan: {left} / {total}",
+  "@oppStockLeft": {
     "placeholders": {
-      "count": {
-        "type": "int"
+      "left": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
       }
     }
   },
-  "oppStockAvailable": "Kod mevcut",
-  "oppStockUnlimited": "Sınırsız",
-  "oppCardSemantics": "{brand}: {title}. {discount} indirim, {days}, {stock}",
+  "oppCardSemantics": "{brand}: {title}. {discount} indirim, {days}",
   "@oppCardSemantics": {
     "placeholders": {
       "brand": {
@@ -40,9 +41,6 @@
         "type": "String"
       },
       "days": {
-        "type": "String"
-      },
-      "stock": {
         "type": "String"
       }
     }
@@ -65,9 +63,7 @@
       }
     }
   },
-  "oppStockRemaining": "Kalan kod",
   "oppStockNote": "Kodlar bitince fırsat otomatik kapanır.",
-  "oppStockUnlimitedNote": "Bu fırsatta kod sınırı yok.",
   "oppClaimsLeft": "Kalan hakkın",
   "oppHowTo": "Nasıl kullanılır?",
   "oppConditions": "Şartlar",
@@ -89,7 +85,7 @@
   "oppDirections": "Yol tarifi",
   "oppClaimCta": "Fırsatı Yakala",
   "oppShowMyCode": "Kodumu göster",
-  "oppSoldOut": "Kodlar tükendi",
+  "oppSoldOut": "Tükendi",
   "oppExpired": "Süresi doldu",
   "oppShareText": "{brand}: {title} — Gençlik Kulübü’nde yakala: {link}",
   "@oppShareText": {
@@ -203,17 +199,6 @@
         "type": "int"
       },
       "month": {
-        "type": "String"
-      }
-    }
-  },
-  "oppMetaLine": "{days} · {stock}",
-  "@oppMetaLine": {
-    "placeholders": {
-      "days": {
-        "type": "String"
-      },
-      "stock": {
         "type": "String"
       }
     }

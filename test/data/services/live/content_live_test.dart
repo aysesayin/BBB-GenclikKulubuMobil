@@ -373,6 +373,23 @@ void main() {
       expect(noSahne.first.link, const AppLink(type: 'announcement'), reason: 'butonsuz slayt dokununca açılmaz');
     });
 
+    test('SLIDER bloğunda yazısız slayt atlanmaz; başlıklı slaytın çizimi aynı kalır', () {
+      final b = HomeContentMappers.slides({
+        'gorunum': 'B',
+        'icerik': {
+          'slaytlar': [
+            {'gorsel': 'm1', 'gorselHedef': {'tur': 'TESIS', 'deger': 'millet-gsm'}},
+            {'baslik': 'Yazılı', 'gorsel': 'm1', 'ton': 2},
+            {'sekme': 'Boş'},
+          ],
+        },
+      });
+      expect(b.map((e) => (e.id, e.title, e.campaign)), [('slayt-1', '', true), ('slayt-2', 'Yazılı', false)]);
+      expect(b.first.slide!.imageOnly, isTrue);
+      expect(b.first.slide!.imageTarget?.link, const AppLink(type: 'place', id: 'millet-gsm'));
+      expect(b.last.slide, isNull);
+    });
+
     test('slayt butonu hedefleri sitedeki gibi çözülür; açılamayan ya da etiketsiz buton düşer', () {
       (String, AppLink)? button(Object? hedef, {String metin = 'Git', bool signedIn = false, Object? adres}) =>
           HomeContentMappers.slideButton({'metin': metin, 'hedef': hedef, 'adres': adres}, signedIn: signedIn);

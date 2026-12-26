@@ -8,11 +8,14 @@ import 'widgets.dart';
 /// Karuselin altındaki noktalar (dokunulabilir, en az 24 px hedef: kaydırmadan seçilir; pasif nokta zeminde ≥ 3:1) ve
 /// kendiliğinden ilerliyorsa durdur / başlat düğmesi (WCAG 2.2.2 / 2.5.1).
 class CarouselDots extends StatelessWidget {
-  const CarouselDots({super.key, required this.count, required this.index, required this.onSelect, this.paused = false, this.onTogglePause});
+  const CarouselDots({super.key, required this.count, required this.index, required this.onSelect, this.paused = false, this.onTogglePause, this.labels});
 
   final int count, index;
   final ValueChanged<int> onSelect;
   final bool paused;
+
+  /// Noktaların ekran okuyucudaki adları (sırayla); verilmezse "2 / 4".
+  final List<String>? labels;
 
   /// null → kendiliğinden ilerlemiyor, düğme yok.
   final VoidCallback? onTogglePause;
@@ -33,7 +36,7 @@ class CarouselDots extends StatelessWidget {
               scale: PressScale.none,
               overlay: false,
               borderRadius: BorderRadius.circular(12),
-              semanticLabel: l.homeBannerPosition(i + 1, count),
+              semanticLabel: labels?[i] ?? l.homeBannerPosition(i + 1, count),
               child: SizedBox(
                 height: 28,
                 child: Center(

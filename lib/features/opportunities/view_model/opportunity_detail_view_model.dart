@@ -56,8 +56,9 @@ class OpportunityDetailViewModel extends LoadableViewModel<OpportunityDetail> {
     final d = detail;
     if (d == null) return ClaimCta.available;
     if (_claim != null || d.isClaimed) return ClaimCta.claimed;
-    if (!d.eligible) return ClaimCta.ineligible;
+    // Sitedeki gibi önce tükendi: tükenen fırsatta sunucu kişiyi "uygun değil" de sayabilir.
     if (d.soldOut) return ClaimCta.soldOut;
+    if (!d.eligible) return ClaimCta.ineligible;
     if (d.summary.isExpired(_now())) return ClaimCta.expired;
     if (_counterScan && d.summary.claimType == ClaimType.qr) return ClaimCta.atCounter;
     return ClaimCta.available;

@@ -8,6 +8,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/content/site_content.dart';
 import '../../../data/models/home/app_link.dart';
 import '../../../l10n/l10n.dart';
+import '../image_link_name.dart';
 import 'safe_html_text.dart';
 
 /// `MODAL` ve `GORSEL` popup'ı kök navigatörde pencere olarak açar (odak içeride, geri tuşu kapatır). Dönen değer
@@ -30,8 +31,8 @@ Future<AppLink?> showSitePopupDialog(BuildContext context, SitePopup popup) {
             scopesRoute: true,
             namesRoute: true,
             explicitChildNodes: true,
-            label: popup.title ?? ctx.l10n.icrPopupDialogLabel,
-            child: popup.format == PopupFormat.image
+            label: popup.title ?? popup.imageAlt ?? ctx.l10n.icrPopupDialogLabel,
+            child: popup.format == PopupFormat.image && popup.imageUrl != null
                 ? _ImagePopup(popup: popup, onLink: (l) => Navigator.of(ctx).pop(l), onClose: () => Navigator.of(ctx).pop())
                 : SitePopupCard(popup: popup, onLink: (l) => Navigator.of(ctx).pop(l), onClose: () => Navigator.of(ctx).pop()),
           ),
@@ -41,7 +42,8 @@ Future<AppLink?> showSitePopupDialog(BuildContext context, SitePopup popup) {
   );
 }
 
-/// Popup içeriği (pencere ve alt kart): kapat, görsel, başlık, temizlenmiş metin, en çok iki düğme.
+/// Popup içeriği (pencere ve alt kart): kapat, görsel, başlık, temizlenmiş metin, en çok iki düğme. Boş alana yer
+/// ayrılmaz; yalnız görselli popup'ta görsel kırpılmaz ve alt kartta da çizilir (yoksa kart boş kalırdı).
 class SitePopupCard extends StatelessWidget {
   const SitePopupCard({super.key, required this.popup, required this.onLink, required this.onClose, this.compact = false});
 
@@ -55,15 +57,24 @@ class SitePopupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final l = context.l10n;
-    final primary = popup.primaryLink, secondary = popup.secondaryLink;
+    // Metni olmayan düğme sitedeki gibi çizilmez; bağlantı bu biçimlerde görsele de verilmez.
+    final primary = popup.primaryLabel == null ? null : popup.primaryLink;
+    final secondary = popup.secondaryLabel == null ? null : popup.secondaryLink;
+    final title = popup.title, html = popup.html, url = popup.imageUrl;
+    final hasText = title != null || html != null;
+    final showImage = url != null && (!compact || !hasText);
     return Material(
       color: p.sf,
       borderRadius: BorderRadius.circular(compact ? AppRadii.lg : AppRadii.xl),
       clipBehavior: Clip.antiAlias,
       elevation: compact ? 8 : 0,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 440, maxHeight: MediaQuery.sizeOf(context).height * (compact ? .5 : .8)),
+        constraints: BoxConstraints(
+          maxWidth: 440,
+          // Görsel yüklenirken ya da yüklenemezse kart kapat düğmesinden küçülmesin.
+          minHeight: AppSpacing.minTouch + 12,
+          maxHeight: MediaQuery.sizeOf(context).height * (compact ? .5 : .8),
+        ),
         child: Stack(
           children: [
             SingleChildScrollView(
@@ -71,37 +82,43 @@ class SitePopupCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (popup.imageUrl case final url? when !compact) _PopupImage(url: url, alt: popup.imageAlt),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(20, compact ? 16 : 20, 52, 0),
-                    child: popup.title == null
-                        ? const SizedBox.shrink()
-                        : Semantics(header: true, child: Text(popup.title!, style: AppTypography.display(compact ? 18 : 22, color: p.ink))),
-                  ),
-                  if (popup.html case final html?)
-                    Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: SafeHtmlText(html, color: p.mut)),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        if (primary != null)
-                          AppButton(
-                            label: popup.primaryLabel ?? l.icrBannerMore,
-                            size: AppButtonSize.medium,
-                            expand: compact,
-                            onPressed: () => onLink(primary),
-                          ),
-                        if (secondary != null && popup.secondaryLabel != null)
-                          AppButton.outline(label: popup.secondaryLabel!, expand: compact, onPressed: () => onLink(secondary)),
-                      ],
+                  if (showImage) _PopupImage(url: url, alt: title == null ? popup.imageAlt : null, whole: !hasText),
+                  if (title != null)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(20, compact ? 16 : 20, 52, 0),
+                      child: Semantics(header: true, child: Text(title, style: AppTypography.display(compact ? 18 : 22, color: p.ink))),
                     ),
-                  ),
+                  if (html != null)
+                    Padding(
+                      // Başlık ve görsel yoksa ilk satır kapat düğmesinin altına girmesin.
+                      padding: EdgeInsets.fromLTRB(20, title == null ? 16 : 8, title == null && !showImage ? 56 : 20, 0),
+                      child: SafeHtmlText(html, color: p.mut),
+                    ),
+                  if (primary == null && secondary == null)
+                    SizedBox(height: hasText ? 20 : 0)
+                  else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          if (primary != null)
+                            AppButton(
+                              label: popup.primaryLabel!,
+                              size: AppButtonSize.medium,
+                              expand: compact,
+                              onPressed: () => onLink(primary),
+                            ),
+                          if (secondary != null)
+                            AppButton.outline(label: popup.secondaryLabel!, expand: compact, onPressed: () => onLink(secondary)),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
-            PositionedDirectional(top: 6, end: 6, child: _CloseButton(onClose: onClose, onImage: popup.imageUrl != null && !compact)),
+            PositionedDirectional(top: 6, end: 6, child: _CloseButton(onClose: onClose, onImage: showImage)),
           ],
         ),
       ),
@@ -119,9 +136,15 @@ class _ImagePopup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final link = popup.primaryLink;
-    // Alt metin ve başlık yoksa görsel adsız kalmaz: bağlantıda düğme adı, değilse pencere adı (WCAG 1.1.1, 2.4.4).
+    // Alt metin ve başlık yoksa görsel adsız kalmaz: bağlantıda gittiği yer, değilse pencere adı (WCAG 1.1.1, 2.4.4).
     final l = context.l10n;
-    final label = popup.imageAlt ?? popup.title ?? (link != null ? popup.primaryLabel ?? l.icrBannerMore : l.icrPopupDialogLabel);
+    final label =
+        popup.imageAlt ??
+        popup.title ??
+        switch (popup.primaryAddress) {
+          final address? when link != null => imageLinkName(l, address),
+          _ => l.icrPopupDialogLabel,
+        };
     final image = ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.xl),
       child: CachedNetworkImage(
@@ -154,20 +177,23 @@ class _ImagePopup extends StatelessWidget {
 }
 
 class _PopupImage extends StatelessWidget {
-  const _PopupImage({required this.url, this.alt});
+  const _PopupImage({required this.url, this.alt, this.whole = false});
 
   final String url;
   final String? alt;
 
+  /// Popup'ta yalnız görsel var: kendi oranında, kırpılmadan.
+  final bool whole;
+
   @override
   Widget build(BuildContext context) {
     final image = ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 220),
+      constraints: BoxConstraints(maxHeight: whole ? double.infinity : 220),
       child: CachedNetworkImage(
         imageUrl: url,
-        fit: BoxFit.cover,
+        fit: whole ? BoxFit.fitWidth : BoxFit.cover,
         width: double.infinity,
-        memCacheWidth: imageCacheWidth(context, height: 220),
+        memCacheWidth: whole ? imageCacheWidth(context) : imageCacheWidth(context, height: 220),
         errorWidget: (_, _, _) => const SizedBox.shrink(),
       ),
     );

@@ -103,7 +103,7 @@ void main() {
     await tester.fling(find.byType(PageSlideCard), const Offset(-200, 0), 800);
     await tester.pump();
     expect(_index(tester), 1);
-    await tester.tap(find.bySemanticsLabel('1 / 2'));
+    await tester.tap(find.bySemanticsLabel('1. slayt: Havuzlarda kayıtlar açık'));
     await tester.pump();
     expect(_index(tester), 0);
   });

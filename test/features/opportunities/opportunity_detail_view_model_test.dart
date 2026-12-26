@@ -40,6 +40,12 @@ void main() {
     expect(vm.cta, ClaimCta.soldOut);
   });
 
+  test('sayısı gizli ve tükenmiş fırsat: CTA pasif; sunucu "uygun değil" dese de "Tükendi"', () async {
+    final vm = build(detailOf(opp(id).copyWith(stockTotal: null, stockRemaining: 0), eligible: false, reason: 'Kod kalmadı'));
+    await vm.load();
+    expect(vm.cta, ClaimCta.soldOut);
+  });
+
   test('yakalama başarılı → claim saklanır, CTA "Kodumu göster"', () async {
     final vm = build(detailOf(opp(id)));
     await vm.load();

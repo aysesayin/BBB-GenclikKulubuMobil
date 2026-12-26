@@ -1,5 +1,6 @@
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/utils/html_text.dart';
 import '../../../models/content/page_slider.dart';
 import '../../../models/content/site_content.dart';
 import '../../../models/home/app_link.dart';
@@ -24,8 +25,14 @@ abstract final class SiteContentMappers {
   static AppLink? link(Object? v) {
     final raw = _s(v);
     final safe = (raw.startsWith('/') && !raw.startsWith('//')) || raw.toLowerCase().startsWith('https://');
-    return safe ? HomeContentMappers.linkFor(raw) : null;
+    if (!safe) return null;
+    final link = HomeContentMappers.linkFor(raw);
+    // Sitenin kökü (`/`): `linkFor` karşılık vermez, dokununca ana ekran açılır.
+    return link.type == 'announcement' ? const AppLink(type: 'home') : link;
   }
+
+  /// [link] açılabiliyorsa adresi.
+  static String? _address(Object? v) => link(v) == null ? null : _s(v);
 
   // ---- Arama
 
@@ -99,11 +106,13 @@ abstract final class SiteContentMappers {
   static SitePopup popup(Map<String, dynamic> j) => SitePopup(
     id: _s(j['id']),
     title: _n(j['baslik']),
-    html: _n(j['metin']),
+    // Görünür metni olmayan gövde (`<p></p>`) boş alan açmasın.
+    html: HtmlText.orNull(j['metin']),
     imageUrl: _image(j['gorselMobil']) ?? _image(j['gorsel']),
     imageAlt: _n(j['alt']),
     primaryLabel: _n(j['dugmeMetni']),
     primaryLink: link(j['baglanti']),
+    primaryAddress: _address(j['baglanti']),
     secondaryLabel: _n(j['ikinciDugmeMetni']),
     secondaryLink: link(j['ikinciBaglanti']),
     format: switch (_s(j['bicim'])) {
@@ -149,6 +158,7 @@ abstract final class SiteContentMappers {
       text: text,
       linkLabel: _n(j['baglantiMetni']),
       link: link(j['baglanti']),
+      linkAddress: _address(j['baglanti']),
       imageUrl: image,
       imageAlt: _n(j['alt']),
       dismissible: j['kapatilabilirMi'] == true,
@@ -164,7 +174,7 @@ abstract final class SiteContentMappers {
     if (d is! Map) return null;
     final slides = [
       for (final s in (d['slaytlar'] as List?) ?? const [])
-        if (s is Map) ?_slide(s.cast<String, dynamic>()),
+        if (s is Map) ?slide(s.cast<String, dynamic>()),
     ];
     if (slides.isEmpty) return null;
     final seconds = ContentMappers.int_(d['otomatikGecisSn']);
@@ -175,21 +185,29 @@ abstract final class SiteContentMappers {
     );
   }
 
-  /// Slayt `{sekme, ustBaslik, baslik, metin, gorsel, gorselMobil, alt, ton, butonlar[]}`; başlıksız slayt düşer.
-  static PageSlide? _slide(Map<String, dynamic> j) {
+  /// Slayt `{sekme, ustBaslik, baslik, metin, gorsel, gorselMobil, alt, gorselHedef, ton, butonlar[]}`; ana sayfa
+  /// `SLIDER` bloğunda da aynı biçim. Başlık ya da görsel yeter; ikisi de yoksa slayt düşer.
+  static PageSlide? slide(Map<String, dynamic> j) {
     final title = _n(j['baslik']);
-    if (title == null || j['aktif'] == false) return null;
+    final ownMobile = _media(j['gorselMobil']);
+    final image = ownMobile ?? _media(j['gorsel']);
+    if ((title == null && image == null) || j['aktif'] == false) return null;
     final tone = ContentMappers.int_(j['ton'], 1);
+    // Yazılı slaytta görsel bağlantısı kullanılmaz.
+    final imageOnly = title == null && _n(j['ustBaslik']) == null && _n(j['metin']) == null;
     return PageSlide(
-      title: title,
+      title: title ?? '',
+      tab: _s(j['sekme']),
       kicker: _n(j['ustBaslik']),
       body: [
         for (final (i, part) in _s(j['metin']).split('**').indexed)
           if (part.isNotEmpty) (text: part, strong: i.isOdd),
       ],
       tone: tone >= 1 && tone <= 4 ? tone : 1,
-      imageUrl: _media(j['gorselMobil']) ?? _media(j['gorsel']),
+      imageUrl: image,
       imageAlt: _n(j['alt']),
+      ownMobileImage: ownMobile != null,
+      imageTarget: imageOnly ? HomeContentMappers.slideTarget(j['gorselHedef']) : null,
       actions: [
         for (final b in ((j['butonlar'] as List?) ?? const []).take(2))
           if (b is Map)

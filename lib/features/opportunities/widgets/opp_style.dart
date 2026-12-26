@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../data/models/opportunities/opportunity.dart';
 import '../../../l10n/l10n.dart';
 
@@ -18,9 +19,12 @@ extension OppTexts on AppLocalizations {
     ClaimType.pnr => oppTypePnr,
   };
 
-  /// Stok az kaldıysa ([Opportunity.isLowStock], %20'nin altı; çubuk da pembe) "Son N kod", değilse ya da
-  /// sınırsızsa "Kod mevcut".
-  String stockLabel(Opportunity o) => o.isLowStock ? oppStockLast(o.stockRemaining) : oppStockAvailable;
+  /// "Tükendi" ya da "Kalan: 120 / 500"; stok sınırsızsa ya da sayı gizliyse null: ne yazı ne çubuk çizilir.
+  String? stockLabel(Opportunity o) => switch ((o.stockRemaining, o.stockTotal)) {
+    _ when o.soldOut => oppSoldOut,
+    (final left?, final total?) => oppStockLeft(Fmt.number(left), Fmt.number(total)),
+    _ => null,
+  };
 
   String filterLabel(OpportunityFilter f) => switch (f) {
     OpportunityFilter.popular => oppFilterPopular,

@@ -1,6 +1,7 @@
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/content/page_slider.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/content/site_content.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/app_link.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/content_repository.dart';
@@ -162,6 +163,33 @@ void main() {
       expect(server.of('GET', '/icerik/kategoriler').single.queryParameters, {'tip': 'HABER'});
     });
 
+    test('yazısız slayt: boş ya da eksik alanlar; gorselHedef yalnız yazısızda; ne başlık ne görsel varsa düşer', () {
+      PageSlide? slide(Map<String, dynamic> j) => SiteContentMappers.slide(j);
+      const target = {'tur': 'LISTE', 'deger': '/havuzlar'};
+      for (final empty in [<String, dynamic>{}, {'baslik': null, 'ustBaslik': '', 'metin': ' ', 'sekme': null, 'alt': null}]) {
+        final s = slide({...empty, 'gorsel': 'm1', 'gorselHedef': target})!;
+        expect((s.imageOnly, s.title, s.name, s.imageAlt), (true, '', '', null));
+        expect(s.imageTarget, (address: '/havuzlar', link: const AppLink(type: 'pools')));
+      }
+      expect(slide({'gorsel': 'm1', 'gorselHedef': null})!.imageTarget, isNull);
+      expect(slide({'gorsel': 'm1', 'gorselHedef': {'tur': 'DIS', 'deger': 'http://x.example'}})!.imageTarget, isNull);
+      expect(slide({'gorsel': 'm1', 'gorselHedef': {'tur': 'UYELIK'}})!.imageTarget, (address: '/kayit', link: const AppLink(type: 'register')));
+      expect(slide({'gorsel': 'm1', 'gorselHedef': {'tur': 'LISTE', 'deger': '/'}})!.imageTarget!.link, const AppLink(type: 'home'));
+      final titled = slide({'baslik': 'Yazılı', 'gorsel': 'm1', 'gorselHedef': target})!;
+      expect((titled.imageOnly, titled.imageTarget), (false, null));
+      expect(slide({'gorsel': 'm1', 'metin': 'Metin'})!.imageOnly, isFalse);
+      expect(slide({'metin': 'başlıksız ve görselsiz'}), isNull);
+      expect(slide({'gorsel': 'm1', 'aktif': false}), isNull);
+    });
+
+    test('popup ve banner: yalnız görsel; bağlantının adresi taşınır', () {
+      final p = SiteContentMappers.popup({'id': 'p', 'baslik': null, 'metin': '<p></p>', 'alt': null, 'gorsel': '/api/v1/medya/g/icerik', 'baglanti': '/havuzlar', 'bicim': 'GORSEL'});
+      expect((p.title, p.html, p.imageAlt, p.primaryAddress), (null, null, null, '/havuzlar'));
+      final b = SiteContentMappers.banner({'bannerId': 'b', 'tur': 'GORSEL', 'gorsel': '/api/v1/medya/g/icerik', 'baglanti': '/havuzlar'})!;
+      expect((b.imageAlt, b.text, b.linkAddress), (null, null, '/havuzlar'));
+      expect(SiteContentMappers.popup({'id': 'p', 'baglanti': 'javascript:alert(1)'}).primaryAddress, isNull);
+    });
+
     test('sayfa üstü slider: yol + platform MOBIL; slayt alanları; 204, slaytsız ve hata', () async {
       final server = _FakeServer({
         'GET /icerik/slider': (_) => {
@@ -197,6 +225,9 @@ void main() {
       expect(s.actions.single.link.type, 'pools');
       expect(r.slides.last.tone, 1, reason: 'bilinmeyen ton');
       expect(r.slides.last.imageUrl, endsWith('/medya/m2/icerik?boy=800'), reason: 'mobil görsel önce');
+
+      expect((s.tab, s.imageOnly, s.ownMobileImage), ('Havuzlar', false, false));
+      expect(r.slides.last.ownMobileImage, isTrue);
 
       expect(SiteContentMappers.pageSlider(null), isNull, reason: '204');
       expect(SiteContentMappers.pageSlider({'slaytlar': <Object>[]}), isNull);

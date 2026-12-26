@@ -139,45 +139,56 @@ class DetailInfoChips extends StatelessWidget {
   }
 }
 
-/// "Kalan kod 18 / 200" kutusu. Stok sınırsızsa (canlı `stok` boş) "Sınırsız" ve dolu çubuk.
-/// Oturum açıksa altta kullanıcının kalan talep hakkı ("Kalan hakkın 1").
+/// "Kalan: 18 / 200" kutusu; tükenince "Tükendi". Stok sınırsızsa ya da sayı gizliyse stok bölümü çizilmez.
+/// Oturum açıksa altta kullanıcının kalan talep hakkı ("Kalan hakkın 1"). İkisi de yoksa kutu [hasContent] ile atlanır.
 class DetailStockBox extends StatelessWidget {
   const DetailStockBox({super.key, required this.deal, this.remainingClaims});
 
   final Opportunity deal;
   final int? remainingClaims;
 
+  static bool hasContent(Opportunity deal, int? remainingClaims) =>
+      deal.soldOut || deal.stockRatio != null || remainingClaims != null;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final limited = deal.stockTotal > 0;
-    final low = deal.isLowStock;
-    final ratio = limited ? '${Fmt.number(deal.stockRemaining)} / ${Fmt.number(deal.stockTotal)}' : l.oppStockUnlimited;
-    // Az kalan stok yalnız renkle değil "az kaldı" yazısıyla da belli olur (WCAG 1.4.1).
-    Widget row(String label, String value, Color color, {String? note}) => Row(
-      children: [
-        Expanded(
-          child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
-        ),
-        Text(value, style: AppTypography.number(14, weight: FontWeight.w800, color: color)),
-        if (note != null) Text(' · $note', style: AppTypography.body(14, weight: FontWeight.w800, color: color)),
-      ],
-    );
+    final stock = l.stockLabel(deal);
+    final low = deal.isLowStock && !deal.soldOut;
+    final hot = low || deal.soldOut;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(AppRadii.tile)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          row(l.oppStockRemaining, ratio, low ? p.pinkT : p.teal, note: low ? l.a11yEventsFewLeft : null),
-          const SizedBox(height: 8),
-          AppProgressBar(value: deal.stockRatio, height: 10, color: low ? p.hotFill : p.primary, semanticsValue: l.stockLabel(deal)),
-          const SizedBox(height: 8),
-          Text(limited ? l.oppStockNote : l.oppStockUnlimitedNote, style: AppTypography.body(12, color: p.mut)),
+          if (stock != null) ...[
+            Text(
+              // Az kalan stok yalnız renkle değil "az kaldı" yazısıyla da belli olur (WCAG 1.4.1).
+              low ? '$stock · ${l.a11yEventsFewLeft}' : stock,
+              style: AppTypography.body(14, weight: FontWeight.w800, color: hot ? p.pinkT : p.teal),
+            ),
+            if (deal.stockRatio case final ratio?) ...[
+              const SizedBox(height: 8),
+              // Aynı sayı üstteki yazıda: çubuk ikinci kez okunmaz.
+              ExcludeSemantics(child: AppProgressBar(value: ratio, height: 10, color: hot ? p.hotFill : p.primary)),
+            ],
+            if (!deal.soldOut) ...[
+              const SizedBox(height: 8),
+              Text(l.oppStockNote, style: AppTypography.body(12, color: p.mut)),
+            ],
+          ],
           if (remainingClaims case final n?) ...[
-            const SizedBox(height: 12),
-            row(l.oppClaimsLeft, Fmt.number(n), n > 0 ? p.teal : p.pinkT),
+            if (stock != null) const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(l.oppClaimsLeft, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink)),
+                ),
+                Text(Fmt.number(n), style: AppTypography.number(14, weight: FontWeight.w800, color: n > 0 ? p.teal : p.pinkT)),
+              ],
+            ),
           ],
         ],
       ),

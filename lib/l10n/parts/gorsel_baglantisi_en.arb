@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "icrSlideName": "Slide {number}",
+  "icrSlideDot": "Slide {number}: {name}",
+  "icrImageLink": "Link: {name}",
+  "icrLinkTarget": "{page, select, home{Home page} signUp{Join Now} account{My Account} services{Services} pools{Pools} sportsSchools{Sports Schools} tennis{Tennis} events{Events} facilities{Facilities} opportunities{Opportunities} about{About Us} contact{Contact} membershipGuide{How to become a member} termsRegistration{Registration Terms} privacy{Privacy Policy} kvkk{KVKK Privacy Notice} health{Health Declaration} explicitConsent{Explicit Consent Form} other{}}"
+}

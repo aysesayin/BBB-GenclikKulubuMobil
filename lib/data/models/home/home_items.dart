@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../content/page_slider.dart';
 import 'app_link.dart';
 
 part 'home_items.freezed.dart';
@@ -105,6 +106,12 @@ abstract class HomeBanner with _$HomeBanner {
 
     /// Fotoğrafın köşesindeki çıkartmanın anahtarı (`HomeFacilitySticker`: building · pool · tennis · target · ball).
     String? icon,
+
+    /// Başlıksız slayt: dolu ise kart sayfa üstü slider'ın çizimiyle gösterilir, yukarıdaki alanlar kullanılmaz.
+    @JsonKey(includeFromJson: false, includeToJson: false) PageSlide? slide,
+
+    /// [slide] kampanya görünümünde (`gorunum: B`): yalnız ilk butonu çizilir.
+    @JsonKey(includeFromJson: false, includeToJson: false) @Default(false) bool campaign,
   }) = _HomeBanner;
 
   factory HomeBanner.fromJson(Map<String, dynamic> json) => _$HomeBannerFromJson(json);
