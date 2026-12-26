@@ -27,6 +27,7 @@ import '../session/child_access_controller.dart';
 import '../session/session_controller.dart';
 import 'main_shell.dart';
 import 'navigator_keys.dart';
+import 'not_found_view.dart';
 import 'routes.dart';
 
 /// Uygulama yönlendiricisi. Her özellik kendi `*_routes.dart` dosyasında rota
@@ -40,6 +41,9 @@ import 'routes.dart';
 GoRouter createRouter(SessionController session, {ChildAccessController? childAccess}) => GoRouter(
       navigatorKey: rootNavigatorKey,
       initialLocation: Routes.splash,
+      // Platformun verdiği ilk yol (ör. dış intent'teki "route") açılışı (splash) atlatmasın; web'de adres çubuğu geçerli.
+      overridePlatformDefaultLocation: !kIsWeb,
+      errorBuilder: (_, _) => const NotFoundView(),
       refreshListenable: childAccess == null ? session : Listenable.merge([session, childAccess]),
       redirect: (context, state) => guardRoute(session, state.matchedLocation, uri: state.uri, childAccess: childAccess),
       routes: [

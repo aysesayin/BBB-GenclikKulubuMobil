@@ -37,7 +37,7 @@ class WherePhotoViewer extends StatelessWidget {
         pageBuilder: (_, _, _) =>
             WherePhotoViewer(heroTag: heroTag, image: image, detail: detail, aspectRatio: aspectRatio),
         transitionsBuilder: (_, a, _, child) => FadeTransition(
-          opacity: CurvedAnimation(parent: a, curve: Curves.easeOut),
+          opacity: a.drive(CurveTween(curve: Curves.easeOut)),
           child: child,
         ),
       ),

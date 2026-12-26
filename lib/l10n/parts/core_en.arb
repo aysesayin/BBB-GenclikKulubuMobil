@@ -43,6 +43,8 @@
   "signInWallMessage": "This part is for members. Sign in to see what's waiting for you here.",
   "errorStorage": "Your session couldn't be saved on this phone. Try again; if it keeps happening, reinstall the app.",
   "errorNotFound": "This content is no longer available.",
+  "routeNotFoundTitle": "Page not found",
+  "routeNotFoundMessage": "The page you're looking for doesn't exist or is no longer in use.",
   "errorConflict": "This can't be done right now (stock or quota may be full).",
   "errorForbidden": "You're not eligible for this content.",
   "errorChildParentRequired": "Your parent can do this.",

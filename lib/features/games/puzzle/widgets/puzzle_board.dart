@@ -37,7 +37,7 @@ class _BoardState extends State<PuzzleBoard> with SingleTickerProviderStateMixin
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) widget.onRevealed();
     });
-  late final Animation<double> _closed = CurvedAnimation(parent: _reveal, curve: PuzzleMotion.revealClose);
+  late final CurvedAnimation _closed = CurvedAnimation(parent: _reveal, curve: PuzzleMotion.revealClose);
 
   /// Son görülen dizilim: değişince kımıldayan parçalar öne alınır (kayarken komşunun altında kalmasın).
   late List<int> _last = widget.vm.order;
@@ -66,6 +66,7 @@ class _BoardState extends State<PuzzleBoard> with SingleTickerProviderStateMixin
 
   @override
   void dispose() {
+    _closed.dispose();
     _reveal.dispose();
     super.dispose();
   }

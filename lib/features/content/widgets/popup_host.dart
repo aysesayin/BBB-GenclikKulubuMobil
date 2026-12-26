@@ -180,7 +180,7 @@ class _PopupHostState extends State<PopupHost> with SingleTickerProviderStateMix
                 end: 12,
                 bottom: bottom,
                 child: SlideTransition(
-                  position: Tween(begin: const Offset(0, 1.2), end: Offset.zero).animate(CurvedAnimation(parent: _slide, curve: Curves.easeOutCubic)),
+                  position: _slide.drive(Tween(begin: const Offset(0, 1.2), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic))),
                   child: Semantics(
                     container: true,
                     liveRegion: true,

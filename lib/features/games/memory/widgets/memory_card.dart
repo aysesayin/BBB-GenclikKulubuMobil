@@ -57,7 +57,7 @@ class _MemoryCardState extends State<MemoryCard> with TickerProviderStateMixin {
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) setState(() => _shakes++);
     });
-  late final Animation<double> _turn = CurvedAnimation(parent: _flip, curve: Curves.easeInOutCubic);
+  late final CurvedAnimation _turn = CurvedAnimation(parent: _flip, curve: Curves.easeInOutCubic);
   late final Listenable _motion = Listenable.merge([_flip, _match]);
   int _shakes = 0;
 
@@ -88,6 +88,7 @@ class _MemoryCardState extends State<MemoryCard> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _turn.dispose();
     _flip.dispose();
     _match.dispose();
     _wrongHold.dispose();

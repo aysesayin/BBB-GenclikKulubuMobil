@@ -72,7 +72,7 @@ class _SpinWheelState extends State<SpinWheel> with SingleTickerProviderStateMix
       });
       return;
     }
-    _rotation = Tween<double>(begin: _deg, end: target).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutQuart));
+    _rotation = _c.drive(Tween<double>(begin: _deg, end: target).chain(CurveTween(curve: Curves.easeOutQuart)));
     _c.forward(from: 0);
   }
 
@@ -239,6 +239,8 @@ class _WheelPainter extends CustomPainter {
       amount.paint(canvas, Offset(-amount.width / 2, -amount.height / 2 - 6 * k));
       unit.paint(canvas, Offset(-unit.width / 2, amount.height / 2 - 6 * k));
       canvas.restore();
+      amount.dispose();
+      unit.dispose();
     }
 
     // Dilim ayraçları: ince, yarı saydam çizgi.

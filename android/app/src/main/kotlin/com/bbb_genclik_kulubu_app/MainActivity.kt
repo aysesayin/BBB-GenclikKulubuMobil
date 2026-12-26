@@ -17,6 +17,10 @@ class MainActivity : FlutterFragmentActivity() {
         createNotificationChannels()
     }
 
+    // Etkinlik dışa açık (başlatıcı): başka bir uygulamanın intent'indeki "route" extra'sı açılışı (splash) atlatıp iç
+    // ekranı açmasın. "/" → Dart tarafı Routes.splash ile başlar. Bildirim hedefi buradan değil, firebase_messaging'den gelir.
+    override fun getInitialRoute(): String = "/"
+
     // Push kanalları (kullanıcı Ayarlar'dan kategori bazında kapatabilir). Kimlikler backend'in gönderdiği
     // `android.notification.channel_id` ile aynı; kanalı olmayan bildirim manifestteki varsayılana ("duyuru") düşer.
     // Var olan kanalı yeniden oluşturmak yalnız ad / açıklamayı günceller, kullanıcının ayarına dokunmaz.

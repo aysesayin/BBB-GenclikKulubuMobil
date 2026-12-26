@@ -71,6 +71,8 @@
   "signInWallMessage": "Bu bölüm üyelere özel. Giriş yapınca burada seni bekleyenleri görürsün.",
   "errorStorage": "Oturum bilgin telefona kaydedilemedi. Tekrar dene; sorun sürerse uygulamayı silip yeniden yükle.",
   "errorNotFound": "Aradığın içerik artık yok.",
+  "routeNotFoundTitle": "Sayfa bulunamadı",
+  "routeNotFoundMessage": "Aradığın sayfa yok ya da artık kullanılmıyor.",
   "errorConflict": "Bu işlem şu an yapılamıyor (stok ya da kontenjan dolmuş olabilir).",
   "errorForbidden": "Bu içerik için uygun değilsin.",
   "errorChildParentRequired": "Bu işlemi velin yapabilir.",
