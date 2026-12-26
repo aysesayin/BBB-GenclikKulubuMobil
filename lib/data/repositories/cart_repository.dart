@@ -92,6 +92,9 @@ class CartRepositoryImpl implements CartRepository {
   final Set<String> _waitlistItems = {};
   final Map<String, bool> _waitlistConsents = {};
 
+  /// Belge yüklenerek tutulan kalemler (kalem id ile, bellekte): kayıt belge incelemesine girer.
+  final Set<String> _documentItems = {};
+
   /// Son okunan sepet: onayda `beklemeyeDus` bu kalemlerden hesaplanır.
   Cart? _last;
 
@@ -100,7 +103,11 @@ class CartRepositoryImpl implements CartRepository {
         final c = raw.copyWith(
           items: [
             for (final i in raw.items)
-              i.copyWith(waitlist: i.waitlist || _waitlistItems.contains(i.id), waitlistConsent: _waitlistConsents[i.id] ?? false),
+              i.copyWith(
+                waitlist: i.waitlist || _waitlistItems.contains(i.id),
+                waitlistConsent: _waitlistConsents[i.id] ?? false,
+                documentReview: _documentItems.contains(i.id),
+              ),
           ],
         );
         _last = c;
@@ -117,6 +124,7 @@ class CartRepositoryImpl implements CartRepository {
     if (released case Failure(:final error)) return Failure(error);
     final r = await _service.hold(s);
     if (r case Success(:final data)) {
+      if (s.documents.isNotEmpty) _documentItems.add(data.cartItemId);
       if (data.waitlist) {
         _waitlistItems.add(data.cartItemId);
         _waitlistConsents[data.cartItemId] = s.waitlistConsent;
@@ -156,6 +164,7 @@ class CartRepositoryImpl implements CartRepository {
     if (r case Success() || Failure(error: NotFoundException())) {
       _waitlistItems.remove(id);
       _waitlistConsents.remove(id);
+      _documentItems.remove(id);
     }
     return r;
   }
@@ -165,6 +174,7 @@ class CartRepositoryImpl implements CartRepository {
     _clock.clear();
     _waitlistItems.clear();
     _waitlistConsents.clear();
+    _documentItems.clear();
     return _service.clear();
   }
 
@@ -203,6 +213,7 @@ class CartRepositoryImpl implements CartRepository {
       _clock.clear();
       _waitlistItems.clear();
       _waitlistConsents.clear();
+      _documentItems.clear();
     }
     return r;
   }

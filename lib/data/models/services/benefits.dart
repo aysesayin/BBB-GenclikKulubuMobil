@@ -122,15 +122,10 @@ abstract class Coupon with _$Coupon {
 /// `GET /coupons` — tutar kuponlarının bakiyesi (rapor telafisi vb.).
 @freezed
 abstract class CouponWallet with _$CouponWallet {
-  const CouponWallet._();
-
   const factory CouponWallet({
     @Default(0) num balance,
     @Default(<Coupon>[]) List<Coupon> items,
   }) = _CouponWallet;
 
   factory CouponWallet.fromJson(Map<String, dynamic> json) => _$CouponWalletFromJson(json);
-
-  /// Bakiyenin kaynağını anlatan ilk kullanılmamış tutar kuponu ("Telafi kuponu").
-  Coupon? get primaryAmountCoupon => items.where((c) => !c.used && c.kind == 'amount').firstOrNull;
 }

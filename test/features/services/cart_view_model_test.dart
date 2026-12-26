@@ -67,10 +67,10 @@ void main() {
       final vm = build();
       await vm.load();
       expect(vm.discountId, 'dsc-ogrenci');
-      expect(vm.useCoupon, isTrue);
+      expect(vm.useBalance, isTrue);
       expect(vm.subtotal, 100);
       expect(vm.discountAmount, 50);
-      expect(vm.couponAmount, 30);
+      expect(vm.balanceAmount, 30);
       expect(vm.total, 20);
     });
 
@@ -81,7 +81,7 @@ void main() {
       expect(vm.discountId, 'dsc-ogrenci');
       vm.selectDiscount(null);
       expect(vm.total, 70);
-      vm.setUseCoupon(value: false);
+      vm.setUseBalance(value: false);
       expect(vm.total, 100);
     });
 
@@ -96,7 +96,7 @@ void main() {
       verify(() => repo.verifyCoupon('genc40', amount: 100, programId: 'itm-fethiye-gunluk')).called(1);
       expect(vm.couponCode, 'genc40');
       expect(vm.couponCodeAmount, 40, reason: '100 − 50 indirim = 50; kod 40');
-      expect(vm.couponAmount, 10, reason: 'bakiye 30, kalan 10');
+      expect(vm.balanceAmount, 10, reason: 'bakiye 30, kalan 10');
       expect(vm.total, 0);
 
       stubCheckout(const Success(CheckoutResult(orderId: 'o', status: CheckoutStatus.paid)));
@@ -196,9 +196,80 @@ void main() {
       when(() => repo.coupons()).thenAnswer((_) async => const Success(CouponWallet(balance: 80)));
       final vm = build();
       await vm.load();
-      expect(vm.couponAmount, 50);
+      expect(vm.balanceAmount, 50);
       expect(vm.total, 0);
     });
+
+    test('bakiye işaretli gelir; kaldırılınca onaya bakiyeKullan: false gider', () async {
+      stubCheckout(const Success(CheckoutResult(orderId: 'o', status: CheckoutStatus.paid)));
+      final vm = build();
+      await vm.load();
+      expect((vm.balanceOffered, vm.useBalance, vm.balanceAmount, vm.balanceCovers), (true, true, 30, false));
+      vm.setUseBalance(value: false);
+      expect((vm.balanceOffered, vm.balanceAmount, vm.total), (true, 0, 50), reason: 'kutu durur, tutar düşmez');
+      await vm.load();
+      expect(vm.useBalance, isFalse, reason: 'yenilemede kişinin seçimi korunur');
+      await vm.checkout();
+      verify(
+        () => repo.checkout(
+          discountId: any(named: 'discountId'),
+          useCoupon: false,
+          idempotencyKey: any(named: 'idempotencyKey'),
+        ),
+      ).called(1);
+    });
+
+    test('bakiye tamamını karşılar: ödenecek 0, balanceCovers; kaldırılınca biter', () async {
+      when(() => repo.coupons()).thenAnswer((_) async => const Success(CouponWallet(balance: 80)));
+      final vm = build();
+      await vm.load();
+      expect((vm.balanceAmount, vm.total, vm.balanceCovers), (50, 0, true));
+      vm.setUseBalance(value: false);
+      expect((vm.total, vm.balanceCovers), (50, false));
+    });
+
+    test('hata sonrası bakiye seçimi değişirse yeni anahtarla denenir (gövde farklı)', () async {
+      stubCheckout(const Failure(ServerException()));
+      final vm = build();
+      await vm.load();
+      await vm.checkout();
+      clock.advance(const Duration(seconds: 1));
+      vm.setUseBalance(value: false);
+      await vm.checkout();
+      final keys = verify(
+        () => repo.checkout(
+          discountId: any(named: 'discountId'),
+          useCoupon: any(named: 'useCoupon'),
+          idempotencyKey: captureAny(named: 'idempotencyKey'),
+        ),
+      ).captured;
+      expect(keys.toSet(), hasLength(2));
+    });
+
+    for (final (name, item, balance) in [
+      ('bakiye 0', kCartItem, 0),
+      ('ücretsiz', kCartItem.copyWith(price: 0), 30),
+      ('yedek liste', kCartItem.copyWith(waitlist: true, waitlistConsent: true), 30),
+      ('belge incelemesi', kCartItem.copyWith(documentReview: true), 30),
+    ]) {
+      test('bakiye sunulmaz: $name → kutu yok, tutardan düşülmez, bakiyeKullan: false', () async {
+        when(() => repo.cart()).thenAnswer((_) async => Success(cartSnapshot(kNow.add(const Duration(minutes: 5)), items: [item])));
+        when(() => repo.discounts()).thenAnswer((_) async => const Success(<EligibleDiscount>[]));
+        when(() => repo.coupons()).thenAnswer((_) async => Success(CouponWallet(balance: balance)));
+        stubCheckout(const Success(CheckoutResult(orderId: 'o', status: CheckoutStatus.paid)));
+        final vm = build();
+        await vm.load();
+        expect((vm.balanceOffered, vm.balanceAmount, vm.balanceCovers, vm.total), (false, 0, false, item.price));
+        await vm.checkout();
+        verify(
+          () => repo.checkout(
+            discountId: any(named: 'discountId'),
+            useCoupon: false,
+            idempotencyKey: any(named: 'idempotencyKey'),
+          ),
+        ).called(1);
+      });
+    }
 
     test('canlı: indirim ödemede sunucuda uygulanır → seçtirilmez, tutardan düşülmez, onaya gönderilmez; hak adı notta', () async {
       final vm = CartViewModel(repo, payment: payment, now: clock.call, autoDiscounts: true);
@@ -335,16 +406,18 @@ void main() {
       final request = verify(() => payment.pay(captureAny())).captured.single as PaymentRequest;
       // Sunucu tutarı yoksa (mock) sepet toplamı; tek kalemde başlık.
       expect((request.registrationId, request.amount, request.title), ('o1', 20, 'Bayan Günlük Giriş'));
+      expect(request.balanceDeduction, 30);
       expect(vm.paying, isFalse);
     });
 
     test('sunucunun hizmet bedeli öncelikli; vazgeçince onaylı sayılır (anahtar yenilenir), red gerekçesi taşınır', () async {
-      stubCheckout(const Success(CheckoutResult(orderId: 'o1', amount: 25)));
+      stubCheckout(const Success(CheckoutResult(orderId: 'o1', amount: 25, balanceDeduction: 15)));
       when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.cancelled));
       final vm = build();
       await vm.load();
       expect((await vm.checkout()).kind, PaymentOutcome.cancelled);
-      expect((verify(() => payment.pay(captureAny())).captured.single as PaymentRequest).amount, 25);
+      final sent = verify(() => payment.pay(captureAny())).captured.single as PaymentRequest;
+      expect((sent.amount, sent.balanceDeduction), (25, 15), reason: 'ikisi de sunucudan');
       clock.advance(const Duration(seconds: 1)); // anahtar saatten üretilir
 
       when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.failed, message: 'Reddedildi', closed: true));

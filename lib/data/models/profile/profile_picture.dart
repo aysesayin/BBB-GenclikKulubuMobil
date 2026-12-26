@@ -46,7 +46,7 @@ enum ProfilePictureKind {
   }
 }
 
-/// Seçilebilir hazır avatar. [name] ekran okuyucu etiketidir; [url] yalnız https ise dolu (değilse baş harfler).
+/// Seçilebilir hazır avatar. [name] panelden gelir (çevrilmez): avatarın altında yazar, ekran okuyucu etiketidir; [url] yalnız https ise dolu (değilse baş harfler).
 @freezed
 abstract class ProfileAvatarOption with _$ProfileAvatarOption {
   const factory ProfileAvatarOption({required String id, @Default('') String name, String? url}) = _ProfileAvatarOption;

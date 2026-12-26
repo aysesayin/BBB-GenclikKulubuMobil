@@ -102,6 +102,17 @@ void main() {
       expect((await repo.cart()).dataOrNull!.deadline, isNull);
     });
 
+    test('belge yüklenerek tutulan kalem belge incelemesine girer; belgesizde girmez', () async {
+      const withDocument = ApplicationSubmission(programId: 'i', participantId: 'p', documents: {'sart-1': 'belge-1'});
+      when(() => service.hold(withDocument)).thenAnswer((_) async => const Success(CartHold(cartItemId: 'crt-1')));
+      when(() => service.hold(sub)).thenAnswer((_) async => const Success(CartHold(cartItemId: 'crt-1')));
+      when(() => service.cart()).thenAnswer((_) async => const Success(Cart(items: [kCartItem])));
+      await repo.hold(withDocument);
+      expect((await repo.cart()).dataOrNull!.cart.items.single.documentReview, isTrue);
+      await repo.hold(sub);
+      expect((await repo.cart()).dataOrNull!.cart.items.single.documentReview, isFalse);
+    });
+
     test('bırakma başarısızsa yer tutulmaz', () async {
       when(() => service.cart()).thenAnswer((_) async => const Success(Cart(items: [kCartItem])));
       when(() => service.removeItem(any())).thenAnswer((_) async => const Failure(ServerException(statusCode: 500)));

@@ -279,29 +279,16 @@
     }
   },
   "svcApplyUploadDocs": "Belgelerim'e git",
-  "svcCouponTitle": "Kupon bakiyesi kullan",
-  "svcCouponSub": "Bakiyen {amount} · {source}",
-  "@svcCouponSub": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      },
-      "source": {
-        "type": "String"
-      }
-    }
-  },
-  "svcCouponSubPlain": "Bakiyen {amount}",
-  "@svcCouponSubPlain": {
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
+  "svcBalanceUse": "Bakiyemi kullan",
+  "svcBalanceUsed": "Bakiyen {balance} · bu kayıtta {amount} kullanılacak",
+  "@svcBalanceUsed": {"placeholders": {"balance": {"type": "String"}, "amount": {"type": "String"}}},
+  "svcBalanceNotUsed": "Bakiyen {balance} · bu kayıtta kullanılmayacak",
+  "@svcBalanceNotUsed": {"placeholders": {"balance": {"type": "String"}}},
+  "svcBalanceLine": "Bakiyeden",
+  "svcBalanceCovers": "Tutarın tamamı bakiyenden karşılanır; kart bilgisi istenmez.",
+  "svcBalancePay": "Bakiyemle öde",
   "svcSubtotal": "Ara toplam",
   "svcDiscountLine": "İndirim",
-  "svcCouponLine": "Kupon",
   "svcTotal": "Ödenecek",
   "svcMinus": "−{amount}",
   "@svcMinus": {
@@ -496,6 +483,7 @@
   "svcPayRefunded": "Ödemen rezervasyon süresi dolduktan sonra ulaştı ve yer kalmadığı için kayıt oluşturulamadı. Tutar kartına iade edildi; bankana göre yansıması birkaç gün sürebilir.",
   "svcPayClosed": "Bu kayıt artık ödeme beklemiyor. Başvurularım'dan kontrol edebilirsin.",
   "svcCardTitle": "Kart bilgileri",
+  "svcCardServiceFee": "Hizmet bedeli",
   "svcCardAmount": "Ödenecek tutar",
   "svcCardSingle": "Tek çekim",
   "svcCardNumber": "Kart numarası",

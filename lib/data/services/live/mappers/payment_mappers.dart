@@ -22,7 +22,15 @@ abstract final class PaymentMappers {
     },
   };
 
-  static PaymentSummary summary(Map<String, dynamic> j) => PaymentSummary(amount: j['hizmetBedeli'] as num?);
+  /// `hizmetBedeli` ödenecek tutardır; `bakiyeDusumu` ondan sunucuda düşülmüştür. Tutar sayı ya da metin gelebilir.
+  static PaymentSummary summary(Map<String, dynamic> j) =>
+      PaymentSummary(amount: _money(j['hizmetBedeli']), balanceDeduction: _money(j['bakiyeDusumu']) ?? 0);
+
+  static num? _money(Object? v) => switch (v) {
+    final num n => n,
+    final String s => num.tryParse(s.trim()),
+    _ => null,
+  };
 
   /// `yonlendirme` adla gelir; eski / üretilmiş tipte sayı (1–4) olabilir.
   static String? redirection(Object? v) => switch ('${v ?? ''}') {

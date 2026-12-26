@@ -175,7 +175,7 @@ abstract final class CartMappers {
   static CouponWallet wallet({Map<String, dynamic>? bakiye, List<Map<String, dynamic>> kuponlar = const []}) {
     final b = bakiye ?? const <String, dynamic>{};
     return CouponWallet(
-      balance: b['kullanilabilir'] != null ? LiveJson.number(b, 'kullanilabilir') : LiveJson.number(b, 'bakiye'),
+      balance: _money(b['kullanilabilir'] ?? b['bakiye']),
       items: kuponlar.map(coupon).toList(),
     );
   }

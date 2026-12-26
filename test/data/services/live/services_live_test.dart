@@ -366,7 +366,7 @@ void main() {
       expect(d[1].rate, 0); // TUTAR tipi oran taşımaz
       final w = CartMappers.wallet(bakiye: fxMap('bakiyem'), kuponlar: fxList('kuponlarim'));
       expect(w.balance, 30);
-      expect(w.primaryAmountCoupon?.title, 'Telafi kuponu');
+      expect(w.items.first.title, 'Telafi kuponu');
       expect(w.items[1].used, isTrue);
     });
 
@@ -920,6 +920,25 @@ void main() {
         '01932000-0000-7000-8000-000000000602',
         100,
       ));
+    });
+
+    test('başvurular: bakiyeDusumu ödeme ekranına taşınır (sayı ya da metin); yoksa 0', () async {
+      for (final (fee, deduction, expected) in [(75, 25, (75, 25)), ('75.50', '24.50', (75.5, 24.5)), (100, null, (100, 0))]) {
+        final s = LiveApplicationService(
+          await client(
+            overrides: {
+              ('GET', '/odeme/taksit-secenekleri'): {
+                'hizmetBedeli': fee,
+                'taksitSunuluyor': false,
+                'secenekler': <Object?>[],
+                'bakiyeDusumu': ?deduction,
+              },
+            },
+          ),
+        );
+        final r = (await s.pay('k9')).dataOrNull!;
+        expect((r.status, r.amount, r.balanceDeduction), (CheckoutStatus.pending3ds, expected.$1, expected.$2));
+      }
     });
 
     test('başvurular: indirimle ücretsize düşen kayıt kartsız başlatılır ve onaylanır', () async {

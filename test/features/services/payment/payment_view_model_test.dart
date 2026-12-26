@@ -50,6 +50,11 @@ void main() {
       expect((vm.amount, vm.loadingAmount), (120, false));
       expect(repo.summaries, ['k1']);
 
+      repo.summaryResult = const Success(PaymentSummary(amount: 75, balanceDeduction: 25));
+      final withBalance = build(amount: null);
+      await withBalance.init();
+      expect((withBalance.amount, withBalance.balanceDeduction), (75, 25));
+
       repo.summaryResult = const Failure(NotFoundException(serverMessage: 'Kayıt ödeme beklemiyor.'));
       final end = await build(amount: null).init();
       expect((end?.reason, end?.serverMessage, end?.outcome), (PaymentEndReason.closed, 'Kayıt ödeme beklemiyor.', PaymentOutcome.failed));

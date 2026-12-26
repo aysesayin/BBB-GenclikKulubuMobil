@@ -42,13 +42,14 @@ Future<ApiResult<PaymentSummary>> livePaymentSummary(DioClient live, String kayi
 
 /// Ödeme bekleyen kaydı kart adımına hazırlar (sitenin `odemeyeGec`'i): hizmet bedeli sorulur; indirimler tutarı
 /// sıfırladıysa kartsız başlatılır ve kayıt onaylanır ([CheckoutStatus.paid]); değilse kart gerekir
-/// ([CheckoutStatus.pending3ds], tutar [CheckoutResult.amount]'ta).
+/// ([CheckoutStatus.pending3ds], tutar [CheckoutResult.amount]'ta, bakiyeden karşılanan [CheckoutResult.balanceDeduction]'da).
 Future<ApiResult<CheckoutResult>> prepareLivePayment(DioClient live, String kayitId) async {
   final summary = await livePaymentSummary(live, kayitId);
   if (summary case Failure(:final error)) return Failure(error);
   final amount = summary.dataOrNull?.amount;
+  final balance = summary.dataOrNull?.balanceDeduction ?? 0;
   if (amount == null || amount > 0) {
-    return Success(CheckoutResult(orderId: kayitId, status: CheckoutStatus.pending3ds, amount: amount));
+    return Success(CheckoutResult(orderId: kayitId, status: CheckoutStatus.pending3ds, amount: amount, balanceDeduction: balance));
   }
   final r = await live.post(LiveEndpoints.paymentStart, body: PaymentMappers.startBody(kayitId), parse: Json.map);
   return r.map(

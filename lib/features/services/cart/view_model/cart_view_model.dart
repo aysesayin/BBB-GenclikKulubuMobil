@@ -37,8 +37,9 @@ class CartViewModel extends LoadableViewModel<CartData> {
 
   String? _discountId;
   bool _discountTouched = false;
-  bool _useCoupon = false;
-  bool _couponTouched = false;
+
+  /// "Bakiyemi kullan": işaretli gelir (site ile aynı), kişi kaldırabilir.
+  bool _useBalance = true;
   bool _expired = false;
   bool _paying = false;
 
@@ -66,7 +67,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
   bool get expired => _expired;
   bool get paying => _paying;
   String? get discountId => _discountId;
-  bool get useCoupon => _useCoupon;
+  bool get useBalance => _useBalance;
   String? get couponCode => _couponCode;
 
   /// Uygulanan kuponun bu kayıtta kullanılmayan kısmı (yoksa 0) ve kurumdaki bakiyeye geçip geçmeyeceği.
@@ -96,7 +97,6 @@ class CartViewModel extends LoadableViewModel<CartData> {
     } else if (!_discountTouched || !data.discounts.any((d) => d.id == _discountId && d.usable)) {
       _discountId = data.discounts.where((d) => d.usable).firstOrNull?.id;
     }
-    if (!_couponTouched) _useCoupon = data.wallet.balance > 0;
     checkExpiry();
     notify();
     if (autoDiscounts) await _loadDiscountPreview(data.cart.items);
@@ -189,9 +189,10 @@ class CartViewModel extends LoadableViewModel<CartData> {
     notify();
   }
 
-  void setUseCoupon({required bool value}) {
-    _couponTouched = true;
-    _useCoupon = value && wallet.balance > 0;
+  void setUseBalance({required bool value}) {
+    if (_paying || value == _useBalance) return;
+    _useBalance = value;
+    _idempotencyKey = null; // gövde değişti (`bakiyeKullan`)
     notify();
   }
 
@@ -266,11 +267,21 @@ class CartViewModel extends LoadableViewModel<CartData> {
   /// Kupon kodu indirimi: önizlemedeki tutar, ödenecekten fazla olamaz (sunucu da tam fiyatı aşmaz).
   num get couponCodeAmount => _couponCode == null ? 0 : _round(math.max(0, math.min(_couponCodeDiscount, _afterDiscounts)));
 
-  /// Bakiye kupondan sonra kalan tutarı karşılar (sunucudaki sıra).
-  num get couponAmount =>
-      _useCoupon ? _round(math.max(0, math.min(wallet.balance, _afterDiscounts - couponCodeAmount))) : 0;
+  /// İndirim ve kupondan sonra kalan: bakiye bunu karşılar (sunucudaki sıra: indirim, kupon, bakiye).
+  num get _beforeBalance => _round(math.max(0, _afterDiscounts - couponCodeAmount));
 
-  num get total => _round(math.max(0, _afterDiscounts - couponCodeAmount - couponAmount));
+  /// "Bakiyemi kullan" çizilir mi: kullanılabilir bakiye ve ödenecek tutar varsa. Yedek listede ve belge incelemesinde
+  /// kayıt anında ödeme yoktur, sunucu bakiyeyi kullanmaz: kutu çizilmez, `bakiyeKullan: false` gider.
+  bool get balanceOffered =>
+      wallet.balance > 0 && _beforeBalance > 0 && !hasWaitlist && !(cart?.items.any((i) => i.documentReview) ?? false);
+
+  /// Bu kayıtta bakiyeden karşılanacak tutar.
+  num get balanceAmount => balanceOffered && _useBalance ? _round(math.min(wallet.balance, _beforeBalance)) : 0;
+
+  /// Tutarın tamamı bakiyeden: kart ekranı açılmaz.
+  bool get balanceCovers => balanceAmount > 0 && total == 0;
+
+  num get total => _round(_beforeBalance - balanceAmount);
 
   num get _afterDiscounts => subtotal - discountAmount - previewDiscount;
 
@@ -315,7 +326,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
     _checkoutStarted = true;
     notify();
     final key = _idempotencyKey ??= 'chk-${_now().microsecondsSinceEpoch}';
-    final r = await _repo.checkout(discountId: _discountId, useCoupon: _useCoupon, idempotencyKey: key, couponCode: _couponCode);
+    final r = await _repo.checkout(discountId: _discountId, useCoupon: balanceAmount > 0, idempotencyKey: key, couponCode: _couponCode);
     if (isDisposed) return const CheckoutOutcome(PaymentOutcome.failed);
     final outcome = switch (r) {
       Failure(:final error) => CheckoutOutcome(PaymentOutcome.failed, error: error),
@@ -335,12 +346,14 @@ class CartViewModel extends LoadableViewModel<CartData> {
   Future<CheckoutOutcome> _pay(CheckoutResult data) async {
     final titles = {for (final i in cart?.items ?? const <CartItem>[]) i.title};
     final ids = [data.orderId, ...data.moreOrderIds];
+    // Sepet toplamı yalnız tek ödemede tutardır; öteki kayıtların tutarını ödeme ekranı sunucudan okur.
+    final fromCart = data.amount == null && ids.length == 1;
     for (var i = 0; i < ids.length; i++) {
       final r = await _payment.pay(
         PaymentRequest(
           registrationId: ids[i],
-          // Sepet toplamı yalnız tek ödemede tutardır; öteki kayıtların tutarını ödeme ekranı sunucudan okur.
-          amount: i > 0 ? null : data.amount ?? (ids.length == 1 ? total : null),
+          amount: i > 0 ? null : (fromCart ? total : data.amount),
+          balanceDeduction: i > 0 ? 0 : (fromCart ? balanceAmount : data.balanceDeduction),
           title: titles.length == 1 ? titles.single : null,
           step: i + 1,
           steps: ids.length,

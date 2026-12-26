@@ -14,6 +14,7 @@ import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../faq/widgets/faq_section.dart';
 import '../../apply/widgets/apply_parts.dart';
+import '../../widgets/amount_line.dart';
 import '../../widgets/card_brands.dart';
 import '../../widgets/svc_format.dart';
 import '../card_rules.dart';
@@ -434,7 +435,8 @@ class _CardForm extends StatelessWidget {
   }
 }
 
-/// Ödenecek tutar (sunucunun hizmet bedeli) + tek çekim etiketi.
+/// Ödenecek tutar (sunucunun hizmet bedeli) + tek çekim etiketi. Kayıtta bakiye kullanıldıysa üstünde dökümü: hizmet
+/// bedeli (`hizmetBedeli + bakiyeDusumu`) ve bakiyeden düşülen (site `odeme-ozeti`).
 class _AmountCard extends StatelessWidget {
   const _AmountCard({required this.vm});
 
@@ -460,6 +462,16 @@ class _AmountCard extends StatelessWidget {
             ],
             if (title.isNotEmpty) ...[
               Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.cardTitle.copyWith(color: p.ink)),
+              const SizedBox(height: 10),
+            ],
+            if (amount != null && vm.balanceDeduction > 0) ...[
+              AmountLine(label: l.svcCardServiceFee, value: SvcFmt.money(context, amount + vm.balanceDeduction)),
+              const SizedBox(height: 4),
+              AmountLine(
+                label: l.svcBalanceLine,
+                value: l.svcMinus(SvcFmt.money(context, vm.balanceDeduction)),
+                valueColor: p.grnT,
+              ),
               const SizedBox(height: 10),
             ],
             Text(l.svcCardAmount, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),

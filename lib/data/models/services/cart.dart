@@ -35,6 +35,9 @@ abstract class CartItem with _$CartItem {
 
     /// Veli eşlikli kayıtta velinin kalemi ya da eşlik edilen çocuğun kalemi (ikisi birlikte kaldırılır).
     @JsonKey(unknownEnumValue: Escort.none) @Default(Escort.none) Escort escort,
+
+    /// Başvuruda belge yüklendi: kayıt personel incelemesine girer, ödeme belgeler uygun bulununca açılır.
+    @Default(false) bool documentReview,
   }) = _CartItem;
 
   factory CartItem.fromJson(Map<String, dynamic> json) => _$CartItemFromJson(json);
@@ -87,6 +90,9 @@ abstract class CheckoutResult with _$CheckoutResult {
 
     /// Ödenecek tutar (canlıda sunucunun hizmet bedeli, indirimler uygulanmış).
     num? amount,
+
+    /// Kayıtta bakiyeden karşılanan kısım (`bakiyeDusumu`); [amount]'tan zaten düşülmüştür, yalnız gösterilir.
+    @Default(0) num balanceDeduction,
 
     /// Aynı onayda ödeme bekleyen öteki kayıtlar (veli eşliğinde çocuğun ya da velinin kaydı): [orderId]'den sonra
     /// sırayla ödenir; sonuç [CheckoutStatus.failed] ise bunlar da Başvurularım'da ödenmeyi bekler. Biri ödenmezse süre

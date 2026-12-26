@@ -3,7 +3,7 @@ import '../../../../data/models/services/benefits.dart';
 import '../../../../data/models/services/cart.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 
-/// Satın alma ekranının tüm verisi (ayrılan kayıt + indirimler + kupon bakiyesi).
+/// Satın alma ekranının tüm verisi (ayrılan kayıt + indirimler + bakiye).
 class CartData {
   const CartData({required this.snapshot, this.discounts = const [], this.wallet = const CouponWallet()});
 

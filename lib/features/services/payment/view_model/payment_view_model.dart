@@ -125,7 +125,8 @@ class PaymentViewModel extends BaseViewModel {
   PaymentViewModel(this._repo, {required this.request, Clock? now, Future<void> Function(Duration)? wait})
     : _now = now ?? DateTime.now,
       _wait = wait ?? Future<void>.delayed,
-      _amount = request.amount;
+      _amount = request.amount,
+      _balanceDeduction = request.balanceDeduction;
 
   final PaymentRepository _repo;
   final PaymentRequest request;
@@ -146,6 +147,10 @@ class PaymentViewModel extends BaseViewModel {
 
   num? _amount;
   num? get amount => _amount;
+
+  /// Kayıtta bakiyeden karşılanan kısım; [amount]'tan zaten düşülmüştür, yalnız gösterilir.
+  num _balanceDeduction;
+  num get balanceDeduction => _balanceDeduction;
 
   bool _loadingAmount = false;
   bool get loadingAmount => _loadingAmount;
@@ -205,6 +210,7 @@ class PaymentViewModel extends BaseViewModel {
     switch (r) {
       case Success(:final data):
         _amount = data.amount;
+        _balanceDeduction = data.balanceDeduction;
       case Failure(error: final NotFoundException e):
         notify();
         return PaymentEnd(PaymentEndReason.closed, serverMessage: e.serverMessage);

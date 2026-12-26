@@ -3,12 +3,15 @@ import 'package:flutter/foundation.dart';
 /// Ödeme ekranının girdisi: ödeme bekleyen kayıt.
 @immutable
 class PaymentRequest {
-  const PaymentRequest({required this.registrationId, this.amount, this.title, this.step = 1, this.steps = 1});
+  const PaymentRequest({required this.registrationId, this.amount, this.balanceDeduction = 0, this.title, this.step = 1, this.steps = 1});
 
   final String registrationId;
 
   /// Çağıranın bildiği tutar (canlıda sunucunun hizmet bedeli, mock'ta sepet toplamı); null → ekran sunucuya sorar.
   final num? amount;
+
+  /// Bakiyeden karşılanan kısım ([amount]'tan düşülmüş); [amount] null ise ekran ikisini birlikte sorar.
+  final num balanceDeduction;
 
   /// Program / etkinlik adı (ekranda alt başlık).
   final String? title;
@@ -40,9 +43,12 @@ class CardInput {
 /// Ödenecek tutar: sunucudaki hizmet bedeli (indirimler uygulanmış). Mock / yerel modda bilinmeyebilir.
 @immutable
 class PaymentSummary {
-  const PaymentSummary({this.amount});
+  const PaymentSummary({this.amount, this.balanceDeduction = 0});
 
   final num? amount;
+
+  /// `bakiyeDusumu`: kayıtta bakiyeden karşılanan kısım; [amount]'tan zaten düşülmüştür (0 = bakiye kullanılmadı).
+  final num balanceDeduction;
 }
 
 /// Ödeme başlatmanın sonraki adımı.

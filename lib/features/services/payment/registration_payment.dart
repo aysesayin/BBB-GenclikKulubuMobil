@@ -37,7 +37,16 @@ Future<PaymentAttempt> payRegistration(
     Failure(:final error) => PaymentAttempt(PaymentOutcome.failed, error: error),
     Success(:final data) when data.status == CheckoutStatus.paid => const PaymentAttempt(PaymentOutcome.success),
     Success(:final data) when data.status == CheckoutStatus.pending3ds => PaymentAttempt.of(
-      await launcher.pay(PaymentRequest(registrationId: data.orderId, amount: data.amount, title: title, step: step, steps: steps)),
+      await launcher.pay(
+        PaymentRequest(
+          registrationId: data.orderId,
+          amount: data.amount,
+          balanceDeduction: data.balanceDeduction,
+          title: title,
+          step: step,
+          steps: steps,
+        ),
+      ),
     ),
     Success(:final data) => PaymentAttempt(PaymentOutcome.failed, message: data.message),
   };

@@ -205,14 +205,20 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
                           onAdd: () => _addCoupon(vm),
                           onRemove: vm.removeCouponCode,
                         ),
-                      if (data.wallet.balance > 0)
-                        CouponToggleRow(wallet: data.wallet, value: vm.useCoupon, onChanged: (v) => vm.setUseCoupon(value: v)),
                       CartTotals(
                         subtotal: vm.subtotal,
                         discount: vm.discountAmount,
                         discountLines: vm.discountLines,
                         couponCode: vm.couponCodeAmount,
-                        coupon: vm.couponAmount,
+                        balance: vm.balanceAmount,
+                        balanceToggle: vm.balanceOffered
+                            ? BalanceToggle(
+                                balance: data.wallet.balance,
+                                used: vm.balanceAmount,
+                                value: vm.useBalance,
+                                onChanged: vm.paying ? null : (v) => vm.setUseBalance(value: v),
+                              )
+                            : null,
                         total: vm.total,
                       ),
                     ],
@@ -271,23 +277,32 @@ class _PayBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AppIcon(AppIcons.lock, size: 14, color: p.mut, strokeWidth: 2.6),
-              const SizedBox(width: 6),
-              Flexible(child: Text(l.svcSecurePayment, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut))),
-            ],
-          ),
-          const SizedBox(height: 6),
-          const CardBrands(),
+          // Tutarın tamamı bakiyedense kart istenmez: kart markaları yerine bunu söyleyen not.
+          if (vm.balanceCovers)
+            Text(
+              l.svcBalanceCovers,
+              textAlign: TextAlign.center,
+              style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
+            )
+          else ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AppIcon(AppIcons.lock, size: 14, color: p.mut, strokeWidth: 2.6),
+                const SizedBox(width: 6),
+                Flexible(child: Text(l.svcSecurePayment, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut))),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const CardBrands(),
+          ],
           const SizedBox(height: 8),
           if (vm.expired)
             AppButton(label: l.svcReselect, onPressed: onReselect)
           else if (vm.allWaitlist)
             AppButton(label: l.svcApplySubmitWaitlist, busy: vm.paying, onPressed: vm.canPay ? onPay : null)
           else
-            AppButton(label: l.svcPayCta(SvcFmt.money(context, vm.total)), busy: vm.paying, onPressed: vm.canPay ? onPay : null),
+            AppButton(label: vm.balanceCovers ? l.svcBalancePay : l.svcPayCta(SvcFmt.money(context, vm.total)), busy: vm.paying, onPressed: vm.canPay ? onPay : null),
         ],
       ),
     );

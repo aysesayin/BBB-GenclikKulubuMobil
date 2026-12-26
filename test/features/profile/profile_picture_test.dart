@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
@@ -19,6 +20,7 @@ import 'package:bbb_genclik_kulubu_app/features/profile/view_model/picked_docume
 import 'package:bbb_genclik_kulubu_app/features/profile/view_model/profile_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -257,7 +259,16 @@ void main() {
   });
 
   group('pencere', () {
-    Future<void> pumpSheet(WidgetTester tester, ProfilePictureViewModel vm) async {
+    // Gerçek yazı tipi: test yazı tipi çok daha geniş, taşma ölçümü yanıltırdı.
+    setUpAll(() async {
+      final loader = FontLoader('Nunito');
+      for (final w in [600, 700, 800, 900]) {
+        loader.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Nunito-$w.ttf').readAsBytesSync())));
+      }
+      await loader.load();
+    });
+
+    Future<void> pumpSheet(WidgetTester tester, ProfilePictureViewModel vm, {double scale = 1}) async {
       vm.beginEdit();
       await tester.pumpWidget(
         MaterialApp(
@@ -270,8 +281,13 @@ void main() {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
           home: Scaffold(
             body: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: ChangeNotifierProvider.value(
                 value: vm,
                 child: const ProfilePictureSheetBody(title: 'Fotoğrafını değiştir', initials: 'AS'),
@@ -300,6 +316,47 @@ void main() {
       );
       semantics.dispose();
     });
+
+    testWidgets('avatarın altında panelden gelen adı yazar; adı olmayanda hiçbir şey yazmaz', (tester) async {
+      const unnamed = ProfileAvatarOption(id: 'a3', url: 'https://hesap.test/a3.webp');
+      when(() => repo.picture()).thenAnswer((_) async => Success(_adult.copyWith(avatars: const [_fox, unnamed])));
+      final vm = vmOf();
+      await vm.load();
+      await pumpSheet(tester, vm);
+      final name = find.text('Tilki');
+      expect(name, findsOneWidget);
+      final tile = find.byKey(const Key('profileAvatar-a1'));
+      expect(tester.getTopLeft(name).dy, greaterThanOrEqualTo(tester.getTopLeft(tile).dy + 64));
+      expect(
+        [for (final t in tester.widgetList<Text>(find.descendant(of: find.byKey(const Key('profileAvatar-a3')), matching: find.byType(Text)))) t.data],
+        everyElement(isEmpty),
+      );
+      // Ada dokunmak da avatarı seçer (sitede ad `label` içinde).
+      await tester.tap(name);
+      expect(vm.selectedAvatar, 'a1');
+    });
+
+    for (final (scale, columns) in [(1.0, 3), (2.0, 2)]) {
+      testWidgets('avatar adları 320 px, yazı $scale: taşmaz, $columns sütun', (tester) async {
+        tester.view.physicalSize = const Size(320, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        const names = ['Kaplumbağa', 'Kutup Ayısı', 'Uzun Kulaklı Çöl Tilkisi', 'Ayı', 'Baykuş', 'Sincap'];
+        when(() => repo.picture()).thenAnswer(
+          (_) async => Success(_adult.copyWith(avatars: [for (final (i, n) in names.indexed) ProfileAvatarOption(id: 'n$i', name: n)])),
+        );
+        final vm = vmOf();
+        await vm.load();
+        await pumpSheet(tester, vm, scale: scale);
+        final tiles = [for (var i = 0; i < names.length; i++) tester.getRect(find.byKey(Key('profileAvatar-n$i')))];
+        expect(tiles.where((r) => r.top == tiles.first.top), hasLength(columns));
+        for (final (i, n) in names.indexed) {
+          final text = tester.getRect(find.text(n));
+          expect(text.left >= tiles[i].left - .5 && text.right <= tiles[i].right + .5, isTrue, reason: n);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('18 yaş altı / çocuk: yalnız avatar, yükleme yok; Kaldır avatar metniyle', (tester) async {
       when(() => repo.picture(childId: 'c1')).thenAnswer((_) async => const Success(_teen));

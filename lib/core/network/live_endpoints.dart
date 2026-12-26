@@ -195,7 +195,7 @@ class LiveEndpoints {
 
   // Ödeme / bakiye / kupon / indirim / dosya
   static const paymentStart = '/odeme/baslat'; // {kayitId, redirectUri, kart, taksitSayisi} → OdemeBaslatSonucu
-  static const paymentSummary = '/odeme/taksit-secenekleri'; // ?kayitId= → {hizmetBedeli, …}; taksit kullanılmaz
+  static const paymentSummary = '/odeme/taksit-secenekleri'; // ?kayitId= → {hizmetBedeli, bakiyeDusumu, …}; taksit kullanılmaz
   static String paymentStatus(String id) => '/odeme/$id/durum';
 
   /// Sitenin 3D ara sayfası (Nitro, API değil): gövdede `anahtar` ile POST edilir, bankaya otomatik form gönderir.

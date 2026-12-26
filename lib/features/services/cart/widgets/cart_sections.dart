@@ -157,40 +157,41 @@ class _RadioDot extends StatelessWidget {
   }
 }
 
-/// "Kupon bakiyesi kullan" anahtarı.
-class CouponToggleRow extends StatelessWidget {
-  const CouponToggleRow({super.key, required this.wallet, required this.value, required this.onChanged});
+/// "Bakiyemi kullan" anahtarı (özet kartının içinde): kullanılabilir bakiye ve bu kayıtta kullanılacak tutar.
+class BalanceToggle extends StatelessWidget {
+  const BalanceToggle({super.key, required this.balance, required this.used, required this.value, required this.onChanged});
 
-  final CouponWallet wallet;
+  /// Programın kurumunda kullanılabilen bakiye ve bu kayıtta kullanılacak kısmı (0 = kullanılmayacak).
+  final num balance, used;
   final bool value;
-  final ValueChanged<bool> onChanged;
+
+  /// null → onay sürüyor, değiştirilemez.
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final amount = SvcFmt.price(context, wallet.balance);
-    final source = wallet.primaryAmountCoupon?.title ?? '';
+    final amount = SvcFmt.money(context, balance);
     return MergeSemantics(
       child: Container(
-        margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(14, 4, 8, 10),
+        decoration: BoxDecoration(color: p.tealS, borderRadius: BorderRadius.circular(18)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppIcon(SvcIcons.ticket, size: 22, color: p.teal),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.svcCouponTitle, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
-                  Text(source.isEmpty ? l.svcCouponSubPlain(amount) : l.svcCouponSub(amount, source), style: AppTypography.body(12, color: p.mut)),
-                ],
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: UnbrokenText(l.svcBalanceUse, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                ),
+                Switch.adaptive(value: value, onChanged: onChanged),
+              ],
             ),
-            Switch.adaptive(value: value, onChanged: onChanged),
+            UnbrokenText(
+              used > 0 ? l.svcBalanceUsed(amount, SvcFmt.money(context, used)) : l.svcBalanceNotUsed(amount),
+              style: AppTypography.body(12, color: p.ink),
+            ),
           ],
         ),
       ),
