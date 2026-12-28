@@ -334,6 +334,18 @@ void main() {
     expect(result?.message, endsWith('Tekrar denemek için programa yeniden kaydol.'));
   });
 
+  testWidgets('kardeş indirimi (422 kayit.kardes_odemesi_once): ekran sunucunun gerekçesiyle kapanır, kayıt kapanmaz', (tester) async {
+    const why = 'Kardeş indirimi Yüzme kaydına bağlı. Önce o kaydın ödemesini tamamlayın.';
+    repo.startResult = const Failure(ValidationException(code: PaymentResult.siblingFirstCode, serverMessage: why));
+    await open(tester);
+    await fill(tester);
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+
+    expect((closed, result?.outcome, result?.closed, result?.message), (true, PaymentOutcome.failed, false, why));
+    expect(result?.siblingFirst, isTrue);
+  });
+
   testWidgets('3D\'siz POS reddi (422 odeme.red_*): form açık kalır, neden satır içinde', (tester) async {
     repo.startResult = const Failure(ValidationException(code: 'odeme.red_baglanti', serverMessage: 'ham banka iletisi'));
     await open(tester);

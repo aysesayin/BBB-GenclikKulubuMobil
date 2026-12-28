@@ -198,13 +198,16 @@ class _BodyState extends State<_Body> {
       PaymentEndReason.expired => l.svcPayExpired,
       PaymentEndReason.refunded => dues ? l.aidatPayRefunded : l.svcPayRefunded,
       PaymentEndReason.closed => end.serverMessage ?? (dues ? l.aidatPayDeclined : l.svcPayClosed),
+      PaymentEndReason.siblingFirst => end.serverMessage ?? l.svcPaySiblingFirst,
     };
     if (end.reason == PaymentEndReason.paid) Haptics.medium();
+    // Kardeş indiriminde kayıt kapanmadı: önce öteki kayıt ödenir, bu kayıt Başvurularım'da ödeme bekler.
+    final closed = end.outcome == PaymentOutcome.failed && end.reason != PaymentEndReason.siblingFirst;
     // Açık alt sayfa varsa (3D'den çıkış sorusu) önce o kapanır.
     final route = ModalRoute.of(context);
     Navigator.of(context)
       ..popUntil((r) => r == route)
-      ..pop(PaymentResult(end.outcome, message: message, closed: end.outcome == PaymentOutcome.failed, code: end.code));
+      ..pop(PaymentResult(end.outcome, message: message, closed: closed, code: end.code));
   }
 
   @override

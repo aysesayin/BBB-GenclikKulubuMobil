@@ -391,6 +391,18 @@ void main() {
       expect((end?.reason, end?.outcome), (PaymentEndReason.expired, PaymentOutcome.failed));
       expect(repo.summaries, isEmpty);
     });
+
+    test('422 kayit.kardes_odemesi_once → ekran sunucunun gerekçesiyle kapanır (önce öteki kayıt), kayıt sorulmaz', () async {
+      const why = 'Kardeş indirimi Yüzme kaydına bağlı. Önce o kaydın ödemesini tamamlayın.';
+      repo.startResult = const Failure(ValidationException(code: PaymentResult.siblingFirstCode, serverMessage: why));
+      final end = await build().submit(_valid);
+      expect(
+        (end?.reason, end?.outcome, end?.serverMessage, end?.code),
+        (PaymentEndReason.siblingFirst, PaymentOutcome.failed, why, PaymentResult.siblingFirstCode),
+      );
+      expect(repo.summaries, isEmpty);
+      expect(const PaymentResult(PaymentOutcome.failed, code: PaymentResult.siblingFirstCode).siblingFirst, isTrue);
+    });
   });
 
   group('BankPage.isReturn', () {

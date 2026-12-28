@@ -367,7 +367,9 @@ class CartViewModel extends LoadableViewModel<CartData> {
         ),
       );
       if (r.outcome != PaymentOutcome.success) {
-        return CheckoutOutcome(r.outcome, message: r.message, confirmed: true, unpaidLeft: ids.length > 1 && !r.closed);
+        // Kardeş indiriminde sunucunun gerekçesi hangi kaydın önce ödeneceğini zaten yazar; veli eşliği uyarısı eklenmez.
+        final unpaidLeft = ids.length > 1 && !r.closed && !r.siblingFirst;
+        return CheckoutOutcome(r.outcome, message: r.message, confirmed: true, unpaidLeft: unpaidLeft);
       }
     }
     return CheckoutOutcome.done(data);

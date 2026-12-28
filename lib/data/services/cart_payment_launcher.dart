@@ -24,6 +24,12 @@ class PaymentResult {
 
   /// Ekranı kapatan sunucu hatasının kodu (ör. `aidat.odeme_kapali`); yoksa null.
   final String? code;
+
+  /// Kardeş indirimi aynı sepetteki öteki kaydın ödemesine bağlı (`odeme/baslat` 422): önce o kayıt ödenir. Bu kayıt
+  /// kapanmadı, ödeme beklemeye devam eder ([closed] false); [message] hangi kaydın önce ödeneceğini yazar.
+  static const siblingFirstCode = 'kayit.kardes_odemesi_once';
+
+  bool get siblingFirst => code == siblingFirstCode;
 }
 
 /// Ödeme bekleyen kaydı (ya da aidatı) öder: kart formu + 3D Secure ekranı açılır, sonuç kesinleşince döner.

@@ -201,6 +201,7 @@
   "svcPayRetryOtherCard": "Andere Karte versuchen",
   "svcPayRefunded": "Deine Zahlung kam nach Ablauf der Reservierungszeit an und es war kein Platz mehr frei, daher konnte keine Anmeldung erstellt werden. Der Betrag wurde auf deine Karte erstattet; je nach Bank kann die Gutschrift einige Tage dauern.",
   "svcPayClosed": "Für diese Anmeldung steht keine Zahlung mehr aus. Du kannst es unter Meine Anmeldungen prüfen.",
+  "svcPaySiblingFirst": "Der Geschwisterrabatt hängt von der anderen Anmeldung in diesem Antrag ab. Schließe zuerst deren Zahlung unter Meine Anmeldungen ab.",
   "svcCardTitle": "Kartendaten",
   "svcCardServiceFee": "Servicegebühr",
   "svcCardAmount": "Zu zahlender Betrag",

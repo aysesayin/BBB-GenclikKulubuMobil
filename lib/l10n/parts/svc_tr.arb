@@ -480,6 +480,7 @@
   "svcPayRetryOtherCard": "Başka kartla dene",
   "svcPayRefunded": "Ödemen rezervasyon süresi dolduktan sonra ulaştı ve yer kalmadığı için kayıt oluşturulamadı. Tutar kartına iade edildi; bankana göre yansıması birkaç gün sürebilir.",
   "svcPayClosed": "Bu kayıt artık ödeme beklemiyor. Başvurularım'dan kontrol edebilirsin.",
+  "svcPaySiblingFirst": "Kardeş indirimi bu başvurudaki öteki kayda bağlı. Önce o kaydın ödemesini Başvurularım'dan tamamla.",
   "svcCardTitle": "Kart bilgileri",
   "svcCardServiceFee": "Hizmet bedeli",
   "svcCardAmount": "Ödenecek tutar",

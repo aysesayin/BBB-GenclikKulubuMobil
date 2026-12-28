@@ -520,6 +520,19 @@ void main() {
       final declined = await vm.checkout();
       expect((declined.kind, declined.unpaidLeft), (PaymentOutcome.failed, false));
     });
+
+    test('kardeş indirimi: önce öteki kayıt ödenmeli → sunucunun gerekçesi, Başvurularım; veli eşliği uyarısı yok', () async {
+      stubCheckout(const Success(CheckoutResult(orderId: 'indirimli', moreOrderIds: ['tam'])));
+      const why = 'Kardeş indirimi Yüzme kaydına bağlı. Önce o kaydın ödemesini tamamlayın.';
+      when(() => payment.pay(any())).thenAnswer(
+        (_) async => const PaymentResult(PaymentOutcome.failed, message: why, code: PaymentResult.siblingFirstCode),
+      );
+      final vm = build();
+      await vm.load();
+      final o = await vm.checkout();
+      expect((o.kind, o.confirmed, o.unpaidLeft, o.message), (PaymentOutcome.failed, true, false, why));
+      verify(() => payment.pay(any())).called(1);
+    });
   });
 
   group('bekleme listesi kalemi (yer tutulamadı)', () {

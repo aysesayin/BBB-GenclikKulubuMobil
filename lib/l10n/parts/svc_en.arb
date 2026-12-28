@@ -205,6 +205,7 @@
   "svcPayRetryOtherCard": "Try another card",
   "svcPayRefunded": "Your payment arrived after the reservation expired and no places were left, so the registration couldn't be created. The amount has been refunded to your card; it may take a few days to appear.",
   "svcPayClosed": "This registration is no longer awaiting payment. You can check it in My applications.",
+  "svcPaySiblingFirst": "The sibling discount depends on the other registration in this application. Complete that registration's payment in My applications first.",
   "svcCardTitle": "Card details",
   "svcCardServiceFee": "Service fee",
   "svcCardAmount": "Amount to pay",

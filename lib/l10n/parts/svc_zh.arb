@@ -201,6 +201,7 @@
   "svcPayRetryOtherCard": "换一张卡重试",
   "svcPayRefunded": "你的付款在预订时限结束后才到达，由于已无名额，未能生成报名。款项已退回你的卡；根据银行不同，到账可能需要几天。",
   "svcPayClosed": "此报名不再等待付款。你可以在“我的报名”中查看。",
+  "svcPaySiblingFirst": "兄弟姐妹优惠取决于本次报名中的另一项报名。请先在“我的报名”中完成该报名的付款。",
   "svcCardTitle": "银行卡信息",
   "svcCardServiceFee": "服务费",
   "svcCardAmount": "应付金额",

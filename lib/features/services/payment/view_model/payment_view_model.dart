@@ -52,6 +52,10 @@ enum PaymentEndReason {
 
   /// Kayıt artık ödeme beklemiyor (süre doldu, iptal edildi); gerekçe [PaymentEnd.serverMessage].
   closed,
+
+  /// Kardeş indirimi aynı sepetteki öteki kayda bağlı ([PaymentResult.siblingFirstCode]): önce o ödenir. Bu kayıt
+  /// ödeme beklemeye devam eder; gerekçe (hangi kayıt) [PaymentEnd.serverMessage].
+  siblingFirst,
 }
 
 class PaymentEnd {
@@ -332,6 +336,10 @@ class PaymentViewModel extends BaseViewModel {
       if (_paymentId != null && (await _status())?.status == PaymentStatus.completed) return const PaymentEnd(PaymentEndReason.paid);
       if (isDisposed) return null;
       return const PaymentEnd(PaymentEndReason.expired);
+    }
+    // Kardeş indirimi: önce aynı sepetteki öteki kayıt ödenir. Form açık kalsaydı her deneme aynı hatayı alırdı.
+    if (e.code == PaymentResult.siblingFirstCode) {
+      return PaymentEnd(PaymentEndReason.siblingFirst, serverMessage: e.serverMessage, code: e.code);
     }
     if (_serverFields[e.code] case final field?) {
       _serverField = (field, switch (field) {
