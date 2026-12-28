@@ -413,6 +413,21 @@ abstract final class BuanMappers {
     'heart': 'heart',
     'tag': 'tag',
     'star': 'star',
+    'clipboard': 'clipboard',
+    'calendar': 'calendar',
+    'clock': 'clock',
+    'pin': 'pin',
+    'shield': 'shield',
+    'tower': 'tower',
+    'mic': 'mic',
+    'compass': 'compass',
+    'route': 'route',
+    'globe': 'globe',
+    'chat': 'chat',
+    'ticket': 'ticket',
+    'coin': 'coin',
+    'ball': 'ball',
+    'qr': 'qr',
   };
 
   static String badgeIcon(Object? v) => _badgeIcons[_str(v).toLowerCase()] ?? 'star';
@@ -436,17 +451,8 @@ abstract final class BuanMappers {
 
   static const tileCount = 6;
 
-  /// Profil "Rozet vitrinim" sticker'ı ([ProfileIcons.badge] anahtarları).
-  static FeaturedBadge featuredBadge(BuanBadge b) => FeaturedBadge(
-    id: b.id,
-    name: b.title,
-    icon: switch (b.icon) {
-      'step' => 'steps',
-      'campfire' => 'camp',
-      final k => k,
-    },
-    tone: b.tile,
-  );
+  /// Profil "Rozet vitrinim" sticker'ı. İkon anahtarı Rozetler sayfasıyla aynı ([BuanIcons.byKey]).
+  static FeaturedBadge featuredBadge(BuanBadge b) => FeaturedBadge(id: b.id, name: b.title, icon: b.icon, tone: b.tile);
 
   static List<BuanBadge> badges(Object? data) => [for (final (i, j) in rows(data).indexed) badge(j, i)];
 

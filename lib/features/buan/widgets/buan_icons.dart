@@ -67,6 +67,16 @@ abstract final class BuanIcons {
   static const waves =
       'M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M2 13c2 0 2-1.5 4-1.5S8 13 10 13s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5';
   static const star = 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z';
+  // Sitenin rozet ikonları (panel/shared/ikonlar/yollar.ts, 28 Ara 2026); katalogda olup uygulamada çizimi olmayanlar.
+  static const clipboard =
+      'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 12l2 2 4-4';
+  static const shield = 'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5zM12 8v4M12 16h.01';
+  static const tower = 'M3 21h18M5 21V9l7-5 7 5v12';
+  static const mic = 'M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8';
+  static const route = 'M6 3a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM18 15a3 3 0 1 0 0 6 3 3 0 1 0 0-6zM6 9v3a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3';
+  static const ticket =
+      'M3 9V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM9 9h.01M15 15h.01M15 9l-6 6';
+  static const coin = 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM9 8h4a2 2 0 0 1 0 4H9zM9 12h4.5a2 2 0 0 1 0 4H9zM9 8v8';
 
   /// Görev karosu ikonu. Türü genel (beyan) görevde ikon başlıktan çıkarılır; Keşfet kartıyla aynı seçim
   /// ([BuanMappers.homeLook]: "Adım At Kazan" adım, "Ankete katıl…" anket). Tanınmazsa tür ikonu (✓).
@@ -134,6 +144,21 @@ abstract final class BuanIcons {
     'trophy' => trophy,
     'camera' => cam,
     'star' => star,
+    'clipboard' => clipboard,
+    'calendar' => AppIcons.calendar,
+    'clock' => AppIcons.clock,
+    'pin' => AppIcons.pin,
+    'shield' => shield,
+    'tower' => tower,
+    'mic' => mic,
+    'compass' => AppIcons.compass,
+    'route' => route,
+    'globe' => AppIcons.globe,
+    'chat' => AppIcons.chat,
+    'ticket' => ticket,
+    'coin' => coin,
+    'ball' => AppIcons.ball,
+    'qr' => qr,
     'music' => AppIcons.music,
     'paw' => paw,
     'cup' => cup,

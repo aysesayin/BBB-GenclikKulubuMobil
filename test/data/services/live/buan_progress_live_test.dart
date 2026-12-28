@@ -125,14 +125,17 @@ void main() {
           'kosulKazanimTuru': null, 'hedef': 1, 'mevcut': 1, 'kazanildi': true, 'kazanmaAni': '2026-12-08T10:00:00Z', 'bonus': 0},
         {'id': 'r2', 'ad': 'Merkez gezgini', 'aciklama': null, 'ikon': 'compass', 'kosulTuru': 'FARKLI_TESIS_GELIS',
           'kosulKazanimTuru': null, 'hedef': 10, 'mevcut': 7, 'kazanildi': false, 'kazanmaAni': null, 'bonus': 100},
+        {'id': 'r3', 'ad': 'Erişilebilir', 'aciklama': null, 'ikon': 'accessible', 'kosulTuru': 'ILK_TAMAMLAMA',
+          'kosulKazanimTuru': null, 'hedef': 1, 'mevcut': 0, 'kazanildi': false, 'kazanmaAni': null, 'bonus': 0},
       ],
     });
     final list = (await s.badges()).dataOrNull!;
-    expect([for (final b in list) (b.id, b.earned, b.icon)], [('r1', true, 'step'), ('r2', false, 'star')]);
+    // Çizimi olmayan katalog adı (accessible) yıldız olur.
+    expect([for (final b in list) (b.id, b.earned, b.icon)], [('r1', true, 'step'), ('r2', false, 'compass'), ('r3', false, 'star')]);
     final locked = list[1];
     expect((locked.conditionKind, locked.current, locked.target, locked.bonus, locked.description), ('FARKLI_TESIS_GELIS', 7, 10, 100, ''));
     expect(list[0].earnedAt, DateTime.utc(2026, 12, 8, 10));
-    expect(list.map((b) => b.tile), [1, 2]);
+    expect(list.map((b) => b.tile), [1, 2, 3]);
   });
 
   group('lig', () {

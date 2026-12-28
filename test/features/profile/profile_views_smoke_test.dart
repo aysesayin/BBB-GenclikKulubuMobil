@@ -168,7 +168,7 @@ void main() {
           featuredBadges: [
             FeaturedBadge(id: 'a', name: '7 Gün Seri', icon: 'flame', tone: 6),
             FeaturedBadge(id: 'b', name: 'Kültür Avcısı', icon: 'museum', tone: 4),
-            FeaturedBadge(id: 'c', name: 'Kamp Ateşi', icon: 'camp', tone: 2),
+            FeaturedBadge(id: 'c', name: 'Kamp Ateşi', icon: 'campfire', tone: 2),
           ],
         ),
       ),

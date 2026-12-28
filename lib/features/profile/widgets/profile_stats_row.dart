@@ -6,7 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/profile/profile_stats.dart';
 import '../../../l10n/l10n.dart';
-import 'profile_icons.dart';
+import '../../buan/widgets/buan_icons.dart';
 
 /// Sayaç ızgarası: toplam BUAN (mor), etkinlik (turkuaz), fırsat (pembe) ve ilçe sırası (yeşil). Her karo
 /// dokununca ayrıntısını açar (Puanlarım, Başvurularım, Fırsatlarım › Kullanıldı, lig tablosu); geri çağrısı
@@ -194,7 +194,8 @@ class _BadgeSticker extends StatelessWidget {
             boxShadow: [BoxShadow(color: p.onTile, offset: const Offset(3, 3))],
           ),
           alignment: Alignment.center,
-          child: AppIcon(ProfileIcons.badge(badge.icon), size: 30, color: p.onTile, strokeWidth: 2),
+          // Rozetler sayfasıyla aynı ikon (BU'AN › Rozetler, BadgeTile).
+          child: AppIcon(BuanIcons.byKey(badge.icon), size: 30, color: p.onTile, strokeWidth: 2),
         ),
       ),
     );
