@@ -17,8 +17,8 @@ enum LeagueZone { promotion, safe, relegation }
 /// Canlıda (`buan/lig`) katılım açık rızayla: katılmayan kişi başlangıç kademesinin sıralamasını önizler ve ilçe +
 /// onayla katılır ([join]); katılan ilçesini ayda bir değiştirir ya da ayrılır ([leave]). İlçe sıralaması kişinin kendi
 /// ilçesidir; bölgeler satırlarda sunucudan gelir. Uç yayında değilse ya da kapalıysa ([soon]) sayfa açık durmaz,
-/// BU'AN'a döner (`LeaveWhenUnavailable`); kapsam değişimi de yeniden istemez. Diğer kademeler ([setTier]) sitedeki gibi
-/// merdivenden seçilir ve Genel'de salt okunur izlenir; katılmayan da bakabilir.
+/// BU'AN'a döner (`LeaveWhenUnavailable`); kapsam değişimi de yeniden istemez. Diğer kademeler ([setTier]) durum
+/// kartındaki lig adından seçilir ve Genel'de salt okunur izlenir; katılmayan da bakabilir.
 class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavailable<BuanLeague> {
   LeagueViewModel(this._repo) {
     _repo.balance.addListener(notify);
@@ -48,7 +48,7 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
     return load();
   }
 
-  /// Yalnız sıralamada yeri olan kişi için (toplam "Sen" satırında yazar).
+  /// Yalnız sıralamada yeri olan kişi için (toplam durum kartında yazar).
   Future<void> _readTotal() async {
     if (isDisposed || _totalRead || me == null) return;
     _totalRead = true;
@@ -105,8 +105,22 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
   /// Katıl / ilçe kaydet / ayrıl isteği sürüyor.
   bool get busy => _busy;
 
+  /// Ekrandaki görünüm: yeni kapsam ya da kademe yüklenirken önceki kalır.
+  BuanLeague? get _shown => state.dataOrPrevious;
+
+  /// Başka kapsam ya da kademe yükleniyor: ekrandaki sıralama henüz öncekinin (soluk çizilir).
+  bool get switching => state.isLoading && _shown != null && (_shown!.scope != _scope || _shown!.shownTier != selectedTier);
+
+  BuanLeague? _standing;
+
+  /// Kişinin kendi ligindeki (Genel) son durumu: durum kartı İlçe sıralaması açıkken de bunu gösterir.
+  BuanLeague? get standing {
+    final d = _shown;
+    return _standing ?? (d != null && d.scope == BuanLeagueScope.global && !d.watching ? d : null);
+  }
+
   /// Kişi lige katılıyor (mock'ta hep).
-  bool get joined => (state.dataOrNull?.join ?? BuanLeagueJoin.joined) == BuanLeagueJoin.joined;
+  bool get joined => (_shown?.join ?? BuanLeagueJoin.joined) == BuanLeagueJoin.joined;
 
   /// Kapsam sekmeleri yalnız katılana (katılmayan başlangıç kademesini önizler).
   bool get showScopes => joined && !watching;
@@ -189,6 +203,10 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
     _districtId ??= data.districtId;
     final sorted = [...data.entries]..sort((a, b) => b.points.compareTo(a.points));
     var list = sorted.map((e) => e.copyWith(name: kvkkShortName(e.name))).toList();
+    final own = data.me?.copyWith(name: kvkkShortName(data.me!.name));
+    if (data.scope == BuanLeagueScope.global && !data.watching) {
+      _standing = data.copyWith(entries: list, me: list.where((e) => e.isMe).firstOrNull ?? own);
+    }
     final localFiltered = data.scope != _scope;
     if (localFiltered) {
       final d = districtId;
@@ -198,26 +216,21 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
       };
       list = [for (var i = 0; i < list.length; i++) list[i].copyWith(rank: i + 1)];
     }
-    final me = data.me?.copyWith(name: kvkkShortName(data.me!.name));
     final meRanked = list.where((e) => e.isMe).firstOrNull;
-    return data.copyWith(entries: list, scope: _scope, me: localFiltered ? meRanked : (meRanked ?? me));
+    return data.copyWith(entries: list, scope: _scope, me: localFiltered ? meRanked : (meRanked ?? own));
   }
 
-  List<BuanLeagueEntry> get entries => state.dataOrNull?.entries ?? const [];
-
-  /// Podyum: ilk üç (1., 2., 3. sırada).
-  List<BuanLeagueEntry> get podium => entries.take(3).toList();
-  List<BuanLeagueEntry> get rest => entries.skip(3).toList();
-  BuanLeagueEntry? get me => state.dataOrNull?.me;
+  List<BuanLeagueEntry> get entries => _shown?.entries ?? const [];
+  BuanLeagueEntry? get me => _shown?.me;
 
   /// Bölgeler yalnız Genel kapsamda anlamlıdır (lig grubu). En üst ligde yalnız düşme, en altta yalnız yükselme vardır.
   bool get showZones {
-    final d = state.dataOrNull;
-    return d != null && _scope == BuanLeagueScope.global && (d.promoteCount > 0 || d.relegateCount > 0);
+    final d = _shown;
+    return d != null && d.scope == BuanLeagueScope.global && (d.promoteCount > 0 || d.relegateCount > 0);
   }
 
   LeagueZone? zoneOf(int rank) {
-    final d = state.dataOrNull;
+    final d = _shown;
     if (d == null || !showZones) return null;
     if (d.serverZones) {
       final row = [...entries, ?me].where((e) => e.rank == rank).firstOrNull;
@@ -232,20 +245,31 @@ class LeagueViewModel extends LoadableViewModel<BuanLeague> with SoonWhenUnavail
     return LeagueZone.safe;
   }
 
-  /// Bu satırın üstüne bölge başlığı çizilmeli mi? (podyum sonrası ilk satır ve bölge geçişleri)
-  LeagueZone? zoneHeaderBefore(int index) {
-    final list = rest;
-    final z = zoneOf(list[index].rank);
-    if (z == null) return null;
-    if (index == 0) return z;
-    return zoneOf(list[index - 1].rank) == z ? null : z;
+  /// [index]. satır yükselenlerin sonuncusu: altına "İlk 10 … Lig'e çıkar" sınırı çizilir.
+  bool promotionEndsAt(int index) {
+    final list = entries;
+    return zoneOf(list[index].rank) == LeagueZone.promotion &&
+        (index == list.length - 1 || zoneOf(list[index + 1].rank) != LeagueZone.promotion);
   }
 
-  bool get inPromotion => me != null && zoneOf(me!.rank) == LeagueZone.promotion;
+  /// [index]. satır düşenlerin ilki: üstüne "Son 3 … Lig'e düşer" sınırı çizilir.
+  bool relegationStartsAt(int index) {
+    final list = entries;
+    return zoneOf(list[index].rank) == LeagueZone.relegation && (index == 0 || zoneOf(list[index - 1].rank) != LeagueZone.relegation);
+  }
+
+  /// Kişi kendi liginde yükselenler arasında ([standing]).
+  bool get inPromotion {
+    final d = standing;
+    final m = d?.me;
+    if (d == null || m == null || d.promoteCount == 0) return false;
+    if (!d.serverZones) return m.rank <= d.promoteCount;
+    return (d.entries.where((e) => e.isMe).firstOrNull ?? m).zone == BuanLeagueZone.promotion;
+  }
 
   /// Seçili ilçenin adı ("Bursa dışı" kodu için null döner; ekran yerelleştirir, bkz. [isOutsideBursa]).
   String? get districtName {
-    final d = state.dataOrNull;
+    final d = _shown;
     final id = districtId;
     if (d == null || id == null) return null;
     return d.districts.where((x) => x.id == id).firstOrNull?.name;

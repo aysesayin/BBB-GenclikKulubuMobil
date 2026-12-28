@@ -2,25 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/base/base_view.dart';
+import '../../../../core/base/view_state.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_league.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
-import '../../widgets/buan_skeleton.dart';
 import '../view_model/child_league_view_model.dart';
 import '../view_model/league_view_model.dart';
 import '../widgets/child_league_section.dart';
 import '../widgets/league_join.dart';
-import '../widgets/league_tiers.dart';
+import '../widgets/league_status_card.dart';
 import '../widgets/league_widgets.dart';
-import '../widgets/season_countdown.dart';
 
-/// E4 · Haftalık Lig. Canlıda katılım açık rızayla: katılmayan kişi üstte katılım kartını ve başlangıç kademesinin
-/// önizlemesini görür; katılan için kapsam sekmeleri ve listenin altında katılım ayarı (ilçe, ayrıl).
+/// E4 · Haftalık Lig (A tasarımı "Önce sen", 21 Ara 2026): üstte tek durum kartı ([LeagueStatusCard]), altında sade
+/// sıralama. Podyum, kural kutusu, lig şeridi ve yapışkan "Sen" satırı bilerek yok. Canlıda katılım açık rızayla:
+/// katılmayan karttan katılır ve başlangıç kademesinin önizlemesini görür; katılanın ayarı (ilçe, ayrıl) listenin
+/// altında.
 class LeagueView extends StatelessWidget {
   const LeagueView({super.key});
 
@@ -42,77 +42,58 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<LeagueViewModel>();
     final l = context.l10n;
-    final p = context.palette;
-    final data = vm.state.dataOrNull;
-    final me = vm.me;
     final tabBar = AppSpacing.tabBarHeight + MediaQuery.paddingOf(context).bottom;
-    const scopes = BuanLeagueScope.values;
+    final failed = switch (vm.state) {
+      ViewError(cached: null) => true,
+      _ => false,
+    };
     // Lig ucu okunamazsa sayfa açık durmaz ("Yakında" yok).
     return LeaveWhenUnavailable(
       unavailable: vm.soon,
       fallback: Routes.buan,
       child: Scaffold(
-        backgroundColor: p.bg,
-        body: Stack(
+        backgroundColor: context.palette.bg,
+        body: Column(
           children: [
-            Column(
-              children: [
-                AppBackHeader(
-                  title: l.buanLeagueTitle,
-                  trailing: [if (data != null && data.enabled) SeasonCountdown(endsAt: data.seasonEndsAt)],
-                ),
-                // Sitedeki sıra: önce lig merdiveni (başka ligin sıralaması salt okunur açılır), altında kapsam sekmeleri.
-                if (vm.tiers.isNotEmpty && (data?.enabled ?? true))
-                  LeagueTierPicker(tiers: vm.tiers, selected: vm.selectedTier, onSelected: vm.setTier),
-                if (vm.showScopes && (data?.enabled ?? true))
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                    child: SegmentedTabs(
-                      labels: [l.buanLeagueScopeGlobal, l.buanLeagueScopeDistrict],
-                      index: scopes.indexOf(vm.scope),
-                      onChanged: (i) => vm.setScope(scopes[i]),
-                    ),
-                  ),
-                if (vm.scope == BuanLeagueScope.district && data != null && data.districtBrowsable && data.districts.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: _DistrictButton(vm: vm, districts: data.districts),
-                    ),
-                  ),
-                Expanded(
-                  child: ViewStateBuilder<BuanLeague>(
-                    state: vm.state,
-                    onRetry: vm.load,
-                    skeleton: (_) =>
-                        MediaQuery.removePadding(context: context, removeTop: true, child: const BuanSkeleton(rows: 7, rowHeight: 52)),
-                    builder: (context, league, {required offline}) =>
-                        _Content(league: league, offline: offline, bottom: tabBar + (me == null ? 16 : (vm.total == null ? 72 : 88))),
-                  ),
-                ),
-              ],
-            ),
-            if (me != null)
-              Positioned(
-                left: 12,
-                right: 12,
-                bottom: tabBar + 8,
-                child: LeagueMeBar(
-                  me: me,
-                  total: vm.total,
-                  subtitle: vm.scope != BuanLeagueScope.global
-                      ? null
-                      : vm.inPromotion
-                      ? l.buanLeagueInPromotion
-                      : (data?.pointsToPromotion != null ? l.buanLeagueToPromotion(Fmt.number(data!.pointsToPromotion!)) : null),
-                ),
+            AppBackHeader(title: l.buanLeagueTitle),
+            // Başka lig açılamadıysa kart yerinde kalır: kendi ligine buradan dönülür.
+            if (failed && vm.tiers.isNotEmpty) LeagueStatusCard(vm: vm),
+            Expanded(
+              child: ViewStateBuilder<BuanLeague>(
+                state: vm.state,
+                onRetry: vm.load,
+                skeleton: (_) => MediaQuery.removePadding(context: context, removeTop: true, child: const _Skeleton()),
+                builder: (context, league, {required offline}) => _Content(vm: vm, league: league, offline: offline, bottom: tabBar + 16),
               ),
+            ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Durum kartı, başlık ve satırların yeri.
+class _Skeleton extends StatelessWidget {
+  const _Skeleton();
+
+  @override
+  Widget build(BuildContext context) => Shimmer(
+    child: ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      children: const [
+        SkeletonBox(height: 190, radius: AppRadii.card),
+        SizedBox(height: 26),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SkeletonBox(width: 120, height: 24),
+        ),
+        SizedBox(height: 16),
+        SkeletonBox(height: 400, radius: AppRadii.tile),
+      ],
+    ),
+  );
 }
 
 class _DistrictButton extends StatelessWidget {
@@ -165,118 +146,89 @@ class _DistrictButton extends StatelessWidget {
 }
 
 class _Content extends StatelessWidget {
-  const _Content({required this.league, required this.offline, required this.bottom});
+  const _Content({required this.vm, required this.league, required this.offline, required this.bottom});
 
+  final LeagueViewModel vm;
   final BuanLeague league;
   final bool offline;
   final double bottom;
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.read<LeagueViewModel>();
-    final childVm = context.read<ChildLeagueViewModel>();
-    Future<void> refresh() async {
-      await Future.wait([vm.refresh(), childVm.load()]);
-    }
-
-    final p = context.palette;
     final l = context.l10n;
-    final rest = vm.rest;
-    final watching = league.watching ? LeagueWatchingCard(joined: vm.joined, onBack: () => vm.setTier(null)) : null;
-    final rules = league.promoteTo != null && league.relegateTo != null
-        ? l.buanLeagueRules(league.tierName, league.promoteCount, league.promoteTo!, league.relegateCount, league.relegateTo!)
-        : l.buanLeagueTierOnly(league.tierName);
     if (!league.enabled) {
       return EmptyState(title: l.buanLeagueOffTitle, message: l.buanLeagueOffMessage);
     }
-    // Katılım kartı (canlı): katılmayan için üstte, katılan için listenin altında ayar.
-    final Widget? joinCard = switch (league.join) {
-      _ when league.watching => null,
-      BuanLeagueJoin.joined => null,
-      BuanLeagueJoin.notJoined => LeagueJoinCard(league: league),
-      final j => LeagueNoticeCard(join: j),
-    };
-    final settings = league.join == BuanLeagueJoin.joined && !league.districtBrowsable && !league.watching
-        ? LeagueMembershipCard(league: league)
-        : null;
-    if (league.entries.isEmpty) {
-      if (watching != null) {
-        return RefreshIndicator(
-          onRefresh: refresh,
-          child: ListView(
-            padding: EdgeInsets.only(bottom: bottom),
-            children: [
-              if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
-              LeagueRulesCard(text: '$rules\n${l.ligWatchingEmpty}'),
-              watching,
-            ],
-          ),
-        );
-      }
-      if (joinCard == null && settings == null) {
-        return EmptyState(title: l.buanLeagueEmptyTitle, message: l.buanLeagueEmptyMessage);
-      }
-      return RefreshIndicator(
-        onRefresh: refresh,
-        child: ListView(
-          padding: EdgeInsets.only(bottom: bottom),
-          children: [
-            if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
-            ?joinCard,
-            LeagueRulesCard(text: l.buanLeagueEmptyTitle),
-            ?settings,
-            ChildLeagueSection(league: league),
-          ],
-        ),
-      );
-    }
+    final watching = league.watching;
+    final district = league.scope == BuanLeagueScope.district;
+    final place = league.districts.where((d) => d.id == vm.districtId).firstOrNull;
     return RefreshIndicator(
-      onRefresh: refresh,
+      onRefresh: () => Future.wait([vm.refresh(), context.read<ChildLeagueViewModel>().load()]),
       child: ListView(
-        padding: EdgeInsets.zero,
+        padding: EdgeInsets.only(bottom: bottom),
         children: [
           if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
-          ?joinCard,
-          LeagueRulesCard(text: joinCard != null ? '$rules\n${l.buanLeaguePreview}' : rules),
-          ?watching,
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-            child: LeaguePodium(top: vm.podium),
+          LeagueStatusCard(vm: vm, league: league),
+          if (!watching && (league.join == BuanLeagueJoin.parentRequired || league.join == BuanLeagueJoin.ineligible))
+            LeagueNoticeCard(join: league.join),
+          LeagueListHeader(
+            // İlçe seçilebiliyorsa adı alttaki düğmede yazar.
+            title: district && place != null && !league.districtBrowsable ? leagueDistrictName(l, place) : l.ligRanking,
+            scope: vm.showScopes ? vm.scope : null,
+            onScope: vm.setScope,
           ),
-          Container(
-            constraints: BoxConstraints(minHeight: rest.isEmpty ? 0 : 120),
-            padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottom),
-            decoration: BoxDecoration(
-              color: p.sf,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadii.card)),
+          if (district && league.districtBrowsable && league.districts.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _DistrictButton(vm: vm, districts: league.districts),
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Satırlardaki sayının ne olduğu: haftalık puan (toplam bakiye değil). Ekran okuyucuda her satır söyler.
-                if (rest.isNotEmpty)
-                  ExcludeSemantics(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        l.ligWeekPoints,
-                        textAlign: TextAlign.end,
-                        style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
-                      ),
-                    ),
-                  ),
-                for (var i = 0; i < rest.length; i++) ...[
-                  if (vm.zoneHeaderBefore(i) case final z?) LeagueZoneHeader(zone: z),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: LeagueRow(entry: rest[i]),
-                  ),
-                ],
-                if (settings != null) Padding(padding: const EdgeInsets.only(top: 6), child: settings),
-                if (watching == null) ChildLeagueSection(league: league),
-              ],
-            ),
+          // Başka kapsam ya da lig yüklenirken önceki sıralama soluk durur.
+          AnimatedOpacity(
+            opacity: vm.switching ? .4 : 1,
+            duration: AppDurations.fast,
+            child: league.entries.isEmpty
+                ? _EmptyRanking(watching: watching)
+                : LeagueRanking(vm: vm, league: league),
           ),
+          if (league.join == BuanLeagueJoin.joined && !league.districtBrowsable && !watching) LeagueMembershipCard(league: league),
+          if (!watching) ChildLeagueSection(league: league),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyRanking extends StatelessWidget {
+  const _EmptyRanking({required this.watching});
+
+  final bool watching;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.tile)),
+      child: Column(
+        children: [
+          Text(
+            watching ? l.ligWatchingEmpty : l.buanLeagueEmptyTitle,
+            textAlign: TextAlign.center,
+            style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
+          ),
+          if (!watching) ...[
+            const SizedBox(height: 4),
+            Text(
+              l.buanLeagueEmptyMessage,
+              textAlign: TextAlign.center,
+              style: AppTypography.body(14, color: p.mut),
+            ),
+          ],
         ],
       ),
     );

@@ -8,172 +8,169 @@ import '../../../../l10n/l10n.dart';
 import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_ui.dart';
 import '../view_model/league_view_model.dart';
+import 'league_tiers.dart';
 
-/// Kural kartı: kupa karosu + lig kuralı ("Gümüş Lig · ilk 10 Altın Lig'e yükselir…"); lig ucu yokken tek satır açıklama.
-class LeagueRulesCard extends StatelessWidget {
-  const LeagueRulesCard({super.key, required this.text});
+/// "Sıralama" başlığı ve sağında Genel / İlçem sekmeleri; büyük yazıda sekmeler alt satıra iner.
+class LeagueListHeader extends StatelessWidget {
+  const LeagueListHeader({super.key, required this.title, this.scope, this.onScope});
 
-  final String text;
+  final String title;
+
+  /// null → sekme yok (katılmayan ya da başka ligi izleyen).
+  final BuanLeagueScope? scope;
+  final ValueChanged<BuanLeagueScope>? onScope;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.md)),
-      child: Row(
+    final l = context.l10n;
+    return Padding(
+      // Sağda sekmenin kendi boşluğu (9) düşülür: yazısı listenin kenarıyla hizalı.
+      padding: const EdgeInsets.fromLTRB(20, 14, 11, 4),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 16,
         children: [
-          IconTile(icon: BuanIcons.trophy, color: p.tile3, size: 34, radius: 12, iconSize: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink),
+          Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Semantics(
+              header: true,
+              child: Text(title, style: AppTypography.sectionTitle.copyWith(color: context.palette.ink)),
             ),
           ),
+          if (scope != null)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final s in BuanLeagueScope.values)
+                  _ScopeTab(
+                    label: s == BuanLeagueScope.global ? l.buanLeagueScopeGlobal : l.buanLeagueScopeDistrict,
+                    selected: s == scope,
+                    onTap: () => onScope?.call(s),
+                  ),
+              ],
+            ),
         ],
       ),
     );
   }
 }
 
-/// İlk üç: 2 · 1 · 3 sıralı podyum.
-class LeaguePodium extends StatelessWidget {
-  const LeaguePodium({super.key, required this.top});
+/// Altı çizili sekme: seçili olan renk, kalınlık ve çizgiyle belli.
+class _ScopeTab extends StatelessWidget {
+  const _ScopeTab({required this.label, required this.selected, required this.onTap});
 
-  final List<BuanLeagueEntry> top;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final ring = [p.cta, p.tile3, p.tile6];
-    final avatar = [p.tile6, p.tile2, p.tile1];
-    final order = [1, 0, 2].where((i) => i < top.length).toList();
-    final row = Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        for (var k = 0; k < order.length; k++) ...[
-          if (k > 0) const SizedBox(width: 10),
-          Expanded(
-            child: _Step(
-              entry: top[order[k]],
-              first: order[k] == 0,
-              height: const [96.0, 70.0, 52.0][order[k]],
-              ring: ring[order[k]],
-              avatar: avatar[order[k]],
-            ),
-          ),
-        ],
-      ],
-    );
-    return Semantics(container: true, label: context.l10n.buanLeaguePodium, child: row);
-  }
-}
-
-class _Step extends StatelessWidget {
-  const _Step({required this.entry, required this.first, required this.height, required this.ring, required this.avatar});
-
-  /// null → boş koltuk.
-  final BuanLeagueEntry entry;
-  final bool first;
-  final double height;
-  final Color ring, avatar;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final size = first ? 76.0 : 62.0;
-    final pts = Fmt.number(entry.points);
-    final name = kvkkShortName(entry.name);
-    return Semantics(
-      label: context.l10n.buanLeagueRowSemantics(entry.rank, name, pts),
-      excludeSemantics: true,
-      child: Column(
-        children: [
-          Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: avatar,
-              shape: BoxShape.circle,
-              border: Border.all(color: ring, width: 3),
-            ),
-            alignment: Alignment.center,
-            child: Text(entry.initials, style: AppTypography.display(20, color: p.onTile)),
+    return Pressable(
+      onTap: onTap,
+      haptic: PressHaptic.selection,
+      scale: PressScale.small,
+      selected: selected,
+      borderRadius: BorderRadius.circular(AppRadii.sm),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        alignment: Alignment.center,
+        // Sekme içeriği kadar geniş (Container hizalaması satırı doldurmasın).
+        child: IntrinsicWidth(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: AppTypography.body(15, weight: selected ? FontWeight.w900 : FontWeight.w800, color: selected ? p.purT : p.mut),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                height: 3,
+                decoration: BoxDecoration(color: selected ? p.purT : Colors.transparent, borderRadius: BorderRadius.circular(2)),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.body(14, weight: FontWeight.w900, color: p.ink),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            pts,
-            style: AppTypography.number(12, weight: FontWeight.w800, color: p.purT),
-          ),
-          // Sıralama haftalık puanla: sayı diğer ekranlardaki toplam bakiye değil.
-          Text(
-            context.l10n.ligThisWeek,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.body(11, weight: FontWeight.w800, color: p.mut),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            height: height,
-            padding: const EdgeInsets.only(top: 8),
-            alignment: Alignment.topCenter,
-            decoration: BoxDecoration(
-              color: ring,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            ),
-            // Kolay Modda (1.5) basamak yüksekliğine sığmayan sıra numarası küçülür, kırpılmaz.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text('${entry.rank}', style: AppTypography.display(28, color: p.onTile)),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Bölge ayırıcısı: çizgi · ok · etiket · çizgi.
-class LeagueZoneHeader extends StatelessWidget {
-  const LeagueZoneHeader({super.key, required this.zone});
+/// Sıralama kartı: bütün satırlar tek zeminde; yükselme ve düşme sınırı tam yerinde tek satır.
+class LeagueRanking extends StatelessWidget {
+  const LeagueRanking({super.key, required this.vm, required this.league});
 
-  final LeagueZone zone;
+  final LeagueViewModel vm;
+  final BuanLeague league;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final (String label, Color c, String icon) = switch (zone) {
-      LeagueZone.promotion => (l.buanLeagueZoneUp, p.grnT, BuanIcons.arrowUp),
-      LeagueZone.safe => (l.buanLeagueZoneSafe, p.mut, BuanIcons.flat),
-      LeagueZone.relegation => (l.buanLeagueZoneDown, p.pinkT, BuanIcons.arrowDown),
-    };
-    Widget line() => Expanded(child: Container(height: 2, color: c.withValues(alpha: .5)));
+    final rows = league.entries;
+    final children = <Widget>[];
+    var divide = false;
+    void add(Widget child, {required bool plain}) {
+      if (divide && plain) {
+        children.add(Divider(height: 1, thickness: 1, indent: 14, endIndent: 14, color: p.line.withValues(alpha: .6)));
+      }
+      children.add(child);
+      divide = plain;
+    }
+
+    for (var i = 0; i < rows.length; i++) {
+      final down = league.relegateTo;
+      final up = league.promoteTo;
+      if (down != null && vm.relegationStartsAt(i)) {
+        add(LeagueZoneLine(text: l.ligDown(league.relegateCount, down), up: false), plain: false);
+      }
+      add(LeagueRow(entry: rows[i]), plain: !rows[i].isMe);
+      if (up != null && vm.promotionEndsAt(i)) {
+        add(LeagueZoneLine(text: l.ligUp(league.promoteCount, up), up: true), plain: false);
+      }
+    }
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(AppRadii.tile)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+  }
+}
+
+/// Lig sınırı: "↑ İlk 10 Altın Lig'e çıkar" / "↓ Son 3 Bronz Lig'e düşer".
+class LeagueZoneLine extends StatelessWidget {
+  const LeagueZoneLine({super.key, required this.text, required this.up});
+
+  final String text;
+  final bool up;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final c = up ? p.grnT : p.pinkT;
     return Semantics(
-      header: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+      container: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+        color: up ? p.grnS : p.pinkS,
         child: Row(
           children: [
-            line(),
-            const SizedBox(width: 8),
-            AppIcon(icon, size: 14, color: c, strokeWidth: 3),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: AppTypography.body(12, weight: FontWeight.w900, color: c),
+            AppIcon(up ? BuanIcons.arrowUp : BuanIcons.arrowDown, size: 14, color: c, strokeWidth: 3),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                text,
+                style: AppTypography.body(13, weight: FontWeight.w800, color: c),
+              ),
             ),
-            const SizedBox(width: 8),
-            line(),
           ],
         ),
       ),
@@ -181,7 +178,7 @@ class LeagueZoneHeader extends StatelessWidget {
   }
 }
 
-/// Liste satırı (4. sıradan itibaren).
+/// Sıralama satırı: sıra (ilk üçte madalya), baş harfler, ad, bu haftaki puan. Kişinin satırı mor zeminli.
 class LeagueRow extends StatelessWidget {
   const LeagueRow({super.key, required this.entry});
 
@@ -191,35 +188,34 @@ class LeagueRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final av = [p.tile6, p.tile2, p.tile1, p.tile3, p.tile4, p.tile5][entry.rank % 6];
-    final name = entry.isMe ? l.buanLeagueMeName(kvkkShortName(entry.name)) : kvkkShortName(entry.name);
+    final me = entry.isMe;
+    final name = me ? l.buanLeagueMeName(kvkkShortName(entry.name)) : kvkkShortName(entry.name);
     final pts = Fmt.number(entry.points);
+    // Kendi düğümü: yoksa ekran okuyucu bütün sıralamayı tek parça okur.
     return Semantics(
+      container: true,
       label: l.buanLeagueRowSemantics(entry.rank, name, pts),
       excludeSemantics: true,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 52),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: entry.isMe ? p.purS : Colors.transparent, borderRadius: BorderRadius.circular(AppRadii.md)),
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        color: me ? p.purS : null,
         child: Row(
           children: [
-            SizedBox(
-              width: 26,
-              child: _Rank(rank: entry.rank, color: p.mut),
-            ),
+            _Rank(rank: entry.rank, color: me ? p.ink : p.mut),
             const SizedBox(width: 12),
-            _Avatar(initials: entry.initials, color: av),
+            _Avatar(initials: entry.initials, color: me ? p.sf : p.purS),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink),
+                style: AppTypography.body(15, weight: me ? FontWeight.w900 : FontWeight.w800, color: p.ink),
               ),
             ),
             const SizedBox(width: 8),
-            Text(pts, style: AppTypography.number(14, color: p.purT)),
+            Text(pts, style: AppTypography.number(15, color: me ? p.purT : p.ink)),
           ],
         ),
       ),
@@ -227,7 +223,7 @@ class LeagueRow extends StatelessWidget {
   }
 }
 
-/// 26 px sütunda sıra numarası: büyük yazıda iki basamak alt satıra kırılmasın diye tek satır, sığmazsa küçülür.
+/// Sıra numarası: ilk üçte madalya. Büyük yazıda iki basamak kırılmasın diye tek satır, sığmazsa küçülür.
 class _Rank extends StatelessWidget {
   const _Rank({required this.rank, required this.color});
 
@@ -235,11 +231,24 @@ class _Rank extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    alignment: AlignmentDirectional.centerStart,
-    child: Text('$rank', maxLines: 1, style: AppTypography.number(15, color: color)),
-  );
+  Widget build(BuildContext context) {
+    final medal = LeagueColors.ofRank(rank);
+    return Container(
+      width: 28,
+      height: 28,
+      padding: EdgeInsets.all(medal == null ? 0 : 4),
+      alignment: Alignment.center,
+      decoration: medal == null ? null : BoxDecoration(color: medal, shape: BoxShape.circle),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          '$rank',
+          maxLines: 1,
+          style: AppTypography.number(medal == null ? 15 : 14, color: medal == null ? color : context.palette.onTile),
+        ),
+      ),
+    );
+  }
 }
 
 class _Avatar extends StatelessWidget {
@@ -250,8 +259,8 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     alignment: Alignment.center,
@@ -260,85 +269,8 @@ class _Avatar extends StatelessWidget {
       child: Text(
         initials,
         maxLines: 1,
-        style: AppTypography.body(13, weight: FontWeight.w900, color: context.palette.onTile),
+        style: AppTypography.body(13, weight: FontWeight.w900, color: context.palette.purT),
       ),
     ),
   );
-}
-
-/// Alt navigasyonun üstünde yapışkan "Sen" satırı: sağda bu haftaki puan, adın altında toplam puan ([total]) ve
-/// yükselmeye kalan ([subtitle]).
-class LeagueMeBar extends StatelessWidget {
-  const LeagueMeBar({super.key, required this.me, this.total, this.subtitle});
-
-  final BuanLeagueEntry me;
-
-  /// Diğer ekranlardaki toplam puan; okunamadıysa null (satır çizilmez).
-  final int? total;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final l = context.l10n;
-    final pts = Fmt.number(me.points);
-    final notes = [if (total case final t?) l.ligTotal(Fmt.number(t)), ?subtitle];
-    return Semantics(
-      container: true,
-      label: [l.buanLeagueRowSemantics(me.rank, l.buanLeagueMe, pts), ...notes].join('. '),
-      excludeSemantics: true,
-      child: Container(
-        // Büyük yazıda satır içeriğe göre uzar (WCAG 1.4.4).
-        constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: p.buanFill,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [BoxShadow(color: p.buanShadow.withValues(alpha: .4), blurRadius: 24, offset: const Offset(0, 10))],
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 26,
-              child: _Rank(rank: me.rank, color: p.onBuan),
-            ),
-            const SizedBox(width: 12),
-            _Avatar(initials: me.initials, color: p.yelS),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l.buanLeagueMe,
-                    style: AppTypography.body(15, weight: FontWeight.w900, color: p.onBuan),
-                  ),
-                  for (final note in notes)
-                    Text(
-                      note,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body(11, weight: FontWeight.w800, color: p.onBuan),
-                    ),
-                ],
-              ),
-            ),
-            // Koyu temada mor zemin açık: turkuaz puan 2,8:1 kalır, düz beyaz yazılır (WCAG 1.4.3).
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(pts, style: AppTypography.number(15, color: p.isDark ? p.onBuan : p.glow)),
-                Text(
-                  l.ligThisWeek,
-                  style: AppTypography.body(11, weight: FontWeight.w800, color: p.onBuan),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

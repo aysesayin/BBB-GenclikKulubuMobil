@@ -79,11 +79,10 @@ void main() {
     verifyNever(() => repo.points(page: any(named: 'page')));
   });
 
-  test('podyum, liste ve KVKK kısaltılmış adlar', () async {
+  test('sıralama ve KVKK kısaltılmış adlar', () async {
     final vm = LeagueViewModel(repo);
     await vm.load();
-    expect(vm.podium.map((e) => e.rank), [1, 2, 3]);
-    expect(vm.rest, hasLength(12));
+    expect(vm.entries.map((e) => e.rank), [for (var i = 1; i <= 15; i++) i]);
     expect(vm.me?.rank, 14);
     expect(vm.me?.name, 'Ayşe Y.');
     expect(vm.entries.every((e) => RegExp(r'^\S+ \S\.$').hasMatch(e.name)), isTrue);
@@ -96,12 +95,10 @@ void main() {
     expect(vm.zoneOf(10), LeagueZone.promotion);
     expect(vm.zoneOf(11), LeagueZone.safe);
     expect(vm.zoneOf(13), LeagueZone.relegation);
-    // Başlıklar: 4. (ilk liste satırı), 11. ve 13. sıranın üstünde.
-    final headers = [
-      for (var i = 0; i < vm.rest.length; i++)
-        if (vm.zoneHeaderBefore(i) != null) vm.rest[i].rank,
-    ];
-    expect(headers, [4, 11, 13]);
+    // Sınır çizgileri: 10. sıranın altında yükselme, 13. sıranın üstünde düşme.
+    final all = [for (var i = 0; i < vm.entries.length; i++) i];
+    expect([for (final i in all.where(vm.promotionEndsAt)) vm.entries[i].rank], [10]);
+    expect([for (final i in all.where(vm.relegationStartsAt)) vm.entries[i].rank], [13]);
     expect(vm.inPromotion, isFalse);
   });
 
@@ -187,6 +184,27 @@ void main() {
     expect(vm.me, isNull, reason: 'kullanıcı bu ilçede değil');
   });
 
+  test('durum kartı: İlçe açıkken ve başka lig izlenirken kişinin Genel sırası durur', () async {
+    final vm = LeagueViewModel(repo);
+    await vm.load();
+    expect((vm.standing?.me?.rank, vm.me?.rank), (14, 14));
+    await vm.setScope(BuanLeagueScope.district);
+    expect((vm.standing?.me?.rank, vm.me?.rank), (14, 3), reason: 'liste ilçe sırası, kart Genel sıra');
+    expect(vm.entries.any((e) => vm.promotionEndsAt(e.rank - 1)), isFalse, reason: 'ilçe sıralamasında lig sınırı yok');
+  });
+
+  test('kapsam değişirken önceki sıralama ekranda kalır (soluk)', () async {
+    final vm = LeagueViewModel(repo);
+    await vm.load();
+    final pending = vm.setScope(BuanLeagueScope.district);
+    expect((vm.switching, vm.entries.length, vm.zoneOf(1)), (true, 15, LeagueZone.promotion));
+    await pending;
+    expect((vm.switching, vm.entries.length), (false, 3));
+    final refresh = vm.refresh();
+    expect(vm.switching, isFalse, reason: 'yenileme soluklaştırmaz');
+    await refresh;
+  });
+
   test('sunucu istenen kapsamı döndürürse süzme yapılmaz', () async {
     when(
       () => repo.leaderboard(
@@ -210,7 +228,7 @@ void main() {
     final vm = LeagueViewModel(repo);
     await vm.load();
     expect(vm.soon, isTrue);
-    expect(vm.podium, isEmpty);
+    expect(vm.entries, isEmpty);
     expect(vm.me, isNull);
     var notified = 0;
     vm.addListener(() => notified++);

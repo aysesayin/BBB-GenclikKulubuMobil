@@ -103,18 +103,20 @@ void main() {
         expect(find.text(_long), findsOneWidget);
       });
 
-      testWidgets('lig merdiveni: uzun kademe adı ve "Senin ligin" yatay şeritte', (tester) async {
+      testWidgets('diğer ligler penceresi: uzun kademe adı ve "Senin ligin" satırda', (tester) async {
+        // Pencere en üst ligden başlar: uzun adlı lig ikinci satırda.
+        final tiers = [for (var i = 1; i <= 15; i++) BuanLeagueTier(order: i, name: i == 14 ? _long : 'Kademe $i', mine: i == 14)];
         await _pump(
           tester,
-          LeagueTierPicker(
-            tiers: [for (var i = 1; i <= 15; i++) BuanLeagueTier(order: i, name: i == 12 ? _long : 'Kademe $i', mine: i == 12)],
-            selected: 12,
-            onSelected: (_) {},
+          Builder(
+            builder: (context) => TextButton(onPressed: () => pickLeagueTier(context, tiers, 14), child: const Text('Ligler')),
           ),
           scale,
         );
+        await tester.tap(find.text('Ligler'));
         await tester.pump(const Duration(milliseconds: 500));
         expect(tester.takeException(), isNull);
+        expect(find.text('$_long Lig'), findsOneWidget);
       });
 
       testWidgets('kayıt sonu kartı (zirve): seviye rozeti kısalır', (tester) async {

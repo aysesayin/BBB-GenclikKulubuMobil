@@ -163,17 +163,23 @@ class LeagueDistrictField extends StatelessWidget {
   }
 }
 
-/// Katılmayan kişi: açık rıza + ilçe ile lige katılır. Altındaki sıralama başlangıç kademesinin önizlemesidir.
-class LeagueJoinCard extends StatefulWidget {
-  const LeagueJoinCard({super.key, required this.league});
+/// "Lige katıl" penceresi (alttan), durum kartındaki düğmeden açılır.
+Future<void> openLeagueJoin(BuildContext context, LeagueViewModel vm, BuanLeague league) => AppSheet.show<void>(
+  context,
+  builder: (_) => ChangeNotifierProvider.value(value: vm, child: LeagueJoinForm(league: league)),
+);
+
+/// Katılmayan kişi: açık rıza + ilçe ile lige katılır; katılınca pencere kapanır.
+class LeagueJoinForm extends StatefulWidget {
+  const LeagueJoinForm({super.key, required this.league});
 
   final BuanLeague league;
 
   @override
-  State<LeagueJoinCard> createState() => _LeagueJoinCardState();
+  State<LeagueJoinForm> createState() => _LeagueJoinFormState();
 }
 
-class _LeagueJoinCardState extends State<LeagueJoinCard> {
+class _LeagueJoinFormState extends State<LeagueJoinForm> {
   late String? _district = widget.league.districtId;
   bool _consent = false;
   String? _error;
@@ -184,13 +190,14 @@ class _LeagueJoinCardState extends State<LeagueJoinCard> {
     if (district == null) return setState(() => _error = l.buanLeagueJoinDistrictRequired);
     if (!_consent) return setState(() => _error = l.buanLeagueJoinConsentRequired);
     setState(() => _error = null);
-    // Katılınca bu kart kalkar ve odak kaybolur: sonuç ekran okuyucuya söylenir (WCAG 4.1.3). Kart o an ağaçtan
+    // Katılınca pencere kapanır ve odak kaybolur: sonuç ekran okuyucuya söylenir (WCAG 4.1.3). Form o an ağaçtan
     // çıkmış olabileceği için görünüm baştan alınır.
     final view = View.of(context);
     final dir = Directionality.of(context);
     final joined = l.a11yBuanLeagueJoined;
     final e = await context.read<LeagueViewModel>().join(district);
     if (e == null) {
+      if (mounted) Navigator.of(context).pop();
       await SemanticsService.sendAnnouncement(view, joined, dir);
     } else if (mounted) {
       setState(() => _error = errorMessageOf(context, e));
@@ -202,9 +209,13 @@ class _LeagueJoinCardState extends State<LeagueJoinCard> {
     final p = context.palette;
     final l = context.l10n;
     final vm = context.watch<LeagueViewModel>();
-    return _Card(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Title(l.buanLeagueJoinTitle),
+        Semantics(
+          header: true,
+          child: Text(l.buanLeagueJoinTitle, style: AppTypography.display(24, color: p.ink)),
+        ),
         _Note(l.buanLeagueJoinMessage),
         const SizedBox(height: 14),
         Text(

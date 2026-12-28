@@ -275,52 +275,7 @@
   "buanRedeemBackToMarket": "Pazara dön",
   "buanLeagueTitle": "Haftalık Lig",
   "buanLeagueScopeGlobal": "Genel",
-  "buanLeagueScopeDistrict": "İlçe",
-  "buanLeagueCountdown": "{days}g {hours}s {minutes}d",
-  "@buanLeagueCountdown": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      },
-      "hours": {
-        "type": "int"
-      },
-      "minutes": {
-        "type": "String"
-      }
-    }
-  },
-  "buanLeagueCountdownSemantics": "Sezon bitimine {days} gün {hours} saat",
-  "@buanLeagueCountdownSemantics": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      },
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
-  "buanLeagueRules": "{tier} Lig · ilk {up} {upTier} Lig'e yükselir, son {down} {downTier} Lig'e düşer",
-  "@buanLeagueRules": {
-    "placeholders": {
-      "tier": {
-        "type": "String"
-      },
-      "up": {
-        "type": "int"
-      },
-      "upTier": {
-        "type": "String"
-      },
-      "down": {
-        "type": "int"
-      },
-      "downTier": {
-        "type": "String"
-      }
-    }
-  },
+  "buanLeagueScopeDistrict": "İlçem",
   "buanLeagueTierOnly": "{tier} Lig",
   "@buanLeagueTierOnly": {
     "placeholders": {
@@ -338,23 +293,10 @@
     }
   },
   "buanLeagueDistrictPick": "İlçe seç",
-  "buanLeaguePodium": "İlk üç",
-  "buanLeagueZoneUp": "Yükselme bölgesi",
-  "buanLeagueZoneSafe": "Güvenli bölge",
-  "buanLeagueZoneDown": "Düşme bölgesi",
-  "buanLeagueMe": "Sen",
   "buanLeagueMeName": "{name} (Sen)",
   "@buanLeagueMeName": {
     "placeholders": {
       "name": {
-        "type": "String"
-      }
-    }
-  },
-  "buanLeagueToPromotion": "Yükselmeye {amount} BUAN",
-  "@buanLeagueToPromotion": {
-    "placeholders": {
-      "amount": {
         "type": "String"
       }
     }

@@ -6,11 +6,12 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
 
-/// Sezon geri sayımı çipi: "2g 14s 08d" — dakikada bir yenilenir.
+/// Haftanın bitmesine kalan, tek birimle: "3 gün kaldı", son gün "5 saat kaldı", son saat "12 dakika kaldı".
 class SeasonCountdown extends StatefulWidget {
-  const SeasonCountdown({super.key, required this.endsAt, this.now});
+  const SeasonCountdown({super.key, required this.endsAt, required this.color, this.now});
 
   final DateTime endsAt;
+  final Color color;
   final DateTime Function()? now;
 
   @override
@@ -36,28 +37,26 @@ class _SeasonCountdownState extends State<SeasonCountdown> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
-    var left = widget.endsAt.difference(widget.now?.call() ?? DateTime.now());
-    if (left.isNegative) left = Duration.zero;
-    final d = left.inDays, h = left.inHours % 24, m = left.inMinutes % 60;
-    return Semantics(
-      label: l.buanLeagueCountdownSemantics(d, h),
-      excludeSemantics: true,
-      child: Container(
-        // Büyük yazıda içeriğe göre uzar (WCAG 1.4.4).
-        constraints: const BoxConstraints(minHeight: 34),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(17)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppIcon(AppIcons.clock, size: 16, color: p.ink, strokeWidth: 2.4),
-            const SizedBox(width: 6),
-            Text(l.buanLeagueCountdown(d, h, m.toString().padLeft(2, '0')), style: AppTypography.number(13, color: p.ink)),
-          ],
+    final left = widget.endsAt.difference(widget.now?.call() ?? DateTime.now());
+    final text = switch (left) {
+      _ when left.inSeconds <= 0 => l.ligWeekOver,
+      _ when left.inDays > 0 => l.ligDaysLeft(left.inDays),
+      _ when left.inHours > 0 => l.ligHoursLeft(left.inHours),
+      _ => l.ligMinutesLeft(left.inMinutes < 1 ? 1 : left.inMinutes),
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppIcon(AppIcons.clock, size: 16, color: widget.color, strokeWidth: 2.2),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            text,
+            style: AppTypography.body(14, weight: FontWeight.w800, color: widget.color),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
