@@ -255,7 +255,7 @@ class _SolvedPicture extends StatelessWidget {
                     top: 10,
                     child: ExcludeSemantics(
                       child: Container(
-                        padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+                        padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 12, 4),
                         decoration: BoxDecoration(
                           color: p.successSoft,
                           borderRadius: BorderRadius.circular(AppRadii.pill),

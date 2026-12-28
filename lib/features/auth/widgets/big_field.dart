@@ -123,7 +123,7 @@ class _BigFieldState extends State<BigField> {
           Semantics(
             liveRegion: true,
             child: Padding(
-              padding: const EdgeInsets.only(top: 6, left: 4),
+              padding: const EdgeInsetsDirectional.only(top: 6, start: 4),
               child: Text(err, style: AppTypography.body(13, weight: FontWeight.w900, color: p.errorText)),
             ),
           ),

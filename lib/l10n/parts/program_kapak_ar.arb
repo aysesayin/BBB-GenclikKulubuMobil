@@ -1,0 +1,5 @@
+{
+  "coverSportName": "{sport, select, basketbol{كرة السلة} voleybol{الكرة الطائرة} yuzme{السباحة} tenis{التنس} kort_tenisi{التنس الأرضي} masa_tenisi{تنس الطاولة} gures{المصارعة} judo{الجودو} karate{الكاراتيه} taekwondo{التايكوندو} cimnastik{الجمباز} satranc{الشطرنج} okculuk{الرماية بالقوس} aticilik{الرماية} other{}}",
+  "coverFacility": "المنشأة",
+  "coverFacilitySemantics": "المنشأة: {name}. المس لفتح صفحة المنشأة"
+}

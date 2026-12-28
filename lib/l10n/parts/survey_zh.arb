@@ -1,0 +1,19 @@
+{
+  "surveysIntro": "你对参加过的项目的意见，有助于我们改进项目。",
+  "surveysEmptyTitle": "没有待回答的问卷",
+  "surveysEmptyMessage": "参加项目后，征求你意见的问卷会显示在这里。",
+  "surveyProgramFallback": "项目问卷",
+  "surveyDeadline": "截止 {date}",
+  "surveyAnswered": "已回答",
+  "surveyAnswer": "回答",
+  "surveyRating": "{value} / 5",
+  "surveyYes": "是",
+  "surveyNo": "否",
+  "surveyRequired": "必答",
+  "surveyRequiredHint": "带 * 的问题为必答题。",
+  "surveyTextHint": "写下你的意见",
+  "surveyMissing": "还有 {count} 道必答题",
+  "surveySend": "发送",
+  "surveySent": "谢谢，你的回答已保存。",
+  "surveyClosed": "此问卷已无法回答：可能已过期，或之前已回答。"
+}

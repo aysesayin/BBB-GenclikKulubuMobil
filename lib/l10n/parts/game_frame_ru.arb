@@ -1,0 +1,13 @@
+{
+  "gameFrameGotIt": "Понятно",
+  "gameFrameWon": "Поздравляем!",
+  "gameFrameTryTomorrow": "Попробуйте завтра",
+  "gameFrameStatTime": "Время",
+  "gameFrameStatMoves": "Ходы",
+  "gameFrameStatCorrect": "Верно",
+  "gameFrameStatMistakes": "Ошибки",
+  "gameFrameStatScore": "Баллы",
+  "gameFrameStatStreak": "Серия",
+  "gameFrameStatBest": "Рекорд",
+  "gameFrameStat": "{label}: {value}"
+}

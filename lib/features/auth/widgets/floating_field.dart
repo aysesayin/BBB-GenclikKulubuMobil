@@ -89,9 +89,9 @@ class _FloatingFieldState extends State<FloatingField> {
                 ),
               ),
             ),
-            Positioned(
-              left: 14,
-              right: widget.suffix == null ? 14 : 58,
+            PositionedDirectional(
+              start: 14,
+              end: widget.suffix == null ? 14 : 58,
               bottom: easy ? 14 : 6,
               child: Semantics(
                 label: widget.label,
@@ -116,7 +116,7 @@ class _FloatingFieldState extends State<FloatingField> {
                 ),
               ),
             ),
-            if (widget.suffix != null) Positioned(right: 6, top: 7, child: widget.suffix!),
+            if (widget.suffix != null) PositionedDirectional(end: 6, top: 7, child: widget.suffix!),
           ],
         ),
       ),

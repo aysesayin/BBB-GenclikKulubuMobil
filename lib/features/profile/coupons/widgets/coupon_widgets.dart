@@ -148,7 +148,7 @@ class CouponTile extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: TitleSubtitle(title: coupon.title, subtitle: _subtitle(l)),
                 ),
               ),

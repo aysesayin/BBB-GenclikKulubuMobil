@@ -1,0 +1,12 @@
+{
+  "themeColorTitle": "Цвет темы",
+  "themeColorAuto": "Автоматически",
+  "themeColorAutoNote": "Используется цвет с сайта Молодёжного клуба.",
+  "themeColorOwnNote": "{name}: действует только на этом телефоне.",
+  "themeColorTurquoise": "Бирюзовый",
+  "themeColorBlue": "Синий",
+  "themeColorPurple": "Фиолетовый",
+  "themeColorPink": "Розовый",
+  "themeColorOrange": "Оранжевый",
+  "themeColorGreen": "Зелёный"
+}

@@ -117,7 +117,7 @@ class _RegisterBodyState extends State<RegisterBody> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: EdgeInsets.fromLTRB(8, pad.top + 2, 16, 0),
+                  padding: EdgeInsetsDirectional.fromSTEB(8, pad.top + 2, 16, 0),
                   child: Row(
                     children: [
                       AppIconButton(icon: AppIcons.back, semanticLabel: l.commonBack, iconSize: 24, size: touch, onPressed: _back),
@@ -148,7 +148,7 @@ class _RegisterBodyState extends State<RegisterBody> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
                     child: Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: TagBadge(label: l.authRegReferral(vm.referralCode!), background: p.purS, foreground: p.purT),
                     ),
                   ),

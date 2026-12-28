@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_islem_name">Заявки и оплата</string>
+    <string name="channel_islem_desc">Результаты заявок, оплата, возвраты и истекающие коды</string>
+    <string name="channel_hatirlatma_name">Напоминания</string>
+    <string name="channel_hatirlatma_desc">Напоминания о ближайших мероприятиях и занятиях</string>
+    <string name="channel_buan_name">BU\'AN и баллы</string>
+    <string name="channel_buan_desc">Начисленные баллы, результаты заданий и заявлений</string>
+    <string name="channel_duyuru_name">Объявления и предложения</string>
+    <string name="channel_duyuru_desc">Объявления Молодёжного клуба, новые предложения и акции</string>
+</resources>

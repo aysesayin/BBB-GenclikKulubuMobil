@@ -7,8 +7,12 @@ abstract final class Fmt {
   /// 12450 → "12.450"
   static String number(num v) => _int.format(v);
 
+  /// Sağdan sola yazılan dilde (Arapça) işaretin sayının solunda kalması için önüne konan görünmez yön imi; öteki
+  /// dillerde boş. Dil değişince `LocaleController` ayarlar (CLDR Arapça artı işareti de böyledir).
+  static String signMark = '';
+
   /// 2000 → "+2.000", -8000 → "−8.000" (gerçek eksi işareti).
-  static String signed(num v) => v >= 0 ? '+${number(v)}' : '−${number(v.abs())}';
+  static String signed(num v) => v >= 0 ? '$signMark+${number(v)}' : '$signMark−${number(v.abs())}';
 
   /// TCKN maskeleme (KVKK): 12345678901 → "1234*****01".
   static String maskTckn(String tckn) {
@@ -56,8 +60,26 @@ abstract final class Fmt {
 
   /// Serbest kalıplı tarih biçimleyicisi (ör. `'d MMM E'`), kalıp ve dil başına bir kez kurulur. Liste satırı, gün
   /// şeridi ve seans hücresi gibi her çizimde çağrılan yerlerde `DateFormat(kalıp, dil)` yerine.
+  /// Kalıp Türkçe sırayla yazılır (`d MMM`); Almanca ve Çince kendi sırasına çevrilir ("23. Dez.", "12月23日").
   static DateFormat pattern(String pattern, [String? locale]) =>
-      _dateCache.putIfAbsent('p:$pattern|${locale ?? ''}', () => DateFormat(pattern, locale));
+      _dateCache.putIfAbsent('p:$pattern|${locale ?? ''}', () => DateFormat(_ordered(pattern, locale), locale));
+
+  static final _dayMonth = RegExp(r'^(E+ )?d MMMM?( y+)?');
+
+  static String _ordered(String pattern, String? locale) => pattern.replaceFirstMapped(_dayMonth, (m) {
+        final day = m.group(1), year = m.group(2);
+        if (locale?.startsWith('de') ?? false) return m.group(0)!.replaceFirst('d M', 'd. M');
+        if (locale?.startsWith('zh') ?? false) return '${year == null ? '' : 'y年'}M月d日${day == null ? '' : ' ${day.trim()}'}';
+        return m.group(0)!;
+      });
+
+  /// Aynı aydaki iki günün iki ucu, ay bir kez: "24" + "26 Ekim", "24." + "26. Oktober", "10月24日" + "26日".
+  /// [month]: `MMM` ya da `MMMM`.
+  static (String, String) dayRange(DateTime start, DateTime end, String month, String locale) {
+    final f = pattern('d $month', locale);
+    if (locale.startsWith('zh')) return (f.format(start), '${end.day}日');
+    return ('${start.day}${locale.startsWith('de') ? '.' : ''}', f.format(end));
+  }
 
   /// 5 dk sayaç: 274 sn → "04:34".
   static String mmss(Duration d) {

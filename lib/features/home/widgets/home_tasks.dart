@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
+import '../../buan/widgets/buan_tabs_header.dart';
 import '../../child_profile/child_access_policy.dart';
 import '../home_links.dart';
 import '../view_model/home_view_model.dart';
@@ -105,7 +106,7 @@ class _TaskCard extends StatelessWidget {
               style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink, height: 1.2),
             ),
             const SizedBox(height: 10),
-            Text(task.subtitle, style: AppTypography.body(12, color: p.mut)),
+            Text(buanFrequencyText(context.l10n, task.subtitle), style: AppTypography.body(12, color: p.mut)),
           ],
         ),
       ),

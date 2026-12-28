@@ -1,0 +1,11 @@
+{
+  "yapilacakTitle": "المهام",
+  "yapilacakCount": "{n, plural, =1{مهمة واحدة} =2{مهمتان} few{{n} مهام} many{{n} مهمة} other{{n} مهمة}}",
+  "yapilacakSurvey": "استبيان بانتظارك: {program}",
+  "yapilacakSurveyFallback": "البرنامج",
+  "yapilacakSurveyDue": "آخر يوم: {date}",
+  "yapilacakDocument": "مستند توشك صلاحيته على الانتهاء: {name}",
+  "yapilacakDocumentLeft": "{n, plural, =0{اليوم آخر يوم} =1{بقي يوم واحد} =2{بقي يومان} few{بقيت {n} أيام} many{بقي {n} يومًا} other{بقي {n} يوم}}",
+  "yapilacakDiscount": "طلب الخصم قيد المراجعة: {name}",
+  "yapilacakDiscountWait": "بانتظار القرار."
+}

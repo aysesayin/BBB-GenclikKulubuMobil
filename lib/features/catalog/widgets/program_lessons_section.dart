@@ -67,7 +67,7 @@ class _Body extends StatelessWidget {
           ],
           if (vm.canToggle)
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: AppButton(
                 label: vm.expanded ? l.ktlLessonsShowLess : l.ktlLessonsShowAll(vm.all.length),
                 variant: AppButtonVariant.text,

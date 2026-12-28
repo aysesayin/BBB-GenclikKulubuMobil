@@ -82,7 +82,7 @@ class DetailAccordion extends StatelessWidget {
 
 Widget _body(BuildContext context, DetailSection s) => switch (s.html) {
   final html? => Padding(
-    padding: const EdgeInsets.only(left: 6, bottom: 14),
+    padding: const EdgeInsetsDirectional.only(start: 6, bottom: 14),
     child: SafeHtmlText(html, color: context.palette.mut),
   ),
   null => _Bullets(items: s.items),
@@ -98,7 +98,7 @@ class _Bullets extends StatelessWidget {
     final p = context.palette;
     final style = AppTypography.body(14, weight: FontWeight.w600, height: 1.5, color: p.mut);
     return Padding(
-      padding: const EdgeInsets.only(left: 6, bottom: 14),
+      padding: const EdgeInsetsDirectional.only(start: 6, bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

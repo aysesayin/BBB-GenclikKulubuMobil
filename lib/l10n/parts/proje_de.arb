@@ -1,0 +1,18 @@
+{
+  "projeTitle": "Projekte",
+  "projeLabel": "Projekt",
+  "projeCounts": "{facilities, plural, =1{1 Anlage} other{{facilities} Anlagen}} · {programs, plural, =1{1 Programm} other{{programs} Programme}}",
+  "projePoolCounts": "{programs, plural, =1{1 Programm} other{{programs} Programme}} in {pools, plural, =1{1 Schwimmbad} other{{pools} Schwimmbädern}}",
+  "projeSince": "Ab {date}",
+  "projeUntil": "Bis {date}",
+  "projeRange": "{start} – {end}",
+  "projeInvitedNote": "Die Sportler dieser Programme wählt der Trainer aus; eine Anmeldung über die App ist nicht möglich.",
+  "projeFacilitiesTitle": "Einrichtungen im Projekt",
+  "projeAll": "Alle",
+  "projeProgramsTitle": "Programme",
+  "projeProgramCount": "{count, plural, =1{1 Programm} other{{count} Programme}}",
+  "projeNoPrograms": "In diesem Projekt sind gerade keine Programme gelistet.",
+  "projeNotFoundTitle": "Projekt nicht gefunden",
+  "projeBubbleHide": "Projektblase ausblenden",
+  "projeNotFoundBody": "Das Projekt ist möglicherweise beendet oder wurde entfernt."
+}

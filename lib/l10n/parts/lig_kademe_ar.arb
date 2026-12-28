@@ -1,0 +1,23 @@
+{
+  "ligTiersLabel": "الدوريات",
+  "ligTiersHint": "عرض الدوريات الأخرى",
+  "ligThisWeek": "هذا الأسبوع",
+  "ligRank": "{rank}",
+  "ligRankLabel": "ترتيبك",
+  "ligTotalLabel": "مجموع نقاطك",
+  "ligToPromotion": "النقاط المتبقية لدخول أول {count}: {amount}",
+  "ligTopTier": "أنت في أعلى دوري",
+  "ligUp": "يصعد أول {count} إلى دوري {tier}",
+  "ligDown": "يهبط آخر {count} إلى دوري {tier}",
+  "ligDaysLeft": "{count, plural, =1{بقي يوم واحد} =2{بقي يومان} few{بقيت {count} أيام} many{بقي {count} يومًا} other{بقي {count} يوم}}",
+  "ligHoursLeft": "{count, plural, =1{بقيت ساعة واحدة} =2{بقيت ساعتان} few{بقيت {count} ساعات} many{بقيت {count} ساعة} other{بقيت {count} ساعة}}",
+  "ligMinutesLeft": "{count, plural, =1{بقيت دقيقة واحدة} =2{بقيت دقيقتان} few{بقيت {count} دقائق} many{بقيت {count} دقيقة} other{بقيت {count} دقيقة}}",
+  "ligWeekOver": "انتهى الأسبوع",
+  "ligRanking": "الترتيب",
+  "ligYours": "دوريك",
+  "ligTierMine": "{tier}، دوريك",
+  "ligWatching": "أنت تشاهد ترتيب هذا الدوري لهذا الأسبوع. نقاطك وترتيبك يظهران في دوريك فقط.",
+  "ligBackToMine": "العودة إلى دوريي",
+  "ligBackToStart": "العودة إلى دوري البداية",
+  "ligWatchingEmpty": "لا أحد في هذا الدوري هذا الأسبوع بعد."
+}

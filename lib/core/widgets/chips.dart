@@ -15,9 +15,13 @@ class FilterPill extends StatelessWidget {
     this.height = 40,
     this.horizontalPadding = 14,
     this.fontSize = 14,
+    this.locale,
   });
 
   final String label;
+
+  /// Etiket arayüz dilinden başka bir dildeyse o dil (ekran okuyucu ve yazı tipi seçimi için).
+  final Locale? locale;
   final bool selected;
   final VoidCallback onTap;
   final String? icon;
@@ -54,9 +58,17 @@ class FilterPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[AppIcon(icon!, size: 16, color: fg, strokeWidth: 2.4), const SizedBox(width: 6)],
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 220),
-                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body(fontSize, weight: FontWeight.w900, color: fg)),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: Text(
+                    label,
+                    locale: locale,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.body(fontSize, weight: FontWeight.w900, color: fg),
+                  ),
+                ),
               ),
             ],
           ),
@@ -101,7 +113,7 @@ class SegmentedTabs extends StatelessWidget {
           for (var i = 0; i < labels.length; i++)
             Expanded(
               child: Padding(
-                padding: EdgeInsets.only(left: i == 0 ? 0 : 2, right: i == labels.length - 1 ? 0 : 2),
+                padding: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 2, end: i == labels.length - 1 ? 0 : 2),
                 child: Pressable(
                   onTap: () => onChanged(i),
                   haptic: PressHaptic.selection,

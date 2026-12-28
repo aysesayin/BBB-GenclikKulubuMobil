@@ -1,0 +1,19 @@
+{
+  "surveysIntro": "رأيك في البرامج التي شاركت فيها يساعدنا على تحسينها.",
+  "surveysEmptyTitle": "لا توجد استبيانات للإجابة",
+  "surveysEmptyMessage": "بعد مشاركتك في برنامج يظهر هنا استبيان يسأل عن رأيك.",
+  "surveyProgramFallback": "استبيان البرنامج",
+  "surveyDeadline": "آخر يوم {date}",
+  "surveyAnswered": "تمت الإجابة",
+  "surveyAnswer": "أجب",
+  "surveyRating": "{value} / 5",
+  "surveyYes": "نعم",
+  "surveyNo": "لا",
+  "surveyRequired": "مطلوب",
+  "surveyRequiredHint": "الأسئلة المميزة بعلامة * مطلوبة.",
+  "surveyTextHint": "اكتب رأيك",
+  "surveyMissing": "{count, plural, =1{بقي سؤال مطلوب واحد} =2{بقي سؤالان مطلوبان} few{بقيت {count} أسئلة مطلوبة} many{بقي {count} سؤالًا مطلوبًا} other{بقي {count} سؤال مطلوب}}",
+  "surveySend": "إرسال",
+  "surveySent": "شكرًا لك، تم حفظ إجابتك.",
+  "surveyClosed": "لم يعد بالإمكان الإجابة عن هذا الاستبيان: انتهت مدته أو تمت الإجابة عنه من قبل."
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_islem_name">Anmeldungen und Zahlungen</string>
+    <string name="channel_islem_desc">Ergebnisse von Anmeldungen, Zahlungen, Erstattungen und ablaufende Codes</string>
+    <string name="channel_hatirlatma_name">Erinnerungen</string>
+    <string name="channel_hatirlatma_desc">Erinnerungen an bevorstehende Veranstaltungen und Kurse</string>
+    <string name="channel_buan_name">BU\'AN und Punkte</string>
+    <string name="channel_buan_desc">Gutgeschriebene Punkte, Ergebnisse von Aufgaben und Anträgen</string>
+    <string name="channel_duyuru_name">Mitteilungen und Angebote</string>
+    <string name="channel_duyuru_desc">Mitteilungen des Jugendclubs, neue Angebote und Aktionen</string>
+</resources>

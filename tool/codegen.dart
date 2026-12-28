@@ -3,13 +3,13 @@
 //   dart run tool/codegen.dart          → yalnız l10n
 //   dart run tool/codegen.dart --build  → l10n + freezed/json_serializable
 //
-// Her özellik kendi metinlerini lib/l10n/parts/<ozellik>_tr.arb ve _en.arb
-// dosyalarına yazar; bu betik hepsini lib/l10n/arb/app_{tr,en}.arb'a birleştirir.
+// Her özellik kendi metinlerini lib/l10n/parts/<ozellik>_<dil>.arb dosyalarına yazar (tr, en, ar, de, ru, zh); bu
+// betik hepsini lib/l10n/arb/app_<dil>.arb'a birleştirir. Eksik çeviri uyarı verir, ekranda Türkçesi görünür.
 // Aynı anda birden çok çalıştırmaya karşı .dart_tool/codegen.lock ile kilitlenir.
 import 'dart:convert';
 import 'dart:io';
 
-const _locales = ['tr', 'en'];
+const _locales = ['tr', 'en', 'ar', 'de', 'ru', 'zh'];
 final _lock = File('.dart_tool/codegen.lock');
 
 Future<void> main(List<String> args) async {
@@ -95,9 +95,10 @@ void _checkMissing() {
   Map<String, Object?> read(String loc) =>
       jsonDecode(File('lib/l10n/arb/app_$loc.arb').readAsStringSync()) as Map<String, Object?>;
   final tr = read('tr').keys.where((k) => !k.startsWith('@')).toSet();
-  final en = read('en').keys.where((k) => !k.startsWith('@')).toSet();
-  final missing = tr.difference(en);
-  if (missing.isNotEmpty) stdout.writeln('UYARI: en çevirisi eksik: ${missing.take(20).join(', ')}');
+  for (final loc in _locales.skip(1)) {
+    final missing = tr.difference(read(loc).keys.toSet());
+    if (missing.isNotEmpty) stdout.writeln('UYARI: $loc çevirisi eksik (${missing.length}): ${missing.take(20).join(', ')}');
+  }
 }
 
 String get _flutter {

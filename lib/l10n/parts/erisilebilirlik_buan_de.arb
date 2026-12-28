@@ -1,0 +1,8 @@
+{
+  "a11yBuanSpinWheel": "Glücksrad, Felder: {prizes} BUAN",
+  "a11yBuanQuizSecondsLeft": "{seconds, plural, =1{Noch 1 Sekunde} other{Noch {seconds} Sekunden}}",
+  "a11yBuanQuizSecondsShort": "{seconds} s",
+  "a11yBuanTaskProgress": "Fortschritt {percent}%",
+  "a11yBuanMarketCount": "{count, plural, =1{1 Geschenk wird angezeigt} other{{count} Geschenke werden angezeigt}}",
+  "a11yBuanLeagueJoined": "Du bist der Liga beigetreten."
+}

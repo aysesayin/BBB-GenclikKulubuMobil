@@ -24,9 +24,9 @@ class CoverOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = sport.isEmpty ? '' : context.l10n.coverSportName(sport.replaceAll('-', '_'));
-    return Positioned(
-      left: 16,
-      right: 12,
+    return PositionedDirectional(
+      start: 16,
+      end: 12,
       bottom: 40,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -35,7 +35,7 @@ class CoverOverlay extends StatelessWidget {
             child: name.isEmpty
                 ? const SizedBox.shrink()
                 : Align(
-                    alignment: Alignment.bottomLeft,
+                    alignment: AlignmentDirectional.bottomStart,
                     child: _SportPill(sport: sport, name: name),
                   ),
           ),
@@ -69,7 +69,7 @@ class _SportPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Container(
-      padding: const EdgeInsets.fromLTRB(5, 5, 12, 5),
+      padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 12, 5),
       decoration: BoxDecoration(
         color: p.paper.withValues(alpha: .95),
         borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -120,7 +120,7 @@ class _FacilityCard extends StatelessWidget {
       child: Center(child: AppIcon(AppIcons.building, size: 20, color: p.onTile.withValues(alpha: .55), strokeWidth: 2)),
     );
     final card = Container(
-      padding: const EdgeInsets.fromLTRB(5, 5, 10, 5),
+      padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 10, 5),
       decoration: BoxDecoration(
         color: p.paper.withValues(alpha: .96),
         borderRadius: BorderRadius.circular(14),

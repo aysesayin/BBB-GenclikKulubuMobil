@@ -1,0 +1,6 @@
+{
+  "icrSlideName": "الشريحة {number}",
+  "icrSlideDot": "الشريحة {number}: {name}",
+  "icrImageLink": "الرابط: {name}",
+  "icrLinkTarget": "{page, select, home{الصفحة الرئيسية} signUp{انضم الآن} account{حسابي} services{الخدمات} pools{المسابح} sportsSchools{المدارس الرياضية} tennis{التنس} events{الفعاليات} facilities{المنشآت} opportunities{العروض} about{من نحن} contact{اتصل بنا} membershipGuide{كيف تصبح عضوًا؟} termsRegistration{شروط التسجيل} privacy{سياسة الخصوصية} kvkk{إشعار حماية البيانات (KVKK)} health{الإقرار الصحي} explicitConsent{نص الموافقة الصريحة} other{}}"
+}

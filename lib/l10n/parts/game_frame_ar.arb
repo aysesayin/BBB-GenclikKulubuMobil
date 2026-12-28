@@ -1,0 +1,13 @@
+{
+  "gameFrameGotIt": "فهمت",
+  "gameFrameWon": "تهانينا!",
+  "gameFrameTryTomorrow": "حاول مجددًا غدًا",
+  "gameFrameStatTime": "الوقت",
+  "gameFrameStatMoves": "الحركات",
+  "gameFrameStatCorrect": "الصحيحة",
+  "gameFrameStatMistakes": "الأخطاء",
+  "gameFrameStatScore": "النقاط",
+  "gameFrameStatStreak": "السلسلة",
+  "gameFrameStatBest": "الأفضل",
+  "gameFrameStat": "{label}: {value}"
+}

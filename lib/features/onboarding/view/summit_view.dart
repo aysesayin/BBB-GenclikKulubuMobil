@@ -111,9 +111,9 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                 ),
               ),
               if (rain) const Positioned.fill(child: CoinRain()),
-              Positioned(
+              PositionedDirectional(
                 top: pad.top + 4,
-                right: 12,
+                end: 12,
                 child: AppIconButton(
                   icon: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
                   semanticLabel: l.onbSummitReplay,

@@ -1,0 +1,14 @@
+{
+  "gameTourRepeatLine": "حللت أحد الألغاز من قبل: لا نقاط جولة اليوم",
+  "gameTourRepeatLineKeepGoing": "اللغز المكرر لا يُحتسب في النقاط. ما زال بإمكانك إنهاء الجولة.",
+  "gameTourRepeatLineTomorrow": "اللغز المكرر لا يُحتسب في النقاط. جولة جديدة غدًا!",
+  "gameTourRepeatTag": "مكرر",
+  "gameTourRepeatTagLabel": "مكرر: حللته من قبل، ولا يُحتسب في النقاط",
+  "gameTourRepeatDay": "لغز مكرر، لا يُحتسب بلا أخطاء",
+  "gameTourRepeatEndThis": "حللت هذا اللغز من قبل: لا نقاط جولة اليوم.",
+  "gameTourRepeatEndEarlier": "حللت أحد ألغاز الجولة من قبل: لا نقاط جولة اليوم.",
+  "gameTourRepeatEndKeepGoing": "ما زال بإمكانك إنهاء الجولة.",
+  "gameTourRepeatEndTomorrow": "جولة جديدة بانتظارك غدًا.",
+  "gameTourRepeatEndThisNoRule": "حللت هذا اللغز من قبل: لا يُحتسب اليوم يومًا بلا أخطاء.",
+  "gameTourRepeatEndEarlierNoRule": "حللت أحد ألغاز الجولة من قبل: لا يُحتسب اليوم يومًا بلا أخطاء."
+}

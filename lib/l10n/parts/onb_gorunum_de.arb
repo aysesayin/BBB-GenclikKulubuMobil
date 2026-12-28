@@ -1,0 +1,20 @@
+{
+  "onbLookLine1": "WELCHE ANSICHT",
+  "onbLookLine2": "BEVORZUGST DU?",
+  "onbLookSubtitle": "Wähle eine; wir richten den Bildschirm für dich ein.",
+  "onbLookGroup": "Ansicht",
+  "onbLookNormal": "Normal",
+  "onbLookNormalSub": "Lebendig und bewegt",
+  "onbLookEasy": "Einfach",
+  "onbLookEasySub": "Groß und schlicht",
+  "onbLookNormalPoint1": "Storys und gleitende Karten",
+  "onbLookNormalPoint2": "Alle Bereiche in Entdecken",
+  "onbLookNormalPoint3": "Lebendige Übergänge und Animationen",
+  "onbLookEasyPoint1": "Größere Schrift",
+  "onbLookEasyPoint2": "Große Schnellzugriffe, schlichter Bildschirm",
+  "onbLookEasyPoint3": "Keine Bewegung, keine Animationen",
+  "onbLookChangeTitle": "Später ändern?",
+  "onbLookRowTitle": "Ansicht",
+  "onbLookChangeGuest": "Ohne Anmeldung: {path}",
+  "onbLookPreviewHello": "Hallo"
+}

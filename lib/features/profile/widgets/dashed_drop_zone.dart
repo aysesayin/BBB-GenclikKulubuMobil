@@ -97,7 +97,7 @@ class PickedFileRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 2, 2, 2),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 2, 2),
       decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: [

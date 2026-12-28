@@ -1,0 +1,8 @@
+{
+  "a11yBuanSpinWheel": "عجلة الحظ، الشرائح: {prizes} BUAN",
+  "a11yBuanQuizSecondsLeft": "{seconds, plural, =0{انتهى الوقت} =1{بقيت ثانية واحدة} =2{بقيت ثانيتان} few{بقيت {seconds} ثوانٍ} many{بقيت {seconds} ثانية} other{بقيت {seconds} ثانية}}",
+  "a11yBuanQuizSecondsShort": "{seconds} ث",
+  "a11yBuanTaskProgress": "التقدم {percent}%",
+  "a11yBuanMarketCount": "{count, plural, =0{لا توجد هدايا معروضة} =1{تُعرض هدية واحدة} =2{تُعرض هديتان} few{تُعرض {count} هدايا} many{تُعرض {count} هدية} other{تُعرض {count} هدية}}",
+  "a11yBuanLeagueJoined": "انضممت إلى الدوري."
+}

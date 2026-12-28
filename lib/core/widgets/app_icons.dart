@@ -14,6 +14,15 @@ abstract final class AppIcons {
   static const chevronDown = 'M6 9l6 6 6-6';
   static const close = 'M18 6 6 18M6 6l12 12';
 
+  /// Yatay yön gösteren çizimler (geri, ileri, ok, çıkış): sağdan sola dilde (Arapça) [AppIcon] aynasını çizer.
+  static const directional = {
+    back,
+    chevronRight,
+    'M15 18l-6-6 6-6', // sola chevron
+    'M5 12h14M12 5l7 7-7 7', // sağa ok
+    'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9', // çıkış
+  };
+
   // Genel
   static const search = 'M11 3a8 8 0 1 0 0 16 8 8 0 1 0 0-16zM21 21l-4.3-4.3';
   static const bell = 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0';

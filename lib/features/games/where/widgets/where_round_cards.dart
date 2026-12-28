@@ -39,7 +39,7 @@ class WhereRoundSummary extends StatelessWidget {
       child: ExcludeSemantics(
         child: GameSurface(
           radius: AppRadii.lg,
-          padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
           borderColor: tier.bar(p).withValues(alpha: .6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,7 +174,7 @@ class _RoundRow extends StatelessWidget {
     final line = l.gameWhereRoundLine(r.round.title, distance);
     return GameSurface(
       radius: AppRadii.md,
-      padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 14, 10),
       tone: switch (tier) {
         WhereTier.perfect || WhereTier.close => GameSurfaceTone.correct,
         WhereTier.far => GameSurfaceTone.muted,

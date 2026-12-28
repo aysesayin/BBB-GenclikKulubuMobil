@@ -1,0 +1,19 @@
+{
+  "gwlTitle": "بنقاط مَن؟",
+  "gwlOwn": "نقاطي",
+  "gwlBalance": "{n} BU'AN متاحة للإنفاق",
+  "gwlUnreadable": "تعذّرت قراءة الرصيد",
+  "gwlNotEnough": "BU'AN في هذه المحفظة لا تكفي",
+  "gwlNote": "إذا استخدمت نقاط طفلك تظهر الهدية في هداياك؛ ويُكتب في سجل حركات طفلك \"استخدمها ولي أمرك\".",
+  "gwlDeductChild": "سيُخصم {amount} BU'AN من محفظة طفلك {name}.",
+  "gwlLeftAfter": "بعد ذلك يبقى لديك {amount} BU'AN متاحة للإنفاق.",
+  "gwlRemainingChild": "BU'AN المتبقية للإنفاق في محفظة {name}: {amount}",
+  "gwlParentUsed": "استخدمها ولي أمرك",
+  "gwlErrorNotSelectable": "لا يمكن اختيار محفظة أخرى في ملف الطفل.",
+  "gwlErrorChildNotFound": "لم يُعثر على ملف الطفل هذا.",
+  "gwlErrorChildNoCentral": "لاستخدام نقاط طفلك يجب أن يكون طفلك مرتبطًا بحساب بورصة.",
+  "gwlErrorNoPermission": "تعذّر التحقق في حساب بورصة من صلاحيتك لاستخدام نقاط هذا الطفل.",
+  "gwlErrorClosed": "الحصول على الهدايا بنقاط طفلك غير متاح الآن.",
+  "gwlErrorInsufficient": "رصيدك من BU'AN المتاح للإنفاق لا يكفي لهذه الهدية.",
+  "gwlErrorKeyConflict": "أُرسل هذا الطلب سابقًا ببيانات مختلفة؛ أغلق النافذة وحاول مرة أخرى."
+}

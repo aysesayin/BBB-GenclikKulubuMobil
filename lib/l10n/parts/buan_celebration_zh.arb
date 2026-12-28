@@ -1,0 +1,11 @@
+{
+  "buanCelebrateTitle": "恭喜！",
+  "buanCelebratePoints": "{title}",
+  "buanCelebrateStreakItem": "连续登录 {days} 天",
+  "buanCelebrateLevelItem": "新等级：{name}",
+  "buanCelebrateBadgeItem": "获得徽章：{name}",
+  "buanCelebrateLeagueItem": "联赛：{name}",
+  "buanCelebrateStreakOf": "连续：{days}/{target} 天",
+  "buanCelebrateStreakDay": "连续：第 {days} 天",
+  "buanCelebrateDone": "太棒了！"
+}

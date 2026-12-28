@@ -75,7 +75,7 @@ class _OpButton extends StatelessWidget {
         child: Stack(
           children: [
             Center(child: AppIcon(icon, size: 28, color: selected ? p.teal : p.ink, strokeWidth: 2.8)),
-            if (selected) const Positioned(top: 6, right: 6, child: SelectedBadge()),
+            if (selected) const PositionedDirectional(top: 6, end: 6, child: SelectedBadge()),
           ],
         ),
       ),

@@ -1,0 +1,9 @@
+{
+  "storyWaitlistHeadline": "Для вас освободилось место",
+  "storyWaitlistDaysLeft": "{count, plural, one{день остался} few{дня осталось} many{дней осталось} other{дня осталось}}",
+  "storyWaitlistHoursLeft": "{count, plural, one{час остался} few{часа осталось} many{часов осталось} other{часа осталось}}",
+  "storyWaitlistMinutesLeft": "{count, plural, one{минута осталась} few{минуты осталось} many{минут осталось} other{минуты осталось}}",
+  "storyWaitlistConfirmBy": "Подтвердите до: {day}, {time}",
+  "storyWaitlistToday": "сегодня",
+  "storyWaitlistTomorrow": "завтра"
+}

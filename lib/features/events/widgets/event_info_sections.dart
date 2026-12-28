@@ -97,8 +97,8 @@ class EventCapacityBox extends StatelessWidget {
                     child: Stack(
                       children: [
                         for (var i = 0; i < avatars.length; i++)
-                          Positioned(
-                            left: 22.0 * i,
+                          PositionedDirectional(
+                            start: 22.0 * i,
                             child: _Avatar(attendee: avatars[i]),
                           ),
                       ],
@@ -225,7 +225,7 @@ class EventChips extends StatelessWidget {
         if (buan != null && buan > 0)
           Container(
             constraints: const BoxConstraints(minHeight: 28),
-            padding: const EdgeInsets.fromLTRB(4, 3, 10, 3),
+            padding: const EdgeInsetsDirectional.fromSTEB(4, 3, 10, 3),
             decoration: BoxDecoration(color: p.purS, borderRadius: BorderRadius.circular(14)),
             child: Row(
               mainAxisSize: MainAxisSize.min,

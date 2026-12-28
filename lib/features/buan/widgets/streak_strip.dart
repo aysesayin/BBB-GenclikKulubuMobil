@@ -115,8 +115,8 @@ class _Day extends StatelessWidget {
                 ),
                 // Tamamlanan gün yalnız renkle ayrılmasın: onay işareti (WCAG 1.4.1).
                 if (day.done)
-                  Positioned(
-                    right: -3,
+                  PositionedDirectional(
+                    end: -3,
                     bottom: -3,
                     child: Container(
                       width: 16,

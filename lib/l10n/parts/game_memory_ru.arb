@@ -1,0 +1,5 @@
+{
+  "gameMemoryStatPairs": "Пары",
+  "gameMemoryMovesUnit": "{count, plural, one{ход} few{хода} many{ходов} other{хода}}",
+  "gameMemoryPairsUnit": "пар"
+}

@@ -1,0 +1,4 @@
+{
+  "kuponLeftoverToBalance": "剩余的 {amount} 将计入你在该机构的余额。",
+  "kuponLeftoverStays": "剩余的 {amount} 会保留在优惠券中，可用于以后的报名。"
+}

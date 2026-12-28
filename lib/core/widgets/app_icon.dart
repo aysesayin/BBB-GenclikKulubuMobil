@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/app_palette.dart';
+import 'app_icons.dart';
 
 /// Tasarımdaki çizgi ikonlar (24×24 viewBox, 2–2.4 px yuvarlak uçlu çizgi).
 /// [path] bir SVG `d` dizesidir — bkz. [AppIcons].
@@ -34,7 +35,13 @@ class AppIcon extends StatelessWidget {
     final fo = fill == null ? '' : ' fill-opacity="${fill!.svgOpacity}"';
     final svg = '<svg viewBox="0 0 24 24" fill="$f"$fo stroke="${c.hex}" stroke-opacity="${c.svgOpacity}" '
         'stroke-width="$strokeWidth" stroke-linecap="round" stroke-linejoin="round"><path d="$path"/></svg>';
-    final pic = SvgPicture.string(svg, width: size, height: size, excludeFromSemantics: semanticLabel == null);
+    final pic = SvgPicture.string(
+      svg,
+      width: size,
+      height: size,
+      matchTextDirection: AppIcons.directional.contains(path),
+      excludeFromSemantics: semanticLabel == null,
+    );
     if (semanticLabel == null) return ExcludeSemantics(child: pic);
     return Semantics(label: semanticLabel, image: true, child: pic);
   }

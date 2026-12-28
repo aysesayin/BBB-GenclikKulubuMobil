@@ -117,7 +117,7 @@ class _Reason extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 16, 12),
       child: Row(
         children: [
           Container(

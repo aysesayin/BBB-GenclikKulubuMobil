@@ -118,7 +118,7 @@ class _WaitlistCard extends StatelessWidget {
                     flex: 2,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      alignment: Alignment.bottomLeft,
+                      alignment: AlignmentDirectional.bottomStart,
                       child: Text(count, maxLines: 1, style: AppTypography.display(54, color: _coral, height: 1)),
                     ),
                   ),
@@ -152,7 +152,7 @@ class _WaitlistCard extends StatelessWidget {
               Container(
                 height: 6,
                 decoration: BoxDecoration(color: _line, borderRadius: BorderRadius.circular(3)),
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: FractionallySizedBox(
                   widthFactor: share,
                   child: Container(

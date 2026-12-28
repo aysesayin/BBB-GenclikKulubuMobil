@@ -1,0 +1,4 @@
+{
+  "storyClaimLeft": "{count, plural, =0{Endet heute} =1{Endet morgen} other{Noch {count} Tage}}",
+  "storyClaimUnused": "Noch nicht eingelöst"
+}

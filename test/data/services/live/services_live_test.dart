@@ -391,7 +391,7 @@ void main() {
       expect(a[1].paymentDueAt, DateTime.utc(2026, 10, 4, 10, 5));
       expect(a[1].cancelKind, CancelKind.cancel);
       expect(a[2].status, ApplicationStatus.waitlist);
-      expect(a[2].note, 'Bekleme sırası: 2');
+      expect(a[2].queuePosition, 2);
       expect(a[2].cancelKind, CancelKind.withdraw);
       expect(a[3].status, ApplicationStatus.cancelled);
       expect(a.where((x) => ApplicationMappers.matchesFilter(x, 'active')).length, 3);

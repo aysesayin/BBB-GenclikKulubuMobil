@@ -59,10 +59,10 @@ android {
         resValue("string", "app_name", "Gençlik Kulübü")
     }
 
-    // Uygulama yalnız Türkçe ve İngilizce: kütüphanelerin (AndroidX, Play Hizmetleri, Firebase) öteki dillerdeki
+    // Uygulamanın dilleri (LocaleController.supported): kütüphanelerin (AndroidX, Play Hizmetleri, Firebase) öteki dillerdeki
     // metinleri pakete girmez.
     androidResources {
-        localeFilters += listOf("tr", "en")
+        localeFilters += listOf("tr", "en", "ar", "de", "ru", "zh")
     }
 
     packaging {

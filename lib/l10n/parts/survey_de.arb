@@ -1,0 +1,19 @@
+{
+  "surveysIntro": "Deine Meinung zu den besuchten Programmen hilft uns, sie zu verbessern.",
+  "surveysEmptyTitle": "Keine Umfragen zu beantworten",
+  "surveysEmptyMessage": "Nachdem du an einem Programm teilgenommen hast, erscheint hier eine Umfrage zu deiner Meinung.",
+  "surveyProgramFallback": "Programmumfrage",
+  "surveyDeadline": "Bis {date}",
+  "surveyAnswered": "Beantwortet",
+  "surveyAnswer": "Beantworten",
+  "surveyRating": "{value} / 5",
+  "surveyYes": "Ja",
+  "surveyNo": "Nein",
+  "surveyRequired": "Pflicht",
+  "surveyRequiredHint": "Mit * markierte Fragen sind Pflichtfragen.",
+  "surveyTextHint": "Schreibe deine Meinung",
+  "surveyMissing": "{count, plural, =1{Noch 1 Pflichtfrage} other{Noch {count} Pflichtfragen}}",
+  "surveySend": "Senden",
+  "surveySent": "Danke, deine Antworten wurden gespeichert.",
+  "surveyClosed": "Diese Umfrage kann nicht mehr beantwortet werden: Sie ist abgelaufen oder wurde bereits beantwortet."
+}

@@ -402,7 +402,7 @@ class _DeclarationRow extends StatelessWidget {
         ),
         if (missing)
           Padding(
-            padding: const EdgeInsets.only(left: 12, top: 2),
+            padding: const EdgeInsetsDirectional.only(start: 12, top: 2),
             child: Semantics(
               liveRegion: true,
               child: Text(l.childLinkDeclarationRequired, style: AppTypography.body(12, color: p.errorText)),

@@ -26,10 +26,10 @@ class SessionGrid extends StatelessWidget {
       label: context.l10n.svcGridLabel,
       container: true,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.only(left: 12, bottom: 24),
+        padding: const EdgeInsetsDirectional.only(start: 12, bottom: 24),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsetsDirectional.only(end: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

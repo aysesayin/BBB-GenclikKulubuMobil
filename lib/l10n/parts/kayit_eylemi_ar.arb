@@ -1,0 +1,9 @@
+{
+  "kyeRegister": "سجّل",
+  "kyeApply": "قدّم",
+  "kyeRegisterPaid": "سجّل · {ucret}",
+  "kyeApplyPaid": "قدّم · {ucret}",
+  "kyeSubmitRegisterPay": "سجّل وادفع",
+  "kyeSubmitApplication": "أرسل الطلب",
+  "kyeSubmitComplete": "أكمل التسجيل"
+}

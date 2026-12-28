@@ -89,7 +89,7 @@ class _StatTile extends StatelessWidget {
                 : CountUpText(value: value, style: style),
           ),
           const SizedBox(height: 2),
-          Text(
+          UnbrokenText(
             label,
             textAlign: TextAlign.center,
             style: AppTypography.body(11, weight: FontWeight.w800, color: p.mut, height: 1.2),

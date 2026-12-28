@@ -47,7 +47,7 @@ class CardGuestWall extends StatelessWidget {
                       Expanded(
                         child: Semantics(
                           header: true,
-                          child: Text(l.cardGuestTitle, style: AppTypography.display(24, height: 1.05, color: p.ink)),
+                          child: UnbrokenText(l.cardGuestTitle, style: AppTypography.display(24, height: 1.05, color: p.ink)),
                         ),
                       ),
                     ],

@@ -1,0 +1,11 @@
+{
+  "buanCelebrateTitle": "تهانينا!",
+  "buanCelebratePoints": "{title}",
+  "buanCelebrateStreakItem": "سلسلة دخول: {days, plural, =1{يوم واحد} =2{يومان} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}",
+  "buanCelebrateLevelItem": "مستوى جديد: {name}",
+  "buanCelebrateBadgeItem": "حصلت على شارة: {name}",
+  "buanCelebrateLeagueItem": "الدوري: {name}",
+  "buanCelebrateStreakOf": "السلسلة: {days}/{target} يوم",
+  "buanCelebrateStreakDay": "السلسلة: اليوم {days}",
+  "buanCelebrateDone": "رائع!"
+}

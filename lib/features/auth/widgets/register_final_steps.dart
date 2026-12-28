@@ -131,7 +131,7 @@ class _ExplicitConsent extends StatelessWidget {
     return CustomPaint(
       painter: _DashedRRect(p.borderStrong),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 8, 14),
         child: Row(
           children: [
             Expanded(
@@ -212,7 +212,7 @@ class UnderAgeStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(alignment: Alignment.centerLeft, child: SvgArt(face, width: 96, height: 96)),
+        Align(alignment: AlignmentDirectional.centerStart, child: SvgArt(face, width: 96, height: 96)),
         const SizedBox(height: 16),
         StepTitle(parent ? l.authUnderAgeTitle : l.authTooYoungTitle, size: 34),
         const SizedBox(height: 16),
@@ -244,7 +244,7 @@ class UnderAgeStep extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: TextButton(
             onPressed: onGuest,
             style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), padding: EdgeInsets.zero),

@@ -248,7 +248,7 @@ class _OptionList extends StatelessWidget {
             selected: value == options[i],
             enabled: enabled,
             height: 48,
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             onTap: () => onChanged(options[i]),
             child: Row(
@@ -317,7 +317,7 @@ class _ChoiceBox extends StatelessWidget {
                 child: child,
               ),
               if (selected && mark)
-                Positioned(top: 6, right: 6, child: AppIcon(AppIcons.check, size: 14, color: p.teal, strokeWidth: 3.2)),
+                PositionedDirectional(top: 6, end: 6, child: AppIcon(AppIcons.check, size: 14, color: p.teal, strokeWidth: 3.2)),
             ],
           ),
         ),

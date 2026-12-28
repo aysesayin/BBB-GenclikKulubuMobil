@@ -1,0 +1,18 @@
+{
+  "a11yReduceMotionTitle": "Уменьшить движение",
+  "a11yReduceMotionSub": "Прокрутка карточек, декоративная анимация и переходы отключаются.",
+  "a11yKeepMessagesTitle": "Не закрывать сообщения автоматически",
+  "a11yKeepMessagesSub": "Сообщения с кнопкой остаются на экране, пока вы их не закроете.",
+  "a11yRequired": "обязательно",
+  "a11yRequiredLegend": "Поля со знаком * обязательны.",
+  "a11yZoomIn": "Приблизить",
+  "a11yZoomOut": "Отдалить",
+  "a11yRefresh": "Обновить",
+  "a11yAutoplayPause": "Остановить автопрокрутку",
+  "a11yAutoplayPlay": "Включить автопрокрутку",
+  "a11ySecureConnection": "Безопасное соединение",
+  "a11yInsecureConnection": "Небезопасно",
+  "a11yPageLoading": "Страница загружается",
+  "a11yPreviewPause": "Остановить предпросмотр",
+  "a11yPreviewPlay": "Воспроизвести предпросмотр"
+}

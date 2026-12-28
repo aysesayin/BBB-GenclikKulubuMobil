@@ -122,7 +122,7 @@ class _AutoChip extends StatelessWidget {
       haptic: PressHaptic.selection,
       child: Container(
         height: size,
-        padding: const EdgeInsets.only(left: 6, right: 14),
+        padding: const EdgeInsetsDirectional.only(start: 6, end: 14),
         decoration: BoxDecoration(
           color: p.sf,
           borderRadius: radius,

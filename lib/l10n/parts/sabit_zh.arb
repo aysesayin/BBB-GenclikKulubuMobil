@@ -1,0 +1,13 @@
+{
+  "buanGroupNoteDaily": "每天 00:00 刷新",
+  "buanGroupNoteWeekly": "每周一刷新",
+  "buanFreqDaily": "每天 1 次",
+  "buanFreqEveryDays": "每 {days} 天 1 次",
+  "buanFreqPerWeek": "每周 {times} 次",
+  "buanFreqEveryWeeks": "每 {weeks} 周 1 次",
+  "buanFreqPerMonth": "每月 {times} 次",
+  "buanFreqOnce": "1 次",
+  "aplForChild": "孩子",
+  "aplQueuePosition": "候补排位：{position}",
+  "homeFacilityCta": "查看场馆"
+}

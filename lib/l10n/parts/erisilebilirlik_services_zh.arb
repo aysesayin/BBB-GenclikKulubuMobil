@@ -1,0 +1,15 @@
+{
+  "a11yServicesPendingUrgent": "时间快到了。",
+  "a11yServicesPendingExpired": "付款时间已到，保留的名额已释放。窗口已关闭。",
+  "a11yServicesPendingClosed": "此报名不再等待付款。窗口已关闭。",
+  "a11yServicesDiscountUnusable": "不可用",
+  "a11yServicesDiscountPending": "待审核",
+  "a11yServicesDiscountOpen": "打开“添加优惠”页面",
+  "a11yServicesSearchCount": "{count, plural, =0{未找到结果} other{找到 {count} 个结果}}",
+  "a11yServicesSearchFailed": "无法获取搜索结果。",
+  "a11yServicesLessonPast": "已过",
+  "a11yServicesCouponEmpty": "请输入优惠券代码。",
+  "a11yServicesCouponApplied": "已使用优惠券：优惠 {amount}。",
+  "a11yServicesFieldRequiredError": "此项为必填，请勿留空。",
+  "a11yServicesFormMissing": "需要填写的字段：{fields}"
+}

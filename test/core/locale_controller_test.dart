@@ -23,8 +23,9 @@ void main() {
   });
 
   test('desteklenmeyen kod Türkçeye döner', () async {
-    SharedPreferences.setMockInitialValues({'pref.locale': 'de'});
+    SharedPreferences.setMockInitialValues({'pref.locale': 'fr'});
     expect(LocaleController(await CacheStore.create()).code, 'tr');
     expect(LocaleController.normalize(null), 'tr');
+    expect(LocaleController.normalize('de'), 'de');
   });
 }

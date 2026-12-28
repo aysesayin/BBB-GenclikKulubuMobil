@@ -1,0 +1,8 @@
+{
+  "storyLessonToday": "今天",
+  "storyLessonTomorrow": "明天",
+  "storyLessonNow": "现在",
+  "storyLessonInMinutes": "{count} 分钟后",
+  "storyLessonInHours": "{count} 小时后",
+  "storyLessonInDays": "{count} 天后"
+}

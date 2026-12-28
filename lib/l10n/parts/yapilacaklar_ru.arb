@@ -1,0 +1,11 @@
+{
+  "yapilacakTitle": "Нужно сделать",
+  "yapilacakCount": "{n, plural, one{{n} дело} few{{n} дела} many{{n} дел} other{{n} дела}}",
+  "yapilacakSurvey": "Вас ждёт опрос: {program}",
+  "yapilacakSurveyFallback": "Программа",
+  "yapilacakSurveyDue": "Последний день: {date}",
+  "yapilacakDocument": "Срок документа истекает: {name}",
+  "yapilacakDocumentLeft": "{n, plural, =0{Сегодня последний день} one{Остался {n} день} few{Осталось {n} дня} many{Осталось {n} дней} other{Осталось {n} дня}}",
+  "yapilacakDiscount": "Заявка на скидку рассматривается: {name}",
+  "yapilacakDiscountWait": "Ожидаем результат."
+}

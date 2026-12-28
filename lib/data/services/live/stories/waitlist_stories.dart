@@ -93,11 +93,24 @@ extension _WaitlistStories on LiveStoryService {
     final days = (DateTime(at.year, at.month, at.day).difference(DateTime(now.year, now.month, now.day)).inHours / 24)
         .round();
     final time = Fmt.time(at, lang);
-    if (lang == 'en') {
-      return switch (days) {
-        0 => 'confirm by $time today',
-        1 => 'confirm by $time tomorrow',
-        _ => 'confirm by ${Fmt.dayMonth(at, lang)}, $time',
+    if (lang != 'tr') {
+      final date = Fmt.dayMonth(at, lang);
+      return switch ((lang, days)) {
+        ('ar', 0) => 'أكّد قبل $time اليوم',
+        ('ar', 1) => 'أكّد قبل $time غدًا',
+        ('ar', _) => 'أكّد قبل $date، $time',
+        ('de', 0) => 'bis heute $time bestätigen',
+        ('de', 1) => 'bis morgen $time bestätigen',
+        ('de', _) => 'bis $date, $time bestätigen',
+        ('ru', 0) => 'подтверди до $time сегодня',
+        ('ru', 1) => 'подтверди до $time завтра',
+        ('ru', _) => 'подтверди до $date, $time',
+        ('zh', 0) => '请在今天 $time 前确认',
+        ('zh', 1) => '请在明天 $time 前确认',
+        ('zh', _) => '请在$date $time 前确认',
+        (_, 0) => 'confirm by $time today',
+        (_, 1) => 'confirm by $time tomorrow',
+        _ => 'confirm by $date, $time',
       };
     }
     final day = switch (days) {

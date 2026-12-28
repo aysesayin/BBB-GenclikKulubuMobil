@@ -76,7 +76,7 @@ class _MarqueeState extends State<Marquee> with SingleTickerProviderStateMixin {
       key: _rowKey,
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < items.length; i++) Padding(padding: EdgeInsets.only(right: widget.gap), child: items[i]),
+        for (var i = 0; i < items.length; i++) Padding(padding: EdgeInsetsDirectional.only(end: widget.gap), child: items[i]),
       ],
     );
     return SizedBox(
@@ -89,7 +89,7 @@ class _MarqueeState extends State<Marquee> with SingleTickerProviderStateMixin {
         child: RepaintBoundary(
           child: AnimatedBuilder(
             animation: _c,
-            child: RepaintBoundary(child: Padding(padding: EdgeInsets.only(left: widget.leading), child: row)),
+            child: RepaintBoundary(child: Padding(padding: EdgeInsetsDirectional.only(start: widget.leading), child: row)),
             builder: (_, child) {
               final p = widget.reverse ? 1 - _c.value : _c.value;
               return Transform.translate(offset: Offset(-p * _half, 0), child: child);

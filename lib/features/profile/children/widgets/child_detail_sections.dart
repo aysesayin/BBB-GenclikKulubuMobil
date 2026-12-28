@@ -359,7 +359,7 @@ class ChildDevicesCard extends StatelessWidget {
     return Container(
       key: Key('childDevice-${d.sessionId}'),
       margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 6, 10),
       decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [

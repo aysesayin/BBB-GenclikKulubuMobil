@@ -1,0 +1,11 @@
+{
+  "buanCelebrateTitle": "Glückwunsch!",
+  "buanCelebratePoints": "{title}",
+  "buanCelebrateStreakItem": "{days}-tägige Anmeldeserie",
+  "buanCelebrateLevelItem": "Neues Level: {name}",
+  "buanCelebrateBadgeItem": "Neues Abzeichen: {name}",
+  "buanCelebrateLeagueItem": "Liga: {name}",
+  "buanCelebrateStreakOf": "Serie: {days}/{target} Tage",
+  "buanCelebrateStreakDay": "Serie: Tag {days}",
+  "buanCelebrateDone": "Super!"
+}

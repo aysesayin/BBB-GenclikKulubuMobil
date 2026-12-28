@@ -1,0 +1,19 @@
+{
+  "a11yProfileMinChars": "{count, plural, one{Не менее {count} символа} few{Не менее {count} символов} many{Не менее {count} символов} other{Не менее {count} символа}}",
+  "a11yProfileLabelValue": "{label}: {value}",
+  "a11yProfileChildrenSync": "Синхронизировать список с аккаунтом Bursa",
+  "a11yProfileChildrenSynced": "Список детей обновлён",
+  "a11yProfileCouponUsed": "Использован",
+  "a11yProfileRankSemantics": "Ваше место в районе: {rank}. Открыть таблицу лиги",
+  "a11yProfileStarsOf5": "{count, plural, one{{count} звезда из 5} few{{count} звезды из 5} many{{count} звёзд из 5} other{{count} звезды из 5}}",
+  "a11yProfileTicketReplySent": "Ваш ответ отправлен",
+  "a11yProfileFirmAutoRefresh": "Автоматически обновлять использования",
+  "a11yProfileFirmPaused": "Автообновление остановлено. Чтобы обновить список, потяните его вниз.",
+  "a11yProfileSessionClosed": "Сеанс закрыт: {name}",
+  "a11yProfileSessionsOthersClosed": "Остальные сеансы закрыты",
+  "a11yProfileLinkRemoved": "Привязка удалена: {name}",
+  "a11yProfileNotifReadAllDone": "Все уведомления отмечены как прочитанные",
+  "a11yProfileNotifReadAllFailed": "Не удалось отметить уведомления как прочитанные. Попробуйте ещё раз.",
+  "a11yProfileShowLess": "Свернуть",
+  "a11yProfileDiscountReapply": "Подать заявку снова"
+}

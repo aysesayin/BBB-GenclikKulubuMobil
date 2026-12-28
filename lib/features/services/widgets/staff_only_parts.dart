@@ -55,7 +55,7 @@ class StaffOnlyNote extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 56),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(18)),
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: Text(context.l10n.pprNote, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink, height: 1.35)),
       ),
     );

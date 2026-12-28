@@ -1,0 +1,13 @@
+{
+  "svcSportsTermField": "Период",
+  "svcSportsAgeField": "Возраст",
+  "svcSportsTermPick": "Выберите период",
+  "svcSportsAgePick": "Выберите возрастную группу",
+  "svcSportsAllAges": "Любой возраст",
+  "svcSportsBranchCount": "Видов спорта с сеансами: {count}",
+  "svcSportsPickerSemantics": "{field}: {value}. Нажмите, чтобы изменить",
+  "svcSportsProgramCount": "Вариантов: {count}",
+  "svcSportsAgeRange": "{min}–{max} лет",
+  "svcSportsAgeFrom": "{min}+ лет",
+  "svcSportsAgeUpTo": "До {max} лет включительно"
+}

@@ -28,7 +28,7 @@ class TestCardNotice extends StatelessWidget {
       text: l.svcTestCardTitle,
       tone: NoticeTone.warning,
       child: Padding(
-        padding: const EdgeInsets.only(left: 24, top: 6),
+        padding: const EdgeInsetsDirectional.only(start: 24, top: 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

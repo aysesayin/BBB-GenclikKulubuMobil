@@ -135,7 +135,7 @@ class _Content extends StatelessWidget {
               children: [
                 for (final s in data.earnSections)
                   if (s.tasks.where((t) => BuanViewModel.visibleFor(access, t)).toList() case final tasks when tasks.isNotEmpty) ...[
-                  BuanGroupHeader(title: s.group?.title ?? buanSectionTitle(l, s.id), note: s.group?.note ?? ''),
+                  BuanGroupHeader(title: buanSectionTitle(l, s.id), note: buanSectionNote(l, s)),
                   for (final t in tasks)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),

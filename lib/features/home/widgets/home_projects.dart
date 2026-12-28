@@ -91,7 +91,7 @@ class HomeProjectCard extends StatelessWidget {
                   ].join(', '),
                   child: ExcludeSemantics(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+                      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 14),
                       child: Row(
                         children: [
                           ProjectIconTile(icon: project.icon, size: easy ? 56 : 46),
@@ -159,7 +159,7 @@ class _Lane extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: easy ? 56 : 48),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+              padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 12, 6),
               child: Row(
                 children: [
                   Container(

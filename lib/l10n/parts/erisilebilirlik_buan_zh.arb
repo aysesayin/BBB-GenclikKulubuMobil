@@ -1,0 +1,8 @@
+{
+  "a11yBuanSpinWheel": "幸运转盘，分区：{prizes} BUAN",
+  "a11yBuanQuizSecondsLeft": "剩余 {seconds} 秒",
+  "a11yBuanQuizSecondsShort": "{seconds} 秒",
+  "a11yBuanTaskProgress": "进度 {percent}%",
+  "a11yBuanMarketCount": "正在显示 {count} 件礼品",
+  "a11yBuanLeagueJoined": "你已加入联赛。"
+}

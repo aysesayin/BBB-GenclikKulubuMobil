@@ -1,0 +1,17 @@
+{
+  "buanOzetBaslik": "可用 BU'AN",
+  "buanOzetBirim": "BU'AN",
+  "buanOzetHata": "暂时无法获取你的余额。",
+  "buanOzetYenidenDene": "重试",
+  "buanOzetRezerve": "{n} BU'AN 已为礼品申请预留",
+  "buanOzetYok": "—",
+  "buanOzetCuzdanKapali": "你的余额和礼品市场即将在这里上线。",
+  "buanOzetCuzdanHesapBagliDegil": "要查看余额，请将你的账户与 Bursa Account 关联。",
+  "buanOzetCuzdanAlinamadi": "暂时无法获取你的余额。",
+  "buanOzetKazanilan": "累计获得",
+  "buanOzetKazanilanAciklama": "在本网站赚取的积分，含奖励",
+  "buanOzetHarcanan": "已支出",
+  "buanOzetHarcananAciklama": "兑换礼品所花费的",
+  "buanOzetBekleyen": "待审核",
+  "buanOzetBekleyenAciklama": "审核通过后将计入你的余额"
+}

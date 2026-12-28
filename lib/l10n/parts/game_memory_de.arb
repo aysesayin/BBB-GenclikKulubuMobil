@@ -1,0 +1,5 @@
+{
+  "gameMemoryStatPairs": "Paare",
+  "gameMemoryMovesUnit": "{count, plural, =1{Zug} other{Züge}}",
+  "gameMemoryPairsUnit": "Paare"
+}

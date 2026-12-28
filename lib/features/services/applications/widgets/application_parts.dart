@@ -169,7 +169,7 @@ class ApplicationTicketView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l.svcTicketHint, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
+                    UnbrokenText(l.svcTicketHint, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut)),
                     const SizedBox(height: 4),
                     Text(ticket.code.split('').join(' '), style: AppTypography.display(24, color: p.ink).copyWith(letterSpacing: 2)),
                   ],
@@ -207,6 +207,10 @@ class _DashedBorder extends CustomPainter {
   bool shouldRepaint(_DashedBorder old) => old.color != color;
 }
 
+/// Alt satır (tesis · tarih · saat · grup); çocuk adına kayıtta sonuna "Çocuk".
+String applicationSubtitle(AppLocalizations l, Application a) =>
+    [a.subtitle, if (a.forChild && a.childId != null) l.aplForChild].where((s) => s.isNotEmpty).join(' · ');
+
 /// Kart başlığı: ikon karosu + başlık + alt satır + durum.
 class ApplicationHeader extends StatelessWidget {
   const ApplicationHeader({super.key, required this.app, required this.icon, this.now = DateTime.now});
@@ -233,7 +237,7 @@ class ApplicationHeader extends StatelessWidget {
               children: [
                 Text(app.title, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
                 const SizedBox(height: 3),
-                if (app.subtitle.isNotEmpty) Text(app.subtitle, style: AppTypography.body(12, color: p.mut)),
+                if (applicationSubtitle(context.l10n, app) case final s when s.isNotEmpty) Text(s, style: AppTypography.body(12, color: p.mut)),
                 const SizedBox(height: 7),
                 Wrap(
                   spacing: 6,

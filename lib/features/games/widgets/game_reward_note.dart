@@ -23,7 +23,7 @@ class GameRewardNote extends StatelessWidget {
         liveRegion: true,
         child: Center(
           child: Container(
-            padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 20, 8),
             decoration: BoxDecoration(
               color: p.purS,
               borderRadius: BorderRadius.circular(AppRadii.pill),

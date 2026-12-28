@@ -1,0 +1,11 @@
+{
+  "yapilacakTitle": "Zu erledigen",
+  "yapilacakCount": "{n} offen",
+  "yapilacakSurvey": "Eine Umfrage wartet auf dich: {program}",
+  "yapilacakSurveyFallback": "Programm",
+  "yapilacakSurveyDue": "Letzter Tag: {date}",
+  "yapilacakDocument": "Dein Dokument läuft bald ab: {name}",
+  "yapilacakDocumentLeft": "{n, plural, =0{Heute ist der letzte Tag} =1{Noch 1 Tag} other{Noch {n} Tage}}",
+  "yapilacakDiscount": "Dein Rabattantrag wird geprüft: {name}",
+  "yapilacakDiscountWait": "Das Ergebnis steht noch aus."
+}

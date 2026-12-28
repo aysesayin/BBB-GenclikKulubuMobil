@@ -1,0 +1,13 @@
+{
+  "svcSportsTermField": "学期",
+  "svcSportsAgeField": "年龄",
+  "svcSportsTermPick": "选择学期",
+  "svcSportsAgePick": "选择年龄组",
+  "svcSportsAllAges": "所有年龄",
+  "svcSportsBranchCount": "{count} 个运动项目有场次",
+  "svcSportsPickerSemantics": "{field}：{value}。点按更改",
+  "svcSportsProgramCount": "{count} 个选项",
+  "svcSportsAgeRange": "{min}–{max} 岁",
+  "svcSportsAgeFrom": "{min} 岁以上",
+  "svcSportsAgeUpTo": "{max} 岁及以下"
+}

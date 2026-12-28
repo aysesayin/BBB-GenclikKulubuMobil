@@ -205,7 +205,7 @@ class _DistrictChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 10, 4),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -278,7 +278,7 @@ class _ProductRow extends StatelessWidget {
       semanticLabel: [item.name, first, when, ?badge, ?price, unit].where((s) => s.isNotEmpty).join(', '),
       child: ExcludeSemantics(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

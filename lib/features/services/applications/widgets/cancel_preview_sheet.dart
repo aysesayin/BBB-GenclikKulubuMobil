@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/program_extras.dart';
 import '../../../../l10n/l10n.dart';
@@ -64,7 +64,7 @@ class CancelPreviewSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              l.kytCancelDeadline(DateFormat('d MMM HH:mm', Localizations.localeOf(context).toString()).format(deadline)),
+              l.kytCancelDeadline(Fmt.pattern('d MMM HH:mm', Localizations.localeOf(context).toString()).format(deadline)),
               style: AppTypography.body(12, color: p.mut),
             ),
           ),

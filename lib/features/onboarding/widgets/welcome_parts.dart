@@ -129,7 +129,7 @@ class WelcomeBonusPill extends StatelessWidget {
         );
       },
       child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 16, 8),
         decoration: BoxDecoration(
           color: p.buanFill,
           borderRadius: BorderRadius.circular(26),

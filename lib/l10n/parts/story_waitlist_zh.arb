@@ -1,0 +1,9 @@
+{
+  "storyWaitlistHeadline": "有名额空出来了",
+  "storyWaitlistDaysLeft": "{count, plural, other{剩余天数}}",
+  "storyWaitlistHoursLeft": "{count, plural, other{剩余小时数}}",
+  "storyWaitlistMinutesLeft": "{count, plural, other{剩余分钟数}}",
+  "storyWaitlistConfirmBy": "确认截止：{day} {time}",
+  "storyWaitlistToday": "今天",
+  "storyWaitlistTomorrow": "明天"
+}

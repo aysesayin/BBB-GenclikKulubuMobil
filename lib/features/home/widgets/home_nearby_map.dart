@@ -49,8 +49,8 @@ class HomeNearbyMap extends StatelessWidget {
                     ),
                   ),
                 if (count > 0)
-                  Positioned(
-                    left: 12,
+                  PositionedDirectional(
+                    start: 12,
                     top: 12,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -138,7 +138,7 @@ class _PlacePill extends StatelessWidget {
         // Büyük yazıda hap uzar, kategori adı kırpılmaz (WCAG 1.4.4).
         Container(
           constraints: BoxConstraints(minHeight: h),
-          padding: EdgeInsets.fromLTRB(3, 3, big ? 12 : 10, 3),
+          padding: EdgeInsetsDirectional.fromSTEB(3, 3, big ? 12 : 10, 3),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(h / 2),

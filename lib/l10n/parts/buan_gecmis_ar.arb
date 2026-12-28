@@ -1,0 +1,11 @@
+{
+  "buanGecmisAciklama": "المهام التي أرسلتها والمكافآت التي كسبتها (السلسلة، الشارة، المستوى، الدوري، العرض) مع حالتها، الأحدث أولًا.",
+  "buanGecmisBos": "لم تكسب BU'AN بعد.",
+  "buanGecmisBosAciklama": "عندما ترسل مهمة أو تكسب مكافأة، تتابع حالتها هنا.",
+  "buanGecmisTurGorev": "مهمة",
+  "buanGecmisTurSeri": "مكافأة السلسلة",
+  "buanGecmisDurumYazildi": "أُضيفت النقاط",
+  "buanGecmisDurumYazilacak": "ستُضاف",
+  "buanGecmisDurumYazilamadi": "تعذّرت الإضافة",
+  "buanGecmisRet": "السبب: {gerekce}"
+}

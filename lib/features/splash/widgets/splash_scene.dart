@@ -147,9 +147,9 @@ class _Logo extends StatelessWidget {
         children: [
           SvgArt(SplashScene.figure(p.logoA.hex, p.logoB.hex), width: 72, height: 72),
           const SizedBox(height: 4),
-          Text(l.brandCity, style: AppTypography.script(38, color: p.logoA)),
+          UnbrokenText(l.brandCity, style: AppTypography.script(38, color: p.logoA)),
           const SizedBox(height: 4),
-          Text(l.brandClub, style: AppTypography.display(40, height: 1, color: p.logoB).copyWith(letterSpacing: 1)),
+          UnbrokenText(l.brandClub, style: AppTypography.display(40, height: 1, color: p.logoB).copyWith(letterSpacing: 1)),
           const SizedBox(height: 22),
           Transform(
             transform: PosterTitle.skew,

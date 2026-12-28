@@ -11,6 +11,7 @@ import '../../../../data/models/services/application_details.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../view_model/application_detail_view_model.dart';
+import '../widgets/application_parts.dart';
 import '../widgets/detail_documents.dart';
 import '../widgets/detail_parts.dart';
 import '../widgets/submitted_answers_section.dart';
@@ -53,8 +54,8 @@ class _Body extends StatelessWidget {
                   children: [
                     if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
                     Text(vm.app.title, style: AppTypography.display(20)),
-                    if (vm.app.subtitle.isNotEmpty)
-                      Text(vm.app.subtitle, style: AppTypography.body(13, color: context.palette.mut)),
+                    if (applicationSubtitle(context.l10n, vm.app) case final s when s.isNotEmpty)
+                      Text(s, style: AppTypography.body(13, color: context.palette.mut)),
                     // Para iadesi açılmışsa ücret çekilmiştir: not yalnız iadesiz başvuruda.
                     if (vm.app.status == ApplicationStatus.paymentIncomplete && d.refunds.isEmpty)
                       Padding(

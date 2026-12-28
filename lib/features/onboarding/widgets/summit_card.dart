@@ -224,7 +224,7 @@ class _Back extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  UnbrokenText(
                     l.onbSummitCheckIn,
                     style: AppTypography.body(12, weight: FontWeight.w900, color: p.onTile),
                   ),

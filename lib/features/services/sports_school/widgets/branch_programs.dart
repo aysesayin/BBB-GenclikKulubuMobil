@@ -72,7 +72,7 @@ class _ProgramRow extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 12, 10),
           decoration: BoxDecoration(color: p.bg, borderRadius: br, border: Border.all(color: p.line, width: 1.5)),
           child: Row(
             children: [

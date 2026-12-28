@@ -102,7 +102,7 @@ class StepsMetricTile extends StatelessWidget {
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: Text(value, maxLines: 1, style: AppTypography.display(20, color: p.ink, height: 1.2)),
             ),
             Text(

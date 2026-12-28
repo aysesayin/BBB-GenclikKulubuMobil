@@ -111,7 +111,7 @@ class _Fact extends StatelessWidget {
       label: [label, value, ?sub].join(', '),
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -243,7 +243,7 @@ class EventGroupCard extends StatelessWidget {
     final first = g.lessonDates.firstOrNull;
     return Container(
       constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 12, 10),
       decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(18), border: Border.all(color: p.bg, width: 2)),
       child: Row(
         children: [

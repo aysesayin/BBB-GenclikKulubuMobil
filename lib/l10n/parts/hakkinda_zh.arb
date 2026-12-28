@@ -1,0 +1,16 @@
+{
+  "aboutVersion": "版本 {version}",
+  "aboutReleaseDate": "发布日期：{date}",
+  "aboutA11yTitle": "无障碍",
+  "aboutA11yRowSub": "符合 WCAG 2.2 AA",
+  "aboutA11yIntro": "青年俱乐部应用按照《Web 内容无障碍指南》（WCAG）2.2 的 AA 级标准制作。",
+  "aboutA11yFeaturesTitle": "应用提供哪些功能？",
+  "aboutA11yFeatureReader": "可配合屏幕阅读器（TalkBack、VoiceOver）使用；会朗读按钮和图片的名称。",
+  "aboutA11yFeatureTextSize": "文字最多可放大到两倍；手机横屏时也能使用。",
+  "aboutA11yFeatureContrast": "文字和按钮的颜色与背景有足够的对比度。",
+  "aboutA11yFeatureTargets": "点按区域较大；也可以用键盘浏览。",
+  "aboutA11yFeatureOptions": "提供减少动态效果、消息保持显示和简易视图选项。",
+  "aboutA11yReviewed": "最近评估：{date}",
+  "aboutA11yFeedback": "如果遇到障碍，请通过“支持”告诉我们；我们会尽快修复。",
+  "aboutA11yContact": "联系支持团队"
+}

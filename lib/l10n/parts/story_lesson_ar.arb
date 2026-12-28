@@ -1,0 +1,8 @@
+{
+  "storyLessonToday": "اليوم",
+  "storyLessonTomorrow": "غدًا",
+  "storyLessonNow": "الآن",
+  "storyLessonInMinutes": "بعد {count} د",
+  "storyLessonInHours": "بعد {count} س",
+  "storyLessonInDays": "بعد {count, plural, =1{يوم واحد} =2{يومين} few{{count} أيام} many{{count} يومًا} other{{count} يوم}}"
+}

@@ -1,0 +1,4 @@
+{
+  "storyClaimLeft": "{count, plural, =0{Истекает сегодня} one{Остался {count} день} few{Осталось {count} дня} many{Осталось {count} дней} other{Осталось {count} дня}}",
+  "storyClaimUnused": "Ещё не использован"
+}

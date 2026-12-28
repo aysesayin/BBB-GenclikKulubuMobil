@@ -1,0 +1,18 @@
+{
+  "a11yReduceMotionTitle": "تقليل الحركة",
+  "a11yReduceMotionSub": "تتوقف البطاقات المتحركة والرسوم الزخرفية والانتقالات.",
+  "a11yKeepMessagesTitle": "عدم إغلاق الرسائل تلقائيًا",
+  "a11yKeepMessagesSub": "تبقى الإشعارات ذات الأزرار على الشاشة حتى تغلقها.",
+  "a11yRequired": "مطلوب",
+  "a11yRequiredLegend": "الحقول المميزة بعلامة * مطلوبة.",
+  "a11yZoomIn": "تكبير",
+  "a11yZoomOut": "تصغير",
+  "a11yRefresh": "تحديث",
+  "a11yAutoplayPause": "إيقاف التبديل التلقائي",
+  "a11yAutoplayPlay": "تشغيل التبديل التلقائي",
+  "a11ySecureConnection": "اتصال آمن",
+  "a11yInsecureConnection": "غير آمن",
+  "a11yPageLoading": "جارٍ تحميل الصفحة",
+  "a11yPreviewPause": "إيقاف المعاينة",
+  "a11yPreviewPlay": "تشغيل المعاينة"
+}

@@ -1,0 +1,14 @@
+{
+  "eksikBarText": "请先完成：{items}",
+  "eksikBarShow": "显示",
+  "eksikBarShowHint": "前往第一个需要填写的位置",
+  "eksikCondConfirm": "需要确认",
+  "eksikCondConfirmed": "已确认",
+  "eksikCondHintOne": "请勾选下方的方框以继续。",
+  "eksikCondHintAll": "请勾选下方所有方框以继续。",
+  "eksikCondHintAny": "请勾选其中一个方框以继续。",
+  "eksikCheckError": "你需要勾选此方框。",
+  "eksikFieldError": "你需要填写此项。",
+  "eksikGroupError": "你需要选择一个场次。",
+  "eksikDocError": "你需要上传此文件。"
+}

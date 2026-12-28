@@ -134,7 +134,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Padding(
-      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 16, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(8, MediaQuery.paddingOf(context).top + 8, 16, 0),
       child: Row(
         children: [
           AppIconButton(icon: AppIcons.back, iconSize: 24, semanticLabel: context.l10n.commonBack, onPressed: () => Navigator.of(context).maybePop()),
@@ -208,7 +208,7 @@ class _WeekNav extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 12, 6),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 12, 6),
       child: Row(
         children: [
           Expanded(

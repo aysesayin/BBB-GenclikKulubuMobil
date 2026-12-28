@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_islem_name">الطلبات والمدفوعات</string>
+    <string name="channel_islem_desc">نتائج الطلبات والمدفوعات والمبالغ المستردة والرموز التي توشك صلاحيتها على الانتهاء</string>
+    <string name="channel_hatirlatma_name">التذكيرات</string>
+    <string name="channel_hatirlatma_desc">تذكيرات بالفعاليات والدروس القادمة</string>
+    <string name="channel_buan_name">BU\'AN والنقاط</string>
+    <string name="channel_buan_desc">النقاط المضافة ونتائج المهام والمطالبات</string>
+    <string name="channel_duyuru_name">الإعلانات والعروض</string>
+    <string name="channel_duyuru_desc">إعلانات نادي الشباب والعروض الجديدة والحملات</string>
+</resources>

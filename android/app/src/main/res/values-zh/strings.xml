@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_islem_name">申请与付款</string>
+    <string name="channel_islem_desc">申请结果、付款、退款以及即将过期的代码</string>
+    <string name="channel_hatirlatma_name">提醒</string>
+    <string name="channel_hatirlatma_desc">即将开始的活动和课程提醒</string>
+    <string name="channel_buan_name">BU\'AN 与积分</string>
+    <string name="channel_buan_desc">积分到账、任务和申报结果</string>
+    <string name="channel_duyuru_name">公告与优惠</string>
+    <string name="channel_duyuru_desc">青年俱乐部公告、新优惠和活动</string>
+</resources>

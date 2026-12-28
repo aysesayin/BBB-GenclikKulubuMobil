@@ -1,0 +1,12 @@
+{
+  "themeColorTitle": "Designfarbe",
+  "themeColorAuto": "Automatisch",
+  "themeColorAutoNote": "Nutzt die Farbe der Jugendclub-Website.",
+  "themeColorOwnNote": "{name}: gilt nur auf diesem Handy.",
+  "themeColorTurquoise": "Türkis",
+  "themeColorBlue": "Blau",
+  "themeColorPurple": "Lila",
+  "themeColorPink": "Rosa",
+  "themeColorOrange": "Orange",
+  "themeColorGreen": "Grün"
+}

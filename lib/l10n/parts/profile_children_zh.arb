@@ -1,0 +1,14 @@
+{
+  "childrenAddReconnectBody": "要添加孩子，需要使用 Bursa Account 重新登录一次。你的会话会保持登录。",
+  "childrenAddFailed": "无法添加孩子，请稍后重试。",
+  "childrenSyncReconnect": "要更新列表，需要使用 Bursa Account 重新登录。",
+  "childrenRemoveAction": "移除孩子",
+  "childrenRemoveBody": "将从你的孩子列表中移除；过去的报名不会被删除。",
+  "childrenRemoveReconnectBody": "要移除孩子，需要使用 Bursa Account 重新登录一次。",
+  "childrenRemoved": "已移除 {name}",
+  "childrenRemoveOpenRegs": "该孩子有进行中的报名或申请；请先取消。",
+  "childrenRemoveRateLimited": "尝试过于频繁；请稍后重试。",
+  "childrenRemoveUnavailable": "目前无法移除孩子。",
+  "childrenRemoveFailed": "无法移除孩子，请稍后重试。",
+  "childrenRemoveHint": "打开移除孩子的选项"
+}

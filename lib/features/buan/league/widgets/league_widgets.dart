@@ -25,7 +25,7 @@ class LeagueListHeader extends StatelessWidget {
     final l = context.l10n;
     return Padding(
       // Sağda sekmenin kendi boşluğu (9) düşülür: yazısı listenin kenarıyla hizalı.
-      padding: const EdgeInsets.fromLTRB(20, 14, 11, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 14, 11, 4),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,

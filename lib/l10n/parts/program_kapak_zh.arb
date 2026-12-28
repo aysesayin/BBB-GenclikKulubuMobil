@@ -1,0 +1,5 @@
+{
+  "coverSportName": "{sport, select, basketbol{篮球} voleybol{排球} yuzme{游泳} tenis{网球} kort_tenisi{网球} masa_tenisi{乒乓球} gures{摔跤} judo{柔道} karate{空手道} taekwondo{跆拳道} cimnastik{体操} satranc{国际象棋} okculuk{射箭} aticilik{射击} other{}}",
+  "coverFacility": "场馆",
+  "coverFacilitySemantics": "场馆：{name}。点按打开场馆页面"
+}

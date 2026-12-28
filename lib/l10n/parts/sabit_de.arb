@@ -1,0 +1,13 @@
+{
+  "buanGroupNoteDaily": "Erneuert sich um 00:00 Uhr",
+  "buanGroupNoteWeekly": "Erneuert sich am Montag",
+  "buanFreqDaily": "1× am Tag",
+  "buanFreqEveryDays": "1× alle {days} Tage",
+  "buanFreqPerWeek": "{times}× pro Woche",
+  "buanFreqEveryWeeks": "1× alle {weeks} Wochen",
+  "buanFreqPerMonth": "{times}× im Monat",
+  "buanFreqOnce": "Einmalig",
+  "aplForChild": "Kind",
+  "aplQueuePosition": "Platz auf der Warteliste: {position}",
+  "homeFacilityCta": "Anlage ansehen"
+}

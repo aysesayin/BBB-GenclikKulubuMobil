@@ -74,7 +74,7 @@ class PushRepromptBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(alignment: Alignment.centerLeft, child: IconTile(icon: AppIcons.bell, color: p.teal, size: 52, radius: 16, iconSize: 26)),
+        Align(alignment: AlignmentDirectional.centerStart, child: IconTile(icon: AppIcons.bell, color: p.teal, size: 52, radius: 16, iconSize: 26)),
         const SizedBox(height: 14),
         Semantics(header: true, child: Text(l.notifAskTitle, style: AppTypography.display(24, color: p.ink))),
         const SizedBox(height: 10),

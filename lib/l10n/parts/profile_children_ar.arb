@@ -1,0 +1,14 @@
+{
+  "childrenAddReconnectBody": "لإضافة طفل يلزم أن تسجّل الدخول بحساب بورصة مرة واحدة من جديد. تبقى جلستك مفتوحة.",
+  "childrenAddFailed": "تعذّرت إضافة الطفل؛ حاول لاحقًا.",
+  "childrenSyncReconnect": "لتحديث القائمة يلزم أن تسجّل الدخول بحساب بورصة من جديد.",
+  "childrenRemoveAction": "إزالة الطفل",
+  "childrenRemoveBody": "سيُزال من قائمة أطفالك؛ ولا تُحذف تسجيلاته السابقة.",
+  "childrenRemoveReconnectBody": "لإزالة طفل يلزم أن تسجّل الدخول بحساب بورصة مرة واحدة من جديد.",
+  "childrenRemoved": "تمت إزالة {name}",
+  "childrenRemoveOpenRegs": "لدى الطفل تسجيل أو طلب جارٍ؛ ألغِ التسجيل أولًا.",
+  "childrenRemoveRateLimited": "محاولات كثيرة جدًا؛ حاول مرة أخرى بعد قليل.",
+  "childrenRemoveUnavailable": "إزالة الطفل غير متاحة الآن.",
+  "childrenRemoveFailed": "تعذّرت إزالة الطفل؛ حاول لاحقًا.",
+  "childrenRemoveHint": "يفتح خيار إزالة الطفل"
+}

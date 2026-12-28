@@ -55,7 +55,7 @@ class AppInfoFooter extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(l.aboutA11yTitle, style: AppTypography.body(large ? 18 : 15, weight: FontWeight.w800, color: p.ink)),
+                            UnbrokenText(l.aboutA11yTitle, style: AppTypography.body(large ? 18 : 15, weight: FontWeight.w800, color: p.ink)),
                             const SizedBox(height: 2),
                             Text(l.aboutA11yRowSub, style: small),
                           ],
@@ -106,7 +106,7 @@ class _A11ySheet extends StatelessWidget {
         children: [
           ExcludeSemantics(
             child: Padding(
-              padding: const EdgeInsets.only(top: 2, right: 10),
+              padding: const EdgeInsetsDirectional.only(top: 2, end: 10),
               child: AppIcon(AppIcons.check, size: 16, color: p.grnT, strokeWidth: 2.8),
             ),
           ),

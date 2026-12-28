@@ -49,7 +49,8 @@ abstract final class SvcFmt {
   static String weekRange(BuildContext c, DateTime start, DateTime end) {
     final loc = _locale(c);
     if (start.month == end.month) {
-      return c.l10n.svcWeekRange('${start.day}', Fmt.pattern('d MMMM', loc).format(end));
+      final (from, to) = Fmt.dayRange(start, end, 'MMMM', loc);
+      return c.l10n.svcWeekRange(from, to);
     }
     final f = Fmt.pattern('d MMM', loc);
     return c.l10n.svcWeekRange(f.format(start).replaceAll('.', ''), f.format(end).replaceAll('.', ''));

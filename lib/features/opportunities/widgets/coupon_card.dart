@@ -88,7 +88,7 @@ class CouponCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsetsDirectional.only(end: 12),
                 child: Center(child: AppIcon(AppIcons.chevronRight, size: 18, color: p.mut, strokeWidth: 2.4)),
               ),
             ],
@@ -140,8 +140,8 @@ class _TornEdge extends StatelessWidget {
             child: DashedLine(color: line, vertical: true),
           ),
         ),
-        Positioned(top: -8, left: -7, child: _notch()),
-        Positioned(bottom: -8, left: -7, child: _notch()),
+        PositionedDirectional(top: -8, start: -7, child: _notch()),
+        PositionedDirectional(bottom: -8, start: -7, child: _notch()),
       ],
     ),
   );

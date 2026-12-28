@@ -1,0 +1,20 @@
+{
+  "onbLookLine1": "أي مظهر",
+  "onbLookLine2": "تفضّل؟",
+  "onbLookSubtitle": "اختر واحدًا لنضبط الشاشة بما يناسبك.",
+  "onbLookGroup": "المظهر",
+  "onbLookNormal": "عادي",
+  "onbLookNormalSub": "حيوي ومتحرك",
+  "onbLookEasy": "سهل",
+  "onbLookEasySub": "كبير وبسيط",
+  "onbLookNormalPoint1": "القصص والبطاقات المتحركة",
+  "onbLookNormalPoint2": "كل الأقسام في «استكشف»",
+  "onbLookNormalPoint3": "انتقالات ورسوم متحركة حيوية",
+  "onbLookEasyPoint1": "نصوص أكبر",
+  "onbLookEasyPoint2": "اختصارات كبيرة وشاشة بسيطة",
+  "onbLookEasyPoint3": "بلا حركة أو رسوم متحركة",
+  "onbLookChangeTitle": "إن أردت التغيير لاحقًا",
+  "onbLookRowTitle": "مظهر الشاشة",
+  "onbLookChangeGuest": "إن لم تسجّل الدخول: {path}",
+  "onbLookPreviewHello": "مرحبًا"
+}

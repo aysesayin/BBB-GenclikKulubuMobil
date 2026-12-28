@@ -169,7 +169,7 @@ class AppBackHeader extends StatelessWidget {
       ],
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 0),
+      padding: EdgeInsetsDirectional.fromSTEB(8, MediaQuery.paddingOf(context).top + 8, 20, 0),
       child: stacked
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -193,7 +193,7 @@ class TabScreenHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 16, 0),
+        padding: EdgeInsetsDirectional.fromSTEB(20, MediaQuery.paddingOf(context).top + 12, 16, 0),
         child: Row(
           children: [
             // Sağdaki düğmelerle dar kalınca başlık tek satırda kalır, sığmazsa küçülür ("Fırsatla|r" olmaz).

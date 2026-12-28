@@ -78,8 +78,8 @@ class _HoldTimerCardState extends State<HoldTimerCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTypography.body(15, weight: FontWeight.w900, color: fg)),
-                  Text(sub, style: AppTypography.body(12, color: fg)),
+                  UnbrokenText(title, style: AppTypography.body(15, weight: FontWeight.w900, color: fg)),
+                  UnbrokenText(sub, style: AppTypography.body(12, color: fg)),
                   if (stacked) countdown,
                 ],
               ),

@@ -39,7 +39,7 @@ class StepsWeekChart extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(l.taskStepsWeek, style: AppTypography.display(17, color: p.ink)),
+                  child: UnbrokenText(l.taskStepsWeek, style: AppTypography.display(17, color: p.ink)),
                 ),
               ),
               Text(

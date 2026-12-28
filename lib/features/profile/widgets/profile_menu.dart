@@ -100,7 +100,7 @@ class _Row extends StatelessWidget {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
+                child: UnbrokenText(
                   item.label,
                   style: AppTypography.body(large ? 18 : 15, weight: FontWeight.w800, color: fg),
                 ),

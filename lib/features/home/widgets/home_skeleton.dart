@@ -45,7 +45,7 @@ class HomeSkeleton extends StatelessWidget {
                 _row(top: 18, count: 5, gap: 14, child: const SkeletonBox(width: 64, height: 64, circle: true)),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
-                  child: Align(alignment: Alignment.centerLeft, child: SkeletonBox(width: 180, height: 20, radius: 10)),
+                  child: Align(alignment: AlignmentDirectional.centerStart, child: SkeletonBox(width: 180, height: 20, radius: 10)),
                 ),
                 _row(top: 12, count: 3, gap: 12, child: const SkeletonBox(width: 158, height: 138, radius: 22)),
                 Padding(

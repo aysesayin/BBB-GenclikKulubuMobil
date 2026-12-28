@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/locale_controller.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/l10n.dart';
@@ -14,19 +15,20 @@ import '../../widgets/theme_mode_selector.dart';
 import 'settings_rows.dart';
 
 /// Görünüm kartı: en üstte Ekran görünümü satırı (Normal / Kolay seçimini açar), Hareketleri azalt ve Mesajlar
-/// kendiliğinden kapanmasın anahtarları, altında tema, tema rengi, uygulama ikonu, dil segmenti ve yazı boyutu notu.
-/// [languageIndex] null ise dil segmenti gizlenir (misafir).
+/// kendiliğinden kapanmasın anahtarları, altında tema, tema rengi, uygulama ikonu, dil çipleri ve yazı boyutu notu.
+/// [languages] tek dilse çipler gizlenir.
 class AppearanceCard extends StatelessWidget {
-  const AppearanceCard({super.key, this.languageIndex, this.onLanguage});
+  const AppearanceCard({super.key, this.languages = const [], this.language = 'tr', this.onLanguage});
 
-  final int? languageIndex;
-  final ValueChanged<int>? onLanguage;
+  /// Seçilebilen dil kodları ve etkin dil.
+  final List<String> languages;
+  final String language;
+  final ValueChanged<String>? onLanguage;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final lang = languageIndex;
     final onLang = onLanguage;
     final prefs = context.watch<UiPrefsController>();
     return DividedCard(
@@ -55,11 +57,11 @@ class AppearanceCard extends StatelessWidget {
               const ThemeColorPicker(),
               const SizedBox(height: 14),
               const AppIconPicker(),
-              if (lang != null && onLang != null) ...[
+              if (languages.length > 1 && onLang != null) ...[
                 const SizedBox(height: 14),
                 LabeledSegment(
                   label: l.profileLanguage,
-                  child: SegmentedTabs(labels: [l.profileLanguageTr, l.profileLanguageEn], index: lang, onChanged: onLang),
+                  child: LanguageChips(languages: languages, language: language, onChanged: onLang),
                 ),
               ],
               const SizedBox(height: 14),
@@ -70,6 +72,31 @@ class AppearanceCard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Dil çipleri: her dil kendi adıyla ve kendi diliyle okunur (ekran okuyucu).
+class LanguageChips extends StatelessWidget {
+  const LanguageChips({super.key, required this.languages, required this.language, required this.onChanged});
+
+  final List<String> languages;
+  final String language;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final code in languages)
+        FilterPill(
+          label: LocaleController.names[code] ?? code,
+          locale: Locale(code),
+          selected: code == language,
+          height: context.touchTarget,
+          onTap: () => onChanged(code),
+        ),
+    ],
+  );
 }
 
 /// "Ekran görünümü: Normal / Kolay · Değiştir" satırı. Anahtar yok: dokununca ilk açılıştaki görünüm seçimi açılır

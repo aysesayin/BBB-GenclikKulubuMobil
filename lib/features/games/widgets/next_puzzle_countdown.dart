@@ -57,7 +57,7 @@ class _NextPuzzleCountdownState extends State<NextPuzzleCountdown> {
     final base = AppTypography.body(15, weight: FontWeight.w700, color: p.mut, height: 1.35);
     final digits = AppTypography.number(17, color: p.ink, height: 1.2);
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 16, 12),
       decoration: BoxDecoration(
         color: p.sf,
         borderRadius: BorderRadius.circular(AppRadii.md),

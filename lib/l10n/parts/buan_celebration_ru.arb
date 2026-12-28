@@ -1,0 +1,11 @@
+{
+  "buanCelebrateTitle": "Поздравляем!",
+  "buanCelebratePoints": "{title}",
+  "buanCelebrateStreakItem": "{days, plural, one{Вход {days} день подряд} few{Вход {days} дня подряд} many{Вход {days} дней подряд} other{Вход {days} дня подряд}}",
+  "buanCelebrateLevelItem": "Новый уровень: {name}",
+  "buanCelebrateBadgeItem": "Получен значок: {name}",
+  "buanCelebrateLeagueItem": "Лига: {name}",
+  "buanCelebrateStreakOf": "Серия: {days}/{target} дн.",
+  "buanCelebrateStreakDay": "Серия: день {days}",
+  "buanCelebrateDone": "Отлично!"
+}

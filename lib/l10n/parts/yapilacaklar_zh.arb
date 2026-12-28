@@ -1,0 +1,11 @@
+{
+  "yapilacakTitle": "待办事项",
+  "yapilacakCount": "{n} 项",
+  "yapilacakSurvey": "有问卷等你填写：{program}",
+  "yapilacakSurveyFallback": "项目",
+  "yapilacakSurveyDue": "截止日期：{date}",
+  "yapilacakDocument": "文件即将过期：{name}",
+  "yapilacakDocumentLeft": "{n, plural, =0{今天是最后一天} other{剩余 {n} 天}}",
+  "yapilacakDiscount": "你的优惠申请正在审核：{name}",
+  "yapilacakDiscountWait": "等待结果。"
+}

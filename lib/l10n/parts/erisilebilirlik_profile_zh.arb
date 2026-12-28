@@ -1,0 +1,19 @@
+{
+  "a11yProfileMinChars": "至少 {count} 个字符",
+  "a11yProfileLabelValue": "{label}：{value}",
+  "a11yProfileChildrenSync": "与 Bursa Account 同步列表",
+  "a11yProfileChildrenSynced": "孩子列表已更新",
+  "a11yProfileCouponUsed": "已使用",
+  "a11yProfileRankSemantics": "你的区内排名：第 {rank} 名。打开联赛榜",
+  "a11yProfileStarsOf5": "{count} 星，满分 5 星",
+  "a11yProfileTicketReplySent": "你的回复已发送",
+  "a11yProfileFirmAutoRefresh": "自动刷新使用记录",
+  "a11yProfileFirmPaused": "自动刷新已暂停。你可以下拉列表进行刷新。",
+  "a11yProfileSessionClosed": "{name} 的会话已关闭",
+  "a11yProfileSessionsOthersClosed": "其他会话已关闭",
+  "a11yProfileLinkRemoved": "{name} 的关联已移除",
+  "a11yProfileNotifReadAllDone": "全部通知已标为已读",
+  "a11yProfileNotifReadAllFailed": "无法将通知标为已读。请重试。",
+  "a11yProfileShowLess": "收起",
+  "a11yProfileDiscountReapply": "重新申请"
+}

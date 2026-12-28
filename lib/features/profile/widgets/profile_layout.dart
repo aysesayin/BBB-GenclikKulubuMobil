@@ -49,7 +49,7 @@ class ProfileTopBar extends StatelessWidget {
       child: SizedBox(
         height: AppSpacing.minTouch,
         child: Align(
-          alignment: Alignment.centerRight,
+          alignment: AlignmentDirectional.centerEnd,
           child: onSettings == null
               ? null
               : AppIconButton(

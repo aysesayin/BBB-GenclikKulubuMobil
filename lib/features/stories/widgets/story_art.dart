@@ -245,7 +245,7 @@ class _Voucher extends StatelessWidget {
         children: [
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 14, 16),
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 14, 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -445,7 +445,7 @@ class _Ticket extends StatelessWidget {
             child: CustomPaint(
               painter: const _Perforation(),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 18, 16),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 18, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -547,7 +547,7 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+    padding: const EdgeInsetsDirectional.fromSTEB(8, 5, 11, 5),
     decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(10)),
     child: Row(
       mainAxisSize: MainAxisSize.min,

@@ -70,7 +70,7 @@ class _DealCard extends StatelessWidget {
                   Positioned.fill(
                     child: DealArt(tone: d.tone, category: d.categoryId, label: badge, seed: d.id, layout: DealArtLayout.compact),
                   ),
-                  if (badge.isNotEmpty) Positioned(left: 12, top: 12, child: TagBadge(label: badge)),
+                  if (badge.isNotEmpty) PositionedDirectional(start: 12, top: 12, child: TagBadge(label: badge)),
                 ],
               ),
             ),

@@ -1,0 +1,11 @@
+{
+  "buanGecmisAciklama": "Deine eingereichten Aufgaben und verdienten Boni (Serie, Abzeichen, Level, Liga, Angebot) mit Status, neueste zuerst.",
+  "buanGecmisBos": "Du hast noch keine BU'AN verdient.",
+  "buanGecmisBosAciklama": "Wenn du eine Aufgabe einreichst oder einen Bonus verdienst, siehst du hier den Status.",
+  "buanGecmisTurGorev": "Aufgabe",
+  "buanGecmisTurSeri": "Serienbonus",
+  "buanGecmisDurumYazildi": "Punkte gutgeschrieben",
+  "buanGecmisDurumYazilacak": "Wird gutgeschrieben",
+  "buanGecmisDurumYazilamadi": "Nicht gutgeschrieben",
+  "buanGecmisRet": "Begründung: {gerekce}"
+}

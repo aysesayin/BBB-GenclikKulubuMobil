@@ -163,7 +163,7 @@ class _FavoriteTile extends StatelessWidget {
     final radius = BorderRadius.circular(AppRadii.tile);
     final thumb = easy ? 72.0 : 64.0;
     final body = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 4, 12),
       child: Row(
         children: [
           // Yayında olmayanın görseli soluk; yazılar tam opak kalır (WCAG 1.4.3).
@@ -325,7 +325,7 @@ class _Heart extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Padding(
-      padding: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsetsDirectional.only(end: 6),
       // Ad Pressable'ın kendi düğümünde: dış Semantics(excludeSemantics) dokunma eylemini düşürüyordu (WCAG 4.1.2).
       child: Pressable(
         onTap: onPressed,

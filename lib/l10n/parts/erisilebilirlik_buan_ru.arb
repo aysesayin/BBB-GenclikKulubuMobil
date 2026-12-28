@@ -1,0 +1,8 @@
+{
+  "a11yBuanSpinWheel": "Колесо удачи, секторы: {prizes} BUAN",
+  "a11yBuanQuizSecondsLeft": "{seconds, plural, one{Осталась {seconds} секунда} few{Осталось {seconds} секунды} many{Осталось {seconds} секунд} other{Осталось {seconds} секунды}}",
+  "a11yBuanQuizSecondsShort": "{seconds} с",
+  "a11yBuanTaskProgress": "Прогресс {percent}%",
+  "a11yBuanMarketCount": "{count, plural, one{Показан {count} подарок} few{Показано {count} подарка} many{Показано {count} подарков} other{Показано {count} подарка}}",
+  "a11yBuanLeagueJoined": "Вы вступили в лигу."
+}

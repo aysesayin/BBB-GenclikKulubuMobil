@@ -367,13 +367,13 @@ class _StatCellView extends StatelessWidget {
       semanticLabel: cell.failed ? '${cell.label}: ${l.commonRetry}' : '${cell.label}: ${cell.value ?? ''}',
       child: ExcludeSemantics(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 14, 10, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               top,
               const SizedBox(height: 2),
-              Text(
+              UnbrokenText(
                 cell.label,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -417,7 +417,7 @@ class _LinkGroup extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(title: title, padding: const EdgeInsets.only(left: 4, bottom: 10)),
+          SectionHeader(title: title, padding: const EdgeInsetsDirectional.only(start: 4, bottom: 10)),
           AppCard(
             padding: EdgeInsets.zero,
             clip: true,
@@ -605,7 +605,7 @@ class _Deadlines extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(title: l.cardDeadlinesTitle, padding: const EdgeInsets.only(left: 4, bottom: 10)),
+          SectionHeader(title: l.cardDeadlinesTitle, padding: const EdgeInsetsDirectional.only(start: 4, bottom: 10)),
           body,
         ],
       ),

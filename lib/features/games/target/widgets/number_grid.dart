@@ -126,7 +126,7 @@ class _NumberTile extends StatelessWidget {
                 ),
               ),
             ),
-            if (selected) const Positioned(top: 6, right: 6, child: SelectedBadge()),
+            if (selected) const PositionedDirectional(top: 6, end: 6, child: SelectedBadge()),
           ],
         ),
       ),

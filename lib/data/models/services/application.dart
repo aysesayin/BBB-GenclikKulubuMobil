@@ -129,6 +129,9 @@ abstract class Application with _$Application {
     @Default(false) bool medicalMakeUp,
     String? quotaNote,
     String? note,
+
+    /// Bekleme listesindeki sıra (canlı `beklemeSirasi`); listede değilse null.
+    int? queuePosition,
     ApplicationTicket? ticket,
 
     /// Bilet listede gelmez, açılınca üretilir (canlı `POST kayitlarim/{id}/qr`, süreli).

@@ -1,0 +1,14 @@
+{
+  "eksikBarText": "Erledige zuerst: {items}",
+  "eksikBarShow": "Zeigen",
+  "eksikBarShowHint": "springt zur ersten Stelle, die noch fehlt",
+  "eksikCondConfirm": "Bestätigung nötig",
+  "eksikCondConfirmed": "Bestätigt",
+  "eksikCondHintOne": "Setze unten das Häkchen, um fortzufahren.",
+  "eksikCondHintAll": "Setze unten alle Häkchen, um fortzufahren.",
+  "eksikCondHintAny": "Setze eines der Häkchen, um fortzufahren.",
+  "eksikCheckError": "Du musst dieses Häkchen setzen.",
+  "eksikFieldError": "Du musst dieses Feld ausfüllen.",
+  "eksikGroupError": "Du musst einen Termin wählen.",
+  "eksikDocError": "Du musst diese Unterlage hochladen."
+}

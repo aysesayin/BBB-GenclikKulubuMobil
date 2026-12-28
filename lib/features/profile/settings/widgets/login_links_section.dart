@@ -74,7 +74,7 @@ class _LinkRow extends StatelessWidget {
     final linked = link.linkedAt;
     final subtitle = [?link.displayName, if (linked != null) l.hsqLinksLinkedOn(ProfileFmt.dmy(linked))].join(' · ');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
       child: Row(
         children: [
           Expanded(child: TitleSubtitle(title: name, subtitle: subtitle)),

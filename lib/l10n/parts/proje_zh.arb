@@ -1,0 +1,18 @@
+{
+  "projeTitle": "项目",
+  "projeLabel": "项目",
+  "projeCounts": "{facilities} 个场馆 · {programs} 个课程",
+  "projePoolCounts": "{pools} 个泳池共 {programs} 个课程",
+  "projeSince": "自 {date} 起",
+  "projeUntil": "至 {date}",
+  "projeRange": "{start} – {end}",
+  "projeInvitedNote": "这些课程的运动员由教练选拔；应用不接受报名。",
+  "projeFacilitiesTitle": "项目所含场馆",
+  "projeAll": "全部",
+  "projeProgramsTitle": "课程",
+  "projeProgramCount": "{count} 个课程",
+  "projeNoPrograms": "该项目目前没有列出的课程。",
+  "projeNotFoundTitle": "未找到项目",
+  "projeBubbleHide": "隐藏项目气泡",
+  "projeNotFoundBody": "该项目可能已结束或已下架。"
+}

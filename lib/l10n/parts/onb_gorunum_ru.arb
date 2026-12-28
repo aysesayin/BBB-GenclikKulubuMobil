@@ -1,0 +1,20 @@
+{
+  "onbLookLine1": "КАКОЙ ВИД",
+  "onbLookLine2": "ВЫ ПРЕДПОЧИТАЕТЕ?",
+  "onbLookSubtitle": "Выберите один, и мы настроим экран для вас.",
+  "onbLookGroup": "Вид",
+  "onbLookNormal": "Обычный",
+  "onbLookNormalSub": "Яркий и динамичный",
+  "onbLookEasy": "Простой",
+  "onbLookEasySub": "Крупный и понятный",
+  "onbLookNormalPoint1": "Истории и прокрутка карточек",
+  "onbLookNormalPoint2": "Все разделы в «Обзоре»",
+  "onbLookNormalPoint3": "Живые переходы и анимация",
+  "onbLookEasyPoint1": "Текст крупнее",
+  "onbLookEasyPoint2": "Крупные кнопки, простой экран",
+  "onbLookEasyPoint3": "Без движения и анимации",
+  "onbLookChangeTitle": "Если захотите изменить позже",
+  "onbLookRowTitle": "Вид экрана",
+  "onbLookChangeGuest": "Если вы не вошли в аккаунт: {path}",
+  "onbLookPreviewHello": "Здравствуйте"
+}

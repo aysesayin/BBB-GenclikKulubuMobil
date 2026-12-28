@@ -63,7 +63,7 @@ class PlaceLocationCard extends StatelessWidget {
             children: [
               if (point != null) SizedBox(height: mapHeight, child: _MiniMap(point: point, name: name, art: art, color: color)),
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
                 child: Row(
                   children: [
                     Container(
@@ -137,8 +137,8 @@ class _MiniMap extends StatelessWidget {
             ],
           ),
         ),
-        Positioned(
-          right: 8,
+        PositionedDirectional(
+          end: 8,
           bottom: 6,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

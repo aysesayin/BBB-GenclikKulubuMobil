@@ -1,0 +1,16 @@
+{
+  "aboutVersion": "الإصدار {version}",
+  "aboutReleaseDate": "تاريخ الإصدار: {date}",
+  "aboutA11yTitle": "إمكانية الوصول",
+  "aboutA11yRowSub": "متوافق مع WCAG 2.2 AA",
+  "aboutA11yIntro": "أُعدّ تطبيق نادي الشباب وفق المستوى AA من إرشادات إتاحة محتوى الويب (WCAG) 2.2.",
+  "aboutA11yFeaturesTitle": "ماذا يوفّر التطبيق؟",
+  "aboutA11yFeatureReader": "يعمل مع قارئات الشاشة (TalkBack وVoiceOver)؛ وتُقرأ أسماء الأزرار والصور.",
+  "aboutA11yFeatureTextSize": "يمكن تكبير النصوص حتى ضعف حجمها، ويمكن استخدام التطبيق أيضًا عند تدوير الهاتف أفقيًا.",
+  "aboutA11yFeatureContrast": "ألوان النصوص والأزرار واضحة ومتباينة مع الخلفية.",
+  "aboutA11yFeatureTargets": "مناطق اللمس كبيرة؛ ويمكن التنقل بلوحة المفاتيح أيضًا.",
+  "aboutA11yFeatureOptions": "تتوفر خيارات تقليل الحركة وإبقاء الرسائل مفتوحة والعرض السهل.",
+  "aboutA11yReviewed": "آخر تقييم: {date}",
+  "aboutA11yFeedback": "إن واجهت عائقًا فراسلنا عبر «الدعم»، وسنصلحه في أقرب وقت.",
+  "aboutA11yContact": "راسل الدعم"
+}

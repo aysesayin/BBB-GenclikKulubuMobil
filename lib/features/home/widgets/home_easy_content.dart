@@ -10,6 +10,7 @@ import '../../../data/models/home/home_feed.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../data/models/profile/child_access.dart';
 import '../../../l10n/l10n.dart';
+import '../../buan/widgets/buan_tabs_header.dart';
 import '../../child_profile/child_access_policy.dart';
 import '../home_links.dart';
 import '../view_model/home_view_model.dart';
@@ -225,7 +226,7 @@ class HomeEasyTaskRow extends StatelessWidget {
                 UnbrokenText(task.title, style: AppTypography.body(18, weight: FontWeight.w800, color: p.ink, height: 1.2)),
                 if (task.subtitle.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  UnbrokenText(task.subtitle, style: AppTypography.body(14, color: p.mut)),
+                  UnbrokenText(buanFrequencyText(context.l10n, task.subtitle), style: AppTypography.body(14, color: p.mut)),
                 ],
               ],
             ),

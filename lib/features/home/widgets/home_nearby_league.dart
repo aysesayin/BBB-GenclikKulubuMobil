@@ -92,7 +92,7 @@ class _NearestStrip extends StatelessWidget {
     final m = place.distanceMeters;
     final directions = directionsUri(place.lat, place.lng);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 12, 10),
       child: Row(
         children: [
           Expanded(
@@ -156,7 +156,7 @@ class _LocationOffStrip extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 12, 10),
       child: Row(
         children: [
           Expanded(

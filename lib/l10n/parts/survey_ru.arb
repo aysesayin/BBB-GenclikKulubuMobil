@@ -1,0 +1,19 @@
+{
+  "surveysIntro": "Ваше мнение о программах, в которых вы участвуете, помогает нам делать их лучше.",
+  "surveysEmptyTitle": "Нет опросов для ответа",
+  "surveysEmptyMessage": "После участия в программе здесь появится опрос о ваших впечатлениях.",
+  "surveyProgramFallback": "Опрос по программе",
+  "surveyDeadline": "До {date}",
+  "surveyAnswered": "Отвечено",
+  "surveyAnswer": "Ответить",
+  "surveyRating": "{value} / 5",
+  "surveyYes": "Да",
+  "surveyNo": "Нет",
+  "surveyRequired": "обязательно",
+  "surveyRequiredHint": "Вопросы со знаком * обязательны.",
+  "surveyTextHint": "Напишите своё мнение",
+  "surveyMissing": "{count, plural, one{Остался {count} обязательный вопрос} few{Осталось {count} обязательных вопроса} many{Осталось {count} обязательных вопросов} other{Осталось {count} обязательного вопроса}}",
+  "surveySend": "Отправить",
+  "surveySent": "Спасибо, ваши ответы сохранены.",
+  "surveyClosed": "На этот опрос больше нельзя ответить: его срок истёк или ответ уже был отправлен."
+}

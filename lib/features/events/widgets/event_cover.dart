@@ -142,16 +142,16 @@ class _GenericCover extends StatelessWidget {
         children: [
           Positioned.fill(child: SvgArt(rings, fit: BoxFit.cover)),
           // Soluk büyük ikon sağ alttan taşar; net rozet sol altta, sayfanın üstüne binen kenarın hemen üstünde.
-          Positioned(
-            right: -34,
+          PositionedDirectional(
+            end: -34,
             bottom: 18,
             child: Transform.rotate(
               angle: -.2,
               child: AppIcon(icon, size: 200, color: p.onTile.withValues(alpha: .09), strokeWidth: 1.3),
             ),
           ),
-          if (badge) Positioned(
-            left: 20,
+          if (badge) PositionedDirectional(
+            start: 20,
             bottom: 48,
             child: Container(
               width: 68,

@@ -1,0 +1,16 @@
+{
+  "searchFieldLabel": "بحث",
+  "searchFieldHint": "عرض، فعالية، مكان، منشأة",
+  "searchClearField": "مسح",
+  "searchRecentTitle": "عمليات البحث الأخيرة",
+  "searchRecentClear": "مسح",
+  "searchRecentRemove": "حذف البحث",
+  "searchPopularTitle": "الوسوم الرائجة",
+  "searchTag": "#{tag}",
+  "searchTabCount": "{label} · {count}",
+  "searchNoResultTitle": "لا توجد نتائج",
+  "searchNoResultMessage": "لا نتائج لـ «{query}». جرّب كلمة أخرى أو تصفّح الوسوم الرائجة.",
+  "searchNoResultMessagePlain": "لا نتائج لـ «{query}». جرّب كلمة أخرى.",
+  "searchDidYouMean": "هل تقصد؟",
+  "searchDidYouMeanSemantics": "هل تقصد: {suggestion}"
+}

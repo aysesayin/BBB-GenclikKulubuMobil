@@ -163,7 +163,7 @@ class _StepCard extends StatelessWidget {
     final icon = step.icon;
     final example = step.example;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
       decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(AppRadii.md)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

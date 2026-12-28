@@ -35,7 +35,7 @@ class SettingsActionRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
+                      UnbrokenText(
                         title,
                         style: AppTypography.body(settingsTitleSize(context), weight: FontWeight.w900, color: p.ink),
                       ),
@@ -92,7 +92,7 @@ class SettingsSwitchRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  UnbrokenText(
                     title,
                     style: AppTypography.body(
                       settingsTitleSize(context),

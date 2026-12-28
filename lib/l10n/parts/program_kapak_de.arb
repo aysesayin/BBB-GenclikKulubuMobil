@@ -1,0 +1,5 @@
+{
+  "coverSportName": "{sport, select, basketbol{Basketball} voleybol{Volleyball} yuzme{Schwimmen} tenis{Tennis} kort_tenisi{Tennis} masa_tenisi{Tischtennis} gures{Ringen} judo{Judo} karate{Karate} taekwondo{Taekwondo} cimnastik{Turnen} satranc{Schach} okculuk{Bogenschießen} aticilik{Sportschießen} other{}}",
+  "coverFacility": "Anlage",
+  "coverFacilitySemantics": "Anlage: {name}. Zum Öffnen der Seite tippen"
+}

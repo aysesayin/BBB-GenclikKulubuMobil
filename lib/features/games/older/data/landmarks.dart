@@ -1,3 +1,5 @@
+import '../../../../core/theme/locale_controller.dart';
+
 /// Yılın ne anlattığı: kart yıl açılmadan da gösterir ("Kent Müzesi · müze olarak açılışı"), soru tek anlamlı olsun.
 enum LandmarkEvent { built, opened, museum, declared }
 
@@ -15,7 +17,7 @@ class Landmark {
   final LandmarkEvent event;
   final LandmarkKind kind;
 
-  String name(String locale) => locale == 'en' ? nameEn : nameTr;
+  String name(String locale) => LocaleController.trOrEn(locale) == 'en' ? nameEn : nameTr;
 }
 
 /// Yıllar kaynaklardan tek tek doğrulandı (16 Ara 2026: İslâm Ansiklopedisi, Kültür Varlıkları, Tarım ve Orman

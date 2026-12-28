@@ -1,0 +1,14 @@
+{
+  "tenisHeroTitle": "Plätze und Kurse",
+  "tenisHeroBody": "Miete einen Platz stundenweise oder nimm an einem Tenniskurs teil.",
+  "tenisOpenCount": "{count} Programme offen",
+  "tenisNoneOpen": "Gerade keine Programme mit offener Anmeldung",
+  "tenisOpen": "Anmeldung offen",
+  "tenisOpenUntil": "Anmeldung offen · bis {date}",
+  "tenisSpotsLeft": "Noch {count} frei",
+  "tenisHourly": "Stündlich",
+  "tenisSlotMinutes": "{minutes} Min.",
+  "tenisOtherPlace": "Weitere Tennisplätze",
+  "tenisEmptyTitle": "Gerade keine Tennisprogramme",
+  "tenisEmptyMessage": "Neue Platz- und Kurszeiträume erscheinen hier, sobald sie geöffnet werden."
+}

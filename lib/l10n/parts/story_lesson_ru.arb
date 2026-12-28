@@ -1,0 +1,8 @@
+{
+  "storyLessonToday": "Сегодня",
+  "storyLessonTomorrow": "Завтра",
+  "storyLessonNow": "Сейчас",
+  "storyLessonInMinutes": "через {count} мин",
+  "storyLessonInHours": "через {count} ч",
+  "storyLessonInDays": "{count, plural, one{через {count} день} few{через {count} дня} many{через {count} дней} other{через {count} дня}}"
+}

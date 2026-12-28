@@ -133,7 +133,7 @@ class NearbyFallbackNote extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 10),
         decoration: BoxDecoration(color: p.yelS, borderRadius: BorderRadius.circular(16)),
         child: Row(
           children: [

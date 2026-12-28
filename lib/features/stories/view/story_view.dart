@@ -175,10 +175,10 @@ class _PlayerState extends State<_Player> with SingleTickerProviderStateMixin {
                     right: 12,
                     child: vm.count == 0 ? const SizedBox.shrink() : StorySegments(count: vm.count, index: vm.index, progress: _progress),
                   ),
-                  Positioned(
+                  PositionedDirectional(
                     top: pad.top + 18,
-                    left: 16,
-                    right: 8,
+                    start: 16,
+                    end: 8,
                     child: Semantics(
                       sortKey: const OrdinalSortKey(1),
                       child: _Header(vm: vm, autoplay: autoplay, onTogglePause: _togglePause),

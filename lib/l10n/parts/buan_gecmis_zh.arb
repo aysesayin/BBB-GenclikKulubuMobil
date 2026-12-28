@@ -1,0 +1,11 @@
+{
+  "buanGecmisAciklama": "你提交的任务和获得的奖励（连续登录、徽章、等级、联赛、优惠）及其状态，最新的在前。",
+  "buanGecmisBos": "你还没有赚取 BU'AN。",
+  "buanGecmisBosAciklama": "提交任务或获得奖励后，你可以在这里查看状态。",
+  "buanGecmisTurGorev": "任务",
+  "buanGecmisTurSeri": "连续登录奖励",
+  "buanGecmisDurumYazildi": "积分已存入",
+  "buanGecmisDurumYazilacak": "待存入",
+  "buanGecmisDurumYazilamadi": "存入失败",
+  "buanGecmisRet": "理由：{gerekce}"
+}

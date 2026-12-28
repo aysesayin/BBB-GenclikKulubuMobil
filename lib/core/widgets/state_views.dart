@@ -13,6 +13,7 @@ import 'app_icons.dart';
 import 'auth_gate.dart';
 import 'blob.dart';
 import 'mascot.dart';
+import 'unbroken_text.dart';
 
 /// S4 · Boş durum: blob + uykulu maskot + başlık + tek CTA.
 class EmptyState extends StatelessWidget {
@@ -213,7 +214,7 @@ class _MascotMessage extends StatelessWidget {
                 const SizedBox(height: 16),
                 Semantics(
                   header: true,
-                  child: Text(title, textAlign: TextAlign.center, style: AppTypography.display(titleSize, height: 1.05, color: p.ink)),
+                  child: UnbrokenText(title, textAlign: TextAlign.center, style: AppTypography.display(titleSize, height: 1.05, color: p.ink)),
                 ),
                 const SizedBox(height: 10),
                 Padding(

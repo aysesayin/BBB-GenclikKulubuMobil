@@ -276,13 +276,13 @@ class _Content extends StatelessWidget {
         ],
         section(easy ? l.profileSectionAppearanceEasy : l.profileSectionAppearance),
         // Arayüz dili cihazda hemen değişir; sunucudaki tercih (canlı `profil/dil`) arkadan yazılır, hatası dili geri almaz.
-        // Yalnız sunucuda etkin diller (`diller`); tek dil kalırsa segment gizli.
+        // Yalnız sunucuda etkin diller (`diller`); tek dil kalırsa çipler gizli.
         ActiveLanguagesBuilder(
           current: context.watch<LocaleController>().code,
           builder: (context, offered) => AppearanceCard(
-            languageIndex: offered.length < 2 ? null : (context.watch<LocaleController>().code == 'en' ? 1 : 0),
-            onLanguage: (i) {
-              final code = i == 1 ? 'en' : 'tr';
+            languages: offered,
+            language: context.watch<LocaleController>().code,
+            onLanguage: (code) {
               unawaited(context.read<LocaleController>().setCode(code));
               unawaited(vm.setLanguage(code));
             },

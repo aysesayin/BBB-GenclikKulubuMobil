@@ -1,0 +1,12 @@
+{
+  "appIconTitle": "أيقونة التطبيق",
+  "appIconAuto": "تلقائي",
+  "appIconAutoNote": "يستخدم الأيقونة التي اختارها نادي الشباب (الآن: {name}).",
+  "appIconOwnNote": "{name}: على هذا الهاتف فقط.",
+  "appIconAndroidNote": "تتغيّر الأيقونة عند الخروج من التطبيق.",
+  "appIconStandard": "عادية",
+  "appIconWinter": "الشتاء",
+  "appIconNational": "الأيام الوطنية",
+  "appIconReligious": "المناسبات الدينية",
+  "appIconCelebration": "احتفال"
+}

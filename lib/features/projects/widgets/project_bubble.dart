@@ -160,7 +160,7 @@ class ProjectBubbleCard extends StatelessWidget {
               semanticLabel: '${l.projeLabel}, ${project.name}, $counts',
               child: ExcludeSemantics(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(5, 5, 4, 5),
+                  padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 4, 5),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

@@ -1,0 +1,14 @@
+{
+  "tenisHeroTitle": "场地与课程",
+  "tenisHeroBody": "按小时租用场地，或参加网球课程。",
+  "tenisOpenCount": "{count} 个项目正在报名",
+  "tenisNoneOpen": "目前没有正在报名的项目",
+  "tenisOpen": "正在报名",
+  "tenisOpenUntil": "正在报名 · 截止 {date}",
+  "tenisSpotsLeft": "剩余 {count} 个名额",
+  "tenisHourly": "按小时",
+  "tenisSlotMinutes": "{minutes} 分钟",
+  "tenisOtherPlace": "其他场地",
+  "tenisEmptyTitle": "目前没有网球项目",
+  "tenisEmptyMessage": "新的场地和课程期次开放后会显示在这里。"
+}

@@ -4,7 +4,7 @@ Flutter (MVVM + Repository) ile yeniden tasarlanan Gençlik Kulübü uygulaması
 Claude Design canvas'ı (B · Keşfet, C · Fırsatlar, D · Kartım, E · BUAN, F · Oyunlar, G · Etkinlik, H · Hizmetler, I · Profil, S · Durumlar, A · Giriş akışı).
 
 - Android paket adı: `com.bbb.genclikkulubu` (debug `….dev`, demo/mock sürüm `….demo`; minSdk 26, Health Connect için) · iOS 15+ (yalnız iPhone)
-- Arayüz Türkçe; İngilizce Ayarlar'dan seçilir (sunucuda etkin diller, `LocaleController`; `lib/l10n`)
+- Arayüz Türkçe; İngilizce, Arapça (sağdan sola), Almanca, Rusça ve Çince Ayarlar'dan seçilir (sunucuda etkin diller, `LocaleController`; `lib/l10n`)
 - Açık / koyu tema (P1 · Bursa Klasik token'ları), dinamik yazı boyutu, "hareketi azalt" desteği
 - Varsayılan veri kaynağı **canlı sistem** (genclik.bursa.bel.tr); mock (`assets/mock/*.json`) yalnız açıkça istenirse
 

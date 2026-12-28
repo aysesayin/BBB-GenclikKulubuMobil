@@ -298,7 +298,7 @@ class _TermRow extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppDurations.chip,
           constraints: const BoxConstraints(minHeight: 60),
-          padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 14, 10),
           decoration: BoxDecoration(
             color: p.bg,
             borderRadius: br,

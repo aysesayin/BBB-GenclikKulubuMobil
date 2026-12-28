@@ -1,0 +1,16 @@
+{
+  "searchFieldLabel": "Найти",
+  "searchFieldHint": "Предложения, мероприятия, места, объекты",
+  "searchClearField": "Очистить",
+  "searchRecentTitle": "Недавние запросы",
+  "searchRecentClear": "Сбросить",
+  "searchRecentRemove": "Удалить запрос",
+  "searchPopularTitle": "Популярные теги",
+  "searchTag": "#{tag}",
+  "searchTabCount": "{label} · {count}",
+  "searchNoResultTitle": "Ничего не найдено",
+  "searchNoResultMessage": "По запросу «{query}» ничего не нашлось. Попробуйте другое слово или посмотрите популярные теги.",
+  "searchNoResultMessagePlain": "По запросу «{query}» ничего не нашлось. Попробуйте другое слово.",
+  "searchDidYouMean": "Возможно, вы имели в виду",
+  "searchDidYouMeanSemantics": "Возможно, вы имели в виду: {suggestion}"
+}

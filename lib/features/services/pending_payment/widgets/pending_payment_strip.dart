@@ -101,7 +101,7 @@ class _PendingPaymentStripState extends State<PendingPaymentStrip> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 8, 12, 8),
+              padding: EdgeInsetsDirectional.fromSTEB(16, MediaQuery.paddingOf(context).top + 8, 12, 8),
               child: Row(
                 children: [
                   ExcludeSemantics(

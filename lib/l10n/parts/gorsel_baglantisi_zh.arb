@@ -1,0 +1,6 @@
+{
+  "icrSlideName": "幻灯片 {number}",
+  "icrSlideDot": "第 {number} 张幻灯片：{name}",
+  "icrImageLink": "链接：{name}",
+  "icrLinkTarget": "{page, select, home{首页} signUp{立即注册} account{我的账户} services{服务} pools{泳池} sportsSchools{体育学校} tennis{网球} events{活动} facilities{场馆} opportunities{优惠} about{关于我们} contact{联系我们} membershipGuide{如何成为会员？} termsRegistration{注册条款} privacy{隐私政策} kvkk{KVKK 告知书} health{健康声明} explicitConsent{明示同意书} other{}}"
+}

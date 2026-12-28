@@ -1,0 +1,17 @@
+{
+  "buanOzetBaslik": "BU'AN المتاحة للإنفاق",
+  "buanOzetBirim": "BU'AN",
+  "buanOzetHata": "تعذّر تحميل رصيدك الآن.",
+  "buanOzetYenidenDene": "إعادة المحاولة",
+  "buanOzetRezerve": "{n} BU'AN محجوزة لطلبات الهدايا",
+  "buanOzetYok": "—",
+  "buanOzetCuzdanKapali": "رصيدك ومتجر الهدايا قريبًا هنا.",
+  "buanOzetCuzdanHesapBagliDegil": "لرؤية رصيدك اربط حسابك بحساب بورصة.",
+  "buanOzetCuzdanAlinamadi": "تعذّر تحميل رصيدك الآن.",
+  "buanOzetKazanilan": "إجمالي المكتسب",
+  "buanOzetKazanilanAciklama": "ما كسبته في هذا الموقع، بما فيه المكافآت",
+  "buanOzetHarcanan": "المُنفَق",
+  "buanOzetHarcananAciklama": "ما أنفقته على الهدايا",
+  "buanOzetBekleyen": "بانتظار الموافقة",
+  "buanOzetBekleyenAciklama": "تُضاف إلى رصيدك بعد الموافقة"
+}

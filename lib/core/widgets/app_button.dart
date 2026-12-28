@@ -97,18 +97,18 @@ class AppButton extends StatelessWidget {
       children: [
         if (busy)
           Padding(
-            padding: const EdgeInsets.only(right: 10),
+            padding: const EdgeInsetsDirectional.only(end: 10),
             child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 3, color: fg)),
           )
         else if (icon != null)
-          Padding(padding: const EdgeInsets.only(right: 8), child: AppIcon(icon!, size: 20, color: fg, strokeWidth: 2.4)),
+          Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: AppIcon(icon!, size: 20, color: fg, strokeWidth: 2.4)),
         // Dar yerde ya da büyük yazıda metin kesilmez, iki satıra iner (WCAG 1.4.4); düğme yüksekliği uzar. Sığmayan
         // tek sözcük ortasından bölünmez, biraz küçülür.
         Flexible(
           child: UnbrokenText(label, style: style.copyWith(color: fg), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
         ),
         if (trailingIcon != null && !busy)
-          Padding(padding: const EdgeInsets.only(left: 8), child: AppIcon(trailingIcon!, size: 20, color: fg, strokeWidth: 2.4)),
+          Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: AppIcon(trailingIcon!, size: 20, color: fg, strokeWidth: 2.4)),
       ],
     );
 
@@ -191,9 +191,9 @@ class AppIconButton extends StatelessWidget {
           children: [
             AppIcon(icon, size: iconSize, color: color ?? p.ink, strokeWidth: 2.3),
             if (badge)
-              Positioned(
+              PositionedDirectional(
                 top: 11,
-                right: 12,
+                end: 12,
                 child: Container(
                   width: 10,
                   height: 10,

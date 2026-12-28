@@ -1,0 +1,9 @@
+{
+  "kyeRegister": "报名",
+  "kyeApply": "申请",
+  "kyeRegisterPaid": "报名 · {ucret}",
+  "kyeApplyPaid": "申请 · {ucret}",
+  "kyeSubmitRegisterPay": "报名并付款",
+  "kyeSubmitApplication": "提交申请",
+  "kyeSubmitComplete": "完成报名"
+}

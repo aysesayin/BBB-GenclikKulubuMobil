@@ -38,7 +38,7 @@ class _ClaimCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 18, 14, 10),
+                    padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 14, 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -78,7 +78,7 @@ class _ClaimCard extends StatelessWidget {
                         if (slide.stamp.isNotEmpty)
                           FittedBox(
                             fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
+                            alignment: AlignmentDirectional.centerStart,
                             child: Text(
                               slide.stamp,
                               maxLines: 1,

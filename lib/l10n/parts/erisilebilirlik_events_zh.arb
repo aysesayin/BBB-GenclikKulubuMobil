@@ -1,0 +1,9 @@
+{
+  "a11yEventsCount": "{count, plural, =0{没有活动} other{{count} 场活动}}",
+  "a11yEventsFewLeft": "所剩不多",
+  "a11yEventsCategoryClearHint": "清除选择",
+  "a11yEventsMapSummary": "地图，显示 {count} 个地点",
+  "a11yEventsTurnstileClosing": "{seconds} 秒后关闭",
+  "a11yEventsTurnstileClosingAnnounce": "闸机模式将在 {seconds} 秒后关闭。如需保持开启，请点按“保持开启”按钮。",
+  "a11yEventsKeepOpen": "保持开启"
+}

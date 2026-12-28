@@ -317,7 +317,7 @@ class _HeaderOverlayState extends State<_HeaderOverlay> {
                   child: AnimatedSwitcher(
                     duration: AppDurations.chip,
                     layoutBuilder: (current, previous) =>
-                        Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
+                        Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
                     child: _solid
                         ? ExcludeSemantics(
                             key: const ValueKey('title'),

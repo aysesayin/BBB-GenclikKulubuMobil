@@ -142,8 +142,8 @@ class ProfileAvatar extends StatelessWidget {
             ),
           ),
           if (onEdit != null)
-            Positioned(
-              right: -4,
+            PositionedDirectional(
+              end: -4,
               bottom: 0,
               child: Pressable(
                 onTap: busy ? null : onEdit,

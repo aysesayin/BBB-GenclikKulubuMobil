@@ -103,7 +103,7 @@ class _LessonCard extends StatelessWidget {
             if (time.isNotEmpty)
               FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(time, maxLines: 1, style: AppTypography.display(46, color: _ink, height: 1)),
               ),
             const SizedBox(height: 8),

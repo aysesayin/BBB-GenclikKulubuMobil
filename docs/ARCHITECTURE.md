@@ -129,12 +129,19 @@ Paylaşılan demo kimlikleri (özellikler arası tutarlılık için bu id'leri k
 ## Metinler (l10n)
 
 - Widget içinde sabit Türkçe metin YOK. Her özellik kendi parçasını yazar:
-  `lib/l10n/parts/<f>_tr.arb` ve `<f>_en.arb`. Anahtarlar özellik önekiyle: `homeGreeting`, `oppClaimCta`…
+  `lib/l10n/parts/<f>_tr.arb` ve aynı adla `_en`, `_ar`, `_de`, `_ru`, `_zh`. Anahtarlar özellik önekiyle:
+  `homeGreeting`, `oppClaimCta`… Çevirisi olmayan anahtar o dilde Türkçe görünür; codegen eksikleri dil dil yazar.
+- Diller siteyle aynı altı dildir (`LocaleController.supported`). Tarih ve sayı rakamları her dilde 0–9'dur.
+- **Sağdan sola (Arapça):** boşluk, hiza ve konum yön duyarlı yazılır: `EdgeInsetsDirectional`, `AlignmentDirectional`,
+  `PositionedDirectional`, `BorderRadiusDirectional`, `TextAlign.start`. Çizim, harita ve oyun tahtası gibi yönü sabit
+  yerde `left`/`right` kalır. Yön gösteren ikon `AppIcons.directional` kümesine eklenir, Arapçada kendiliğinden döner.
+- Uygulamanın kendi koyduğu metin mapper'da kalmaz ya da ekranda çevrilir (ör. `buanFrequencyText`); panelden gelen metin
+  geldiği dildedir.
 - Sonra çalıştırın: `/c/flutter/bin/dart run tool/codegen.dart` (birleştirir + `gen-l10n`). Kilitlidir; paralel çalışabilir.
 - Kullanım: `context.l10n.homeGreeting` (`import '../../../l10n/l10n.dart';`).
 - Ortak metinler `core_tr.arb`'da (commonBack, commonRetry, daysLeft, buanAmount …) — DÜZENLEMEYİN, kullanın.
 - Büyük harf: `trUpper()` (i → İ). `toUpperCase()` kullanmayın.
-- Sayılar: `Fmt.number(12450)` → "12.450", `Fmt.signed(2000)` → "+2.000", `Fmt.mmss`, `Fmt.maskTckn`.
+- Sayılar: `Fmt.number(12450)` → "12.450", `Fmt.signed(2000)` → "+2.000" (Arapçada işaret sayının solunda kalır), `Fmt.mmss`, `Fmt.maskTckn`.
 
 ## Kod üretimi
 

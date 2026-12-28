@@ -1,0 +1,12 @@
+{
+  "appIconTitle": "App-Symbol",
+  "appIconAuto": "Automatisch",
+  "appIconAutoNote": "Nutzt das vom Jugendclub gewählte Symbol (jetzt: {name}).",
+  "appIconOwnNote": "{name}: gilt nur auf diesem Handy.",
+  "appIconAndroidNote": "Das Symbol ändert sich, wenn du die App verlässt.",
+  "appIconStandard": "Normal",
+  "appIconWinter": "Winter",
+  "appIconNational": "Nationalfeiertage",
+  "appIconReligious": "Religiöse Feiertage",
+  "appIconCelebration": "Feier"
+}

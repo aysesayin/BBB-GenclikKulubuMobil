@@ -137,7 +137,7 @@ class _EasyBalance extends StatelessWidget {
                       child: amount == null
                           // Puan okunamadı: sayının yerinde iskelet (sahte sayı yok).
                           ? Align(
-                              alignment: Alignment.centerLeft,
+                              alignment: AlignmentDirectional.centerStart,
                               child: Container(
                                 width: 140,
                                 height: 40,
@@ -146,7 +146,7 @@ class _EasyBalance extends StatelessWidget {
                             )
                           : FittedBox(
                               fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
+                              alignment: AlignmentDirectional.centerStart,
                               child: CountUpText(
                                 value: amount,
                                 animate: false,

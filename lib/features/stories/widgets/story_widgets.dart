@@ -120,13 +120,13 @@ class StorySegments extends StatelessWidget {
                             ? AnimatedBuilder(
                                 animation: progress,
                                 builder: (_, _) => FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
+                                  alignment: AlignmentDirectional.centerStart,
                                   widthFactor: progress.value,
                                   child: ColoredBox(color: p.paper),
                                 ),
                               )
                             : FractionallySizedBox(
-                                alignment: Alignment.centerLeft,
+                                alignment: AlignmentDirectional.centerStart,
                                 widthFactor: k < index ? 1 : 0,
                                 child: ColoredBox(color: p.paper),
                               ),
@@ -161,7 +161,7 @@ class StoryCaption extends StatelessWidget {
       children: [
         if (slide.tag.isNotEmpty)
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Transform.rotate(
               angle: -3 * 3.1415926535 / 180,
               child: Container(

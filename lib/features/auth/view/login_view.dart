@@ -95,9 +95,9 @@ class _Body extends StatelessWidget {
             Positioned.fill(
               child: ColoredBox(color: p.night.withValues(alpha: p.isDark ? .42 : .4)),
             ),
-            Positioned(
+            PositionedDirectional(
               top: padding.top + 4,
-              left: 8,
+              start: 8,
               child: AppIconButton(
                 icon: AppIcons.back,
                 semanticLabel: l.commonBack,
@@ -107,14 +107,14 @@ class _Body extends StatelessWidget {
                 onPressed: () => context.popOr(Routes.welcome),
               ),
             ),
-            Positioned(
-              left: 24,
-              right: 16,
+            PositionedDirectional(
+              start: 24,
+              end: 16,
               top: padding.top + 68,
               child: easy
                   ? Semantics(
                       header: true,
-                      child: Text(l.authLoginEasyTitle, style: AppTypography.display(36, color: p.onNight)),
+                      child: UnbrokenText(l.authLoginEasyTitle, style: AppTypography.display(36, color: p.onNight)),
                     )
                   : PosterTitle(
                       lines: [l.authLoginLine1, l.authLoginLine2],

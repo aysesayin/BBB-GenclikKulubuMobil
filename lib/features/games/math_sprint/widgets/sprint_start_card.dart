@@ -116,10 +116,10 @@ class _Motif extends StatelessWidget {
     return ExcludeSemantics(
       child: Stack(
         children: [
-          Positioned(top: -6, right: 18, child: mark(AppIcons.plus, p.tile1, 74)),
-          Positioned(top: 58, right: -14, child: mark(SprintIcons.times, p.glow, 66)),
-          Positioned(top: 4, right: 104, child: mark(SprintIcons.divide, p.tile6, 40)),
-          Positioned(bottom: -10, right: 46, child: mark(AppIcons.minus, p.tile2, 58)),
+          PositionedDirectional(top: -6, end: 18, child: mark(AppIcons.plus, p.tile1, 74)),
+          PositionedDirectional(top: 58, end: -14, child: mark(SprintIcons.times, p.glow, 66)),
+          PositionedDirectional(top: 4, end: 104, child: mark(SprintIcons.divide, p.tile6, 40)),
+          PositionedDirectional(bottom: -10, end: 46, child: mark(AppIcons.minus, p.tile2, 58)),
         ],
       ),
     );
@@ -195,7 +195,7 @@ class _Levels extends StatelessWidget {
                   label: '${l.gameSprintLevel(level.number)}: ${l.sprintLevelName(level)}',
                   excludeSemantics: true,
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+                    padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 12, 4),
                     decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(AppRadii.pill)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

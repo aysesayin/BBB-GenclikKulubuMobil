@@ -1,0 +1,18 @@
+{
+  "projeTitle": "Проекты",
+  "projeLabel": "Проект",
+  "projeCounts": "{facilities, plural, one{{facilities} объект} few{{facilities} объекта} many{{facilities} объектов} other{{facilities} объекта}} · {programs, plural, one{{programs} программа} few{{programs} программы} many{{programs} программ} other{{programs} программы}}",
+  "projePoolCounts": "{programs, plural, one{{programs} программа} few{{programs} программы} many{{programs} программ} other{{programs} программы}} в {pools, plural, one{{pools} бассейне} few{{pools} бассейнах} many{{pools} бассейнах} other{{pools} бассейна}}",
+  "projeSince": "С {date}",
+  "projeUntil": "До {date}",
+  "projeRange": "{start} – {end}",
+  "projeInvitedNote": "Спортсменов в эти программы отбирает тренер; запись через приложение не проводится.",
+  "projeFacilitiesTitle": "Учреждения в рамках проекта",
+  "projeAll": "Все",
+  "projeProgramsTitle": "Программы",
+  "projeProgramCount": "{count, plural, one{{count} программа} few{{count} программы} many{{count} программ} other{{count} программы}}",
+  "projeNoPrograms": "Сейчас в этом проекте нет программ.",
+  "projeNotFoundTitle": "Проект не найден",
+  "projeBubbleHide": "Скрыть значок проекта",
+  "projeNotFoundBody": "Возможно, проект завершён или снят с публикации."
+}

@@ -1,0 +1,9 @@
+{
+  "storyWaitlistHeadline": "توفّر لك مكان",
+  "storyWaitlistDaysLeft": "{count, plural, =1{يوم متبقٍ} =2{أيام متبقية} few{أيام متبقية} many{يومًا متبقيًا} other{يوم متبقٍ}}",
+  "storyWaitlistHoursLeft": "{count, plural, =1{ساعة متبقية} =2{ساعات متبقية} few{ساعات متبقية} many{ساعة متبقية} other{ساعة متبقية}}",
+  "storyWaitlistMinutesLeft": "{count, plural, =1{دقيقة متبقية} =2{دقائق متبقية} few{دقائق متبقية} many{دقيقة متبقية} other{دقيقة متبقية}}",
+  "storyWaitlistConfirmBy": "آخر موعد للتأكيد: {day} {time}",
+  "storyWaitlistToday": "اليوم",
+  "storyWaitlistTomorrow": "غدًا"
+}

@@ -74,7 +74,7 @@ class DetailInfoChips extends StatelessWidget {
     // Büyük yazıda çip yazıyla birlikte uzar, kesilmez (WCAG 1.4.4).
     Widget chip(Widget child, Color bg, {double left = 12}) => Container(
       constraints: const BoxConstraints(minHeight: 32),
-      padding: EdgeInsets.fromLTRB(left, 4, 12, 4),
+      padding: EdgeInsetsDirectional.fromSTEB(left, 4, 12, 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
       child: child,
     );

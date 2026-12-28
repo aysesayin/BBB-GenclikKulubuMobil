@@ -1,0 +1,5 @@
+{
+  "gameMemoryStatPairs": "配对",
+  "gameMemoryMovesUnit": "{count, plural, other{步}}",
+  "gameMemoryPairsUnit": "对"
+}

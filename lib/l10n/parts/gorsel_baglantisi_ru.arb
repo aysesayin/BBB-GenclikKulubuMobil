@@ -1,0 +1,6 @@
+{
+  "icrSlideName": "Слайд {number}",
+  "icrSlideDot": "Слайд {number}: {name}",
+  "icrImageLink": "Ссылка: {name}",
+  "icrLinkTarget": "{page, select, home{Главная} signUp{Стать участником} account{Мой аккаунт} services{Услуги} pools{Бассейны} sportsSchools{Спортивные школы} tennis{Теннис} events{Мероприятия} facilities{Объекты} opportunities{Предложения} about{О нас} contact{Контакты} membershipGuide{Как стать участником?} termsRegistration{Условия записи} privacy{Политика конфиденциальности} kvkk{Уведомление KVKK об обработке данных} health{Декларация о здоровье} explicitConsent{Текст явного согласия} other{}}"
+}

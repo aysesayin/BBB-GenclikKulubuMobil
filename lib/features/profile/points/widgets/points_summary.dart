@@ -32,7 +32,7 @@ class PointsSummary extends StatelessWidget {
                 const SizedBox(height: 2),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(Fmt.number(earned), maxLines: 1, style: AppTypography.number(30, color: p.grnT)),
                 ),
               ],
@@ -51,7 +51,7 @@ class PointsSummary extends StatelessWidget {
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: Text(
                         l.buanAmount(Fmt.number(amount)),
                         maxLines: 1,

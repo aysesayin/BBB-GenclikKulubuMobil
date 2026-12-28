@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../../../core/theme/locale_controller.dart';
 import '../optional_content.dart';
 
-/// Dil seçicide sunulacak diller: uygulamanın desteklediği diller (`tr`, `en`) ∩ sunucuda etkin olanlar
+/// Dil seçicide sunulacak diller: uygulamanın desteklediği diller ([LocaleController.supported]) ∩ sunucuda etkin olanlar
 /// (`GET diller?aktifMi=true`). Türkçe ve şu anki dil her zaman listede; uç okunamazsa bütün desteklenen diller.
 class ActiveLanguagesBuilder extends StatefulWidget {
   const ActiveLanguagesBuilder({super.key, required this.current, required this.builder});

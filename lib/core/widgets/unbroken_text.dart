@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 /// metin o sözcüğün sığdığı genişlikte dizilir ve orantılı küçültülür; en çok [minScale] kadar.
 /// [maxLines] 1 ise ölçü sözcük değil satırın tamamıdır: satır sığmıyorsa önce küçülür, [minScale]'de de
 /// sığmıyorsa "…" ile kısalır.
+/// Çince ve Japonca boşluksuz yazılır, satır her harfte bölünebilir: orada birim sözcük değil tek harftir.
 /// Satır sayısı, hizalama ve "…" davranışı [Text] ile aynıdır.
 class UnbrokenText extends StatelessWidget {
   const UnbrokenText(
@@ -60,12 +61,15 @@ TextStyle _effectiveStyle(BuildContext context, TextStyle? style) {
   return MediaQuery.boldTextOf(context) ? effective.merge(const TextStyle(fontWeight: FontWeight.bold)) : effective;
 }
 
+/// Bölünemeyen birimler: boşlukla ayrılan sözcükler ya da tek bir Çince/Japonca harf (ve tam genişlikte noktalama).
+final _unit = RegExp(r'[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]|[^\s\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]+');
+
 /// Tek satırda metnin tamamının, değilse en uzun sözcüğün tek satırdaki genişliği.
 double _measure(String text, TextStyle style, TextScaler scaler, TextDirection direction, {required bool singleLine}) {
   final painter = TextPainter(textDirection: direction, textScaler: scaler, maxLines: 1);
   var widest = 0.0;
-  for (final unit in singleLine ? [text] : text.split(RegExp(r'\s+'))) {
-    if (unit.isEmpty) continue;
+  // Aynı birim (Çincede sık) bir kez ölçülür.
+  for (final unit in singleLine ? [if (text.isNotEmpty) text] : {for (final m in _unit.allMatches(text)) m.group(0)!}) {
     painter
       ..text = TextSpan(text: unit, style: style)
       ..layout();

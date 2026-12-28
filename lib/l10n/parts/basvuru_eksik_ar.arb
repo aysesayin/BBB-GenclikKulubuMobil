@@ -1,0 +1,14 @@
+{
+  "eksikBarText": "أكمل هذه أولًا: {items}",
+  "eksikBarShow": "عرض",
+  "eksikBarShowHint": "ينتقل إلى أول موضع يجب ملؤه",
+  "eksikCondConfirm": "يلزم التأكيد",
+  "eksikCondConfirmed": "تم التأكيد",
+  "eksikCondHintOne": "ضع علامة في المربع أدناه للمتابعة.",
+  "eksikCondHintAll": "ضع علامة في كل المربعات أدناه للمتابعة.",
+  "eksikCondHintAny": "ضع علامة في أحد المربعات للمتابعة.",
+  "eksikCheckError": "يجب وضع علامة في هذا المربع.",
+  "eksikFieldError": "يجب ملء هذا الحقل.",
+  "eksikGroupError": "يجب اختيار جلسة.",
+  "eksikDocError": "يجب رفع هذا المستند."
+}

@@ -1,0 +1,49 @@
+{
+  "@@locale": "tr",
+  "buanGroupNoteDaily": "Gece 00:00’da yenilenir",
+  "buanGroupNoteWeekly": "Pazartesi yenilenir",
+  "buanFreqDaily": "Günde 1",
+  "buanFreqEveryDays": "{days} günde 1",
+  "@buanFreqEveryDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "buanFreqPerWeek": "Haftada {times}",
+  "@buanFreqPerWeek": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "buanFreqEveryWeeks": "{weeks} haftada 1",
+  "@buanFreqEveryWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      }
+    }
+  },
+  "buanFreqPerMonth": "Ayda {times}",
+  "@buanFreqPerMonth": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "buanFreqOnce": "1 kez",
+  "aplForChild": "Çocuk",
+  "aplQueuePosition": "Bekleme sırası: {position}",
+  "@aplQueuePosition": {
+    "placeholders": {
+      "position": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFacilityCta": "Tesisi gör"
+}

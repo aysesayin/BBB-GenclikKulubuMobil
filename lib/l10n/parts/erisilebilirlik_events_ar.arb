@@ -1,0 +1,9 @@
+{
+  "a11yEventsCount": "{count, plural, =0{لا توجد فعاليات} =1{فعالية واحدة} =2{فعاليتان} few{{count} فعاليات} many{{count} فعالية} other{{count} فعالية}}",
+  "a11yEventsFewLeft": "بقي القليل",
+  "a11yEventsCategoryClearHint": "إلغاء الاختيار",
+  "a11yEventsMapSummary": "{count, plural, =0{خريطة، لا توجد نقاط معروضة} =1{خريطة، تُعرض نقطة واحدة} =2{خريطة، تُعرض نقطتان} few{خريطة، تُعرض {count} نقاط} many{خريطة، تُعرض {count} نقطة} other{خريطة، تُعرض {count} نقطة}}",
+  "a11yEventsTurnstileClosing": "يُغلق بعد {seconds} ث",
+  "a11yEventsTurnstileClosingAnnounce": "سيُغلق وضع البوابة بعد {seconds, plural, =1{ثانية واحدة} =2{ثانيتين} few{{seconds} ثوانٍ} many{{seconds} ثانية} other{{seconds} ثانية}}. المس زر «إبقاء مفتوحًا» لإبقائه مفتوحًا.",
+  "a11yEventsKeepOpen": "إبقاء مفتوحًا"
+}

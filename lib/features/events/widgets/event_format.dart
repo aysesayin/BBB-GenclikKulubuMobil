@@ -41,7 +41,8 @@ abstract final class EventFormat {
 
   static String _range(DateTime start, DateTime end, String month, String l) {
     if (start.month == end.month && start.year == end.year) {
-      return '${start.day}–${Fmt.pattern('d $month', l).format(end)}';
+      final (from, to) = Fmt.dayRange(start, end, month, l);
+      return '$from–$to';
     }
     return '${Fmt.pattern('d $month', l).format(start)} – ${Fmt.pattern('d $month', l).format(end)}';
   }

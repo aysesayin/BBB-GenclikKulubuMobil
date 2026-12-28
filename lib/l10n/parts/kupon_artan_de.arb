@@ -1,0 +1,4 @@
+{
+  "kuponLeftoverToBalance": "Die restlichen {amount} werden deinem Guthaben bei dieser Einrichtung gutgeschrieben.",
+  "kuponLeftoverStays": "Die restlichen {amount} bleiben auf deinem Gutschein, du kannst sie bei späteren Anmeldungen nutzen."
+}

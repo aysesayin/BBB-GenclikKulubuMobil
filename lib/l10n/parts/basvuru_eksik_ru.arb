@@ -1,0 +1,14 @@
+{
+  "eksikBarText": "Сначала заполните: {items}",
+  "eksikBarShow": "Показать",
+  "eksikBarShowHint": "переходит к первому незаполненному месту",
+  "eksikCondConfirm": "Нужно подтверждение",
+  "eksikCondConfirmed": "Подтверждено",
+  "eksikCondHintOne": "Чтобы продолжить, отметьте поле ниже.",
+  "eksikCondHintAll": "Чтобы продолжить, отметьте все поля ниже.",
+  "eksikCondHintAny": "Чтобы продолжить, отметьте одно из полей.",
+  "eksikCheckError": "Нужно отметить это поле.",
+  "eksikFieldError": "Нужно заполнить это поле.",
+  "eksikGroupError": "Нужно выбрать сеанс.",
+  "eksikDocError": "Нужно загрузить этот документ."
+}

@@ -175,7 +175,7 @@ class BalanceToggle extends StatelessWidget {
     final amount = SvcFmt.money(context, balance);
     return MergeSemantics(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 4, 8, 10),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 8, 10),
         decoration: BoxDecoration(color: p.tealS, borderRadius: BorderRadius.circular(18)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

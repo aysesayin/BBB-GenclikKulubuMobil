@@ -1,0 +1,19 @@
+{
+  "gwlTitle": "用谁的积分？",
+  "gwlOwn": "我的积分",
+  "gwlBalance": "{n} BU'AN 可用",
+  "gwlUnreadable": "无法读取余额",
+  "gwlNotEnough": "此钱包中的 BU'AN 不足",
+  "gwlNote": "如果使用孩子的积分，礼品会显示在你的礼品中；孩子的记录中会显示“家长已使用”。",
+  "gwlDeductChild": "将从你的孩子 {name} 的钱包中扣除 {amount} BU'AN。",
+  "gwlLeftAfter": "兑换后剩余可用 {amount} BU'AN。",
+  "gwlRemainingChild": "{name} 钱包中剩余可用 BU'AN：{amount}",
+  "gwlParentUsed": "家长已使用",
+  "gwlErrorNotSelectable": "儿童档案中不能选择其他钱包。",
+  "gwlErrorChildNotFound": "未找到此儿童档案。",
+  "gwlErrorChildNoCentral": "要使用孩子的积分，孩子需要关联 Bursa Account。",
+  "gwlErrorNoPermission": "无法在 Bursa Account 中验证你使用该孩子积分的权限。",
+  "gwlErrorClosed": "用孩子的积分兑换礼品目前无法使用。",
+  "gwlErrorInsufficient": "你的可用 BU'AN 不足以兑换此礼品。",
+  "gwlErrorKeyConflict": "此请求之前已用不同的信息提交；请关闭窗口后重试。"
+}

@@ -192,18 +192,18 @@ class _Bubble extends StatelessWidget {
     };
     final when = Fmt.pattern('d MMM HH:mm', Localizations.localeOf(context).languageCode).format(time.toLocal()).replaceAll('.', '');
     return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .8),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
         decoration: BoxDecoration(
           color: mine ? p.tealS : p.sf,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(mine ? 18 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 18),
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: const Radius.circular(18),
+            topEnd: const Radius.circular(18),
+            bottomStart: Radius.circular(mine ? 18 : 4),
+            bottomEnd: Radius.circular(mine ? 4 : 18),
           ),
         ),
         child: Column(

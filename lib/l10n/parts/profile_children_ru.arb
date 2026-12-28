@@ -1,0 +1,14 @@
+{
+  "childrenAddReconnectBody": "Чтобы добавить ребёнка, один раз войдите снова через аккаунт Bursa. Ваш сеанс останется открытым.",
+  "childrenAddFailed": "Не удалось добавить ребёнка; попробуйте позже.",
+  "childrenSyncReconnect": "Чтобы обновить список, войдите снова через аккаунт Bursa.",
+  "childrenRemoveAction": "Удалить ребёнка",
+  "childrenRemoveBody": "Ребёнок будет удалён из вашего списка; прошлые записи не удаляются.",
+  "childrenRemoveReconnectBody": "Чтобы удалить ребёнка, один раз войдите снова через аккаунт Bursa.",
+  "childrenRemoved": "Удалено: {name}",
+  "childrenRemoveOpenRegs": "У ребёнка есть действующая запись или заявка; сначала отмените её.",
+  "childrenRemoveRateLimited": "Слишком много попыток; попробуйте чуть позже.",
+  "childrenRemoveUnavailable": "Удаление ребёнка сейчас недоступно.",
+  "childrenRemoveFailed": "Не удалось удалить ребёнка; попробуйте позже.",
+  "childrenRemoveHint": "Открывает возможность удалить ребёнка"
+}

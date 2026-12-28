@@ -1,0 +1,14 @@
+{
+  "@@locale": "en",
+  "buanGroupNoteDaily": "Resets at 00:00",
+  "buanGroupNoteWeekly": "Resets on Monday",
+  "buanFreqDaily": "Once a day",
+  "buanFreqEveryDays": "Once every {days} days",
+  "buanFreqPerWeek": "{times}× a week",
+  "buanFreqEveryWeeks": "Once every {weeks} weeks",
+  "buanFreqPerMonth": "{times}× a month",
+  "buanFreqOnce": "Once",
+  "aplForChild": "Child",
+  "aplQueuePosition": "Waiting list position: {position}",
+  "homeFacilityCta": "View facility"
+}

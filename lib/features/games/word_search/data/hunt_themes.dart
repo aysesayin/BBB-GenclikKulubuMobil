@@ -1,3 +1,4 @@
+import '../../../../core/theme/locale_controller.dart';
 import '../../../../core/utils/formatters.dart' show trUpper;
 
 /// Kelime Avı temaları. Adları l10n'da (`gameHuntTheme…`; ilk 10'u `game_hunt`, sonrakiler `game_hunt_themes`
@@ -350,8 +351,8 @@ abstract final class HuntThemes {
     ],
   };
 
-  /// Desteklenen dil: `en` dışındaki her şey Türkçe.
-  static String languageOf(String code) => code == 'en' ? 'en' : 'tr';
+  /// Kelime havuzunun dili: Türkçe dışındaki her dilde İngilizce.
+  static String languageOf(String code) => LocaleController.trOrEn(code);
 
   static List<String> alphabetOf(String language) => languageOf(language) == 'en' ? alphabetEn : alphabetTr;
 

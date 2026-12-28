@@ -1,0 +1,23 @@
+{
+  "ligTiersLabel": "Ligen",
+  "ligTiersHint": "Weitere Ligen zeigen",
+  "ligThisWeek": "diese Woche",
+  "ligRank": "{rank}.",
+  "ligRankLabel": "dein Platz",
+  "ligTotalLabel": "deine Gesamtpunkte",
+  "ligToPromotion": "Noch {amount} Punkte bis zu den Top {count}",
+  "ligTopTier": "Du bist in der höchsten Liga",
+  "ligUp": "Die ersten {count} steigen in die Liga {tier} auf",
+  "ligDown": "Die letzten {count} steigen in die Liga {tier} ab",
+  "ligDaysLeft": "{count, plural, =1{Noch 1 Tag} other{Noch {count} Tage}}",
+  "ligHoursLeft": "{count, plural, =1{Noch 1 Stunde} other{Noch {count} Stunden}}",
+  "ligMinutesLeft": "{count, plural, =1{Noch 1 Minute} other{Noch {count} Minuten}}",
+  "ligWeekOver": "Woche beendet",
+  "ligRanking": "Rangliste",
+  "ligYours": "Deine Liga",
+  "ligTierMine": "{tier}, deine Liga",
+  "ligWatching": "Du siehst die Rangliste dieser Liga für diese Woche. Deine Punkte und dein Rang erscheinen nur in deiner eigenen Liga.",
+  "ligBackToMine": "Zurück zu meiner Liga",
+  "ligBackToStart": "Zurück zur Startliga",
+  "ligWatchingEmpty": "In dieser Liga ist diese Woche noch niemand."
+}

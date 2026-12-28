@@ -31,7 +31,7 @@ class MistakeDots extends StatelessWidget {
       child: AnimatedContainer(
         duration: reduce ? Duration.zero : GameSurface.toneDuration,
         constraints: const BoxConstraints(minHeight: 36),
-        padding: const EdgeInsets.fromLTRB(14, 4, 11, 4),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 11, 4),
         decoration: BoxDecoration(
           color: alert ? p.errorSoft : p.sf,
           borderRadius: BorderRadius.circular(AppRadii.pill),

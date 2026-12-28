@@ -54,7 +54,7 @@ class _Body extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(12, pad.top + 4, 16, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(12, pad.top + 4, 16, 0),
             child: Row(
               children: [
                 if (next != null)

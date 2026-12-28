@@ -67,7 +67,7 @@ class _RecordRibbon extends StatelessWidget {
     return GamePopIn(
       delay: const Duration(milliseconds: 180),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 16, 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadii.lg),
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [p.pinkS, p.yelS]),

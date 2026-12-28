@@ -1,0 +1,9 @@
+{
+  "a11yEventsCount": "{count, plural, =0{Нет мероприятий} one{{count} мероприятие} few{{count} мероприятия} many{{count} мероприятий} other{{count} мероприятия}}",
+  "a11yEventsFewLeft": "осталось мало",
+  "a11yEventsCategoryClearHint": "снять выбор",
+  "a11yEventsMapSummary": "{count, plural, one{Карта, показана {count} точка} few{Карта, показано {count} точки} many{Карта, показано {count} точек} other{Карта, показано {count} точки}}",
+  "a11yEventsTurnstileClosing": "Закроется через {seconds} с",
+  "a11yEventsTurnstileClosingAnnounce": "{seconds, plural, one{Режим турникета закроется через {seconds} секунду. Чтобы не закрывать, нажмите «Не закрывать».} few{Режим турникета закроется через {seconds} секунды. Чтобы не закрывать, нажмите «Не закрывать».} many{Режим турникета закроется через {seconds} секунд. Чтобы не закрывать, нажмите «Не закрывать».} other{Режим турникета закроется через {seconds} секунды. Чтобы не закрывать, нажмите «Не закрывать».}}",
+  "a11yEventsKeepOpen": "Не закрывать"
+}

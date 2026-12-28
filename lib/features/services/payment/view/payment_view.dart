@@ -364,7 +364,7 @@ class _CardForm extends StatelessWidget {
               child: holdUntil == null
                   ? null
                   : Padding(
-                      padding: const EdgeInsets.only(left: 24, top: 6),
+                      padding: const EdgeInsetsDirectional.only(start: 24, top: 6),
                       child: HoldCountdown(until: holdUntil, left: () => vm.holdLeft ?? Duration.zero, onExpired: onHoldExpired, color: p.pinkT),
                     ),
             ),
@@ -513,7 +513,7 @@ class _AmountCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: vm.loadingAmount
-                      ? const Align(alignment: Alignment.centerLeft, child: Shimmer(child: SkeletonBox(width: 120, height: 30, radius: 10)))
+                      ? const Align(alignment: AlignmentDirectional.centerStart, child: Shimmer(child: SkeletonBox(width: 120, height: 30, radius: 10)))
                       : Text(
                           amount == null ? '—' : SvcFmt.money(context, amount),
                           style: AppTypography.display(30, color: p.ink),

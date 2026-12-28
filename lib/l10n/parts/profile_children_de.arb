@@ -1,0 +1,14 @@
+{
+  "childrenAddReconnectBody": "Um ein Kind hinzuzufügen, musst du dich einmal erneut mit deinem Bursa-Konto anmelden. Deine Sitzung bleibt aktiv.",
+  "childrenAddFailed": "Das Kind konnte nicht hinzugefügt werden; versuche es später erneut.",
+  "childrenSyncReconnect": "Um die Liste zu aktualisieren, musst du dich erneut mit deinem Bursa-Konto anmelden.",
+  "childrenRemoveAction": "Kind entfernen",
+  "childrenRemoveBody": "Das Kind wird aus deiner Liste entfernt; frühere Anmeldungen werden nicht gelöscht.",
+  "childrenRemoveReconnectBody": "Um das Kind zu entfernen, musst du dich einmal erneut mit deinem Bursa-Konto anmelden.",
+  "childrenRemoved": "{name} entfernt",
+  "childrenRemoveOpenRegs": "Das Kind hat eine laufende Anmeldung oder einen offenen Antrag; storniere sie zuerst.",
+  "childrenRemoveRateLimited": "Zu viele Versuche; versuche es etwas später erneut.",
+  "childrenRemoveUnavailable": "Kinder können derzeit nicht entfernt werden.",
+  "childrenRemoveFailed": "Das Kind konnte nicht entfernt werden; versuche es später erneut.",
+  "childrenRemoveHint": "Öffnet die Option zum Entfernen des Kindes"
+}

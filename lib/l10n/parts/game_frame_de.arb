@@ -1,0 +1,13 @@
+{
+  "gameFrameGotIt": "Verstanden",
+  "gameFrameWon": "Glückwunsch!",
+  "gameFrameTryTomorrow": "Versuche es morgen wieder",
+  "gameFrameStatTime": "Zeit",
+  "gameFrameStatMoves": "Züge",
+  "gameFrameStatCorrect": "Richtig",
+  "gameFrameStatMistakes": "Fehler",
+  "gameFrameStatScore": "Punkte",
+  "gameFrameStatStreak": "Serie",
+  "gameFrameStatBest": "Rekord",
+  "gameFrameStat": "{label}: {value}"
+}

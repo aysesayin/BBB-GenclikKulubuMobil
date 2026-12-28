@@ -4,6 +4,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/theme/locale_controller.dart';
 import '../../models/buan/buan_task.dart';
 import '../../models/games/game.dart';
 import '../../models/games/game_settings.dart';
@@ -225,7 +226,7 @@ class LiveGamesService extends GamesService {
   @override
   Future<ApiResult<QuizTour>> startQuizTour({required int count, required String language}) => _live.post(
     LiveEndpoints.quizTour,
-    body: {'adet': count, 'dil': language == 'en' ? 'en' : 'tr'},
+    body: {'adet': count, 'dil': LocaleController.trOrEn(language)},
     parse: (d) => QuizTour.fromLive(Json.map(d)),
   );
 

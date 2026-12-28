@@ -1,0 +1,12 @@
+{
+  "appIconTitle": "应用图标",
+  "appIconAuto": "自动",
+  "appIconAutoNote": "使用青年俱乐部选定的图标（当前：{name}）。",
+  "appIconOwnNote": "{name}：仅在这部手机上生效。",
+  "appIconAndroidNote": "退出应用后图标会更换。",
+  "appIconStandard": "标准",
+  "appIconWinter": "冬季",
+  "appIconNational": "国家节日",
+  "appIconReligious": "宗教节日",
+  "appIconCelebration": "庆祝"
+}

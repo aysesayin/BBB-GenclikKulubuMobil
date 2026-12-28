@@ -144,7 +144,7 @@ class _DocumentRow extends StatelessWidget {
     final p = context.palette;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.only(left: 14),
+      padding: const EdgeInsetsDirectional.only(start: 14),
       decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(AppRadii.md)),
       child: Row(
         children: [

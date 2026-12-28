@@ -146,7 +146,7 @@ class _NameCard extends StatelessWidget {
       radius: AppRadii.tile,
       color: p.tealS,
       borderColor: p.primary.withValues(alpha: .45),
-      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

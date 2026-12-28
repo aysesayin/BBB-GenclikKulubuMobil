@@ -1,0 +1,6 @@
+{
+  "icrSlideName": "Folie {number}",
+  "icrSlideDot": "Folie {number}: {name}",
+  "icrImageLink": "Link: {name}",
+  "icrLinkTarget": "{page, select, home{Startseite} signUp{Jetzt registrieren} account{Mein Konto} services{Leistungen} pools{Schwimmbäder} sportsSchools{Sportschulen} tennis{Tennis} events{Events} facilities{Anlagen} opportunities{Angebote} about{Über uns} contact{Kontakt} membershipGuide{Wie werde ich Mitglied?} termsRegistration{Anmeldebedingungen} privacy{Datenschutzerklärung} kvkk{KVKK-Datenschutzhinweis} health{Gesundheitserklärung} explicitConsent{Ausdrückliche Einwilligung} other{}}"
+}

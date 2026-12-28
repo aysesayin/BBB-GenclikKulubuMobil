@@ -162,7 +162,7 @@ class _Content extends StatelessWidget {
           ),
           if (paused)
             Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 8),
+              padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
               child: Text(l.a11yProfileFirmPaused, style: AppTypography.body(13, weight: FontWeight.w600, color: p.mut)),
             ),
           if (usagesFailed && usages == null)

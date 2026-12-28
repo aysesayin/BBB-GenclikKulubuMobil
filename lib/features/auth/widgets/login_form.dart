@@ -92,7 +92,7 @@ class LoginForm extends StatelessWidget {
           ),
           _ErrorLine(text: _errorText(context, vm)),
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
               onPressed: () => _forgot(context, vm),
               style: TextButton.styleFrom(minimumSize: Size(touch, touch - 4), foregroundColor: p.teal),
@@ -203,7 +203,7 @@ class _ErrorLine extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         liveRegion: true,
         child: Padding(
-          padding: const EdgeInsets.only(top: 6, left: 4),
+          padding: const EdgeInsetsDirectional.only(top: 6, start: 4),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 18),
             child: Text(text ?? '', style: AppTypography.body(13, weight: FontWeight.w900, color: context.palette.errorText)),

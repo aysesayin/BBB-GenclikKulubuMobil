@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/services/program_application.dart';
 import '../../../data/models/services/session.dart';
+import '../../../data/models/services/sports.dart';
 import '../../../l10n/l10n.dart';
 
 /// Program grubu metinleri (gün, saat, yaş, ders sayısı) ve kalan yer rozeti: program sayfası, başvuru ve branş seçimi
@@ -38,6 +39,14 @@ abstract final class GroupFormat {
     (null, final b?) => l.svcSportsAgeUpTo('$b'),
     _ => '',
   };
+
+  /// Yaş grubunun adı uygulamanın dilinde: canlıda kimlik sınırları taşır (`age-7-9`, `age-18-x`); taşımıyorsa kendi adı.
+  static String ageGroup(AppLocalizations l, AgeGroup g) {
+    final m = RegExp(r'^age-(\d+|x)-(\d+|x)$').firstMatch(g.id);
+    if (m == null) return g.label;
+    final text = ages(l, int.tryParse(m.group(1)!), int.tryParse(m.group(2)!));
+    return text.isEmpty ? l.svcSportsAllAges : text;
+  }
 
   /// "Cmt-Paz · 12:00–13:00".
   static String schedule(BuildContext context, List<int> dayList, String start, String end) =>

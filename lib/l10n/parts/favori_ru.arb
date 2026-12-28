@@ -1,0 +1,10 @@
+{
+  "profileFavoritesAll": "Все",
+  "profileFavoritesGroupFacilities": "Объекты",
+  "profileFavoritesGroupPrograms": "Программы",
+  "profileFavoritesGroupInstructors": "Тренеры",
+  "profileFavoritesGroupSportBranches": "Виды спорта",
+  "profileFavoritesTabCount": "{label} · {count}",
+  "profileFavoritesGroupOpportunities": "Предложения",
+  "profileFavoriteTypeOpportunity": "Предложение"
+}

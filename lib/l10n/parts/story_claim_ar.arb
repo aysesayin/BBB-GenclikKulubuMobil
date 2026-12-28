@@ -1,0 +1,4 @@
+{
+  "storyClaimLeft": "{count, plural, =0{ينتهي اليوم} =1{ينتهي غدًا} =2{آخر يومين} few{آخر {count} أيام} many{آخر {count} يومًا} other{آخر {count} يوم}}",
+  "storyClaimUnused": "لم تستخدمها بعد"
+}

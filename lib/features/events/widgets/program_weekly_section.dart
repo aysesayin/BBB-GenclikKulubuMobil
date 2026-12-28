@@ -80,7 +80,7 @@ class _WeeklyRowTile extends StatelessWidget {
     final left = row.left;
     return Container(
       constraints: const BoxConstraints(minHeight: 44),
-      padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 10, 8),
       decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(14)),
       // Büyük yazıda saat ve ad alt alta, rozet iki satıra iner; satır taşmaz (WCAG 1.4.4).
       child: Row(

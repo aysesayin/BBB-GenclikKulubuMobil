@@ -1,0 +1,14 @@
+{
+  "tenisHeroTitle": "الملاعب والدروس",
+  "tenisHeroBody": "استأجر الملعب بالساعة أو انضم إلى درس تنس.",
+  "tenisOpenCount": "مفتوح للتسجيل: {count}",
+  "tenisNoneOpen": "لا توجد برامج مفتوحة للتسجيل حاليًا",
+  "tenisOpen": "التسجيل مفتوح",
+  "tenisOpenUntil": "التسجيل مفتوح · آخر يوم {date}",
+  "tenisSpotsLeft": "الأماكن المتبقية: {count}",
+  "tenisHourly": "بالساعة",
+  "tenisSlotMinutes": "{minutes} د",
+  "tenisOtherPlace": "ملاعب أخرى",
+  "tenisEmptyTitle": "لا توجد برامج تنس حاليًا",
+  "tenisEmptyMessage": "ستظهر هنا فترات الملاعب والدروس الجديدة عند افتتاحها."
+}

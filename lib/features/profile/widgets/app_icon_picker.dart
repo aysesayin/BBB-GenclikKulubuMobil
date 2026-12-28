@@ -107,8 +107,8 @@ class _IconTile extends StatelessWidget {
           children: [
             _Thumb(icon: icon, size: size - 11),
             if (selected)
-              Positioned(
-                right: -6,
+              PositionedDirectional(
+                end: -6,
                 bottom: -6,
                 child: Container(
                   width: 20,
@@ -147,7 +147,7 @@ class _AutoChip extends StatelessWidget {
       haptic: PressHaptic.selection,
       child: Container(
         height: size,
-        padding: const EdgeInsets.only(left: 8, right: 14),
+        padding: const EdgeInsetsDirectional.only(start: 8, end: 14),
         decoration: BoxDecoration(
           color: p.sf,
           borderRadius: radius,

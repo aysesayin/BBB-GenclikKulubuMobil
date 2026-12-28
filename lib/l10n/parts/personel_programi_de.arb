@@ -1,0 +1,10 @@
+{
+  "pprTag": "Nur für Personal",
+  "pprNote": "Dieses Programm steht nur dem Personal der Stadtverwaltung und ihrer angeschlossenen Einrichtungen offen.",
+  "pprNotFoundTitle": "Programm nicht gefunden",
+  "pprNotFoundBody": "Der Link ist vielleicht veraltet oder das Programm ist nicht mehr veröffentlicht.",
+  "pprSummaryTitle": "Anmeldeübersicht",
+  "pprTermFee": "Gebühr pro Zeitraum",
+  "pprTotal": "Gesamt",
+  "pprStaffDiscount": "Personalrabatt"
+}

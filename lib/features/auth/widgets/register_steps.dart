@@ -174,7 +174,7 @@ class OtpStep extends StatelessWidget {
         if (ApiConfig.useMock) ...[
           const SizedBox(height: 10),
           Align(
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: ActionChip(
               onPressed: () => vm.setOtp(AuthDemo.otpCode),
               avatar: AppIcon(OnbIcons.sms, size: 18, color: p.ink, strokeWidth: 2.4),
@@ -188,7 +188,7 @@ class OtpStep extends StatelessWidget {
         ],
         const SizedBox(height: 10),
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: TextButton(
             onPressed: left > 0 ? null : vm.resendOtp,
             style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), padding: const EdgeInsets.symmetric(horizontal: 4)),

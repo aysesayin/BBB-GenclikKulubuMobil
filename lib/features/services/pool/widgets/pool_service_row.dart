@@ -102,7 +102,7 @@ class PoolServiceRow extends StatelessWidget {
                       UnbrokenText(item.displayTitle, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
                       if (meta.isNotEmpty) ...[
                         const SizedBox(height: 1),
-                        Text(meta, style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w700, color: p.mut, height: 1.35)),
+                        UnbrokenText(meta, style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w700, color: p.mut, height: 1.35)),
                       ],
                       if (spots != null || badge != null) ...[
                         const SizedBox(height: 5),

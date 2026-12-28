@@ -49,6 +49,7 @@ class ApplicationCard extends StatelessWidget {
     final refund = vm.refundOf(app);
     final notes = [
       ...[app.quotaNote, app.note].whereType<String>().where((s) => s.isNotEmpty),
+      if (app.queuePosition case final n?) l.aplQueuePosition('$n'),
       if (coupon > 0) l.svcAppCouponNote(SvcFmt.price(context, coupon)),
       if (app.status == ApplicationStatus.paymentIncomplete && refund == null) l.basvuruIncompleteNote,
       // Kayda açılan para iadesi (site gibi): durum ve tutar; bakiyeye ya da kupona döndüyse o da.

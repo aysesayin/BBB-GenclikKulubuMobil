@@ -19,7 +19,7 @@ class ClaimedTopBar extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     return Padding(
-      padding: const EdgeInsets.only(left: 12, right: 16),
+      padding: const EdgeInsetsDirectional.only(start: 12, end: 16),
       child: Row(
         children: [
           AppIconButton(

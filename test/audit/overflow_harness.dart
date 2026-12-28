@@ -31,6 +31,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,6 +41,9 @@ const auditEnabled = bool.fromEnvironment('TASMA_DENETIMI');
 
 /// `--dart-define=TASMA_HIZLI=true`: yalnız en zorlu iki boyut (hızlı yeniden deneme için).
 const _quick = bool.fromEnvironment('TASMA_HIZLI');
+
+/// `--dart-define=TASMA_DIL=de`: ekranlar bu dilde çizilir (uzun çeviriler; `ar` sağdan sola). Varsayılan Türkçe.
+const _lang = String.fromEnvironment('TASMA_DIL', defaultValue: 'tr');
 
 const _dpr = 3.0;
 
@@ -115,10 +119,13 @@ Future<void> setUpAudit({bool signedIn = true}) async {
   ApiConfig.backend = ApiBackend.mock;
   ApiConfig.useMock = true;
   ApiConfig.mockLatency = const Duration(milliseconds: 300);
-  await initializeDateFormatting('tr');
-  await initializeDateFormatting('en');
+  for (final code in LocaleController.supported) {
+    await initializeDateFormatting(code);
+  }
+  DateFormat.useNativeDigitsByDefaultFor('ar', false);
   await _loadFonts();
   await setupLocator();
+  await sl<LocaleController>().setCode(_lang);
   final session = sl<SessionController>();
   await session.restore();
   await session.markOnboardingSeen();
@@ -211,6 +218,8 @@ final _letter = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
 /// Satır sonu iki harfin arasına düşüyorsa (sözcük ortadan bölünmüş, ör. "Havuzla|r") o sözcüğü döndürür.
 /// Alan, sözcüğün tamamına yetmeyecek kadar dar demektir; taşma şeridi çıkmadığı için ayrıca aranır.
+final _cjk = RegExp(r'[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]');
+
 String? _brokenWord(RenderParagraph p) {
   if (!p.softWrap) return null;
   final text = p.text.toPlainText(includeSemanticsLabels: false);
@@ -218,7 +227,9 @@ String? _brokenWord(RenderParagraph p) {
   double? prevY;
   for (var i = 0; i < text.length; i++) {
     final y = p.getOffsetForCaret(TextPosition(offset: i), Rect.zero).dy;
-    if (prevY != null && y > prevY + 1 && _letter.hasMatch(text[i - 1]) && _letter.hasMatch(text[i])) {
+    // Çincede satır her harfte bölünür: bulgu değildir.
+    final cjk = i > 0 && (_cjk.hasMatch(text[i - 1]) || _cjk.hasMatch(text[i]));
+    if (prevY != null && y > prevY + 1 && !cjk && _letter.hasMatch(text[i - 1]) && _letter.hasMatch(text[i])) {
       var s = i - 1, e = i;
       while (s > 0 && _letter.hasMatch(text[s - 1])) {
         s--;

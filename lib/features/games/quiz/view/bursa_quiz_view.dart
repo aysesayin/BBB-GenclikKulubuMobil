@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/locale_controller.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/utils/haptics.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -96,7 +97,7 @@ class _Question extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final en = Localizations.localeOf(context).languageCode == 'en';
+    final en = LocaleController.trOrEn(Localizations.localeOf(context).languageCode) == 'en';
     final round = vm.round;
     final options = round.options(en: en);
     final seconds = vm.secondsLeft;
@@ -104,7 +105,7 @@ class _Question extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(8, MediaQuery.paddingOf(context).top + 8, 20, 0),
           child: Row(
             children: [
               AppIconButton(

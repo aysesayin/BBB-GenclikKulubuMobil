@@ -1,0 +1,9 @@
+{
+  "a11yEventsCount": "{count, plural, =0{Keine Veranstaltungen} =1{1 Veranstaltung} other{{count} Veranstaltungen}}",
+  "a11yEventsFewLeft": "fast weg",
+  "a11yEventsCategoryClearHint": "Auswahl aufheben",
+  "a11yEventsMapSummary": "{count, plural, =1{Karte, 1 Punkt wird angezeigt} other{Karte, {count} Punkte werden angezeigt}}",
+  "a11yEventsTurnstileClosing": "Schließt sich in {seconds} s",
+  "a11yEventsTurnstileClosingAnnounce": "Der Drehkreuzmodus schließt sich in {seconds} Sekunden. Tippe auf Offen lassen, damit er geöffnet bleibt.",
+  "a11yEventsKeepOpen": "Offen lassen"
+}

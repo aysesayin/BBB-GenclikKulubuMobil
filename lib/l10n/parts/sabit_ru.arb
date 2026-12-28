@@ -1,0 +1,13 @@
+{
+  "buanGroupNoteDaily": "Обновляется в 00:00",
+  "buanGroupNoteWeekly": "Обновляется в понедельник",
+  "buanFreqDaily": "1 раз в день",
+  "buanFreqEveryDays": "1 раз в {days} дн.",
+  "buanFreqPerWeek": "{times}× в неделю",
+  "buanFreqEveryWeeks": "1 раз в {weeks} нед.",
+  "buanFreqPerMonth": "{times}× в месяц",
+  "buanFreqOnce": "1 раз",
+  "aplForChild": "Ребёнок",
+  "aplQueuePosition": "Место в листе ожидания: {position}",
+  "homeFacilityCta": "Смотреть объект"
+}

@@ -275,7 +275,7 @@ class _GameBody extends StatelessWidget {
       final pad = padding.resolve(Directionality.of(context));
       final inner = math.max(0.0, c.maxWidth - pad.horizontal);
       final side = (inner - math.min(inner, maxWidth)) / 2;
-      final insets = EdgeInsets.fromLTRB(
+      final insets = EdgeInsetsDirectional.fromSTEB(
         pad.left + side,
         pad.top,
         pad.right + side,

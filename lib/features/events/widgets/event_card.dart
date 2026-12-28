@@ -72,7 +72,7 @@ class EventCard extends StatelessWidget {
                       // Personele özel program (ortak karar 0078; site `ProgramPersonelEtiketi`).
                       if (staffOnly) const StaffOnlyTag(fontSize: 11),
                       if (badge != null) _Tag(label: badge),
-                      for (final t in event.tags) _Tag(label: t),
+                      for (final t in event.tags) _Tag(label: _tagText(context.l10n, t)),
                       // Tasarımda check-in kazancı etiketlerden biridir ("Check-in +300 BUAN").
                       if (buan > 0) _Tag(label: context.l10n.eventCheckInTag(Fmt.number(buan))),
                     ],
@@ -147,9 +147,9 @@ class _Banner extends StatelessWidget {
                 ),
               ),
             ),
-          Positioned(left: 14, top: 14, child: TagBadge(label: event.categoryLabel, fontSize: 12)),
-          Positioned(
-            left: 14,
+          PositionedDirectional(start: 14, top: 14, child: TagBadge(label: event.categoryLabel, fontSize: 12)),
+          PositionedDirectional(
+            start: 14,
             bottom: 14,
             child: TagBadge(
               label: EventFormat.cardWhen(context, event.startsAt, event.endsAt),
@@ -181,8 +181,8 @@ class _Band extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(child: SvgArt(wave, fit: BoxFit.fill)),
-          Positioned(
-            right: 22,
+          PositionedDirectional(
+            end: 22,
             top: 0,
             bottom: 0,
             child: Center(child: AppIcon(EventIcons.forKey(event.icon), size: 54, color: p.onTile, strokeWidth: 1.8)),
@@ -223,6 +223,13 @@ class _Capacity extends StatelessWidget {
     );
   }
 }
+
+/// Uygulamanın kendi koyduğu iki etiket (`ContentMappers`) ekranın dilinde; panelden gelen etiket olduğu gibi.
+String _tagText(AppLocalizations l, String tag) => switch (tag) {
+  'Ücretsiz' => l.eventFree,
+  'DOLU' => l.eventCapacityFull,
+  _ => tag,
+};
 
 class _Tag extends StatelessWidget {
   const _Tag({required this.label});

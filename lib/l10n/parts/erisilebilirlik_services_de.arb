@@ -1,0 +1,15 @@
+{
+  "a11yServicesPendingUrgent": "Die Zeit läuft ab.",
+  "a11yServicesPendingExpired": "Die Zahlungsfrist ist abgelaufen, der reservierte Platz wurde freigegeben. Das Fenster wurde geschlossen.",
+  "a11yServicesPendingClosed": "Für diese Anmeldung steht keine Zahlung mehr aus. Das Fenster wurde geschlossen.",
+  "a11yServicesDiscountUnusable": "nicht verwendbar",
+  "a11yServicesDiscountPending": "wartet auf Bestätigung",
+  "a11yServicesDiscountOpen": "öffnet die Seite Rabatt hinterlegen",
+  "a11yServicesSearchCount": "{count, plural, =0{Keine Ergebnisse} =1{1 Ergebnis gefunden} other{{count} Ergebnisse gefunden}}",
+  "a11yServicesSearchFailed": "Die Suchergebnisse konnten nicht geladen werden.",
+  "a11yServicesLessonPast": "vorbei",
+  "a11yServicesCouponEmpty": "Gib den Gutschein-Code ein.",
+  "a11yServicesCouponApplied": "Gutschein eingelöst: {amount} Rabatt.",
+  "a11yServicesFieldRequiredError": "Dieses Feld ist erforderlich, lass es nicht leer.",
+  "a11yServicesFormMissing": "Noch auszufüllende Felder: {fields}"
+}

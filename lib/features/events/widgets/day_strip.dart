@@ -83,7 +83,7 @@ class _DayStripState extends State<DayStrip> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: easy ? const EdgeInsets.fromLTRB(_hPad, 6, 12, 0) : const EdgeInsets.fromLTRB(_hPad, 10, _hPad, 0),
+          padding: easy ? const EdgeInsetsDirectional.fromSTEB(_hPad, 6, 12, 0) : const EdgeInsets.fromLTRB(_hPad, 10, _hPad, 0),
           child: Row(
             children: [
               Expanded(

@@ -1,0 +1,16 @@
+{
+  "aboutVersion": "Version {version}",
+  "aboutReleaseDate": "Veröffentlicht am: {date}",
+  "aboutA11yTitle": "Barrierefreiheit",
+  "aboutA11yRowSub": "Entspricht WCAG 2.2 AA",
+  "aboutA11yIntro": "Die Jugendclub-App wurde nach Stufe AA der Web Content Accessibility Guidelines (WCAG) 2.2 entwickelt.",
+  "aboutA11yFeaturesTitle": "Was bietet die App?",
+  "aboutA11yFeatureReader": "Mit Screenreadern (TalkBack, VoiceOver) nutzbar; Tasten und Bilder werden mit Namen vorgelesen.",
+  "aboutA11yFeatureTextSize": "Texte lassen sich bis auf das Doppelte vergrößern; die App funktioniert auch im Querformat.",
+  "aboutA11yFeatureContrast": "Text- und Tastenfarben heben sich deutlich vom Hintergrund ab.",
+  "aboutA11yFeatureTargets": "Tippflächen sind groß; auch die Bedienung per Tastatur ist möglich.",
+  "aboutA11yFeatureOptions": "Bewegungen reduzieren, Meldungen offen lassen und die einfache Ansicht stehen zur Wahl.",
+  "aboutA11yReviewed": "Zuletzt geprüft: {date}",
+  "aboutA11yFeedback": "Wenn du auf ein Hindernis stößt, schreib uns über den Support; wir beheben es so schnell wie möglich.",
+  "aboutA11yContact": "Support schreiben"
+}

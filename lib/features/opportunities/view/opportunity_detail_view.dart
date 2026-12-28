@@ -70,9 +70,9 @@ class _Body extends StatelessWidget {
           ),
           // Yükleme / hata sırasında da geri dönülebilsin.
           if (vm.detail == null)
-            Positioned(
+            PositionedDirectional(
               top: MediaQuery.paddingOf(context).top + 8,
-              left: 12,
+              start: 12,
               child: AppIconButton(
                 icon: AppIcons.back,
                 semanticLabel: context.l10n.commonBack,

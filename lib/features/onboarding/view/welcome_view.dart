@@ -53,7 +53,7 @@ class _Body extends StatelessWidget {
               top: pad.top + 32,
               child: Semantics(
                 header: true,
-                child: Text(l.onbWelcomeEasyTitle, style: AppTypography.display(30, color: p.teal)),
+                child: UnbrokenText(l.onbWelcomeEasyTitle, style: AppTypography.display(30, color: p.teal)),
               ),
             )
           else
@@ -99,7 +99,7 @@ class _Body extends StatelessWidget {
                       if (vm.showsPill) ...[
                         const SizedBox(height: 18),
                         Align(
-                          alignment: Alignment.centerLeft,
+                          alignment: AlignmentDirectional.centerStart,
                           child: WelcomeBonusPill(label: vm.bonus > 0 ? l.onbWelcomeBonus(Fmt.number(vm.bonus)) : l.onbWelcomeBonusLive),
                         ),
                       ],

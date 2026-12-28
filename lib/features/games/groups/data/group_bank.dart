@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../../../../core/theme/locale_controller.dart';
+
 /// Dörtlü Bul grubu: başlık (tr/en) ve gruba uyan kelimeler. Bulmaca her gruptan 4 kelime alır.
 class GroupCategory {
   const GroupCategory({
@@ -27,7 +29,7 @@ class GroupCategory {
   /// için ağaçlardaki “Çam”: Karaçam). Bu grup tahtadaysa o kelimeler kendi gruplarında da kullanılmaz.
   final List<String> lookalikes;
 
-  String title(String locale) => locale == 'en' ? titleEn : titleTr;
+  String title(String locale) => LocaleController.trOrEn(locale) == 'en' ? titleEn : titleTr;
 }
 
 /// Günün bulmacasındaki bir grup: grup ve seçilen 4 kelime.

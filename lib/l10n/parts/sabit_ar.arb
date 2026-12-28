@@ -1,0 +1,13 @@
+{
+  "buanGroupNoteDaily": "تتجدد عند الساعة 00:00",
+  "buanGroupNoteWeekly": "تتجدد يوم الاثنين",
+  "buanFreqDaily": "مرة في اليوم",
+  "buanFreqEveryDays": "مرة كل {days} أيام",
+  "buanFreqPerWeek": "{times}× في الأسبوع",
+  "buanFreqEveryWeeks": "مرة كل {weeks} أسابيع",
+  "buanFreqPerMonth": "{times}× في الشهر",
+  "buanFreqOnce": "مرة واحدة",
+  "aplForChild": "طفل",
+  "aplQueuePosition": "الترتيب في قائمة الانتظار: {position}",
+  "homeFacilityCta": "عرض المنشأة"
+}

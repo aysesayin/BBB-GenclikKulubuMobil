@@ -44,7 +44,7 @@ class ApplyStepTitle extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Expanded(child: Text(text, style: AppTypography.display(19, color: p.ink))),
+            Expanded(child: UnbrokenText(text, style: AppTypography.display(19, color: p.ink))),
           ],
         ),
       ),
@@ -416,7 +416,7 @@ class _MissingBox extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(text, style: AppTypography.body(13, weight: FontWeight.w800, color: p.warningText, height: 1.35)),
+                child: UnbrokenText(text, style: AppTypography.body(13, weight: FontWeight.w800, color: p.warningText, height: 1.35)),
               ),
               if (onShow != null) ...[
                 const SizedBox(width: 10),

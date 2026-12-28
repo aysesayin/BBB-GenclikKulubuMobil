@@ -188,7 +188,7 @@ class _Question extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 20, 0),
+          padding: EdgeInsetsDirectional.fromSTEB(8, MediaQuery.paddingOf(context).top + 8, 20, 0),
           child: Row(
             children: [
               AppIconButton(

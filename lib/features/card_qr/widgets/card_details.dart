@@ -37,7 +37,7 @@ class CardDetails extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: l.cardDetailsTitle, padding: const EdgeInsets.only(left: 4, bottom: 10)),
+        SectionHeader(title: l.cardDetailsTitle, padding: const EdgeInsetsDirectional.only(start: 4, bottom: 10)),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Column(

@@ -39,7 +39,7 @@ class CouponCodeRow extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         constraints: const BoxConstraints(minHeight: 56),
-        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 6, 6),
         decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
         child: Row(
           children: [
@@ -49,7 +49,7 @@ class CouponCodeRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l.svcCouponCodeTitle, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+                  UnbrokenText(l.svcCouponCodeTitle, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
                   Text(
                     applied == null ? l.svcCouponCodeSub : l.svcCouponCodeApplied(applied, SvcFmt.price(context, amount)),
                     style: AppTypography.body(12, color: applied == null ? p.mut : p.grnT),

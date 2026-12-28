@@ -84,7 +84,7 @@ class BuanBalanceChip extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 36),
-        padding: const EdgeInsets.fromLTRB(6, 0, 12, 0),
+        padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 12, 0),
         decoration: BoxDecoration(color: p.purS, borderRadius: BorderRadius.circular(18)),
         child: Row(
           mainAxisSize: MainAxisSize.min,

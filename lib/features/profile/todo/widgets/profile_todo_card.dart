@@ -122,8 +122,8 @@ class _Row extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppTypography.body(large ? 17 : 15, weight: FontWeight.w800, color: p.ink)),
-                  if (detail != null) Text(detail!, style: AppTypography.body(large ? 15 : 13, color: p.mut)),
+                  UnbrokenText(title, style: AppTypography.body(large ? 17 : 15, weight: FontWeight.w800, color: p.ink)),
+                  if (detail != null) UnbrokenText(detail!, style: AppTypography.body(large ? 15 : 13, color: p.mut)),
                 ],
               ),
             ),

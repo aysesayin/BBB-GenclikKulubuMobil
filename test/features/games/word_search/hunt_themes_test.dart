@@ -49,7 +49,7 @@ void main() {
     expect(HuntThemes.wordsOf(HuntTheme.weather, 'tr'), containsAll(['İLKBAHAR', 'ILIK', 'YILDIRIM']));
     expect(HuntThemes.alphabetTr, hasLength(29));
     expect(HuntThemes.alphabetEn, hasLength(26));
-    expect(HuntThemes.languageOf('de'), 'tr');
+    expect(HuntThemes.languageOf('de'), 'en');
     expect(HuntThemes.languageOf('en'), 'en');
   });
 }

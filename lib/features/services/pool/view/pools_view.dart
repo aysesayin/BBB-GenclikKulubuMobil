@@ -243,7 +243,7 @@ class _InvitedHeader extends StatelessWidget {
                   children: [
                     Text(title, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
                     const SizedBox(height: 1),
-                    Text(l.havuzInvitedBody, style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w700, color: p.mut, height: 1.35)),
+                    UnbrokenText(l.havuzInvitedBody, style: AppTypography.body(easy ? 14 : 12, weight: FontWeight.w700, color: p.mut, height: 1.35)),
                   ],
                 ),
               ),
@@ -292,10 +292,10 @@ class _RulesCard extends StatelessWidget {
               children: [
                 Semantics(
                   header: true,
-                  child: Text(l.havuzRulesTitle, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
+                  child: UnbrokenText(l.havuzRulesTitle, style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, color: p.ink)),
                 ),
                 const SizedBox(height: 2),
-                Text(text, style: AppTypography.body(easy ? 15 : 13, color: p.ink, height: 1.45)),
+                UnbrokenText(text, style: AppTypography.body(easy ? 15 : 13, color: p.ink, height: 1.45)),
               ],
             ),
           ),

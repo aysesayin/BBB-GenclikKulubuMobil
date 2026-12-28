@@ -73,7 +73,7 @@ class RewardDetailBody extends StatelessWidget {
             ),
           ),
           if (vm.state.dataOrNull == null)
-            Positioned(top: MediaQuery.paddingOf(context).top + 8, left: 12, child: below(const _BackButton())),
+            PositionedDirectional(top: MediaQuery.paddingOf(context).top + 8, start: 12, child: below(const _BackButton())),
           if (shown)
             Positioned.fill(
               child: RedeemSuccess(
@@ -158,7 +158,7 @@ class _Content extends StatelessWidget {
                 Stack(
                   children: [
                     RewardArt(reward: reward),
-                    Positioned(top: MediaQuery.paddingOf(context).top + 8, left: 12, child: const _BackButton()),
+                    PositionedDirectional(top: MediaQuery.paddingOf(context).top + 8, start: 12, child: const _BackButton()),
                   ],
                 ),
                 Transform.translate(

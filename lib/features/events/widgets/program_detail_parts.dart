@@ -38,7 +38,7 @@ class ProgramStatusLine extends StatelessWidget {
           Container(
             width: 10,
             height: 10,
-            margin: const EdgeInsets.only(top: 5, right: 8),
+            margin: const EdgeInsetsDirectional.only(top: 5, end: 8),
             decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
           ),
           Expanded(
@@ -95,7 +95,7 @@ class ProgramAlert extends StatelessWidget {
           children: [
             Container(
               color: strong,
-              padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 14, 10),
               child: Row(
                 children: [
                   Container(
@@ -457,7 +457,7 @@ class _DetailFoldState extends State<DetailFold> {
               label: widget.title,
               excludeSemantics: true,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 14, 14),
                 child: Row(
                   children: [
                     Expanded(

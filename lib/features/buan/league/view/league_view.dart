@@ -181,7 +181,7 @@ class _Content extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: _DistrictButton(vm: vm, districts: league.districts),
               ),
             ),

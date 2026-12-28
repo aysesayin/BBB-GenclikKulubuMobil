@@ -1,0 +1,9 @@
+{
+  "storyWaitlistHeadline": "Ein Platz ist für dich frei",
+  "storyWaitlistDaysLeft": "{count, plural, =1{Tag übrig} other{Tage übrig}}",
+  "storyWaitlistHoursLeft": "{count, plural, =1{Stunde übrig} other{Stunden übrig}}",
+  "storyWaitlistMinutesLeft": "{count, plural, =1{Minute übrig} other{Minuten übrig}}",
+  "storyWaitlistConfirmBy": "Bestätigen bis {day} {time}",
+  "storyWaitlistToday": "heute",
+  "storyWaitlistTomorrow": "morgen"
+}

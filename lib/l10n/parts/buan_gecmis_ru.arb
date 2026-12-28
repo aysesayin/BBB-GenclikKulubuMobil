@@ -1,0 +1,11 @@
+{
+  "buanGecmisAciklama": "Отправленные задания и полученные бонусы (серия, значок, уровень, лига, предложение) со статусами, сначала новые.",
+  "buanGecmisBos": "Вы ещё не получали BU'AN.",
+  "buanGecmisBosAciklama": "Когда вы отправите задание или получите бонус, здесь можно будет следить за его статусом.",
+  "buanGecmisTurGorev": "Задание",
+  "buanGecmisTurSeri": "Бонус за серию",
+  "buanGecmisDurumYazildi": "Баллы зачислены",
+  "buanGecmisDurumYazilacak": "Будут зачислены",
+  "buanGecmisDurumYazilamadi": "Не зачислено",
+  "buanGecmisRet": "Причина: {gerekce}"
+}

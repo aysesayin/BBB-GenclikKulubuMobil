@@ -1,0 +1,18 @@
+{
+  "a11yReduceMotionTitle": "减少动态效果",
+  "a11yReduceMotionSub": "滑动卡片、装饰动画和过渡效果将停止。",
+  "a11yKeepMessagesTitle": "消息不自动关闭",
+  "a11yKeepMessagesSub": "带按钮的通知会一直显示，直到你关闭。",
+  "a11yRequired": "必填",
+  "a11yRequiredLegend": "带 * 的字段为必填项。",
+  "a11yZoomIn": "放大",
+  "a11yZoomOut": "缩小",
+  "a11yRefresh": "刷新",
+  "a11yAutoplayPause": "暂停自动切换",
+  "a11yAutoplayPlay": "开始自动切换",
+  "a11ySecureConnection": "安全连接",
+  "a11yInsecureConnection": "不安全",
+  "a11yPageLoading": "页面正在加载",
+  "a11yPreviewPause": "暂停预览",
+  "a11yPreviewPlay": "播放预览"
+}

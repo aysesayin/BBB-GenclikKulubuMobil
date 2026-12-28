@@ -1,0 +1,19 @@
+{
+  "a11yProfileMinChars": "{count, plural, =1{حرف واحد} =2{حرفان} few{{count} أحرف} many{{count} حرفًا} other{{count} حرف}} على الأقل",
+  "a11yProfileLabelValue": "{label}: {value}",
+  "a11yProfileChildrenSync": "مزامنة القائمة مع حساب بورصة",
+  "a11yProfileChildrenSynced": "تم تحديث قائمة الأطفال",
+  "a11yProfileCouponUsed": "مُستخدم",
+  "a11yProfileRankSemantics": "ترتيبك في المنطقة: {rank}. افتح جدول الدوري",
+  "a11yProfileStarsOf5": "{count, plural, =1{نجمة واحدة من 5} =2{نجمتان من 5} few{{count} نجوم من 5} many{{count} نجمة من 5} other{{count} نجمة من 5}}",
+  "a11yProfileTicketReplySent": "تم إرسال ردك",
+  "a11yProfileFirmAutoRefresh": "تحديث الاستخدامات تلقائيًا",
+  "a11yProfileFirmPaused": "توقف التحديث التلقائي. اسحب القائمة إلى الأسفل للتحديث.",
+  "a11yProfileSessionClosed": "تم إنهاء جلسة {name}",
+  "a11yProfileSessionsOthersClosed": "تم إنهاء الجلسات الأخرى",
+  "a11yProfileLinkRemoved": "تمت إزالة ارتباط {name}",
+  "a11yProfileNotifReadAllDone": "تم تحديد كل الإشعارات كمقروءة",
+  "a11yProfileNotifReadAllFailed": "تعذّر تحديد الإشعارات كمقروءة. حاول مرة أخرى.",
+  "a11yProfileShowLess": "عرض أقل",
+  "a11yProfileDiscountReapply": "قدّم مرة أخرى"
+}

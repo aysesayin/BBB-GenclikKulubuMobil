@@ -40,7 +40,7 @@ class GuestProfileBody extends StatelessWidget {
             const SizedBox(height: 12),
             Semantics(
               header: true,
-              child: Text(
+              child: UnbrokenText(
                 l.profileGuestTitle,
                 textAlign: TextAlign.center,
                 style: AppTypography.display(28, height: 1.05, color: p.ink),

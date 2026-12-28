@@ -239,7 +239,7 @@ class ChildDeclarationRow extends StatelessWidget {
         ),
         if (missing)
           Padding(
-            padding: const EdgeInsets.only(left: 12, top: 2),
+            padding: const EdgeInsetsDirectional.only(start: 12, top: 2),
             // Gönderince beliren uyarı ekran okuyucuda da okunur (WCAG 3.3.1 / 4.1.3).
             child: Semantics(
               liveRegion: true,

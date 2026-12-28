@@ -1,0 +1,20 @@
+{
+  "onbLookLine1": "你更喜欢",
+  "onbLookLine2": "哪种视图？",
+  "onbLookSubtitle": "选择一种，我们为你调整界面。",
+  "onbLookGroup": "视图",
+  "onbLookNormal": "标准",
+  "onbLookNormalSub": "生动活泼",
+  "onbLookEasy": "简易",
+  "onbLookEasySub": "大而简洁",
+  "onbLookNormalPoint1": "故事和滑动卡片",
+  "onbLookNormalPoint2": "“探索”中的全部栏目",
+  "onbLookNormalPoint3": "生动的过渡和动画",
+  "onbLookEasyPoint1": "更大的文字",
+  "onbLookEasyPoint2": "大号快捷方式，简洁界面",
+  "onbLookEasyPoint3": "没有晃动和动画",
+  "onbLookChangeTitle": "如果之后想更改",
+  "onbLookRowTitle": "界面视图",
+  "onbLookChangeGuest": "如果未登录：{path}",
+  "onbLookPreviewHello": "你好"
+}

@@ -1,0 +1,15 @@
+{
+  "a11yServicesPendingUrgent": "الوقت يوشك على الانتهاء.",
+  "a11yServicesPendingExpired": "انتهت مهلة الدفع وتم تحرير المكان المحجوز. أُغلقت النافذة.",
+  "a11yServicesPendingClosed": "لم يعد هذا التسجيل بانتظار الدفع. أُغلقت النافذة.",
+  "a11yServicesDiscountUnusable": "لا يمكن استخدامه",
+  "a11yServicesDiscountPending": "بانتظار الموافقة",
+  "a11yServicesDiscountOpen": "يفتح صفحة تعريف الخصم",
+  "a11yServicesSearchCount": "{count, plural, =0{لم يُعثر على نتائج} =1{عُثر على نتيجة واحدة} =2{عُثر على نتيجتين} few{عُثر على {count} نتائج} many{عُثر على {count} نتيجة} other{عُثر على {count} نتيجة}}",
+  "a11yServicesSearchFailed": "تعذّر تحميل نتائج البحث.",
+  "a11yServicesLessonPast": "انتهى",
+  "a11yServicesCouponEmpty": "اكتب رمز القسيمة.",
+  "a11yServicesCouponApplied": "تم تطبيق القسيمة: خصم {amount}.",
+  "a11yServicesFieldRequiredError": "هذا الحقل مطلوب، لا تتركه فارغًا.",
+  "a11yServicesFormMissing": "حقول يجب ملؤها: {fields}"
+}

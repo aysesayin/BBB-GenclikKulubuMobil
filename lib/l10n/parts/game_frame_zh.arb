@@ -1,0 +1,13 @@
+{
+  "gameFrameGotIt": "明白了",
+  "gameFrameWon": "恭喜！",
+  "gameFrameTryTomorrow": "明天再试",
+  "gameFrameStatTime": "用时",
+  "gameFrameStatMoves": "步数",
+  "gameFrameStatCorrect": "答对",
+  "gameFrameStatMistakes": "错误",
+  "gameFrameStatScore": "得分",
+  "gameFrameStatStreak": "连对",
+  "gameFrameStatBest": "最佳",
+  "gameFrameStat": "{label}：{value}"
+}

@@ -1,0 +1,9 @@
+{
+  "kyeRegister": "Записаться",
+  "kyeApply": "Подать заявку",
+  "kyeRegisterPaid": "Записаться · {ucret}",
+  "kyeApplyPaid": "Подать заявку · {ucret}",
+  "kyeSubmitRegisterPay": "Записаться и оплатить",
+  "kyeSubmitApplication": "Отправить заявку",
+  "kyeSubmitComplete": "Завершить запись"
+}

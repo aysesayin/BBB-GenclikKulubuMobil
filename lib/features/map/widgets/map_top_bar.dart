@@ -204,7 +204,7 @@ class _CategoryChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: AppDurations.chip,
         height: 38,
-        padding: const EdgeInsets.fromLTRB(5, 0, 12, 0),
+        padding: const EdgeInsetsDirectional.fromSTEB(5, 0, 12, 0),
         decoration: BoxDecoration(
           color: selected ? p.onTile : p.sf,
           borderRadius: BorderRadius.circular(19),

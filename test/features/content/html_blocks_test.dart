@@ -1,3 +1,4 @@
+import 'package:bbb_genclik_kulubu_app/core/theme/locale_controller.dart';
 import 'package:bbb_genclik_kulubu_app/features/content/widgets/active_languages.dart';
 import 'package:bbb_genclik_kulubu_app/features/content/widgets/html_blocks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,9 +46,9 @@ void main() {
   });
 
   test('ActiveLanguagesBuilder.offered: etkin ∩ desteklenen; tr ve şu anki dil hep; bilinmiyorsa hepsi', () {
-    expect(ActiveLanguagesBuilder.offered({'tr', 'de'}, 'tr'), ['tr']);
+    expect(ActiveLanguagesBuilder.offered({'tr', 'de', 'fr'}, 'tr'), ['tr', 'de']);
     expect(ActiveLanguagesBuilder.offered({'tr', 'en'}, 'tr'), ['tr', 'en']);
     expect(ActiveLanguagesBuilder.offered({'tr'}, 'en'), ['tr', 'en'], reason: 'şu anki dilden geri dönülebilsin');
-    expect(ActiveLanguagesBuilder.offered(const {}, 'tr'), ['tr', 'en']);
+    expect(ActiveLanguagesBuilder.offered(const {}, 'tr'), LocaleController.supported);
   });
 }

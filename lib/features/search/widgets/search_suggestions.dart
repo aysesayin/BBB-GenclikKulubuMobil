@@ -80,7 +80,7 @@ class _RecentRow extends StatelessWidget {
               onTap: onTap,
               child: Container(
                 height: 48,
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   query,
                   maxLines: 1,

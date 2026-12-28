@@ -1,0 +1,17 @@
+{
+  "buanOzetBaslik": "Доступные BU'AN",
+  "buanOzetBirim": "BU'AN",
+  "buanOzetHata": "Сейчас не удалось получить ваш баланс.",
+  "buanOzetYenidenDene": "Повторить",
+  "buanOzetRezerve": "{n} BU'AN зарезервировано под заявки на подарки",
+  "buanOzetYok": "—",
+  "buanOzetCuzdanKapali": "Скоро здесь появятся ваш баланс и Маркет подарков.",
+  "buanOzetCuzdanHesapBagliDegil": "Чтобы видеть баланс, привяжите свой аккаунт к аккаунту Bursa.",
+  "buanOzetCuzdanAlinamadi": "Сейчас не удалось получить ваш баланс.",
+  "buanOzetKazanilan": "Всего получено",
+  "buanOzetKazanilanAciklama": "Получено на этом сайте, включая бонусы",
+  "buanOzetHarcanan": "Потрачено",
+  "buanOzetHarcananAciklama": "Потрачено на подарки",
+  "buanOzetBekleyen": "Ждёт подтверждения",
+  "buanOzetBekleyenAciklama": "Поступит на баланс после подтверждения"
+}

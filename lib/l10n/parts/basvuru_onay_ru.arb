@@ -1,0 +1,10 @@
+{
+  "applyConfirmWho": "Для кого",
+  "applyConfirmGroup": "Сеанс",
+  "applyConfirmSelf": "Для себя",
+  "applyConfirmChild": "Для ребёнка",
+  "applyConfirmParent": "Регистрация родителя",
+  "applyConfirmPeriod": "Период",
+  "applyConfirmDate": "Дата",
+  "applyConfirmDetails": "Подробности"
+}

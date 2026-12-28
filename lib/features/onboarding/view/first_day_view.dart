@@ -74,7 +74,7 @@ class FirstDayBody extends StatelessWidget {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(l.onbFirstDayTitle, style: AppTypography.display(easy ? 34 : 40, height: 1, color: p.ink)),
+                      child: UnbrokenText(l.onbFirstDayTitle, style: AppTypography.display(easy ? 34 : 40, height: 1, color: p.ink)),
                     ),
                   ),
                   Mascot(mood: vm.allDone ? MascotMood.celebrate : MascotMood.happy, size: 64),

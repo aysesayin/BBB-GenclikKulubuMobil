@@ -1,0 +1,10 @@
+{
+  "profileFavoritesAll": "الكل",
+  "profileFavoritesGroupFacilities": "المنشآت",
+  "profileFavoritesGroupPrograms": "البرامج",
+  "profileFavoritesGroupInstructors": "المدربون",
+  "profileFavoritesGroupSportBranches": "الرياضات",
+  "profileFavoritesTabCount": "{label} · {count}",
+  "profileFavoritesGroupOpportunities": "العروض",
+  "profileFavoriteTypeOpportunity": "عرض"
+}

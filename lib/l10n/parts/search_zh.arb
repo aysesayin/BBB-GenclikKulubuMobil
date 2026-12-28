@@ -1,0 +1,16 @@
+{
+  "searchFieldLabel": "搜索",
+  "searchFieldHint": "优惠、活动、地点、场馆",
+  "searchClearField": "清除",
+  "searchRecentTitle": "最近搜索",
+  "searchRecentClear": "清除",
+  "searchRecentRemove": "删除搜索",
+  "searchPopularTitle": "热门标签",
+  "searchTag": "#{tag}",
+  "searchTabCount": "{label} · {count}",
+  "searchNoResultTitle": "无结果",
+  "searchNoResultMessage": "未找到与“{query}”相关的内容。试试其他关键词，或看看热门标签。",
+  "searchNoResultMessagePlain": "未找到与“{query}”相关的内容。试试其他关键词。",
+  "searchDidYouMean": "你是不是要找？",
+  "searchDidYouMeanSemantics": "你是不是要找：{suggestion}"
+}

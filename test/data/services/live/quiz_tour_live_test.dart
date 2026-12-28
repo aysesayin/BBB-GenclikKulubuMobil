@@ -75,10 +75,10 @@ void main() {
     expect(round.correctSlot, -1);
   });
 
-  test('dil tr dışında Türkçe istenir', () async {
+  test('Türkçe dışındaki her dilde İngilizce istenir', () async {
     final s = await service({'POST /icerik/bilgi-yarismasi/tur': (_) => tourBody()});
     await s.startQuizTour(count: 10, language: 'de');
-    expect((calls.single.data as Map)['dil'], 'tr');
+    expect((calls.single.data as Map)['dil'], 'en');
   });
 
   test('denetim: turId yalnız gövdede, şık kimliğiyle; sonuç ve açıklama okunur, boş açıklama null', () async {

@@ -1,0 +1,18 @@
+{
+  "projeTitle": "المشاريع",
+  "projeLabel": "مشروع",
+  "projeCounts": "{facilities, plural, =1{منشأة واحدة} =2{منشأتان} few{{facilities} منشآت} many{{facilities} منشأة} other{{facilities} منشأة}} · {programs, plural, =1{برنامج واحد} =2{برنامجان} few{{programs} برامج} many{{programs} برنامجًا} other{{programs} برنامج}}",
+  "projePoolCounts": "{programs, plural, =1{برنامج واحد} =2{برنامجان} few{{programs} برامج} many{{programs} برنامجًا} other{{programs} برنامج}} في {pools, plural, =1{مسبح واحد} =2{مسبحين} few{{pools} مسابح} many{{pools} مسبحًا} other{{pools} مسبح}}",
+  "projeSince": "اعتبارًا من {date}",
+  "projeUntil": "حتى {date}",
+  "projeRange": "{start} – {end}",
+  "projeInvitedNote": "يختار المدرب الرياضيين لهذه البرامج؛ لا يتم التسجيل عبر التطبيق.",
+  "projeFacilitiesTitle": "المرافق ضمن المشروع",
+  "projeAll": "الكل",
+  "projeProgramsTitle": "البرامج",
+  "projeProgramCount": "{count, plural, =0{لا توجد برامج} =1{برنامج واحد} =2{برنامجان} few{{count} برامج} many{{count} برنامجًا} other{{count} برنامج}}",
+  "projeNoPrograms": "لا توجد برامج مدرجة لهذا المشروع حاليًا.",
+  "projeNotFoundTitle": "المشروع غير موجود",
+  "projeBubbleHide": "إخفاء فقاعة المشروع",
+  "projeNotFoundBody": "ربما انتهى المشروع أو أُزيل من النشر."
+}

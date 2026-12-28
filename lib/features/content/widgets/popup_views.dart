@@ -85,13 +85,13 @@ class SitePopupCard extends StatelessWidget {
                   if (showImage) _PopupImage(url: url, alt: title == null ? popup.imageAlt : null, whole: !hasText),
                   if (title != null)
                     Padding(
-                      padding: EdgeInsets.fromLTRB(20, compact ? 16 : 20, 52, 0),
+                      padding: EdgeInsetsDirectional.fromSTEB(20, compact ? 16 : 20, 52, 0),
                       child: Semantics(header: true, child: Text(title, style: AppTypography.display(compact ? 18 : 22, color: p.ink))),
                     ),
                   if (html != null)
                     Padding(
                       // Başlık ve görsel yoksa ilk satır kapat düğmesinin altına girmesin.
-                      padding: EdgeInsets.fromLTRB(20, title == null ? 16 : 8, title == null && !showImage ? 56 : 20, 0),
+                      padding: EdgeInsetsDirectional.fromSTEB(20, title == null ? 16 : 8, title == null && !showImage ? 56 : 20, 0),
                       child: SafeHtmlText(html, color: p.mut),
                     ),
                   if (primary == null && secondary == null)

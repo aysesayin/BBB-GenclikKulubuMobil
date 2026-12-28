@@ -1,0 +1,19 @@
+{
+  "gameTourEndStatus": "每日之旅：正确 {correct}/{total}",
+  "gameTourEndStatusLabel": "每日之旅：{total} 个游戏中正确 {correct} 个",
+  "gameTourEndStatusLost": "错过 {count} 个",
+  "gameTourEndStatusLeft": "还剩 {count} 个",
+  "gameTourEndGoal": "{total} 个游戏全部正确可得 +{amount} BUAN。",
+  "gameTourEndLostThis": "这个游戏没成功：今天没有旅程积分。你仍可完成旅程。",
+  "gameTourEndLostEarlier": "有一个游戏没成功：今天没有旅程积分。你仍可完成旅程。",
+  "gameTourEndDoneMissed": "旅程已结束。今天没有积分，明天有新旅程。",
+  "gameTourEndProcessing": "正在处理你的旅程积分…",
+  "gameTourEndAlreadyClaimed": "你已领取过今天的旅程积分。",
+  "gameTourEndBonus": "{amount} BUAN 每周奖励",
+  "gameTourEndWeekProcessing": "正在处理你的每周奖励…",
+  "gameTourEndWeekPending": "你的每周奖励将在审核通过后存入。",
+  "gameTourEndWeek": "本周完美日 {count}/{days}",
+  "gameTourEndWeekBonus": "达到 {days}/{days} 可得 +{amount} 奖励",
+  "gameTourEndWeekLabel": "本周 {days} 天中有 {count} 天为完美日",
+  "gameTourEndWeekBonusLabel": "若 {days} 天全部为完美日，可得 +{amount} BUAN 奖励"
+}

@@ -131,9 +131,9 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                 top: top + 4,
                 child: StoryBars(count: StoryViewModel.count, index: i, progress: _progress, color: ink, track: track),
               ),
-              Positioned(
-                left: 16,
-                right: 8,
+              PositionedDirectional(
+                start: 16,
+                end: 8,
                 top: top + 14,
                 child: _Header(
                   eyebrow: lines.$1,
@@ -143,9 +143,9 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
                   onStop: _manual ? null : vm.toggleStopped,
                 ),
               ),
-              Positioned(
-                left: 22,
-                right: 10,
+              PositionedDirectional(
+                start: 22,
+                end: 10,
                 top: top + 76,
                 child: PosterTitle(key: ValueKey('t$i'), lines: [lines.$2, lines.$3], size: 104, color: ink, highlight: hl),
               ),

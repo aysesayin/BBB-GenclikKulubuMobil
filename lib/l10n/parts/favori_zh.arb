@@ -1,0 +1,10 @@
+{
+  "profileFavoritesAll": "全部",
+  "profileFavoritesGroupFacilities": "场馆",
+  "profileFavoritesGroupPrograms": "课程",
+  "profileFavoritesGroupInstructors": "教练",
+  "profileFavoritesGroupSportBranches": "运动项目",
+  "profileFavoritesTabCount": "{label} · {count}",
+  "profileFavoritesGroupOpportunities": "优惠",
+  "profileFavoriteTypeOpportunity": "优惠"
+}

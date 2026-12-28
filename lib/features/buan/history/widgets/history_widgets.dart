@@ -64,7 +64,7 @@ class _Card extends StatelessWidget {
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: AlignmentDirectional.centerStart,
             child: Text(value, maxLines: 1, style: AppTypography.number(24, color: fg)),
           ),
         ],

@@ -125,7 +125,7 @@ class _ListState extends State<_List> {
                   if (balance != null) ...[
                     const SizedBox(height: 10),
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: TagBadge(
                         label: l.frmMovementsSpendable(Fmt.number(balance)),
                         background: p.purS,

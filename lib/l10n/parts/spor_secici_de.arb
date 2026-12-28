@@ -1,0 +1,13 @@
+{
+  "svcSportsTermField": "Zeitraum",
+  "svcSportsAgeField": "Alter",
+  "svcSportsTermPick": "Zeitraum wählen",
+  "svcSportsAgePick": "Altersgruppe wählen",
+  "svcSportsAllAges": "Jedes Alter",
+  "svcSportsBranchCount": "Sportarten mit Terminen: {count}",
+  "svcSportsPickerSemantics": "{field}: {value}. Zum Ändern tippen",
+  "svcSportsProgramCount": "{count} zur Auswahl",
+  "svcSportsAgeRange": "{min}–{max} Jahre",
+  "svcSportsAgeFrom": "Ab {min} Jahren",
+  "svcSportsAgeUpTo": "Bis {max} Jahre"
+}

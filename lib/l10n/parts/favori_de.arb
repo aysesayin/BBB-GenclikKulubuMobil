@@ -1,0 +1,10 @@
+{
+  "profileFavoritesAll": "Alle",
+  "profileFavoritesGroupFacilities": "Anlagen",
+  "profileFavoritesGroupPrograms": "Programme",
+  "profileFavoritesGroupInstructors": "Trainer",
+  "profileFavoritesGroupSportBranches": "Sportarten",
+  "profileFavoritesTabCount": "{label} · {count}",
+  "profileFavoritesGroupOpportunities": "Angebote",
+  "profileFavoriteTypeOpportunity": "Angebot"
+}

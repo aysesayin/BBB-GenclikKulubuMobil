@@ -1,0 +1,12 @@
+{
+  "appIconTitle": "Значок приложения",
+  "appIconAuto": "Автоматически",
+  "appIconAutoNote": "Используется значок, выбранный Молодёжным клубом (сейчас: {name}).",
+  "appIconOwnNote": "{name}: только на этом телефоне.",
+  "appIconAndroidNote": "Значок изменится, когда вы выйдете из приложения.",
+  "appIconStandard": "Обычный",
+  "appIconWinter": "Зима",
+  "appIconNational": "Национальные праздники",
+  "appIconReligious": "Религиозные праздники",
+  "appIconCelebration": "Торжество"
+}

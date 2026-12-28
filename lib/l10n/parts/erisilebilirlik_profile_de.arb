@@ -1,0 +1,19 @@
+{
+  "a11yProfileMinChars": "{count, plural, =1{Mindestens 1 Zeichen} other{Mindestens {count} Zeichen}}",
+  "a11yProfileLabelValue": "{label}: {value}",
+  "a11yProfileChildrenSync": "Liste mit dem Bursa-Konto abgleichen",
+  "a11yProfileChildrenSynced": "Kinderliste aktualisiert",
+  "a11yProfileCouponUsed": "Eingelöst",
+  "a11yProfileRankSemantics": "Dein Platz im Bezirk: {rank}. Ligatabelle öffnen",
+  "a11yProfileStarsOf5": "{count, plural, =1{1 von 5 Sternen} other{{count} von 5 Sternen}}",
+  "a11yProfileTicketReplySent": "Deine Antwort wurde gesendet",
+  "a11yProfileFirmAutoRefresh": "Einlösungen automatisch aktualisieren",
+  "a11yProfileFirmPaused": "Die automatische Aktualisierung ist angehalten. Ziehe die Liste nach unten, um sie zu aktualisieren.",
+  "a11yProfileSessionClosed": "Sitzung auf {name} beendet",
+  "a11yProfileSessionsOthersClosed": "Andere Sitzungen beendet",
+  "a11yProfileLinkRemoved": "Verknüpfung mit {name} entfernt",
+  "a11yProfileNotifReadAllDone": "Alle Benachrichtigungen als gelesen markiert",
+  "a11yProfileNotifReadAllFailed": "Die Benachrichtigungen konnten nicht als gelesen markiert werden. Versuche es erneut.",
+  "a11yProfileShowLess": "Weniger",
+  "a11yProfileDiscountReapply": "Erneut beantragen"
+}

@@ -1,0 +1,8 @@
+{
+  "storyLessonToday": "Heute",
+  "storyLessonTomorrow": "Morgen",
+  "storyLessonNow": "Jetzt",
+  "storyLessonInMinutes": "in {count} Min.",
+  "storyLessonInHours": "in {count} Std.",
+  "storyLessonInDays": "{count, plural, =1{in 1 Tag} other{in {count} Tagen}}"
+}

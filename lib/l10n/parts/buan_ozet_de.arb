@@ -1,0 +1,17 @@
+{
+  "buanOzetBaslik": "Verfügbare BU'AN",
+  "buanOzetBirim": "BU'AN",
+  "buanOzetHata": "Dein Guthaben konnte gerade nicht geladen werden.",
+  "buanOzetYenidenDene": "Erneut versuchen",
+  "buanOzetRezerve": "{n} BU'AN für Geschenkbestellungen reserviert",
+  "buanOzetYok": "—",
+  "buanOzetCuzdanKapali": "Dein Guthaben und der Geschenkmarkt kommen bald hierher.",
+  "buanOzetCuzdanHesapBagliDegil": "Verknüpfe dein Konto mit dem Bursa-Konto, um dein Guthaben zu sehen.",
+  "buanOzetCuzdanAlinamadi": "Dein Guthaben konnte gerade nicht geladen werden.",
+  "buanOzetKazanilan": "Insgesamt verdient",
+  "buanOzetKazanilanAciklama": "Hier verdient, inklusive Boni",
+  "buanOzetHarcanan": "Ausgegeben",
+  "buanOzetHarcananAciklama": "Für Geschenke ausgegeben",
+  "buanOzetBekleyen": "Wartet auf Bestätigung",
+  "buanOzetBekleyenAciklama": "Wird nach der Bestätigung deinem Guthaben gutgeschrieben"
+}

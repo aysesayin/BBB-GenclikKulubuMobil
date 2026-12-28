@@ -1,0 +1,19 @@
+{
+  "gwlTitle": "Mit wessen Punkten?",
+  "gwlOwn": "Meine Punkte",
+  "gwlBalance": "{n} BU'AN verfügbar",
+  "gwlUnreadable": "Guthaben konnte nicht gelesen werden",
+  "gwlNotEnough": "Die BU'AN in dieser Wallet reichen nicht",
+  "gwlNote": "Nutzt du die Punkte deines Kindes, erscheint das Geschenk bei deinen Geschenken; im Verlauf deines Kindes steht \"Von deinen Eltern genutzt\".",
+  "gwlDeductChild": "{amount} BU'AN werden von der Wallet deines Kindes {name} abgezogen.",
+  "gwlLeftAfter": "Danach bleiben dir {amount} verfügbare BU'AN.",
+  "gwlRemainingChild": "Verfügbare BU'AN in der Wallet von {name}: {amount}",
+  "gwlParentUsed": "Von deinen Eltern genutzt",
+  "gwlErrorNotSelectable": "Im Kinderprofil kann keine andere Wallet gewählt werden.",
+  "gwlErrorChildNotFound": "Dieses Kinderprofil wurde nicht gefunden.",
+  "gwlErrorChildNoCentral": "Um die Punkte deines Kindes zu nutzen, muss dein Kind mit dem Bursa-Konto verknüpft sein.",
+  "gwlErrorNoPermission": "Deine Berechtigung, die Punkte dieses Kindes zu nutzen, konnte im Bursa-Konto nicht bestätigt werden.",
+  "gwlErrorClosed": "Geschenke mit den Punkten deines Kindes zu holen ist gerade nicht möglich.",
+  "gwlErrorInsufficient": "Deine verfügbaren BU'AN reichen für dieses Geschenk nicht.",
+  "gwlErrorKeyConflict": "Diese Anfrage wurde schon mit anderen Angaben gesendet; schließe das Fenster und versuche es erneut."
+}

@@ -1,0 +1,23 @@
+{
+  "ligTiersLabel": "联赛",
+  "ligTiersHint": "显示其他联赛",
+  "ligThisWeek": "本周",
+  "ligRank": "第 {rank} 名",
+  "ligRankLabel": "你的名次",
+  "ligTotalLabel": "你的总积分",
+  "ligToPromotion": "距前 {count} 名还差 {amount} 积分",
+  "ligTopTier": "你在最高级联赛",
+  "ligUp": "前 {count} 名升入{tier}联赛",
+  "ligDown": "后 {count} 名降至{tier}联赛",
+  "ligDaysLeft": "{count, plural, other{剩余 {count} 天}}",
+  "ligHoursLeft": "{count, plural, other{剩余 {count} 小时}}",
+  "ligMinutesLeft": "{count, plural, other{剩余 {count} 分钟}}",
+  "ligWeekOver": "本周已结束",
+  "ligRanking": "排行榜",
+  "ligYours": "你的联赛",
+  "ligTierMine": "{tier}，你的联赛",
+  "ligWatching": "你正在查看该联赛本周的排行榜。你的积分和名次只显示在你自己的联赛中。",
+  "ligBackToMine": "返回我的联赛",
+  "ligBackToStart": "返回起始联赛",
+  "ligWatchingEmpty": "本周该联赛还没有人。"
+}

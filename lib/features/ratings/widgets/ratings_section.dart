@@ -95,7 +95,7 @@ class _List extends StatelessWidget {
         style: AppTypography.body(14, weight: FontWeight.w600, color: p.mut),
       );
     }
-    final average = page.average.toStringAsFixed(1).replaceAll('.', l.localeName == 'tr' ? ',' : '.');
+    final average = page.average.toStringAsFixed(1).replaceAll('.', const {'tr', 'de', 'ru'}.contains(l.localeName) ? ',' : '.');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -256,7 +256,7 @@ class _HelpfulButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (on) Padding(padding: const EdgeInsets.only(right: 8), child: AppIcon(AppIcons.check, size: 20, color: fg, strokeWidth: 2.4)),
+              if (on) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: AppIcon(AppIcons.check, size: 20, color: fg, strokeWidth: 2.4)),
               Flexible(
                 child: Text(
                   label,

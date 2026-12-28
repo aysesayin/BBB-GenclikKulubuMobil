@@ -1,0 +1,23 @@
+{
+  "ligTiersLabel": "Лиги",
+  "ligTiersHint": "Показать другие лиги",
+  "ligThisWeek": "на этой неделе",
+  "ligRank": "{rank}-е",
+  "ligRankLabel": "место",
+  "ligTotalLabel": "всего баллов",
+  "ligToPromotion": "До первых {count} не хватает баллов: {amount}",
+  "ligTopTier": "Вы в высшей лиге",
+  "ligUp": "Первые {count} поднимаются в лигу {tier}",
+  "ligDown": "Последние {count} опускаются в лигу {tier}",
+  "ligDaysLeft": "{count, plural, one{Остался {count} день} few{Осталось {count} дня} many{Осталось {count} дней} other{Осталось {count} дня}}",
+  "ligHoursLeft": "{count, plural, one{Остался {count} час} few{Осталось {count} часа} many{Осталось {count} часов} other{Осталось {count} часа}}",
+  "ligMinutesLeft": "{count, plural, one{Осталась {count} минута} few{Осталось {count} минуты} many{Осталось {count} минут} other{Осталось {count} минуты}}",
+  "ligWeekOver": "Неделя завершилась",
+  "ligRanking": "Рейтинг",
+  "ligYours": "Ваша лига",
+  "ligTierMine": "{tier}, ваша лига",
+  "ligWatching": "Вы смотрите таблицу этой лиги за эту неделю. Ваши баллы и место видны только в вашей лиге.",
+  "ligBackToMine": "Вернуться в мою лигу",
+  "ligBackToStart": "Вернуться в начальную лигу",
+  "ligWatchingEmpty": "На этой неделе в этой лиге пока никого нет."
+}

@@ -103,8 +103,8 @@ class BadgeTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  right: -4,
+                PositionedDirectional(
+                  end: -4,
                   bottom: -4,
                   child: Container(
                     width: 28,

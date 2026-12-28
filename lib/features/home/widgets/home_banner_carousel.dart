@@ -221,7 +221,7 @@ class _BannerTitle extends StatelessWidget {
         }
         return FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.topLeft,
+          alignment: AlignmentDirectional.topStart,
           child: SizedBox(
             width: c.maxWidth,
             child: Transform(
@@ -259,6 +259,15 @@ String _halo(Color accent) =>
 /// Fotoğraflı (öne çıkan tesis) kart T1 düzenindedir: halenin önünde beyaz çerçevede eğik fotoğraf, köşesinde türüne
 /// göre süzülen çıkartma ([HomeFacilitySticker]); başlığın altında ilçe. Hareketler tek saatten akar ve "Hareketi
 /// azalt" açıkken durur.
+/// Öne çıkan tesis slaydında uygulamanın kendi koyduğu metinler (`HomeContentMappers.facility`) ekranın dilinde;
+/// panelden gelen metin olduğu gibi.
+String? _fixedText(AppLocalizations l, String? text) => switch (text) {
+  'Gençlik Merkezi' => l.homeNearbyKindBuilding,
+  'Spor Tesisi' => l.homeNearbyKindBall,
+  'Tesisi gör' => l.homeFacilityCta,
+  _ => text,
+};
+
 class _BannerCard extends StatefulWidget {
   const _BannerCard({required this.banner, required this.position});
 
@@ -297,14 +306,14 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
     final hero = heroToneOf(banner.tone);
     final photo = banner.image;
     final place = banner.place;
-    final cta = banner.ctaLabel;
+    final cta = _fixedText(l, banner.ctaLabel), kicker = _fixedText(l, banner.kicker) ?? '';
     return Pressable(
       onTap: () => openLink(context, banner.link),
       borderRadius: BorderRadius.circular(26),
       // Koyu sahne / fotoğraf zemin: örtü açık renkte ki basış görünsün.
       overlayColor: const Color(0xFFFFFFFF),
       // Görünen eylem metni de adda (WCAG 2.5.3): "8.000 BUAN ile al" diyerek açılabilir.
-      semanticLabel: [if (banner.kicker.isNotEmpty) banner.kicker, banner.title, ?place, ?cta, widget.position].join(', '),
+      semanticLabel: [if (kicker.isNotEmpty) kicker, banner.title, ?place, ?cta, widget.position].join(', '),
       child: ExcludeSemantics(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(26),
@@ -318,10 +327,10 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
               // sonra üst etiket çizilmez. Ad ve CTA her zaman görünür.
               final scaler = MediaQuery.textScalerOf(context);
               final room = h - 36 - 38 - 8 - 14 * 1.1 * 2;
-              final kickerH = banner.kicker.isEmpty ? 0.0 : scaler.scale(11) * 1.4 + 8 + 8;
+              final kickerH = kicker.isEmpty ? 0.0 : scaler.scale(11) * 1.4 + 8 + 8;
               final placeH = scaler.scale(13) * 1.4 + 8;
               final showPlace = photo != null && place != null && room - kickerH - placeH >= 0;
-              final showKicker = banner.kicker.isNotEmpty && (photo == null || room - kickerH >= 0);
+              final showKicker = kicker.isNotEmpty && (photo == null || room - kickerH >= 0);
               return Stack(
                 children: [
                   Positioned.fill(
@@ -341,8 +350,8 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
                   ),
                   const Positioned.fill(child: ColoredBox(color: heroScrim)),
                   if (photo == null)
-                    Positioned(
-                      right: -4 * s,
+                    PositionedDirectional(
+                      end: -4 * s,
                       top: 4 * s,
                       width: 186 * s,
                       height: 200 * s,
@@ -358,8 +367,8 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
                     Positioned.fill(
                       child: SvgArt(_halo(hero.accent), fit: BoxFit.fill, width: w, height: h),
                     ),
-                    Positioned(
-                      right: 22 * s,
+                    PositionedDirectional(
+                      end: 22 * s,
                       top: 20 * s,
                       width: 132 * s,
                       height: 150 * s,
@@ -371,8 +380,8 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
                       ),
                     ),
                     // Çıkartma fotoğrafın sol alt köşesinde (tasarımda merkezi 206, 147).
-                    Positioned(
-                      left: (206 - sticker.width / 2) * s,
+                    PositionedDirectional(
+                      start: (206 - sticker.width / 2) * s,
                       top: (147 - sticker.height / 2) * s,
                       child: _Bob(
                         clock: _clock,
@@ -382,8 +391,8 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
                       ),
                     ),
                   ],
-                  Positioned(
-                    left: 18,
+                  PositionedDirectional(
+                    start: 18,
                     top: 18,
                     bottom: 18,
                     width: (photo == null ? 168 : 158) * s,
@@ -397,7 +406,7 @@ class _BannerCardState extends State<_BannerCard> with SingleTickerProviderState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (showKicker) ...[
-                                _Kicker(banner.kicker, accent: hero.accent, clock: _clock),
+                                _Kicker(kicker, accent: hero.accent, clock: _clock),
                                 SizedBox(height: photo == null ? 10 : 8),
                               ],
                               Flexible(
@@ -476,7 +485,7 @@ class _Kicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+    padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 10, 4),
     decoration: BoxDecoration(color: const Color(0x4D000000), borderRadius: BorderRadius.circular(12)),
     child: Row(
       mainAxisSize: MainAxisSize.min,

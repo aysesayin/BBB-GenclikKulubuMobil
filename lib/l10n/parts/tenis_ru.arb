@@ -1,0 +1,14 @@
+{
+  "tenisHeroTitle": "Корты и занятия",
+  "tenisHeroBody": "Арендуйте корт на час или запишитесь на занятие по теннису.",
+  "tenisOpenCount": "Запись открыта: {count}",
+  "tenisNoneOpen": "Сейчас нет программ с открытой записью",
+  "tenisOpen": "Запись открыта",
+  "tenisOpenUntil": "Запись открыта · до {date}",
+  "tenisSpotsLeft": "Осталось мест: {count}",
+  "tenisHourly": "Почасово",
+  "tenisSlotMinutes": "{minutes} мин",
+  "tenisOtherPlace": "Другие корты",
+  "tenisEmptyTitle": "Сейчас нет программ по теннису",
+  "tenisEmptyMessage": "Новые периоды аренды кортов и занятий появятся здесь, когда откроются."
+}

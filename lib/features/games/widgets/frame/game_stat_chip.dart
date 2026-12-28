@@ -57,7 +57,7 @@ class GameStatChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: context.reduceMotion ? Duration.zero : GameSurface.toneDuration,
         constraints: const BoxConstraints(minHeight: 36),
-        padding: EdgeInsets.fromLTRB(iconPath == null ? 14 : 6, 4, 14, 4),
+        padding: EdgeInsetsDirectional.fromSTEB(iconPath == null ? 14 : 6, 4, 14, 4),
         decoration: BoxDecoration(
           color: alert ? p.errorSoft : p.sf,
           borderRadius: BorderRadius.circular(AppRadii.pill),

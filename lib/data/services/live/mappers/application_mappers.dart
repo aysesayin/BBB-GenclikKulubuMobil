@@ -1,6 +1,5 @@
 import '../../../models/home/app_link.dart';
 import '../../../models/services/application.dart';
-import 'cart_mappers.dart' show CartMappers;
 import 'place_mappers.dart' show HomeContentMappers;
 import 'services_mappers.dart';
 
@@ -48,9 +47,7 @@ abstract final class ApplicationMappers {
     final programId = LiveJson.str(j, 'programId');
     final start = LiveJson.date(j['baslangicTarihi']), end = LiveJson.date(j['bitisTarihi']);
     final time = LiveJson.str(j, 'baslangicSaati');
-    final who = LiveJson.str(j, 'katilimciTipi') == CartMappers.selfType ? '' : (j['cocukId'] == null ? '' : 'Çocuk');
     final grup = LiveJson.str(j, 'grupAdi');
-    final queue = (j['beklemeSirasi'] as num?)?.toInt();
     final active = switch (st) {
       ApplicationStatus.approved || ApplicationStatus.pendingPayment || ApplicationStatus.waitlist || ApplicationStatus.documentReview => true,
       _ => false,
@@ -76,12 +73,11 @@ abstract final class ApplicationMappers {
         if (start != null) end == null || end == start ? _dmy(start) : '${_dmy(start)}–${_dmy(end)}',
         if (time.length >= 5) time.substring(0, 5),
         if (grup.isNotEmpty) grup,
-        if (who.isNotEmpty) who,
       ].where((s) => s.isNotEmpty).join(' · '),
       status: st,
       paid: LiveJson.str(j, 'odemeDurumu') == 'ODENDI',
       paymentDueAt: st == ApplicationStatus.pendingPayment ? LiveJson.date(j['rezervasyonBitis']) : null,
-      note: queue == null ? null : 'Bekleme sırası: $queue',
+      queuePosition: (j['beklemeSirasi'] as num?)?.toInt(),
       // Giriş QR'ı yalnız onaylı kayıtta (web `/bilet/{kayitId}` ile aynı); süreli olduğu için açılınca üretilir.
       ticketOnDemand: LiveJson.str(j, 'durum') == 'ONAYLANDI',
       // Veli kaydı tek başına iptal edilemez (`kayit.veli_kaydi_iptal_edilemez`); çocuğun kaydıyla kapanır.

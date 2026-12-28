@@ -1,0 +1,12 @@
+{
+  "themeColorTitle": "主题颜色",
+  "themeColorAuto": "自动",
+  "themeColorAutoNote": "使用青年俱乐部网站上的颜色。",
+  "themeColorOwnNote": "{name}：仅在这部手机上生效。",
+  "themeColorTurquoise": "青绿色",
+  "themeColorBlue": "蓝色",
+  "themeColorPurple": "紫色",
+  "themeColorPink": "粉色",
+  "themeColorOrange": "橙色",
+  "themeColorGreen": "绿色"
+}

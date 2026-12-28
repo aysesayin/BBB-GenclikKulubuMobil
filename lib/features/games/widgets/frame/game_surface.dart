@@ -142,7 +142,7 @@ class GameSurface extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           content,
-          Positioned(top: 5, right: 5, child: ExcludeSemantics(child: badge ?? _ToneMark(tone: t))),
+          PositionedDirectional(top: 5, end: 5, child: ExcludeSemantics(child: badge ?? _ToneMark(tone: t))),
         ],
       );
     }

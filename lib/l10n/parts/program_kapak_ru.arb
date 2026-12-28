@@ -1,0 +1,5 @@
+{
+  "coverSportName": "{sport, select, basketbol{Баскетбол} voleybol{Волейбол} yuzme{Плавание} tenis{Теннис} kort_tenisi{Теннис} masa_tenisi{Настольный теннис} gures{Борьба} judo{Дзюдо} karate{Карате} taekwondo{Тхэквондо} cimnastik{Гимнастика} satranc{Шахматы} okculuk{Стрельба из лука} aticilik{Стрельба} other{}}",
+  "coverFacility": "Объект",
+  "coverFacilitySemantics": "Объект: {name}. Нажмите, чтобы открыть страницу объекта"
+}

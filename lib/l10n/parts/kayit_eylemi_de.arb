@@ -1,0 +1,9 @@
+{
+  "kyeRegister": "Anmelden",
+  "kyeApply": "Beantragen",
+  "kyeRegisterPaid": "Anmelden · {ucret}",
+  "kyeApplyPaid": "Beantragen · {ucret}",
+  "kyeSubmitRegisterPay": "Anmelden und bezahlen",
+  "kyeSubmitApplication": "Antrag senden",
+  "kyeSubmitComplete": "Anmeldung abschließen"
+}

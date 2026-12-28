@@ -104,7 +104,7 @@ class _NoticeBody extends StatelessWidget {
     final p = context.palette;
     final label = actionLabel;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 4, 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

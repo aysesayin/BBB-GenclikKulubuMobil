@@ -174,7 +174,7 @@ class _BodyState extends State<_Body> {
                                 color: glass,
                                 child: Semantics(
                                   header: true,
-                                  child: Text(
+                                  child: UnbrokenText(
                                     l.cardScanTitle,
                                     textAlign: TextAlign.center,
                                     style: AppTypography.display(20, color: p.onNight),

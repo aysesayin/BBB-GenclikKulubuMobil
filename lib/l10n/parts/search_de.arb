@@ -1,0 +1,16 @@
+{
+  "searchFieldLabel": "Suchen",
+  "searchFieldHint": "Angebot, Veranstaltung, Ort, Anlage",
+  "searchClearField": "Löschen",
+  "searchRecentTitle": "Letzte Suchen",
+  "searchRecentClear": "Zurücksetzen",
+  "searchRecentRemove": "Suche löschen",
+  "searchPopularTitle": "Beliebte Tags",
+  "searchTag": "#{tag}",
+  "searchTabCount": "{label} · {count}",
+  "searchNoResultTitle": "Keine Ergebnisse",
+  "searchNoResultMessage": "Nichts gefunden für „{query}“. Probiere ein anderes Wort oder sieh dir die beliebten Tags an.",
+  "searchNoResultMessagePlain": "Nichts gefunden für „{query}“. Probiere ein anderes Wort.",
+  "searchDidYouMean": "Meintest du das?",
+  "searchDidYouMeanSemantics": "Meintest du: {suggestion}"
+}

@@ -1,0 +1,13 @@
+{
+  "svcSportsTermField": "الفترة",
+  "svcSportsAgeField": "العمر",
+  "svcSportsTermPick": "اختر الفترة",
+  "svcSportsAgePick": "اختر الفئة العمرية",
+  "svcSportsAllAges": "كل الأعمار",
+  "svcSportsBranchCount": "رياضات فيها جلسات: {count}",
+  "svcSportsPickerSemantics": "{field}: {value}. المس للتغيير",
+  "svcSportsProgramCount": "الخيارات: {count}",
+  "svcSportsAgeRange": "الأعمار {min}–{max}",
+  "svcSportsAgeFrom": "{min}+ سنة",
+  "svcSportsAgeUpTo": "حتى سن {max}"
+}

@@ -72,7 +72,7 @@ class DealCard extends StatelessWidget {
                                 style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
                               ),
                               const SizedBox(height: 4),
-                              Text(
+                              UnbrokenText(
                                 deal.title,
                                 style: AppTypography.body(easy ? 18 : 16, weight: FontWeight.w800, height: 1.25, color: p.ink),
                               ),
@@ -154,9 +154,9 @@ class DealImage extends StatelessWidget {
             )
           else
             art,
-          Positioned(left: 14, top: 14, child: TagBadge(label: deal.discountLabel, fontSize: 15, radius: 12)),
-          Positioned(
-            right: 14,
+          PositionedDirectional(start: 14, top: 14, child: TagBadge(label: deal.discountLabel, fontSize: 15, radius: 12)),
+          PositionedDirectional(
+            end: 14,
             top: 14,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -176,8 +176,8 @@ class DealImage extends StatelessWidget {
           ),
           // Kasada QR'lı fırsatta okutunca kazanılan BU'AN.
           if (deal.buanReward > 0)
-            Positioned(
-              left: 14,
+            PositionedDirectional(
+              start: 14,
               bottom: 14,
               child: TagBadge(
                 label: context.l10n.buanAmount(Fmt.signed(deal.buanReward)),

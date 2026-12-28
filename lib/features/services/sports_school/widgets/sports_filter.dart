@@ -5,6 +5,7 @@ import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/sports.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/group_format.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/sports_school_view_model.dart';
 
@@ -41,7 +42,10 @@ class SportsFilterBar extends StatelessWidget {
         : SportsPickerField(
             field: l.svcSportsAgeField,
             caption: l.svcSportsAgeField,
-            value: vm.ageGroup?.label ?? l.svcSportsAllAges,
+            value: switch (vm.ageGroup) {
+              final g? => GroupFormat.ageGroup(l, g),
+              _ => l.svcSportsAllAges,
+            },
             onTap: () async {
               final id = await pickSportAge(context, ageList, vm.ageGroupId);
               if (id != null) vm.selectAgeGroup(id.isEmpty ? null : id);
@@ -100,7 +104,7 @@ class SportsPickerField extends StatelessWidget {
           decoration: BoxDecoration(color: p.sf, borderRadius: br, border: Border.all(color: p.line, width: 1.5)),
           child: Container(
             constraints: BoxConstraints(minHeight: easy ? 64 : 56),
-            padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 10, 8),
             child: Row(
               children: [
                 Expanded(
@@ -202,7 +206,7 @@ class _TermRow extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppDurations.chip,
           constraints: const BoxConstraints(minHeight: 60),
-          padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 14, 10),
           decoration: BoxDecoration(
             color: p.bg,
             borderRadius: br,
@@ -255,7 +259,7 @@ Future<String?> pickSportAge(BuildContext context, List<AgeGroup> ages, String? 
               runSpacing: 8,
               children: [
                 pill(l.svcSportsAllAges, '', selected == null),
-                for (final a in ages) pill(a.label, a.id, a.id == selected),
+                for (final a in ages) pill(GroupFormat.ageGroup(l, a), a.id, a.id == selected),
               ],
             ),
           ],

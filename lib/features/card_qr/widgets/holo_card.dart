@@ -200,8 +200,8 @@ class _HoloCardState extends State<HoloCard> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(l.brandCity, style: AppTypography.script(20, color: p.secondary)),
-                                    Text(l.brandClub, style: AppTypography.display(18, height: .95, color: p.onBuan).copyWith(letterSpacing: .6)),
+                                    UnbrokenText(l.brandCity, style: AppTypography.script(20, color: p.secondary)),
+                                    UnbrokenText(l.brandClub, style: AppTypography.display(18, height: .95, color: p.onBuan).copyWith(letterSpacing: .6)),
                                     if (widget.staff) const _StaffTag(),
                                   ],
                                 ),

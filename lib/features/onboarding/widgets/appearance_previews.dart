@@ -340,7 +340,7 @@ class EasyLookPhone extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l.onbLookPreviewHello, maxLines: 1, style: AppTypography.display(17, color: p.teal, height: 1.15)),
+              UnbrokenText(l.onbLookPreviewHello, maxLines: 1, style: AppTypography.display(17, color: p.teal, height: 1.15)),
               const SizedBox(height: 8),
               for (var i = 0; i < rows.length; i++) ...[
                 if (i > 0) const SizedBox(height: 5),
@@ -396,10 +396,9 @@ class EasyLookPhone extends StatelessWidget {
                   children: [
                     for (final (label, color) in [(l.tabExplore, p.teal), (l.tabCard, p.ink), (l.tabProfile, p.ink)])
                       Expanded(
-                        child: Text(
+                        child: UnbrokenText(
                           label,
                           maxLines: 1,
-                          softWrap: false,
                           overflow: TextOverflow.clip,
                           textAlign: TextAlign.center,
                           style: AppTypography.body(9, weight: FontWeight.w900, color: color),

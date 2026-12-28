@@ -1,0 +1,15 @@
+{
+  "a11yServicesPendingUrgent": "Время истекает.",
+  "a11yServicesPendingExpired": "Время оплаты истекло, бронь места снята. Окно закрыто.",
+  "a11yServicesPendingClosed": "Эта запись больше не ожидает оплаты. Окно закрыто.",
+  "a11yServicesDiscountUnusable": "недоступно",
+  "a11yServicesDiscountPending": "ждёт подтверждения",
+  "a11yServicesDiscountOpen": "открывает страницу «Добавить скидку»",
+  "a11yServicesSearchCount": "{count, plural, =0{Ничего не найдено} one{Найден {count} результат} few{Найдено {count} результата} many{Найдено {count} результатов} other{Найдено {count} результата}}",
+  "a11yServicesSearchFailed": "Не удалось получить результаты поиска.",
+  "a11yServicesLessonPast": "прошло",
+  "a11yServicesCouponEmpty": "Введите код купона.",
+  "a11yServicesCouponApplied": "Купон применён: скидка {amount}.",
+  "a11yServicesFieldRequiredError": "Это поле обязательно, не оставляйте его пустым.",
+  "a11yServicesFormMissing": "Нужно заполнить поля: {fields}"
+}

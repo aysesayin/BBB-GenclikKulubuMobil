@@ -81,7 +81,7 @@ class _SearchBar extends StatelessWidget {
     final l = context.l10n;
     final vm = context.read<SearchViewModel>();
     return Padding(
-      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top + 8, 16, 8),
+      padding: EdgeInsetsDirectional.fromSTEB(8, MediaQuery.paddingOf(context).top + 8, 16, 8),
       child: Row(
         children: [
           AppIconButton(icon: AppIcons.back, semanticLabel: l.commonBack, iconSize: 24, onPressed: () => Navigator.of(context).maybePop()),
@@ -90,7 +90,7 @@ class _SearchBar extends StatelessWidget {
             // En az 50 / 56 px; büyük yazıda alan uzar, ipucu kırpılmaz (WCAG 1.4.4).
             child: Container(
               constraints: BoxConstraints(minHeight: context.easyMode ? 56 : 50),
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 8, 0),
               decoration: BoxDecoration(
                 color: p.sf,
                 borderRadius: BorderRadius.circular(context.easyMode ? 28 : 25),

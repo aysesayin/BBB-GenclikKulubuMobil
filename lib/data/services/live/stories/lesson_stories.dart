@@ -168,11 +168,18 @@ extension _LessonStories on LiveStoryService {
   }
 
   /// Gövdedeki gün: bugün, yarın ya da haftanın günü (kısa). Hikâye gövdesi düz metindir ve veri katmanında
-  /// yerelleştirme yok: iki dilin sözcüğü burada; kart aynı günü kendi metinleriyle yazar.
+  /// yerelleştirme yok: dillerin sözcüğü burada; kart aynı günü kendi metinleriyle yazar.
   static String _dayWord(DateTime at, DateTime now, String lang) {
-    final en = lang == 'en';
-    if (_sameDay(at, now)) return en ? 'Today' : 'Bugün';
-    if (_sameDay(at, DateTime(now.year, now.month, now.day + 1))) return en ? 'Tomorrow' : 'Yarın';
+    final (today, tomorrow) = switch (lang) {
+      'en' => ('Today', 'Tomorrow'),
+      'ar' => ('اليوم', 'غدًا'),
+      'de' => ('Heute', 'Morgen'),
+      'ru' => ('Сегодня', 'Завтра'),
+      'zh' => ('今天', '明天'),
+      _ => ('Bugün', 'Yarın'),
+    };
+    if (_sameDay(at, now)) return today;
+    if (_sameDay(at, DateTime(now.year, now.month, now.day + 1))) return tomorrow;
     return Fmt.weekdayShort(at, lang);
   }
 }

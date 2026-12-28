@@ -131,7 +131,7 @@ class HeroBalance extends StatelessWidget {
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: CountUpText(
                     value: amount,
                     style: AppTypography.number(52, height: 1.05, color: p.onBuan),

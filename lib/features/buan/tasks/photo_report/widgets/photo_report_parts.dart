@@ -62,8 +62,8 @@ class PhotoStage extends StatelessWidget {
                 ),
               ),
             ],
-            Positioned(
-              right: 12,
+            PositionedDirectional(
+              end: 12,
               bottom: 12,
               child: Row(
                 children: [
@@ -110,7 +110,7 @@ class LocationConsentRow extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(color: p.sf, borderRadius: BorderRadius.circular(18)),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 10),
             child: Row(
               children: [
                 AppIcon(AppIcons.pinSimple, size: 18, color: p.ink, strokeWidth: 2.4),

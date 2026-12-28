@@ -280,7 +280,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                 begin: .30,
                 // Çevirme ipucu solda, "Kart bilgileri" (alt sayfa) sağda: ayrıntılar sayfada yer kaplamaz.
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 12, 0),
+                  padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 12, 0),
                   child: Row(
                     children: [
                       Expanded(

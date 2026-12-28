@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 
 import 'app.dart';
 import 'core/di/locator.dart';
@@ -12,6 +13,7 @@ import 'core/services/connectivity_service.dart';
 import 'core/services/crash_reporter.dart';
 import 'core/services/push/push_service.dart';
 import 'core/session/session_controller.dart';
+import 'core/theme/locale_controller.dart';
 
 /// Flavor'lar: `--dart-define=ENV=dev|staging|prod` ve `--dart-define=BACKEND=live|mock`.
 /// Varsayılan **canlı** (genclik.bursa.bel.tr). Mock (assets/mock/*.json) yalnız açıkça istenirse:
@@ -36,11 +38,13 @@ Future<void> main() async {
   // kare geç belirir). Kayıtlar küçük ikili veridir; 500 kayıt birkaç MB'ı geçmez.
   svg.cache.maximumSize = 500;
 
+  // Arapçada tarih ve saat de Latin rakamla: tutar, kod ve sayaçlarla aynı görünsün (site de böyle).
+  DateFormat.useNativeDigitsByDefaultFor('ar', false);
+
   // Birbirini beklemeyen açılış işleri aynı anda (açılış ekranında geçen süre kısalır). Ekran yönü kilitlenmez:
   // uygulama dikey ve yatayda kullanılır (WCAG 1.3.4).
   await Future.wait([
-    initializeDateFormatting('tr'),
-    initializeDateFormatting('en'),
+    for (final code in LocaleController.supported) initializeDateFormatting(code),
     setupLocator(),
   ]);
   installCrashHandlers(sl<CrashReporter>());

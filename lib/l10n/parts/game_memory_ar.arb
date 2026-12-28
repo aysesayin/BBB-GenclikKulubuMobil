@@ -1,0 +1,5 @@
+{
+  "gameMemoryStatPairs": "الأزواج",
+  "gameMemoryMovesUnit": "{count, plural, =1{حركة} =2{حركات} few{حركات} many{حركة} other{حركة}}",
+  "gameMemoryPairsUnit": "أزواج"
+}

@@ -5,6 +5,7 @@ import '../../../../../core/widgets/widgets.dart';
 import '../../../../../data/models/buan/buan_task.dart';
 import '../../../../../l10n/l10n.dart';
 import '../../../widgets/buan_icons.dart';
+import '../../../widgets/buan_tabs_header.dart';
 import '../../../widgets/buan_ui.dart';
 import '../../../widgets/task_card.dart';
 
@@ -114,7 +115,7 @@ class TaskFrequencyLine extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            context.l10n.buanEarnSheetFrequency(frequency),
+            context.l10n.buanEarnSheetFrequency(buanFrequencyText(context.l10n, frequency)),
             style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink),
           ),
         ),

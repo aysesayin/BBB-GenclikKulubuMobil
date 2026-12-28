@@ -1,0 +1,18 @@
+{
+  "a11yReduceMotionTitle": "Bewegungen reduzieren",
+  "a11yReduceMotionSub": "Gleitende Karten, dekorative Animationen und Übergänge werden angehalten.",
+  "a11yKeepMessagesTitle": "Meldungen nicht von selbst schließen",
+  "a11yKeepMessagesSub": "Meldungen mit einer Taste bleiben sichtbar, bis du sie schließt.",
+  "a11yRequired": "erforderlich",
+  "a11yRequiredLegend": "Mit * markierte Felder sind erforderlich.",
+  "a11yZoomIn": "Vergrößern",
+  "a11yZoomOut": "Verkleinern",
+  "a11yRefresh": "Aktualisieren",
+  "a11yAutoplayPause": "Automatischen Wechsel anhalten",
+  "a11yAutoplayPlay": "Automatischen Wechsel starten",
+  "a11ySecureConnection": "Sichere Verbindung",
+  "a11yInsecureConnection": "Nicht sicher",
+  "a11yPageLoading": "Seite wird geladen",
+  "a11yPreviewPause": "Vorschau anhalten",
+  "a11yPreviewPlay": "Vorschau abspielen"
+}
