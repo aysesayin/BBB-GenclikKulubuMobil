@@ -25,8 +25,9 @@ import 'package:bbb_genclik_kulubu_app/features/buan/badges/view/badges_view.dar
 import 'package:bbb_genclik_kulubu_app/features/buan/history/view/history_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/league/view/league_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view/market_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/view_model/gift_goal_store.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/gift_market_entry.dart';
-import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/market_hero.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/market_goal_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/reward_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/points/buan_pending_notice.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/detail/view/task_detail_view.dart';
@@ -218,7 +219,9 @@ void main() {
         ),
       ),
     );
-    sl.registerSingleton<BuanRepository>(repo);
+    sl
+      ..registerSingleton<BuanRepository>(repo)
+      ..registerSingleton<GiftGoalStore>(GiftGoalStore(repo));
   });
 
   tearDownAll(sl.reset);
@@ -365,7 +368,8 @@ void main() {
         tester.view.physicalSize = Size(tester.view.physicalSize.width, 2000);
         await pump(tester, const MarketView(), dark: dark);
         expect(find.byType(BuanBalanceChip), findsOneWidget);
-        expect(tester.widget<MarketHero>(find.byType(MarketHero)).reward.id, 'rwd-kapadokya');
+        // Hedef: bakiyenin (12.450) yetmediği en ucuz hediye.
+        expect(tester.widget<MarketGoalCard>(find.byType(MarketGoalCard)).reward.id, 'rwd-yemek');
         expect(find.byType(RewardCard), findsNWidgets(3));
         // Hediyelerim tasarımın üst yerleşimini bozmadan listenin sonunda (son ödül kartının altında).
         expect(find.text('Hediyelerim'), findsOneWidget);
@@ -377,7 +381,7 @@ void main() {
       });
     });
 
-    testWidgets('E2 Pazar (açık, canlı katalogda işaretli hediye yok): büyük ödül en yüksek puanlı, tükenmemiş hediye', (
+    testWidgets('E2 Pazar (açık, canlı katalog): hedef tükenmemiş en ucuz alınamayan hediye; tükenen kartta "Tükendi"', (
       tester,
     ) async {
       final live = BuanMarket(
@@ -398,12 +402,38 @@ void main() {
       await forEachVariant(tester, (dark) async {
         tester.view.physicalSize = Size(tester.view.physicalSize.width, 2000);
         await pump(tester, const MarketView(), dark: dark);
-        expect(tester.widget<MarketHero>(find.byType(MarketHero)).reward.id, 'h3');
-        expect(find.text('BÜYÜK ÖDÜL'), findsOneWidget);
+        expect(tester.widget<MarketGoalCard>(find.byType(MarketGoalCard)).reward.id, 'h3');
+        expect(find.text('Tükendi'), findsOneWidget);
         expect(find.byType(RewardCard), findsNWidgets(3));
         // Başlık 360 px'te de kesilmez (geri + başlık + bakiye; tasarımdaki gibi).
         expect(find.text('BUAN Pazar'), findsOneWidget);
         expect(tester.renderObject<RenderParagraph>(find.text('BUAN Pazar')).didExceedMaxLines, isFalse);
+        expectNoError();
+      });
+    });
+
+    testWidgets('E2 Pazar (açık, canlı katalog): Elden teslim / Kargo süzgeci yok, hediyelerin hepsi listede', (tester) async {
+      // Canlıda kategori boş, teslim türü dolu (17 elden · 3 kargo); süzgeç 28 Ara 2026'da kaldırıldı.
+      final live = BuanMarket(
+        items: [
+          reward(id: 'h1', price: 20000).copyWith(delivery: GiftDelivery.inPerson),
+          reward(id: 'h2', price: 120000).copyWith(delivery: GiftDelivery.cargo),
+          reward(id: 'h3', price: 1200000).copyWith(delivery: GiftDelivery.inPerson),
+        ],
+      );
+      when(() => repo.giftMarketEnabled()).thenAnswer((_) async => true);
+      when(() => repo.market()).thenAnswer((_) async => Success(live));
+      repo.balanceNotifier.value = 1250;
+      addTearDown(() {
+        when(() => repo.giftMarketEnabled()).thenAnswer((_) async => false);
+        repo.balanceNotifier.value = null;
+      });
+      await forEachVariant(tester, (dark) async {
+        tester.view.physicalSize = Size(tester.view.physicalSize.width, 2400);
+        await pump(tester, const MarketView(), dark: dark);
+        expect(find.byType(FilterPill), findsNothing);
+        expect(find.text('Teslim türleri'), findsNothing);
+        expect(find.byType(RewardCard), findsNWidgets(3));
         expectNoError();
       });
     });

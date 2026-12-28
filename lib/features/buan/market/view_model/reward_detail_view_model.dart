@@ -9,6 +9,7 @@ import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../data/models/profile/child_access.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../gift_wallet_codes.dart';
+import 'gift_goal_store.dart';
 
 /// E3 · Ödül detayı + takas.
 ///
@@ -21,10 +22,12 @@ import '../gift_wallet_codes.dart';
 /// (aynı anahtar başka cüzdanla 409 `hediye.idempotency_catisiyor`). Çocuk oturumunda ([childAccess]) uç hiç istenmez,
 /// seçim gösterilmez.
 class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
-  RewardDetailViewModel(this._repo, this.rewardId, {String Function()? keyFactory, ChildAccess Function()? childAccess})
+  /// [goals] yoksa (eski testler) "Hedefim yap" düğmesi ve hedef satırı çizilmez.
+  RewardDetailViewModel(this._repo, this.rewardId, {String Function()? keyFactory, ChildAccess Function()? childAccess, this.goals})
     : _newKey = keyFactory ?? uuidV4,
       _childAccess = childAccess ?? (() => ChildAccess.adult) {
     _repo.balance.addListener(notify);
+    goals?.addListener(notify);
   }
 
   final BuanRepository _repo;
@@ -81,6 +84,9 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
     }
   }
 
+  final GiftGoalStore? goals;
+  int? _pace;
+
   String? _idempotencyKey;
   bool _redeeming = false;
   AppException? _redeemError;
@@ -112,6 +118,20 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
   int get missing => max(0, (reward?.price ?? 0) - (spendable ?? 0));
   bool get soldOut => reward?.soldOut ?? false;
   bool get limitReached => reward?.limitReached ?? false;
+
+  /// Bakiyeye göre ilerleme (karttaki yüzdeyle aynı).
+  int get percent => GiftGoalStore.percent(balance, reward?.price ?? 0);
+
+  /// Bu hediye kişinin seçtiği hedef mi?
+  bool get isGoal => goals?.goalId == rewardId;
+
+  /// "Hedefim yap" gösterilir mi: bakiye yetmiyor, hediye alınabilir durumda.
+  bool get canMakeGoal => goals != null && reward != null && !canAfford && !soldOut && !limitReached;
+
+  Future<void> makeGoal() async => goals?.setGoal(rewardId);
+
+  /// "Bu hızla yaklaşık N gün"; hız bilinmiyorsa null.
+  int? get daysToGoal => GiftGoalStore.daysTo(missing, _pace);
 
   /// Kargo teslimli hediyede adres zorunlu; yalnız bellekte tutulur.
   bool get needsAddress => reward?.delivery == GiftDelivery.cargo;
@@ -147,9 +167,17 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
 
   @override
   Future<ApiResult<BuanReward>> fetch() async {
+    unawaited(_loadPace());
     final reward = _repo.reward(rewardId);
     await (_repo.loadGiftBalance(), _loadWallets()).wait;
     return reward;
+  }
+
+  Future<void> _loadPace() async {
+    final pace = await goals?.dailyPace();
+    if (isDisposed || pace == _pace) return;
+    _pace = pace;
+    notify();
   }
 
   /// Onay sheet'i açılırken çağrılır. Belirsiz hatadan kalan anahtar varsa o yeniden kullanılır.
@@ -224,6 +252,7 @@ class RewardDetailViewModel extends LoadableViewModel<BuanReward> {
   @override
   void dispose() {
     _repo.balance.removeListener(notify);
+    goals?.removeListener(notify);
     super.dispose();
   }
 }

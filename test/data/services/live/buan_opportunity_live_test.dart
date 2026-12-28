@@ -511,8 +511,8 @@ void main() {
       expect(first.limitReached, isFalse);
       expect(market.items[1].delivery, GiftDelivery.code);
       expect(market.items[1].limitReached, isTrue);
-      // İkon yoksa addan / kategoriden; "Termos · Ev" eşleşmez → hediye kutusu.
-      expect(first.icon, 'gift');
+      // İkon yoksa addan / kategoriden: "Termos" → termos çizimi.
+      expect(first.icon, 'thermos');
     });
 
     test('ikon: addan, sonra kategoriden tasarımdaki ödül ikonu (ilk eşleşen kazanır)', () {
@@ -526,7 +526,19 @@ void main() {
       expect(GiftMappers.icon('Satranç turnuvası', 'Etkinlik'), 'trophy');
       expect(GiftMappers.icon('Kapadokya kültür turu', 'Seyahat'), 'mountain');
       expect(GiftMappers.icon('Steam kodu', 'Dijital Kod'), 'game');
-      expect(GiftMappers.icon('Termos', 'Diğer'), 'gift');
+      expect(GiftMappers.icon('Termos', 'Diğer'), 'thermos');
+      expect(GiftMappers.icon('Hediye paketi', 'Diğer'), 'gift');
+      // Canlı katalogdaki eşya hediyeleri (18 Ara 2026): ilk eşleşen kazanır.
+      expect(GiftMappers.icon('Oyuncu Mouse Klavye Seti', ''), 'keyboard');
+      expect(GiftMappers.icon('Fotoğraf Makinesi', ''), 'camera');
+      expect(GiftMappers.icon('Kahve Makinesi', ''), 'coffee');
+      expect(GiftMappers.icon('B Kafe Kahve ve Pasta', ''), 'cup');
+      expect(GiftMappers.icon('Akıllı Saat', ''), 'watch');
+      expect(GiftMappers.icon('Bluetooth Hoparlör', ''), 'speaker');
+      expect(GiftMappers.icon('Kabin Boy Valiz', ''), 'suitcase');
+      expect(GiftMappers.icon('Bursa Hayvanat Bahçesi Girişi', ''), 'paw');
+      expect(GiftMappers.icon('BUDO Seferi', ''), 'boat');
+      expect(GiftMappers.icon('Saç Şekillendirici', ''), 'dryer');
     });
 
     test('al: Idempotency-Key başlıkta, adres gövdede; kodsuz talepte kod boş', () async {

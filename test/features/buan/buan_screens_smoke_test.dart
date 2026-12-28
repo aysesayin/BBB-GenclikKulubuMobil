@@ -14,6 +14,8 @@ import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_task.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/buan_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view/market_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/view_model/gift_goal_store.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/market_goal_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/reward_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/detail/view/task_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/view/buan_view.dart';
@@ -101,7 +103,9 @@ void main() {
     when(
       () => repo.completeTask(any(), declared: any(named: 'declared')),
     ).thenAnswer((_) async => const Success(TaskCompleteResult(status: BuanTaskStatus.pending)));
-    sl.registerSingleton<BuanRepository>(repo);
+    sl
+      ..registerSingleton<BuanRepository>(repo)
+      ..registerSingleton<GiftGoalStore>(GiftGoalStore(repo, cache: cache));
   });
 
   tearDownAll(sl.reset);
@@ -152,10 +156,20 @@ void main() {
     });
   });
 
-  testWidgets('E2 Pazar: yetmeyen ödülde "X BUAN daha"; Kolay Mod tek sütun', (tester) async {
+  testWidgets('E2 Pazar: hedef kartı, fiyat basamakları, yetmeyen ödülde yüzde; Kolay Mod tek sütun', (tester) async {
     await forEachVariant(tester, (dark) async {
       await pump(tester, const MarketView(), dark: dark);
-      expect(find.textContaining('BUAN daha'), findsWidgets);
+      // Bakiye 12.450: hedef en ucuz alınamayan hediye; ilerleme ve kalan puan yazar.
+      final goal = tester.widget<MarketGoalCard>(find.byType(MarketGoalCard));
+      expect(goal.reward.price, greaterThan(12450));
+      expect(find.text('HEDEFİN'), findsOneWidget);
+      expect(find.text('Puan kazan'), findsOneWidget);
+      expect(find.textContaining('BUAN kaldı'), findsOneWidget);
+      expect(find.text('İlk hedefler'), findsOneWidget);
+      expect(find.text('Orta hedefler'), findsOneWidget);
+      expect(find.text('Alabilirsin'), findsWidgets);
+      expect(find.textContaining(RegExp(r'^%\d+$')), findsWidgets);
+      expect(find.textContaining('BUAN daha'), findsNothing);
     });
     await prefs.setEasyMode(true);
     tester.view.physicalSize = const Size(360, 800);

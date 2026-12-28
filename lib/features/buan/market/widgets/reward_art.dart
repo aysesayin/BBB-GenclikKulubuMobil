@@ -1,13 +1,14 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_reward.dart';
 import '../../widgets/buan_icons.dart';
-import '../../widgets/buan_ui.dart';
+import 'gift_look.dart';
 
-/// Ödül detayı üst illüstrasyonu (300 px). Teleferik ödüllerinde dağ + kabin çizimi,
-/// diğerlerinde aynı dağ zemininde ödül ikonu.
+/// Ödül detayı üst illüstrasyonu (300 px). Canlı fotoğraf varsa o (yüklenene dek ve hatada çizim). Teleferik
+/// ödüllerinde dağ + kabin çizimi, diğerlerinde aynı dağ zemininde hediyenin çizimi; zemin pazar kartıyla aynı renk.
 class RewardArt extends StatelessWidget {
   const RewardArt({super.key, required this.reward, this.height = 300});
 
@@ -30,10 +31,10 @@ class RewardArt extends StatelessWidget {
         '<path d="M220 300 L290 120 L340 180 L420 300 Z" fill="${p.grnT.hex}" opacity=".5"/>'
         '<path d="M270 130 L290 120 L310 130" fill="${p.paper.hex}"/>$gondola'
         '<circle cx="70" cy="60" r="26" fill="${p.cta.hex}"/></svg>';
-    return SizedBox(
+    final scene = SizedBox(
       height: height,
       child: ColoredBox(
-        color: buanTile(p, reward.tile),
+        color: giftTone(p, reward),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -56,6 +57,19 @@ class RewardArt extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+    final url = reward.imageUrl;
+    if (url == null) return scene;
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        memCacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round(),
+        placeholder: (_, _) => scene,
+        errorWidget: (_, _, _) => scene,
       ),
     );
   }

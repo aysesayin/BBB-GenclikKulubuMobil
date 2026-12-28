@@ -5,20 +5,27 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../l10n/l10n.dart';
-import '../../widgets/buan_icons.dart';
-import '../../widgets/buan_ui.dart';
+import '../view_model/gift_goal_store.dart';
+import 'gift_look.dart';
 
-/// Kart altındaki stok / "ilk N" sayacı metni.
+/// Kartın altındaki özel not: panelin limit metni ya da "ilk N kişi" kampanyası. Düz stok ve kişi başı sınır kartta
+/// yazılmaz (hediye sayfasında var; son 1–2 adet karonun köşesinde "Son N"); tükenen hediyede "Tükendi".
 String rewardStockNote(AppLocalizations l, BuanReward r) {
   if (r.soldOut) return l.buanMarketSoldOut;
   if (r.limitNote case final s? when s.isNotEmpty) return s;
   if (r.firstN != null && r.firstNLeft != null) return l.buanMarketFirstN(r.firstN!, r.firstNLeft!);
-  if (r.stock != null) return l.buanMarketStock(r.stock!);
-  if (r.perPersonLimit != null) return l.buanMarketPerPerson(r.perPersonLimit!);
   return '';
 }
 
-/// Fiyat çipi: bakiye yetiyorsa mor dolgu, yetmiyorsa gri. Sabit min genişlik, satır kırmaz.
+/// Karonun köşesindeki etiket: panelin etiketi ("Popüler"), yoksa son 1–2 adet için "Son N".
+String? rewardTag(AppLocalizations l, BuanReward r) {
+  if (r.tag case final t? when t.isNotEmpty) return t;
+  final left = r.remaining;
+  if (left != null && left > 0 && left <= 2) return l.buanMarketLastN(left);
+  return null;
+}
+
+/// Fiyat çipi: bakiye yetiyorsa mor dolgu, yetmiyorsa açık mor. Sabit min genişlik, satır kırmaz.
 class RewardPriceChip extends StatelessWidget {
   const RewardPriceChip({super.key, required this.price, required this.affordable});
 
@@ -33,36 +40,39 @@ class RewardPriceChip extends StatelessWidget {
       signed: false,
       minWidth: 72,
       height: 26,
-      background: affordable ? p.buanFill : p.sf2,
-      foreground: affordable ? p.paper : p.mut,
+      background: affordable ? p.buanFill : p.purS,
+      foreground: affordable ? p.onBuan : p.purT,
     );
   }
 }
 
-/// 2 sütunlu pazar ızgarasındaki ödül kartı.
+/// Pazar kartı (A tasarımı): çizimli karo, ad, fiyat, bakiyeye göre ilerleme ("%17") ya da "Alabilirsin".
+/// Normalde basamağın yatay şeridinde 156 px; Kolay Modda [large] tam genişlik.
 class RewardCard extends StatelessWidget {
-  const RewardCard({super.key, required this.reward, required this.affordable, required this.onTap, this.missing = 0});
+  const RewardCard({super.key, required this.reward, required this.balance, required this.onTap, this.large = false});
 
   final BuanReward reward;
-  final bool affordable;
-
-  /// Bakiye yetmiyorsa eksik BUAN ("1.250 BUAN daha"); 0 → gösterilmez.
-  final int missing;
+  final int balance;
   final VoidCallback onTap;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
     final note = rewardStockNote(l, reward);
+    final tag = rewardTag(l, reward);
+    final affordable = reward.price <= balance;
+    final percent = GiftGoalStore.percent(balance, reward.price);
+    final status = reward.soldOut
+        ? null
+        : affordable
+        ? l.buanMarketCanGet
+        : l.a11yBuanTaskProgress(percent);
     final semantics = l.buanMarketCardSemantics(
       reward.title,
       Fmt.number(reward.price),
-      [
-        if (note.isNotEmpty) note,
-        if (!affordable) l.buanMarketNotAffordable,
-        if (!affordable && missing > 0) l.buanMarketMissing(Fmt.number(missing)),
-      ].join(', '),
+      [?tag, ?status, if (note.isNotEmpty) note].join(', '),
     );
     return AppCard(
       onTap: onTap,
@@ -73,13 +83,22 @@ class RewardCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              height: 104,
-              color: buanTile(p, reward.tile),
+            SizedBox(
+              height: large ? 130 : 96,
               child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Center(child: AppIcon(BuanIcons.byKey(reward.icon), size: 44, color: p.onTile, strokeWidth: 1.9)),
-                  if (reward.tag != null) Positioned(left: 8, top: 8, child: TagBadge(label: reward.tag!, fontSize: 10, radius: 8)),
+                  GiftArt(reward: reward, iconSize: large ? 60 : 46),
+                  if (tag != null)
+                    PositionedDirectional(
+                      start: 8,
+                      top: 8,
+                      end: 8,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TagBadge(label: tag, fontSize: 11, radius: 8),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -93,27 +112,41 @@ class RewardCard extends StatelessWidget {
                       // İki sütunda büyük yazıda uzun sözcük harf ortasından bölünmez, sığacak kadar küçülür.
                       child: UnbrokenText(
                         reward.title,
-                        style: AppTypography.body(14, weight: FontWeight.w800, height: 1.25, color: p.ink),
+                        style: AppTypography.body(large ? 17 : 14, weight: FontWeight.w800, height: 1.25, color: p.ink),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    RewardPriceChip(price: reward.price, affordable: affordable),
-                    if (!affordable && missing > 0) ...[
-                      const SizedBox(height: 4),
+                    const SizedBox(height: 8),
+                    RewardPriceChip(price: reward.price, affordable: affordable && !reward.soldOut),
+                    const SizedBox(height: 8),
+                    if (reward.soldOut)
                       Text(
-                        l.buanMarketMissing(Fmt.number(missing)),
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.number(11, weight: FontWeight.w800, color: p.pinkT),
+                        l.buanMarketSoldOut,
+                        style: AppTypography.body(12, weight: FontWeight.w900, color: p.pinkT),
+                      )
+                    else if (affordable)
+                      Text(
+                        l.buanMarketCanGet,
+                        style: AppTypography.body(12, weight: FontWeight.w900, color: p.grnT),
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GiftProgressBar(value: percent / 100, track: p.sf2, fill: p.buanFill),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            l.buanGoalPercent(percent),
+                            style: AppTypography.number(12, weight: FontWeight.w900, color: p.mut),
+                          ),
+                        ],
                       ),
-                    ],
-                    if (note.isNotEmpty) ...[
+                    if (note.isNotEmpty && !reward.soldOut) ...[
                       const SizedBox(height: 6),
                       Text(
                         note,
                         maxLines: 2,
-                        style: AppTypography.body(11, weight: FontWeight.w800, color: reward.soldOut ? p.pinkT : p.mut),
+                        style: AppTypography.body(11, weight: FontWeight.w800, color: p.mut),
                       ),
                     ],
                   ],

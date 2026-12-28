@@ -8,15 +8,19 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/a11y.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_skeleton.dart';
 import '../../widgets/buan_ui.dart';
+import '../view_model/gift_goal_store.dart';
 import '../view_model/reward_detail_view_model.dart';
 import '../widgets/gift_address_sheet.dart';
+import '../widgets/gift_look.dart';
 import '../widgets/gift_wallet_selector.dart';
 import '../widgets/redeem_sheet.dart';
 import '../widgets/redeem_success.dart';
@@ -31,7 +35,12 @@ class RewardDetailView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     // Çocuk oturumunda "Kimin puanıyla?" uçu istenmez.
-    create: (_) => RewardDetailViewModel(sl<BuanRepository>(), rewardId, childAccess: () => ChildAccessScope.read(context))..load(),
+    create: (_) => RewardDetailViewModel(
+      sl<BuanRepository>(),
+      rewardId,
+      childAccess: () => ChildAccessScope.read(context),
+      goals: sl<GiftGoalStore>(),
+    )..load(),
     child: const RewardDetailBody(),
   );
 }
@@ -168,7 +177,10 @@ class _Content extends StatelessWidget {
           ),
         ),
         StickyBottomBar(
-          child: AppButton.buan(label: label, onPressed: vm.canStart ? () => _buy(context) : null),
+          // Bakiye yetmiyorsa (A tasarımı) "Hedefim yap": hediye pazarın üstündeki hedef kartına gelir.
+          child: vm.canMakeGoal
+              ? const _GoalActions()
+              : AppButton.buan(label: label, onPressed: vm.canStart ? () => _buy(context) : null),
         ),
       ],
     );
@@ -196,6 +208,9 @@ class _Details extends StatelessWidget {
     final afterColor = vm.balanceAfter >= 0 ? p.grnT : p.pinkT;
     final child = vm.selectedChild;
     final spendable = vm.spendable;
+    // Kendi puanı yetmiyorsa "sonra" satırı (eksi bakiye) yerine hedefe ilerleme: çubuk, kalan puan, tahmini gün.
+    final progress = child == null && !vm.canAfford && !vm.soldOut && !vm.limitReached;
+    final days = vm.daysToGoal;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -261,6 +276,20 @@ class _Details extends StatelessWidget {
                   valueStyle: AppTypography.number(14, weight: FontWeight.w800, color: p.mut),
                 ),
                 const SizedBox(height: 10),
+                if (progress) ...[
+                  Semantics(
+                    value: l.a11yBuanTaskProgress(vm.percent),
+                    child: GiftProgressBar(value: vm.percent / 100, track: p.line, fill: p.buanFill, height: 10),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      [l.buanGoalLeft(Fmt.number(vm.missing)), if (days != null) l.buanGoalDays(days)].join(' · '),
+                      style: AppTypography.body(13, weight: FontWeight.w800, color: p.purT),
+                    ),
+                  ),
+                ] else
                 _Line(
                   label: l.buanRewardAfter,
                   value: Fmt.signed(vm.balanceAfter).replaceFirst('+', ''),
@@ -293,6 +322,40 @@ class _Details extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+/// Bakiye yetmiyorken alt çubuk: "Hedefim yap" (seçiliyse "Hedefin bu") ve alma notu.
+class _GoalActions extends StatelessWidget {
+  const _GoalActions();
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<RewardDetailViewModel>();
+    final l = context.l10n;
+    final title = vm.reward?.title ?? '';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppButton(
+          label: vm.isGoal ? l.buanGoalIsSet : l.buanGoalSet,
+          icon: vm.isGoal ? AppIcons.check : BuanIcons.flag,
+          onPressed: vm.isGoal
+              ? null
+              : () async {
+                  await vm.makeGoal();
+                  if (context.mounted) context.announce(l.buanGoalSetDone(title));
+                },
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l.buanGoalUnlockNote,
+          textAlign: TextAlign.center,
+          style: AppTypography.body(13, weight: FontWeight.w800, color: context.palette.mut),
+        ),
       ],
     );
   }

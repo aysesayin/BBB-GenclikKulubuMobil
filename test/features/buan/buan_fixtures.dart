@@ -6,6 +6,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_task.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_transaction.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/buan/point_movement.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/buan_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mocktail/mocktail.dart';
@@ -28,6 +29,8 @@ class MockBuanRepository extends Mock implements BuanRepository {
     when(childLeagues).thenAnswer((_) async => const Success(<BuanChildLeague>[]));
     // Hediye detayı yetişkinde "Kimin puanıyla?" cüzdanlarını okur: varsayılan olarak seçenek yok.
     when(giftWallets).thenAnswer((_) async => const Success(GiftWallets.none));
+    // Pazar hedefinin kazanç hızı: varsayılan olarak hareket yok (tahmini gün yazılmaz).
+    when(() => pointMovements(page: any(named: 'page'))).thenAnswer((_) async => const Success(PointMovementPage()));
   }
 
   final ValueNotifier<int?> balanceNotifier;

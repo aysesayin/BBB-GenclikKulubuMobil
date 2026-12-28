@@ -37,6 +37,28 @@ abstract final class BuanIcons {
       'M20.4 6.6 16 4l-2 2h-4L8 4 3.6 6.6a1 1 0 0 0-.4 1.2l1.4 3.4a1 1 0 0 0 1.2.6L7 11.4V20a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8.6l1.2.4a1 1 0 0 0 1.2-.6l1.4-3.4a1 1 0 0 0-.6-1.2z';
   static const lang = 'M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6';
 
+  // Pazar hediye çizimleri (18 Ara 2026, A tasarımı): canlı hediyenin adından seçilir (bkz. GiftMappers.icon).
+  static const paw =
+      'M12 20c-3.2 0-5.5-1.5-5.5-3.6 0-2.4 2.6-4.9 5.5-4.9s5.5 2.5 5.5 4.9c0 2.1-2.3 3.6-5.5 3.6zM3.6 10.5a1.7 2.1 0 1 0 3.4 0 1.7 2.1 0 1 0-3.4 0M7.6 6.2a1.7 2.1 0 1 0 3.4 0 1.7 2.1 0 1 0-3.4 0M13 6.2a1.7 2.1 0 1 0 3.4 0 1.7 2.1 0 1 0-3.4 0M17 10.5a1.7 2.1 0 1 0 3.4 0 1.7 2.1 0 1 0-3.4 0';
+  static const cup = 'M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3M3 21h14';
+  static const boat = 'M3 14l2 5h14l2-5zM6 14V9h12v5M9 9V6h6v3M2 22c2 1 4 1 6 0s4-1 6 0 4 1 6 0';
+  static const suitcase = 'M5 8h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9 8V5h6v3M7 20v2M17 20v2M9 11v6M15 11v6';
+  static const speaker = 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM8.5 15a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0M11 7a1 1 0 1 0 2 0 1 1 0 1 0-2 0';
+  static const headphones = 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v6H5a1 1 0 0 1-1-1zM20 15h-3v6h2a1 1 0 0 0 1-1z';
+  static const battery = 'M7 4h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10 2h4M13 8l-3 5h4l-3 5';
+  static const thermos = 'M9 2h6v3H9zM8 5h8v3l1 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10l1-2zM7 13h10';
+  static const watch = 'M8 7h8a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9 7l1-4h4l1 4M9 17l1 4h4l1-4M12 10v2l1.5 1.5';
+  static const drive = 'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8 17h8M8 7h4v5H8z';
+  static const keyboard = 'M2 8h13v9H2zM5 11h1M8 11h1M11 11h1M5 14h7M19 8a3 3 0 0 1 3 3v3a3 3 0 0 1-6 0v-3a3 3 0 0 1 3-3zM19 8v3';
+  static const coffee = 'M5 3h14v4H5zM7 7v6M18 7v13M4 21h16M8 13h7v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2zM11 9v2';
+  static const tablet = 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2';
+  static const drone = 'M9 10h6v4H9zM9 10 5.5 6.5M15 10l3.5-3.5M9 14l-3.5 3.5M15 14l3.5 3.5M2 6h7M15 6h7M2 18h7M15 18h7';
+  static const dryer = 'M14 8a5 5 0 1 1-10 0 5 5 0 1 1 10 0M7 8a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 6h7v4h-7M7 13l1.5 9h3L10 13';
+  static const plane = 'M21 3 3 10.5 9.5 13 12 20l3-5.5 4.5 3.5zM9.5 13 21 3';
+
+  /// Hedef bayrağı ("Hedefim yap").
+  static const flag = 'M5 21V4M5 4h12l-2.5 4L17 12H5';
+
   // Rozetler
   static const museum = 'M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-7 10 7z';
   static const users =
@@ -113,6 +135,22 @@ abstract final class BuanIcons {
     'camera' => cam,
     'star' => star,
     'music' => AppIcons.music,
+    'paw' => paw,
+    'cup' => cup,
+    'boat' => boat,
+    'suitcase' => suitcase,
+    'speaker' => speaker,
+    'headphones' => headphones,
+    'battery' => battery,
+    'thermos' => thermos,
+    'watch' => watch,
+    'drive' => drive,
+    'keyboard' => keyboard,
+    'coffee' => coffee,
+    'tablet' => tablet,
+    'drone' => drone,
+    'dryer' => dryer,
+    'plane' => plane,
     _ => giftOpen,
   };
 }

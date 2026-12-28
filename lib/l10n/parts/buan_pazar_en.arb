@@ -1,0 +1,121 @@
+{
+  "@@locale": "en",
+  "buanGoalLabel": "Your goal",
+  "buanGoalChange": "Change",
+  "buanGoalChangeSemantics": "Change your goal",
+  "buanGoalProgress": "{balance} / {price} BUAN",
+  "@buanGoalProgress": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "buanGoalPercent": "{percent}%",
+  "@buanGoalPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "buanGoalLeft": "{amount} BUAN to go",
+  "@buanGoalLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "buanGoalDays": "{days, plural, =1{about 1 day at this pace} other{about {days} days at this pace}}",
+  "@buanGoalDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "buanGoalReady": "You have enough, you can get it",
+  "buanGoalEarn": "Earn points",
+  "buanGoalGet": "Get the gift",
+  "buanGoalSet": "Make it my goal",
+  "buanGoalIsSet": "This is your goal",
+  "buanGoalSetDone": "Your goal: {title}",
+  "@buanGoalSetDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "buanGoalUnlockNote": "You can get it here once you have enough",
+  "buanGoalPickTitle": "Pick your goal",
+  "buanMarketBandFirst": "First goals",
+  "buanMarketBandMiddle": "Mid-range goals",
+  "buanMarketBandBig": "Big rewards",
+  "buanMarketBandAll": "Gifts",
+  "buanMarketBandRange": "{from}–{to} · {count, plural, =1{1 gift} other{{count} gifts}}",
+  "@buanMarketBandRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "buanMarketBandSingle": "{value} · {count, plural, =1{1 gift} other{{count} gifts}}",
+  "@buanMarketBandSingle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "buanMarketThousands": "{value}k",
+  "@buanMarketThousands": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "buanMarketMillions": "{value}M",
+  "@buanMarketMillions": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "buanMarketLastN": "Last {count}",
+  "@buanMarketLastN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "buanMarketCanGet": "You can get it",
+  "buanMarketStockCount": "{count} in stock",
+  "@buanMarketStockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "buanDeliveryInPerson": "In person",
+  "buanDeliveryCargo": "Shipping",
+  "buanDeliveryCode": "Code"
+}

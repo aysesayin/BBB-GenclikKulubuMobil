@@ -1,0 +1,121 @@
+{
+  "@@locale": "tr",
+  "buanGoalLabel": "Hedefin",
+  "buanGoalChange": "Değiştir",
+  "buanGoalChangeSemantics": "Hedefini değiştir",
+  "buanGoalProgress": "{balance} / {price} BUAN",
+  "@buanGoalProgress": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "buanGoalPercent": "%{percent}",
+  "@buanGoalPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "buanGoalLeft": "{amount} BUAN kaldı",
+  "@buanGoalLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "buanGoalDays": "{days, plural, other{bu hızla yaklaşık {days} gün}}",
+  "@buanGoalDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "buanGoalReady": "Bakiyen yetiyor, alabilirsin",
+  "buanGoalEarn": "Puan kazan",
+  "buanGoalGet": "Hediyeyi al",
+  "buanGoalSet": "Hedefim yap",
+  "buanGoalIsSet": "Hedefin bu",
+  "buanGoalSetDone": "Hedefin: {title}",
+  "@buanGoalSetDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "buanGoalUnlockNote": "Bakiyen yetince buradan alabilirsin",
+  "buanGoalPickTitle": "Hedefini seç",
+  "buanMarketBandFirst": "İlk hedefler",
+  "buanMarketBandMiddle": "Orta hedefler",
+  "buanMarketBandBig": "Büyük ödüller",
+  "buanMarketBandAll": "Hediyeler",
+  "buanMarketBandRange": "{from}–{to} · {count, plural, other{{count} hediye}}",
+  "@buanMarketBandRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "buanMarketBandSingle": "{value} · {count, plural, other{{count} hediye}}",
+  "@buanMarketBandSingle": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "buanMarketThousands": "{value} bin",
+  "@buanMarketThousands": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "buanMarketMillions": "{value} milyon",
+  "@buanMarketMillions": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "buanMarketLastN": "Son {count}",
+  "@buanMarketLastN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "buanMarketCanGet": "Alabilirsin",
+  "buanMarketStockCount": "{count} adet",
+  "@buanMarketStockCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "buanDeliveryInPerson": "Elden teslim",
+  "buanDeliveryCargo": "Kargo",
+  "buanDeliveryCode": "Kod"
+}
