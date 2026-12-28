@@ -16,6 +16,7 @@ import '../../../../data/models/services/registration_summary.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../events/widgets/payment_notice.dart';
 import '../../sports_school/widgets/sports_filter.dart' show SportsPickerField;
 import '../view_model/applications_view_model.dart';
 import '../widgets/application_card.dart';
@@ -149,6 +150,10 @@ class _Body extends StatelessWidget {
     // Ödemeden çıkıldıysa kayıt listede "ödeme bekliyor" olarak durur; ileti gerekmez.
     if (attempt == null || attempt.kind == PaymentOutcome.cancelled || !context.mounted) return;
     final l = context.l10n;
+    if (attempt.kind == PaymentOutcome.success) {
+      PaymentNotice.show(context, tone: PaymentNoticeTone.success, title: l.svcPayDoneTitle, body: l.svcPaySuccess);
+      return;
+    }
     final text = switch (attempt.kind) {
       PaymentOutcome.success => l.svcPaySuccess,
       PaymentOutcome.pending => l.svcPayPending,

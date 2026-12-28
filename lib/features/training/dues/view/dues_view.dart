@@ -55,9 +55,7 @@ class _Body extends StatelessWidget {
     final l = context.l10n;
     switch (r.outcome) {
       case PaymentOutcome.success:
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(l.aidatPayDone(athlete.name))));
+        PaymentNotice.show(context, tone: PaymentNoticeTone.success, title: l.svcPayDoneTitle, body: l.aidatPayDone(athlete.name));
       case PaymentOutcome.pending:
         PaymentNotice.show(context, tone: PaymentNoticeTone.checking, title: l.aidatPayCheckingTitle, body: l.aidatPayCheckingBody);
       case PaymentOutcome.failed:

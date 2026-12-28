@@ -312,6 +312,7 @@
   "svcPurchaseEmptyMessage": "Havuz ya da spor okulundan bir seans seçince kontenjanın birkaç dakika senin için ayrılır.",
   "svcBrowsePools": "Havuzlara göz at",
   "svcPaySuccess": "Ödemen alındı, başvurun onaylandı.",
+  "svcPayDoneTitle": "Ödeme tamamlandı",
   "svcPayPending": "Ödemen kontrol ediliyor. Sonuç birkaç dakika içinde Başvurularım'da görünür; tekrar ödeme yapma.",
   "svcPayFailed": "Ödeme başlatılamadı. Tekrar dener misin?",
   "svcDiscountAuto": "İndirim hakkın ({names}) ödeme adımında otomatik uygulanır; ödeyeceğin son tutar kart ekranında görünür.",

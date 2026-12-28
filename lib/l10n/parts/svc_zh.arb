@@ -103,6 +103,7 @@
   "svcPurchaseEmptyMessage": "选择泳池或体育学校的场次后，会为你保留名额几分钟。",
   "svcBrowsePools": "浏览泳池",
   "svcPaySuccess": "已收到你的付款，申请已批准。",
+  "svcPayDoneTitle": "付款完成",
   "svcPayPending": "正在核实你的付款。结果会在几分钟内显示在“我的报名”中；请勿重复付款。",
   "svcPayFailed": "无法开始付款。要重试吗？",
   "svcDiscountAuto": "你的优惠（{names}）将在付款时自动应用；最终应付金额会显示在银行卡页面。",

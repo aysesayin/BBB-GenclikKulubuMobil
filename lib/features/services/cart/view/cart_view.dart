@@ -15,6 +15,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../events/widgets/payment_notice.dart';
 import '../../apply/widgets/apply_parts.dart';
 import '../../widgets/card_brands.dart';
 import '../../widgets/document_review_notice.dart';
@@ -127,7 +128,11 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         context.go(Routes.applications);
       case PaymentOutcome.success:
         Haptics.medium();
-        messenger.showSnackBar(SnackBar(content: Text(waitlistOnly ? l.svcPurchaseWaitlistDone : l.svcPaySuccess)));
+        if (waitlistOnly) {
+          messenger.showSnackBar(SnackBar(content: Text(l.svcPurchaseWaitlistDone)));
+        } else {
+          PaymentNotice.show(context, tone: PaymentNoticeTone.success, title: l.svcPayDoneTitle, body: l.svcPaySuccess);
+        }
         context.go(Routes.applications);
       case PaymentOutcome.pending:
         messenger.showSnackBar(SnackBar(content: Text([l.svcPayPending, ?more].join(' '))));

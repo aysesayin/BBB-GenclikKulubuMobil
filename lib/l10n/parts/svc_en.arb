@@ -104,6 +104,7 @@
   "svcPurchaseEmptyMessage": "Pick a pool or sports-school session and your spot is held for a few minutes.",
   "svcBrowsePools": "Browse pools",
   "svcPaySuccess": "Payment received, your application is confirmed.",
+  "svcPayDoneTitle": "Payment complete",
   "svcPayPending": "Your payment is being checked. The result will appear in My applications within a few minutes; don't pay again.",
   "svcDiscountAuto": "Your discount ({names}) is applied automatically at payment; you'll see the final amount on the card screen.",
   "@svcDiscountAuto": {"placeholders": {"names": {"type": "String"}}},

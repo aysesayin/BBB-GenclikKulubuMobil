@@ -6,9 +6,9 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import 'events_icons.dart';
 
-/// Ödeme sonrası bildirimin tonu: [waiting] ödeme bekliyor (sarı), [checking] sonuç bekleniyor (turkuaz),
-/// [failed] ödeme yapılamadı, başvuru iptal (kırmızı).
-enum PaymentNoticeTone { waiting, checking, failed }
+/// Ödeme sonrası bildirimin tonu: [success] ödeme alındı (yeşil), [waiting] ödeme bekliyor (sarı),
+/// [checking] sonuç bekleniyor (turkuaz), [failed] ödeme yapılamadı, başvuru iptal (kırmızı).
+enum PaymentNoticeTone { success, waiting, checking, failed }
 
 /// Başvuru ödemesinden sonra ekranın altında çıkan bildirim. Uygulamanın koyu snackbar'ı yerine tona göre renkli kart:
 /// solda ikon, başlık, açık bir cümle, varsa bankanın / sunucunun gerekçesi, isteğe bağlı eylem ve sağ üstte kapatma (×).
@@ -47,6 +47,7 @@ abstract final class PaymentNotice {
           content: _NoticeBody(
             colors: colors,
             icon: switch (tone) {
+              PaymentNoticeTone.success => AppIcons.check,
               PaymentNoticeTone.waiting => AppIcons.clock,
               PaymentNoticeTone.checking => AppIcons.info,
               PaymentNoticeTone.failed => EventIcons.alert,
@@ -72,6 +73,7 @@ class _NoticeColors {
   const _NoticeColors({required this.bg, required this.accent, required this.fg});
 
   factory _NoticeColors.of(AppPalette p, PaymentNoticeTone tone) => switch (tone) {
+    PaymentNoticeTone.success => _NoticeColors(bg: p.successSoft, accent: p.success, fg: p.successText),
     PaymentNoticeTone.waiting => _NoticeColors(bg: p.warningSoft, accent: p.warning, fg: p.warningText),
     PaymentNoticeTone.checking => _NoticeColors(bg: p.tealS, accent: p.tealB, fg: p.teal),
     PaymentNoticeTone.failed => _NoticeColors(bg: p.errorSoft, accent: p.error, fg: p.errorText),

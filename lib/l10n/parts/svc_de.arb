@@ -103,6 +103,7 @@
   "svcPurchaseEmptyMessage": "Wenn du einen Termin im Schwimmbad oder in der Sportschule wählst, wird dein Platz einige Minuten für dich reserviert.",
   "svcBrowsePools": "Schwimmbäder ansehen",
   "svcPaySuccess": "Deine Zahlung ist eingegangen, deine Anmeldung ist bestätigt.",
+  "svcPayDoneTitle": "Zahlung abgeschlossen",
   "svcPayPending": "Deine Zahlung wird geprüft. Das Ergebnis erscheint in wenigen Minuten unter Meine Anmeldungen; zahle nicht noch einmal.",
   "svcPayFailed": "Die Zahlung konnte nicht gestartet werden. Erneut versuchen?",
   "svcDiscountAuto": "Dein Rabatt ({names}) wird bei der Zahlung automatisch angewendet; den Endbetrag siehst du auf der Kartenseite.",

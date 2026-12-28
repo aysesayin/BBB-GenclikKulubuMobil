@@ -11,6 +11,7 @@ import '../../../data/models/services/application.dart';
 import '../../../data/repositories/application_repository.dart';
 import '../../../data/services/cart_payment_launcher.dart';
 import '../../../l10n/l10n.dart';
+import '../../events/widgets/payment_notice.dart';
 import 'view_model/pending_payments_view_model.dart';
 import 'widgets/pending_payment_sheet.dart';
 import 'widgets/pending_payment_strip.dart';
@@ -72,6 +73,10 @@ class _PendingPaymentHostState extends State<PendingPaymentHost> {
     // Ödemeden çıkıldıysa kayıt şeritte "ödeme bekliyor" olarak kalır; ileti gerekmez (Başvurularım'daki gibi).
     if (attempt == null || attempt.kind == PaymentOutcome.cancelled || !mounted) return;
     final l = context.l10n;
+    if (attempt.kind == PaymentOutcome.success) {
+      PaymentNotice.show(context, tone: PaymentNoticeTone.success, title: l.svcPayDoneTitle, body: l.svcPaySuccess);
+      return;
+    }
     final text = switch (attempt.kind) {
       PaymentOutcome.success => l.svcPaySuccess,
       PaymentOutcome.pending => l.svcPayPending,
