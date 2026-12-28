@@ -314,9 +314,9 @@ class _WheelPainter extends CustomPainter {
           ).createShader(Rect.fromCircle(center: c, radius: 22 * k)),
       );
     final tri = Path()
-      ..moveTo(c.dx - 6 * k, c.dy - 9.5 * k)
-      ..lineTo(c.dx + 9 * k, c.dy)
-      ..lineTo(c.dx - 6 * k, c.dy + 9.5 * k)
+      ..moveTo(c.dx + 6 * k, c.dy - 9.5 * k)
+      ..lineTo(c.dx - 9 * k, c.dy)
+      ..lineTo(c.dx + 6 * k, c.dy + 9.5 * k)
       ..close();
     canvas.drawPath(tri, Paint()..color = p.coinMark);
   }

@@ -9,7 +9,7 @@ abstract final class HomeIcons {
       'M2 9a3 3 0 0 0 0 6v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a3 3 0 0 0 0-6V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2zM13 5v2M13 17v2M13 11v2';
 
   /// Kazanım satırındaki BUAN jetonu (yuvarlatılmış kare + üçgen).
-  static const coin = 'M3 9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM10 8.2l5.6 3.8-5.6 3.8z';
+  static const coin = 'M3 9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM14 8.2l-5.6 3.8 5.6 3.8z';
 
   /// Hikâye CTA oku.
   static const arrowRight = 'M5 12h14M12 5l7 7-7 7';

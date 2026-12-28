@@ -118,7 +118,7 @@ class WelcomeBonusPill extends StatelessWidget {
     final p = context.palette;
     final coin =
         '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${p.onBuan.hex}" fill-opacity=".18"/>'
-        '<path d="M9.5 7.5l7 4.5-7 4.5z" fill="${p.coinMark.hex}" stroke="${p.onBuan.hex}" stroke-width=".8"/></svg>';
+        '<path d="M14.5 7.5l-7 4.5 7 4.5z" fill="${p.coinMark.hex}" stroke="${p.onBuan.hex}" stroke-width=".8"/></svg>';
     return LoopMotion(
       duration: const Duration(milliseconds: 1300),
       builder: (_, t, child) {

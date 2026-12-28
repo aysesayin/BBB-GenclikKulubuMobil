@@ -25,7 +25,7 @@ class HeroTopRow extends StatelessWidget {
           decoration: BoxDecoration(color: p.paper, borderRadius: BorderRadius.circular(10)),
           alignment: Alignment.center,
           child: SvgArt(
-            '<svg viewBox="0 0 24 24"><path d="M7 4.5l13 7.5-13 7.5z" fill="${p.coinMark.hex}" stroke="${p.coinMark.hex}" '
+            '<svg viewBox="0 0 24 24"><path d="M17 4.5l-13 7.5 13 7.5z" fill="${p.coinMark.hex}" stroke="${p.coinMark.hex}" '
             'stroke-width="2" stroke-linejoin="round"/></svg>',
             width: 20,
             height: 20,
@@ -251,7 +251,7 @@ class _HeroCoin extends StatelessWidget {
     final p = context.palette;
     return SvgArt(
       '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${p.paper.hex}"/>'
-      '<circle cx="12" cy="12" r="9" fill="${p.buanFill.hex}"/><path d="M9.8 8l6.4 4-6.4 4z" fill="${p.glow.hex}"/></svg>',
+      '<circle cx="12" cy="12" r="9" fill="${p.buanFill.hex}"/><path d="M14.2 8l-6.4 4 6.4 4z" fill="${p.glow.hex}"/></svg>',
       width: 44,
       height: 44,
     );

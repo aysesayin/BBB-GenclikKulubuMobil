@@ -3,7 +3,7 @@ import '../../../core/widgets/app_icons.dart';
 /// Giriş akışına özgü ikon yolları (24×24, tasarım dosyalarından birebir).
 abstract final class OnbIcons {
   static const arrowRight = 'M5 12h14M12 5l7 7-7 7';
-  static const coinTriangle = 'M7.5 5l12 7-12 7z';
+  static const coinTriangle = 'M16.5 5l-12 7 12 7z';
   static const sms = 'M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z';
   static const faceId =
       'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 10v1M16 10v1M12 10v3h-1M9 16c1.5 1 4.5 1 6 0';

@@ -218,7 +218,7 @@ class WatchDoneBanner extends StatelessWidget {
             children: [
               SvgArt(
                 '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${p.paper.hex}"/><circle cx="12" cy="12" r="9" fill="${p.buanFill.hex}"/>'
-                '<path d="M9.8 8l6.4 4-6.4 4z" fill="${p.glow.hex}"/></svg>',
+                '<path d="M14.2 8l-6.4 4 6.4 4z" fill="${p.glow.hex}"/></svg>',
                 width: 48,
                 height: 48,
               ),

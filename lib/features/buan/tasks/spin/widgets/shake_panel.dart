@@ -128,7 +128,7 @@ class _ShakePanelState extends State<ShakePanel> with SingleTickerProviderStateM
       '<rect x="52" y="34" width="56" height="122" rx="9" fill="url(#s)"/>'
       '<rect x="70" y="26" width="20" height="3" rx="1.5" fill="${p.paper.hex}" opacity=".5"/>'
       '<circle cx="80" cy="95" r="17" fill="${p.cta.hex}"/><circle cx="80" cy="95" r="12" fill="none" stroke="${p.paper.hex}" stroke-width="1.5" opacity=".7"/>'
-      '<path d="M76 88l9 7-9 7z" fill="${p.paper.hex}"/>'
+      '<path d="M84 88l-9 7 9 7z" fill="${p.paper.hex}"/>'
       '<path d="M28 62 Q16 95 28 128M14 52 Q-2 95 14 138M132 62 Q144 95 132 128M146 52 Q162 95 146 138" '
       'stroke="${p.cta.hex}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/></svg>',
       width: 160,

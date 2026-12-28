@@ -22,7 +22,7 @@ class BuanCoin extends StatelessWidget {
     final ringSvg = ring ? '<circle cx="12" cy="12" r="8.5" fill="none" stroke="${p.buanGlow.hex}" stroke-width="1"/>' : '';
     return SvgArt(
       '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${p.buanFill.hex}"/>$ringSvg'
-      '<path d="M9.5 7.5l7 4.5-7 4.5z" fill="${p.coinMark.hex}"/></svg>',
+      '<path d="M14.5 7.5l-7 4.5 7 4.5z" fill="${p.coinMark.hex}"/></svg>',
       width: size,
       height: size,
     );
