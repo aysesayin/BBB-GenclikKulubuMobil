@@ -56,6 +56,14 @@ abstract class PoolCatalog with _$PoolCatalog {
 
 enum PriceUnit { session, term, monthly, hourly, unknown }
 
+/// Haftalık seans: gün (1 = Pazartesi … 7 = Pazar) ve başlangıç saati ("08:00").
+@freezed
+abstract class WeeklySlot with _$WeeklySlot {
+  const factory WeeklySlot({required int day, @Default('') String start}) = _WeeklySlot;
+
+  factory WeeklySlot.fromJson(Map<String, dynamic> json) => _$WeeklySlotFromJson(json);
+}
+
 /// Tesis hizmet kalemi: Günlük Giriş, Yetişkin Üye, Kurs, Alt Yapı, Teknik Kurs, Engelli Saati…
 @freezed
 abstract class ServiceItem with _$ServiceItem {
@@ -108,6 +116,16 @@ abstract class ServiceItem with _$ServiceItem {
 
     /// Yalnız tek cinsiyete açık: 'KADIN' | 'ERKEK'; boş → herkese.
     @Default('') String genderOnly,
+
+    /// Seansların cinsiyet türleri (canlı `cinsiyetler`): 'ERKEK' | 'KADIN' | 'KARISIK'; boş → bilinmiyor.
+    /// Kadınlara ve erkeklere ayrı seansı olan programda ikisi de vardır.
+    @Default(<String>[]) List<String> genders,
+
+    /// Haftalık seans saatleri (canlı `seansSaatleri`; yoksa ders günleri + başlangıç saati): gün/saat süzgeci.
+    @Default(<WeeklySlot>[]) List<WeeklySlot> slots,
+
+    /// Kalan yer yok (sitedeki `doluMu`): seansla satılmayan, kontenjanı olan programın kalanı 0.
+    @Default(false) bool full,
 
     /// Branş anahtarı (canlı `sporDaliSlug`); boş → bilinmiyor.
     @Default('') String branch,

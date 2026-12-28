@@ -100,6 +100,27 @@ void main() {
     expect(i.sessionSale, isFalse); // dönemlik → program sayfası
   });
 
+  test('süzgeç alanları (site gibi): cinsiyet türleri, haftalık seans saatleri, dolu', () {
+    final i = FacilityMappers.serviceItem({...program(), 'cinsiyetler': ['kadin', 'ERKEK', 'X']});
+    expect(i.genders, ['ERKEK', 'KADIN']);
+    expect(i.genderOnly, '');
+    expect(i.slots, const [WeeklySlot(day: 2, start: '20:00'), WeeklySlot(day: 5, start: '20:00')]);
+    expect(i.full, isFalse);
+    expect(FacilityMappers.serviceItem({...program(), 'kalanKontenjan': 0}).full, isTrue);
+    // Günlük girişte kontenjan seanstadır; kontenjanı olmayan program da dolu sayılmaz.
+    expect(FacilityMappers.serviceItem({...program(model: 'SEANS'), 'kalanKontenjan': 0}).full, isFalse);
+    expect(FacilityMappers.serviceItem({...program(), 'kontenjan': 0, 'kalanKontenjan': 0}).full, isFalse);
+    // Eski yanıt: seans saatleri yoksa ders günleri + başlangıç saati.
+    final old = FacilityMappers.serviceItem({
+      ...program(),
+      'seansSaatleri': null,
+      'seansGunleri': null,
+      'dersGunleri': [6, 7],
+      'baslangicSaati': '09:30:00',
+    });
+    expect(old.slots, const [WeeklySlot(day: 6, start: '09:30'), WeeklySlot(day: 7, start: '09:30')]);
+  });
+
   test('antrenör seçer, seansla satılan ve henüz açılmayan programlar', () {
     final invited = FacilityMappers.serviceItem(program(model: 'DAVETLI'));
     expect(invited.invited, isTrue);

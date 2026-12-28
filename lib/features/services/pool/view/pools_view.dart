@@ -20,7 +20,8 @@ import '../widgets/pool_filter.dart';
 import '../widgets/pool_picker.dart';
 import '../widgets/pool_service_row.dart';
 
-/// H1 · Havuzlar (Keşfet sekmesi içinde): fotoğraflı havuz kartları, dönem/yaş kutuları, önce kaydı açık hizmetler;
+/// H1 · Havuzlar (Keşfet sekmesi içinde): fotoğraflı havuz kartları, dönem kutusu ve yanında sitedeki gibi "Filtrele"
+/// (tür, yaş, cinsiyet, kontenjan, gün, saat, sıra), önce kaydı açık hizmetler;
 /// antrenörün seçtiği programlar katlanır satırda, havuz kuralları en altta.
 class PoolsView extends StatelessWidget {
   const PoolsView({super.key});
@@ -99,7 +100,8 @@ class _Services extends StatefulWidget {
 }
 
 class _ServicesState extends State<_Services> {
-  bool _invitedOpen = false;
+  /// null → kendiliğinden: kayıt alınan hizmet kalmadıysa (ör. Tür = Su Topu) antrenörün seçtikleri açık gelir.
+  bool? _invitedOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +109,7 @@ class _ServicesState extends State<_Services> {
     final p = context.palette;
     final l = context.l10n;
     final offered = vm.offered, invited = vm.invited, next = vm.nextOpening;
+    final invitedOpen = _invitedOpen ?? offered.isEmpty;
     final open = offered.where((i) => i.registrationOpen).toList();
     final ends = {for (final i in open) i.registration?.salesEnd}.map((d) => d == null ? null : DateUtils.dateOnly(d)).toSet();
     final locale = Localizations.localeOf(context).toString();
@@ -138,15 +141,22 @@ class _ServicesState extends State<_Services> {
           ] else if (invited.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Text(l.havuzFilterEmpty, style: AppTypography.body(14, weight: FontWeight.w700, color: p.mut, height: 1.45)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.havuzFilterEmpty, style: AppTypography.body(14, weight: FontWeight.w700, color: p.mut, height: 1.45)),
+                  const SizedBox(height: 10),
+                  AppButton.outline(label: l.havuzFilterClearAll, onPressed: vm.clearAll, expand: false),
+                ],
+              ),
             ),
           if (next != null && next.opensAt != null) ...[
             _NextTerm(term: next, onTap: () => vm.selectTerm(next.key)),
             const SizedBox(height: 10),
           ],
           if (invited.isNotEmpty) ...[
-            _InvitedHeader(count: invited.length, open: _invitedOpen, onTap: () => setState(() => _invitedOpen = !_invitedOpen)),
-            if (_invitedOpen)
+            _InvitedHeader(count: invited.length, open: invitedOpen, onTap: () => setState(() => _invitedOpen = !invitedOpen)),
+            if (invitedOpen)
               for (final item in invited) ...[const SizedBox(height: 10), PoolServiceRow(item: item)],
           ],
         ],

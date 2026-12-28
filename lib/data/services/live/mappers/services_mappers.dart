@@ -135,8 +135,26 @@ abstract final class FacilityMappers {
       invited: model == 'DAVETLI',
       sessionSale: model == 'SEANS',
       genderOnly: genders.length == 1 && (genders.first == 'KADIN' || genders.first == 'ERKEK') ? genders.first : '',
+      genders: [for (final g in const ['ERKEK', 'KADIN', 'KARISIK']) if (genders.contains(g)) g],
+      slots: _weeklySlots(j, days),
+      // Sitedeki `doluMu`: günlük girişte (SEANS) kontenjan seanstadır, program hiç dolu sayılmaz.
+      full: model != 'SEANS' && capacity > 0 && LiveJson.integer(j, 'kalanKontenjan', capacity) <= 0,
       branch: LiveJson.str(j, 'sporDaliSlug'),
     );
+  }
+
+  /// Haftalık seans saatleri (site `seansSaatleriOku`): `seansSaatleri`; yoksa (eski yanıt) ders günleri +
+  /// `baslangicSaati`. Gün dışı değerler atılır, saat "HH:mm"e kısaltılır.
+  static List<WeeklySlot> _weeklySlots(Map<String, dynamic> j, List<Object?> days) {
+    final raw = LiveJson.maps(j['seansSaatleri']);
+    final source = raw.isNotEmpty
+        ? [for (final s in raw) (s['gun'], LiveJson.str(s, 'baslangic'))]
+        : [for (final d in days) (d, LiveJson.str(j, 'baslangicSaati'))];
+    return [
+      for (final (day, start) in source)
+        if ((day is num ? day.toInt() : int.tryParse('$day')) case final d? when d >= 1 && d <= 7)
+          WeeklySlot(day: d, start: start.length >= 5 ? start.substring(0, 5) : start),
+    ];
   }
 
   /// Havuz hizmetleri sabit sırada (üye, kurs, spor okulu, engelli saati; diğerleri sunucu sırasıyla sonda).

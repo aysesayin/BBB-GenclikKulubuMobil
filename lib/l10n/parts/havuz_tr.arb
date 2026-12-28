@@ -86,5 +86,59 @@
   "havuzAgeAny": "Her yaş",
   "havuzWomenOnly": "Kadınlar",
   "havuzMenOnly": "Erkekler",
-  "havuzFilterEmpty": "Bu dönemde bu yaşa uygun hizmet yok. Başka bir yaş ya da dönem seçebilirsin."
+  "havuzFilterEmpty": "Bu seçimlere uygun hizmet yok. Filtreleri değiştirebilir ya da temizleyebilirsin.",
+  "havuzFilterClearAll": "Filtreleri temizle",
+  "havuzTermOpen": "Kaydı açık olanlar",
+  "havuzTermAll": "Tüm dönemler",
+  "havuzFilter": "Filtrele",
+  "havuzFilterCount": "Filtrele ({count})",
+  "@havuzFilterCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzResultCount": "{count} program",
+  "@havuzResultCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "havuzFilterShow": "Göster ({count})",
+  "@havuzFilterShow": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "havuzFilterClear": "Temizle",
+  "havuzFilterAll": "Tümü",
+  "havuzType": "Tür",
+  "havuzTypeAll": "Tüm türler",
+  "havuzTypeOther": "Diğer",
+  "havuzGender": "Cinsiyet",
+  "havuzGenderMale": "Erkek",
+  "havuzGenderFemale": "Kadın",
+  "havuzGenderMixed": "Karışık",
+  "havuzCapacity": "Kontenjan",
+  "havuzCapacityAvailable": "Boş yer var",
+  "havuzCapacityFull": "Dolu",
+  "havuzDay": "Gün",
+  "havuzWeekdays": "Hafta içi",
+  "havuzWeekend": "Hafta sonu",
+  "havuzTime": "Saat",
+  "havuzMorning": "Sabah",
+  "havuzNoon": "Öğle",
+  "havuzEvening": "Akşam",
+  "havuzMorningRange": "12:00 öncesi",
+  "havuzNoonRange": "12:00–17:00",
+  "havuzEveningRange": "17:00 sonrası",
+  "havuzSort": "Sırala",
+  "havuzSortDefault": "Önce kaydı açık olanlar",
+  "havuzSortPriceAsc": "Ücret (artan)",
+  "havuzSortPriceDesc": "Ücret (azalan)"
 }

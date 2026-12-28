@@ -5,6 +5,7 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/services/facility.dart';
 import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/repositories/facility_repository.dart';
+import 'pool_filters.dart';
 
 /// Havuz hizmetlerinin dönemi. Aynı kısa adlı dönemler ("5. Dönem": yetişkin sezonu + spor okulu) tek dönem sayılır.
 class PoolTerm {
@@ -24,9 +25,13 @@ class PoolTerm {
 /// Yaş sınırı; ikisi de null → sınırsız.
 typedef AgeRange = ({int? min, int? max});
 
-/// H1 · Havuzlar: havuz seçimi + seçili havuzun hizmetleri; dönem ve yaşa göre süzülür, önce kaydı açık olanlar.
+/// H1 · Havuzlar: havuz seçimi + seçili havuzun hizmetleri; önce kaydı açık olanlar. Süzgeç sitedeki havuz sayfasıyla
+/// aynı (dönem, tür, cinsiyet, kontenjan, gün, saat, ücret sırası; kurallar [PoolFilters]'ta), üstüne yaş.
 class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
   PoolsViewModel(this._repo);
+
+  /// Dönem seçimi: kaydı açık dönemler (sitenin varsayılanı) ya da tüm dönemler; diğer değerler dönemin kısa adı.
+  static const openTerms = '*acik', allTerms = '*tumu';
 
   final FacilityRepository _repo;
 
@@ -35,6 +40,12 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
   int _request = 0;
   String? _termKey;
   AgeRange? _age;
+  String? _type;
+  PoolGender? _gender;
+  PoolCapacity? _capacity;
+  PoolSort? _sort;
+  Set<WeekPart> _parts = const {};
+  Set<DayTime> _times = const {};
 
   String? get selectedId => _selectedId;
   ViewState<List<ServiceItem>> get items => _items;
@@ -85,12 +96,19 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
     return list;
   }
 
+  /// Dönem seçimi: [openTerms], [allTerms] ya da dönemin kısa adı; dönem bilgisi yoksa null.
+  String? get termKey => _termKey;
+
+  /// Seçili tek dönem; "Kaydı açık olanlar" ya da "Tüm dönemler" seçiliyse null.
   PoolTerm? get term {
     for (final t in terms) {
       if (t.key == _termKey) return t;
     }
     return null;
   }
+
+  /// Kaydı açık dönemlerdeki açık hizmet sayısı (dönem listesindeki "Kaydı açık olanlar" satırı); 0 → satır yok.
+  int get openCount => terms.fold(0, (sum, t) => sum + t.openCount);
 
   /// Seçili dönemdeki farklı yaş sınırları, küçük yaştan büyüğe.
   List<AgeRange> get ageRanges {
@@ -103,25 +121,67 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
   }
 
   AgeRange? get age => _age;
+  String? get type => _type;
+  PoolGender? get gender => _gender;
+  PoolCapacity? get capacity => _capacity;
+  PoolSort? get sort => _sort;
+  Set<WeekPart> get weekParts => _parts;
+  Set<DayTime> get dayTimes => _times;
 
-  Iterable<ServiceItem> get _inTerm => _termKey == null ? _all : _all.where((i) => _keyOf(i) == _termKey);
+  /// Tür seçenekleri seçili dönemdeki programlardan (sitedeki gibi yaş ve diğer süzgeçlerden bağımsız sayılır).
+  List<PoolTypeOption> get typeOptions => PoolFilters.types(_inTerm, selected: _type);
 
-  Iterable<ServiceItem> get _filtered => _age == null ? _inTerm : _inTerm.where((i) => i.minAge == _age!.min && i.maxAge == _age!.max);
+  Iterable<ServiceItem> get _inTerm {
+    final key = _termKey;
+    if (key == null || key == allTerms) return _all;
+    if (key == openTerms) {
+      final open = {for (final t in terms) if (t.openCount > 0) t.key};
+      return _all.where((i) => open.contains(_keyOf(i)));
+    }
+    return _all.where((i) => _keyOf(i) == key);
+  }
+
+  Iterable<ServiceItem> get _filtered => _inTerm.where(
+        (i) =>
+            (_age == null || (i.minAge == _age!.min && i.maxAge == _age!.max)) &&
+            PoolFilters.matchesType(i, _type) &&
+            PoolFilters.matchesGender(i, _gender) &&
+            PoolFilters.matchesCapacity(i, _capacity) &&
+            PoolFilters.matchesWhen(i, _parts, _times),
+      );
 
   /// Kayıt alınan hizmetler: önce kaydı açık olanlar, sonra açılacaklar, sonra diğerleri (sunucu sırası korunur).
+  /// Ücret sırası seçiliyse ücrete göre, eşit ücrette bu sırayla.
   List<ServiceItem> get offered {
     int rank(ServiceItem i) => i.registrationOpen ? 0 : (i.registration?.code == RegistrationCode.notYetOpen ? 1 : 2);
     final list = _filtered.where((i) => !i.invited).toList();
-    return [for (var r = 0; r < 3; r++) ...list.where((i) => rank(i) == r)];
+    return PoolFilters.sorted([for (var r = 0; r < 3; r++) ...list.where((i) => rank(i) == r)], _sort);
   }
 
   /// Kaydı antrenörün yaptığı programlar (takım, altyapı, gelişim grubu…).
   List<ServiceItem> get invited => _filtered.where((i) => i.invited).toList();
 
-  /// Seçili dönemden sonra kaydı henüz açılmamış ilk dönem ("6. Dönem kaydı … açılıyor").
+  /// Süzgeçten geçen program sayısı (kayıt alınanlar + antrenörün seçtikleri).
+  int get resultCount => _filtered.length;
+
+  /// "Filtrele (N)": alt sayfadaki süzgeçlerden seçili olanlar (yaş dahil; üstteki dönem kutusu sayılmaz).
+  int get activeFilterCount => [
+        _type != null,
+        _age != null,
+        _gender != null,
+        _capacity != null,
+        _sort != null,
+        _parts.isNotEmpty,
+        _times.isNotEmpty,
+      ].where((on) => on).length;
+
+  /// Seçili dönemden sonra kaydı henüz açılmamış ilk dönem ("6. Dönem kaydı … açılıyor"). "Kaydı açık olanlar"da son
+  /// açık dönemden sonrası; "Tüm dönemler"de yok.
   PoolTerm? get nextOpening {
     final all = terms;
-    final at = all.indexWhere((t) => t.key == _termKey);
+    final key = _termKey;
+    if (key == allTerms) return null;
+    final at = key == openTerms ? all.lastIndexWhere((t) => t.openCount > 0) : all.indexWhere((t) => t.key == key);
     for (final t in all.skip(at + 1)) {
       if (t.opensAt != null) return t;
     }
@@ -184,6 +244,70 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
     notify();
   }
 
+  /// null → tüm türler.
+  void selectType(String? type) {
+    if (type == _type) return;
+    _type = type;
+    notify();
+  }
+
+  /// null → tümü.
+  void selectGender(PoolGender? gender) {
+    if (gender == _gender) return;
+    _gender = gender;
+    notify();
+  }
+
+  /// null → tümü.
+  void selectCapacity(PoolCapacity? capacity) {
+    if (capacity == _capacity) return;
+    _capacity = capacity;
+    notify();
+  }
+
+  /// null → önce kaydı açık olanlar.
+  void selectSort(PoolSort? sort) {
+    if (sort == _sort) return;
+    _sort = sort;
+    notify();
+  }
+
+  /// Hafta içi / Hafta sonu çoklu seçim: dokunulan parça açılır ya da kapanır.
+  void toggleWeekPart(WeekPart part) {
+    _parts = _parts.contains(part) ? ({..._parts}..remove(part)) : {..._parts, part};
+    notify();
+  }
+
+  /// Sabah / Öğle / Akşam çoklu seçim.
+  void toggleDayTime(DayTime time) {
+    _times = _times.contains(time) ? ({..._times}..remove(time)) : {..._times, time};
+    notify();
+  }
+
+  /// Alt sayfanın "Temizle"si: tür, yaş, cinsiyet, kontenjan, gün, saat ve sıra; dönem kalır.
+  void clearFilters() {
+    if (activeFilterCount == 0) return;
+    _resetFilters();
+    notify();
+  }
+
+  /// Boş sonuçtaki "Filtreleri temizle": alt sayfanın seçimleri düşer, dönem varsayılana döner.
+  void clearAll() {
+    _resetFilters();
+    _termKey = _defaultTerm();
+    notify();
+  }
+
+  void _resetFilters() {
+    _type = null;
+    _age = null;
+    _gender = null;
+    _capacity = null;
+    _sort = null;
+    _parts = const {};
+    _times = const {};
+  }
+
   Future<void> loadItems() async {
     final id = _selectedId;
     if (id == null) return;
@@ -209,16 +333,23 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
     notify();
   }
 
-  /// Havuz değişince aynı adlı dönem varsa korunur; yoksa kaydı açık ilk dönem, o da yoksa açılacak ilk dönem, o da
-  /// yoksa ilk dönem. Yaş seçimi yeni dönemde yoksa düşer.
+  /// Havuz değişince seçim yeni havuzda da geçerliyse korunur (aynı adlı dönem, ya da kaydı açık dönemi olan havuzda
+  /// "Kaydı açık olanlar"); değilse varsayılan. Yaş seçimi yeni dönemde yoksa düşer; tür sitedeki gibi kalır (0 sayıyla).
   void _pickTerm() {
     final all = terms;
-    if (all.isEmpty) {
-      _termKey = null;
-    } else if (!all.any((t) => t.key == _termKey)) {
-      _termKey = (all.where((t) => t.openCount > 0).firstOrNull ?? all.where((t) => t.opensAt != null).firstOrNull ?? all.first).key;
-    }
+    final key = _termKey;
+    final valid = key == allTerms ? all.isNotEmpty : (key == openTerms ? openCount > 0 : all.any((t) => t.key == key));
+    if (!valid) _termKey = _defaultTerm();
     if (_age != null && !ageRanges.contains(_age)) _age = null;
+  }
+
+  /// Site gibi önce kaydı açık dönemler; hiçbirinin kaydı açık değilse açılacak ilk dönem (açılış şeridiyle), o da
+  /// yoksa tüm dönemler. Dönem bilgisi yoksa null.
+  String? _defaultTerm() {
+    final all = terms;
+    if (all.isEmpty) return null;
+    if (openCount > 0) return openTerms;
+    return all.where((t) => t.opensAt != null).firstOrNull?.key ?? allTerms;
   }
 
   static DateTime? _min(Iterable<DateTime?> xs) {

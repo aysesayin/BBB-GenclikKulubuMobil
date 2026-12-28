@@ -5,6 +5,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/registration_status.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/pool/view_model/pool_filters.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/pool/view_model/pools_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -121,14 +122,24 @@ void main() {
 
     setUp(() => when(() => repo.items('fac-fethiye')).thenAnswer((_) async => Success(gursu)));
 
-    test('varsayılan dönem kaydı açık olan; önce açıklar, antrenörün seçtikleri ayrı', () async {
+    test('varsayılan dönem site gibi "Kaydı açık olanlar"; önce açıklar, antrenörün seçtikleri ayrı', () async {
       final vm = PoolsViewModel(repo);
       await vm.load();
       expect(vm.terms.map((t) => t.label), ['4. Dönem', '5. Dönem', '6. Dönem']);
-      expect(vm.term?.label, '5. Dönem');
-      expect(vm.term?.openCount, 2);
+      expect(vm.termKey, PoolsViewModel.openTerms);
+      expect(vm.term, isNull);
+      expect(vm.openCount, 2);
       expect(vm.offered.map((i) => i.id), ['uye', 'okul', 'kapali']);
       expect(vm.invited.map((i) => i.id), ['takim']);
+      expect(vm.resultCount, 4);
+    });
+
+    test('"Tüm dönemler" bütün programları gösterir, açılış şeridi yok', () async {
+      final vm = PoolsViewModel(repo);
+      await vm.load();
+      vm.selectTerm(PoolsViewModel.allTerms);
+      expect(vm.offered.map((i) => i.id), ['uye', 'okul', 'uye-6', 'kapali', 'eski']);
+      expect(vm.nextOpening, isNull);
     });
 
     test('sonraki dönemin açılışı; o dönem seçilince açılış şeridi kalkar', () async {
@@ -157,6 +168,137 @@ void main() {
       final vm = PoolsViewModel(repo);
       await vm.load();
       expect(vm.term?.label, '6. Dönem');
+    });
+  });
+
+  group('site süzgeçleri (tür, cinsiyet, kontenjan, gün, saat, sıra)', () {
+    const open = RegistrationStatus(code: RegistrationCode.open);
+    ServiceItem item(
+      String id,
+      String type, {
+      num price = 0,
+      List<String> genders = const [],
+      bool full = false,
+      List<WeeklySlot> slots = const [],
+      bool invited = false,
+    }) => ServiceItem(
+          id: id,
+          title: id,
+          shortTitle: type,
+          price: price,
+          termLabel: '5. Dönem',
+          registration: invited ? null : open,
+          invited: invited,
+          genders: genders,
+          full: full,
+          slots: slots,
+        );
+    final items = [
+      // Hafta içi öğle + akşam, kadın ve erkek seansları.
+      item('uye', 'Yüzme Bilen Üye', price: 500, genders: ['ERKEK', 'KADIN'], slots: [
+        const WeeklySlot(day: 2, start: '12:30'),
+        const WeeklySlot(day: 2, start: '20:00'),
+      ]),
+      // Hafta sonu sabah, dolu.
+      item('kurs', 'Yüzme Bilmeyen Kurs', price: 600, genders: ['ERKEK', 'KADIN'], full: true, slots: [
+        const WeeklySlot(day: 6, start: '08:00'),
+      ]),
+      // Ücretsiz, karışık, cumartesi akşam.
+      item('engelli', 'Engelli Saati', genders: ['KARISIK'], slots: [const WeeklySlot(day: 6, start: '17:00')]),
+      item('takim', 'Su Topu', genders: ['KARISIK'], invited: true, slots: [const WeeklySlot(day: 3, start: '21:00')]),
+    ];
+
+    Future<PoolsViewModel> loaded() async {
+      when(() => repo.items('fac-fethiye')).thenAnswer((_) async => Success(items));
+      final vm = PoolsViewModel(repo);
+      await vm.load();
+      return vm;
+    }
+
+    List<String> ids(PoolsViewModel vm) => [...vm.offered, ...vm.invited].map((i) => i.id).toList();
+
+    test('tür seçenekleri dönemdeki programlardan, sayılı; tür süzer', () async {
+      final vm = await loaded();
+      expect(vm.typeOptions.map((t) => t.key), ['Engelli Saati', 'Su Topu', 'Yüzme Bilen Üye', 'Yüzme Bilmeyen Kurs']);
+      expect(vm.typeOptions.every((t) => t.count == 1), isTrue);
+      vm.selectType('Su Topu');
+      expect(vm.offered, isEmpty);
+      expect(vm.invited.map((i) => i.id), ['takim']);
+      expect(vm.activeFilterCount, 1);
+    });
+
+    test('cinsiyet: programın o türde seansı varsa', () async {
+      final vm = await loaded();
+      vm.selectGender(PoolGender.female);
+      expect(ids(vm), ['uye', 'kurs']);
+      vm.selectGender(PoolGender.mixed);
+      expect(ids(vm), ['engelli', 'takim']);
+    });
+
+    test('kontenjan: boş yer var / dolu', () async {
+      final vm = await loaded();
+      vm.selectCapacity(PoolCapacity.full);
+      expect(ids(vm), ['kurs']);
+      vm.selectCapacity(PoolCapacity.available);
+      expect(ids(vm), ['uye', 'engelli', 'takim']);
+    });
+
+    test('gün ve saat aynı seansta eşleşir; ikisi de çoklu seçim', () async {
+      final vm = await loaded();
+      vm.toggleWeekPart(WeekPart.weekend);
+      expect(ids(vm), ['kurs', 'engelli']);
+      vm.toggleDayTime(DayTime.evening);
+      expect(ids(vm), ['engelli']);
+      vm.toggleWeekPart(WeekPart.weekdays);
+      expect(ids(vm), ['uye', 'engelli', 'takim']);
+      vm
+        ..toggleWeekPart(WeekPart.weekend)
+        ..toggleWeekPart(WeekPart.weekdays)
+        ..toggleDayTime(DayTime.morning);
+      expect(vm.weekParts, isEmpty);
+      expect(ids(vm), ['uye', 'kurs', 'engelli', 'takim']);
+      vm.toggleDayTime(DayTime.evening);
+      expect(ids(vm), ['kurs']);
+      expect(vm.activeFilterCount, 1);
+    });
+
+    test('ücret sırası; ücretsiz 0 TL', () async {
+      final vm = await loaded();
+      vm.selectSort(PoolSort.priceDesc);
+      expect(vm.offered.map((i) => i.id), ['kurs', 'uye', 'engelli']);
+      vm.selectSort(PoolSort.priceAsc);
+      expect(vm.offered.map((i) => i.id), ['engelli', 'uye', 'kurs']);
+    });
+
+    test('yaş da Filtrele sayısında; Temizle dönem dışındakileri, Filtreleri temizle dönemi de sıfırlar', () async {
+      final vm = await loaded();
+      vm
+        ..selectType('Engelli Saati')
+        ..selectGender(PoolGender.male)
+        ..toggleDayTime(DayTime.noon)
+        ..selectTerm(PoolsViewModel.allTerms)
+        ..selectAge((min: null, max: null));
+      expect(vm.resultCount, 0);
+      expect(vm.activeFilterCount, 4);
+      vm.clearFilters();
+      expect(vm.activeFilterCount, 0);
+      expect(vm.age, isNull);
+      expect(vm.termKey, PoolsViewModel.allTerms);
+      vm
+        ..selectAge((min: null, max: null))
+        ..clearAll();
+      expect(vm.termKey, PoolsViewModel.openTerms);
+      expect(vm.age, isNull);
+      expect(vm.resultCount, 4);
+    });
+
+    test('başka havuzda seçili tür yoksa 0 sayıyla kalır', () async {
+      final vm = await loaded();
+      vm.selectType('Su Topu');
+      await vm.select('fac-mihrapli');
+      expect(vm.type, 'Su Topu');
+      expect(vm.typeOptions.firstWhere((t) => t.key == 'Su Topu').count, 0);
+      expect(vm.resultCount, 0);
     });
   });
 }
