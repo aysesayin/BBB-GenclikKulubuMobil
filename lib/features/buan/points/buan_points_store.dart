@@ -38,7 +38,7 @@ class BuanPendingItem {
 /// cüzdan (mock), o da yoksa bu sitede yazılmış toplam (özetin `toplamKazanilan`'ı; özet ucu yoksa `puanlarim`
 /// `kazanilanToplam`). Yolda puan ([pending]): kazanılmış ama hesaba henüz yazılmamış ya da onay bekleyen (özetin
 /// `onayBekleyen`'i; yoksa `bekleyenToplam`). Sunucu puanı merkeze
-/// toplu yazdığı için bir süre sayılar tutmaz; o sürede sayfalar "24 saat içinde yüklenecek" uyarısını gösterir.
+/// toplu yazdığı için bir süre sayılar tutmaz; ayrı uyarı gösterilmez (28 Ara 2026), ayrıntı Puanlarım'da.
 class BuanPointsStore extends ChangeNotifier {
   /// [session] oturum değişince bildirir, [userId] oturumdaki kullanıcıyı verir: kullanıcı değişince eski kişinin
   /// sayıları silinir.

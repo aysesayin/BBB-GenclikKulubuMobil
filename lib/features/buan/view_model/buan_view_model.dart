@@ -80,7 +80,7 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
     await _points.refresh();
   }
 
-  /// Kazanılmış ama hesaba henüz yüklenmemiş puan: > 0 iken "24 saat içinde yüklenecek" uyarısı.
+  /// Kazanılmış ama hesaba henüz yüklenmemiş puan (ekranda ayrı uyarı yok; ayrıntı Puanlarım'da).
   int get pendingPoints => _points.pending;
 
   /// Hangi puanların yüklenmediği (görev adı, miktar, durum).

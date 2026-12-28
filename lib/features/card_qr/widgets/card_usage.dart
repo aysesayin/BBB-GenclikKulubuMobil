@@ -15,7 +15,6 @@ import '../../../data/models/opportunities/claim.dart';
 import '../../../data/models/profile/coupon.dart';
 import '../../../data/models/profile/discount.dart';
 import '../../../l10n/l10n.dart';
-import '../../buan/points/buan_pending_notice.dart';
 import '../../child_profile/child_access_policy.dart';
 import '../../profile/widgets/profile_icons.dart';
 import '../view_model/card_usage_view_model.dart';
@@ -77,13 +76,6 @@ class CardUsage extends StatelessWidget {
               route: Routes.coupons,
             ),
           ],
-        ),
-        // Hesaba henüz yüklenmemiş puan: hücredeki "+N yolda" notunun açıklaması, diğer sayfalardaki uyarıyla aynı.
-        BuanPendingNotice(
-          amount: wallet?.pending ?? 0,
-          items: vm.points?.pendingItems ?? const [],
-          onTap: () => context.push(Routes.points),
-          margin: const EdgeInsets.only(top: 12),
         ),
         _LinkGroup(
           title: l.cardUsageTitle,

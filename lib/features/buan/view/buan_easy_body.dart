@@ -11,8 +11,6 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import '../../content/widgets/page_top_slider.dart';
 import '../market/widgets/gift_market_entry.dart';
-import '../points/buan_pending_notice.dart';
-import '../points/buan_points_store.dart';
 import '../view_model/buan_view_model.dart';
 import '../widgets/buan_icons.dart';
 import '../widgets/task_card.dart';
@@ -42,13 +40,6 @@ class BuanEasyBody extends StatelessWidget {
         children: [
           _EasyBalance(balance: balance, guest: isBuanGuest(context), onHistory: () => context.push(Routes.history)),
           const PageTopSlider(SliderPaths.buan, margin: EdgeInsets.only(top: 14)),
-          if (!isBuanGuest(context))
-            BuanPendingNotice(
-              amount: context.select<BuanViewModel, int>((v) => v.pendingPoints),
-              items: context.select<BuanViewModel, List<BuanPendingItem>>((v) => v.pendingItems),
-              onTap: () => context.push(Routes.points),
-              margin: const EdgeInsets.only(top: 14),
-            ),
           if (offline) const OfflineBanner(margin: EdgeInsets.only(top: 12)),
           const SizedBox(height: 20),
           Semantics(

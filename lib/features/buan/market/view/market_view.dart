@@ -13,8 +13,6 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
-import '../../points/buan_pending_notice.dart';
-import '../../points/buan_points_builder.dart';
 import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_skeleton.dart';
 import '../view_model/gift_goal_store.dart';
@@ -112,16 +110,6 @@ class _Content extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.only(bottom: bottom + 24),
           children: [
-            // Hesaba henüz yüklenmemiş puan harcanamaz: bakiyenin neden eksik göründüğü burada da yazar. Listeyle
-            // kayar; sabit başlık altında dursa büyük yazıda ekrana sığmaz.
-            BuanPointsBuilder(
-              builder: (context, points) => BuanPendingNotice(
-                amount: points.pending,
-                items: points.items,
-                onTap: () => context.push(Routes.points),
-                margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              ),
-            ),
             if (offline) const OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0)),
             // Canlıda bakiye okunmadan "0 / 20.000" yazılmaz.
             if (goal != null && (!ApiConfig.isLive || vm.hasBalance))

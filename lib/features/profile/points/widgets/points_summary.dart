@@ -4,8 +4,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/l10n.dart';
 
-/// Puanlarım özeti (uygulama içi cüzdan): bu sistemde kazanılan puan ve Bursa Hesabı cüzdan bakiyesi. Yolda puan
-/// özetin altında ayrı uyarıda (`BuanPendingNotice`). Bakiye okunamadıysa ([balance] null) bakiyenin Bursa Hesabı
+/// Puanlarım özeti (uygulama içi cüzdan): bu sistemde kazanılan puan ve Bursa Hesabı cüzdan bakiyesi. Yolda puan için
+/// ayrı uyarı yok. Bakiye okunamadıysa ([balance] null) bakiyenin Bursa Hesabı
 /// cüzdanında olduğu notu; siteye bağlantı yok.
 class PointsSummary extends StatelessWidget {
   const PointsSummary({super.key, required this.earned, this.balance});

@@ -16,7 +16,6 @@ import '../../../l10n/l10n.dart';
 import '../../content/widgets/page_top_slider.dart';
 import '../../content/widgets/popup_host.dart';
 import '../market/widgets/gift_market_entry.dart';
-import '../points/buan_pending_notice.dart';
 import '../points/buan_points_store.dart';
 import '../view_model/buan_view_model.dart';
 import '../widgets/buan_hero.dart';
@@ -102,16 +101,6 @@ class _Content extends StatelessWidget {
             ),
           ),
           const SliverToBoxAdapter(child: PageTopSlider(SliderPaths.buan)),
-          // Kazanılmış ama hesaba henüz yüklenmemiş puan: üstteki sayı eksik görünebilir.
-          if (!isBuanGuest(context) && vm.pendingPoints > 0)
-            SliverToBoxAdapter(
-              child: BuanPendingNotice(
-                amount: vm.pendingPoints,
-                items: vm.pendingItems,
-                onTap: () => context.push(Routes.points),
-                margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              ),
-            ),
           if (offline) const SliverToBoxAdapter(child: OfflineBanner(margin: EdgeInsets.fromLTRB(20, 12, 20, 0))),
           if (st != null)
             SliverPadding(

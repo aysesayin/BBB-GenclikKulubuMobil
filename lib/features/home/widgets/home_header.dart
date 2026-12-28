@@ -12,7 +12,6 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_feed.dart';
 import '../../../data/models/profile/child_access.dart';
 import '../../../l10n/l10n.dart';
-import '../../buan/points/buan_pending_notice.dart';
 import '../../buan/points/buan_points_builder.dart';
 import '../../notifications/widgets/notification_bell.dart';
 import '../view_model/home_view_model.dart';
@@ -21,8 +20,8 @@ import '../view_model/home_view_model.dart';
 /// Seri çipi dar ekranda da çizilir (10 Ara 2026, tasarımdaki gibi); yalnız ad onunla sığmıyorsa başlıktan çekilir
 /// (11 Ara 2026: ad alt satıra inmesin diye). Kolay Modda seri çipi yok.
 /// BUAN çipi her sayfanın gösterdiği ortak puanı gösterir ([BuanPointsBuilder]; hediye bakiyesi ya da `puanlarim`
-/// toplamı), ortak puan henüz yoksa akıştaki puanı; ikisi de yoksa çip çizilmez. Hesaba henüz yüklenmemiş puan varsa
-/// başlığın altında "24 saat içinde yüklenecek" şeridi (dokununca Puanlarım). Seri çipi `buan/seri`'den ([HomeFeed.streak]); seri 0 iken de "0" ile çizilir, okunamazsa
+/// toplamı), ortak puan henüz yoksa akıştaki puanı; ikisi de yoksa çip çizilmez. Hesaba henüz yüklenmemiş puan için
+/// ayrı şerit yok (28 Ara 2026). Seri çipi `buan/seri`'den ([HomeFeed.streak]); seri 0 iken de "0" ile çizilir, okunamazsa
 /// çizilmez.
 /// Selam ve ad avatarın yanında, tek satırda kalır (11 Ara 2026): yer darsa önce küçülür ([helloMinScale],
 /// [nameMinScale]), seri çipi çekilir, yine sığmazsa "…" ile kısalır. Kolay Modda sığmayan başlık (ya da normal modda
@@ -115,13 +114,6 @@ class HomeHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           header,
-          if (user != null && pending > 0 && buanOn)
-            BuanPendingNotice(
-              amount: pending,
-              compact: !large,
-              onTap: () => context.push(Routes.points),
-              margin: const EdgeInsets.only(top: 12),
-            ),
         ],
       ),
     );
