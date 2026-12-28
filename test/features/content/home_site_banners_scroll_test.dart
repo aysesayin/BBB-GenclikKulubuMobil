@@ -201,4 +201,39 @@ void main() {
     expect(tester.getSize(find.text(_long)).height, greaterThan(30), reason: 'uzun metin satırlara kırılır');
     expect(tester.binding.transientCallbackCount, 0, reason: 'süren animasyon yok');
   });
+
+  // Ana sayfa KAYAR şeridi selamın üstünde çizer; varken güvenli alan şeritte, başlık yalnız kendi boşluğunu alır.
+  testWidgets('hasScrollingStrips: KAYAR şerit varken true, SABIT sayılmaz, kapatılınca false', (tester) async {
+    _register(const [
+      SiteBanner(id: 'k', kind: SiteBannerKind.strip, text: 'Kayan şerit', dismissible: true),
+      SiteBanner(id: 's', kind: SiteBannerKind.strip, text: 'Sabit şerit', scroll: SiteBannerScroll.fixed),
+    ]);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: HomeSiteBannersScope(
+            child: HomePinnedStrips(
+              builder: (context) => ListView(
+                children: [
+                  const HomeSiteBanners(images: false),
+                  Text(HomeSiteBannersScope.hasScrollingStrips(context) ? 'şerit var' : 'şerit yok'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('şerit var'), findsOneWidget);
+    final strip = find.ancestor(of: find.text('Kayan şerit'), matching: find.byType(Material)).first;
+    await tester.tap(find.descendant(of: strip, matching: find.byType(IconButton)));
+    await tester.pump();
+    expect(find.text('Kayan şerit'), findsNothing);
+    expect(find.text('şerit yok'), findsOneWidget, reason: 'yalnız SABIT kaldı; o listenin dışında');
+  });
 }

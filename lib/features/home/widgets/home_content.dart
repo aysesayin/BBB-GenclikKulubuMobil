@@ -22,7 +22,8 @@ import 'home_shortcuts.dart';
 import 'home_stories.dart';
 import 'home_tasks.dart';
 
-/// B1 içerik: başlık + arama + paneldeki sırayla bloklar. Blob zemini sabit kalır. Verisi olmayan blok çizilmez.
+/// B1 içerik: başlık + arama + hikâyeler + sayfa üstü slider + paneldeki sırayla öbür bloklar. Blob zemini sabit kalır.
+/// Verisi olmayan blok çizilmez.
 /// Kolay Modda [HomeEasyContent] çizilir.
 class HomeContent extends StatefulWidget {
   const HomeContent({super.key, required this.feed, required this.greeting, required this.offline, required this.onRefresh});
@@ -70,6 +71,11 @@ class _HomeContentState extends State<HomeContent> {
           builder: (context) {
             // Üstte sabit şerit varsa güvenli alan onlarda; liste üst boşluğu 0 alır.
             final pad = MediaQuery.paddingOf(context);
+            // Panelden yönetilen site bannerları (kendi uçlarından; boşsa çizilmez): KAYAR şeritler sitedeki gibi en
+            // üstte, selamın üstünde; görseller sayfanın sonunda (slider'ın altında ikinci slider gibi durmasın).
+            // Üstte bir şey varsa güvenli alan onda, başlık yalnız kendi boşluğunu alır.
+            final strips = HomeSiteBannersScope.hasScrollingStrips(context);
+            final blocks = HomeViewModel.blocksOf(feed, access: access);
             return RefreshIndicator(
               onRefresh: onRefresh,
               color: context.palette.teal,
@@ -78,18 +84,21 @@ class _HomeContentState extends State<HomeContent> {
                 padding: EdgeInsets.only(bottom: AppSpacing.tabBarHeight + pad.bottom),
                 children: [
                   if (offline) OfflineBanner(margin: EdgeInsets.fromLTRB(16, pad.top + 8, 16, 0)),
-                  HomeHeader(feed: feed, greeting: greeting, topInset: offline ? 12 : null),
+                  HomeSiteBanners(images: false, padding: EdgeInsets.fromLTRB(20, offline ? 8 : pad.top + 8, 20, 0)),
+                  HomeHeader(feed: feed, greeting: greeting, topInset: offline || strips ? 12 : null),
                   const HomeSearchField(),
+                  // Hikâyeler slider'ın üstünde: her gün değişen kısa içerik önce, duyuru slider'ı hemen ardından
+                  // (ikisi birlikte ilk ekranda). Öbür bloklar paneldeki sırayla slider'ın altında.
+                  if (blocks.contains(HomeBlock.stories)) _block(HomeBlock.stories),
                   PageTopSlider(
                     SliderPaths.home,
                     key: const ValueKey(SliderPaths.home),
                     onShown: (shown) => setState(() => _topSlider = shown),
                   ),
-                  // Panelden yönetilen site bannerları ve son haberler (kendi uçlarından; boşsa çizilmez).
-                  const HomeSiteBanners(),
-                  for (final b in HomeViewModel.blocksOf(feed, access: access))
-                    if (b != HomeBlock.banners || _topSlider == false) _block(b),
+                  for (final b in blocks)
+                    if (b != HomeBlock.stories && (b != HomeBlock.banners || _topSlider == false)) _block(b),
                   const HomeNewsSection(),
+                  const HomeSiteBanners(strips: false),
                   if (_topSlider != true && HomeViewModel.hasNoContent(feed, access: access)) const HomeEmptyCard(),
                 ],
               ),

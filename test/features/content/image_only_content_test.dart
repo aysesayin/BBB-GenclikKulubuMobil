@@ -384,4 +384,27 @@ void main() {
     }
     handle.dispose();
   });
+
+  // Ana sayfada şerit üstte, görsel sayfa sonunda (site: BANNER bloğunun yeri); slider'ın altında ikinci slider gibi durmaz.
+  testWidgets('ana sayfa parçaları: images:false yalnız şerit, strips:false yalnız görsel; görsel kırpılmaz', (tester) async {
+    final handle = tester.ensureSemantics();
+    const banners = [
+      SiteBanner(id: 's', kind: SiteBannerKind.strip, text: 'Şerit metni'),
+      SiteBanner(id: 'g', kind: SiteBannerKind.image, imageUrl: _url, imageAlt: 'Afiş'),
+    ];
+    _register(banners: banners);
+    await _pump(tester, const HomeSiteBanners(images: false));
+    expect(find.text('Şerit metni'), findsOneWidget);
+    expect(find.bySemanticsLabel('Afiş'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    _register(banners: banners);
+    await _pump(tester, const HomeSiteBanners(strips: false));
+    expect(find.text('Şerit metni'), findsNothing);
+    expect(find.bySemanticsLabel('Afiş'), findsOneWidget);
+    final image = tester.widget<CachedNetworkImage>(_image);
+    expect(image.fit, BoxFit.fitWidth);
+    expect(find.ancestor(of: _image, matching: find.byType(AspectRatio)), findsNothing);
+    handle.dispose();
+  });
 }

@@ -25,6 +25,10 @@ class HomeSiteBannersScope extends StatefulWidget {
   /// Üstteki kapsamın ViewModel'i (bağımlılık kurmadan); kapsam yoksa `null`.
   static HomeBannersViewModel? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<_BannersScope>()?.notifier;
 
+  /// Listede (KAYAR) şerit var mı; şeritler gelince ya da kapatılınca [context] yeniden çizilir. Kapsam yoksa false.
+  static bool hasScrollingStrips(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_BannersScope>()?.notifier?.scrollingStrips.isNotEmpty ?? false;
+
   @override
   State<HomeSiteBannersScope> createState() => _HomeSiteBannersScopeState();
 }
@@ -59,8 +63,22 @@ class _BannersScope extends InheritedNotifier<HomeBannersViewModel> {
 /// Panelden yönetilen ana sayfa bannerları (site `AppBanner` ile aynı uç): `UST_SERIT` ince duyuru şeridi, `GORSEL`
 /// geniş görsel kart. Boşken ya da uç düşünce hiçbir şey çizilmez; stok görsel yok (ortak karar 0048).
 /// [HomeSiteBannersScope] altındaysa yalnız KAYAR şeritleri çizer (SABIT/GIZLENIR [HomePinnedStrips]'te); değilse hepsini.
+/// Ana sayfa şeritleri en üstte (selamın üstünde, site ve sözleşme §2.5: KAYAR şerit listenin ilk öğesi), görselleri
+/// sayfanın sonunda çizer ([strips] / [images]): sitede görsel, panelin BANNER bloğunun yerinde (sayfa sonu) durur;
+/// slider'ın altına konunca ikinci bir slider gibi görünüyordu.
 class HomeSiteBanners extends StatefulWidget {
-  const HomeSiteBanners({super.key});
+  const HomeSiteBanners({super.key, this.strips = true, this.images = true, this.padding = defaultPadding});
+
+  static const defaultPadding = EdgeInsets.fromLTRB(20, 16, 20, 0);
+
+  /// KAYAR üst şeritler (kapsam yoksa hepsi).
+  final bool strips;
+
+  /// `GORSEL` bannerlar.
+  final bool images;
+
+  /// Bölümün dış boşluğu; en üstte güvenli alanı da içerir.
+  final EdgeInsets padding;
 
   @override
   State<HomeSiteBanners> createState() => _HomeSiteBannersState();
@@ -75,27 +93,29 @@ class _HomeSiteBannersState extends State<HomeSiteBanners> with AutomaticKeepAli
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    if (HomeSiteBannersScope.maybeOf(context) case final scoped?) {
-      return ChangeNotifierProvider.value(value: scoped, child: const _Body(scoped: true));
-    }
+    final scoped = HomeSiteBannersScope.maybeOf(context);
+    final body = _Body(scoped: scoped != null, strips: widget.strips, images: widget.images, padding: widget.padding);
+    if (scoped != null) return ChangeNotifierProvider.value(value: scoped, child: body);
     final repo = optionalContentRepository();
     if (repo == null) return const SizedBox.shrink();
-    return ChangeNotifierProvider(create: (_) => HomeBannersViewModel(repo)..load(), child: const _Body(scoped: false));
+    return ChangeNotifierProvider(create: (_) => HomeBannersViewModel(repo)..load(), child: body);
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.scoped});
+  const _Body({required this.scoped, required this.strips, required this.images, required this.padding});
 
-  final bool scoped;
+  final bool scoped, strips, images;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<HomeBannersViewModel>();
-    final strips = scoped ? vm.scrollingStrips : vm.strips, images = vm.images;
+    final strips = !this.strips ? const <SiteBanner>[] : (scoped ? vm.scrollingStrips : vm.strips);
+    final images = this.images ? vm.images : const <SiteBanner>[];
     if (strips.isEmpty && images.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -445,17 +465,17 @@ class _ImageCard extends StatelessWidget {
           final address? when link != null => imageLinkName(l, address),
           _ => banner.linkLabel ?? (link != null ? l.icrBannerMore : l.icrBannerRegion),
         };
-    final image = Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(AppRadii.card)),
-      child: AspectRatio(
-        aspectRatio: 16 / 7,
-        child: CachedNetworkImage(
-          imageUrl: banner.imageUrl!,
-          fit: BoxFit.cover,
-          memCacheWidth: imageCacheWidth(context),
-          errorWidget: (_, _, _) => const SizedBox.shrink(),
-        ),
+    // Sitedeki gibi kendi oranında, kırpılmadan (site `UiGorsel dogal`): ince afiş 16:7'ye büyütülüp slayta benzemez.
+    // Yüklenene dek ince bir yer tutulur; yüklenemezse kart hiç yer kaplamaz.
+    final image = ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      child: CachedNetworkImage(
+        imageUrl: banner.imageUrl!,
+        width: double.infinity,
+        fit: BoxFit.fitWidth,
+        memCacheWidth: imageCacheWidth(context),
+        placeholder: (_, _) => AspectRatio(aspectRatio: 4, child: ColoredBox(color: p.sf2)),
+        errorWidget: (_, _, _) => const SizedBox.shrink(),
       ),
     );
     return Stack(

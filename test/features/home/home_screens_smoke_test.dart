@@ -27,6 +27,7 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/search_repository.dart'
 import 'package:bbb_genclik_kulubu_app/data/repositories/story_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
 import 'package:bbb_genclik_kulubu_app/features/content/widgets/page_slide_card.dart';
+import 'package:bbb_genclik_kulubu_app/features/content/widgets/page_top_slider.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/view/home_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/view_model/home_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_banner_carousel.dart';
@@ -40,6 +41,7 @@ import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_shortcuts.dart
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_skeleton.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_stories.dart';
 import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_story_ring.dart';
+import 'package:bbb_genclik_kulubu_app/features/home/widgets/home_tasks.dart';
 import 'package:bbb_genclik_kulubu_app/features/map/location/location_provider.dart';
 import 'package:bbb_genclik_kulubu_app/features/notifications/view/notifications_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/search/view/search_view.dart';
@@ -284,6 +286,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.textContaining('akında'), findsNothing);
       expect(find.byType(HomeStories), findsOneWidget);
+      // Sıra: arama → hikâyeler → sayfa üstü slider → görevler (hikâyeler slider'ın üstünde, ikisi ilk ekranda).
+      double top(Finder f) => tester.getTopLeft(f).dy;
+      expect(top(find.byType(HomeSearchField)), lessThan(top(find.byType(HomeStories))));
+      expect(top(find.byType(HomeStories)), lessThan(top(find.byType(PageTopSlider))));
+      // Testte atanmış slider yok: yer kaplamaz, görevlerle aynı yükseklikte başlar.
+      expect(top(find.byType(PageTopSlider)), lessThanOrEqualTo(top(find.byType(HomeTasks))));
       expect(find.text('Hikâyeler'), findsNothing, reason: 'tasarımda hikâye şeridinin başlığı yok');
       // Kaynak halkaları: ad, görülmemiş sayısı ya da "İzlendi"; etkinlik takviminde en yakın günün sayısı.
       for (final s in ['Fırsatlar', '2 yeni', 'Etkinlikler', 'İzlendi', '18']) {
