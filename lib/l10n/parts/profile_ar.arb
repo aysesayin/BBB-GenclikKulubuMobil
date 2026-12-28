@@ -63,7 +63,6 @@
   "profileNotifChannelPush": "الإشعارات الفورية",
   "profileNotifChannelSms": "رسائل SMS",
   "profileNotifChannelEmail": "البريد الإلكتروني",
-  "profileNotifChannelWhatsapp": "واتساب",
   "profileNotifTransactionalNote": "القنوات خاصة بالحملات والإعلانات. تُرسل إشعارات الطلبات والدفع دائمًا بغض النظر عن هذه الإعدادات.",
   "profileTheme": "السمة",
   "profileThemeLight": "فاتح",

@@ -63,7 +63,6 @@
   "profileNotifChannelPush": "Push-Benachrichtigung",
   "profileNotifChannelSms": "SMS",
   "profileNotifChannelEmail": "E-Mail",
-  "profileNotifChannelWhatsapp": "WhatsApp",
   "profileNotifTransactionalNote": "Die Kanäle gelten für Aktionen und Ankündigungen. Benachrichtigungen zu Anmeldungen und Zahlungen werden unabhängig davon immer gesendet.",
   "profileTheme": "Design",
   "profileThemeLight": "Hell",

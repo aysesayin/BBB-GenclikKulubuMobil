@@ -63,7 +63,6 @@
   "profileNotifChannelPush": "Push-уведомления",
   "profileNotifChannelSms": "SMS",
   "profileNotifChannelEmail": "Эл. почта",
-  "profileNotifChannelWhatsapp": "WhatsApp",
   "profileNotifTransactionalNote": "Каналы относятся к акциям и объявлениям. Уведомления о заявках и платежах отправляются всегда, независимо от этих настроек.",
   "profileTheme": "Тема",
   "profileThemeLight": "Светлая",

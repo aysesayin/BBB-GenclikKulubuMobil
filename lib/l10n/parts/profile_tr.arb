@@ -72,7 +72,6 @@
   "profileNotifChannelPush": "Anlık bildirim",
   "profileNotifChannelSms": "SMS",
   "profileNotifChannelEmail": "E-posta",
-  "profileNotifChannelWhatsapp": "WhatsApp",
   "profileNotifTransactionalNote": "Kanallar kampanya ve duyurular içindir. Başvuru ve ödeme bildirimleri bu ayarlardan bağımsız olarak her zaman gönderilir.",
   "profileTheme": "Tema",
   "profileThemeLight": "Açık",

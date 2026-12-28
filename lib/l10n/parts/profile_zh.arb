@@ -63,7 +63,6 @@
   "profileNotifChannelPush": "推送通知",
   "profileNotifChannelSms": "短信",
   "profileNotifChannelEmail": "电子邮件",
-  "profileNotifChannelWhatsapp": "WhatsApp",
   "profileNotifTransactionalNote": "这些渠道用于活动和公告。申请和付款通知不受这些设置影响，始终会发送。",
   "profileTheme": "主题",
   "profileThemeLight": "浅色",

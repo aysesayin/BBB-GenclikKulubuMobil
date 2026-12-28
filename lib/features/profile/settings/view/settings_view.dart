@@ -246,7 +246,6 @@ class _Content extends StatelessWidget {
                 channel(l.profileNotifChannelPush, null, ch.push, (c, v) => c.copyWith(push: v), enabled: ch.commercial),
                 channel(l.profileNotifChannelSms, null, ch.sms, (c, v) => c.copyWith(sms: v), enabled: ch.commercial),
                 channel(l.profileNotifChannelEmail, null, ch.email, (c, v) => c.copyWith(email: v), enabled: ch.commercial),
-                channel(l.profileNotifChannelWhatsapp, null, ch.whatsapp, (c, v) => c.copyWith(whatsapp: v), enabled: ch.commercial),
               ],
             ),
             Padding(

@@ -65,7 +65,6 @@
   "profileNotifChannelPush": "Push notifications",
   "profileNotifChannelSms": "SMS",
   "profileNotifChannelEmail": "Email",
-  "profileNotifChannelWhatsapp": "WhatsApp",
   "profileNotifTransactionalNote": "Channels apply to campaigns and announcements. Application and payment notifications are always sent regardless of these settings.",
   "profileTheme": "Theme",
   "profileThemeLight": "Light",

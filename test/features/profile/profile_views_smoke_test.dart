@@ -457,9 +457,10 @@ void main() {
     await pump(tester, const SettingsView());
     expect(find.text('Kampanya ve duyurular'), findsOneWidget);
     expect(find.text('Seri hatırlatıcı'), findsNothing);
-    final whatsapp = find.widgetWithText(SettingsSwitchRow, 'WhatsApp');
-    await tester.scrollUntilVisible(whatsapp, 200, scrollable: find.byType(Scrollable).first);
-    expect(tester.widget<SettingsSwitchRow>(whatsapp).onChanged, isNull);
+    final email = find.widgetWithText(SettingsSwitchRow, 'E-posta');
+    await tester.scrollUntilVisible(email, 200, scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<SettingsSwitchRow>(email).onChanged, isNull);
+    expect(find.widgetWithText(SettingsSwitchRow, 'WhatsApp'), findsNothing); // WhatsApp kanalı ayarlarda yok
     expect(tester.widget<SettingsSwitchRow>(find.widgetWithText(SettingsSwitchRow, 'Kampanya ve duyurular')).onChanged, isNotNull);
     expect(tester.takeException(), isNull);
   });
