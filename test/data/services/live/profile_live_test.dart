@@ -20,6 +20,7 @@ import 'package:bbb_genclik_kulubu_app/data/services/live/live_coupon_service.da
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_notification_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_profile_service.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_support_service.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/application_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/coupon_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/notification_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/profile_mappers.dart';
@@ -81,7 +82,6 @@ void main() {
       expect(u.emailMasked, 'de****@example.com');
       expect(u.level, 1);
       expect(u.buanBalance, 0);
-      expect(ProfileMappers.statsFromProfile(_map('profil.json')).eventsAttended, 3);
     });
 
     test('CocukProfiliDto → ChildProfile soyad kısaltılır', () {
@@ -295,6 +295,7 @@ void main() {
         'GET /api/v1/firsatlarim': 'firsatlarim.kullanildi.json',
       });
       final s = (await LiveProfileService(client, authService: MockAuthService()).stats()).dataOrNull!;
+      expect(s.eventsAttended, 1, reason: 'yalnız kendi onaylı ve başlamış kaydı; profil.kayitSayisi (3) değil');
       expect(s.pendingPayments, 1);
       expect(s.openSurveys, 2);
       expect(s.totalBuanEarned, 350, reason: 'puanlarim.kazanilanToplam');
@@ -308,7 +309,28 @@ void main() {
       expect(s2.openSurveys, 0);
       expect(s2.totalBuanEarned, 0);
       expect(s2.opportunitiesUsed, 0);
-      expect(s2.eventsAttended, s.eventsAttended);
+      expect(s2.eventsAttended, 0, reason: 'liste yoksa sayaç 0; tüm başvuruları sayan kayitSayisi kullanılmaz');
+    });
+
+    test('ApplicationMappers.countsAsAttended: kesinleşmiş ve başlamış kayıt; iptal, ödemesiz, yedek, veli kaydı sayılmaz', () {
+      final today = DateTime(2026, 12, 28);
+      bool c(Map<String, dynamic> j, {bool kids = false}) =>
+          ApplicationMappers.countsAsAttended({'katilimciTipi': 'KENDISI', ...j}, today: today, includeChildren: kids);
+      expect(c({'durum': 'ONAYLANDI', 'baslangicTarihi': '2026-12-01'}), isTrue);
+      expect(c({'durum': 'ONAYLANDI', 'baslangicTarihi': '2026-12-28'}), isTrue, reason: 'bugün başlayan');
+      expect(c({'durum': 'ONAYLANDI', 'baslangicTarihi': '2027-01-10'}), isFalse, reason: 'henüz başlamadı');
+      expect(c({'durum': 'ONAYLANDI', 'baslangicTarihi': '2026-12-01', 'seansTarihi': '2027-01-03'}), isFalse, reason: 'seans günü gelmedi');
+      expect(c({'durum': 'ONAYLANDI', 'seansTarihi': '2027-01-03', 'girisAni': '2026-12-28T09:00:00Z'}), isTrue, reason: 'bilet okutuldu');
+      expect(c({'durum': 'TAMAMLANDI', 'baslangicTarihi': '2026-09-01'}), isTrue);
+      expect(c({'durum': 'BIRAKTI', 'baslangicTarihi': '2026-09-01'}), isTrue);
+      for (final d in ['BEKLEMEDE', 'BEKLEME_LISTESI', 'BELGE_INCELEMEDE', 'IPTAL', 'VATANDAS_IPTAL']) {
+        expect(c({'durum': d, 'baslangicTarihi': '2026-12-01'}), isFalse, reason: d);
+      }
+      expect(c({'durum': 'IPTAL', 'odemeTamamlanmadi': true, 'baslangicTarihi': '2026-12-01'}), isFalse);
+      expect(c({'durum': 'ONAYLANDI', 'veliKaydiMi': true, 'baslangicTarihi': '2026-12-01'}), isFalse, reason: 'veli eşlik kaydı');
+      final kid = {'durum': 'ONAYLANDI', 'katilimciTipi': 'COCUGU', 'baslangicTarihi': '2026-12-01'};
+      expect(c(kid), isFalse, reason: 'velinin oturumunda çocuğun kaydı');
+      expect(c(kid, kids: true), isTrue, reason: 'çocuk oturumunda kendi kaydı');
     });
 
     test('LiveProfileService.stats çocukta: veliye ait anket sayacı ve izni kapalı BUAN/FIRSAT uçları istenmez', () async {
@@ -325,6 +347,7 @@ void main() {
       expect(s.totalBuanEarned, 0);
       expect(s.opportunitiesUsed, 0);
       expect(s.pendingPayments, 1, reason: 'Başvurularım çocukta salt okunur açık');
+      expect(s.eventsAttended, 1, reason: 'çocuk oturumunda liste yalnız çocuğun; ödeme bekleyen sayılmaz');
       for (final path in ['anket/bekleyenler', 'anketler/genel', 'puanlarim', 'firsatlarim', 'buan/lig', 'buan/rozetler']) {
         expect(adapter.calls.where((c) => c.contains('/api/v1/$path')), isEmpty, reason: path);
       }

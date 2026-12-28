@@ -82,8 +82,8 @@ Havuz = branşı "yüz" içeren tesis; tenis = `sporDali=tenis`; yüzme beyanı 
 rezervasyon 5 dk, takvim ±3 gün; onayla yanıtı `TAMAMLANDI`/`KONTENJAN_DOLDU` yorumu; `odeme/baslat` → `yonlendirme` (FORM/HTML: site ara sayfası, YONLENDIR: `redirectUrl`);
 etkinlik = `ETKINLIK` kategorili program, başvuru = rezervasyon + onay (beyan, form yanıtı ve onay metni kabulleri yer tutmada gider; bakiye ve kupon kullanılmaz);
 tesis kimliği slug; bildirim kategorisi `olayKodu`'ndan; tercihler kanal ↔ kategori; belge `varlikTipi/varlikId`;
-destek türü kategori adından; indirim belgesi `varlikId=hakId` ile bağlanır; çocuklar girişte eşitlenir; `kayitSayisi`
-= katılım; hesap silme destek kaydıyla istenir; token 15 dk, 45 sn önce yenileme.
+destek türü kategori adından; indirim belgesi `varlikId=hakId` ile bağlanır; çocuklar girişte eşitlenir; katılım
+`kayitlarim`'dan (kesinleşmiş ve başlamış kayıt; `kayitSayisi` iptal dahil tüm başvurular); hesap silme destek kaydıyla istenir; token 15 dk, 45 sn önce yenileme.
 
 ## Teslim sırası
 

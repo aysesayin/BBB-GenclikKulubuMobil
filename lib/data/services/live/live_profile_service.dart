@@ -89,9 +89,11 @@ class LiveProfileService extends ProfileService {
   static bool get _buan => LiveFeatures.on(LiveDomain.buan);
   static Future<ApiResult<T>> _skip<T>() async => Failure<T>(const UnavailableException());
 
-  /// Ayrı istatistik ucu yok: sayaçlar `profil` yanıtından (aynı önbellek anahtarı) ve listelerden türetilir:
+  /// Ayrı istatistik ucu yok: `profil` yalnız oturumu doğrular (aynı önbellek anahtarı), sayaçlar listelerden türetilir:
   /// toplam kazanılan ← `puanlarim` özetindeki `kazanilanToplam`, kullanılan fırsat ← `firsatlarim?durum=KULLANILDI`
-  /// sayfa toplamı, "ödeme bekliyor" ← `kayitlarim` durumları, "N açık" ← `anket/bekleyenler` + yanıtlanmamış
+  /// sayfa toplamı, katıldığın etkinlik ve "ödeme bekliyor" ← `kayitlarim` durumları
+  /// ([ApplicationMappers.countsAsAttended]; `profil.kayitSayisi` iptal ve ödenmemiş dahil tüm başvurulardır,
+  /// kullanılmaz), "N açık" ← `anket/bekleyenler` + yanıtlanmamış
   /// `anketler/genel` ([LiveSurveyService.openCount]), ilçe sırası ← `buan/lig?kapsam=ILCE` (lige katılan), rozet vitrini ← `buan/rozetler`
   /// (kazanılanlar). Liste alınamazsa o sayaç 0 / rozet yok kalır; profil yine gelir; lig ya da rozet ucu yoksa o
   /// bölüm çizilmez ([ProfileStats.rankLive], [ProfileStats.badgesLive]).
@@ -102,13 +104,20 @@ class LiveProfileService extends ProfileService {
     final access = _childAccess();
     final buanOn = _buan && access.allows(ChildPermission.buan);
     final opportunityOn = access.allows(ChildPermission.opportunity);
-    final (profile, pendingPayments, openSurveys, earned, usedOpportunities, league, badges) = await (
-      _live.get(LiveEndpoints.profile, parse: (d) => ProfileMappers.statsFromProfile(Json.map(d)), cacheKey: 'profile.me'),
+    final today = DateTime.now();
+    final (profile, registrations, openSurveys, earned, usedOpportunities, league, badges) = await (
+      _live.get(LiveEndpoints.profile, parse: (_) => const ProfileStats(), cacheKey: 'profile.me'),
       _live.get(
         LiveEndpoints.registrations,
-        parse: (d) => LiveJson.maps(d is Map ? d['kayitlar'] : d)
-            .where((j) => ApplicationMappers.status(LiveJson.str(j, 'durum'), LiveJson.str(j, 'odemeDurumu')) == ApplicationStatus.pendingPayment)
-            .length,
+        parse: (d) {
+          final rows = LiveJson.maps(d is Map ? d['kayitlar'] : d);
+          return (
+            pending: rows
+                .where((j) => ApplicationMappers.status(LiveJson.str(j, 'durum'), LiveJson.str(j, 'odemeDurumu')) == ApplicationStatus.pendingPayment)
+                .length,
+            attended: rows.where((j) => ApplicationMappers.countsAsAttended(j, today: today, includeChildren: access.isChild)).length,
+          );
+        },
         cacheKey: 'live.kayitlarim',
       ),
       access.isChild ? Future.value(const Success(0)) : LiveSurveyService.openCount(_live),
@@ -133,7 +142,8 @@ class LiveProfileService extends ProfileService {
     final earnedBadges = [...?badges.dataOrNull?.where((b) => b.earned)];
     return profile.map(
       (s) => s.copyWith(
-        pendingPayments: pendingPayments.dataOrNull ?? 0,
+        eventsAttended: registrations.dataOrNull?.attended ?? 0,
+        pendingPayments: registrations.dataOrNull?.pending ?? 0,
         openSurveys: openSurveys.dataOrNull ?? 0,
         totalBuanEarned: earned.dataOrNull ?? 0,
         opportunitiesUsed: usedOpportunities.dataOrNull ?? 0,

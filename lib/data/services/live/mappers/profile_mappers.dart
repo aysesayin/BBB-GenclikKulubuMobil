@@ -4,7 +4,6 @@ import '../../../models/profile/child_approval.dart';
 import '../../../models/profile/child_profile.dart';
 import '../../../models/profile/discount.dart';
 import '../../../models/profile/my_rating.dart';
-import '../../../models/profile/profile_stats.dart';
 import '../../../models/profile/user_document.dart';
 import '../../../models/profile/user_profile.dart';
 
@@ -49,10 +48,6 @@ abstract final class ProfileMappers {
     final d = DateTime.tryParse(v.substring(0, 10));
     return d == null ? null : DateTime(d.year, d.month, d.day);
   }
-
-  /// Profil sayaçları: canlıda ayrı istatistik ucu yok; `VatandasDto.kayitSayisi` tek sayaçtır.
-  // TODO(varsayım): `eventsAttended` ← `kayitSayisi` (program kayıtları); BUAN/rozet/sıralama 0 kalır (karo gizlenir).
-  static ProfileStats statsFromProfile(Map<String, dynamic> j) => ProfileStats(eventsAttended: _i(j['kayitSayisi']));
 
   /// `GET profil/cocuklar` öğesi (CocukProfiliDto). KVKK: soyad baş harfe indirilir ("Deniz S.").
   static ChildProfile child(Map<String, dynamic> j) {

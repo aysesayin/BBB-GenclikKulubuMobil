@@ -30,6 +30,26 @@ abstract final class ApplicationMappers {
     _ => ApplicationStatus.unknown,
   };
 
+  /// Profildeki "Katıldığın etkinlik" sayacına girer mi? Sunucunun katılımcı kuralıyla aynı: kesinleşmiş kayıt
+  /// (ONAYLANDI, TAMAMLANDI, BIRAKTI), veli eşlik kaydı sayılmaz. Onaylı kayıt başladıysa sayılır (seansta seans günü,
+  /// değilse ilk gün bugün ya da önce; bilet okutulduysa hemen). İptal, ödeme bekleyen, yedek, belge incelemede ve
+  /// ödemesi tamamlanmayan sayılmaz. Velinin oturumunda çocuk adına kayıt sayılmaz (katılan çocuktur); çocuk
+  /// oturumunda liste zaten yalnız çocuğun kayıtlarıdır ([includeChildren]).
+  static bool countsAsAttended(Map<String, dynamic> j, {required DateTime today, bool includeChildren = false}) {
+    if (LiveJson.flag(j, 'odemeTamamlanmadi') || LiveJson.flag(j, 'veliKaydiMi')) return false;
+    if (!includeChildren && LiveJson.str(j, 'katilimciTipi') == childType) return false;
+    switch (LiveJson.str(j, 'durum')) {
+      case 'TAMAMLANDI' || 'BIRAKTI':
+        return true;
+      case 'ONAYLANDI':
+        if (j['girisAni'] != null) return true;
+        final d = LiveJson.date(j['seansTarihi']) ?? LiveJson.date(j['baslangicTarihi']);
+        return d == null || !DateTime(d.year, d.month, d.day).isAfter(DateTime(today.year, today.month, today.day));
+      default:
+        return false;
+    }
+  }
+
   /// Sunucunun verdiği program yolu (`/programlar/…`, `/havuzlar/{tesis}/{program}`, `/spor-okullari/…`) → uygulamadaki
   /// program ya da seans sayfası; yol yoksa null. Tanınmayan yol [programId] ile program sayfasını açar.
   static AppLink? programLink(Object? path, {String programId = ''}) {
