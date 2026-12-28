@@ -14,6 +14,8 @@ import 'core/router/navigator_keys.dart';
 import 'core/router/routes.dart';
 import 'core/router/top_location.dart';
 import 'core/services/connectivity_service.dart';
+import 'core/services/crash_reporter.dart';
+import 'core/services/live_crash_reporter.dart';
 import 'core/session/child_access_controller.dart';
 import 'core/session/session_controller.dart';
 import 'core/storage/cache_store.dart';
@@ -83,6 +85,8 @@ class _GenclikAppState extends State<GenclikApp> {
   @override
   void initState() {
     super.initState();
+    // Hata bildirimine açık sayfanın yolu eklenir.
+    if (sl<CrashReporter>() case final LiveCrashReporter reporter) reporter.page = () => _path;
     _childAccess?.start();
     _wasSignedIn = sl<SessionController>().isAuthenticated;
     sl<SessionController>().addListener(_onSession);

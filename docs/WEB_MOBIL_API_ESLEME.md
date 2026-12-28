@@ -150,6 +150,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
 | GET | `/diller` | ✅ bağlı | live_content_service |
+| POST | `/client-hatalari` | ✅ bağlı (sunucuda `uygulama: mobil` tanınınca kaydedilir) | live_crash_reporter |
 
 ### Dosya — 4/4
 

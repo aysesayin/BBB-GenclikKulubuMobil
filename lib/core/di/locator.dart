@@ -28,6 +28,7 @@ import '../router/navigator_keys.dart';
 import '../services/analytics_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/crash_reporter.dart';
+import '../services/live_crash_reporter.dart';
 import '../services/oidc_browser_flow.dart';
 import '../services/push/push_config.dart';
 import '../services/push/push_service.dart';
@@ -102,7 +103,13 @@ Future<void> setupLocator() async {
     ..registerSingleton<UiPrefsController>(UiPrefsController(cache))
     ..registerSingleton<LocaleController>(LocaleController(cache))
     ..registerSingleton<AnalyticsService>(DebugAnalyticsService())
-    ..registerSingleton<CrashReporter>(DebugCrashReporter())
+    // Canlı pakette yakalanmamış hatalar kendi sunucumuza bildirilir (oturumsuz istemci: bildirim anonim); geliştirme
+    // ve mock derlemesinde yalnız konsola yazılır.
+    ..registerSingleton<CrashReporter>(
+      ApiConfig.isLive && !kDebugMode
+          ? LiveCrashReporter(dio: Dio(DioClient.baseOptions().copyWith(baseUrl: ApiConfig.liveBaseUrl)))
+          : DebugCrashReporter(),
+    )
     ..registerSingleton<ConnectivityService>(ConnectivityService());
   sl.registerSingleton<SessionController>(SessionController(secure: sl(), cache: cache));
   _clearScreenMemoOnChange(sl<SessionController>(), sl<LocaleController>());

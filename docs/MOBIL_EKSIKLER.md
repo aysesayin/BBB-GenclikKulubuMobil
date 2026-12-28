@@ -116,7 +116,7 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
 |---|---|---|
 | C1 | Push bildirimi | ⚠️ Mobilde kurulu: FCM, token kaydı, dokununca ilgili ekran, uygulama öndeyken şerit, izin kartı, Android kanalları (bkz. [PUSH_BILDIRIM.md](PUSH_BILDIRIM.md)). Firebase projesi `bbb-genclik-kulubu` kuruldu (Android ve iOS ayarı hazır); APNs ve backend'in canlı ayarı bekleniyor (FCM gönderimi web main'de, `25bbd7127`, 13 Ara) |
 | C2 | Alt sekmelerin çoğu "Çok yakında" | ✅ 14 Ara (`e514b3c`): uygulamada "Yakında" yok; ucu olmayan ya da hata veren bölüm çizilmez |
-| C3 | Analytics ve çökme raporu bağlı değil | ◻️ `analytics_service.dart` ve `crash_reporter.dart` `TODO(varsayım)`: servis seçilmedi (Firebase Analytics / Crashlytics / Sentry; veri yurt dışına çıkacaksa KVKK), yayın öncesi karar gerekiyor |
+| C3 | Analytics ve çökme raporu bağlı değil | ⚠️ 21 Ara: yakalanmamış hatalar canlı pakette kendi sunucumuza bildirilir (`live_crash_reporter.dart` → `POST client-hatalari`, panelde Sistem logları; anonim, üçüncü taraf yok). Sunucu `uygulama: mobil` değerini tanıyana kadar 400 döner, uygulama sessiz geçer. Analytics servisi seçilmedi (`analytics_service.dart`, KVKK kararı) |
 | C4 | `live_endpoints.dart` başlığı v0.32.2'ye göre | ✅ 14 Ara: backend main `13548004` ile doğrulandı; uç bazında liste `WEB_MOBIL_API_ESLEME.md` |
 | C5 | 300 satır sınırını aşan dosyalar | ⚠️ 14 Ara'da 29 dosyadan 5'i bölündü. 15 Ara (`17e729a`): 25 dosya 300 satırı aşıyor (üretilen dosyalar hariç); yeni gelenler `deal_art_painter.dart` (585) ve `home_banner_carousel.dart` (515). En büyükleri `buan_mappers.dart` (719), `live_buan_tasks_service.dart` (645), `place_mappers.dart` (592), `deal_art_painter.dart` (585), `home_banner_carousel.dart` (515), `card_usage.dart` (488), `live_profile_service.dart` (487), `payment_view.dart` (483) |
 | C6 | Tenis akışı web'den ayrıştı | ◻️ web 13 Ara'da tenisi ayrı, sekmesiz bir akışa çevirdi (`/tenis/[tesis]/[program]`, seçilen saat doğrudan kayda); mobilde tenis Spor Okulları içinde sekme. Çalışıyor, görünüm farklı. Tenis kataloğu `sporDali=tenis` slug'ıyla çekiliyor; slug 14 Ara'da web tohumundan (`HizmetBolumleriSeed`) ve sitenin `TENIS_SLUG`'ından doğrulandı. Açık olan yalnız görünüm kararı |
@@ -152,7 +152,7 @@ düğme "Satın al" (yeni kayda başlanınca ve ekrandan ödemeye geçmeden çı
    Hepsi yalnız birim/duman testleriyle sınandı.
 4. Web main'deki BU'AN Kazan (`016e02d53`) sunucuya kurulunca Cevapla / Fikrin ile / Çek Kazan'ı; ilgi alanları
    (`e3899b40f`) kurulunca ilgi alanı kaydını canlıda dene (mobil tarafı hazır).
-5. **C1** push: APNs anahtarı ve backend FCM ayarı. **C3** analytics ve çökme raporu kararı.
+5. **C1** push: APNs anahtarı ve backend FCM ayarı. **C3** analytics kararı; hata bildirimi için sunucuda `mobil` değeri.
 6. **C6** tenis: web'deki sekmesiz akışa geçilecekse tasarım kararı.
 7. **C5** kalan 25 büyük dosya; her biri kendi alanıyla birlikte ele alınmalı (BU'AN, mekân, kart, ödeme, ana sayfa).
 8. Belge seçicide PDF ve dosyalardan seçimi cihazda dene (Android `content://` kopyası, iOS Dosyalar).

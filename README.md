@@ -182,8 +182,8 @@ Sunucu ayrı depoda (bbbgenclikkulubu-web); bu depoda backend kodu yok.
 
 Ürün tarafındaki açık işler: `docs/MOBIL_EKSIKLER.md`. Derleme ve ortam notları:
 
-- Analitik ve çökme raporu bağlı değil (`DebugAnalyticsService`, `DebugCrashReporter`; servis kararı bekliyor). Push
-  (FCM) mobilde kurulu; APNs anahtarı ve sunucu yayını bekleniyor.
+- Analitik bağlı değil (`DebugAnalyticsService`; servis kararı bekliyor). Yakalanmamış hatalar canlı pakette kendi
+  sunucumuza gider (`LiveCrashReporter` → `client-hatalari`; sunucuda `mobil` uygulaması tanınınca kaydedilir). Push (FCM) mobilde kurulu; APNs anahtarı ve sunucu yayını bekleniyor.
 - Canlı kontenjan WebSocket yerine 30 sn yenileme.
 - Cüzdana ekle (Apple / Google Wallet) yok, düğme çizilmez. Android SMS Retriever yok (SMS kodu yalnız demo kayıt akışında).
 - `permission_handler` iOS'ta Podfile makroları gerektirir (ilk `pod install` sonrası `PERMISSION_SENSORS=1`).

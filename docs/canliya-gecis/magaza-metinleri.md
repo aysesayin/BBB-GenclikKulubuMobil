@@ -71,7 +71,8 @@ Uygulamanın canlı sistemdeki gerçek davranışına göre hazırlandı; KVKK s
 | Cihaz kimlikleri | Evet | Push bildirimi, BU'AN adım / uygulama girişi | Push token (`cihazlar/token`) ve kurulum kimliği (`cihazKimligi`) |
 | Kullanıcı içeriği | Evet (isteğe bağlı) | Program ve tesis değerlendirmesi, Fikrin ile Kazan | Değerlendirme yorumu herkese açık listede görünür (isteğe bağlı anonim) |
 | Takvim | Hayır (veri okunmaz) | "Takvime ekle" | Sistem penceresiyle etkinlik eklenir; iOS 15–16 izin sorar, takvim okunmaz |
-| Uygulama etkinliği / analitik | Hayır | — | Analitik/çökme raporu servisi yok. Arama sonucuna dokununca sorgu metni `arama/tiklama` ile sunucuya gider (⟨arama geçmişi sayılır mı, teyit⟩) |
+| Uygulama bilgisi (kilitlenme günlükleri) | Evet | Hata giderme | Yakalanmamış hatanın metni, sayfanın yolu, sürüm ve işletim sisteminin adı kendi sunucumuza gider; hesaba bağlanmaz, e-posta / telefon / T.C. no silinir |
+| Uygulama etkinliği / analitik | Hayır | — | Analitik servisi yok. Arama sonucuna dokununca sorgu metni `arama/tiklama` ile sunucuya gider (⟨arama geçmişi sayılır mı, teyit⟩) |
 | Reklam kimliği | Hayır | — | Reklam yok |
 
 - Veriler aktarım sırasında şifrelenir: **Evet** (HTTPS).

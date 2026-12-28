@@ -37,7 +37,7 @@ yükseltilir (önce değil: eski sürümler kilitlenir).
 | ✅ | Hesap silme: KVKK talebi uygulama içinden destek kaydı olarak (site ile aynı yol) | Tamam |
 | ✅ | "Takvime ekle" (`add_2_calendar`): Android izinsiz, iOS 17+ izinsiz, iOS 15–16 takvim izni (Info.plist metinleri eklendi) | Tamam · cihazda denenecek |
 | ⏳ | Push (FCM) mobilde hazır (`--dart-define-from-file=push.prod.json`); APNs anahtarı ve sunucu yayını bekleniyor (ayrıntı `../PUSH_BILDIRIM.md`, yalnız yerelde) | Hesap + sunucu bekliyor |
-| ⏳ | Çökme raporu: hata yakalayıcılar hazır (`CrashReporter`); servis (Crashlytics ya da Sentry) ve hesabı | Karar bekliyor |
+| ⏳ | Çökme raporu: uygulama hataları kendi sunucumuza bildirir (`LiveCrashReporter` → `client-hatalari`) | Sunucuda `mobil` değerinin tanınması bekleniyor |
 | ⏳ | GitHub depo sırları: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Bekliyor |
 | ⏳ | Yükleme anahtarı + parolası kurumun güvenli alanında yedeklenecek | Bekliyor |
 

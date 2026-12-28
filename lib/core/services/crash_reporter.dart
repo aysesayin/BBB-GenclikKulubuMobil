@@ -1,14 +1,13 @@
 import 'package:flutter/foundation.dart';
 
-/// Çökme ve beklenmeyen hata bildirimi. Servis seçilince (Firebase Crashlytics ya da Sentry) bu arayüzün bir
-/// uygulaması yazılır ve locator'da [DebugCrashReporter] yerine bağlanır; [installCrashHandlers] değişmez.
+/// Çökme ve beklenmeyen hata bildirimi. Canlı pakette `LiveCrashReporter` (kendi sunucumuz), geliştirme ve mock
+/// derlemesinde [DebugCrashReporter]; hangisinin kullanılacağı locator'da seçilir.
 abstract interface class CrashReporter {
   /// [fatal]: çerçeve dışında kalan, yakalanmamış (uygulamayı düşürebilecek) hata.
   Future<void> record(Object error, StackTrace? stack, {bool fatal = false, String? reason});
 }
 
-/// TODO(varsayım): çökme raporu servisi henüz seçilmedi (Crashlytics / Sentry; veri yurt dışına çıkacaksa KVKK
-/// aydınlatmasına eklenmeli). O zamana dek hatalar yalnız geliştirme konsoluna yazılır.
+/// Hataları yalnız geliştirme konsoluna yazar.
 class DebugCrashReporter implements CrashReporter {
   @override
   Future<void> record(Object error, StackTrace? stack, {bool fatal = false, String? reason}) async {

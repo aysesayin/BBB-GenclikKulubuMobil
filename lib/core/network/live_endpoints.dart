@@ -326,5 +326,7 @@ class LiveEndpoints {
   // Görünür ve yayında sorusu olan kategoriler [{kod, ad, sira}], panel sırasıyla (anonim). Eski sunucuda 404: SSS
   // sayfası düz listeye döner.
   static const faqCategories = '/icerik/sss/kategoriler'; // ?dil=
+  // Uygulama hataları (anonim; panelde Sistem logları). Site ve panelin tarayıcı hatalarıyla aynı uç.
+  static const clientErrors = '/client-hatalari';
   static const languages = '/diller';
 }
