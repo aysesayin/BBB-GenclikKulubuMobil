@@ -30,8 +30,15 @@ extension ApplyRules on ApplicationFormViewModel {
   };
 
   bool get requiresSwim => legacyDeclarations && (program?.requiresSwimConfirmation ?? false);
-  bool get showParentConsent =>
-      legacyDeclarations && (participant?.age ?? ApplicationFormViewModel.adultAge) < ApplicationFormViewModel.adultAge;
+
+  /// Yaşı bilinmeyen çocukta da veli izni istenir.
+  bool get showParentConsent {
+    final who = participant;
+    if (!legacyDeclarations || who == null) return false;
+    final age = who.age;
+    return age == null ? who.relation == Relation.child : age < ApplicationFormViewModel.adultAge;
+  }
+
 
   /// Seçili grubun (grupsuz programda programın) kontenjanı dolu mu? Grup seçilmeden karar verilmez.
   bool get isFull {

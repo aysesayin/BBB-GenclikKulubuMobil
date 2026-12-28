@@ -381,7 +381,7 @@ abstract final class SessionMappers {
     return Participant(
       id: LiveJson.str(j, 'id'),
       name: relation == Relation.self ? '${LiveJson.str(j, 'ad')} ${LiveJson.str(j, 'soyad')}'.trim() : LiveJson.str(j, 'ad'),
-      age: age < 0 ? 0 : age,
+      age: age < 0 ? null : age,
       gender: gender(j['cinsiyet'] as String?),
       relation: relation,
       surname: relation == Relation.self ? '' : LiveJson.str(j, 'soyad').trim(),

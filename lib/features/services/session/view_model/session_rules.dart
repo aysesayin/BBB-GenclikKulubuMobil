@@ -34,14 +34,17 @@ List<RuleIssue> evaluateRules({required ItemRules rules, required Participant pa
     out.add(RuleIssue(RuleIssueKind.gender, gender: g));
   }
   final a = rules.ageRules;
-  final minAge = math.max(rules.minAge ?? 0, a.minAge);
+  // Programın kendi yaş aralığı genel alt sınırdan (6) önce gelir: bebek havuzunda (ör. 0–3 yaş) genel sınır uygulanmaz.
+  final minAge = rules.minAge ?? ((rules.maxAge ?? a.minAge) < a.minAge ? 0 : a.minAge);
   final age = participant.age;
+  // Yaşı bilinmiyorsa yaş kuralı uygulanmaz (sunucu karar verir).
+  if (age == null) return out;
   if (age < minAge) {
     out.add(RuleIssue(RuleIssueKind.minAge, min: minAge));
   } else if (rules.maxAge != null && age > rules.maxAge!) {
     out.add(RuleIssue(RuleIssueKind.maxAge, max: rules.maxAge!));
   } else if (age <= a.guardianUntil) {
-    out.add(RuleIssue(RuleIssueKind.guardian, min: a.minAge, max: a.guardianUntil));
+    out.add(RuleIssue(RuleIssueKind.guardian, min: math.min(a.minAge, minAge), max: a.guardianUntil));
   } else if (age <= a.permissionUntil) {
     // TODO(varsayım): Veli izin belgesi girişte kontrol edilir; uygulamadan yükleme akışı yok.
     out.add(RuleIssue(RuleIssueKind.permission, min: a.guardianUntil + 1, max: a.permissionUntil));

@@ -189,7 +189,7 @@ class _WhoTabs extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         child: SegmentedTabs(
-          labels: [for (final x in list) x.relation == Relation.child ? l.svcWhoChild(x.name, '${x.age}') : l.svcWhoSelf],
+          labels: [for (final x in list) x.relation != Relation.child ? l.svcWhoSelf : x.age == null ? x.name : l.svcWhoChild(x.name, '${x.age}')],
           index: index < 0 ? 0 : index,
           onChanged: (i) => vm.selectParticipant(list[i].id),
         ),

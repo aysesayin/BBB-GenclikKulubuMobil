@@ -17,7 +17,7 @@ class ApplyPerson {
     return ApplyPerson(
       id: x.id,
       name: x.name,
-      age: x.age > 0 ? x.age : null,
+      age: x.age,
       child: child,
       gender: known ? x.gender : (child ? null : Gender.unknown),
     );

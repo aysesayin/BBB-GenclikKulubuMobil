@@ -210,7 +210,7 @@ class ApplyWhoPicker extends StatelessWidget {
 
   String _role(AppLocalizations l, Participant x) {
     final role = x.relation == Relation.child ? l.pscMyChild : l.svcWhoSelf;
-    return x.age > 0 ? l.pscRoleAge(role, '${x.age}') : role;
+    return x.age == null ? role : l.pscRoleAge(role, '${x.age}');
   }
 
   @override

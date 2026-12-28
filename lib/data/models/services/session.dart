@@ -22,7 +22,9 @@ abstract class Participant with _$Participant {
   const factory Participant({
     required String id,
     required String name,
-    required int age,
+
+    /// Tamamlanmış yaş; 0 = bir yaşından küçük bebek, null = bilinmiyor.
+    required int? age,
     @JsonKey(unknownEnumValue: Gender.unknown) @Default(Gender.unknown) Gender gender,
     @JsonKey(unknownEnumValue: Relation.unknown) @Default(Relation.self) Relation relation,
 

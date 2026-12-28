@@ -36,6 +36,13 @@ const self = '01930000-0000-7000-8000-000000000901';
 const child = '01930000-0000-7000-8000-000000000902';
 
 void main() {
+  test('katılımcı yaşı: 0 yaş korunur, yaş ve doğum tarihi yoksa bilinmiyor', () {
+    int? age(Map<String, dynamic> j) => SessionMappers.participant({'id': 'c', 'ad': 'Can', ...j}, relation: Relation.child).age;
+    expect(age({'yas': 0}), 0);
+    expect(age({'dogumTarihi': DateTime.now().subtract(const Duration(days: 60)).toIso8601String()}), 0);
+    expect(age({'yas': null}), isNull);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('eşleyiciler', () {

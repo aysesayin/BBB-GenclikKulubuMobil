@@ -198,6 +198,15 @@ void main() {
       expect(young.blocking, isTrue);
       expect(evaluateRules(rules: rules.copyWith(maxAge: 15), participant: kSelf, slot: s).single.kind, RuleIssueKind.maxAge);
       expect(evaluateRules(rules: rules, participant: kSelf, slot: s), isEmpty);
+
+      // Bebek (0 yaş): programın kendi aralığı genel 6 yaş sınırından önce gelir; aralığı yoksa genel sınır.
+      final baby = kChild.copyWith(age: 0);
+      const guardian = RuleIssue(RuleIssueKind.guardian, max: 15);
+      expect(evaluateRules(rules: rules.copyWith(minAge: 0, maxAge: 3), participant: baby, slot: s).single, guardian);
+      expect(evaluateRules(rules: rules.copyWith(maxAge: 3), participant: baby, slot: s).single, guardian);
+      expect(evaluateRules(rules: rules, participant: baby, slot: s).single.kind, RuleIssueKind.minAge);
+      // Yaşı bilinmiyorsa yaş kuralı uygulanmaz.
+      expect(evaluateRules(rules: rules, participant: kChild.copyWith(age: null), slot: s), isEmpty);
     });
 
     test('katılımcı değişince kurallar yeniden hesaplanır', () async {

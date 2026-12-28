@@ -100,7 +100,7 @@ void main() {
 
     test('başvuru ekranının kişisi: kendi hesabında cinsiyet yoksa "yok", çocukta "bilinmiyor"', () {
       const self = Participant(id: 's', name: 'Ayşe', age: 30, gender: Gender.unknown, relation: Relation.self);
-      const kid = Participant(id: 'c', name: 'Elif', age: 0, gender: Gender.unknown, relation: Relation.child);
+      const kid = Participant(id: 'c', name: 'Elif', age: null, gender: Gender.unknown, relation: Relation.child);
       expect(ApplyPerson.of(self).gender, Gender.unknown);
       expect(ApplyPerson.of(self).age, 30);
       expect(ApplyPerson.of(kid).gender, isNull);
@@ -108,6 +108,19 @@ void main() {
       expect(ApplyPerson.of(kid).child, isTrue);
       const man = Participant(id: 'm', name: 'Ali', age: 30, gender: Gender.male, relation: Relation.self);
       expect(ApplyPerson.of(man).gender, Gender.male);
+    });
+
+    test('0 yaş bilinmiyor sayılmaz: bebek kendi yaş aralığına uyar, büyük aralığa uymaz', () {
+      const baby = Participant(id: 'b', name: 'Can', age: 0, relation: Relation.child);
+      final who = ApplyPerson.of(baby);
+      expect(who.age, 0);
+      expect(ProgramAgeRule.of(_event(min: 0, max: 3), who).fit, AgeFit.fits);
+      expect(ProgramAgeRule.of(_event(max: 3), who).fit, AgeFit.fits);
+      final young = ProgramAgeRule.of(_event(min: 4, max: 6), who);
+      expect(young.fit, AgeFit.tooYoung);
+      expect(young.min, 4);
+      const g03 = ApplicationGroup(id: 'g0', name: 'Bebek', minAge: 0, maxAge: 3, left: 5);
+      expect(ProgramAgeRule.of(_event(groups: [g03, _g79]), who).groups.map((g) => g.id), ['g0']);
     });
 
     test('doğum gününden önce bir yaş küçük sayılır', () {

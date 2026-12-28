@@ -53,7 +53,7 @@ class ApplySummaryCard extends StatelessWidget {
         ? ''
         : who.name.isEmpty
         ? l.svcWhoSelf
-        : who.relation == Relation.child && who.age > 0
+        : who.relation == Relation.child && who.age != null
         ? '${who.name} (${who.age})'
         : who.name;
     final fee = vm.serviceFee;
