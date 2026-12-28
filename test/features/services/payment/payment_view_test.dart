@@ -2,10 +2,12 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/utils/secure_screen.dart';
+import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/payment.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/cart_payment_launcher.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/payment/view/payment_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/payment/view_model/payment_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/payment/widgets/test_card_notice.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -38,7 +40,7 @@ void main() {
   tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SecureScreen.channel, null));
 
   /// Ödeme ekranını bir önceki sayfadan açar (sonuç `Navigator.pop` ile döner); banka görünümü sahte.
-  Future<void> open(WidgetTester tester, {PaymentRequest request = _request, DateTime Function()? now}) async {
+  Future<void> open(WidgetTester tester, {PaymentRequest request = _request, DateTime Function()? now, bool showTestCard = true}) async {
     tester.view.physicalSize = const Size(393 * 3, 852 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -63,6 +65,7 @@ void main() {
                       builder: (_) => PaymentView(
                         request: request,
                         createViewModel: () => PaymentViewModel(repo, request: request, now: now ?? () => DateTime(2026, 12, 5), wait: (_) async {}),
+                        showTestCard: showTestCard,
                         bankViewBuilder: (context, page, {required onReturned, required onFailed, required onReplied}) => Column(
                           children: [
                             Text('banka ${page.uri.path} ${page.body?['anahtar']}'),
@@ -99,15 +102,66 @@ void main() {
   testWidgets('test sürümünde test kartı gösterilir; "Kartı doldur" alanları doldurur ve kart bankaya gider', (tester) async {
     await open(tester);
     expect(find.text('Test kartı · yalnız test sürümünde görünür'), findsOneWidget);
+    expect(find.textContaining('Test kartı 1/'), findsNothing);
 
     await tester.tap(find.text('Kartı doldur'));
     await tester.pump();
-    expect((text(tester, 0), text(tester, 1), text(tester, 2)), ('4938 4101 5770 5591', '12/29', '453'));
+    expect((text(tester, 0), text(tester, 1), text(tester, 2), text(tester, 3)), ('4938 4101 5770 5591', '12/29', '453', 'TEST KULLANICI'));
+    expect(find.text('Test kartı 1/6'), findsOneWidget);
+    expect(find.textContaining('3D Secure şifresi 123456'), findsOneWidget);
 
     await tester.tap(find.text('120,00 ₺ öde'));
     await tester.pumpAndSettle();
     final (_, card) = repo.starts.single;
     expect((card.number, card.expiryMonth, card.expiryYear, card.cvv), ('4938410157705591', 12, 2029, '453'));
+  });
+
+  testWidgets('test kartı düğmesi her basışta sıradaki kartı doldurur, altıncıdan sonra başa döner', (tester) async {
+    await open(tester);
+    const expected = [
+      ('4938 4101 5770 5591', '12/29', '453'),
+      ('5421 1901 2209 0656', '04/28', '916'),
+      ('5421 1901 2294 4522', '04/28', '466'),
+      ('5521 0101 4082 9928', '12/29', '691'),
+      ('4938 4101 0906 8353', '12/29', '503'),
+      ('6501 7001 2215 3568', '11/28', '488'),
+      ('4938 4101 5770 5591', '12/29', '453'),
+    ];
+    for (final (i, card) in expected.indexed) {
+      await tester.tap(find.text(i == 0 ? 'Kartı doldur' : 'Sıradaki kartı doldur'));
+      await tester.pump();
+      expect((text(tester, 0), text(tester, 1), text(tester, 2)), card, reason: '${i + 1}. basış');
+      expect(text(tester, 3), 'TEST KULLANICI');
+      expect(find.text('Test kartı ${i % 6 + 1}/6'), findsOneWidget);
+      // Kutudaki ayrıntı da formdaki kartı gösterir.
+      expect(find.textContaining(card.$1), findsNWidgets(2));
+    }
+
+    // Sıradaki kart bankaya gider.
+    await tester.tap(find.text('Sıradaki kartı doldur'));
+    await tester.pump();
+    expect(find.text('Test kartı 2/6'), findsOneWidget);
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+    final (_, card) = repo.starts.single;
+    expect((card.number, card.expiryMonth, card.expiryYear, card.cvv), ('5421190122090656', 4, 2028, '916'));
+  });
+
+  testWidgets('test kartı düğmesi ekran okuyucuda adıyla okunur ve en az 48 px', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    expect(find.bySemanticsLabel('Kartı doldur'), findsOneWidget);
+    expect(tester.getSize(find.ancestor(of: find.text('Kartı doldur'), matching: find.byType(AppButton))).height, greaterThanOrEqualTo(48));
+    semantics.dispose();
+  });
+
+  testWidgets('gerçek sürümde test kartı kutusu ve doldurma düğmesi görünmez', (tester) async {
+    await open(tester, showTestCard: false);
+    expect(find.text('Kart bilgileri'), findsOneWidget);
+    expect(find.text('Test kartı · yalnız test sürümünde görünür'), findsNothing);
+    expect(find.text('Kartı doldur'), findsNothing);
+    expect(find.text('Sıradaki kartı doldur'), findsNothing);
+    expect(find.byType(TestCardNotice), findsNothing);
   });
 
   testWidgets('kart → 3D ara sayfası → dönüş → doğrulama → ödendi; ekran görüntüsü kilidi açılır ve kapanır', (tester) async {

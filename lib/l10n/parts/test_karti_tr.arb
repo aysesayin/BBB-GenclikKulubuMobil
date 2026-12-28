@@ -1,0 +1,15 @@
+{
+  "@@locale": "tr",
+  "svcTestCardNext": "Sıradaki kartı doldur",
+  "svcTestCardPosition": "Test kartı {index}/{count}",
+  "@svcTestCardPosition": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

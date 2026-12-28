@@ -1,0 +1,5 @@
+{
+  "@@locale": "en",
+  "svcTestCardNext": "Fill in next card",
+  "svcTestCardPosition": "Test card {index}/{count}"
+}

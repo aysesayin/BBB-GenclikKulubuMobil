@@ -39,7 +39,13 @@ typedef BankViewBuilder =
 /// Kart verisi yalnız bu ekranın alanlarındadır: istek yanıtlanınca ve ekrandan çıkarken silinir; ekran görüntüsü
 /// engellenir ([SecureScreen]).
 class PaymentView extends StatelessWidget {
-  const PaymentView({super.key, required this.request, @visibleForTesting this.createViewModel, @visibleForTesting this.bankViewBuilder});
+  const PaymentView({
+    super.key,
+    required this.request,
+    @visibleForTesting this.createViewModel,
+    @visibleForTesting this.bankViewBuilder,
+    @visibleForTesting this.showTestCard = TestCard.enabled,
+  });
 
   final PaymentRequest request;
   final PaymentViewModel Function()? createViewModel;
@@ -47,17 +53,22 @@ class PaymentView extends StatelessWidget {
   /// Testte web görünümünün yerine geçer.
   final BankViewBuilder? bankViewBuilder;
 
+  /// Test kartı kutusu ve doldurma düğmesi; gerçek (release) sürümde [TestCard.enabled] false. Test, gerçek sürümü
+  /// false ile dener.
+  final bool showTestCard;
+
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
     create: (_) => createViewModel?.call() ?? PaymentViewModel(sl<PaymentRepository>(), request: request),
-    child: _Body(bankViewBuilder: bankViewBuilder),
+    child: _Body(bankViewBuilder: bankViewBuilder, showTestCard: showTestCard),
   );
 }
 
 class _Body extends StatefulWidget {
-  const _Body({this.bankViewBuilder});
+  const _Body({this.bankViewBuilder, required this.showTestCard});
 
   final BankViewBuilder? bankViewBuilder;
+  final bool showTestCard;
 
   @override
   State<_Body> createState() => _BodyState();
@@ -69,6 +80,9 @@ class _BodyState extends State<_Body> {
   final _cvv = TextEditingController();
   final _holder = TextEditingController();
   bool _finished = false;
+
+  /// Son doldurulan test kartının [TestCard.cards] sırası (null → hiç doldurulmadı).
+  int? _testCard;
 
   /// iOS örtüsüne en son gönderilen açıklama: yalnız dil değişince yeniden gönderilir (klavye vb. her bağımlılık
   /// değişiminde değil).
@@ -115,11 +129,15 @@ class _BodyState extends State<_Body> {
     }
   }
 
-  /// Test sürümü: bankanın test kartını alanlara yazar (ad isteğe bağlı, dokunulmaz).
+  /// Test sürümü: bankanın sıradaki test kartını alanlara yazar (sonuncudan sonra baştan), ada test adı.
   void _fillTestCard(PaymentViewModel vm) {
-    _number.text = TestCard.number;
-    _expiry.text = TestCard.expiry;
-    _cvv.text = TestCard.cvv;
+    final i = TestCard.next(_testCard);
+    final card = TestCard.cards[i];
+    _number.text = card.number;
+    _expiry.text = card.expiry;
+    _cvv.text = card.cvv;
+    _holder.text = TestCard.holder;
+    setState(() => _testCard = i);
     vm.edited(_draft);
   }
 
@@ -253,7 +271,8 @@ class _BodyState extends State<_Body> {
                   cvv: _cvv,
                   holder: _holder,
                   onEdited: () => vm.edited(_draft),
-                  onFillTestCard: TestCard.enabled ? () => _fillTestCard(vm) : null,
+                  onFillTestCard: widget.showTestCard ? () => _fillTestCard(vm) : null,
+                  testCardIndex: _testCard,
                   onHoldExpired: () => _holdExpired(vm),
                 ),
               ),
@@ -283,6 +302,7 @@ class _CardForm extends StatelessWidget {
     required this.onEdited,
     this.onFillTestCard,
     required this.onHoldExpired,
+    this.testCardIndex,
   });
 
   final PaymentViewModel vm;
@@ -294,6 +314,9 @@ class _CardForm extends StatelessWidget {
 
   /// Yalnız test sürümünde ([TestCard.enabled]); null → test kartı kutusu çizilmez.
   final VoidCallback? onFillTestCard;
+
+  /// Formdaki test kartının sırası ([TestCardNotice.index]).
+  final int? testCardIndex;
 
   String? _error(BuildContext context, CardField field) {
     final l = context.l10n;
@@ -343,7 +366,7 @@ class _CardForm extends StatelessWidget {
                       child: HoldCountdown(until: holdUntil, left: () => vm.holdLeft ?? Duration.zero, onExpired: onHoldExpired, color: p.pinkT),
                     ),
             ),
-          if (onFillTestCard != null) TestCardNotice(onFill: enabled ? onFillTestCard : null),
+          if (onFillTestCard != null) TestCardNotice(index: testCardIndex, onFill: enabled ? onFillTestCard : null),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Column(
