@@ -142,6 +142,9 @@ class LiveEndpoints {
   static const programs = '/programlar';
   static String program(String id) => '/programlar/$id';
   static String programBySlug(String slug) => '/programlar/slug/$slug';
+  // Projeler: etkin (yayında, tarih aralığında) ve görünür programı olan projeler; programları `programlar?projeSlug=`.
+  static const projects = '/projeler';
+  static String project(String slug) => '/projeler/${Uri.encodeComponent(slug)}';
   static String programLessons(String id) => '/programlar/$id/dersler';
   static String programCalendar(String id) => '/programlar/$id/takvim';
   static String programConditions(String id) => '/programlar/$id/sartlar'; // ?cocukId= → KatilimSartlariDto (beyanlar, belge, veli kaydı)

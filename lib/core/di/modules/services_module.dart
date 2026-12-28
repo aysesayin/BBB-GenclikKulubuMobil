@@ -4,6 +4,7 @@ import '../../../data/repositories/application_repository.dart';
 import '../../../data/repositories/cart_repository.dart';
 import '../../../data/repositories/facility_repository.dart';
 import '../../../data/repositories/payment_repository.dart';
+import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/training_repository.dart';
 import '../../../data/services/application_service.dart';
 import '../../../data/services/cart_payment_launcher.dart';
@@ -13,8 +14,10 @@ import '../../../data/services/live/live_application_service.dart';
 import '../../../data/services/live/live_cart_service.dart';
 import '../../../data/services/live/live_facility_service.dart';
 import '../../../data/services/live/live_payment_service.dart';
+import '../../../data/services/live/live_project_service.dart';
 import '../../../data/services/live/live_training_service.dart';
 import '../../../data/services/payment_service.dart';
+import '../../../data/services/project_service.dart';
 import '../../../data/services/training_service.dart';
 import '../../../features/services/payment/payment_launcher.dart';
 import '../../network/dio_client.dart';
@@ -35,6 +38,10 @@ void registerServicesModule(GetIt sl) {
           : FacilityService(sl()),
     )
     ..registerLazySingleton<FacilityRepository>(() => FacilityRepositoryImpl(sl()))
+    ..registerLazySingleton<ProjectService>(
+      () => live ? LiveProjectService(sl<DioClient>(instanceName: liveInstance)) : const ProjectService(),
+    )
+    ..registerLazySingleton<ProjectRepository>(() => ProjectRepositoryImpl(sl()))
     ..registerLazySingleton<CartService>(
       () => live
           ? LiveCartService(

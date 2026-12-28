@@ -18,6 +18,7 @@ import 'home_events.dart';
 import 'home_header.dart';
 import 'home_icons.dart';
 import 'home_nearby_league.dart';
+import 'home_projects.dart';
 import 'home_shortcuts.dart';
 
 /// Kolay Mod Keşfet: büyük selam · arama · 5 büyük kısayol kartı · görevler (dikey, en çok 3)
@@ -45,6 +46,7 @@ class _HomeEasyContentState extends State<HomeEasyContent> {
 
   Widget _block(HomeBlock b) => switch (b) {
     HomeBlock.shortcuts => HomeShortcuts(items: widget.feed.shortcuts),
+    HomeBlock.projects => HomeProjects(projects: widget.feed.projects),
     HomeBlock.deals => HomeDeals(deals: widget.feed.deals),
     HomeBlock.events => HomeEvents(events: widget.feed.events),
     HomeBlock.league => HomeLeagueCard(league: widget.feed.league!),

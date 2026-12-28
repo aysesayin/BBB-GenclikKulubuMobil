@@ -85,6 +85,9 @@ abstract final class Routes {
   static const tennis = '$sportsSchools?sekme=tenis'; // Tenis sayfası (Spor Okulları'nda sekme yok)
   static String trainingBranch(String slug) => '/brans/${Uri.encodeComponent(slug)}'; // antrenman branşı (web /branslar/{slug})
   static String sessions(String itemId) => '/seans/$itemId';
+  // Sekme içinde, proje sayfası; [facility] → o tesis seçili açılır.
+  static String project(String slug, {String? facility}) =>
+      '/kesfet/projeler/${Uri.encodeComponent(slug)}${facility == null ? '' : '?tesis=${Uri.encodeComponent(facility)}'}';
   static const purchase = '/satin-al'; // tek kayıt: rezerv sayacı + ödeme özeti
   static const payment = '/odeme'; // kart bilgileri + 3D Secure (extra: PaymentRequest)
   static String apply(String programId) => '/basvuru/$programId'; // extra: ApplicationFormArgs

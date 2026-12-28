@@ -20,6 +20,7 @@ import '../../features/opportunities/opportunities_routes.dart';
 import '../../features/opportunities/view/opportunity_list_view.dart';
 import '../../features/profile/profile_routes.dart';
 import '../../features/profile/view/profile_view.dart';
+import '../../features/projects/projects_routes.dart';
 import '../../features/services/services_routes.dart';
 import '../../features/training/training_routes.dart';
 import '../network/api_endpoints.dart';
@@ -61,7 +62,7 @@ GoRouter createRouter(SessionController session, {ChildAccessController? childAc
               GoRoute(
                 path: Routes.home,
                 builder: (_, _) => const HomeView(),
-                routes: [...eventsKesfetRoutes, ...servicesKesfetRoutes, ...gamesKesfetRoutes],
+                routes: [...eventsKesfetRoutes, ...servicesKesfetRoutes, ...gamesKesfetRoutes, ...projectsKesfetRoutes],
               ),
             ]),
             StatefulShellBranch(routes: [

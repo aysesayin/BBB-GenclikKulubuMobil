@@ -17,6 +17,7 @@ import 'home_empty_card.dart';
 import 'home_events.dart';
 import 'home_header.dart';
 import 'home_nearby_league.dart';
+import 'home_projects.dart';
 import 'home_shortcuts.dart';
 import 'home_stories.dart';
 import 'home_tasks.dart';
@@ -50,6 +51,7 @@ class _HomeContentState extends State<HomeContent> {
     HomeBlock.tasks => HomeTasks(tasks: feed.tasks),
     HomeBlock.banners => HomeBannerCarousel(banners: feed.banners),
     HomeBlock.shortcuts => HomeShortcuts(items: feed.shortcuts),
+    HomeBlock.projects => HomeProjects(projects: feed.projects),
     HomeBlock.deals => HomeDeals(deals: feed.deals),
     HomeBlock.events => HomeEvents(events: feed.events),
     HomeBlock.nearby => HomeNearbyCard(nearby: feed.nearby!, onLocated: onRefresh),

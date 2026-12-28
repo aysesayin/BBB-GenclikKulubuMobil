@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../projects/project.dart';
 import 'home_items.dart';
 
 part 'home_feed.freezed.dart';
@@ -25,6 +26,9 @@ abstract class HomeFeed with _$HomeFeed {
     @Default(<HomeTask>[]) List<HomeTask> tasks,
     @Default(<HomeBanner>[]) List<HomeBanner> banners,
     @Default(<HomeShortcut>[]) List<HomeShortcut> shortcuts,
+
+    /// Projeler bölümü (canlı `projeler`, panelde "menüde göster" açık olanlar); boş → bölüm çizilmez.
+    @Default(<ProjectSummary>[]) List<ProjectSummary> projects,
     @Default(<HomeDeal>[]) List<HomeDeal> deals,
     @Default(<HomeEvent>[]) List<HomeEvent> events,
     HomeNearby? nearby,

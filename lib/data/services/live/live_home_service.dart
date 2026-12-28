@@ -8,6 +8,7 @@ import '../../models/buan/buan_task.dart';
 import '../../models/home/app_link.dart';
 import '../../models/home/home_feed.dart';
 import '../../models/home/home_items.dart';
+import '../../models/projects/project.dart';
 import '../home_service.dart';
 import '../notification_service.dart';
 import 'live_buan_service.dart';
@@ -15,6 +16,7 @@ import 'mappers/buan_mappers.dart';
 import 'mappers/content_mappers.dart';
 import 'mappers/opportunity_mappers.dart';
 import 'mappers/place_mappers.dart';
+import 'mappers/project_mappers.dart';
 
 /// Keşfet akışı — **yalnız canlı veri** (mock yok); tasarımdaki bloklar korunur:
 /// - `user`    ← oturumdaki kişi (misafirde null → "Gezgin")
@@ -32,6 +34,7 @@ import 'mappers/place_mappers.dart';
 ///   BU'AN kapalıysa blok hiç çizilmez
 /// - `deals`   ← `firsatlar?siralama=ONERILEN` (en çok [dealCount])
 /// - `league` ← `buan/lig?kapsam=GENEL` (yalnız lige katılan girişli kişi; katılmayana kart çizilmez)
+/// - `projects` ← `projeler`: panelde "menüde göster" açık etkin projeler (sitedeki menü grubu gibi); hata akışı bozmaz
 /// - `stories` ← kurucudaki `stories` (canlıda `LiveStoryService.ring`: yeni fırsat, yaklaşan etkinlik, haber, duyuru)
 /// Okunamayan ya da boş gelen blok çizilmez ("Yakında" kartı yok).
 /// Hiçbir canlı çağrı yanıt vermezse (ör. çevrimdışı) ilk hata döner → hata / çevrimdışı durumu.
@@ -96,6 +99,7 @@ class LiveHomeService extends HomeService {
     'events',
     'nearby',
     'shortcuts',
+    'projects',
     if (LiveFeatures.on(LiveDomain.buan)) 'tasks',
     if (LiveFeatures.on(LiveDomain.opportunities)) 'deals',
   };
@@ -105,6 +109,7 @@ class LiveHomeService extends HomeService {
     // Kayıt `.wait` en çok dokuz öğe alır: puan ve hikâyeler ayrı başlar, aynı anda koşar.
     final pointsFuture = _points();
     final storiesFuture = _stories();
+    final projectsFuture = _projects();
     final (banners, events, facilities, unread, location, tasks, deals, streak, league) = await (
       _banners(),
       _events(),
@@ -118,6 +123,7 @@ class LiveHomeService extends HomeService {
     ).wait;
     final points = await pointsFuture;
     final stories = await storiesFuture;
+    final projects = await projectsFuture;
     final failures = [banners.$2, events.$2, facilities.$2].nonNulls.toList();
     if (failures.length == 3) return Failure(failures.first);
     final u = _currentUser();
@@ -131,6 +137,7 @@ class LiveHomeService extends HomeService {
         stories: stories,
         banners: banners.$1,
         shortcuts: shortcuts(),
+        projects: projects,
         events: events.$1,
         tasks: tasks.$1,
         deals: deals.$1,
@@ -202,6 +209,26 @@ class LiveHomeService extends HomeService {
       cacheKey: 'buan.points',
     );
     return r.dataOrNull?.earned;
+  }
+
+  /// Projeler bölümü: menüde gösterilecek projeler, sunucu (panel) sırasıyla. Okunamazsa bölüm çizilmez.
+  Future<List<ProjectSummary>> _projects() async {
+    final r = await _live.get(LiveEndpoints.projects, parse: ProjectMappers.summaries, cacheKey: 'live.projeler');
+    final shown = [...?r.dataOrNull?.where((p) => p.showInMenu)];
+    // Kartın kulvarları projenin tesisleri: liste ucu vermez, her proje için üst bilgi istenir (proje sayfasıyla aynı
+    // önbellek). Okunamazsa kart kulvarsız çizilir.
+    final details = await Future.wait([
+      for (final p in shown)
+        _live.get(
+          LiveEndpoints.project(p.slug),
+          parse: (d) => ProjectMappers.detail(Map<String, dynamic>.from(d as Map)),
+          cacheKey: 'live.proje.${p.slug}',
+        ),
+    ]);
+    return [
+      for (var i = 0; i < shown.length; i++)
+        shown[i].copyWith(facilities: [...?details[i].dataOrNull?.facilities.where((f) => f.name.isNotEmpty)]),
+    ];
   }
 
   /// Hikâye halkaları; hata akışı bozmaz → boş (blok çizilmez).

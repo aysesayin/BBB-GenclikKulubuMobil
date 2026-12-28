@@ -14,6 +14,7 @@ import '../../../../data/repositories/facility_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../content/widgets/page_top_slider.dart';
 import '../../../faq/widgets/faq_section.dart';
+import '../../../projects/widgets/project_bubble.dart';
 import '../../widgets/services_icons.dart';
 import '../view_model/pools_view_model.dart';
 import '../widgets/pool_filter.dart';
@@ -43,6 +44,9 @@ class _Body extends StatelessWidget {
     final l = context.l10n;
     return Scaffold(
       backgroundColor: p.bg,
+      // Projedeki yüzme programları listede yok (`projeDisi`): alt menünün üstündeki balon proje sayfasına götürür.
+      floatingActionButton: ProjectBubble(branch: 'yuzme', bottomInset: MediaQuery.paddingOf(context).bottom),
+      floatingActionButtonLocation: ProjectBubble.location,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

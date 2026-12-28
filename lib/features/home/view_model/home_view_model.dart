@@ -11,7 +11,7 @@ import '../../buan/tasks/buan_task_events.dart';
 enum HomeGreeting { morning, day, evening, night }
 
 /// Keşfet blokları — sırayı panel (`blocks`) belirler.
-enum HomeBlock { stories, tasks, banners, shortcuts, deals, events, nearby, league }
+enum HomeBlock { stories, tasks, banners, shortcuts, projects, deals, events, nearby, league }
 
 /// B1 · Keşfet. Tüm bloklar tek `GET /home` çağrısından gelir.
 class HomeViewModel extends LoadableViewModel<HomeFeed> {
@@ -129,6 +129,7 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
     HomeBlock.tasks => f.tasks.isNotEmpty,
     HomeBlock.banners => f.banners.isNotEmpty,
     HomeBlock.shortcuts => f.shortcuts.isNotEmpty,
+    HomeBlock.projects => f.projects.isNotEmpty,
     HomeBlock.deals => f.deals.isNotEmpty,
     HomeBlock.events => f.events.isNotEmpty,
     HomeBlock.nearby => f.nearby != null,

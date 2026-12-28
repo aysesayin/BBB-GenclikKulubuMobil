@@ -1,0 +1,70 @@
+{
+  "@@locale": "tr",
+  "projeTitle": "Projeler",
+  "projeLabel": "Proje",
+  "projeCounts": "{facilities} tesis · {programs} program",
+  "@projeCounts": {
+    "placeholders": {
+      "facilities": {
+        "type": "int"
+      },
+      "programs": {
+        "type": "int"
+      }
+    }
+  },
+  "projePoolCounts": "{pools} havuzda {programs} program",
+  "@projePoolCounts": {
+    "placeholders": {
+      "pools": {
+        "type": "int"
+      },
+      "programs": {
+        "type": "int"
+      }
+    }
+  },
+  "projeSince": "{date} tarihinden itibaren",
+  "@projeSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "projeUntil": "{date} tarihine kadar",
+  "@projeUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "projeRange": "{start} – {end}",
+  "@projeRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "projeInvitedNote": "Bu programlara sporcular antrenör tarafından seçilir; uygulamadan kayıt alınmaz.",
+  "projeFacilitiesTitle": "Proje kapsamındaki tesisler",
+  "projeAll": "Tümü",
+  "projeProgramsTitle": "Programlar",
+  "projeProgramCount": "{count} program",
+  "@projeProgramCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projeNoPrograms": "Bu projede şu an listelenen program yok.",
+  "projeNotFoundTitle": "Proje bulunamadı",
+  "projeBubbleHide": "Proje balonunu gizle",
+  "projeNotFoundBody": "Proje sona ermiş ya da yayından kaldırılmış olabilir."
+}

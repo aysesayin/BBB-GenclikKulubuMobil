@@ -1,0 +1,70 @@
+{
+  "@@locale": "en",
+  "projeTitle": "Projects",
+  "projeLabel": "Project",
+  "projeCounts": "{facilities, plural, =1{1 facility} other{{facilities} facilities}} · {programs, plural, =1{1 program} other{{programs} programs}}",
+  "@projeCounts": {
+    "placeholders": {
+      "facilities": {
+        "type": "int"
+      },
+      "programs": {
+        "type": "int"
+      }
+    }
+  },
+  "projePoolCounts": "{programs, plural, =1{1 program} other{{programs} programs}} at {pools, plural, =1{1 pool} other{{pools} pools}}",
+  "@projePoolCounts": {
+    "placeholders": {
+      "pools": {
+        "type": "int"
+      },
+      "programs": {
+        "type": "int"
+      }
+    }
+  },
+  "projeSince": "From {date}",
+  "@projeSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "projeUntil": "Until {date}",
+  "@projeUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "projeRange": "{start} – {end}",
+  "@projeRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "projeInvitedNote": "Coaches select the participants for these programs; registration isn't taken in the app.",
+  "projeFacilitiesTitle": "Facilities in this project",
+  "projeAll": "All",
+  "projeProgramsTitle": "Programs",
+  "projeProgramCount": "{count, plural, =1{1 program} other{{count} programs}}",
+  "@projeProgramCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projeNoPrograms": "There are no programs listed in this project right now.",
+  "projeNotFoundTitle": "Project not found",
+  "projeBubbleHide": "Hide project bubble",
+  "projeNotFoundBody": "The project may have ended or been unpublished."
+}
