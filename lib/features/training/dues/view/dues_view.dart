@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +14,9 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/training/athlete_dues.dart';
 import '../../../../data/models/training/training_approval.dart';
 import '../../../../data/repositories/training_repository.dart';
+import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../events/widgets/payment_notice.dart';
 import '../../../profile/consents/consent_gate.dart';
 import '../../../profile/widgets/list_skeleton.dart';
 import '../../../profile/widgets/profile_ui.dart';
@@ -22,10 +26,12 @@ import '../widgets/athlete_dues_card.dart';
 import '../widgets/dues_format.dart';
 import '../widgets/training_approval_card.dart';
 import '../widgets/training_approval_texts.dart';
+import 'dues_pay_view.dart';
 
 /// I · Aidatlarım (tam ekran; web `hesabim/aidatlar`): eğitmenin kaydettiği sporcu kayıtları (kişinin kendisi ya da
-/// çocuğu), ay ay aidat durumu ve ödeme geçmişi. Üstte eğitmenin eklediği ve kabulü bekleyen kayıtlar (GK-038, site
-/// `AntrenmanOnayKarti`); çocuk oturumunda istenmez ve çizilmez (veli onaylar; ekran zaten veliye ait).
+/// çocuğu), ay ay aidat durumu, ödeme (ay seçimi → kart ekranı) ve ödeme geçmişi. Üstte eğitmenin eklediği ve kabulü
+/// bekleyen kayıtlar (GK-038, site `AntrenmanOnayKarti`); çocuk oturumunda istenmez ve çizilmez (veli onaylar; ekran
+/// zaten veliye ait).
 class DuesView extends StatelessWidget {
   const DuesView({super.key});
 
@@ -38,6 +44,27 @@ class DuesView extends StatelessWidget {
 
 class _Body extends StatelessWidget {
   const _Body();
+
+  /// Öde: ay seçimi ve onay → kart ekranı (banka dahil) → sonuç bildirimi ve listenin yenilenmesi.
+  static Future<void> _pay(BuildContext context, DuesViewModel vm, AthleteDues athlete) async {
+    final request = await DuesPayView.open(context, athlete);
+    if (request == null) return;
+    final r = await sl<PaymentLauncher>().pay(request);
+    unawaited(vm.paid(r));
+    if (!context.mounted) return;
+    final l = context.l10n;
+    switch (r.outcome) {
+      case PaymentOutcome.success:
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l.aidatPayDone(athlete.name))));
+      case PaymentOutcome.pending:
+        PaymentNotice.show(context, tone: PaymentNoticeTone.checking, title: l.aidatPayCheckingTitle, body: l.aidatPayCheckingBody);
+      case PaymentOutcome.failed:
+        PaymentNotice.show(context, tone: PaymentNoticeTone.failed, title: l.aidatPayFailedTitle, body: r.message ?? l.aidatPayDeclined);
+      case PaymentOutcome.cancelled:
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +100,7 @@ class _Body extends StatelessWidget {
                     if (vm.outcome case final o?) ...[const SizedBox(height: 14), _OutcomeBanner(outcome: o)],
                     if (vm.approvalsEnabled)
                       for (final a in data.approvals) ...[const SizedBox(height: 14), _ApprovalCard(approval: a)],
-                    for (final a in data.athletes) ...[const SizedBox(height: 14), AthleteDuesCard(athlete: a)],
+                    for (final a in data.athletes) ...[const SizedBox(height: 14), AthleteDuesCard(athlete: a, onPay: vm.canPay(a) ? () => _pay(context, vm, a) : null)],
                     if (data.payments case final payments?) ...[
                       const SizedBox(height: 26),
                       SectionHeader(title: l.aidatHistory, padding: EdgeInsets.zero),

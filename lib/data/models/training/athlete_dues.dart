@@ -25,6 +25,7 @@ class AthleteDues {
     required this.id,
     required this.name,
     this.active = true,
+    this.isChild = false,
     this.branch = '',
     this.branchSlug = '',
     this.group = '',
@@ -45,6 +46,9 @@ class AthleteDues {
 
   /// Kayıt pasife alındıysa false.
   final bool active;
+
+  /// Sporcu, hesabın sahibi değil çocuğu.
+  final bool isChild;
   final String branch, branchSlug, group, facility;
 
   /// 1 = Pazartesi … 7 = Pazar.
@@ -61,6 +65,18 @@ class AthleteDues {
 
   /// Eskiden yeniye.
   final List<DuesMonth> months;
+
+  /// Bir ödemede en çok bu kadar ay seçilebilir (sunucu sınırı).
+  static const maxPayableMonths = 24;
+
+  /// Seçilebilir aylar: ödenmemiş ve sunucunun ödenebilir dediği aylar, eskiden yeniye.
+  List<DuesMonth> get payableMonths => (([
+    for (final m in months)
+      if (m.open && m.payable) m,
+  ])..sort((a, b) => a.key.compareTo(b.key))).take(maxPayableMonths).toList();
+
+  /// "Öde" çıkar mı?
+  bool get canPay => paymentOpen && payableMonths.isNotEmpty;
 }
 
 enum DuesPaymentStatus { pending, paid, failed, renewed, refunded, notApplied }

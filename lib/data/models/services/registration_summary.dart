@@ -16,6 +16,7 @@ class RegistrationSummary {
     this.sessionName = '',
     this.slotStart,
     this.details = '',
+    this.months = '',
     this.waitlist = false,
   });
 
@@ -41,6 +42,9 @@ class RegistrationSummary {
 
   /// Yalnız düz metin bilindiğinde ayrıntı satırı (Başvurularım: "Tesis · tarih · saat · seans").
   final String details;
+
+  /// Aidat ödemesinde ödenen aylar ("Kasım 2026, Aralık 2026").
+  final String months;
 
   /// Kontenjan dolu, bekleme listesine yazılacak.
   final bool waitlist;

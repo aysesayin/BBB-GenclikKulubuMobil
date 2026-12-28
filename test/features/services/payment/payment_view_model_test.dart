@@ -68,6 +68,52 @@ void main() {
     });
   });
 
+  group('aidat', () {
+    const target = DuesTarget(athleteId: 'spr-1', months: ['2026-11-01', '2026-12-01']);
+    PaymentViewModel dues() => PaymentViewModel(
+      repo,
+      request: const PaymentRequest.dues(target, amount: 1200),
+      now: () => DateTime(2026, 12, 5),
+      wait: (d) async => waits.add(d),
+    );
+
+    test('aidat ucuna sporcu ve aylarla gider; banka dönüşünde sonuç aynı yoldan gelir', () async {
+      final vm = dues();
+      expect(await vm.init(), isNull);
+      expect(vm.amount, 1200);
+      expect(await vm.submit(_valid), isNull);
+      expect(repo.starts, isEmpty);
+      expect(repo.duesStarts.single.$1, same(target));
+      expect(vm.phase, PaymentPhase.bank);
+      repo.statuses.add(const Success(PaymentState.completed));
+      expect((await vm.bankReturned())?.reason, PaymentEndReason.paid);
+      expect(repo.summaries, isEmpty);
+    });
+
+    test('ödeme kapalıysa ekran koduyla kapanır; başka hatada form kalır ve kayıt sorulmaz', () async {
+      repo.startResult = const Failure(ValidationException(code: 'aidat.odeme_kapali', serverMessage: 'Kapalı.'));
+      final end = await dues().submit(_valid);
+      expect((end?.reason, end?.code, end?.serverMessage), (PaymentEndReason.closed, PaymentViewModel.duesClosedCode, 'Kapalı.'));
+
+      repo.startResult = const Failure(ValidationException(code: 'aidat.sira_atlandi', serverMessage: 'Önce Kasım.'));
+      final vm = dues();
+      expect(await vm.submit(_valid), isNull);
+      expect((vm.phase, vm.error?.serverMessage), (PaymentPhase.form, 'Önce Kasım.'));
+      expect(repo.summaries, isEmpty);
+    });
+
+    test('3D\'den erken çıkılan deneme bu arada tamamlandıysa ikinci çekim yapılmaz, ödendi sayılır', () async {
+      final vm = dues();
+      await vm.submit(_valid);
+      await vm.bankClosed();
+      expect(vm.phase, PaymentPhase.form);
+      repo
+        ..startResult = const Failure(ValidationException(code: 'aidat.odenemez'))
+        ..statuses.add(const Success(PaymentState.completed));
+      expect((await vm.submit(_valid))?.reason, PaymentEndReason.paid);
+    });
+  });
+
   group('form', () {
     test('doğrulama: boş form üç alanda hata; ad isteğe bağlı ama 60 karakteri aşamaz; Amex CVV 4 hane', () {
       final vm = build();

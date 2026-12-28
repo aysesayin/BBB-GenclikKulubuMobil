@@ -55,10 +55,13 @@ enum PaymentEndReason {
 }
 
 class PaymentEnd {
-  const PaymentEnd(this.reason, {this.serverMessage});
+  const PaymentEnd(this.reason, {this.serverMessage, this.code});
 
   final PaymentEndReason reason;
   final String? serverMessage;
+
+  /// Kapatan sunucu hatasının kodu (ör. `aidat.odeme_kapali`).
+  final String? code;
 
   PaymentOutcome get outcome => switch (reason) {
     PaymentEndReason.paid => PaymentOutcome.success,
@@ -132,6 +135,9 @@ class PaymentViewModel extends BaseViewModel {
   final PaymentRequest request;
   final Clock _now;
   final Future<void> Function(Duration) _wait;
+
+  /// Online aidat ödemesi kapalı (gelir sahibi kurum ayarlı değil).
+  static const duesClosedCode = 'aidat.odeme_kapali';
 
   /// Web ile aynı: sonuç gecikirse artan aralıkla en çok 6 kez sorulur (1+2+3+4+5 sn).
   static const maxPolls = 6;
@@ -275,7 +281,8 @@ class PaymentViewModel extends BaseViewModel {
       holder: holder.isEmpty ? null : holder,
     );
     final cvvLength = CardRules.cvvLength(card.number);
-    final r = await _repo.start(request.registrationId, card);
+    final dues = request.dues;
+    final r = dues == null ? await _repo.start(request.registrationId, card) : await _repo.startDues(dues, card);
     if (isDisposed) return null;
     onSent?.call();
     _tried = false;
@@ -337,6 +344,7 @@ class PaymentViewModel extends BaseViewModel {
       notify();
       return null;
     }
+    if (request.dues != null) return _duesStartFailed(e);
     // Kayıt hâlâ ödeme bekliyor mu (3D'siz banka reddi kaydı iptal eder; süre dolmuş olabilir)?
     final still = await _repo.summary(request.registrationId);
     if (isDisposed) return null;
@@ -344,6 +352,20 @@ class PaymentViewModel extends BaseViewModel {
       // Önceki deneme bu arada tamamlandıysa (ör. 3D'den erken çıkıldı) ödeme alınmıştır.
       if (_paymentId != null && (await _status())?.status == PaymentStatus.completed) return const PaymentEnd(PaymentEndReason.paid);
       return PaymentEnd(PaymentEndReason.closed, serverMessage: e.serverMessage);
+    }
+    _error = e;
+    _phase = PaymentPhase.form;
+    notify();
+    return null;
+  }
+
+  /// Aidatta sorulacak kayıt yok: ödeme kapandıysa ya da aidat bulunamadıysa ekran kapanır, aksi halde form hatayla
+  /// kalır. Önceki deneme bu arada tamamlandıysa ödeme alınmıştır.
+  Future<PaymentEnd?> _duesStartFailed(AppException e) async {
+    if (_paymentId != null && (await _status())?.status == PaymentStatus.completed) return const PaymentEnd(PaymentEndReason.paid);
+    if (isDisposed) return null;
+    if (e.code == duesClosedCode || e is NotFoundException) {
+      return PaymentEnd(PaymentEndReason.closed, serverMessage: e.serverMessage, code: e.code);
     }
     _error = e;
     _phase = PaymentPhase.form;

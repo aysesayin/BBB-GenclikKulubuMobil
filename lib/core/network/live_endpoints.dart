@@ -131,6 +131,7 @@ class LiveEndpoints {
   static const trainingApprovals = '/antrenman/onay-bekleyenler';
   static String trainingApprovalAccept(String athleteId) => '$trainingApprovals/${Uri.encodeComponent(athleteId)}/kabul';
   static String trainingApprovalReject(String athleteId) => '$trainingApprovals/${Uri.encodeComponent(athleteId)}/reddet';
+  static const duesPay = '/aidatlarim/odeme'; // POST; yanıt odeme/baslat ile aynı
   static const favorites = '/favorilerim';
 
   // Katalog (herkese açık)

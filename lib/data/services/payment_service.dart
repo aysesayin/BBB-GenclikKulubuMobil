@@ -6,6 +6,9 @@ import '../models/services/payment.dart';
 abstract interface class PaymentService {
   Future<ApiResult<PaymentSummary>> summary(String registrationId);
   Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card);
+
+  /// Sporcu aidatı öder; tek çekim, tutarı sunucu seçilen aylardan hesaplar.
+  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card);
   Future<ApiResult<PaymentState>> status(String paymentId);
 }
 
@@ -23,6 +26,9 @@ class MockPaymentService implements PaymentService {
     await _wait();
     return Success(PaymentStart(kind: PaymentStartKind.completed, paymentId: 'mock-$registrationId'));
   }
+
+  @override
+  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card) => start('aidat-${target.athleteId}', card);
 
   @override
   Future<ApiResult<PaymentState>> status(String paymentId) async {

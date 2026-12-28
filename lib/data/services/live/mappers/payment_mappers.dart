@@ -10,16 +10,26 @@ abstract final class PaymentMappers {
   static Map<String, Object?> startBody(String kayitId, {CardInput? card}) => {
     'kayitId': kayitId,
     'redirectUri': ApiConfig.paymentReturnUrl,
-    if (card != null) ...{
-      'kart': {
-        'kartNo': card.number,
-        'sonKullanmaAy': card.expiryMonth,
-        'sonKullanmaYil': card.expiryYear,
-        'cvv': card.cvv,
-        'kartSahibi': card.holder,
-      },
-      'taksitSayisi': 1,
+    if (card != null) ..._cardBody(card),
+  };
+
+  /// `aidatlarim/odeme` gövdesi. Tutar gönderilmez: sunucu seçilen aylardan hesaplar.
+  static Map<String, Object?> duesBody(DuesTarget target, CardInput card) => {
+    'sporcuId': target.athleteId,
+    'aylar': target.months,
+    'redirectUri': ApiConfig.paymentReturnUrl,
+    ..._cardBody(card),
+  };
+
+  static Map<String, Object?> _cardBody(CardInput card) => {
+    'kart': {
+      'kartNo': card.number,
+      'sonKullanmaAy': card.expiryMonth,
+      'sonKullanmaYil': card.expiryYear,
+      'cvv': card.cvv,
+      'kartSahibi': card.holder,
     },
+    'taksitSayisi': 1,
   };
 
   /// `hizmetBedeli` ödenecek tutardır; `bakiyeDusumu` ondan sunucuda düşülmüştür. Tutar sayı ya da metin gelebilir.

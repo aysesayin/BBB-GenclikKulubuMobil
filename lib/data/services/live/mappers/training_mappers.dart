@@ -78,6 +78,7 @@ abstract final class TrainingMappers {
         id: LiveJson.str(j, 'sporcuId'),
         name: LiveJson.str(j, 'sporcuAdi'),
         active: j['durum'] != 'PASIF',
+        isChild: LiveJson.str(j, 'cocukId').isNotEmpty,
         branch: LiveJson.str(j, 'bransAdi'),
         branchSlug: LiveJson.str(j, 'bransSlug'),
         group: LiveJson.str(j, 'kategoriAdi'),

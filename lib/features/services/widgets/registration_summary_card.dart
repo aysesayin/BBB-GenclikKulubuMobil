@@ -99,6 +99,7 @@ class RegistrationSummaryView extends StatelessWidget {
           sub: Fmt.time(slot, loc),
         ),
       if (s.details.isNotEmpty) SummaryRow(icon: AppIcons.info, label: l.applyConfirmDetails, value: s.details),
+      if (s.months.isNotEmpty) SummaryRow(icon: AppIcons.calendar, label: l.aidatPayMonths, value: s.months),
     ];
   }
 

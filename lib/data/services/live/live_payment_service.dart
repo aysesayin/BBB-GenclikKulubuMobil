@@ -18,8 +18,16 @@ class LivePaymentService implements PaymentService {
   Future<ApiResult<PaymentSummary>> summary(String registrationId) => livePaymentSummary(_live, registrationId);
 
   @override
-  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card) async {
-    final r = await _live.post(LiveEndpoints.paymentStart, body: PaymentMappers.startBody(registrationId, card: card), parse: Json.map);
+  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card) =>
+      _start(LiveEndpoints.paymentStart, PaymentMappers.startBody(registrationId, card: card));
+
+  /// Yanıt kayıt ödemesiyle aynı; banka sayfası ve durum yoklaması ortak.
+  @override
+  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card) =>
+      _start(LiveEndpoints.duesPay, PaymentMappers.duesBody(target, card));
+
+  Future<ApiResult<PaymentStart>> _start(String path, Map<String, Object?> body) async {
+    final r = await _live.post(path, body: body, parse: Json.map);
     return switch (r) {
       Failure(:final error) => Failure(error),
       Success(:final data) => switch (PaymentMappers.start(data)) {

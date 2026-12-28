@@ -907,6 +907,28 @@ void main() {
       );
     });
 
+    test('aidat ödemesi: sporcu, aylar, dönüş adresi, kart, tek çekim; tutar gönderilmez', () async {
+      final s = LivePaymentService(
+        await client(
+          overrides: {
+            ('POST', '/aidatlarim/odeme'): {'basarili': true, 'odemeId': 'o1', 'denemeNo': 'GK9', 'yonlendirme': 'FORM', 'araSayfaKey': 'k'},
+          },
+        ),
+      );
+      final r = await s.startDues(
+        const DuesTarget(athleteId: 'spr-1', months: ['2026-11-01', '2026-12-01']),
+        const CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123'),
+      );
+      expect((r.dataOrNull?.kind, r.dataOrNull?.paymentId, r.dataOrNull?.attemptNo), (PaymentStartKind.bankForm, 'o1', 'GK9'));
+      expect(call('POST', '/aidatlarim/odeme').data, {
+        'sporcuId': 'spr-1',
+        'aylar': ['2026-11-01', '2026-12-01'],
+        'redirectUri': ApiConfig.paymentReturnUrl,
+        'kart': {'kartNo': '4543600299100712', 'sonKullanmaAy': 12, 'sonKullanmaYil': 2030, 'cvv': '123', 'kartSahibi': null},
+        'taksitSayisi': 1,
+      });
+    });
+
     test('başvurular: liste süzgeci istemcide, iptal 204, QR üretimi', () async {
       final s = LiveApplicationService(await client());
       final all = await s.list();

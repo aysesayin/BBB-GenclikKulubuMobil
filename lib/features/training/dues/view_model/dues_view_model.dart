@@ -4,6 +4,8 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../data/models/training/athlete_dues.dart';
 import '../../../../data/models/training/training_approval.dart';
 import '../../../../data/repositories/training_repository.dart';
+import '../../../../data/services/cart_payment_launcher.dart';
+import '../../../services/payment/view_model/payment_view_model.dart';
 import '../widgets/training_approval_texts.dart';
 
 class DuesOverview {
@@ -46,6 +48,19 @@ class DuesViewModel extends LoadableViewModel<DuesOverview> {
 
   TrainingApprovalOutcome? _outcome;
   TrainingApprovalOutcome? get outcome => _outcome;
+
+  /// Sunucu ödeme isteğini `aidat.odeme_kapali` ile çevirdi: kartlarda "Öde" yerine kapalı olduğu yazar.
+  bool _paymentClosed = false;
+  bool canPay(AthleteDues a) => a.canPay && !_paymentClosed;
+
+  /// Kart ekranı kapandı: aylar ve geçmiş yeniden okunur (sonuç gecikmiş ya da başka yerden ödenmiş olabilir).
+  Future<void> paid(PaymentResult r) async {
+    if (r.code == PaymentViewModel.duesClosedCode) {
+      _paymentClosed = true;
+      notify();
+    }
+    await refresh();
+  }
 
   @override
   Future<ApiResult<DuesOverview>> fetch() async {

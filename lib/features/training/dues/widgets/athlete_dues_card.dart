@@ -14,9 +14,12 @@ import 'dues_format.dart';
 /// Sporcu kartı: ad, branş · grup, tesis, gün ve saat, toplam borç, aylar. Borç varken önce yalnız ödenmemiş aylar;
 /// "Tüm ayları göster" ile hepsi.
 class AthleteDuesCard extends StatefulWidget {
-  const AthleteDuesCard({super.key, required this.athlete});
+  const AthleteDuesCard({super.key, required this.athlete, this.onPay});
 
   final AthleteDues athlete;
+
+  /// "Öde"; null → ödenecek ay yok ya da online ödeme kapalı.
+  final VoidCallback? onPay;
 
   @override
   State<AthleteDuesCard> createState() => _AthleteDuesCardState();
@@ -50,7 +53,11 @@ class _AthleteDuesCardState extends State<AthleteDuesCard> {
             Text(l.aidatInactive, style: AppTypography.body(13, weight: FontWeight.w900, color: p.warningText)),
           ],
           const SizedBox(height: 14),
-          _Debt(athlete: a),
+          _Debt(athlete: a, closed: widget.onPay == null),
+          if (widget.onPay case final onPay?) ...[
+            const SizedBox(height: 12),
+            AppButton(label: l.aidatPay, semanticLabel: '${l.aidatPay}, ${a.name}', size: AppButtonSize.medium, onPressed: onPay),
+          ],
           if (months.isNotEmpty) ...[
             const SizedBox(height: 6),
             for (var i = 0; i < months.length; i++) ...[
@@ -78,9 +85,10 @@ class _AthleteDuesCardState extends State<AthleteDuesCard> {
 
 /// Toplam borç satırı; borç yoksa "Ödenmemiş ay yok". Online ödeme kapalıysa altında kapalı olduğu yazar.
 class _Debt extends StatelessWidget {
-  const _Debt({required this.athlete});
+  const _Debt({required this.athlete, required this.closed});
 
   final AthleteDues athlete;
+  final bool closed;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +120,7 @@ class _Debt extends StatelessWidget {
                     Text(SvcFmt.money(context, a.debt), style: AppTypography.number(22, color: p.ink)),
                   ],
                 ),
-                if (!a.paymentOpen) ...[
+                if (closed) ...[
                   const SizedBox(height: 6),
                   Text('${l.aidatClosedTitle}. ${l.aidatClosedBody}', style: AppTypography.body(13, weight: FontWeight.w700, color: p.warningText, height: 1.4)),
                 ],

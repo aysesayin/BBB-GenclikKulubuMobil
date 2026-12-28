@@ -12,6 +12,7 @@ class FakePaymentRepository implements PaymentRepository {
 
   final summaries = <String>[];
   final starts = <(String, CardInput)>[];
+  final duesStarts = <(DuesTarget, CardInput)>[];
   final statusChecks = <String>[];
 
   @override
@@ -23,6 +24,12 @@ class FakePaymentRepository implements PaymentRepository {
   @override
   Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card) async {
     starts.add((registrationId, card));
+    return startResult;
+  }
+
+  @override
+  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card) async {
+    duesStarts.add((target, card));
     return startResult;
   }
 

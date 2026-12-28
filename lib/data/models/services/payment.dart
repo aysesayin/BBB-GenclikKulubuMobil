@@ -4,7 +4,16 @@ import 'registration_summary.dart';
 
 export 'registration_summary.dart';
 
-/// Ödeme ekranının girdisi: ödeme bekleyen kayıt.
+/// Aidat ödemesinin konusu: sporcu ve seçilen aylar (en eski ödenmemiş aydan kesintisiz, `2026-11-01` biçiminde).
+@immutable
+class DuesTarget {
+  const DuesTarget({required this.athleteId, required this.months});
+
+  final String athleteId;
+  final List<String> months;
+}
+
+/// Ödeme ekranının girdisi: ödeme bekleyen kayıt ya da ([PaymentRequest.dues]) sporcu aidatı.
 @immutable
 class PaymentRequest {
   const PaymentRequest({
@@ -15,9 +24,21 @@ class PaymentRequest {
     this.step = 1,
     this.steps = 1,
     this.summary,
-  });
+  }) : dues = null;
 
+  /// Aidat ödemesi: kayda bağlı değil, tutarı sunucu seçilen aylardan hesaplar; [amount] yalnız ekranda görünür.
+  const PaymentRequest.dues(DuesTarget this.dues, {required this.amount, this.summary})
+    : registrationId = '',
+      balanceDeduction = 0,
+      title = null,
+      step = 1,
+      steps = 1;
+
+  /// Aidat ödemesinde boş.
   final String registrationId;
+
+  /// Doluysa aidat ödemesi.
+  final DuesTarget? dues;
 
   /// Çağıranın bildiği tutar (canlıda sunucunun hizmet bedeli, mock'ta sepet toplamı); null → ekran sunucuya sorar.
   final num? amount;
