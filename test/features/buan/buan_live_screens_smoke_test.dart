@@ -460,12 +460,16 @@ void main() {
     expect(find.text('+50 BU\'AN kazandın'), findsOneWidget);
   });
 
-  testWidgets('E13 canlı otomatik görev: nasıl kazanıldığı, tavanlar, onay notu; "Yaptım" yok, anketlere götürür', (tester) async {
+  testWidgets('E13 canlı otomatik görev: ödül, adımlar, tavanlar, onay bilgisi; "Yaptım" yok, anketlere götürür', (tester) async {
     await forEachVariant(tester, (dark) async {
       await pump(tester, const TaskDetailView(taskId: 'ANKET_1'), dark: dark);
-      expect(find.text('Otomatik: bir anketi yanıtlayınca kazanılır'), findsOneWidget);
-      expect(find.text('Sınır: günde en çok 2, ayda en çok 10'), findsOneWidget);
-      expect(find.text("BU'AN, kazanım onaylanınca yüklenir."), findsOneWidget);
+      expect(find.text('Program anketini yanıtla'), findsOneWidget, reason: 'görev adı yalnız sayfa başlığında');
+      expect(find.text('+25 BUAN'), findsOneWidget);
+      expect(find.text('Yanıtlamak istediğin anketi seç'), findsOneWidget);
+      expect(find.text('Onaylanınca +25 BUAN hesabına yüklensin'), findsOneWidget);
+      expect(find.text('Ayda 4'), findsOneWidget);
+      expect(find.text('Günde en çok 2, ayda en çok 10'), findsOneWidget);
+      expect(find.textContaining('Otomatik:'), findsNothing);
       expect(find.text('Anketlere git'), findsOneWidget);
       expect(find.text('Yaptım, bildir'), findsNothing);
     });

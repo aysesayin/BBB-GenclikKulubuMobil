@@ -23,6 +23,7 @@ import '../../../../../l10n/l10n.dart';
 import '../../../widgets/buan_skeleton.dart';
 import '../../../widgets/task_card.dart';
 import '../view_model/task_detail_view_model.dart';
+import '../widgets/survey_task_intro.dart';
 import '../widgets/task_detail_parts.dart';
 
 /// E13 · Genel görev detayı — kendi akışı olmayan görevler (`/buan/gorev/:id`).
@@ -194,6 +195,8 @@ class _Content extends StatelessWidget {
       _ => null,
     };
     final caps = buanTaskCaps(l, task);
+    // Anket görevinin kendi tanıtım düzeni var; öteki görevler genel düzende.
+    final survey = task.type == BuanTaskType.survey && task.automatic;
     return Column(
       children: [
         Expanded(
@@ -201,7 +204,8 @@ class _Content extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
-              if (task.imageUrl case final url?) ...[
+              if (survey) SurveyTaskIntro(task: task),
+              if (task.imageUrl case final url? when !survey) ...[
                 ExcludeSemantics(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -216,10 +220,12 @@ class _Content extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
               ],
-              TaskDetailHeader(task: task),
-              const SizedBox(height: 14),
-              TaskStatusBox(task: task, hint: hint),
-              if (task.automatic && task.needsApproval && task.status == BuanTaskStatus.available) ...[
+              if (!survey) ...[
+                TaskDetailHeader(task: task),
+                const SizedBox(height: 14),
+                TaskStatusBox(task: task, hint: hint),
+              ],
+              if (!survey && task.automatic && task.needsApproval && task.status == BuanTaskStatus.available) ...[
                 const SizedBox(height: 8),
                 Text(l.buanTaskAutoApproval, style: AppTypography.body(12, color: context.palette.mut)),
               ],
@@ -249,16 +255,16 @@ class _Content extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(l.buanTaskTextRequired(TaskDetailViewModel.minTextLength), style: AppTypography.body(12, color: context.palette.mut)),
               ],
-              if (task.frequency case final f? when f.isNotEmpty) ...[const SizedBox(height: 12), TaskFrequencyLine(frequency: f)],
-              if (caps != null) ...[const SizedBox(height: 8), TaskCapsLine(caps: caps)],
-              if (task.steps.isNotEmpty) ...[
+              if (task.frequency case final f? when !survey && f.isNotEmpty) ...[const SizedBox(height: 12), TaskFrequencyLine(frequency: f)],
+              if (!survey && caps != null) ...[const SizedBox(height: 8), TaskCapsLine(caps: caps)],
+              if (!survey && task.steps.isNotEmpty) ...[
                 const SizedBox(height: 20),
                 TaskSection(
                   title: l.buanTaskDetailSteps,
                   children: [for (var i = 0; i < task.steps.length; i++) TaskStepRow(index: i + 1, text: task.steps[i])],
                 ),
               ],
-              if (task.rules.isNotEmpty) ...[
+              if (!survey && task.rules.isNotEmpty) ...[
                 const SizedBox(height: 20),
                 TaskSection(
                   title: l.buanEarnSheetRules,

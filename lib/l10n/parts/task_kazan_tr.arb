@@ -108,6 +108,16 @@
   "taskReportErrFormat": "Bu fotoğraf biçimi desteklenmiyor. JPEG, PNG ya da WebP seç.",
   "taskReportErrTooLarge": "Fotoğraf çok büyük (en çok 10 MB).",
   "taskSurveyOpenCta": "Anketi doldur",
+  "taskSurveyIntro": "Fikrini söyle, programları birlikte iyileştirelim",
+  "taskSurveyStepPick": "Yanıtlamak istediğin anketi seç",
+  "taskSurveyStepOpen": "Anketi aç",
+  "taskSurveyStepAnswer": "Soruları yanıtla ve gönder",
+  "taskSurveyStepEarn": "{amount} hesabına yüklensin",
+  "@taskSurveyStepEarn": {"placeholders": {"amount": {"type": "String"}}},
+  "taskSurveyStepEarnApproval": "Onaylanınca {amount} hesabına yüklensin",
+  "@taskSurveyStepEarnApproval": {"placeholders": {"amount": {"type": "String"}}},
+  "taskSurveyFrequency": "Sıklık",
+  "taskSurveyLimit": "Sınır",
   "surveyRewardBadge": "+{amount} BUAN",
   "@surveyRewardBadge": {
     "placeholders": {
