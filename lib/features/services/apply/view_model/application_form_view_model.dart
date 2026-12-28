@@ -22,6 +22,7 @@ import 'apply_eligibility.dart';
 import 'apply_event_payment.dart';
 import 'apply_models.dart';
 import 'apply_rules.dart';
+import 'apply_summary.dart';
 
 export 'apply_models.dart';
 export 'apply_rules.dart';
@@ -331,7 +332,7 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
       },
       ApplySource.event => switch (await _events.apply(s, idempotencyKey: _newKey())) {
         Success(:final data) => ApplyOutcome.eventDone(
-          await payEventIfNeeded(_applications, _payment, data, title: program?.title),
+          await payEventIfNeeded(_applications, _payment, data, title: program?.title, summaryOf: paymentSummary),
         ),
         Failure(:final error) => ApplyOutcome.failed(error),
       },

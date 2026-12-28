@@ -81,6 +81,8 @@ abstract final class CartMappers {
       sessionId: grupId,
       facilityName: LiveJson.str(k, 'tesisAdi'),
       start: LiveJson.dateTime(k['baslangicTarihi'], k['baslangicSaati']),
+      end: LiveJson.date(k['bitisTarihi']),
+      groupName: LiveJson.str(k, 'grupAdi').trim(),
       participantName: LiveJson.str(k, 'katilimciAdi'),
       forSelf: LiveJson.str(k, 'kimIcinTip') == selfType,
       childId: switch (k['cocukId']) { final String id when id.isNotEmpty => id, _ => null },

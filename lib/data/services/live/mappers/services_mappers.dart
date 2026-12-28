@@ -384,6 +384,7 @@ abstract final class SessionMappers {
       age: age < 0 ? 0 : age,
       gender: gender(j['cinsiyet'] as String?),
       relation: relation,
+      surname: relation == Relation.self ? '' : LiveJson.str(j, 'soyad').trim(),
     );
   }
 }

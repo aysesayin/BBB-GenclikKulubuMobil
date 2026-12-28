@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart' show trLower;
 import '../../../../data/models/services/application.dart';
 import '../../../../data/models/services/application_details.dart' show RefundRequest;
 import '../../../../data/models/services/program_extras.dart';
+import '../../../../data/models/services/registration_summary.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
@@ -266,11 +267,12 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
 
   /// Ödeme bekleyen kaydı öder (kart + 3D Secure ekranı). Kaydın durumu değiştiyse liste yenilenir (onaylandı,
   /// sonucu bekleniyor ya da ödeme süresi dolup iptal edildi). Aynı kayıt için ikinci dokunuş yok sayılır (null).
-  Future<PaymentAttempt?> pay(String id, {String? title}) async {
+  /// [summary]: ödeme ekranının üstündeki kayıt özeti.
+  Future<PaymentAttempt?> pay(String id, {String? title, RegistrationSummary? summary}) async {
     if (_paying.contains(id) || _busy.contains(id)) return null;
     _paying.add(id);
     notify();
-    final attempt = await payRegistration(_repo, _payment, id, title: title);
+    final attempt = await payRegistration(_repo, _payment, id, title: title, summary: summary);
     if (isDisposed) return attempt;
     _paying.remove(id);
     final changed = switch (attempt.kind) {

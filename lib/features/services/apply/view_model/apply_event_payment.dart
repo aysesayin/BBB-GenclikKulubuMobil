@@ -1,4 +1,5 @@
 import '../../../../data/models/events/event_detail.dart';
+import '../../../../data/models/services/registration_summary.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../payment/registration_payment.dart';
@@ -8,17 +9,27 @@ import '../../payment/registration_payment.dart';
 /// iptal, yer bırakıldı; banka reddi ödeme ekranında yeniden denenir); ödeme yapılamadıysa `paymentPending` kalır (gerekçe [EventApplyResult.message]) ve
 /// kullanıcı Başvurularım'dan öder. Veli eşliğinde velinin kendi kaydı da ödeme bekleyebilir: kayıtlar sırayla
 /// ödenir; biri ödenmezse sonuç `paymentPending` kalır (süre dolunca sunucu ikisini birlikte iptal eder).
+/// [summaryOf]: `i`. ödemenin ([count] ödemeden) ekranın üstündeki özeti (kimin için, dönem, seans).
 Future<EventApplyResult> payEventIfNeeded(
   ApplicationRepository applications,
   PaymentLauncher payment,
   EventApplyResult r, {
   String? title,
+  RegistrationSummary? Function(int i, int count)? summaryOf,
 }) async {
   final id = r.registrationId;
   if (r.status != 'paymentPending' || id == null) return r;
   final ids = [id, ...r.moreRegistrationIds];
   for (var i = 0; i < ids.length; i++) {
-    final attempt = await payRegistration(applications, payment, ids[i], title: title, step: i + 1, steps: ids.length);
+    final attempt = await payRegistration(
+      applications,
+      payment,
+      ids[i],
+      title: title,
+      step: i + 1,
+      steps: ids.length,
+      summary: summaryOf?.call(i, ids.length),
+    );
     if (attempt.kind == PaymentOutcome.success) continue;
     return switch (attempt.kind) {
       PaymentOutcome.pending when i == ids.length - 1 => r.copyWith(status: 'paymentProcessing', message: null),

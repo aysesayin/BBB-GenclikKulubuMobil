@@ -348,10 +348,12 @@ class CartViewModel extends LoadableViewModel<CartData> {
   /// Onay geçti, kart gerekli: ödeme ekranı (tutar sunucudan; mock'ta sepet toplamı). Birden çok kayıt kart bekliyorsa
   /// (veli eşliği: velinin kendi kaydı da ücretli) her biri sırayla ödenir; biri ödenmezse kalanı Başvurularım'dadır.
   Future<CheckoutOutcome> _pay(CheckoutResult data) async {
-    final titles = {for (final i in cart?.items ?? const <CartItem>[]) i.title};
+    final items = cart?.items ?? const <CartItem>[];
+    final titles = {for (final i in items) i.title};
     final ids = [data.orderId, ...data.moreOrderIds];
     // Sepet toplamı yalnız tek ödemede tutardır; öteki kayıtların tutarını ödeme ekranı sunucudan okur.
     final fromCart = data.amount == null && ids.length == 1;
+    final summary = paymentSummary(items, steps: ids.length);
     for (var i = 0; i < ids.length; i++) {
       final r = await _payment.pay(
         PaymentRequest(
@@ -361,6 +363,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
           title: titles.length == 1 ? titles.single : null,
           step: i + 1,
           steps: ids.length,
+          summary: summary,
         ),
       );
       if (r.outcome != PaymentOutcome.success) {
@@ -369,4 +372,41 @@ class CartViewModel extends LoadableViewModel<CartData> {
     }
     return CheckoutOutcome.done(data);
   }
+
+  /// Ödeme ekranının üstündeki özet: ödenecek tek kalem belliyse o kalem (program, tesis, tarih, kimin için). Veli
+  /// eşliğinde iki kayıt ayrı ödenirken hangisinin önce geldiği bilinmez: ortak özet (program, tesis, tarih), kişisiz.
+  static RegistrationSummary? paymentSummary(List<CartItem> items, {required int steps}) {
+    final paid = items.where((i) => i.price > 0).toList();
+    final single = items.length == 1 ? items.single : steps == 1 && paid.length == 1 ? paid.single : null;
+    if (single != null) {
+      return _summaryOf(
+        single,
+        participant: single.participantName,
+        forChild: !single.forSelf,
+        forParent: single.escort == Escort.parent,
+      );
+    }
+    final first = items.firstOrNull;
+    if (first == null || items.any((i) => i.title != first.title)) return null;
+    return _summaryOf(first);
+  }
+
+  /// Dönemlik kayıtta (bitiş başka gün) dönem tarihleri, tek günlük girişte seansın tarihi ve saati.
+  static RegistrationSummary _summaryOf(CartItem i, {String participant = '', bool forChild = false, bool forParent = false}) {
+    final start = i.start, end = i.end;
+    final term = start != null && end != null && !_sameDay(start, end);
+    return RegistrationSummary(
+      title: i.title,
+      place: i.facilityName,
+      participant: participant,
+      forChild: forChild,
+      forParent: forParent,
+      startsOn: term ? start : null,
+      endsOn: term ? end : null,
+      sessionName: i.groupName,
+      slotStart: term ? null : start,
+    );
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 }

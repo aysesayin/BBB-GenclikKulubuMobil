@@ -1,0 +1,11 @@
+{
+  "@@locale": "en",
+  "applyConfirmWho": "Who is it for",
+  "applyConfirmGroup": "Session",
+  "applyConfirmSelf": "Yourself",
+  "applyConfirmChild": "On behalf of your child",
+  "applyConfirmParent": "Parent registration",
+  "applyConfirmPeriod": "Term",
+  "applyConfirmDate": "Date",
+  "applyConfirmDetails": "Details"
+}

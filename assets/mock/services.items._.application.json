@@ -4,6 +4,10 @@
     "programId": "itm-grup",
     "title": "Grup Programı",
     "facilityName": "Bursa Büyükşehir Spor",
+    "period": "2026-2027 Kış Spor Okulları · 5. Dönem",
+    "startsOn": "2027-01-04",
+    "endsOn": "2027-02-28",
+    "price": 600,
     "left": 12,
     "waitlistOpen": true,
     "participants": [
@@ -19,7 +23,8 @@
         "name": "Deniz",
         "age": 9,
         "gender": "male",
-        "relation": "child"
+        "relation": "child",
+        "surname": "Su"
       }
     ]
   }

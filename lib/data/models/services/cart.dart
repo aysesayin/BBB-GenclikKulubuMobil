@@ -16,6 +16,12 @@ abstract class CartItem with _$CartItem {
     String? sessionId,
     @Default('') String facilityName,
     DateTime? start,
+
+    /// Kaydın bitişi (canlı `bitisTarihi`): başlangıçtan farklı günse dönemlik kayıt, ödeme özetinde tarih aralığı.
+    DateTime? end,
+
+    /// Seçilen seansın adı (canlı `grupAdi`); seanssız programda boş.
+    @Default('') String groupName,
     @Default('') String participantName,
 
     /// true → katılımcı kullanıcının kendisi ("Kendim").

@@ -17,15 +17,23 @@ enum Relation { self, child, unknown }
 /// Kimin için: kullanıcının kendisi veya kayıtlı çocuğu.
 @freezed
 abstract class Participant with _$Participant {
+  const Participant._();
+
   const factory Participant({
     required String id,
     required String name,
     required int age,
     @JsonKey(unknownEnumValue: Gender.unknown) @Default(Gender.unknown) Gender gender,
     @JsonKey(unknownEnumValue: Relation.unknown) @Default(Relation.self) Relation relation,
+
+    /// Çocuğun soyadı (canlı `soyad`); kişinin kendisinde [name] zaten ad soyaddır, bu alan boştur.
+    @Default('') String surname,
   }) = _Participant;
 
   factory Participant.fromJson(Map<String, dynamic> json) => _$ParticipantFromJson(json);
+
+  /// Ad soyad (onay ve ödeme özeti); soyad bilinmiyorsa yalnız ad.
+  String get fullName => surname.isEmpty ? name : '$name $surname';
 }
 
 @freezed

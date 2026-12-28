@@ -16,6 +16,7 @@ import '../../../faq/widgets/faq_section.dart';
 import '../../apply/widgets/apply_parts.dart';
 import '../../widgets/amount_line.dart';
 import '../../widgets/card_brands.dart';
+import '../../widgets/registration_summary_card.dart';
 import '../../widgets/svc_format.dart';
 import '../card_rules.dart';
 import '../test_card.dart';
@@ -458,8 +459,9 @@ class _CardForm extends StatelessWidget {
   }
 }
 
-/// Ödenecek tutar (sunucunun hizmet bedeli) + tek çekim etiketi. Kayıtta bakiye kullanıldıysa üstünde dökümü: hizmet
-/// bedeli (`hizmetBedeli + bakiyeDusumu`) ve bakiyeden düşülen (site `odeme-ozeti`).
+/// En üstte kayıt özeti (program, kimin için, dönem, seans; özet yoksa yalnız ad), altında ödenecek tutar (sunucunun
+/// hizmet bedeli) + tek çekim etiketi. Kayıtta bakiye kullanıldıysa tutarın üstünde dökümü: hizmet bedeli
+/// (`hizmetBedeli + bakiyeDusumu`) ve bakiyeden düşülen (site `odeme-ozeti`).
 class _AmountCard extends StatelessWidget {
   const _AmountCard({required this.vm});
 
@@ -472,6 +474,7 @@ class _AmountCard extends StatelessWidget {
     final amount = vm.amount;
     final title = vm.request.title?.trim() ?? '';
     final request = vm.request;
+    final summary = request.summary;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: AppCard(
@@ -483,7 +486,12 @@ class _AmountCard extends StatelessWidget {
               Text(l.svcCardStep(request.step, request.steps), style: AppTypography.body(13, weight: FontWeight.w800, color: p.teal)),
               const SizedBox(height: 6),
             ],
-            if (title.isNotEmpty) ...[
+            if (summary != null) ...[
+              RegistrationSummaryView(summary: summary, titleSize: 17),
+              const SizedBox(height: 16),
+              Divider(height: 1, thickness: 1, color: p.line),
+              const SizedBox(height: 14),
+            ] else if (title.isNotEmpty) ...[
               Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.cardTitle.copyWith(color: p.ink)),
               const SizedBox(height: 10),
             ],

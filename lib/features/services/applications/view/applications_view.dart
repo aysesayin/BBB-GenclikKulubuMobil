@@ -12,6 +12,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
+import '../../../../data/models/services/registration_summary.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
@@ -142,7 +143,9 @@ class _Body extends StatelessWidget {
   }
 
   Future<void> _pay(BuildContext context, ApplicationsViewModel vm, Application app) async {
-    final attempt = await vm.pay(app.id, title: app.title);
+    // Ödeme ekranının üstünde kaydın ayrıntısı (tesis · tarih · saat · kişi).
+    final summary = RegistrationSummary(title: app.title, details: app.subtitle, forChild: app.forChild);
+    final attempt = await vm.pay(app.id, title: app.title, summary: summary);
     // Ödemeden çıkıldıysa kayıt listede "ödeme bekliyor" olarak durur; ileti gerekmez.
     if (attempt == null || attempt.kind == PaymentOutcome.cancelled || !context.mounted) return;
     final l = context.l10n;

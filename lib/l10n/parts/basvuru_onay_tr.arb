@@ -1,0 +1,11 @@
+{
+  "@@locale": "tr",
+  "applyConfirmWho": "Kimin için",
+  "applyConfirmGroup": "Seans",
+  "applyConfirmSelf": "Kendin",
+  "applyConfirmChild": "Çocuğun adına",
+  "applyConfirmParent": "Veli kaydı",
+  "applyConfirmPeriod": "Dönem",
+  "applyConfirmDate": "Tarih",
+  "applyConfirmDetails": "Ayrıntılar"
+}

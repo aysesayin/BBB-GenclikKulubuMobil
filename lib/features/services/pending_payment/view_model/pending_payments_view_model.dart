@@ -7,6 +7,7 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../data/models/services/application.dart';
+import '../../../../data/models/services/registration_summary.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/repositories/cart_repository.dart' show Clock;
 import '../../../../data/services/cart_payment_launcher.dart';
@@ -198,7 +199,9 @@ class PendingPaymentsViewModel extends BaseViewModel {
     if (_paying.contains(a.id)) return null;
     _paying.add(a.id);
     notify();
-    final attempt = await payRegistration(_repo, _payment, a.id, title: a.title);
+    // Ödeme ekranının üstünde kaydın ayrıntısı (tesis · tarih · saat · seans).
+    final summary = RegistrationSummary(title: a.title, details: a.subtitle);
+    final attempt = await payRegistration(_repo, _payment, a.id, title: a.title, summary: summary);
     if (isDisposed) return attempt;
     _paying.remove(a.id);
     await refresh(force: true);

@@ -311,7 +311,8 @@ void main() {
       when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.pending));
       final vm = build();
       await vm.load();
-      final first = vm.pay('a3', title: 'Kurs');
+      const summary = RegistrationSummary(title: 'Kurs', details: 'Deniz (9) · Mihraplı · Sal–Per 17:00', forChild: true);
+      final first = vm.pay('a3', title: 'Kurs', summary: summary);
       expect(vm.isPaying('a3'), isTrue);
       expect(await vm.pay('a3'), isNull);
       expect(await vm.cancel('a3'), isNull);
@@ -319,6 +320,8 @@ void main() {
       expect((await first)?.kind, PaymentOutcome.pending);
       final request = verify(() => payment.pay(captureAny())).captured.single as PaymentRequest;
       expect((request.registrationId, request.amount, request.title), ('a3', 120, 'Kurs'));
+      // Ödeme ekranının üstündeki özet kaydın ayrıntısıyla gelir.
+      expect(request.summary, same(summary));
       verify(() => repo.list()).called(2);
     });
 
