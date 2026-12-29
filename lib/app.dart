@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -40,6 +39,7 @@ import 'features/buan/tasks/steps/app_login_reporter.dart';
 import 'features/buan/tasks/steps/steps_reporter.dart';
 import 'features/buan/tasks/steps/view_model/step_source.dart';
 import 'features/child_profile/widgets/child_restriction_listener.dart';
+import 'l10n/flutter_texts.dart';
 import 'l10n/l10n.dart';
 
 class GenclikApp extends StatefulWidget {
@@ -184,9 +184,7 @@ class _GenclikAppState extends State<GenclikApp> {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [
               AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              ...flutterTextDelegates,
             ],
             builder: (context, child) {
               // Durum çubuğu simgeleri temaya uyar. Koyu başlıklı sayfa (pazar, hikâye, çark) kendi değerini verir;

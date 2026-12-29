@@ -28,7 +28,7 @@ void _register(List<SiteBanner> banners) {
 }
 
 /// Ana sayfa düzeni: kapsam + üst bölge + liste (başta KAYAR şeritler, ardından uzun içerik).
-Future<void> _pumpHome(WidgetTester tester, {bool disableAnimations = false}) async {
+Future<void> _pumpHome(WidgetTester tester, {bool disableAnimations = false, bool images = true}) async {
   tester.view.physicalSize = const Size(360, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -48,7 +48,7 @@ Future<void> _pumpHome(WidgetTester tester, {bool disableAnimations = false}) as
             builder: (context) => ListView(
               key: const ValueKey('list'),
               children: [
-                const HomeSiteBanners(),
+                HomeSiteBanners(images: images),
                 for (var i = 0; i < 30; i++) SizedBox(height: 80, child: Text('Satır $i')),
               ],
             ),
@@ -188,6 +188,37 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(tester.getTopLeft(copy).dx, x3, reason: 'metne dokununca durur');
     handle.dispose();
+  });
+
+  testWidgets('kayan yazı görünmezken akmaz; durdurulan şerit geri gelince durmuş kalır', (tester) async {
+    _register(const [SiteBanner(id: 'uzak', kind: SiteBannerKind.strip, text: _long, marquee: true)]);
+    await _pumpHome(tester, images: false); // ana sayfadaki şerit bölümü (görseller ayrı bölümde)
+    expect(tester.binding.transientCallbackCount, 1);
+    await tester.drag(find.byKey(const ValueKey('list')), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+    expect(tester.binding.transientCallbackCount, 0, reason: 'listeden çıkan şerit kare üretmez');
+
+    await tester.drag(find.byKey(const ValueKey('list')), const Offset(0, 1500));
+    // Kaydırma durulsun (süren kaydırmada dokunuş yalnız kaydırmayı durdurur); şerit akarken pumpAndSettle bitmez.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.binding.transientCallbackCount, 1, reason: 'geri gelince yeniden akar');
+    await tester.tap(find.byKey(const ValueKey('banner-marquee-pause')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byKey(const ValueKey('list')), const Offset(0, -1500));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byKey(const ValueKey('list')), const Offset(0, 1500));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Kayan yazıyı devam ettir'), findsOneWidget);
+  });
+
+  testWidgets('GIZLENIR kayan yazı gizliyken akmaz', (tester) async {
+    _register(const [SiteBanner(id: 'gk', kind: SiteBannerKind.strip, text: _long, marquee: true, scroll: SiteBannerScroll.hides)]);
+    await _pumpHome(tester);
+    await tester.drag(find.byKey(const ValueKey('list')), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(_hidingFactor(tester), 0);
+    expect(tester.binding.transientCallbackCount, 0);
   });
 
   testWidgets('hareketi azalt: kaymaz, kopya ve durdur düğmesi yok, metin tamamıyla görünür', (tester) async {

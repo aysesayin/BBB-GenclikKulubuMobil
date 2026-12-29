@@ -86,19 +86,21 @@ class DioClient {
     });
   }
 
+  /// [receiveTimeout]: yanıtı uzun süren uç için (verilmezse [ApiConfig.receiveTimeout]).
   Future<ApiResult<T>> post<T>(
     String path, {
     required JsonParser<T> parse,
     Object? body,
     Map<String, dynamic>? query,
     Map<String, String>? headers,
+    Duration? receiveTimeout,
     void Function(Headers headers)? onHeaders,
   }) => _send(
     () => _dio.post<Object?>(
       path,
       data: body,
       queryParameters: query,
-      options: Options(headers: headers),
+      options: Options(headers: headers, receiveTimeout: receiveTimeout),
     ),
     parse: parse,
     onHeaders: onHeaders,
@@ -120,14 +122,20 @@ class DioClient {
     String? cacheKey,
     void Function(Headers headers)? onHeaders,
   }) async {
+    // Önbellek temizlendiyse (çıkış) bu isteğin yanıtı önceki kişinindir, diske yazılmaz.
+    final epoch = _cache.apiEpoch;
+    void store(Object? data) {
+      // Önbelleğe yazma beklenmez: ekran yanıtı hemen alır (bkz. CacheStore.putApi).
+      if (cacheKey != null && epoch == _cache.apiEpoch) unawaited(_cache.putApi(cacheKey, data));
+    }
+
     try {
       final res = await call();
       onHeaders?.call(res.headers);
       final body = res.data;
       if (!envelope) {
         final data = body is String && body.isEmpty ? null : body;
-        // Önbelleğe yazma beklenmez: ekran yanıtı hemen alır (bkz. CacheStore.putApi).
-        if (cacheKey != null) unawaited(_cache.putApi(cacheKey, data));
+        store(data);
         return Success(parse(data), meta: data is Map<String, dynamic> ? PageMeta.fromLive(data) : null);
       }
       final env = body is Map<String, dynamic> ? body : <String, dynamic>{'success': true, 'data': body};
@@ -136,7 +144,7 @@ class DioClient {
       }
       final data = env['data'];
       final meta = env['meta'];
-      if (cacheKey != null) unawaited(_cache.putApi(cacheKey, data));
+      store(data);
       return Success(parse(data), meta: meta is Map<String, dynamic> ? PageMeta.fromJson(meta) : null);
     } on DioException catch (e) {
       final error = AppException.fromDio(e);

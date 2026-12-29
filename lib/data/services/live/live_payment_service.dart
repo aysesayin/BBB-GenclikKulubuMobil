@@ -14,6 +14,10 @@ class LivePaymentService implements PaymentService {
 
   final DioClient _live;
 
+  /// Sunucu bankayı 30 sn'ye kadar bekler. Uygulama daha önce vazgeçerse kart formu yeniden açılır ve kişi, bankada
+  /// süren çekimin üstüne ikinci kez öder.
+  static const startTimeout = Duration(seconds: 45);
+
   @override
   Future<ApiResult<PaymentSummary>> summary(String registrationId) => livePaymentSummary(_live, registrationId);
 
@@ -27,7 +31,7 @@ class LivePaymentService implements PaymentService {
       _start(LiveEndpoints.duesPay, PaymentMappers.duesBody(target, card));
 
   Future<ApiResult<PaymentStart>> _start(String path, Map<String, Object?> body) async {
-    final r = await _live.post(path, body: body, parse: Json.map);
+    final r = await _live.post(path, body: body, parse: Json.map, receiveTimeout: startTimeout);
     return switch (r) {
       Failure(:final error) => Failure(error),
       Success(:final data) => switch (PaymentMappers.start(data)) {

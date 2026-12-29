@@ -137,9 +137,16 @@ class CacheStore {
     await _prefs.remove(key);
   }
 
+  int _apiEpoch = 0;
+
+  /// [clearApiCache] her çağrıldığında, silme başlarken artar: çıkıştan önce giden isteğin çıkıştan sonra gelen yanıtı
+  /// saklanmaz (bkz. DioClient).
+  int get apiEpoch => _apiEpoch;
+
   /// Oturum kapatırken API önbelleğini temizler (tercihler kalır). Silmeler aynı anda: SharedPreferences her silmeyi
   /// ayrı yazar, sırayla beklemek çıkışı uzatırdı.
   Future<void> clearApiCache() async {
+    _apiEpoch++;
     final keys = _prefs.getKeys().where((k) => k.startsWith(_apiPrefix) || k.startsWith('user.')).toList();
     await Future.wait([?_files?.clear(), for (final k in keys) _prefs.remove(k)]);
     _apiIndex = null;

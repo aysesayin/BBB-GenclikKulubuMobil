@@ -2,6 +2,7 @@
 #   flutter test tool/branding/render_branding_test.dart
 #   flutter test tool/branding/render_app_icons_test.dart
 #   dart run flutter_launcher_icons
+#   python tool/branding/android_webp.py   (Android PNG'leri → kayıpsız WebP)
 # Sonra AndroidManifest.xml ve ios/Runner.xcodeproj/project.pbxproj'daki değişikliği geri alın (dönem ikonlarını bozar).
 flutter_launcher_icons:
   image_path: "assets/branding/app_icon.png"

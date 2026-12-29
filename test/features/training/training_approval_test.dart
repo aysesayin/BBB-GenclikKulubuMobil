@@ -22,8 +22,7 @@ import 'package:bbb_genclik_kulubu_app/features/training/dues/view/dues_view.dar
 import 'package:bbb_genclik_kulubu_app/features/training/dues/view_model/dues_entry_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/training/dues/view_model/dues_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/training/dues/widgets/training_approval_texts.dart';
-import 'package:bbb_genclik_kulubu_app/l10n/generated/app_localizations_en.dart';
-import 'package:bbb_genclik_kulubu_app/l10n/generated/app_localizations_tr.dart';
+import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,7 +140,7 @@ void main() {
   });
 
   group('hata metni', () {
-    final tr = AppLocalizationsTr(), en = AppLocalizationsEn();
+    final tr = lookupAppLocalizations(const Locale('tr')), en = lookupAppLocalizations(const Locale('en'));
 
     test('kod çevirisi, sunucu metni, çocuk 403, ağ ve yedek metin', () {
       expect(trainingApprovalErrorFor(tr, const ValidationException(code: 'onay.metin_yayinda_degil', serverMessage: 'x')), 'Bu programa şu an kayıt alınamıyor.');

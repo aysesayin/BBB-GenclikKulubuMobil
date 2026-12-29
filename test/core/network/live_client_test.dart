@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
@@ -30,6 +31,26 @@ void main() {
     );
     return DioClient(dio: dio, cache: cache, envelope: false);
   }
+
+  test('çıkıştan önce giden isteğin çıkıştan sonra gelen yanıtı saklanmaz', () async {
+    SharedPreferences.setMockInitialValues({});
+    final cache = await CacheStore.create();
+    final answer = Completer<void>();
+    final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (o, h) async {
+      if (o.path == '/profil') await answer.future;
+      h.resolve(Response<Object?>(requestOptions: o, statusCode: 200, data: {'ad': o.path}), true);
+    }));
+    final c = DioClient(dio: dio, cache: cache, envelope: false);
+    final late = c.get('/profil', parse: Json.map, cacheKey: 'profil');
+    await cache.clearApiCache();
+    answer.complete();
+    expect(await late, isA<Success<Map<String, dynamic>>>());
+    await c.get('/haberler', parse: Json.map, cacheKey: 'haberler');
+    await pumpEventQueue();
+    expect(c.cached('profil', parse: Json.map), isNull);
+    expect(c.cached('haberler', parse: Json.map), isNotNull);
+  });
 
   test('zarfsız gövde doğrudan veridir', () async {
     final c = await client((_) => {'id': 'x', 'ad': 'Tenis'});

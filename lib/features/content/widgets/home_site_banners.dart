@@ -85,10 +85,11 @@ class HomeSiteBanners extends StatefulWidget {
 }
 
 /// Ana sayfa listesi tembel: ekrandan çıkan bölüm atılır, geri kaydırınca yeniden kurulurdu (uç yeniden istenir,
-/// bölüm yanıt gelene dek boş kalıp içerik zıplar). Bölüm ve ViewModel'i liste yaşadıkça canlı tutulur.
+/// bölüm yanıt gelene dek boş kalıp içerik zıplar). Bölüm ve ViewModel'i liste yaşadıkça canlı tutulur. Yalnız şerit
+/// çizen bölüm [HomeSiteBannersScope] altında atılır: verisi kapsamda durur, kayan yazı görünmezken boşuna akmaz.
 class _HomeSiteBannersState extends State<HomeSiteBanners> with AutomaticKeepAliveClientMixin {
   @override
-  bool get wantKeepAlive => true;
+  bool get wantKeepAlive => widget.images || HomeSiteBannersScope.maybeOf(context) == null;
 
   @override
   Widget build(BuildContext context) {
@@ -202,10 +203,14 @@ class _HomePinnedStripsState extends State<HomePinnedStrips> {
                             ignoring: hidden,
                             child: ExcludeFocus(
                               excluding: hidden,
-                              child: Column(
-                                key: _hidingKey,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [for (final b in hiding) slot(b)],
+                              // Gizliyken kayan yazı da durur (kare üretmez).
+                              child: TickerMode(
+                                enabled: !hidden,
+                                child: Column(
+                                  key: _hidingKey,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [for (final b in hiding) slot(b)],
+                                ),
                               ),
                             ),
                           ),
@@ -259,8 +264,11 @@ class _Strip extends StatefulWidget {
 }
 
 class _StripState extends State<_Strip> with SingleTickerProviderStateMixin {
+  /// Durdurulan şeritler: listeden çıkıp geri kurulan şerit yeniden akmaya başlamaz (WCAG 2.2.2).
+  static final _pausedIds = <String>{};
+
   AnimationController? _marquee;
-  bool _paused = false;
+  late bool _paused = _pausedIds.contains(banner.id);
 
   SiteBanner get banner => widget.banner;
 
@@ -296,6 +304,7 @@ class _StripState extends State<_Strip> with SingleTickerProviderStateMixin {
   void _toggle() {
     Haptics.selection();
     setState(() => _paused = !_paused);
+    _paused ? _pausedIds.add(banner.id) : _pausedIds.remove(banner.id);
     _sync();
   }
 
@@ -415,22 +424,25 @@ class _MarqueeTrack extends StatelessWidget {
     return SizedBox(
       key: const ValueKey('banner-marquee'),
       height: height,
-      child: ClipRect(
-        child: OverflowBox(
-          alignment: AlignmentDirectional.centerStart,
-          minWidth: 0,
-          maxWidth: double.infinity,
-          child: AnimatedBuilder(
-            animation: animation,
-            builder: (_, child) => Transform.translate(offset: Offset(sign * animation.value * unit, 0), child: child),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                copy(const ValueKey('banner-marquee-text')),
-                const SizedBox(width: gap),
-                copy(const ValueKey('banner-marquee-copy')),
-                const SizedBox(width: gap),
-              ],
+      // Ayrı katman: her karede yalnız bu satır çizilir, sayfa zemini değil.
+      child: RepaintBoundary(
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: AlignmentDirectional.centerStart,
+            minWidth: 0,
+            maxWidth: double.infinity,
+            child: AnimatedBuilder(
+              animation: animation,
+              builder: (_, child) => Transform.translate(offset: Offset(sign * animation.value * unit, 0), child: child),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  copy(const ValueKey('banner-marquee-text')),
+                  const SizedBox(width: gap),
+                  copy(const ValueKey('banner-marquee-copy')),
+                  const SizedBox(width: gap),
+                ],
+              ),
             ),
           ),
         ),

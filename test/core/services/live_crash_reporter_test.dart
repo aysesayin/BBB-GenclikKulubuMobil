@@ -100,4 +100,11 @@ void main() {
     expect(LiveCrashReporter.appFrame(s), isNull);
     expect(LiveCrashReporter.pagePath('//x'), isNull);
   });
+
+  test('sayfa yolu: kişiye götüren kimlik, numara ve davet kodu gitmez; ad ve kısa ad kalır', () {
+    expect(LiveCrashReporter.pagePath('/profil/cocuk/0193a0b1-2222-7000-8000-000000000002/duzenle?x=1'), '/profil/cocuk/:id/duzenle');
+    expect(LiveCrashReporter.pagePath('/basvurular/48213'), '/basvurular/:id');
+    expect(LiveCrashReporter.pagePath('/davet/AYSE-7K2M'), '/davet/:id');
+    expect(LiveCrashReporter.pagePath('/etkinlik/yaz-kampi-2026'), '/etkinlik/yaz-kampi-2026');
+  });
 }

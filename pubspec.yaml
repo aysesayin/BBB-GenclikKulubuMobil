@@ -134,8 +134,8 @@ flutter:
       fonts:
         - asset: assets/fonts/Anton-400.ttf
           weight: 400
-    # Yalnız marka şehri yazısında (brandCity). Latin + Türkçe harflere kırpıldı (fontTools subset); başka bir harf
-    # gerekirse Google Fonts'taki özgün Caveat Bold'dan yeniden kırpın.
+    # Yalnız marka şehri yazısında (brandCity); yalnız o yazının harflerini taşır. Metin değişirse Google Fonts'taki özgün
+    # Caveat Bold'dan yeniden kırpın (README › Fontlar; font_coverage_test eksik harfi söyler).
     - family: Caveat
       fonts:
         - asset: assets/fonts/Caveat-700.ttf

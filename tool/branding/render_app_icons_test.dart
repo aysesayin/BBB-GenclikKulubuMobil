@@ -3,6 +3,7 @@
 // Varsayılan ikon render_branding_test.dart + flutter_launcher_icons ile üretilir; burada yalnız küçük görseli.
 //
 //   flutter test tool/branding/render_app_icons_test.dart
+//   python tool/branding/android_webp.py   (Android PNG'leri → kayıpsız WebP)
 //
 // Yazılanlar (her dönem için):
 // - Android: drawable-*/ic_launcher_<kod>_foreground.png (uyarlanabilir simgenin ön katmanı),

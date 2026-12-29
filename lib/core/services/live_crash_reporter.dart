@@ -112,12 +112,16 @@ class LiveCrashReporter implements CrashReporter {
     return path.length > maxPath ? null : (path, int.tryParse(m[2] ?? ''), int.tryParse(m[3] ?? ''));
   }
 
-  /// Sayfa yolu: sorgusuz, `/` ile başlayan, boşluksuz; uymuyorsa null.
+  /// Yoldaki kayıt kimlikleri (GUID, numara) ve davet kodu: bildirim anonimdir, kimlikten kişiye ulaşılabilir (ör.
+  /// `/profil/cocuk/<kimlik>`).
+  static final _pathId = RegExp(r'(?<=/)([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\d+)(?=/|$)|(?<=^/davet/)[^/]+', caseSensitive: false);
+
+  /// Sayfa yolu: sorgusuz, `/` ile başlayan, boşluksuz, kimlikler `:id`; uymuyorsa null.
   static String? pagePath(String? location) {
     if (location == null) return null;
     final path = location.split(RegExp('[?#]')).first;
     final ok = path.startsWith('/') && !path.startsWith('//') && path.length <= maxPath && !path.contains(RegExp(r'\s'));
-    return ok ? path : null;
+    return ok ? path.replaceAll(_pathId, ':id') : null;
   }
 
   static Future<String> _platformVersion() async {

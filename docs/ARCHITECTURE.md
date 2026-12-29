@@ -138,6 +138,11 @@ Paylaşılan demo kimlikleri (özellikler arası tutarlılık için bu id'leri k
 - Uygulamanın kendi koyduğu metin mapper'da kalmaz ya da ekranda çevrilir (ör. `buanFrequencyText`); panelden gelen metin
   geldiği dildedir.
 - Sonra çalıştırın: `/c/flutter/bin/dart run tool/codegen.dart` (birleştirir + `gen-l10n`). Kilitlidir; paralel çalışabilir.
+  gen-l10n'in çıktısı `.dart_tool/gen_l10n`'de kalır; uygulamaya tek sınıf + dil başına tek metin tablosu girer (6 dilde
+  ~22.000 işlev yerine; paket küçülür). ARB'de tarih / sayı `format`'ı desteklenmez: `Fmt` ile biçimleyip String verin.
+- Flutter'ın kendi metinleri (düğme, takvim, ekran okuyucu) ve tarih adları `lib/l10n/flutter_texts.dart`'tan gelir: yalnız
+  uygulamanın dilleri pakete girer. `GlobalMaterialLocalizations` / `initializeDateFormatting` `lib/` içinde kullanılmaz (80
+  dilin verisini getirir). Yeni dil eklenince oradaki üç listeye de yazın.
 - Kullanım: `context.l10n.homeGreeting` (`import '../../../l10n/l10n.dart';`).
 - Ortak metinler `core_tr.arb`'da (commonBack, commonRetry, daysLeft, buanAmount …) — DÜZENLEMEYİN, kullanın.
 - Büyük harf: `trUpper()` (i → İ). `toUpperCase()` kullanmayın.

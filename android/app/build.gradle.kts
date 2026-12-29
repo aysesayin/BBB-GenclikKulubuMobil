@@ -33,6 +33,12 @@ val compressNativeLibs = gradle.startParameter.taskNames.any {
     it.contains("assemble", ignoreCase = true) && it.contains("Release", ignoreCase = true)
 }
 
+// Flutter'ın ilettiği işlemci mimarileri (`--target-platform`). x86_64 istenmediyse eklentilerin (QR okuyucu) x86_64
+// kütüphaneleri de pakete girmez: Flutter motoru olmadan yalnız onlar kalsaydı Play paketi x86_64 cihaza verir, uygulama
+// orada açılmazdı.
+val targetPlatforms = (project.findProperty("target-platform") as String?)?.split(",") ?: emptyList()
+val withoutX64 = targetPlatforms.isNotEmpty() && "android-x64" !in targetPlatforms
+
 android {
     namespace = "com.bbb_genclik_kulubu_app"
     compileSdk = flutter.compileSdkVersion
@@ -68,6 +74,7 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = compressNativeLibs
+            if (withoutX64) excludes += listOf("lib/x86_64/**", "lib/x86/**")
         }
     }
 
