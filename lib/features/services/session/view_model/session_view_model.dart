@@ -32,11 +32,13 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     // TODO(varsayım): Canlı kontenjan için WebSocket paketi yok; 30 sn'de bir sessiz yenileme yapılır.
     Duration? pollInterval = const Duration(seconds: 30),
     Future<void> Function(Duration)? delay,
+    SessionRange? range,
   })  : _itemId = itemId,
         _resolveId = resolveId,
+        _range = range,
         _now = now ?? DateTime.now {
-    _weekStart = mondayOf(_now());
-    _focusDay = _day(_now());
+    _weekStart = range == null ? mondayOf(_now()) : _day(range.first);
+    _focusDay = range == null ? _day(_now()) : _weekStart;
     _discount = cart == null ? null : ProgramDiscount(cart, _repo, onChanged: notify);
     registrationRefresher = RegistrationRefresher<SessionWeek>(
       fetch: fetch,
@@ -62,6 +64,28 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
 
   String get itemId => _itemId;
 
+  /// Program sayfasının gün şeridi (site `GunlukSeansSeridi`): hafta yerine bu aralık en çok [rangeWindow] günlük
+  /// pencerelerle istenir; pencereler arasında [nextWeek] / [prevWeek] ile geçilir. null → Pazartesi'den
+  /// başlayan hafta (seans ekranı, Kolay Mod).
+  final SessionRange? _range;
+
+  /// Seansla satılan programın gün aralığı (site `GunlukSeansSeridi`): bugünden (program ileri tarihte başlıyorsa ilk
+  /// gününden) [horizon] gün ileriye, programın bitişini geçmez. Satılabilir gün
+  /// kalmadıysa `last` `first`'ten öncedir ([SessionRange.isEmpty]).
+  static SessionRange saleRange({required DateTime starts, DateTime? ends, required int horizon, required DateTime now}) {
+    final today = _day(now);
+    final first = _day(starts).isAfter(today) ? _day(starts) : today;
+    var last = DateTime(first.year, first.month, first.day + horizon.clamp(0, 365));
+    if (ends != null && _day(ends).isBefore(last)) last = _day(ends);
+    return (first: first, last: last);
+  }
+
+  /// Gün şeridinin tek seferde gösterdiği en çok gün (takvim ucu tek istekte en çok 31 gün verir).
+  static const rangeWindow = 31;
+
+  /// Panelde satış ufku tanımsızsa: site tenis kortunda 14, diğer seanslı programlarda 7 gün ileriyi gösterir.
+  static const tennisHorizon = 14, defaultHorizon = 7;
+
   late DateTime _weekStart;
   late DateTime _focusDay;
   bool _initialLoad = true;
@@ -85,13 +109,32 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
   DateTime get weekStart => _weekStart;
-  DateTime get weekEnd => _weekStart.add(const Duration(days: 6));
-  bool get canGoPrev => _weekStart.isAfter(mondayOf(_now()));
+  DateTime get weekEnd => switch (_range) {
+    final r? => switch (DateTime(_weekStart.year, _weekStart.month, _weekStart.day + rangeWindow - 1)) {
+      final end when end.isBefore(_day(r.last)) => end,
+      _ => _day(r.last),
+    },
+    null => _weekStart.add(const Duration(days: 6)),
+  };
+  bool get canGoPrev => _weekStart.isAfter(_range == null ? mondayOf(_now()) : _day(_range.first));
+
+  /// Gün şeridinin bu pencereden sonra da günü var; hafta görünümünde hep.
+  bool get canGoNext => _range == null || weekEnd.isBefore(_day(_range.last));
+
+  /// Gün şeridinin satılabilir günü kalmadı (program bitti): seçilecek bir şey yok.
+  bool get noSaleDays => _range?.isEmpty ?? false;
+
+  /// Gün şeridinde gösterilen günler (penceredeki her gün, sunucu o gün için bir şey döndürmese de); aralık boşsa boş.
+  List<DateTime> get rangeDays => [
+    for (var d = _weekStart; !d.isAfter(weekEnd); d = DateTime(d.year, d.month, d.day + 1)) d,
+  ];
   bool get joiningWaitlist => _joiningWaitlist;
 
   @override
   Future<ApiResult<SessionWeek>> fetch() async {
     if (await _ensureId() case final error?) return Failure(error);
+    // Satılabilir gün kalmadı: sorulacak gün yok.
+    if (noSaleDays) return Success(SessionWeek(itemId: itemId, title: ''));
     return _repo.sessions(itemId, from: _weekStart, to: weekEnd);
   }
 
@@ -118,7 +161,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     final week = state.dataOrNull;
     if (week == null || isDisposed) return;
     // Sunucu istenen haftayı döndürmediyse (ör. mock) ilk açılışta verinin haftasına geç.
-    if (_initialLoad && days.isEmpty && week.days.isNotEmpty) {
+    if (_initialLoad && _range == null && days.isEmpty && week.days.isNotEmpty) {
       _weekStart = mondayOf(week.days.first.date);
       _focusDay = _day(week.days.first.date);
     }
@@ -134,7 +177,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
 
   // ---- Izgara ----
   List<SessionDay> get days {
-    final end = _weekStart.add(const Duration(days: 7));
+    final end = weekEnd.add(const Duration(days: 1));
     return [
       for (final d in state.dataOrNull?.days ?? const <SessionDay>[])
         if (!_day(d.date).isBefore(_weekStart) && _day(d.date).isBefore(end)) d,
@@ -182,6 +225,48 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
       if (slotsOn(d.date).any((s) => SessionPriority.of(fitOf(s, d)).selectable)) return _day(d.date);
     }
     return null;
+  }
+
+  /// Günün seçilebilir (hemen yer tutulabilen) seans sayısı ve durumu (gün şeridi kartı).
+  DayLoad loadOn(DateTime date) {
+    final d = sessionDayOn(date);
+    if (d.status == DayStatus.holiday) return const DayLoad(DayLoadKind.holiday);
+    var free = 0, full = 0, past = 0, other = 0;
+    for (final s in slotsOn(date)) {
+      switch (kindOf(s, d)) {
+        case CellKind.open || CellKind.selected:
+          free++;
+        case CellKind.full:
+          full++;
+        case CellKind.past:
+          past++;
+        case _:
+          other++;
+      }
+    }
+    if (free > 0) return DayLoad(DayLoadKind.open, free: free);
+    if (full > 0) return const DayLoad(DayLoadKind.full);
+    return DayLoad(past > 0 && other == 0 ? DayLoadKind.past : DayLoadKind.closed);
+  }
+
+  /// Sunucunun gün bilgisi (tatil, bakım); döndürmediyse açık gün (seansı yoksa şeritte "Kapalı").
+  SessionDay sessionDayOn(DateTime date) =>
+      days.where((d) => _day(d.date) == _day(date)).firstOrNull ?? SessionDay(date: _day(date));
+
+  /// Seçilen günden sonraki (yoksa önceki) en yakın, boş saati olan gün; aralıkta yoksa null.
+  DateTime? get nearestFreeDay {
+    final all = rangeDays.where((d) => d != focusDay && loadOn(d).free > 0).toList();
+    return all.where((d) => d.isAfter(focusDay)).firstOrNull ?? all.lastOrNull;
+  }
+
+  /// Gün şeridinden gün seçildi: o günün saatleri gösterilir, başka günün seçili saati düşer.
+  void selectDay(DateTime date) {
+    final d = _day(date);
+    if (d == focusDay || d.isBefore(_weekStart) || d.isAfter(weekEnd)) return;
+    _dayPicked = true;
+    _focusDay = d;
+    _selectedId = null;
+    _selectionChanged();
   }
 
   /// Ekran kişinin seçebileceği seansı olan ilk günle açılır (yoksa ilk gün); kullanıcı günü kendisi seçtiyse ya da bir
@@ -274,8 +359,10 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
 
   // ---- Hafta / gün gezinme ----
   Future<void> nextWeek() async {
-    _dayPicked = true;
-    _weekStart = _weekStart.add(const Duration(days: 7));
+    if (!canGoNext) return;
+    // Gün şeridinde yeni pencere, seçilebilir ilk günüyle açılır.
+    _dayPicked = _range == null;
+    _weekStart = DateTime(_weekStart.year, _weekStart.month, _weekStart.day + (_range == null ? 7 : rangeWindow));
     _focusDay = _weekStart;
     _selectedId = null;
     await load();
@@ -283,8 +370,8 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
 
   Future<void> prevWeek() async {
     if (!canGoPrev) return;
-    _dayPicked = true;
-    _weekStart = _weekStart.subtract(const Duration(days: 7));
+    _dayPicked = _range == null;
+    _weekStart = DateTime(_weekStart.year, _weekStart.month, _weekStart.day - (_range == null ? 7 : rangeWindow));
     _focusDay = weekEnd;
     _selectedId = null;
     await load();
@@ -296,7 +383,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
   SessionDay get focusSessionDay =>
       days.where((d) => _day(d.date) == focusDay).firstOrNull ?? SessionDay(date: focusDay, status: DayStatus.closed);
 
-  bool get canGoPrevDay => focusDay.isAfter(_day(_now()));
+  bool get canGoPrevDay => focusDay.isAfter(_day(_now())) && (_range == null || focusDay.isAfter(_weekStart));
 
   Future<void> nextDay() async {
     final n = focusDay.add(const Duration(days: 1));
@@ -376,7 +463,7 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     final next = shown.data.copyWith(days: r.data.days, slots: r.data.slots);
     if (next == shown.data && !shown.fromCache) return;
     final s = next.slots.where((x) => x.id == _selectedId).firstOrNull;
-    if (s == null || s.isFull || s.status != SlotStatus.open) _selectedId = null;
+    if (s == null || s.isFull || s.status != SlotStatus.open || s.notOnSale) _selectedId = null;
     state = ViewSuccess(next);
   }
 
@@ -385,4 +472,23 @@ class SessionViewModel extends LoadableViewModel<SessionWeek> with RegistrationW
     _poller?.dispose();
     super.dispose();
   }
+}
+
+/// Gün şeridinin aralığı (ilk ve son gün dahil).
+typedef SessionRange = ({DateTime first, DateTime last});
+
+extension SessionRangeX on SessionRange {
+  /// Satılabilir gün yok (program bitti ya da aralık boş).
+  bool get isEmpty => last.isBefore(first);
+}
+
+enum DayLoadKind { open, full, past, holiday, closed }
+
+/// Takvimdeki günün durumu: boş saat sayısı, dolu, saatleri geçti, tatil ya da kapalı (seans yok, bakım, satışta
+/// değil).
+class DayLoad {
+  const DayLoad(this.kind, {this.free = 0});
+
+  final DayLoadKind kind;
+  final int free;
 }

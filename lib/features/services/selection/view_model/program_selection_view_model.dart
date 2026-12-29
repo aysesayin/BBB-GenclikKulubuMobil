@@ -235,12 +235,14 @@ class ProgramSelectionViewModel extends LoadableViewModel<ProgramApplication> {
 
   bool get needsChoice => sessionSale ? slot == null : groups.isNotEmpty && group == null;
 
-  /// Düğme açık mı: seçim eksikse de açıktır, dokununca eksik yer gösterilir ([revealMissing]).
+  /// Düğme açık mı: seçim eksikse de açıktır, dokununca eksik yer gösterilir ([revealMissing]); seansla satılan
+  /// programın satılabilir günü kalmadıysa kapalı.
   bool get canContinue =>
       program != null &&
       lock == null &&
       !outsideAudience &&
       !(sessions?.registrationBlocks ?? false) &&
+      !(sessions?.noSaleDays ?? false) &&
       !(sessions?.issues.any((i) => i.blocking) ?? false);
 
   /// "Kaydol"a seçim yapılmadan basıldı: seçim yeri kırmızı notla işaretlenir (WCAG 3.3.1).

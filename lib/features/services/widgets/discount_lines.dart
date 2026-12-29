@@ -22,11 +22,18 @@ String discountTag(BuildContext c, DiscountPreview d) => [
 /// Ücret: indirim varsa indirimsiz fiyat üstü çizili, yanında sunucunun indirimli fiyatı, altında indirimin adı ve
 /// yüzdesi; yoksa düz fiyat. Ekran okuyucu "İndirimsiz ücret: … İndirimli ücret: …" okur.
 class DiscountedPrice extends StatelessWidget {
-  const DiscountedPrice({super.key, required this.price, this.discount, this.fontSize = 16});
+  const DiscountedPrice({super.key, required this.price, this.discount, this.fontSize = 16, this.compact = false});
 
   final num price;
   final DiscountPreview? discount;
   final double fontSize;
+
+  /// Dar yer (alt çubuk): başa yaslı; sığmazsa yalnız fiyat satırı küçülür, indirimin adı en çok iki satıra iner.
+  final bool compact;
+
+  /// [compact]'ta tek satır, sığmazsa küçülür; değilse olduğu gibi.
+  Widget _fit(Widget child) =>
+      compact ? FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: child) : child;
 
   @override
   Widget build(BuildContext context) {
@@ -34,17 +41,17 @@ class DiscountedPrice extends StatelessWidget {
     final l = context.l10n;
     final d = discount;
     final strong = AppTypography.body(fontSize, weight: FontWeight.w900, color: p.ink);
-    if (d == null) return Semantics(liveRegion: true, child: Text(SvcFmt.price(context, price), style: strong));
+    if (d == null) return Semantics(liveRegion: true, child: _fit(Text(SvcFmt.price(context, price), style: strong)));
     final old = SvcFmt.price(context, price), now = SvcFmt.price(context, d.finalPrice), tag = discountTag(context, d);
     return Semantics(
       liveRegion: true,
       label: '${l.pscListPrice} $old, ${l.pscDiscountedPrice} $now, $tag',
       excludeSemantics: true,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: compact ? CrossAxisAlignment.start : CrossAxisAlignment.end,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Wrap(
+          _fit(Wrap(
             spacing: 8,
             alignment: WrapAlignment.end,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -56,9 +63,15 @@ class DiscountedPrice extends StatelessWidget {
               ),
               Text(now, style: strong),
             ],
-          ),
+          )),
           if (tag.isNotEmpty)
-            Text(tag, textAlign: TextAlign.end, style: AppTypography.body(13, weight: FontWeight.w800, color: p.grnT)),
+            Text(
+              tag,
+              textAlign: compact ? TextAlign.start : TextAlign.end,
+              maxLines: compact ? 2 : null,
+              overflow: compact ? TextOverflow.ellipsis : null,
+              style: AppTypography.body(13, weight: FontWeight.w800, color: p.grnT),
+            ),
         ],
       ),
     );

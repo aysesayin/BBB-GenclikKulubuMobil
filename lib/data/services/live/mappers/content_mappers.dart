@@ -190,6 +190,7 @@ abstract final class ContentMappers {
       registration: RegistrationMappers.status(j),
       seriesId: _nullable(j['seriId']),
       sessionSale: sessionSale(j),
+      saleHorizonDays: j['satisUfkuGun'] is num ? int_(j['satisUfkuGun']) : null,
       termGroup: str(j['ustDonemAdi']).trim(),
       sport: str(j['sporDaliSlug']),
       days: [for (final d in (j['dersGunleri'] as List?) ?? const []) if (d is num) d.toInt()],

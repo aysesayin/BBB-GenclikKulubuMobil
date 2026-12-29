@@ -73,8 +73,8 @@ class LiveFacilityService extends FacilityService {
     cacheKey: 'live.programlar.$facilityId',
   );
 
-  /// Takvim penceresi sunucuda `tarih` ± N gün (varsayılan 3) → haftanın ortası istenir,
-  /// program detayı (başlık, uygunluk) ve katılımcılar (profil + çocuklar) ayrı uçlardan eklenir.
+  /// Takvim [from]–[to] aralığı tam istenir ([_calendar]); program detayı (başlık, uygunluk) ve katılımcılar (profil +
+  /// çocuklar) ayrı uçlardan eklenir.
   @override
   Future<ApiResult<SessionWeek>> sessions(String itemId, {required DateTime from, required DateTime to}) async {
     final results = await Future.wait<ApiResult<Object?>>([
@@ -116,9 +116,16 @@ class LiveFacilityService extends FacilityService {
     }
   }
 
+  /// `takvim?tarih={from}&gun={gün sayısı}`: [from]'dan ileri tam aralık (sunucu en çok 31 gün verir; sitenin günlük
+  /// giriş şeridi de böyle sorar). `gun` verilmeseydi `tarih` merkez gün olurdu ve pencere panelden ayarlı (± 3 gün).
   Future<ApiResult<Object?>> _calendar(String itemId, {required DateTime from, required DateTime to}) {
-    final mid = from.add(Duration(days: (to.difference(from).inDays / 2).floor()));
-    return _live.get(LiveEndpoints.programCalendar(itemId), query: {'tarih': LiveJson.ymd(mid)}, parse: (d) => d);
+    final start = DateTime(from.year, from.month, from.day);
+    final days = (DateTime(to.year, to.month, to.day).difference(start).inHours / 24).round() + 1;
+    return _live.get(
+      LiveEndpoints.programCalendar(itemId),
+      query: {'tarih': LiveJson.ymd(start), 'gun': days.clamp(1, 31)},
+      parse: (d) => d,
+    );
   }
 
   /// Eksen bazlı fiyat (`POST fiyat/hesapla`, seçimsiz): tanım yoksa ya da hesap başarısızsa null → program/seans

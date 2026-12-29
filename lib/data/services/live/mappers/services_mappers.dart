@@ -308,6 +308,7 @@ abstract final class SessionMappers {
       booked: booked,
       status: slotStatus(LiveJson.str(s, 'durum'), satilabilir: LiveJson.flag(s, 'satilabilirMi'), kalan: remaining),
       closedBy: _closedBy(s),
+      saleClosed: remaining > 0 && LiveJson.str(s, 'durum') == 'ACIK' && !LiveJson.flag(s, 'satilabilirMi', true),
       waitlistOpen: LiveJson.flag(s, 'yedekAcik'),
     );
   }
@@ -321,7 +322,7 @@ abstract final class SessionMappers {
     return c == RegistrationCode.open ? null : c;
   }
 
-  /// [from]–[to] aralığı dışındaki günler atılır (canlı pencere ±3 gün, panelden ayarlı).
+  /// [from]–[to] aralığı dışındaki günler atılır (sunucu istenen aralıktan fazlasını döndürebilir).
   static SessionWeek week({
     required String programId,
     required List<Map<String, dynamic>> takvim,

@@ -12,6 +12,8 @@ import 'package:bbb_genclik_kulubu_app/data/models/catalog/catalog.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/events/event_detail.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/benefits.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/registration_status.dart';
+import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/catalog_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/event_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/events/view/event_detail_view.dart';
@@ -19,6 +21,7 @@ import 'package:bbb_genclik_kulubu_app/features/events/widgets/event_apply_bar.d
 import 'package:bbb_genclik_kulubu_app/features/services/apply/view_model/apply_models.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/apply/widgets/apply_form_rows.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/selection/widgets/program_selection_section.dart';
+import 'package:bbb_genclik_kulubu_app/features/services/selection/widgets/session_day_picker.dart';
 import 'package:bbb_genclik_kulubu_app/features/services/session/widgets/session_day_pager.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -86,8 +89,13 @@ void main() {
     String language = 'tr',
     bool sessionSale = false,
     num price = 1000,
+    bool ended = false,
   }) async {
-    final start = DateTime.now().add(const Duration(days: 30));
+    // Seansla satılan program bugün başlar: takvim bugünden ileri gösterir. [ended]: dün bitti.
+    final now = DateTime.now();
+    final start = ended
+        ? now.subtract(const Duration(days: 30))
+        : (sessionSale ? now : now.add(const Duration(days: 30)));
     when(() => events.detail(any())).thenAnswer(
       (_) async => Success(
         EventDetail(
@@ -96,7 +104,9 @@ void main() {
           categoryId: 'spor',
           categoryLabel: 'Spor',
           startsAt: start,
-          endsAt: start.add(const Duration(days: 60)),
+          endsAt: ended ? now.subtract(const Duration(days: 1)) : start.add(const Duration(days: 60)),
+          // Canlıdaki kort gibi: programın son günü geçti ama kayıt açık görünüyor.
+          registration: ended ? const RegistrationStatus(code: RegistrationCode.open) : null,
           price: price,
           sessionSale: sessionSale,
         ),
@@ -222,31 +232,60 @@ void main() {
     expect(find.text('Çocuk ekle'), findsNothing);
   });
 
-  testWidgets('seansla satılan program: gün ve saat sayfada seçilir', (tester) async {
-    final deps = registerSelectionDeps(
-      program: const ProgramApplication(programId: 'p1', sessionSale: true, participants: [kSelf, kChild]),
-    );
+  /// Yarın (testin çalıştığı saate bakmadan hep gelecekte).
+  DateTime tomorrow([int hour = 0, int minute = 0]) {
     final now = DateTime.now();
-    final monday = DateTime(now.year, now.month, now.day - now.weekday + 1);
-    // Haftanın son günü geç saatte: testin çalıştığı ana göre hep gelecekte.
-    final at = DateTime(monday.year, monday.month, monday.day + 6, 23, 58);
-    when(() => deps.facility.sessions(any(), from: any(named: 'from'), to: any(named: 'to'))).thenAnswer(
+    return DateTime(now.year, now.month, now.day + 1, hour, minute);
+  }
+
+  /// Seansla satılan program: şeridin günleri (bugünden 7 gün), yarın 23:58'de tek seans ve istenirse başkaları.
+  void stubSessions(MockFacilityRepository facility, {List<SessionSlot> extra = const []}) {
+    final now = DateTime.now();
+    when(() => facility.sessions(any(), from: any(named: 'from'), to: any(named: 'to'))).thenAnswer(
       (_) async => Success(
         sessionWeek(
           swim: false,
-          days: [for (var i = 0; i < 7; i++) sessionDay(DateTime(monday.year, monday.month, monday.day + i))],
-          slots: [slot('s1', at)],
+          days: [for (var i = 0; i <= 7; i++) sessionDay(DateTime(now.year, now.month, now.day + i))],
+          slots: [slot('s1', tomorrow(23, 58)), ...extra],
         ),
       ),
     );
+  }
+
+  testWidgets('seansla satılan program: takvimden gün, listeden saat seçilir, alt çubukta özetlenir', (tester) async {
+    final deps = registerSelectionDeps(
+      program: const ProgramApplication(programId: 'p1', sessionSale: true, participants: [kSelf, kChild]),
+    );
+    stubSessions(deps.facility);
     await pump(tester, sessionSale: true, price: 100);
     expect(find.byType(ProgramSessionPicker), findsOneWidget);
-    expect(find.text('Günlük girişler'), findsOneWidget);
-    expect(find.text('Bir tarih ve giriş saati seç'), findsOneWidget);
-    await show(tester, find.byType(SessionSlotRow));
-    await tester.tap(find.byType(SessionSlotRow));
+    expect(find.text('Gün ve saat seç'), findsOneWidget);
+    expect(find.textContaining('Her seans 1 saat'), findsOneWidget);
+    // Eski "Günlük girişler" listesi, haftalık tablo ve "SEÇİMİN" kutusu yok.
+    expect(find.text('Günlük girişler'), findsNothing);
+    expect(find.byType(SessionSlotRow), findsNothing);
+    expect(find.byType(ProgramSelectionSummary), findsNothing);
+    expect(bar('Saat seçmedin'), findsOneWidget);
+    expect(bar('Saat seç'), findsOneWidget);
+
+    // Saat seçmeden düğme: eksik notu, başvuru açılmaz.
+    await tester.tap(find.descendant(of: find.byType(EventApplyBar), matching: find.byType(AppButton)));
     await settle(tester);
-    expect(find.text('Bir tarih ve giriş saati seç'), findsNothing);
+    expect(find.text('Önce bir saat seç.'), findsOneWidget);
+    expect(pushed, isNull);
+
+    // Takvimde boş saati olan gün (yarın) seçili açılır; saat satırı "23:58–00:58".
+    expect(find.text('Boş var'), findsOneWidget);
+    final hour = find.textContaining('23:58–');
+    await show(tester, hour);
+    await tester.tap(hour);
+    await settle(tester);
+    expect(find.text('Önce bir saat seç.'), findsNothing);
+    expect(find.text('Seçildi'), findsOneWidget);
+    expect(bar('Devam et'), findsOneWidget);
+    expect(find.descendant(of: find.byType(EventApplyBar), matching: find.textContaining('23:58')), findsOneWidget);
+    expect(find.byType(SessionDayPicker), findsOneWidget);
+
     await tester.tap(find.descendant(of: find.byType(EventApplyBar), matching: find.byType(AppButton)));
     await settle(tester);
     final args = pushed! as ApplicationFormArgs;
@@ -254,6 +293,57 @@ void main() {
     // Takvim yoklaması ekranla birlikte dursun.
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('seansla satılan program: dolu saat üstü çizili "Dolu", seçilemez', (tester) async {
+    final deps = registerSelectionDeps(
+      program: const ProgramApplication(programId: 'p1', sessionSale: true, participants: [kSelf, kChild]),
+    );
+    stubSessions(deps.facility, extra: [slot('s-dolu', tomorrow(23, 30), booked: 60)]);
+    await pump(tester, sessionSale: true, price: 100);
+    final full = find.textContaining('23:30–');
+    await show(tester, full);
+    expect(find.descendant(of: find.byType(SessionDayPicker), matching: find.text('Dolu')), findsWidgets);
+    await tester.tap(full);
+    await settle(tester);
+    expect(bar('Saat seçmedin'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('seansla satılan program: Bay / Bayan seansı satırda yazar; ücretler farklıysa "Her seans" satırı yok', (tester) async {
+    final deps = registerSelectionDeps(
+      program: const ProgramApplication(programId: 'p1', sessionSale: true, participants: [kSelf, kChild]),
+    );
+    stubSessions(
+      deps.facility,
+      extra: [
+        slot('bay', tomorrow(10), gender: Gender.male),
+        slot('bayan', tomorrow(11), gender: Gender.female).copyWith(price: 150),
+      ],
+    );
+    await pump(tester, sessionSale: true, price: 100);
+    await show(tester, find.byType(SessionDayPicker));
+    // Ücretler farklı: her satırda fiyat da yazar.
+    expect(find.text('Bay · 100 ₺'), findsOneWidget);
+    expect(find.text('Bayan · 150 ₺'), findsOneWidget);
+    expect(find.textContaining('Her seans'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  for (final signedIn in [true, false]) {
+    testWidgets('seansla satılan program bitti (${signedIn ? 'üye' : 'misafir'}): gün yok notu, düğme pasif', (tester) async {
+      final deps = registerSelectionDeps(
+        signedIn: signedIn,
+        program: const ProgramApplication(programId: 'p1', sessionSale: true, participants: [kSelf, kChild]),
+      );
+      await pump(tester, sessionSale: true, price: 100, ended: true);
+      expect(find.text('Şu an seçilebilecek gün yok'), findsOneWidget);
+      final button = tester.widget<AppButton>(find.descendant(of: find.byType(EventApplyBar), matching: find.byType(AppButton)));
+      expect(button.onPressed, isNull);
+      // Bitmiş aralık için takvim istenmez.
+      verifyNever(() => deps.facility.sessions(any(), from: any(named: 'from'), to: any(named: 'to')));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 
   for (final language in ['tr', 'en']) {
     testWidgets('320 px, 2.0 yazı ölçeği ($language): kişi, seans, özet ve düğme taşmaz', (tester) async {
@@ -270,6 +360,29 @@ void main() {
       for (final row in find.byType(ApplyGroupRow).evaluate()) {
         expect(row.size!.height, greaterThanOrEqualTo(44));
       }
+    });
+
+    testWidgets('320 px, 2.0 yazı ölçeği ($language): takvim, saatler ve alt çubuk taşmaz', (tester) async {
+      final deps = registerSelectionDeps(
+        program: const ProgramApplication(programId: 'p1', sessionSale: true, participants: [kSelf, kChild]),
+      );
+      stubSessions(deps.facility, extra: [for (var h = 8; h <= 22; h++) slot('s$h', tomorrow(h), booked: h == 21 ? 60 : 0)]);
+      await pump(tester, size: const Size(320, 900), scale: 2, language: language, sessionSale: true, price: 300);
+      expect(find.byType(SessionDayPicker), findsOneWidget);
+      await show(tester, find.byType(SessionDayPicker));
+      expect(tester.takeException(), isNull);
+      // Uzun günde ilk beş saat; kalanı "Bütün saatleri göster" ile açılır.
+      expect(find.textContaining('22:00–'), findsNothing);
+      final all = find.textContaining(language == 'tr' ? 'Bütün saatleri göster' : 'Show all times');
+      await show(tester, all);
+      await tester.tap(all);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      await show(tester, find.textContaining('22:00–'));
+      await tester.tap(find.textContaining('22:00–'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
     });
   }
 }

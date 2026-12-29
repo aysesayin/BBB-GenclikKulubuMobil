@@ -15,12 +15,12 @@ import '../../apply/widgets/missing_parts.dart';
 import '../../session/view/session_view.dart';
 import '../../session/view_model/session_view_model.dart';
 import '../../session/widgets/session_bottom_bar.dart';
-import '../../session/widgets/session_day_pager.dart';
 import '../../widgets/discount_lines.dart';
 import '../../widgets/group_format.dart';
 import '../../widgets/group_parts.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/program_selection_view_model.dart';
+import 'session_day_picker.dart';
 
 /// Seans seçiminin kaydırma kimliği ([ApplyTargets]).
 const programChoiceTarget = 'choice';
@@ -119,7 +119,8 @@ class ProgramSelectionSection extends StatelessWidget {
   }
 }
 
-/// Seansla satılan programda gün ve giriş saati (site `GunlukSeansSeridi`): gün gezinme ve o günün seansları.
+/// Seansla satılan programda gün ve saat (site `GunlukSeansSeridi`): takvim ve seçilen günün saatleri
+/// ([SessionDayPicker]); seçilen saatin kural uyarıları altında. Seçim alt çubukta özetlenir ([SessionChoiceLabel]).
 class ProgramSessionPicker extends StatelessWidget {
   const ProgramSessionPicker({super.key, required this.vm, required this.sessions});
 
@@ -131,42 +132,38 @@ class ProgramSessionPicker extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final locked = vm.lock != null;
+    final sub = sessionSaleSubtitle(context, sessions);
     return SessionPollScope(
       vm: sessions,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ApplyTarget(id: programChoiceTarget, child: _Title(l.pscDailyTitle)),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(l.pscDailyNote, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut, height: 1.4)),
-          ),
-          if (vm.showMissing) ApplyMissingNote(l.eksikGroupError, padding: const EdgeInsets.only(bottom: 10)),
+          ApplyTarget(id: programChoiceTarget, child: _Title(l.gsTitle)),
+          if (sub.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Text(sub, style: AppTypography.body(14, weight: FontWeight.w800, color: p.mut, height: 1.4)),
+            ),
+          if (vm.showMissing) ApplyMissingNote(l.gsMissing, padding: const EdgeInsets.only(bottom: 10)),
           ViewStateBuilder<SessionWeek>(
             state: sessions.state,
             onRetry: sessions.load,
-            skeleton: (_) => const Shimmer(child: SkeletonBox(height: 160, radius: 18)),
-            builder: (context, _, {required offline}) {
-              final slots = sessions.slotsOn(sessions.focusSessionDay.date);
-              // Kişi programa uymuyorsa seçim kilitli (site `disabled` alan); nedeni yukarıdaki uyarıda.
-              return ExcludeFocus(
-                excluding: locked,
-                child: IgnorePointer(
-                  ignoring: locked,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SessionDayNav(vm: sessions),
-                      const SizedBox(height: 10),
-                      if (slots.isEmpty)
-                        Text(l.svcEasyNoSessionsDay, style: AppTypography.body(14, weight: FontWeight.w800, color: p.mut)),
-                      for (final s in slots)
-                        Padding(padding: const EdgeInsets.only(bottom: 8), child: SessionSlotRow(vm: sessions, slot: s)),
-                    ],
-                  ),
+            skeleton: (_) => const Shimmer(child: SkeletonBox(height: 220, radius: 18)),
+            // Kişi programa uymuyorsa seçim kilitli (site `disabled` alan); nedeni yukarıdaki uyarıda.
+            builder: (context, _, {required offline}) => ExcludeFocus(
+              excluding: locked,
+              child: IgnorePointer(
+                ignoring: locked,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SessionDayPicker(vm: sessions),
+                    for (final issue in vm.sessions?.issues ?? const <RuleIssue>[])
+                      Padding(padding: const EdgeInsets.only(top: 12), child: SessionIssueRow(issue: issue)),
+                  ],
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ],
       ),

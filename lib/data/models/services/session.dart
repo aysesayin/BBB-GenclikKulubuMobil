@@ -74,6 +74,10 @@ abstract class SessionSlot with _$SessionSlot {
     /// null → program kaynaklı engel yok.
     @JsonKey(unknownEnumValue: RegistrationCode.unknown) RegistrationCode? closedBy,
 
+    /// Yeri var ama sunucu bu seansı satmıyor (takvim `satilabilirMi: false`): satışı seanstan bir süre önce kapandı ya
+    /// da günü satış ufkunun dışında.
+    @Default(false) bool saleClosed,
+
     /// Dolu seansta yedek (bekleme) kontenjanı açık (takvim `yedekAcik`): seans listesinde öncelik için.
     @Default(false) bool waitlistOpen,
   }) = _SessionSlot;
@@ -82,8 +86,8 @@ abstract class SessionSlot with _$SessionSlot {
 
   bool get isFull => status == SlotStatus.full || (capacity > 0 && booked >= capacity);
 
-  /// Program kayda kapalı olduğu için satılamıyor.
-  bool get notOnSale => closedBy != null;
+  /// Program kayda kapalı ya da seansın kendi satışı kapalı.
+  bool get notOnSale => closedBy != null || saleClosed;
 }
 
 @freezed

@@ -85,6 +85,10 @@ abstract class EventDetail with _$EventDetail {
     /// çünkü tarih ve saat orada seçilir.
     @Default(false) bool sessionSale,
 
+    /// Seansla satılan programda bugünden kaç gün sonrasının seansı satışta (canlı `satisUfkuGun`); null → site
+    /// varsayılanı (tenis kortunda 14, diğerlerinde 7).
+    int? saleHorizonDays,
+
     /// Üst dönem (canlı `ustDonemAdi`, ör. "2026-2027 Kış Spor Okulları"); başlığın altında.
     @Default('') String termGroup,
 

@@ -118,7 +118,8 @@ void main() {
       final s = await service();
       final r = await s.sessionCalendar(program, from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 18));
       expect(calls.map((c) => '${c.method} ${c.path}'), ['GET /programlar/$program/takvim']);
-      expect(calls.single.queryParameters, {'tarih': '2026-10-15'});
+      // Haftanın ilk günü ve gün sayısı (sunucu `tarih`ten ileri `gun` gün verir).
+      expect(calls.single.queryParameters, {'tarih': '2026-10-12', 'gun': 7});
       final week = await s.sessions(program, from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 18));
       // Haftanın tamamındaki takvimle aynı (diğer uçlar burada hata verse de takvim tek başına yeter).
       expect((r as Success<SessionCalendar>).data.slots, week.dataOrNull?.slots);

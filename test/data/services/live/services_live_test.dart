@@ -618,14 +618,26 @@ void main() {
       expect(call('GET', '/programlar').queryParameters['projeDisi'], true);
     });
 
-    test('sessions: takvim?tarih=hafta ortası + detay + profil + çocuklar', () async {
+    test('sessions: takvim?tarih=haftanın ilk günü&gun=7 + detay + profil + çocuklar', () async {
       final s = LiveFacilityService(await client());
       final r = await s.sessions(program, from: DateTime(2026, 10, 12), to: DateTime(2026, 10, 18));
       final w = (r as Success<SessionWeek>).data;
-      expect(call('GET', '/programlar/$program/takvim').queryParameters, {'tarih': '2026-10-15'});
+      expect(call('GET', '/programlar/$program/takvim').queryParameters, {'tarih': '2026-10-12', 'gun': 7});
       expect(w.slots.length, 3);
       expect(w.participants.length, 2);
       expect(w.title, 'Serbest Yüzme Seansı');
+    });
+
+    test('takvim: yeri olan ama satılmayan seans (satilabilirMi: false) satışa kapalı; dolu seans dolu kalır', () {
+      SessionSlot map(Map<String, Object?> s) => SessionMappers.slot(
+        {'tarih': '2026-10-16'},
+        {'id': 's', 'baslangicSaati': '18:00', 'bitisSaati': '19:00', 'kontenjan': 4, 'kayitliSayisi': 0, ...s},
+      );
+      final closed = map({'durum': 'ACIK', 'kalanKontenjan': 4, 'satilabilirMi': false});
+      expect((closed.saleClosed, closed.notOnSale, closed.closedBy), (true, true, null));
+      expect(map({'durum': 'ACIK', 'kalanKontenjan': 4, 'satilabilirMi': true}).notOnSale, isFalse);
+      final full = map({'durum': 'DOLU', 'kalanKontenjan': 0, 'satilabilirMi': false});
+      expect((full.isFull, full.notOnSale), (true, false));
     });
 
     test('sportsCatalog: dört uç birleşir; joinWaitlist canlıda yok', () async {

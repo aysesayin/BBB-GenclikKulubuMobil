@@ -116,6 +116,8 @@ void main() {
       final base = fixtureMap('program_detay');
       expect(ContentMappers.eventDetail({...base, 'kayitModeli': 'SEANS'}).sessionSale, isTrue);
       expect(ContentMappers.eventDetail({...base, 'kayitModeli': 'DONEMLIK'}).sessionSale, isFalse);
+      expect(ContentMappers.eventDetail({...base, 'satisUfkuGun': 30}).saleHorizonDays, 30);
+      expect(ContentMappers.eventDetail({...base, 'satisUfkuGun': null}).saleHorizonDays, isNull);
       final bySlug = ContentMappers.programBySlug({'guncelSlug': 'x', 'redirectMi': false, 'detay': base});
       expect(ContentMappers.eventDetail(bySlug).title, 'Uludağ Doğa Yürüyüşü');
       expect(ContentMappers.programBySlug(base), same(base), reason: 'düz detay dönen eski sunucu');

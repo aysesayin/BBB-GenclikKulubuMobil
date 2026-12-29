@@ -1,7 +1,7 @@
 import '../../../../data/models/services/session.dart';
 import 'session_rules.dart';
 
-/// [notOnSale]: program kayda kapalı (takvim `programKayitKodu`; açılmadı, satış bitti…).
+/// [notOnSale]: program kayda kapalı (takvim `programKayitKodu`; açılmadı, satış bitti…) ya da seansın satışı kapalı.
 enum CellKind { open, selected, full, ineligible, cancelled, maintenance, holiday, past, empty, notOnSale }
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);

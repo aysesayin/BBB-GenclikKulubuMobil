@@ -24,6 +24,7 @@ class EventApplyBar extends StatelessWidget {
     this.action = RegistrationAction.register,
     this.price = 0,
     this.enabled = true,
+    this.label,
   });
 
   final EventCta cta;
@@ -50,6 +51,9 @@ class EventApplyBar extends StatelessWidget {
 
   /// Kayıt açık ama sayfadaki seçim kilitli (seçili kişi programa uymuyor) ya da yükleniyor: düğme pasif.
   final bool enabled;
+
+  /// Kayıt düğmesinin metni (seansla satılan programda "Saat seç" / "Devam et"); null → eylem ve ücretten.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +89,7 @@ class EventApplyBar extends StatelessWidget {
   Widget _cta(BuildContext context) {
     final l = context.l10n;
     return switch (cta) {
-      EventCta.apply => AppButton(label: _applyLabel(context), busy: busy, onPressed: enabled ? onApply : null),
+      EventCta.apply => AppButton(label: label ?? _applyLabel(context), busy: busy, onPressed: enabled ? onApply : null),
       EventCta.waitlist => AppButton(label: l.eventJoinWaitlist, busy: busy, onPressed: enabled ? onApply : null, variant: AppButtonVariant.outlineInk),
       EventCta.applied => _DoneButton(label: l.eventApplied),
       EventCta.waitlisted => _DoneButton(label: l.eventWaitlisted),

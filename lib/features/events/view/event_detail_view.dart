@@ -36,6 +36,7 @@ import '../../ratings/widgets/ratings_section.dart';
 import '../../services/apply/widgets/missing_parts.dart';
 import '../../services/selection/view_model/program_selection_view_model.dart';
 import '../../services/selection/widgets/program_selection_section.dart';
+import '../../services/selection/widgets/session_day_picker.dart';
 import '../../services/series/widgets/program_periods_section.dart';
 import '../../services/session/view_model/session_view_model.dart';
 import '../../services/widgets/document_review_notice.dart';
@@ -83,9 +84,21 @@ class EventDetailView extends StatelessWidget {
       price: d.price,
       guest: !sl<SessionController>().isAuthenticated,
       staffOnly: d.registration?.staffOnly ?? false,
-      sessions: d.sessionSale ? SessionViewModel(facility, itemId: d.id, cart: cart) : null,
+      sessions: d.sessionSale ? SessionViewModel(facility, itemId: d.id, cart: cart, range: _saleRange(d)) : null,
     );
   }
+
+  /// Tenisin spor dalı (canlı `sporDaliSlug`).
+  static const _tennis = 'tenis';
+
+  /// Seansla satılan programın gün şeridi: panelde tanımlı satış ufku kadar; tanımsızsa tenis kortunda 14, diğerlerinde
+  /// 7 gün (site `GunlukSeansSeridi`).
+  static SessionRange _saleRange(EventDetail d) => SessionViewModel.saleRange(
+    starts: d.startsAt.toLocal(),
+    ends: d.endsAt?.toLocal(),
+    horizon: d.saleHorizonDays ?? (d.sport == _tennis ? SessionViewModel.tennisHorizon : SessionViewModel.defaultHorizon),
+    now: DateTime.now(),
+  );
 
   /// Personele özel programda kişinin (kendisi için) şartları: misafirde ve çocuk oturumunda istek yok (çocukta kayıt
   /// veliye ait, düğme zaten yok).
@@ -247,11 +260,22 @@ class _Body extends StatelessWidget {
             EventApplyBar(
               cta: vm.barCta,
               busy: vm.applying,
-              enabled: selection == null || selection.guest || selection.canContinue,
+              // Misafirde düğme girişe götürür; seansla satılan programın satılabilir günü yoksa girişin de anlamı yok.
+              enabled: selection == null ||
+                  (selection.guest ? !(selection.sessions?.noSaleDays ?? false) : selection.canContinue),
               onApply: () => AuthGate.guard(context, () => _apply(context, vm), title: l.eventGuestTitle),
               onCalendar: () => _addToCalendar(context, data),
-              // Çok günlü programda (spor okulu, kurs) tek takvim kaydı anlamsız: yerine ücret.
-              leading: _multiDay(data) ? EventPriceLabel(price: selection?.finalFee ?? data.price) : null,
+              // Seansla satılan programda seçilen gün, saat ve ücret; çok günlü programda (spor okulu, kurs) tek takvim
+              // kaydı anlamsız: yerine ücret.
+              leading: switch (selection) {
+                final s? when s.sessionSale => SessionChoiceLabel(vm: s),
+                _ when _multiDay(data) => EventPriceLabel(price: selection?.finalFee ?? data.price),
+                _ => null,
+              },
+              label: switch (selection) {
+                final s? when s.sessionSale => s.slot == null ? l.gsPickTime : l.gsContinue,
+                _ => null,
+              },
               // Çocuk oturumunda başvuru veliye ait (sunucu 403 `cocuk.veli_gerekli`): düğme yok.
               showApply: !ChildAccessScope.of(context).isChild,
               action: vm.action,
@@ -448,7 +472,8 @@ class _Content extends StatelessWidget {
                     const SizedBox(height: 24),
                     EventGroupsSection(groups: e.groups),
                   ],
-                  if (WeeklyProgram.rows(e).isNotEmpty) ...[
+                  // Seansla satılan programda saatler gün seçiminde; haftalık tablo aynı saatleri ikinci kez yazardı.
+                  if (WeeklyProgram.rows(e).isNotEmpty && !(selection?.sessionSale ?? false)) ...[
                     const SizedBox(height: 24),
                     ProgramWeeklySection(event: e, open: vm.weeklyOpen, onToggle: vm.toggleWeekly),
                   ],
@@ -456,7 +481,8 @@ class _Content extends StatelessWidget {
                     const SizedBox(height: 24),
                     ProgramSessionPicker(vm: selection!, sessions: sessions),
                   ],
-                  if (selection != null) ...[
+                  // Seansla satılan programda seçim ve ücret alt çubukta ([SessionChoiceLabel]).
+                  if (selection != null && !selection.sessionSale) ...[
                     const SizedBox(height: 24),
                     ProgramSelectionSummary(vm: selection, title: EventFormat.shortTitle(e.title, e.placeName)),
                   ],
