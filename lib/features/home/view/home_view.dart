@@ -37,7 +37,13 @@ class _Body extends StatelessWidget {
     final state = vm.state;
     final Widget child = switch (state) {
       ViewIdle() || ViewEmpty() => const HomeSkeleton(),
-      ViewLoading(:final previous?) => HomeContent(feed: previous, greeting: vm.greeting, offline: false, onRefresh: vm.refresh),
+      ViewLoading(:final previous?) => HomeContent(
+        feed: previous,
+        greeting: vm.greeting,
+        offline: false,
+        onRefresh: vm.refresh,
+        pending: vm.pending,
+      ),
       ViewLoading() => switch (vm.retryingFrom) {
         final e? => _HomeError(state: e, onRetry: vm.refresh),
         null => const HomeSkeleton(),
@@ -47,6 +53,7 @@ class _Body extends StatelessWidget {
         greeting: vm.greeting,
         offline: fromCache,
         onRefresh: vm.refresh,
+        pending: vm.pending,
       ),
       ViewError(:final cached?) => HomeContent(feed: cached, greeting: vm.greeting, offline: true, onRefresh: vm.refresh),
       final ViewError<HomeFeed> e => _HomeError(state: e, onRetry: vm.refresh),

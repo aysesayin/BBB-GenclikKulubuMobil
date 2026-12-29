@@ -255,6 +255,35 @@ void main() {
     });
   });
 
+  testWidgets('B1 Keşfet — geç kalan hikâyelerin yeri iskeletle tutulur; gelince sayfa kaymaz', (tester) async {
+    const ring = [
+      HomeStory(id: 'firsatlar', label: 'firsatlar', kind: 'opportunity', icon: 'tag', slidesSeen: [false]),
+      HomeStory(id: 'haberler', label: 'haberler', kind: 'news', icon: 'book', slidesSeen: [false, false]),
+    ];
+    final bare = HomeFeed(shortcuts: LiveHomeService.shortcuts());
+    Widget page(HomeFeed feed, Set<HomeSection> pending) => _app(
+      HomeContent(feed: feed, greeting: HomeGreeting.day, offline: false, onRefresh: () async {}, pending: pending),
+      dark: false,
+    );
+    await _forEachVariant(tester, (_) async {
+      await tester.pumpWidget(page(bare, const {HomeSection.stories}));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HomeStoriesSkeleton), findsOneWidget);
+      // Bölüm beklenirken "burası sakin" denmez.
+      expect(find.byType(HomeEmptyCard), findsNothing);
+      final height = tester.getSize(find.byType(HomeStoriesSkeleton)).height;
+      await tester.pumpWidget(page(bare.copyWith(stories: ring), const {}));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HomeStoriesSkeleton), findsNothing);
+      expect(tester.getSize(find.byType(HomeStories)).height, moreOrLessEquals(height, epsilon: 1));
+      // Hiç gelmezse yer kapanır.
+      await tester.pumpWidget(page(bare, const {}));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(HomeStoriesSkeleton), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('B1 Keşfet — canlı: hikâyeler, görev ve fırsat canlı kartlarla, 8 kısayol; "Yakında" yok', (tester) async {
     final saved = ApiConfig.backend;
     ApiConfig.backend = ApiBackend.live;

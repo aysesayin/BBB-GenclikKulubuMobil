@@ -38,6 +38,32 @@ abstract class HomeFeed with _$HomeFeed {
   factory HomeFeed.fromJson(Map<String, dynamic> json) => _$HomeFeedFromJson(json);
 }
 
+/// Akışın asıl içerikten (slider, etkinlik, görev, fırsat, yakındaki yerler) sonra gelebilen ek bölümleri. Geç kalanı
+/// sayfa beklemez; gelince akışa eklenir (`HomeService.lateSections`).
+enum HomeSection {
+  stories,
+  projects,
+  unread,
+  streak,
+  points,
+  league;
+
+  /// BU'AN görevi ilerleyince ayrıca tazelenen bölüm.
+  bool get buan => this == streak || this == points || this == league;
+
+  /// [to] akışının yalnız bu bölümü [from]'dakiyle değişmiş hâli.
+  HomeFeed copy(HomeFeed to, HomeFeed from) => switch (this) {
+    stories => to.copyWith(stories: from.stories),
+    projects => to.copyWith(projects: from.projects),
+    unread => to.copyWith(unreadCount: from.unreadCount),
+    streak => to.copyWith(streak: from.streak),
+    points => to.copyWith(wallet: from.wallet),
+    league => to.copyWith(league: from.league),
+  };
+
+  bool isEmptyIn(HomeFeed feed) => copy(const HomeFeed(), feed) == const HomeFeed();
+}
+
 @freezed
 abstract class HomeUser with _$HomeUser {
   const factory HomeUser({required String firstName, @Default('') String lastName}) = _HomeUser;

@@ -90,6 +90,11 @@ class LiveHomeService extends HomeService {
   /// Konum beklenirken akış en çok bu kadar gecikir.
   static const locationTimeout = Duration(seconds: 2);
 
+  /// Asıl içerik geldikten sonra ek bölümler (hikâye, proje, puan, seri, lig, okunmamış sayısı) en çok bu kadar
+  /// beklenir: yanıt vermeyen tek uç hazır sayfayı iskelette tutmaz. Yetişmeyen bölüm gelince akışa eklenir
+  /// ([lateSections]).
+  static const optionalTimeout = Duration(seconds: 3);
+
   static const taskCount = 4;
   static const dealCount = 6;
 
@@ -106,43 +111,75 @@ class LiveHomeService extends HomeService {
 
   @override
   Future<ApiResult<HomeFeed>> home() async {
-    // Kayıt `.wait` en çok dokuz öğe alır: puan ve hikâyeler ayrı başlar, aynı anda koşar.
-    final pointsFuture = _points();
-    final storiesFuture = _stories();
-    final projectsFuture = _projects();
-    final (banners, events, facilities, unread, location, tasks, deals, streak, league) = await (
+    // Hepsi aynı anda koşar; ek bölümler asıl içerikten sonra sınırlı süre beklenir.
+    final extras = <HomeSection, Future<HomeFeed>>{
+      HomeSection.unread: _unread().then((v) => HomeFeed(unreadCount: v)),
+      HomeSection.streak: _streak().then((v) => HomeFeed(streak: v)),
+      HomeSection.league: _league().then((v) => HomeFeed(league: v)),
+      HomeSection.points: _points().then((v) => HomeFeed(wallet: v == null ? null : HomeWallet(balance: v))),
+      HomeSection.stories: _stories().then((v) => HomeFeed(stories: v)),
+      HomeSection.projects: _projects().then((v) => HomeFeed(projects: v)),
+    };
+    // Geç kalan bölümü dinleyen kalmayabilir (sayfa kapandı): hatası yakalanmamış hata sayılmasın.
+    for (final f in extras.values) {
+      f.ignore();
+    }
+    final (banners, events, facilities, location, tasks, deals) = await (
       _banners(),
       _events(),
       _facilities(),
-      _unread(),
       _safeLocation(),
       _tasks(),
       _deals(),
-      _streak(),
-      _league(),
     ).wait;
-    final points = await pointsFuture;
-    final stories = await storiesFuture;
-    final projects = await projectsFuture;
+    final arrived = <HomeSection, HomeFeed>{};
+    await Future.wait([
+      for (final MapEntry(key: section, value: f) in extras.entries)
+        f.then((v) => arrived[section] = v).timeout(optionalTimeout, onTimeout: () => const HomeFeed()),
+    ]);
+    // Süre dolduktan sonra gelen bölüm [arrived]'a da yazılır; hangilerinin geç kaldığı şimdi saptanır.
+    final late = {
+      for (final MapEntry(key: section, value: f) in extras.entries)
+        if (!arrived.containsKey(section)) section: f,
+    };
     final failures = [banners.$2, events.$2, facilities.$2].nonNulls.toList();
     if (failures.length == 3) return Failure(failures.first);
     final u = _currentUser();
+    var feed = HomeFeed(
+      user: u == null ? null : HomeUser(firstName: u.firstName, lastName: u.lastName),
+      blocks: const [],
+      banners: banners.$1,
+      shortcuts: shortcuts(),
+      events: events.$1,
+      tasks: tasks.$1,
+      deals: deals.$1,
+      nearby: PlaceMappers.nearby(facilities.$1, at: location),
+    );
+    for (final MapEntry(key: section, value: from) in arrived.entries) {
+      feed = section.copy(feed, from);
+    }
+    _late[feed] = late;
+    return Success(feed);
+  }
+
+  /// Dönen akışın yetişmeyen bölümleri; akış nesnesine bağlı, o bırakılınca düşer.
+  final _late = Expando<Map<HomeSection, Future<HomeFeed>>>();
+
+  @override
+  Map<HomeSection, Future<HomeFeed>> lateSections(HomeFeed feed) => _late[feed] ?? const {};
+
+  /// Görev ilerleyince akışın tamamı (20'den çok istek) yerine yalnız BU'AN bölümleri istenir; okunamayan bölüm eskisi
+  /// gibi kalır.
+  @override
+  Future<ApiResult<HomeFeed>> refreshBuan(HomeFeed shown) async {
+    final (tasks, streak, league, points) = await (_tasks(), _streak(), _league(), _points()).wait;
+    if (tasks.$2 case final error?) return Failure(error);
     return Success(
-      HomeFeed(
-        user: u == null ? null : HomeUser(firstName: u.firstName, lastName: u.lastName),
-        unreadCount: unread,
-        streak: streak,
-        wallet: points == null ? null : HomeWallet(balance: points),
-        blocks: const [],
-        stories: stories,
-        banners: banners.$1,
-        shortcuts: shortcuts(),
-        projects: projects,
-        events: events.$1,
+      shown.copyWith(
         tasks: tasks.$1,
-        deals: deals.$1,
-        nearby: PlaceMappers.nearby(facilities.$1, at: location),
-        league: league,
+        streak: streak ?? shown.streak,
+        league: league ?? shown.league,
+        wallet: points == null ? shown.wallet : HomeWallet(balance: points),
       ),
     );
   }

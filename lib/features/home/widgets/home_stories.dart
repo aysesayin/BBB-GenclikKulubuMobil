@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/pressable.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
 import '../../stories/story_events.dart';
@@ -25,6 +26,12 @@ class HomeStories extends StatefulWidget {
 
   /// Yan boşluk ve en büyük halka (393 px'te sütun 92, halka 80).
   static const side = 12.0, ringSize = 80.0;
+
+  /// Eşit sütunun genişliği ve sütun genişliğine sığan halka.
+  static double columnWidth(double width) => (width - 2 * side) / columns;
+  static double ringOf(double pitch) => (pitch - 12).clamp(56.0, ringSize);
+
+  static const padding = EdgeInsets.fromLTRB(side, 18, side, 4);
 
   @override
   State<HomeStories> createState() => _HomeStoriesState();
@@ -67,10 +74,9 @@ class _HomeStoriesState extends State<HomeStories> {
       label: l.homeStoriesSemantics,
       child: LayoutBuilder(
         builder: (context, c) {
-          const side = HomeStories.side;
           final spread = stories.length <= HomeStories.columns;
-          final pitch = spread ? (c.maxWidth - 2 * side) / HomeStories.columns : 92.0;
-          final ring = (pitch - 12).clamp(56.0, HomeStories.ringSize);
+          final pitch = spread ? HomeStories.columnWidth(c.maxWidth) : 92.0;
+          final ring = HomeStories.ringOf(pitch);
           final row = Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -81,14 +87,53 @@ class _HomeStoriesState extends State<HomeStories> {
                 ),
             ],
           );
-          const pad = EdgeInsets.fromLTRB(side, 18, side, 4);
           return spread
-              ? Padding(padding: pad, child: row)
-              : SingleChildScrollView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, padding: pad, child: row);
+              ? Padding(padding: HomeStories.padding, child: row)
+              : SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
+                  padding: HomeStories.padding,
+                  child: row,
+                );
         },
       ),
     );
   }
+}
+
+/// Hikâyeler geç kalınca yerlerini tutan iskelet: [HomeStories] ile aynı sütun, halka ve yükseklik.
+class HomeStoriesSkeleton extends StatelessWidget {
+  const HomeStoriesSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Shimmer(
+    child: LayoutBuilder(
+      builder: (context, c) {
+        final pitch = HomeStories.columnWidth(c.maxWidth);
+        final ring = HomeStories.ringOf(pitch);
+        return Padding(
+          padding: HomeStories.padding,
+          child: Row(
+            children: [
+              for (var i = 0; i < HomeStories.columns; i++)
+                SizedBox(
+                  width: pitch,
+                  child: Column(
+                    children: [
+                      SkeletonBox(width: ring, height: ring, circle: true),
+                      const SizedBox(height: 7),
+                      const SkeletonBox(width: 60, height: 12, radius: 6),
+                      const SizedBox(height: 7),
+                      const SkeletonBox(width: 44, radius: 8),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class _StoryItem extends StatelessWidget {

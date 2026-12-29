@@ -26,12 +26,22 @@ import 'home_tasks.dart';
 /// Verisi olmayan blok çizilmez.
 /// Kolay Modda [HomeEasyContent] çizilir.
 class HomeContent extends StatefulWidget {
-  const HomeContent({super.key, required this.feed, required this.greeting, required this.offline, required this.onRefresh});
+  const HomeContent({
+    super.key,
+    required this.feed,
+    required this.greeting,
+    required this.offline,
+    required this.onRefresh,
+    this.pending = const {},
+  });
 
   final HomeFeed feed;
   final HomeGreeting greeting;
   final bool offline;
   final Future<void> Function() onRefresh;
+
+  /// Akışa yetişmeyen, hâlâ beklenen ek bölümler ([HomeViewModel.pending]).
+  final Set<HomeSection> pending;
 
   @override
   State<HomeContent> createState() => _HomeContentState();
@@ -89,17 +99,24 @@ class _HomeContentState extends State<HomeContent> {
                   const HomeSearchField(),
                   // Hikâyeler slider'ın üstünde: her gün değişen kısa içerik önce, duyuru slider'ı hemen ardından
                   // (ikisi birlikte ilk ekranda). Öbür bloklar paneldeki sırayla slider'ın altında.
-                  if (blocks.contains(HomeBlock.stories)) _block(HomeBlock.stories),
+                  // Geç kalırlarsa yerleri iskeletle tutulur: gelince sayfa aşağı kaymaz.
+                  if (blocks.contains(HomeBlock.stories))
+                    _block(HomeBlock.stories)
+                  else if (widget.pending.contains(HomeSection.stories))
+                    const HomeStoriesSkeleton(),
                   PageTopSlider(
                     SliderPaths.home,
                     key: const ValueKey(SliderPaths.home),
                     onShown: (shown) => setState(() => _topSlider = shown),
                   ),
+                  // Anahtarlar: sonradan gelen bölüm araya girince ötekiler baştan kurulmaz.
                   for (final b in blocks)
-                    if (b != HomeBlock.stories && (b != HomeBlock.banners || _topSlider == false)) _block(b),
-                  const HomeNewsSection(),
-                  const HomeSiteBanners(strips: false),
-                  if (_topSlider != true && HomeViewModel.hasNoContent(feed, access: access)) const HomeEmptyCard(),
+                    if (b != HomeBlock.stories && (b != HomeBlock.banners || _topSlider == false))
+                      KeyedSubtree(key: ValueKey(b), child: _block(b)),
+                  const HomeNewsSection(key: ValueKey('news')),
+                  const HomeSiteBanners(key: ValueKey('banners'), strips: false),
+                  if (_topSlider != true && widget.pending.isEmpty && HomeViewModel.hasNoContent(feed, access: access))
+                    const HomeEmptyCard(),
                 ],
               ),
             );

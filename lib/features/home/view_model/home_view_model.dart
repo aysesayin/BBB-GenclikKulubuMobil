@@ -25,10 +25,24 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
   bool _syncing = false;
   bool _syncAgain = false;
 
+  /// Yüklenen akışın yetişmeyen ek bölümleri; akış nesnesine bağlı (ekrana konmayan yüklemeninki kendiliğinden düşer).
+  final _lateOf = Expando<Map<HomeSection, Future<HomeFeed>>>();
+
+  /// Ekrandaki akışın sırası: yeni akış gelince öncekinin geç bölümleri ve süren BU'AN tazelemesi yok sayılır.
+  int _round = 0;
+
+  /// Ekrandaki akışın BU'AN bölümleri yüklendikten sonra tazelendi: geç gelen ilk yanıt artık eskidir.
+  bool _buanSynced = false;
+
+  Set<HomeSection> _pending = const {};
+
+  /// Ekrandaki akışta hâlâ beklenen ek bölümler (hikâyelerin yeri bu sırada iskeletle tutulur).
+  Set<HomeSection> get pending => _pending;
+
   void _onTasksChanged() => sync();
 
-  /// Bir BU'AN görevi ilerleyince "Bugünün Görevleri" iskelet göstermeden tazelenir; hata ya da önbellek yanıtında eski
-  /// veri kalır. Süren yenileme varken gelen olaylar tek bir ek tura birleşir.
+  /// Bir BU'AN görevi ilerleyince akışın yalnız BU'AN bölümleri (görev, seri, lig, puan) iskelet göstermeden tazelenir;
+  /// hata ya da önbellek yanıtında eski veri kalır. Süren yenileme varken gelen olaylar tek bir ek tura birleşir.
   Future<void> sync() async {
     if (isDisposed || state is! ViewSuccess<HomeFeed>) return;
     if (_syncing) {
@@ -39,9 +53,31 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
     try {
       do {
         _syncAgain = false;
-        final r = await fetch();
+        final shown = state;
+        if (shown is! ViewSuccess<HomeFeed>) return;
+        final round = _round;
+        // Ekrandaki akış önbellektense (çevrimdışı açılış) hepsi eskidir, tamamı istenir.
+        final r = await (shown.fromCache ? fetch() : _repo.refreshBuan(shown.data));
         if (isDisposed || state.isLoading) return;
-        if (r case Success(:final data, :final fromCache) when !fromCache) state = ViewSuccess(data);
+        if (r case Success(:final data, :final fromCache) when !fromCache) {
+          // Bu arada akışın tamamı yenilendiyse daha yeni olan o; üstüne eski bölümler yazılmaz.
+          if (shown.fromCache) {
+            if (!identical(state, shown)) return;
+            state = ViewSuccess(data);
+            _followLate();
+          } else if (round == _round) {
+            _buanSynced = true;
+            // Bu arada gelen geç bölüm (ör. hikâyeler) ekranda kalsın diye yalnız BU'AN bölümleri aktarılır.
+            _edit(
+              (f) => f.copyWith(
+                tasks: data.tasks,
+                streak: data.streak ?? f.streak,
+                league: data.league ?? f.league,
+                wallet: data.wallet ?? f.wallet,
+              ),
+            );
+          }
+        }
       } while (_syncAgain);
     } finally {
       _syncing = false;
@@ -75,7 +111,58 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
   Object? get memoKey => '';
 
   @override
-  Future<ApiResult<HomeFeed>> fetch() => _repo.fetchHome();
+  Future<ApiResult<HomeFeed>> fetch() async {
+    final r = await _repo.fetchHome();
+    if (r is! Success<HomeFeed>) return r;
+    final late = _repo.lateSections(r.data);
+    // Yenilemede yetişmeyen bölüm gelene dek ekrandaki hâliyle kalır, kaybolup geri gelmez.
+    final shown = state.dataOrPrevious;
+    var feed = r.data;
+    if (shown != null) {
+      for (final section in late.keys) {
+        feed = section.copy(feed, shown);
+      }
+    }
+    _lateOf[feed] = late;
+    return Success(feed, meta: r.meta, fromCache: r.fromCache);
+  }
+
+  /// Ekrana yeni konan akışın yetişmeyen bölümlerini bekler, geleni yerine koyar. Okunamayan bölüm olduğu gibi kalır.
+  void _followLate() {
+    final s = state;
+    if (isDisposed || s is! ViewSuccess<HomeFeed>) return;
+    final late = _lateOf[s.data];
+    if (late == null) return;
+    _lateOf[s.data] = null;
+    final round = ++_round;
+    _buanSynced = false;
+    _pending = late.keys.toSet();
+    if (late.isEmpty) return;
+    notify();
+    for (final MapEntry(key: section, value: arrives) in late.entries) {
+      void done(HomeFeed? from) {
+        if (isDisposed || round != _round) return;
+        _pending = {..._pending}..remove(section);
+        _edit((f) => from == null || (section.buan && _buanSynced && !section.isEmptyIn(f)) ? f : section.copy(f, from));
+      }
+
+      arrives.then(done, onError: (_) => done(null));
+    }
+  }
+
+  /// Ekrandaki akışı (yenileme sürerken eski içeriği, hata ekranındaki kayıtlı akışı da) değiştirir.
+  void _edit(HomeFeed Function(HomeFeed feed) change) {
+    switch (state) {
+      case ViewSuccess(:final data, :final fromCache):
+        state = ViewSuccess(change(data), fromCache: fromCache);
+      case ViewLoading(:final previous?):
+        state = ViewLoading(previous: change(previous));
+      case ViewError(:final error, :final cached?):
+        state = ViewError(error, cached: change(cached));
+      default:
+        notify();
+    }
+  }
 
   @override
   Future<void> load() async {
@@ -86,6 +173,7 @@ class HomeViewModel extends LoadableViewModel<HomeFeed> {
     } finally {
       _retryingFrom = null;
     }
+    _followLate();
   }
 
   HomeGreeting get greeting => greetingFor(_clock().hour);

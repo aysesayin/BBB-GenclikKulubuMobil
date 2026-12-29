@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:bbb_genclik_kulubu_app/core/base/base_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
@@ -35,7 +36,141 @@ const _feed = HomeFeed(
 void main() {
   late _MockHomeRepository repo;
 
-  setUp(() => repo = _MockHomeRepository());
+  setUpAll(() => registerFallbackValue(_feed));
+
+  setUp(() {
+    repo = _MockHomeRepository();
+    when(() => repo.lateSections(any())).thenReturn(const {});
+  });
+
+  group('geç gelen bölümler', () {
+    // Bellek kaydı testler arasında taşınmasın.
+    setUp(LoadableViewModel.clearMemo);
+
+    final bare = _feed.copyWith(stories: const [], league: null);
+    const stories = [HomeStory(id: 'firsatlar', label: 'Fırsatlar')];
+    late Completer<HomeFeed> late1;
+
+    void answer(HomeFeed feed, Map<HomeSection, Future<HomeFeed>> late) {
+      when(() => repo.fetchHome()).thenAnswer((_) async => Success(feed));
+      when(() => repo.lateSections(any())).thenReturn(late);
+    }
+
+    setUp(() => late1 = Completer<HomeFeed>());
+
+    test('sayfa hemen açılır, hikâyeler gelince yerine konur', () async {
+      answer(bare, {HomeSection.stories: late1.future});
+      final vm = HomeViewModel(repo);
+      await vm.load();
+      expect(vm.state, isA<ViewSuccess<HomeFeed>>());
+      expect(vm.state.dataOrNull?.stories, isEmpty);
+      expect(vm.pending, {HomeSection.stories});
+
+      late1.complete(const HomeFeed(stories: stories));
+      await pumpEventQueue();
+      expect(vm.state.dataOrNull, bare.copyWith(stories: stories));
+      expect(vm.pending, isEmpty);
+    });
+
+    test('yenilemede geç kalan bölüm gelene dek eski hâliyle kalır; öncekinin geç yanıtı yazılmaz', () async {
+      answer(bare, {HomeSection.league: late1.future});
+      final vm = HomeViewModel(repo);
+      when(() => repo.fetchHome()).thenAnswer((_) async => Success(bare.copyWith(stories: stories)));
+      await vm.load();
+
+      final late2 = Completer<HomeFeed>();
+      answer(bare.copyWith(unreadCount: 9), {HomeSection.stories: late2.future});
+      await vm.refresh();
+      expect(vm.state.dataOrNull?.unreadCount, 9);
+      expect(vm.state.dataOrNull?.stories, stories);
+
+      late1.complete(const HomeFeed(league: HomeLeague(tier: 'Gümüş', rank: 1)));
+      await pumpEventQueue();
+      expect(vm.state.dataOrNull?.league, isNull);
+
+      late2.complete(const HomeFeed(stories: [HomeStory(id: 'haberler', label: 'Haberler')]));
+      await pumpEventQueue();
+      expect(vm.state.dataOrNull?.stories.single.id, 'haberler');
+    });
+
+    test('okunamazsa beklenmez, sayfa olduğu gibi kalır', () async {
+      answer(bare, {HomeSection.stories: late1.future});
+      final vm = HomeViewModel(repo);
+      await vm.load();
+      late1.completeError(Exception('ağ'));
+      await pumpEventQueue();
+      expect(vm.state.dataOrNull, bare);
+      expect(vm.pending, isEmpty);
+    });
+
+    test("BU'AN tazelemesi sürerken gelen hikâye kalır; tazelemeden sonra gelen eski lig yazılmaz", () async {
+      final lateLeague = Completer<HomeFeed>();
+      answer(bare, {HomeSection.stories: late1.future, HomeSection.league: lateLeague.future});
+      final vm = HomeViewModel(repo);
+      await vm.load();
+      final buan = Completer<ApiResult<HomeFeed>>();
+      when(() => repo.refreshBuan(any())).thenAnswer((_) => buan.future);
+      final sync = vm.sync();
+      late1.complete(const HomeFeed(stories: stories));
+      await pumpEventQueue();
+      buan.complete(Success(bare.copyWith(league: const HomeLeague(tier: 'Gümüş', rank: 3))));
+      await sync;
+      expect(vm.state.dataOrNull?.stories, stories);
+      lateLeague.complete(const HomeFeed(league: HomeLeague(tier: 'Gümüş', rank: 20)));
+      await pumpEventQueue();
+      expect(vm.state.dataOrNull?.league?.rank, 3);
+    });
+
+    test('ekran kapandıktan sonra gelen bölüm hata vermez', () async {
+      answer(bare, {HomeSection.stories: late1.future});
+      final vm = HomeViewModel(repo);
+      await vm.load();
+      vm.dispose();
+      late1.complete(const HomeFeed(stories: stories));
+      await pumpEventQueue();
+    });
+  });
+
+  group('BU\'AN görevi ilerleyince (sync)', () {
+    test('akışın tamamı değil yalnız BU\'AN bölümleri istenir', () async {
+      when(() => repo.fetchHome()).thenAnswer((_) async => const Success(_feed));
+      when(() => repo.refreshBuan(any())).thenAnswer((_) async => Success(_feed.copyWith(streak: 8)));
+      final vm = HomeViewModel(repo);
+      await vm.load();
+      await vm.sync();
+      expect(vm.state.dataOrNull?.streak, 8);
+      verify(() => repo.refreshBuan(_feed)).called(1);
+      verify(() => repo.fetchHome()).called(1);
+    });
+
+    test('ekrandaki akış önbellektense tamamı istenir (çevrimdışı şeridi kalkar)', () async {
+      when(() => repo.fetchHome()).thenAnswer((_) async => const Success(_feed, fromCache: true));
+      final vm = HomeViewModel(repo);
+      await vm.load();
+      when(() => repo.fetchHome()).thenAnswer((_) async => const Success(_feed));
+      await vm.sync();
+      expect((vm.state as ViewSuccess<HomeFeed>).fromCache, isFalse);
+      verifyNever(() => repo.refreshBuan(any()));
+    });
+
+    test('hata → ekrandaki veri kalır; bu arada akışın tamamı yenilendiyse üstüne yazılmaz', () async {
+      when(() => repo.fetchHome()).thenAnswer((_) async => const Success(_feed));
+      when(() => repo.refreshBuan(any())).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = HomeViewModel(repo);
+      await vm.load();
+      await vm.sync();
+      expect(vm.state.dataOrNull, _feed);
+
+      final slow = Completer<ApiResult<HomeFeed>>();
+      when(() => repo.refreshBuan(any())).thenAnswer((_) => slow.future);
+      final sync = vm.sync();
+      when(() => repo.fetchHome()).thenAnswer((_) async => Success(_feed.copyWith(unreadCount: 9)));
+      await vm.refresh();
+      slow.complete(Success(_feed.copyWith(streak: 8)));
+      await sync;
+      expect(vm.state.dataOrNull?.unreadCount, 9);
+    });
+  });
 
   group('HomeViewModel.load', () {
     test('başarı → ViewSuccess', () async {
