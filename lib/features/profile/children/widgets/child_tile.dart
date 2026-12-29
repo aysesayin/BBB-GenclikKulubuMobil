@@ -6,7 +6,7 @@ import '../../../../data/models/profile/child_profile.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/profile_ui.dart';
 
-/// Çocuk satırı: 52 px baş harf dairesi, ad, "9 yaş · 2 aktif başvuru", MERNİS hapı. [onTap] verilirse satır
+/// Çocuk satırı: 52 px profil görseli (yoksa baş harf), ad, "9 yaş · 2 aktif başvuru", MERNİS hapı. [onTap] verilirse satır
 /// dokunulabilir (kaldırma sayfası); görünüme bir şey eklenmez, eylem ekran okuyucuya ipucuyla duyurulur.
 class ChildTile extends StatelessWidget {
   const ChildTile({super.key, required this.child, required this.index, this.onTap});
@@ -46,8 +46,12 @@ class ChildTile extends StatelessWidget {
           height: 52,
           decoration: BoxDecoration(color: tones[index % tones.length], shape: BoxShape.circle),
           alignment: Alignment.center,
-          child: ExcludeSemantics(
-            child: Text(initial, style: AppTypography.display(20, color: p.onTile)),
+          child: AvatarImage(
+            url: child.avatarUrl,
+            size: 52,
+            fallback: ExcludeSemantics(
+              child: Text(initial, style: AppTypography.display(20, color: p.onTile)),
+            ),
           ),
         ),
         const SizedBox(width: 12),

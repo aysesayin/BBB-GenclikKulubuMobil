@@ -1,4 +1,4 @@
-// "Kim için" kartları: oturum sahibinin profil görseli; çocukta ve görsel yokken baş harf.
+// "Kim için" kartları: oturum sahibinin ve çocuğun profil görseli; görsel yokken baş harf.
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
@@ -44,11 +44,19 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('görsel yalnız "Kendim" kartında çizilir; yüklenirken baş harf görünür', (tester) async {
+  testWidgets('oturumdaki görsel yalnız "Kendim" kartında çizilir; yüklenirken baş harf görünür', (tester) async {
     await pump(tester, url: _url);
     expect(tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage)).imageUrl, _url);
     expect(find.text('D'), findsOneWidget, reason: 'yüklenirken baş harf');
-    expect(find.text('E'), findsOneWidget, reason: 'çocukta baş harf');
+    expect(find.text('E'), findsOneWidget, reason: 'görseli olmayan çocukta baş harf');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('çocuğun görseli kendi kartında çizilir', (tester) async {
+    const childUrl = 'https://hesap.test/c.webp';
+    await pump(tester, people: [_self, _child.copyWith(avatarUrl: childUrl)]);
+    expect(tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage)).imageUrl, childUrl);
+    expect(find.text('E'), findsOneWidget, reason: 'yüklenirken baş harf');
     expect(tester.takeException(), isNull);
   });
 

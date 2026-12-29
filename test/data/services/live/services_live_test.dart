@@ -43,6 +43,14 @@ void main() {
     expect(age({'yas': null}), isNull);
   });
 
+  test('katılımcı çocuğun profil görseli: yalnız https, yoksa null', () {
+    String? url(Object? v) =>
+        SessionMappers.participant({'id': 'c', 'ad': 'Can', 'avatarUrl': v}, relation: Relation.child).avatarUrl;
+    expect(url('https://hesap.test/c.webp'), 'https://hesap.test/c.webp');
+    expect(url(null), isNull);
+    expect(url('http://hesap.test/c.webp'), isNull);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('eşleyiciler', () {

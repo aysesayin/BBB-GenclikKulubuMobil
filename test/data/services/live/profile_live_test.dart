@@ -90,6 +90,15 @@ void main() {
       expect(c.initial, 'E');
       expect(c.age, 10);
       expect(c.mernisVerified, isTrue);
+      expect(c.avatarUrl, isNull, reason: 'alanı göndermeyen sunucu');
+    });
+
+    test('CocukProfiliDto.avatarUrl yalnız mutlak https ise alınır', () {
+      String? url(Object? v) => ProfileMappers.child({'id': 'c', 'ad': 'Ela', 'avatarUrl': v}).avatarUrl;
+      expect(url('https://hesap.test/c.webp'), 'https://hesap.test/c.webp');
+      for (final v in [null, '', 'http://hesap.test/c.webp', '/c.webp', 5]) {
+        expect(url(v), isNull, reason: '$v');
+      }
     });
 
     test('TercihGorunumu ↔ NotificationPrefs.channels; boş yanıtta sunucu varsayılanları', () {

@@ -107,6 +107,9 @@ class _BodyState extends State<_Body> {
         unawaited(vm.load());
       case ChildDetailResult.syncChildren:
         unawaited(_refresh.currentState?.show());
+      default:
+        // Çocuğun görseli ekranında değiştirilmiş olabilir.
+        unawaited(vm.reloadQuietly());
     }
   }
 

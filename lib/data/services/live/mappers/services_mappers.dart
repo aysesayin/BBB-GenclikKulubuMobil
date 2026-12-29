@@ -4,6 +4,7 @@ import '../../../models/services/registration_status.dart';
 import '../../../models/services/session.dart';
 import '../../../models/services/sports.dart';
 import 'place_mappers.dart';
+import 'profile_mappers.dart';
 import 'registration_mappers.dart';
 
 /// Canlı DTO (Türkçe camelCase) → mevcut freezed model. Saf fonksiyonlar; eksik
@@ -386,6 +387,7 @@ abstract final class SessionMappers {
       gender: gender(j['cinsiyet'] as String?),
       relation: relation,
       surname: relation == Relation.self ? '' : LiveJson.str(j, 'soyad').trim(),
+      avatarUrl: ProfileMappers.avatarUrl(j['avatarUrl']),
     );
   }
 }

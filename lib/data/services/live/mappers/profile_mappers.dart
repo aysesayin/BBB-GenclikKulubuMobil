@@ -60,6 +60,7 @@ abstract final class ProfileMappers {
       age: _i(j['yas']),
       // Merkezden (hesap.bursa.bel.tr) gelen çocuk kimlik doğrulamasından geçmiştir.
       mernisVerified: true,
+      avatarUrl: avatarUrl(j['avatarUrl']),
     );
   }
 

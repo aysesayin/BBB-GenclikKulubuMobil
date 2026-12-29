@@ -30,6 +30,9 @@ abstract class Participant with _$Participant {
 
     /// Çocuğun soyadı (canlı `soyad`); kişinin kendisinde [name] zaten ad soyaddır, bu alan boştur.
     @Default('') String surname,
+
+    /// Çocuğun profil görseli (mutlak https); null → baş harf. Kişinin kendi görseli oturumdan gelir.
+    String? avatarUrl,
   }) = _Participant;
 
   factory Participant.fromJson(Map<String, dynamic> json) => _$ParticipantFromJson(json);

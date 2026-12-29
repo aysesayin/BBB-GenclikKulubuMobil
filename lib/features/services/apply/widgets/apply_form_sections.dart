@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -167,7 +166,7 @@ class _Radio extends StatelessWidget {
 }
 
 /// Kimin için (program sayfası, site `WhoPicker`): kişi kartları (profil görseli ya da baş harf, ad,
-/// "Kendim · 19 yaş"). Görsel yalnız oturum sahibinde var; çocuk listesi görsel taşımaz. [participants] boşsa
+/// "Kendim · 19 yaş"). Kendi görseli oturumdan, çocuğunki çocuk listesinden gelir. [participants] boşsa
 /// (misafir) seçilemeyen "Kendim · Üye olunca adın gelir" kartı.
 class ApplyWhoPicker extends StatelessWidget {
   const ApplyWhoPicker({super.key, required this.participants, required this.selectedId, required this.onSelect, this.fitInfo, this.fitOf});
@@ -222,7 +221,7 @@ class ApplyWhoPicker extends StatelessWidget {
               selected: selectedId == x.id,
               onTap: () => onSelect(x.id),
               detail: _fit(l, x),
-              leading: _WhoAvatar(name: x.name, child: x.relation == Relation.child, url: x.relation == Relation.self ? selfUrl : null),
+              leading: _WhoAvatar(name: x.name, child: x.relation == Relation.child, url: x.relation == Relation.self ? selfUrl : x.avatarUrl),
             ),
         ],
       ),
@@ -260,22 +259,7 @@ class _WhoAvatar extends StatelessWidget {
       height: _size,
       decoration: BoxDecoration(color: child ? p.yelS : p.tealS, shape: BoxShape.circle),
       alignment: Alignment.center,
-      child: switch (url) {
-        final url? when url.isNotEmpty => ExcludeSemantics(
-          child: ClipOval(
-            child: CachedNetworkImage(
-              imageUrl: url,
-              width: _size,
-              height: _size,
-              fit: BoxFit.cover,
-              memCacheWidth: (2 * _size * MediaQuery.devicePixelRatioOf(context)).round(),
-              placeholder: (_, _) => Center(child: fallback),
-              errorWidget: (_, _, _) => Center(child: fallback),
-            ),
-          ),
-        ),
-        _ => fallback,
-      },
+      child: AvatarImage(url: url, size: _size, fallback: fallback),
     );
   }
 }

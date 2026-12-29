@@ -16,6 +16,9 @@ abstract class ChildProfile with _$ChildProfile {
     /// Kısa durum notu (API içeriği): "2 aktif başvuru", "Yüzme kursu".
     @Default('') String note,
     @Default(true) bool mernisVerified,
+
+    /// Profil görseli (mutlak https); null → baş harf.
+    String? avatarUrl,
   }) = _ChildProfile;
 
   factory ChildProfile.fromJson(Map<String, dynamic> json) => _$ChildProfileFromJson(json);

@@ -41,6 +41,21 @@ void main() {
     );
   });
 
+  test('çocuğun ekranından dönünce liste sessizce yenilenir; okunamazsa eldeki liste kalır', () async {
+    await vm.load();
+    final seen = <Type>[];
+    vm.addListener(() => seen.add(vm.state.runtimeType));
+    final yeni = deniz.copyWith(avatarUrl: 'https://hesap.test/c.webp');
+    when(() => repo.children()).thenAnswer((_) async => Success([yeni]));
+    await vm.reloadQuietly();
+    expect((vm.state as ViewSuccess<List<ChildProfile>>).data, [yeni]);
+    expect(seen, hasLength(1), reason: 'yükleme durumu yayılmaz');
+
+    when(() => repo.children()).thenAnswer((_) async => const Failure(NetworkException()));
+    await vm.reloadQuietly();
+    expect((vm.state as ViewSuccess<List<ChildProfile>>).data, [yeni]);
+  });
+
   void stubOps(AccountOps ops) => when(() => repo.accountOperations()).thenAnswer((_) async => Success(ops));
 
   void stubRemove(ApiResult<List<ChildProfile>> r) => when(

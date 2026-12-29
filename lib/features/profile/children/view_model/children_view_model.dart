@@ -90,6 +90,15 @@ class ChildrenViewModel extends LoadableViewModel<List<ChildProfile>> {
     return list;
   }
 
+  /// Çocuğun ekranından dönünce liste sessizce yenilenir: yükleme göstergesi yok, okunamazsa eldeki liste kalır.
+  Future<void> reloadQuietly() async {
+    final before = state;
+    if (before is! ViewSuccess<List<ChildProfile>>) return;
+    final result = await _repo.children();
+    if (isDisposed || !identical(state, before)) return;
+    if (result case Success(:final data, fromCache: false)) state = ViewSuccess(data);
+  }
+
   /// "GG.AA.YYYY" → tarih; geçersizse null.
   static DateTime? parseDate(String text) {
     final m = RegExp(r'^(\d{2})\.(\d{2})\.(\d{4})$').firstMatch(text.trim());
