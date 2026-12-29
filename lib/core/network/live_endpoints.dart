@@ -95,6 +95,10 @@ class LiveEndpoints {
   // GET (anonim) → TemaGorunumu {renkler, cssDegiskenleri {--c-primary, --c-secondary, --c-cta …}, logo …}; panel › Tema
   static const siteTheme = '/tema';
   static const reportCard = '/karnem';
+  // Sınav sonuçlarım (kendi + 18 yaş altı çocuklar; yalnız yayımlanmış). Görülemeyen sonuç 404 sonuc.satir_bulunamadi
+  static const examResults = '/sinav-sonuclarim'; // GET → [SinavSonucumDto]
+  static String examResult(String id) => '/sinav-sonuclarim/${Uri.encodeComponent(id)}'; // GET → SinavSonucumDetayDto
+  static String examResultReport(String id) => '${examResult(id)}/rapor'; // GET → {adres} (5 dk geçerli PDF adresi)
   static String loginLink(String id) => '/profil/giris-baglantilari/${Uri.encodeComponent(id)}'; // DELETE
 
   // Bildirim / destek / anket / değerlendirme

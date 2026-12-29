@@ -1,0 +1,39 @@
+{
+  "@@locale": "de",
+  "exrTitle": "Meine Prüfungsergebnisse",
+  "exrIntro": "Hier findest du deine veröffentlichten Prüfungsergebnisse und die deiner Kinder.",
+  "exrOwn": "Dein eigenes Ergebnis",
+  "exrChild": "Dein Kind: {name}",
+  "@exrChild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exrEmptyTitle": "Noch keine Prüfungsergebnisse",
+  "exrEmptyBody": "Sobald das Ergebnis einer Prüfung, an der du teilgenommen hast, veröffentlicht wird, erscheint es hier.",
+  "exrEmptyCta": "Meine Anmeldungen",
+  "exrNotFoundTitle": "Ergebnis nicht gefunden",
+  "exrNotFoundBody": "Dieses Ergebnis ist nicht mehr veröffentlicht oder kann mit deinem Konto nicht angezeigt werden.",
+  "exrAll": "Alle Ergebnisse",
+  "exrOutcome": "Ergebnis",
+  "exrScore": "Punkte",
+  "exrRank": "Rang",
+  "exrRankText": "Platz {rank} von {total} Teilnehmenden",
+  "@exrRankText": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "exrFields": "Weitere Angaben",
+  "exrNote": "Hinweis für dich",
+  "exrGeneral": "Allgemeine Hinweise",
+  "exrReportOpen": "Bericht öffnen",
+  "exrReportFailed": "Der Bericht konnte nicht geöffnet werden. Versuche es erneut."
+}

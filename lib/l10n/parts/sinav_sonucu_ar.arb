@@ -1,0 +1,39 @@
+{
+  "@@locale": "ar",
+  "exrTitle": "نتائج اختباراتي",
+  "exrIntro": "هنا نتائج اختباراتك المعلنة ونتائج أطفالك.",
+  "exrOwn": "نتيجتك",
+  "exrChild": "طفلك: {name}",
+  "@exrChild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exrEmptyTitle": "لا توجد نتائج اختبارات بعد",
+  "exrEmptyBody": "عند إعلان نتيجة اختبار شاركت فيه تظهر هنا.",
+  "exrEmptyCta": "تسجيلاتي",
+  "exrNotFoundTitle": "لم يتم العثور على النتيجة",
+  "exrNotFoundBody": "لم تعد هذه النتيجة منشورة أو لا يمكن عرضها بحسابك.",
+  "exrAll": "كل النتائج",
+  "exrOutcome": "النتيجة",
+  "exrScore": "الدرجة",
+  "exrRank": "الترتيب",
+  "exrRankText": "الترتيب {rank} من أصل {total}",
+  "@exrRankText": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "exrFields": "معلومات أخرى",
+  "exrNote": "ملاحظة خاصة بك",
+  "exrGeneral": "توضيح عام",
+  "exrReportOpen": "افتح التقرير",
+  "exrReportFailed": "تعذّر فتح التقرير. حاول مرة أخرى."
+}

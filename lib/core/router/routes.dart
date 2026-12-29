@@ -131,6 +131,8 @@ abstract final class Routes {
   static String survey(String id) => '$surveys/$id'; // anket formu; id = gönderim kimliği
   static const deleteRequested = '/profil/hesap-silme-talebi'; // KVKK talep sonucu
   static const reportCard = '/profil/karnem'; // öncelik puanı karnesi (yalnız canlı)
+  static const examResults = '/profil/sinav-sonuclarim'; // sınav sonuçları (web hesabim/sinav-sonuclari; yalnız canlı)
+  static String examResult(String id) => '$examResults/${Uri.encodeComponent(id)}';
   static const qualifications = '/profil/niteliklerim'; // Bursa Hesabı nitelik başvuruları (yalnız canlı)
 
   // Çocuk profili: kapalı ekrana doğrudan gelindi (`?izin=OYUN`: bölüm kapalı; yoksa veliye ait). Bkz. ChildAccessPolicy.
@@ -207,6 +209,7 @@ abstract final class Routes {
     ratings,
     consents,
     reportCard,
+    examResults,
     qualifications,
     myInterests,
     favorites,
