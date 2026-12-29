@@ -49,6 +49,8 @@ String gameCoverSvg(AppPalette p, GameKind kind) {
     GameKind.sudoku => _sudoku(p, k, w),
     GameKind.speedTap => _speedTap(k, w),
     GameKind.mathSprint => _mathSprint(k, w),
+    GameKind.merge2048 => _merge(p, k, w),
+    GameKind.chess => _chess(p, k, w),
     GameKind.whereIsIt => _where(p, k, w),
     GameKind.older => _older(p, k, w),
     GameKind.puzzle => _puzzle(p, k, w),
@@ -158,6 +160,34 @@ String _mathSprint(String k, String w) =>
     '<circle cx="114" cy="56" r="28" fill="$w" stroke="$k" stroke-width="4"/>'
     '${_rect(107, 18, 14, 8, k, r: 2)}${_line('M136 34L142 28', k, sw: 4)}'
     '${_line('M114 56V38M114 56L126 64', k, sw: 4)}<circle cx="114" cy="56" r="3.5" fill="$k"/>';
+
+/// 2048: birleşen iki "2" karosu ve çıkan "4".
+String _merge(AppPalette p, String k, String w) =>
+    '${_line('M10 40H22M6 52H18M10 64H22', w, sw: 5)}'
+    '${_rect(28, 34, 36, 36, w, stroke: k, sw: 3, r: 8)}${_rect(46, 34, 36, 36, w, stroke: k, sw: 3, r: 8)}'
+    '${_line('M58 46a6 6 0 0 1 12 0c0 5-12 8-12 14H71', k, sw: 4)}'
+    '<path d="M88 44L98 52L88 60Z" fill="$k"/>'
+    '${_rect(102, 26, 46, 46, p.tile1.hex, stroke: k, sw: 3, r: 10)}'
+    '${_line('M128 60V37L115 53H134', k, sw: 5)}';
+
+/// Satranç: tahta köşesi üstünde beyaz kale ve siyah piyon.
+String _chess(AppPalette p, String k, String w) {
+  final b = StringBuffer(_rect(20, 58, 120, 30, w, r: 0));
+  for (var r = 0; r < 2; r++) {
+    for (var c = 0; c < 8; c++) {
+      if ((r + c).isOdd) b.write(_rect(20 + c * 15, 58 + r * 15, 15, 15, p.teal.hex, r: 0, extra: ' fill-opacity=".45"'));
+    }
+  }
+  b
+    ..write(_rect(20, 58, 120, 30, 'none', stroke: k, sw: 3, r: 2))
+    ..write(
+      '<path d="M44 12H52V19H59V12H67V19H74V12H82V28L76 34L79 62H47L50 34L44 28Z" fill="$w" stroke="$k" stroke-width="3" stroke-linejoin="round"/>'
+      '<path d="M42 62H84V72H42Z" fill="$w" stroke="$k" stroke-width="3" stroke-linejoin="round"/>',
+    )
+    ..write('<path d="M110 40C103 42 102 47 105 50C105 57 101 61 98 66H122C119 61 115 57 115 50C118 47 117 42 110 40Z" fill="$k"/>')
+    ..write('<circle cx="110" cy="33" r="9" fill="$k"/>${_rect(95, 66, 30, 8, k, r: 2)}');
+  return '$b';
+}
 
 /// Nerede Bu?: harita kartı (yol, nehir, park) ve konum iğnesi.
 String _where(AppPalette p, String k, String w) =>

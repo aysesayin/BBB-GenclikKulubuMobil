@@ -7,7 +7,7 @@ enum GameCategory {
   /// Günün Kelimesi, Dörtlü Bul, Kelime Avı.
   word,
 
-  /// Hedef Sayı, Mini Sudoku.
+  /// Hedef Sayı, Mini Sudoku, 2048, Satranç.
   brain,
 
   /// Hızlı Parmak, Hızlı Hesap.
@@ -19,7 +19,7 @@ enum GameCategory {
   /// Oyunun kategorisi; bilinmeyen tür (kategorisiz, yalnız "Tümü"nde) null.
   static GameCategory? of(GameKind kind) => switch (kind) {
     GameKind.dailyWord || GameKind.groups || GameKind.wordSearch => word,
-    GameKind.target || GameKind.sudoku => brain,
+    GameKind.target || GameKind.sudoku || GameKind.merge2048 || GameKind.chess => brain,
     GameKind.speedTap || GameKind.mathSprint => speed,
     // Bilgi Yarışması katalogdan kalktı; dönerse Bursa oyunudur.
     GameKind.whereIsIt || GameKind.older || GameKind.puzzle || GameKind.memory || GameKind.quiz => bursa,
@@ -49,9 +49,9 @@ abstract final class GameKindInfo {
     _ => false,
   };
 
-  /// İstendiği kadar oynanır (rekor oyunları, Hafıza): kartta "Sınırsız".
+  /// İstendiği kadar oynanır (rekor oyunları, Hafıza, 2048, Satranç): kartta "Sınırsız".
   static bool isUnlimited(GameKind kind) => switch (kind) {
-    GameKind.memory || GameKind.speedTap || GameKind.mathSprint => true,
+    GameKind.memory || GameKind.speedTap || GameKind.mathSprint || GameKind.merge2048 || GameKind.chess => true,
     _ => false,
   };
 
@@ -62,6 +62,8 @@ abstract final class GameKindInfo {
     GameKind.sudoku,
     GameKind.speedTap,
     GameKind.mathSprint,
+    GameKind.merge2048,
+    GameKind.chess,
   };
 
   /// Kartın kısa tanıtımı ("5 harf, 6 tahmin"); bilinmeyen oyunda katalog açıklaması.
@@ -76,6 +78,8 @@ abstract final class GameKindInfo {
     GameKind.sudoku => l.gameHubTagSudoku,
     GameKind.speedTap => l.gameHubTagSpeedTap,
     GameKind.mathSprint => l.gameHubTagMathSprint,
+    GameKind.merge2048 => l.gameHubTagMerge,
+    GameKind.chess => l.gameHubTagChess,
     GameKind.memory => l.gameHubTagMemory,
     GameKind.quiz || GameKind.other => g.localDescription(l),
   };

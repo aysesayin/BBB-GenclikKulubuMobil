@@ -48,12 +48,15 @@ class GameRecords extends ChangeNotifier {
   GameRecord? of(String gameId) => GameRecord.fromJson(_store.readJson(keyOf(gameId)));
 
   /// Biten oyunun sonucunu yaz; yeni rekorsa true. İlk oyun da rekor sayılır.
-  Future<bool> submit(String gameId, int value, {bool lowerIsBetter = false}) async {
+  ///
+  /// [finished] false → oyun sürüyor ya da daha önce sayıldı: rekor yazılır, oynama sayısı artmaz (2048: oyun birkaç
+  /// oturuma yayılır, 2048'den sonra da sürer).
+  Future<bool> submit(String gameId, int value, {bool lowerIsBetter = false, bool finished = true}) async {
     final old = of(gameId);
     final better = old == null || (lowerIsBetter ? value < old.best : value > old.best);
     final next = GameRecord(
       best: better ? value : old.best,
-      plays: (old?.plays ?? 0) + 1,
+      plays: (old?.plays ?? 0) + (finished ? 1 : 0),
       lastDay: dayKeyOf(_clock()),
       lowerIsBetter: lowerIsBetter,
     );

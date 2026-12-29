@@ -5,8 +5,10 @@ import '../../core/di/locator.dart';
 import '../../core/router/navigator_keys.dart';
 import '../../data/models/games/game.dart';
 import '../../data/models/games/game_settings.dart';
+import 'chess/view/chess_view.dart';
 import 'groups/view/groups_view.dart';
 import 'math_sprint/view/math_sprint_view.dart';
+import 'merge_2048/view/merge_view.dart';
 import 'older/view/older_view.dart';
 import 'puzzle/view/puzzle_view.dart';
 import 'quiz/view/bursa_quiz_view.dart';
@@ -35,6 +37,8 @@ abstract final class GameRoutes {
   static const sudoku = '/oyun/mini-sudoku';
   static const speedTap = '/oyun/hizli-parmak';
   static const mathSprint = '/oyun/hizli-hesap';
+  static const merge2048 = '/oyun/2048';
+  static const chess = '/oyun/satranc';
 
   /// Kimliği bilinen oyunun tam ekran yolu; bilinmiyorsa null.
   static String? of(String gameId) => switch (gameId) {
@@ -50,6 +54,8 @@ abstract final class GameRoutes {
     GameIds.sudoku => sudoku,
     GameIds.speedTap => speedTap,
     GameIds.mathSprint => mathSprint,
+    GameIds.merge2048 => merge2048,
+    GameIds.chess => chess,
     _ => null,
   };
 }
@@ -71,6 +77,8 @@ final List<RouteBase> gamesRootRoutes = [
   _game(GameRoutes.sudoku, GameIds.sudoku, (g) => SudokuView(game: g)),
   _game(GameRoutes.speedTap, GameIds.speedTap, (g) => SpeedTapView(game: g)),
   _game(GameRoutes.mathSprint, GameIds.mathSprint, (g) => MathSprintView(game: g)),
+  _game(GameRoutes.merge2048, GameIds.merge2048, (g) => MergeView(game: g)),
+  _game(GameRoutes.chess, GameIds.chess, (g) => ChessView(game: g)),
 ];
 
 GoRoute _game(String path, String gameId, Widget Function(Game? game) screen) => GoRoute(

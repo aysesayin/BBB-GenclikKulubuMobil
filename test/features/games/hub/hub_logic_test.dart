@@ -29,6 +29,8 @@ void main() {
     g(GameIds.speedTap, GameKind.speedTap),
     g(GameIds.mathSprint, GameKind.mathSprint),
     g(GameIds.memory, GameKind.memory),
+    g(GameIds.merge2048, GameKind.merge2048),
+    g(GameIds.chess, GameKind.chess),
     g('game-yakinda', GameKind.other),
   ];
   bool playable(Game game) => game.kind != GameKind.other;
@@ -41,6 +43,8 @@ void main() {
       ], everyElement(GameCategory.word));
       expect(GameCategory.of(GameKind.target), GameCategory.brain);
       expect(GameCategory.of(GameKind.sudoku), GameCategory.brain);
+      expect(GameCategory.of(GameKind.merge2048), GameCategory.brain);
+      expect(GameCategory.of(GameKind.chess), GameCategory.brain);
       expect(GameCategory.of(GameKind.speedTap), GameCategory.speed);
       expect(GameCategory.of(GameKind.mathSprint), GameCategory.speed);
       for (final k in [GameKind.whereIsIt, GameKind.older, GameKind.puzzle, GameKind.memory]) {
@@ -70,7 +74,7 @@ void main() {
           for (final k in GameKind.values)
             if (GameKindInfo.isUnlimited(k)) k,
         ],
-        [GameKind.memory, GameKind.speedTap, GameKind.mathSprint],
+        [GameKind.memory, GameKind.speedTap, GameKind.mathSprint, GameKind.merge2048, GameKind.chess],
       );
       expect(
         DailyTourController.pool.every((id) => GameKindInfo.isDaily(catalog.firstWhere((x) => x.id == id).kind)),
@@ -100,6 +104,8 @@ void main() {
         GameIds.speedTap,
         GameIds.mathSprint,
         GameIds.memory,
+        GameIds.merge2048,
+        GameIds.chess,
       ]);
       expect(s.categories, GameCategory.values);
       expect(s.category, isNull);
@@ -116,7 +122,12 @@ void main() {
         GameIds.speedTap,
         GameIds.mathSprint,
       ]);
-      final brain = GameHubSections.of(catalog, playable: playable, tour: tour, category: GameCategory.brain);
+      expect(ids(GameHubSections.of(catalog, playable: playable, tour: tour, category: GameCategory.brain)), [
+        GameIds.merge2048,
+        GameIds.chess,
+      ]);
+      // Zekâ'dan yalnız turdaki ikisi katalogdayken.
+      final brain = GameHubSections.of(catalog.take(11).toList(), playable: playable, tour: tour, category: GameCategory.brain);
       expect(brain.games, isEmpty);
       expect(brain.emptyBecauseTour, isTrue);
       expect(brain.hasOthers, isTrue, reason: 'başlık ve süzgeç kalır');
@@ -153,6 +164,12 @@ void main() {
     );
     expect(stats.playedToday, 3);
     expect(stats.records, 2);
+    records[GameIds.chess] = const GameRecord(best: 0, plays: 2, lastDay: '2026-12-15');
+    expect(
+      GameHubStats.of(catalog, playedToday: (_) => false, recordOf: (id) => records[id], now: now).records,
+      2,
+      reason: 'kazanılmamış satranç rekor değil',
+    );
     final none = GameHubStats.of(catalog, playedToday: (_) => false, recordOf: (_) => null, now: now);
     expect((none.playedToday, none.records), (0, 0));
   });
@@ -166,6 +183,12 @@ void main() {
       expect(GameCardInfo.bestText(en, catalog[8], speed), 'Best 18.42 s');
       expect(GameCardInfo.bestText(tr, catalog[9], math), 'Rekor 32 doğru');
       expect(GameCardInfo.bestText(tr, catalog[9], null), isNull);
+    });
+
+    test('rekor: 2048 puanla, Satranç galibiyet sayısıyla (0 galibiyette yok)', () {
+      expect(GameCardInfo.bestText(tr, catalog[11], const GameRecord(best: 12480, plays: 1)), 'Rekor 12.480');
+      expect(GameCardInfo.bestText(tr, catalog[12], const GameRecord(best: 3, plays: 5)), '3 galibiyet');
+      expect(GameCardInfo.bestText(tr, catalog[12], const GameRecord(best: 0, plays: 5)), isNull);
     });
 
     test('"Yeni": yalnız yeni oyunlarda, hiç oynanmadıysa, bugün bitmediyse ve açılmadıysa', () {

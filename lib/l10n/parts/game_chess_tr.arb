@@ -1,0 +1,145 @@
+{
+  "@@locale": "tr",
+  "gameNameChess": "Satranç",
+  "gameDescChess": "Telefona karşı ya da bir arkadaşınla aynı telefonda oyna.",
+  "gameHubTagChess": "Telefona ya da arkadaşına karşı",
+  "gameHubBestWins": "{count} galibiyet",
+  "@gameHubBestWins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameChessIntro1": "Taşına dokun, gidebileceği kareler işaretlenir. Sonra gideceği kareye dokun.",
+  "gameChessIntro2": "Rakibin şahını tehdit et ve kaçacak yer bırakma: şah mat, kazandın.",
+  "gameChessIntro3": "Rok için şahını kaleye doğru iki kare oynat. Son sıraya ulaşan piyon vezir, kale, fil ya da at olur.",
+  "gameChessSetupTitle": "Rakibini seç",
+  "gameChessPhone": "Telefona karşı",
+  "gameChessTwo": "İki kişi",
+  "gameChessTwoBody": "Aynı telefonda sırayla oynarsınız. Önce beyaz başlar.",
+  "gameChessLevel": "Zorluk",
+  "gameChessEasy": "Kolay",
+  "gameChessMedium": "Orta",
+  "gameChessHard": "Zor",
+  "gameChessSide": "Taşların",
+  "gameChessWhite": "Beyaz",
+  "gameChessBlack": "Siyah",
+  "gameChessRandom": "Rastgele",
+  "gameChessStart": "Başla",
+  "gameChessYou": "Sen",
+  "gameChessPhoneName": "Telefon · {level}",
+  "@gameChessPhoneName": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "gameChessTurn": "Sıra sende",
+  "gameChessThinking": "Düşünüyor…",
+  "gameChessCheck": "Şah!",
+  "gameChessLastMove": "Son hamle {move}",
+  "@gameChessLastMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "gameChessAhead": "{points} puan önde",
+  "@gameChessAhead": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "gameChessTakenList": "Aldıkları: {pieces}",
+  "@gameChessTakenList": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "gameChessUndo": "Geri al",
+  "gameChessUndone": "Hamle geri alındı",
+  "gameChessFlip": "Tahtayı çevir",
+  "gameChessNew": "Yeni oyun",
+  "gameChessNewTitle": "Yeni oyuna geçilsin mi?",
+  "gameChessNewBody": "Süren oyun silinir.",
+  "gameChessPromote": "Piyonun ne olsun?",
+  "gameChessPiece": "{piece, select, pawn{Piyon} knight{At} bishop{Fil} rook{Kale} queen{Vezir} other{Şah}}",
+  "@gameChessPiece": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "gameChessWhitePiece": "{piece, select, pawn{beyaz piyon} knight{beyaz at} bishop{beyaz fil} rook{beyaz kale} queen{beyaz vezir} other{beyaz şah}}",
+  "@gameChessWhitePiece": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "gameChessBlackPiece": "{piece, select, pawn{siyah piyon} knight{siyah at} bishop{siyah fil} rook{siyah kale} queen{siyah vezir} other{siyah şah}}",
+  "@gameChessBlackPiece": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "gameChessEmpty": "boş",
+  "gameChessCanMove": "gidebilirsin",
+  "gameChessCanTake": "alabilirsin",
+  "gameChessTaken": "alınan: {piece}",
+  "@gameChessTaken": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "gameChessWin": "Kazandın!",
+  "gameChessLose": "Bu kez telefon kazandı",
+  "gameChessDraw": "Berabere",
+  "gameChessWhiteWon": "Beyaz kazandı",
+  "gameChessBlackWon": "Siyah kazandı",
+  "gameChessByMate": "Şah mat: şahın kaçacak yeri kalmadı.",
+  "gameChessByStalemate": "Pat: şah tehdit altında değil ama yapılacak hamle kalmadı.",
+  "gameChessByMaterial": "İki tarafın da mat edecek taşı kalmadı.",
+  "gameChessByRepetition": "Aynı konum üç kez tekrarlandı.",
+  "gameChessByFifty": "50 hamledir piyon oynanmadı, taş alınmadı.",
+  "gameChessWins": "Galibiyet",
+  "gameChessPlays": "Oyun",
+  "gameChessRecord": "Telefona karşı {plays} oyunda {wins} galibiyetin var.",
+  "@gameChessRecord": {
+    "placeholders": {
+      "wins": {
+        "type": "int"
+      },
+      "plays": {
+        "type": "int"
+      }
+    }
+  },
+  "gameChessAgain": "Tekrar oyna",
+  "gameChessChange": "Rakibi değiştir",
+  "gameChessFinalBoard": "Son konum",
+  "gameChessShareText": "Satranç · Telefonu {moves} hamlede yendim ({level})\nSen de dene!",
+  "@gameChessShareText": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      },
+      "level": {
+        "type": "String"
+      }
+    }
+  }
+}

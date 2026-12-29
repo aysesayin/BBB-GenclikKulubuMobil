@@ -61,7 +61,7 @@ void main() {
 
   const finish = GameFinish(sessionId: 'word-2026-12-07', durationMs: 60000, moves: 4, summary: 'Günün Kelimesi · 4/6');
 
-  test('katalog her zaman on bir oyun (Bilgi Yarışması yok), puanlı iki oyun önde; yalnız oyun-* kodlu oyun görevleri puan verir', () async {
+  test('katalog her zaman on üç oyun (Bilgi Yarışması yok), puanlı iki oyun önde; yalnız oyun-* kodlu oyun görevleri puan verir', () async {
     final s = await service({
       'GET /buan/gorevler': (_) => [
         gorev('oyun-gunun-kelimesi', tutar: 150),
@@ -82,6 +82,8 @@ void main() {
       GameIds.sudoku,
       GameIds.speedTap,
       GameIds.mathSprint,
+      GameIds.merge2048,
+      GameIds.chess,
       GameIds.memory,
     ]);
     expect(games.map((g) => g.kind), [
@@ -95,6 +97,8 @@ void main() {
       GameKind.sudoku,
       GameKind.speedTap,
       GameKind.mathSprint,
+      GameKind.merge2048,
+      GameKind.chess,
       GameKind.memory,
     ]);
     expect(games.map((g) => g.title), [
@@ -108,6 +112,8 @@ void main() {
       'Mini Sudoku',
       'Hızlı Parmak',
       'Hızlı Hesap',
+      '2048',
+      'Satranç',
       'Hafıza Kartları',
     ]);
     expect(games.skip(2).take(3).every((g) => g.reward == 0 && g.playsPerDay == null), isTrue, reason: 'yeni oyunlar görev yoksa puansız');

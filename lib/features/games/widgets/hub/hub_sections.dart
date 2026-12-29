@@ -85,7 +85,8 @@ class GameHubStats {
     var today = 0, records = 0;
     for (final id in ids) {
       final r = recordOf(id);
-      if (r != null) records++;
+      // Kazanılmamış satrancın kaydı (0 galibiyet) rekor değil.
+      if (r != null && (r.best > 0 || id != GameIds.chess)) records++;
       if (playedToday(id) || (r?.playedOn(now) ?? false)) today++;
     }
     return GameHubStats(playedToday: today, records: records);

@@ -45,6 +45,14 @@ enum GameKind {
   /// Hızlı Hesap: 60 saniyede olabildiğince çok işlem (sınırsız, kişisel rekor).
   @JsonValue('mathSprint')
   mathSprint,
+
+  /// 2048: aynı sayıları kaydırıp birleştir (sınırsız, kişisel rekor).
+  @JsonValue('merge2048')
+  merge2048,
+
+  /// Satranç: telefona karşı ya da aynı telefonda iki kişi (sınırsız; kayıtta galibiyet sayısı).
+  @JsonValue('chess')
+  chess,
   @JsonValue('other')
   other,
 }
@@ -77,6 +85,8 @@ abstract final class GameIds {
   static const sudoku = 'game-mini-sudoku';
   static const speedTap = 'game-hizli-parmak';
   static const mathSprint = 'game-hizli-hesap';
+  static const merge2048 = 'game-2048';
+  static const chess = 'game-satranc';
 
   /// `game-nerede-bu` → `oyun-nerede-bu`.
   static String taskCodeOf(String gameId) => 'oyun-${gameId.startsWith('game-') ? gameId.substring(5) : gameId}';

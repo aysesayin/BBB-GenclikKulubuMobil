@@ -49,6 +49,8 @@ class LiveGamesService extends GamesService {
     Game(id: GameIds.sudoku, title: 'Mini Sudoku', description: '6×6 ızgarayı her satır, sütun ve kutuda 1–6 olacak şekilde doldur.', kind: GameKind.sudoku),
     Game(id: GameIds.speedTap, title: 'Hızlı Parmak', description: '1’den 25’e sırayla dokun, rekorunu kır.', kind: GameKind.speedTap),
     Game(id: GameIds.mathSprint, title: 'Hızlı Hesap', description: '60 saniyede olabildiğince çok işlem çöz.', kind: GameKind.mathSprint),
+    Game(id: GameIds.merge2048, title: '2048', description: 'Aynı sayıları birleştir, 2048’e ulaş.', kind: GameKind.merge2048),
+    Game(id: GameIds.chess, title: 'Satranç', description: 'Telefona karşı ya da bir arkadaşınla aynı telefonda oyna.', kind: GameKind.chess),
     Game(id: GameIds.memory, title: 'Hafıza Kartları', description: 'Bursa simgelerini eşleştir: Koza, Kılıç Kalkan, Karagöz…', kind: GameKind.memory),
   ];
 

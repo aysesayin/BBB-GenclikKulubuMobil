@@ -52,6 +52,8 @@ void main() {
       GameKind.sudoku,
       GameKind.speedTap,
       GameKind.mathSprint,
+      GameKind.merge2048,
+      GameKind.chess,
       GameKind.memory,
     ]);
     // Yalnız Günün Kelimesi ve Nerede Bu? puanlı: haftada 1, 100 BU'AN; diğer oyunlar puansız.
@@ -66,6 +68,8 @@ void main() {
       GameIds.sudoku: (0, null, GamePeriod.day),
       GameIds.speedTap: (0, null, GamePeriod.day),
       GameIds.mathSprint: (0, null, GamePeriod.day),
+      GameIds.merge2048: (0, null, GamePeriod.day),
+      GameIds.chess: (0, null, GamePeriod.day),
       GameIds.memory: (0, null, GamePeriod.day),
     });
     expect(Tournament.fromJson(Json.map(_data('games.tournament.current.json'))).rank, 37);

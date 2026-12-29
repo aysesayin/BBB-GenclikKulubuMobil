@@ -121,9 +121,11 @@ Color gameTileOf(AppPalette p, GameKind kind) => switch (kind) {
   GameKind.dailyWord => p.tile6,
   GameKind.groups => p.tile5,
   GameKind.wordSearch => p.grn,
-  // Zekâ: lila, gök mavisi.
+  // Zekâ: lila, gök mavisi, limon, nane-gök arası.
   GameKind.target => p.buanGlow,
   GameKind.sudoku => p.tile3,
+  GameKind.merge2048 => Color.lerp(p.tile6, p.cta, .45)!,
+  GameKind.chess => Color.lerp(p.tile2, p.tile3, .5)!,
   // Hız: kehribar, neon turkuaz.
   GameKind.speedTap => p.cta,
   GameKind.mathSprint => p.glow,

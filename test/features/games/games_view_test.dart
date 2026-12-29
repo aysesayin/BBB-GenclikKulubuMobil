@@ -419,6 +419,8 @@ void main() {
       Game(id: GameIds.speedTap, title: 'Hızlı Parmak', kind: GameKind.speedTap),
       Game(id: GameIds.mathSprint, title: 'Hızlı Hesap', kind: GameKind.mathSprint),
       Game(id: GameIds.memory, title: 'Hafıza Kartları', kind: GameKind.memory),
+      Game(id: GameIds.merge2048, title: '2048', kind: GameKind.merge2048),
+      Game(id: GameIds.chess, title: 'Satranç', kind: GameKind.chess),
     ];
 
     setUp(() async {
@@ -480,6 +482,8 @@ void main() {
         GameIds.speedTap,
         GameIds.mathSprint,
         GameIds.memory,
+        GameIds.merge2048,
+        GameIds.chess,
       ];
       expect(grid(t), all);
       expect(t.widget<FilterPill>(find.widgetWithText(FilterPill, 'Tümü')).selected, isTrue);
@@ -488,7 +492,7 @@ void main() {
       expect(grid(t), [GameIds.groups, GameIds.wordSearch]);
       expect(t.widget<FilterPill>(find.widgetWithText(FilterPill, 'Kelime')).selected, isTrue);
       await select(t, 'Zekâ');
-      expect(grid(t), [GameIds.target], reason: 'Mini Sudoku bugün turda');
+      expect(grid(t), [GameIds.target, GameIds.merge2048, GameIds.chess], reason: 'Mini Sudoku bugün turda');
       await select(t, 'Hız');
       expect(grid(t), [GameIds.speedTap, GameIds.mathSprint]);
       await select(t, 'Bursa');
@@ -533,15 +537,15 @@ void main() {
       String? newOn(Element e) => (e.widget as GameCard).isNew ? (e.widget as GameCard).game.id : null;
       List<String> fresh() => [for (final e in find.byType(GameCard).evaluate()) ?newOn(e)];
       // Mini Sudoku turda, Hızlı Parmak oynandı.
-      expect(fresh(), [GameIds.wordSearch, GameIds.target, GameIds.mathSprint]);
-      expect(find.text('YENİ'), findsNWidgets(3));
+      expect(fresh(), [GameIds.wordSearch, GameIds.target, GameIds.mathSprint, GameIds.merge2048, GameIds.chess]);
+      expect(find.text('YENİ'), findsNWidgets(5));
 
       await t.tap(find.text('Hedef Sayı'));
       await t.pumpAndSettle();
       expect(find.text('oyun:${GameIds.target}'), findsOneWidget);
       await t.tap(find.text('geri'));
       await t.pumpAndSettle();
-      expect(fresh(), [GameIds.wordSearch, GameIds.mathSprint], reason: 'açılan oyun bitmese de yeni değil');
+      expect(fresh(), [GameIds.wordSearch, GameIds.mathSprint, GameIds.merge2048, GameIds.chess], reason: 'açılan oyun bitmese de yeni değil');
     });
   });
 

@@ -1,0 +1,86 @@
+{
+  "@@locale": "tr",
+  "gameNameMerge": "2048",
+  "gameDescMerge": "Aynı sayıları birleştir, 2048’e ulaş.",
+  "gameHubTagMerge": "Kaydır, birleştir, 2048 yap",
+  "gameMergeIntro1": "Parmağını kaydır ya da ok düğmelerine dokun: bütün karolar o yöne kayar.",
+  "gameMergeIntro2": "Aynı sayılı iki karo çarpışınca birleşir, değeri iki katına çıkar.",
+  "gameMergeIntro3": "2048 karosunu yapınca kazanırsın. Tahta dolar ve hamle kalmazsa oyun biter.",
+  "gameMergeUp": "Yukarı kaydır",
+  "gameMergeDown": "Aşağı kaydır",
+  "gameMergeLeft": "Sola kaydır",
+  "gameMergeRight": "Sağa kaydır",
+  "gameMergeBoard": "Tahta. {rows}",
+  "@gameMergeBoard": {
+    "placeholders": {
+      "rows": {
+        "type": "String"
+      }
+    }
+  },
+  "gameMergeRow": "{row}. satır: {cells}",
+  "@gameMergeRow": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "cells": {
+        "type": "String"
+      }
+    }
+  },
+  "gameMergeEmpty": "boş",
+  "gameMergeGained": "{points} puan",
+  "@gameMergeGained": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "gameMergeSpawned": "Yeni {value}: {row}. satır, {col}. sütun",
+  "@gameMergeSpawned": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      },
+      "row": {
+        "type": "int"
+      },
+      "col": {
+        "type": "int"
+      }
+    }
+  },
+  "gameMergeStuck": "Bu yöne kayan karo yok",
+  "gameMergeRestart": "Baştan başla",
+  "gameMergeRestartTitle": "Baştan başlansın mı?",
+  "gameMergeRestartBody": "Süren oyun silinir, en iyi puanın kalır.",
+  "gameMergeWon": "2048 yaptın!",
+  "gameMergeWonBody": "İstersen devam et, daha büyük karolar yap.",
+  "gameMergeKeepGoing": "Devam et",
+  "gameMergeOver": "Hamle kalmadı",
+  "gameMergeOverBody": "Tahta doldu. Bir tur daha?",
+  "gameMergeHighest": "En büyük karo",
+  "gameMergeNewRecord": "Yeni rekor!",
+  "gameMergeAgain": "Tekrar oyna",
+  "gameMergeFinalBoard": "Son tahta. {rows}",
+  "@gameMergeFinalBoard": {
+    "placeholders": {
+      "rows": {
+        "type": "String"
+      }
+    }
+  },
+  "gameMergeShareText": "2048 · {score} puan\nEn büyük karom {tile}. Sen kaça ulaşırsın?",
+  "@gameMergeShareText": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "tile": {
+        "type": "String"
+      }
+    }
+  }
+}

@@ -95,6 +95,8 @@ extension GameTextX on Game {
     GameIds.sudoku => l.gameNameSudoku,
     GameIds.speedTap => l.gameNameSpeedTap,
     GameIds.mathSprint => l.gameNameMathSprint,
+    GameIds.merge2048 => l.gameNameMerge,
+    GameIds.chess => l.gameNameChess,
     _ => title,
   };
 
@@ -111,6 +113,8 @@ extension GameTextX on Game {
     GameIds.sudoku => l.gameDescSudoku,
     GameIds.speedTap => l.gameDescSpeedTap,
     GameIds.mathSprint => l.gameDescMathSprint,
+    GameIds.merge2048 => l.gameDescMerge,
+    GameIds.chess => l.gameDescChess,
     _ => description,
   };
 }

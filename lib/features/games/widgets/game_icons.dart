@@ -32,6 +32,12 @@ abstract final class GameIcons {
   /// Artı, eksi, çarpı, bölü (Hızlı Hesap).
   static const mathSprint = 'M4 7h6M7 4v6M14 7h6M5 15l4 4M9 15l-4 4M14 17h6M17 14h.01M17 20h.01';
 
+  /// Dört karo, biri dolu, artı işaretli (2048).
+  static const merge2048 = 'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM17 14v6M14 17h6';
+
+  /// Satranç kalesi (Satranç).
+  static const chess = 'M6 3v5l2.5 2.5L7.5 18h9l-1-7.5L18 8V3h-3v2.5h-1.5V3h-3v2.5H9V3zM5 21h14M7.5 18L6 21M16.5 18l1.5 3';
+
   static const trophyArt = 'M90 60h60v30a30 30 0 0 1-60 0zM120 120v26M100 150h40';
 
   /// Hafıza kartı sembolleri: koza, kılıç-kalkan, Karagöz, kubbe, teleferik, kestane.
@@ -58,6 +64,8 @@ abstract final class GameIcons {
     GameKind.sudoku => sudoku,
     GameKind.speedTap => speedTap,
     GameKind.mathSprint => mathSprint,
+    GameKind.merge2048 => merge2048,
+    GameKind.chess => chess,
     GameKind.other => AppIcons.game,
   };
 }

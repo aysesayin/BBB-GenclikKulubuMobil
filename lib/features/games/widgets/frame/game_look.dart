@@ -24,6 +24,8 @@ abstract final class GameLook {
     GameIds.sudoku => GameIcons.sudoku,
     GameIds.speedTap => GameIcons.speedTap,
     GameIds.mathSprint => GameIcons.mathSprint,
+    GameIds.merge2048 => GameIcons.merge2048,
+    GameIds.chess => GameIcons.chess,
     _ => AppIcons.game,
   };
 
@@ -34,11 +36,11 @@ abstract final class GameLook {
   static Color onTileOf(AppPalette p, String? gameId) => _tile(p, gameId) == null ? p.teal : p.onTile;
 
   static Color? _tile(AppPalette p, String? gameId) => switch (gameId) {
-    GameIds.dailyWord || GameIds.target => p.tile6,
+    GameIds.dailyWord || GameIds.target || GameIds.merge2048 => p.tile6,
     GameIds.whereIsIt || GameIds.mathSprint => p.tile2,
     GameIds.puzzle || GameIds.sudoku => p.tile4,
     GameIds.groups || GameIds.wordSearch => p.tile5,
-    GameIds.older => p.tile3,
+    GameIds.older || GameIds.chess => p.tile3,
     GameIds.memory || GameIds.speedTap => p.tile1,
     _ => null,
   };

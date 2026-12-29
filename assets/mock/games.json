@@ -71,6 +71,18 @@
         "kind": "mathSprint"
       },
       {
+        "id": "game-2048",
+        "title": "2048",
+        "description": "Aynı sayıları birleştir, 2048’e ulaş.",
+        "kind": "merge2048"
+      },
+      {
+        "id": "game-satranc",
+        "title": "Satranç",
+        "description": "Telefona karşı ya da bir arkadaşınla aynı telefonda oyna.",
+        "kind": "chess"
+      },
+      {
         "id": "game-hafiza",
         "title": "Hafıza Kartları",
         "description": "Bursa simgelerini eşleştir: Koza, Kılıç Kalkan, Karagöz…",

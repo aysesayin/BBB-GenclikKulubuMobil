@@ -95,7 +95,8 @@ class GameCardInfo {
     ?next,
   ].join(', ');
 
-  /// Rekor metni: süre (küçük iyi; Hızlı Parmak) Hızlı Parmak'ın biçimiyle ("18,42 sn"), Hızlı Hesap doğru sayısıyla.
+  /// Rekor metni: süre (küçük iyi; Hızlı Parmak) Hızlı Parmak'ın biçimiyle ("18,42 sn"), Hızlı Hesap doğru, Satranç
+  /// galibiyet sayısıyla (daha kazanılmadıysa yok).
   static String? bestText(AppLocalizations l, Game game, GameRecord? record) {
     if (record == null) return null;
     if (game.kind == GameKind.speedTap || record.lowerIsBetter) {
@@ -103,6 +104,7 @@ class GameCardInfo {
       return l.gameHubBestTime(l.gameTapSeconds(SpeedTapFormat.millis(record.best, l.localeName)));
     }
     if (game.kind == GameKind.mathSprint) return l.gameHubBestCorrect(Fmt.number(record.best));
+    if (game.kind == GameKind.chess) return record.best > 0 ? l.gameHubBestWins(record.best) : null;
     return l.gameHubBestValue(Fmt.number(record.best));
   }
 
