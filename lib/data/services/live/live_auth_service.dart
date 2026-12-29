@@ -134,14 +134,19 @@ class LiveAuthService extends AuthService {
       return const Failure(StorageException());
     }
 
-    // Profil: ad/soyad oturum başlığı için (VatandasDto: id, ad, soyad).
+    // Profil: ad/soyad oturum başlığı için (VatandasDto: id, ad, soyad, avatarUrl).
     final me = await _live.get(LiveEndpoints.profile, parse: Json.map);
     final p = me.dataOrNull ?? const <String, dynamic>{};
     return Success(
       AuthSession(
         accessToken: access,
         refreshToken: refresh,
-        user: AuthUser(id: (p['id'] ?? '') as String, firstName: (p['ad'] ?? '') as String, lastName: (p['soyad'] ?? '') as String),
+        user: AuthUser(
+          id: (p['id'] ?? '') as String,
+          firstName: (p['ad'] ?? '') as String,
+          lastName: (p['soyad'] ?? '') as String,
+          avatarUrl: ProfileMappers.avatarUrl(p['avatarUrl']),
+        ),
       ),
     );
   }

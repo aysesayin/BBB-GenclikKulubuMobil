@@ -5,12 +5,14 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/home_feed.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/home/home_items.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/live_home_service.dart';
 import 'package:dio/dio.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Ana sayfa akışının hızı: yanıt vermeyen ek bölüm beklenmez, BU'AN tazelemesi yalnız kendi uçlarını ister.
@@ -91,4 +93,62 @@ void main() {
     final (c, _) = await client(const {});
     expect(await LiveHomeService(c, currentUser: () => user).refreshBuan(shown), isA<Failure<HomeFeed>>());
   });
+
+  group('oturumun profil görseli akışla tazelenir', () {
+    Future<SessionController> signedIn({String? avatarUrl}) async {
+      final session = SessionController(secure: _Secure(), cache: await CacheStore.create());
+      await session.signIn(
+        accessToken: 'a',
+        refreshToken: 'r',
+        user: SessionUser(id: 'u1', firstName: 'Deniz', lastName: 'Kaya', avatarUrl: avatarUrl),
+      );
+      return session;
+    }
+
+    test('sitede seçilen görsel oturuma yazılır; kaldırılan görsel silinir', () async {
+      final (c, _) = await client({'/profil': {'id': 'u1', 'avatarUrl': 'https://hesap.test/a1.webp'}});
+      final session = await signedIn();
+      await LiveHomeService.syncAvatar(c, session);
+      expect(session.user?.avatarUrl, 'https://hesap.test/a1.webp');
+
+      final (none, _) = await client({'/profil': {'id': 'u1', 'avatarUrl': null}});
+      await LiveHomeService.syncAvatar(none, session);
+      expect(session.user?.avatarUrl, isNull);
+    });
+
+    test('profil okunamazsa eldeki görsel kalır', () async {
+      final (c, _) = await client({});
+      final session = await signedIn(avatarUrl: 'https://hesap.test/a1.webp');
+      await LiveHomeService.syncAvatar(c, session);
+      expect(session.user?.avatarUrl, 'https://hesap.test/a1.webp');
+    });
+
+    test('istek sürerken uygulamada değişen görselin üstüne eski yanıt yazılmaz', () async {
+      final (c, _) = await client({'/profil': {'id': 'u1', 'avatarUrl': 'https://hesap.test/a1.webp'}});
+      final session = await signedIn(avatarUrl: 'https://hesap.test/a1.webp');
+      final sync = LiveHomeService.syncAvatar(c, session);
+      await session.updateAvatar('https://hesap.test/a2.webp');
+      await sync;
+      expect(session.user?.avatarUrl, 'https://hesap.test/a2.webp');
+    });
+
+    test('akış girişli kişide tazeler ama beklemez; misafirde istek yok', () async {
+      final (c, _) = await client({'/tesisler': const <Object>[]});
+      var calls = 0;
+      Future<void> refresh() {
+        calls++;
+        return Completer<void>().future;
+      }
+
+      expect(await LiveHomeService(c, currentUser: () => user, refreshUser: refresh).home(), isA<Success<HomeFeed>>());
+      expect(calls, 1);
+      await LiveHomeService(c, refreshUser: refresh).home();
+      expect(calls, 1);
+    });
+  });
+}
+
+class _Secure extends Mock implements SecureStorage {
+  @override
+  Future<void> saveTokens({required String access, required String refresh, DateTime? accessExpiry, String? sessionId}) async {}
 }

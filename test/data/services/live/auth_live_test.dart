@@ -124,7 +124,7 @@ void main() {
               'refreshTokenBitis': '2099-02-01T00:00:00Z',
               'oturumId': 'otm-1',
             },
-            '/profil' => {'id': 'vat-1', 'ad': 'Ayşe', 'soyad': 'Su', 'tcNoMaskeli': null},
+            '/profil' => {'id': 'vat-1', 'ad': 'Ayşe', 'soyad': 'Su', 'tcNoMaskeli': null, 'avatarUrl': 'https://hesap.test/a1.webp'},
             '/auth/bursa-hesap/cikis' => {'cikisAdresi': 'https://hesap.test/connect/logout?x=1'},
             '/auth/bursa-hesap/cocuklar/yenile' => [
               {'id': 'cocuk-1', 'ebeveynId': 'vat-1', 'ad': 'Elif', 'soyad': 'Yılmaz', 'dogumTarihi': '2014-05-17', 'yas': 12},
@@ -195,6 +195,7 @@ void main() {
     await reopened.restore();
     expect(reopened.isAuthenticated, isTrue);
     expect(reopened.user?.firstName, 'Ayşe');
+    expect(reopened.user?.avatarUrl, 'https://hesap.test/a1.webp', reason: 'başlıktaki avatar girişten itibaren görünür');
     expect(await secure.refreshToken, 'ref');
     expect(browser.opens, 1, reason: 'şifre yalnız ilk girişte sorulur');
   });
