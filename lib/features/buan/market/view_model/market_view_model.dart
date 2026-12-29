@@ -10,24 +10,14 @@ import '../../../../data/repositories/buan_repository.dart';
 import '../../view_model/soon_when_unavailable.dart';
 import 'gift_goal_store.dart';
 
-/// Pazardaki fiyat basamağı: ilk hedefler, orta hedefler, büyük ödüller; tek basamak kalırsa hepsi "Hediyeler".
-enum MarketBandKind { first, middle, big, all }
+/// Ürün ızgarasının sırası: bakiyeye en yakın, ucuzdan pahalıya, son kalanlar (azdan çoğa).
+enum MarketSort { nearest, cheapest, lastOnes }
 
-class MarketBand {
-  const MarketBand(this.kind, this.items);
-
-  final MarketBandKind kind;
-
-  /// Ucuzdan pahalıya; boş olmaz.
-  final List<BuanReward> items;
-
-  int get minPrice => items.first.price;
-  int get maxPrice => items.last.price;
-}
-
-/// E2 · BUAN Pazar (A tasarımı, 18 Ara 2026): üstte hedef kartı, birden çok kategori varsa kategori süzgeci, hediyeler
-/// fiyat basamaklarında. Süzgeç istemci tarafında uygulanır (mock sorgu parametrelerini yok sayar). Teslim türü (Elden
-/// teslim · Kargo) süzgeci 28 Ara 2026'da kullanıcı isteğiyle kaldırıldı; geri eklenmez.
+/// E2 · BUAN Pazar (M2 tasarımı, 29 Ara 2026): üstte canlı mor bakiye bandı (son 7 günün ve günün kazancı) ve hedef
+/// kartı, birden çok kategori varsa kategori süzgeci, sıralama ve iki sütun büyük ürün kartları; "Sana en yakın"da ilk
+/// [nearCount] hediye, "Bütün hediyeler" ve büyük ödüller şeridi. Süzgeç istemci tarafında uygulanır (mock sorgu
+/// parametrelerini yok sayar). Teslim türü (Elden teslim · Kargo) süzgeci 28 Ara 2026'da kullanıcı isteğiyle kaldırıldı;
+/// geri eklenmez.
 ///
 /// Canlıda hediye pazarı kapalıyken ([soon]: `hediye-pazari` etkin değil ya da 503 `hediye.kapali`) sayfa açık durmaz,
 /// BU'AN'a döner.
@@ -41,7 +31,15 @@ class MarketViewModel extends LoadableViewModel<BuanMarket> with SoonWhenUnavail
   final GiftGoalStore _goals;
 
   String? _categoryId;
-  int? _pace;
+  MarketSort _sort = MarketSort.nearest;
+  bool _showAll = false;
+  GiftPace? _pace;
+
+  /// "Sana en yakın"da başta gösterilen hediye sayısı.
+  static const nearCount = 6;
+
+  /// "Son kalanlar": stokta en çok bu kadar kalmış hediyeler.
+  static const lastOnesStock = 5;
 
   /// null → "Tümü".
   String? get categoryId => _categoryId;
@@ -74,7 +72,7 @@ class MarketViewModel extends LoadableViewModel<BuanMarket> with SoonWhenUnavail
   }
 
   Future<void> _loadPace() async {
-    final pace = await _goals.dailyPace();
+    final pace = await _goals.recentPace();
     if (isDisposed || pace == _pace) return;
     _pace = pace;
     notify();
@@ -86,31 +84,70 @@ class MarketViewModel extends LoadableViewModel<BuanMarket> with SoonWhenUnavail
 
   List<BuanReward> get visibleItems => _all.where((r) => _categoryId == null || r.categoryId == _categoryId).toList();
 
-  /// Görünen hediyeler fiyat basamaklarında: en ucuzun 4 katına dek ilk hedefler, 15 katına dek orta, ötesi büyük
-  /// ödüller (canlı katalogda 20–80 bin, 120–300 bin, 350 bin – 1,2 milyon). Eşikler bütün katalogdan: süzgeç
-  /// değişince hediye basamak değiştirmez. Tek basamak dolu kalırsa başlık "Hediyeler".
-  List<MarketBand> get bands {
-    final items = [...visibleItems]..sort((a, b) => a.price.compareTo(b.price));
-    if (items.isEmpty) return const [];
+  /// Seçili sıra; "Son kalanlar" süzgeçten sonra boş kaldıysa "Sana en yakın" sayılır.
+  MarketSort get sort => _sort == MarketSort.lastOnes && !hasLastOnes ? MarketSort.nearest : _sort;
+
+  /// "Son kalanlar" seçeneği yalnız az kalmış hediye varken çizilir.
+  bool get hasLastOnes => visibleItems.any(_isLast);
+
+  static bool _isLast(BuanReward r) => !r.soldOut && r.remaining != null && r.remaining! <= lastOnesStock;
+
+  /// Izgaradaki hediyeler, seçili sırayla. En yakın: önce bakiyenin yettikleri (pahalıdan ucuza), sonra yetmeyenler
+  /// (ucuzdan pahalıya). Tükenenler hep sonda.
+  List<BuanReward> get sorted {
+    final open = visibleItems.where((r) => !r.soldOut).toList();
+    final gone = visibleItems.where((r) => r.soldOut).toList()..sort(_byPrice);
+    switch (sort) {
+      case MarketSort.nearest:
+        final can = open.where(canAfford).toList()..sort((a, b) => _byPrice(b, a));
+        final cannot = open.where((r) => !canAfford(r)).toList()..sort(_byPrice);
+        return [...can, ...cannot, ...gone];
+      case MarketSort.cheapest:
+        return [...open..sort(_byPrice), ...gone];
+      case MarketSort.lastOnes:
+        return open.where(_isLast).toList()..sort((a, b) {
+          final byLeft = a.remaining!.compareTo(b.remaining!);
+          return byLeft != 0 ? byLeft : _byPrice(a, b);
+        });
+    }
+  }
+
+  static int _byPrice(BuanReward a, BuanReward b) {
+    final byPrice = a.price.compareTo(b.price);
+    return byPrice != 0 ? byPrice : a.id.compareTo(b.id);
+  }
+
+  /// "Sana en yakın"da liste kısaltılmış mı (altında "Bütün hediyeler" düğmesi). Bir iki hediye için kısaltılmaz.
+  bool get collapsed => sort == MarketSort.nearest && !_showAll && visibleItems.length > nearCount + 2;
+
+  /// Kısaltılmış listenin altındaki "Büyük ödüller" şeridi: katalogdaki en ucuzun 15 katından pahalı, ilk
+  /// [nearCount] hediyede olmayanlar, ucuzdan pahalıya (canlıda 350 bin – 1,2 milyon). Eşik bütün katalogdan: süzgeç
+  /// değişince hediye büyük ödül olmaktan çıkmaz.
+  List<BuanReward> get bigPrizes {
     final prices = [
       for (final r in _all)
         if (r.price > 0) r.price,
     ];
-    final base = prices.isEmpty ? 1 : prices.reduce(min);
-    final groups = <MarketBandKind, List<BuanReward>>{};
-    for (final r in items) {
-      final kind = r.price <= base * 4
-          ? MarketBandKind.first
-          : r.price <= base * 15
-          ? MarketBandKind.middle
-          : MarketBandKind.big;
-      (groups[kind] ??= []).add(r);
-    }
-    if (groups.length == 1) return [MarketBand(MarketBandKind.all, items)];
+    if (prices.isEmpty) return const [];
+    final limit = prices.reduce(min) * 15;
+    final shown = sorted.take(nearCount).map((r) => r.id).toSet();
     return [
-      for (final kind in [MarketBandKind.first, MarketBandKind.middle, MarketBandKind.big])
-        if (groups[kind] case final g?) MarketBand(kind, g),
-    ];
+      for (final r in visibleItems)
+        if (r.price > limit && !r.soldOut && !shown.contains(r.id)) r,
+    ]..sort(_byPrice);
+  }
+
+  void selectSort(MarketSort value) {
+    if (sort == value) return;
+    _sort = value;
+    _showAll = false;
+    notify();
+  }
+
+  void showAll() {
+    if (_showAll) return;
+    _showAll = true;
+    notify();
   }
 
   /// Hedef kartındaki hediye (bkz. [GiftGoalStore.pick]); hedef olabilecek hediye yoksa null.
@@ -123,12 +160,10 @@ class MarketViewModel extends LoadableViewModel<BuanMarket> with SoonWhenUnavail
   bool get goalChosen => goal != null && goal!.id == _goals.goalId;
 
   /// Son 7 günün günlük kazancı; bilinmiyorsa null.
-  int? get pace => _pace;
+  int? get pace => _pace?.daily;
 
-  int? get daysToGoal => switch (goal) {
-    final g? => GiftGoalStore.daysTo(g.price - balance, _pace),
-    null => null,
-  };
+  /// Son 7 günde kazanılan toplam; bilinmiyorsa (hareketler haftanın tamamını kapsamıyorsa) null.
+  int? get weekEarned => _pace?.week;
 
   Future<void> setGoal(String id) => _goals.setGoal(id);
 
@@ -143,6 +178,8 @@ class MarketViewModel extends LoadableViewModel<BuanMarket> with SoonWhenUnavail
 
   void clearFilters() {
     _categoryId = null;
+    _sort = MarketSort.nearest;
+    _showAll = false;
     notify();
   }
 

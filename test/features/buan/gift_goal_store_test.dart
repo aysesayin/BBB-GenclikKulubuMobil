@@ -59,12 +59,15 @@ void main() {
           earn(9000, 9),
         ],
       );
-      expect(GiftGoalStore.paceOf(page, now: now), 1000);
+      expect(GiftGoalStore.paceOf(page, now: now), (daily: 1000, week: 7000));
     });
 
-    test('sayfa 7 günü kapsamıyorsa kapsanan günlere bölünür', () {
+    test('sayfa 7 günü kapsamıyorsa kapsanan günlere bölünür, haftalık toplam yok', () {
       final page = PointMovementPage(items: [earn(600, 0), earn(600, 2)], nextPage: 2);
-      expect(GiftGoalStore.paceOf(page, now: now), 600);
+      // Haftanın kalanı sonraki sayfada: haftalık toplam bilinmez.
+      expect(GiftGoalStore.paceOf(page, now: now), (daily: 600, week: null));
+      // Sonraki sayfa yoksa hareketlerin hepsi elde: toplam haftalık.
+      expect(GiftGoalStore.paceOf(PointMovementPage(items: [earn(600, 0), earn(600, 2)]), now: now), (daily: 171, week: 1200));
     });
 
     test('kazanç yoksa hız yok', () {

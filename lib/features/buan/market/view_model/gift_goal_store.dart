@@ -8,11 +8,15 @@ import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../data/models/buan/point_movement.dart';
 import '../../../../data/repositories/buan_repository.dart';
 
+/// Son 7 günün kazancı: günlük ortalama ve haftalık toplam. Puan hareketlerinin ilk sayfası haftanın tamamını
+/// kapsamıyorsa toplam bilinmez ([week] null); ortalama kapsanan günlerden hesaplanır.
+typedef GiftPace = ({int daily, int? week});
+
 /// BU'AN Pazar hedefi (A tasarımı, 18 Ara 2026).
 ///
 /// "Hedefim yap" ile seçilen hediye cihazda, kişiye göre saklanır; seçilmemişse pazar en ucuz, henüz alınamayan hediyeyi
-/// hedef gösterir ([pick]). Ayrıca son 7 günün günlük kazanç hızı ([dailyPace], puan hareketlerinden): hedef kartında
-/// "bu hızla yaklaşık N gün" yazar; hız bilinmiyorsa satır hiç çizilmez.
+/// hedef gösterir ([pick]). Ayrıca son 7 günün kazancı ([recentPace], puan hareketlerinden): hediye sayfasında "bu
+/// hızla yaklaşık N gün", pazarın bakiye bandında "Son 7 gün" ve "Günde" yazar; bilinmiyorsa yazılmaz.
 class GiftGoalStore extends ChangeNotifier {
   /// [cache] yoksa (testler) seçim yalnız bellekte durur.
   GiftGoalStore(this._repo, {CacheStore? cache, String? Function()? userId, DateTime Function()? now})
@@ -59,11 +63,14 @@ class GiftGoalStore extends ChangeNotifier {
       items.where((r) => !r.soldOut && !r.limitReached).toList()..sort((a, b) => a.price.compareTo(b.price));
 
   static const _paceTtl = Duration(minutes: 10);
-  ({String? user, DateTime at, int? pace})? _pace;
+  ({String? user, DateTime at, GiftPace? pace})? _pace;
 
-  /// Son 7 günde kazanılan puanın günlük ortalaması; okunamazsa ya da kazanç yoksa null. 10 dakika bellekte tutulur
-  /// (pazar ve hediye sayfası arasında gidip gelirken yeniden istenmez).
-  Future<int?> dailyPace() async {
+  /// Son 7 günde kazanılan puanın günlük ortalaması; okunamazsa ya da kazanç yoksa null.
+  Future<int?> dailyPace() async => (await recentPace())?.daily;
+
+  /// Son 7 günün kazancı; okunamazsa ya da kazanç yoksa null. 10 dakika bellekte tutulur (pazar ve hediye sayfası
+  /// arasında gidip gelirken yeniden istenmez).
+  Future<GiftPace?> recentPace() async {
     final user = _userId();
     final now = _now();
     final cached = _pace;
@@ -82,9 +89,9 @@ class GiftGoalStore extends ChangeNotifier {
   }
 
   /// [page] yeniden eskiye. Yalnız kazanımlar (harcama, iade, süre dolumu değil) toplanır. Sayfa 7 günün tamamını
-  /// kapsamıyorsa (hepsi pencerede, sonraki sayfa var) toplam kapsanan günlere bölünür.
+  /// kapsamıyorsa (hepsi pencerede, sonraki sayfa var) toplam kapsanan günlere bölünür, haftalık toplam yazılmaz.
   @visibleForTesting
-  static int? paceOf(PointMovementPage page, {required DateTime now}) {
+  static GiftPace? paceOf(PointMovementPage page, {required DateTime now}) {
     final since = now.subtract(const Duration(days: 7));
     var sum = 0;
     DateTime? oldest;
@@ -98,9 +105,9 @@ class GiftGoalStore extends ChangeNotifier {
       if (m.type == PointMovementType.earn && m.amount > 0) sum += m.amount;
     }
     if (sum <= 0) return null;
-    var days = 7.0;
-    if (whole && page.nextPage != null && oldest != null) days = max(1, now.difference(oldest).inHours / 24).clamp(1, 7).toDouble();
-    return (sum / days).round();
+    final partial = whole && page.nextPage != null && oldest != null;
+    final days = partial ? max(1, now.difference(oldest).inHours / 24).clamp(1, 7).toDouble() : 7.0;
+    return (daily: (sum / days).round(), week: partial ? null : sum);
   }
 
   /// Hedefe kaç gün kaldığı; hız bilinmiyorsa ya da bir yıldan uzunsa null (çok uzak tahmin yazılmaz).

@@ -1,19 +1,7 @@
 {
   "@@locale": "tr",
   "buanGoalLabel": "Hedefin",
-  "buanGoalChange": "Değiştir",
   "buanGoalChangeSemantics": "Hedefini değiştir",
-  "buanGoalProgress": "{balance} / {price} BUAN",
-  "@buanGoalProgress": {
-    "placeholders": {
-      "balance": {
-        "type": "String"
-      },
-      "price": {
-        "type": "String"
-      }
-    }
-  },
   "buanGoalPercent": "%{percent}",
   "@buanGoalPercent": {
     "placeholders": {
@@ -39,8 +27,6 @@
     }
   },
   "buanGoalReady": "Bakiyen yetiyor, alabilirsin",
-  "buanGoalEarn": "Puan kazan",
-  "buanGoalGet": "Hediyeyi al",
   "buanGoalSet": "Hedefim yap",
   "buanGoalIsSet": "Hedefin bu",
   "buanGoalSetDone": "Hedefin: {title}",
@@ -53,10 +39,7 @@
   },
   "buanGoalUnlockNote": "Bakiyen yetince buradan alabilirsin",
   "buanGoalPickTitle": "Hedefini seç",
-  "buanMarketBandFirst": "İlk hedefler",
-  "buanMarketBandMiddle": "Orta hedefler",
   "buanMarketBandBig": "Büyük ödüller",
-  "buanMarketBandAll": "Hediyeler",
   "buanMarketBandRange": "{from}–{to} · {count, plural, other{{count} hediye}}",
   "@buanMarketBandRange": {
     "placeholders": {
@@ -107,15 +90,25 @@
     }
   },
   "buanMarketCanGet": "Alabilirsin",
-  "buanMarketStockCount": "{count} adet",
-  "@buanMarketStockCount": {
+  "buanDeliveryInPerson": "Elden teslim",
+  "buanDeliveryCargo": "Kargo",
+  "buanDeliveryCode": "Kod",
+  "buanWalletAvailable": "Kullanılabilir bakiye",
+  "buanWalletUnit": "BUAN",
+  "buanWalletLastWeek": "Son 7 gün",
+  "buanWalletDaily": "Günde",
+  "buanMarketSortLabel": "Sıralama",
+  "buanMarketSortNear": "Sana en yakın",
+  "buanMarketSortCheap": "Ucuzdan",
+  "buanMarketSortLast": "Son kalanlar",
+  "buanMarketNearTitle": "Bakiyene en yakın",
+  "buanMarketAllTitle": "Bütün hediyeler",
+  "buanMarketSeeAll": "Bütün hediyeler · {count}",
+  "@buanMarketSeeAll": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
-  },
-  "buanDeliveryInPerson": "Elden teslim",
-  "buanDeliveryCargo": "Kargo",
-  "buanDeliveryCode": "Kod"
+  }
 }

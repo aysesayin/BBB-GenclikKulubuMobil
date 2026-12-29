@@ -7,6 +7,7 @@ import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/app_palette_values.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
@@ -15,8 +16,10 @@ import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/buan_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view/market_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view_model/gift_goal_store.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/gift_look.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/market_gift_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/market_goal_card.dart';
-import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/reward_card.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/market_tones.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/detail/view/task_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/view/buan_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_hero.dart';
@@ -156,34 +159,74 @@ void main() {
     });
   });
 
-  testWidgets('E2 Pazar: hedef kartı, fiyat basamakları, yetmeyen ödülde yüzde; Kolay Mod tek sütun', (tester) async {
+  testWidgets('E2 Pazar (M2): mor bakiye bandı, hedef kartı, iki sütun büyük kart; "Bütün hediyeler" hepsini açar; Kolay Mod tek sütun', (
+    tester,
+  ) async {
     await forEachVariant(tester, (dark) async {
+      // Bütün liste çizilsin (ListView görünmeyen parçaları kurmaz).
+      tester.view.physicalSize = Size(tester.view.physicalSize.width, 2400);
       await pump(tester, const MarketView(), dark: dark);
-      // Bakiye 12.450: hedef en ucuz alınamayan hediye; ilerleme ve kalan puan yazar.
+      expect(find.text('Kullanılabilir bakiye'), findsOneWidget);
+      expect(find.text('12.450 BUAN'), findsOneWidget);
+      // Bakiye 12.450: hedef en ucuz alınamayan hediye; kalan puan yazar.
       final goal = tester.widget<MarketGoalCard>(find.byType(MarketGoalCard));
       expect(goal.reward.price, greaterThan(12450));
-      expect(find.text('HEDEFİN'), findsOneWidget);
-      expect(find.text('Puan kazan'), findsOneWidget);
+      expect(find.text('Hedefin'), findsOneWidget);
       expect(find.textContaining('BUAN kaldı'), findsOneWidget);
-      expect(find.text('İlk hedefler'), findsOneWidget);
-      expect(find.text('Orta hedefler'), findsOneWidget);
+      expect(find.text('Sana en yakın'), findsOneWidget);
+      expect(find.text('Ucuzdan'), findsOneWidget);
+      // Mock katalog 9 hediye: ilk 6'sı, kalanı düğmeyle.
+      expect(find.text('Bakiyene en yakın'), findsOneWidget);
+      final cards = find.byType(MarketGiftCard);
+      expect(cards, findsNWidgets(6));
+      expect(find.text('Bütün hediyeler · 9'), findsOneWidget);
+      // İki sütun: ilk iki kart yan yana, görselleri büyük (kart genişliğinin en az %80'i yükseklik).
+      expect(tester.getTopLeft(cards.at(0)).dy, tester.getTopLeft(cards.at(1)).dy);
+      final width = tester.getSize(cards.first).width;
+      expect(width, moreOrLessEquals((tester.view.physicalSize.width - 52) / 2, epsilon: 1));
+      expect(tester.getSize(find.descendant(of: cards.first, matching: find.byType(GiftArt))).height, greaterThan(width * .8));
       expect(find.text('Alabilirsin'), findsWidgets);
       expect(find.textContaining(RegExp(r'^%\d+$')), findsWidgets);
       expect(find.textContaining('BUAN daha'), findsNothing);
     });
-    await prefs.setEasyMode(true);
-    tester.view.physicalSize = const Size(360, 800);
+    tester.view.physicalSize = const Size(393, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pump(tester, const MarketView());
-    // Tek sütun: her kart içerik genişliğinde (360 − 2 × 20 kenar boşluğu); ızgaradaki gibi yarım genişlik yok.
-    final cards = find.byType(RewardCard);
-    expect(cards, findsWidgets);
-    for (var i = 0; i < cards.evaluate().length; i++) {
-      expect(tester.getSize(cards.at(i)).width, moreOrLessEquals(320, epsilon: 1));
+    await tester.tap(find.text('Bütün hediyeler · 9'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(MarketGiftCard), findsNWidgets(9));
+    expect(find.text('Bütün hediyeler · 9'), findsNothing);
+    await tester.tap(find.text('Ucuzdan'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Bütün hediyeler'), findsOneWidget);
+    final prices = [for (final w in tester.widgetList<MarketGiftCard>(find.byType(MarketGiftCard))) w.reward.price];
+    expect(prices, [...prices]..sort());
+    await prefs.setEasyMode(true);
+    tester.view.physicalSize = const Size(360, 5000);
+    // Yeni sayfa (aynı ağaç yeniden kullanılırsa seçili sıra kalırdı).
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pump(tester, const MarketView());
+    // Kolay Mod: kısaltma yok, tek sütun (360 − 2 × 20 kenar boşluğu).
+    final cards = find.byType(MarketGiftCard);
+    expect(cards, findsNWidgets(9));
+    expect(find.textContaining('Bütün hediyeler'), findsNothing);
+    expect(tester.getSize(cards.first).width, moreOrLessEquals(320, epsilon: 1));
+  });
+
+  test('Pazar moru: bant ve hap üstündeki metin ≥ 4,5:1, iki temada vurgu kart zemininde ≥ 4,5:1', () {
+    double ratio(Color a, Color b) {
+      final (x, y) = (a.computeLuminance(), b.computeLuminance());
+      return ((x > y ? x : y) + .05) / ((x > y ? y : x) + .05);
     }
-    // Kart en az tasarımdaki 230 px; büyük yazıda içeriğe göre uzar.
-    expect(tester.getSize(cards.first).height, greaterThanOrEqualTo(230));
+
+    for (final p in [kLightPalette, kDarkPalette]) {
+      for (final bg in [marketPurple, marketPurpleDeep]) {
+        expect(ratio(p.onBuan, bg), greaterThanOrEqualTo(4.5));
+        expect(ratio(marketPurpleSoft, bg), greaterThanOrEqualTo(4.5));
+      }
+      expect(ratio(marketAccent(p), p.sf), greaterThanOrEqualTo(4.5));
+    }
   });
 
   testWidgets('E13 görev detayı: takip beyanı → panel onayı bekleniyor', (tester) async {

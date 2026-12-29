@@ -20,7 +20,7 @@ void main() {
     when(() => repo.wallet()).thenAnswer((_) async => const Success(wallet));
   });
 
-  test('yükler; hedef en ucuz alınamayan hediye; fiyat basamakları', () async {
+  test('yükler; hedef en ucuz alınamayan hediye; en yakın sırası', () async {
     final vm = MarketViewModel(repo);
     await vm.load();
     expect(vm.visibleItems, hasLength(3));
@@ -30,10 +30,11 @@ void main() {
     expect(vm.goalChosen, isFalse);
     expect(vm.percentOf(market.items[2]), 49);
     expect(vm.percentOf(market.items[0]), 100);
-    // En ucuzun 4 katına dek ilk hedefler (8.000, 25.000), 15 katına dek orta (40.000).
-    expect(vm.bands.map((b) => b.kind), [MarketBandKind.first, MarketBandKind.middle]);
-    expect(vm.bands.first.items.map((r) => r.id), ['rwd-teleferik', 'rwd-yemek']);
-    expect(vm.bands.last.items.map((r) => r.id), ['rwd-kapadokya']);
+    expect(vm.sort, MarketSort.nearest);
+    expect(vm.sorted.map((r) => r.id), ['rwd-teleferik', 'rwd-yemek', 'rwd-kapadokya']);
+    // Üç hediye kısaltılmaz, büyük ödül şeridi yok.
+    expect(vm.collapsed, isFalse);
+    expect(vm.bigPrizes, isEmpty);
     verifyNever(() => repo.wallet());
   });
 
@@ -55,18 +56,75 @@ void main() {
     verifyNever(() => repo.wallet());
   });
 
-  test('kategori filtresi; basamak eşikleri süzgeçle değişmez', () async {
+  test('kategori filtresi', () async {
     final vm = MarketViewModel(repo);
     await vm.load();
     vm.selectCategory('travel');
     expect(vm.visibleItems.map((r) => r.id), ['rwd-kapadokya']);
-    // Tek basamak dolu kalınca başlık "Hediyeler".
-    expect(vm.bands.single.kind, MarketBandKind.all);
+    expect(vm.sorted.map((r) => r.id), ['rwd-kapadokya']);
     vm.selectCategory(null);
     expect(vm.visibleItems, hasLength(3));
   });
 
-  test('teslim türüne göre süzgeç yok: elden ve kargo hediyeleri birlikte basamaklarda', () async {
+  test('sıralama: en yakın, ucuzdan, son kalanlar; tükenen sonda; süzgeçle boşalan "Son kalanlar" en yakına döner', () async {
+    final live = BuanMarket(
+      items: [
+        reward(id: 'pahali', price: 90000, stock: 3, cat: 'a'),
+        reward(id: 'ucuz', price: 5000, stock: 100, cat: 'b'),
+        reward(id: 'tukendi', price: 1000, stock: 0, cat: 'b'),
+        reward(id: 'yetiyor', price: 10000, stock: 100, cat: 'b'),
+        reward(id: 'yakin', price: 14000, stock: 1, cat: 'a'),
+        reward(id: 'sinirsiz', price: 50000, cat: 'b').copyWith(stock: null),
+      ],
+    );
+    when(() => repo.market()).thenAnswer((_) async => Success(live));
+    final vm = MarketViewModel(repo);
+    await vm.load();
+    List<String> ids() => [for (final r in vm.sorted) r.id];
+    // Bakiye 12.450: önce yetenler (pahalıdan ucuza), sonra yetmeyenler (ucuzdan pahalıya), sonda tükenen.
+    expect(ids(), ['yetiyor', 'ucuz', 'yakin', 'sinirsiz', 'pahali', 'tukendi']);
+    vm.selectSort(MarketSort.cheapest);
+    expect(ids(), ['ucuz', 'yetiyor', 'yakin', 'sinirsiz', 'pahali', 'tukendi']);
+    expect(vm.hasLastOnes, isTrue);
+    vm.selectSort(MarketSort.lastOnes);
+    expect(ids(), ['yakin', 'pahali']);
+    vm.selectCategory('b');
+    expect(vm.hasLastOnes, isFalse);
+    expect(vm.sort, MarketSort.nearest);
+    expect(ids(), ['yetiyor', 'ucuz', 'sinirsiz', 'tukendi']);
+    vm.clearFilters();
+    expect(vm.sort, MarketSort.nearest);
+    expect(ids(), hasLength(6));
+    vm.dispose();
+  });
+
+  test('en yakında ilk 6 hediye, "Bütün hediyeler" hepsini açar; büyük ödüller ilk 6 dışındaki pahalılar', () async {
+    final prices = [20000, 40000, 50000, 80000, 80000, 120000, 160000, 280000, 350000, 1200000];
+    when(() => repo.market()).thenAnswer(
+      (_) async => Success(BuanMarket(items: [for (var i = 0; i < prices.length; i++) reward(id: 'h$i', price: prices[i], stock: 100)])),
+    );
+    repo.balanceNotifier.value = 3450;
+    final vm = MarketViewModel(repo);
+    await vm.load();
+    expect(vm.collapsed, isTrue);
+    expect(vm.sorted.take(MarketViewModel.nearCount).map((r) => r.price), [20000, 40000, 50000, 80000, 80000, 120000]);
+    // En ucuzun (20.000) 15 katından pahalı olanlar.
+    expect(vm.bigPrizes.map((r) => r.price), [350000, 1200000]);
+    // Büyük ödül ilk 6'ya girince şeritte yinelenmez.
+    repo.balanceNotifier.value = 400000;
+    expect(vm.sorted.first.price, 350000);
+    expect(vm.bigPrizes.map((r) => r.price), [1200000]);
+    vm.showAll();
+    expect(vm.collapsed, isFalse);
+    // Sıra değişince yeniden kısa liste.
+    vm.selectSort(MarketSort.cheapest);
+    expect(vm.collapsed, isFalse);
+    vm.selectSort(MarketSort.nearest);
+    expect(vm.collapsed, isTrue);
+    vm.dispose();
+  });
+
+  test('teslim türüne göre süzgeç yok: elden ve kargo hediyeleri birlikte listede', () async {
     final live = BuanMarket(
       items: [
         reward(id: 'h1', price: 20000).copyWith(delivery: GiftDelivery.inPerson),
@@ -78,7 +136,7 @@ void main() {
     final vm = MarketViewModel(repo);
     await vm.load();
     expect(vm.visibleItems, hasLength(3));
-    expect(vm.bands.map((b) => b.kind), [MarketBandKind.first, MarketBandKind.middle, MarketBandKind.big]);
+    expect(vm.sorted.map((r) => r.id), ['h1', 'h2', 'h3']);
   });
 
   test('hedef seçilir ve bakiye değişince yüzde güncellenir; tükenen hediye hedef olmaz', () async {
@@ -99,7 +157,7 @@ void main() {
     vm.dispose();
   });
 
-  test('son 7 günün kazancıyla hedefe tahmini gün; hareket okunamazsa yazılmaz', () async {
+  test('son 7 günün ve günün kazancı; hareket okunamazsa yazılmaz', () async {
     final now = DateTime.now();
     when(() => repo.pointMovements(page: any(named: 'page'))).thenAnswer(
       (_) async => Success(
@@ -115,9 +173,9 @@ void main() {
     final vm = MarketViewModel(repo);
     await vm.load();
     await pumpEventQueue();
-    // 7.000 / 7 gün = günde 1.000; yemeğe 12.550 kaldı → 13 gün.
+    // 7.000 / 7 gün = günde 1.000.
     expect(vm.pace, 1000);
-    expect(vm.daysToGoal, 13);
+    expect(vm.weekEarned, 7000);
     vm.dispose();
 
     when(() => repo.pointMovements(page: any(named: 'page'))).thenAnswer((_) async => const Failure(NetworkException()));
@@ -125,7 +183,7 @@ void main() {
     await other.load();
     await pumpEventQueue();
     expect(other.pace, isNull);
-    expect(other.daysToGoal, isNull);
+    expect(other.weekEarned, isNull);
     other.dispose();
   });
 

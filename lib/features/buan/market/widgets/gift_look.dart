@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -9,8 +11,9 @@ import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_ui.dart';
+import 'gift_drawings.dart';
 
-/// Hediye karosunun rengi, çizime göre (A tasarımı): bilet ve deneyim açık turkuaz, yeme-içme sarı, teknoloji açık mor,
+/// Hediye sayfasının üst sahnesindeki karo rengi, çizime göre (A tasarımı): bilet ve deneyim açık turkuaz, yeme-içme sarı, teknoloji açık mor,
 /// ev ve yaşam açık yeşil, seyahat açık pembe. Canlı katalogda kategori boş geldiği için renk çizimden çıkar; tanınmayan
 /// çizimde ödülün kendi karo sırası. Karolar temadan bağımsız açık tonlardır (çizim hep koyu, [AppPalette.onTile]).
 Color giftTone(AppPalette p, BuanReward r) => switch (r.icon) {
@@ -25,7 +28,8 @@ Color giftTone(AppPalette p, BuanReward r) => switch (r.icon) {
 const _techTone = Color(0xFFEBDDEC);
 const _travelTone = Color(0xFFFBE9F1);
 
-/// Hediye görseli: canlı fotoğraf varsa o (yüklenene dek ve hata olursa çizim), yoksa renkli karoda çizim.
+/// Hediye görseli (P2 tasarımı): canlı fotoğraf varsa o (yüklenene dek ve hata olursa çizim), yoksa açık karoda gölgeli
+/// ürün çizimi (karonun %80'i); çizimi olmayan hediyede çizgi ikon ([iconSize]).
 class GiftArt extends StatelessWidget {
   const GiftArt({super.key, required this.reward, this.iconSize = 46, this.photo = true});
 
@@ -38,11 +42,18 @@ class GiftArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final svg = giftDrawingSvg(reward.icon);
     final drawing = ColoredBox(
-      color: giftTone(p, reward),
-      child: Center(
-        child: AppIcon(BuanIcons.byKey(reward.icon), size: iconSize, color: p.onTile, strokeWidth: 1.8),
-      ),
+      color: giftTile,
+      child: svg == null
+          ? Center(child: AppIcon(BuanIcons.byKey(reward.icon), size: iconSize, color: p.onTile, strokeWidth: 1.8))
+          : LayoutBuilder(
+              builder: (context, c) {
+                final side = min(c.maxWidth, c.maxHeight);
+                final size = side.isFinite ? side * .8 : iconSize;
+                return Center(child: SvgArt(svg, width: size, height: size));
+              },
+            ),
     );
     final url = reward.imageUrl;
     if (!photo || url == null) return drawing;

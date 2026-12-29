@@ -1,19 +1,7 @@
 {
   "@@locale": "en",
   "buanGoalLabel": "Your goal",
-  "buanGoalChange": "Change",
   "buanGoalChangeSemantics": "Change your goal",
-  "buanGoalProgress": "{balance} / {price} BUAN",
-  "@buanGoalProgress": {
-    "placeholders": {
-      "balance": {
-        "type": "String"
-      },
-      "price": {
-        "type": "String"
-      }
-    }
-  },
   "buanGoalPercent": "{percent}%",
   "@buanGoalPercent": {
     "placeholders": {
@@ -39,8 +27,6 @@
     }
   },
   "buanGoalReady": "You have enough, you can get it",
-  "buanGoalEarn": "Earn points",
-  "buanGoalGet": "Get the gift",
   "buanGoalSet": "Make it my goal",
   "buanGoalIsSet": "This is your goal",
   "buanGoalSetDone": "Your goal: {title}",
@@ -53,10 +39,7 @@
   },
   "buanGoalUnlockNote": "You can get it here once you have enough",
   "buanGoalPickTitle": "Pick your goal",
-  "buanMarketBandFirst": "First goals",
-  "buanMarketBandMiddle": "Mid-range goals",
   "buanMarketBandBig": "Big rewards",
-  "buanMarketBandAll": "Gifts",
   "buanMarketBandRange": "{from}–{to} · {count, plural, =1{1 gift} other{{count} gifts}}",
   "@buanMarketBandRange": {
     "placeholders": {
@@ -107,15 +90,25 @@
     }
   },
   "buanMarketCanGet": "You can get it",
-  "buanMarketStockCount": "{count} in stock",
-  "@buanMarketStockCount": {
+  "buanDeliveryInPerson": "In person",
+  "buanDeliveryCargo": "Shipping",
+  "buanDeliveryCode": "Code",
+  "buanWalletAvailable": "Available balance",
+  "buanWalletUnit": "BUAN",
+  "buanWalletLastWeek": "Last 7 days",
+  "buanWalletDaily": "Per day",
+  "buanMarketSortLabel": "Sort by",
+  "buanMarketSortNear": "Closest to you",
+  "buanMarketSortCheap": "Cheapest",
+  "buanMarketSortLast": "Last ones",
+  "buanMarketNearTitle": "Closest to your balance",
+  "buanMarketAllTitle": "All gifts",
+  "buanMarketSeeAll": "All gifts · {count}",
+  "@buanMarketSeeAll": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
-  },
-  "buanDeliveryInPerson": "In person",
-  "buanDeliveryCargo": "Shipping",
-  "buanDeliveryCode": "Code"
+  }
 }

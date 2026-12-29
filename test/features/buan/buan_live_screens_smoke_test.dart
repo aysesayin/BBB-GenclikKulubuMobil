@@ -27,8 +27,8 @@ import 'package:bbb_genclik_kulubu_app/features/buan/league/view/league_view.dar
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view/market_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/view_model/gift_goal_store.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/gift_market_entry.dart';
+import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/market_gift_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/market_goal_card.dart';
-import 'package:bbb_genclik_kulubu_app/features/buan/market/widgets/reward_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/tasks/detail/view/task_detail_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/view/buan_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/buan/widgets/buan_hero_parts.dart';
@@ -363,15 +363,16 @@ void main() {
       await forEachVariant(tester, (dark) async {
         tester.view.physicalSize = Size(tester.view.physicalSize.width, 2000);
         await pump(tester, const MarketView(), dark: dark);
-        expect(find.byType(BuanBalanceChip), findsOneWidget);
+        expect(find.text('12.450 BUAN'), findsOneWidget);
         // Hedef: bakiyenin (12.450) yetmediği en ucuz hediye.
         expect(tester.widget<MarketGoalCard>(find.byType(MarketGoalCard)).reward.id, 'rwd-yemek');
-        expect(find.byType(RewardCard), findsNWidgets(3));
-        // Hediyelerim tasarımın üst yerleşimini bozmadan listenin sonunda (son ödül kartının altında).
+        expect(find.byType(MarketGiftCard), findsNWidgets(3));
+        // Hediyelerim: başlıkta çanta simgesi ve listenin sonunda yazılı düğme (son satırın altında).
+        expect(find.byWidgetPredicate((w) => w is AppIconButton && w.semanticLabel == 'Hediyelerim'), findsOneWidget);
         expect(find.text('Hediyelerim'), findsOneWidget);
         expect(
           tester.getTopLeft(find.text('Hediyelerim')).dy,
-          greaterThan(tester.getBottomLeft(find.byType(RewardCard).last).dy),
+          greaterThan(tester.getBottomLeft(find.byType(MarketGiftCard).last).dy),
         );
         expectNoError();
       });
@@ -400,7 +401,7 @@ void main() {
         await pump(tester, const MarketView(), dark: dark);
         expect(tester.widget<MarketGoalCard>(find.byType(MarketGoalCard)).reward.id, 'h3');
         expect(find.text('Tükendi'), findsOneWidget);
-        expect(find.byType(RewardCard), findsNWidgets(3));
+        expect(find.byType(MarketGiftCard), findsNWidgets(3));
         // Başlık 360 px'te de kesilmez (geri + başlık + bakiye; tasarımdaki gibi).
         expect(find.text('BUAN Pazar'), findsOneWidget);
         expect(tester.renderObject<RenderParagraph>(find.text('BUAN Pazar')).didExceedMaxLines, isFalse);
@@ -429,7 +430,7 @@ void main() {
         await pump(tester, const MarketView(), dark: dark);
         expect(find.byType(FilterPill), findsNothing);
         expect(find.text('Teslim türleri'), findsNothing);
-        expect(find.byType(RewardCard), findsNWidgets(3));
+        expect(find.byType(MarketGiftCard), findsNWidgets(3));
         expectNoError();
       });
     });
