@@ -1,6 +1,7 @@
 // Marka görsellerini kurum logosundan üretir: uygulama simgesi kaynakları, açılış ekranı rozeti, Google Play mağaza
-// simgesi (512) ve öne çıkan görsel (1024×500). Kaynak: assets/branding/kaynak/ (isaret.png + zemin.png;
-// logo_isaret_1024.jpg'den tool/branding/logo_ayikla.py ayıklar). Play simgesi yazılı logodur (logo_yazili_1024.jpg).
+// simgesi (512) ve öne çıkan görsel (1024×500). Kaynak: assets/branding/kaynak/ (isaret.png: logo_isaret_1024.jpg'den
+// tool/branding/logo_ayikla.py ayıklar; zemin düz nane, brand_sources.dart). Play simgesi yazılı logodur (yazili.png:
+// logo_yazili_1024.jpg'den tool/branding/yazili_ayikla.py ayıklar).
 //
 //   flutter test tool/branding/render_branding_test.dart
 //   flutter test tool/branding/render_app_icons_test.dart
@@ -20,7 +21,7 @@ import 'brand_sources.dart';
 
 // Öne çıkan görseldeki yazı renkleri (AppPalette logoA / logoB).
 const _green = Color(0xFF8CC63F);
-const _teal = Color(0xFF005860); // logo zemininin koyu turkuazı
+const _teal = Color(0xFF005860); // koyu turkuaz
 const _cream = Color(0xFFFAF8F3); // bg
 const _mut = Color(0xFF64626D); // mut
 const _dir = 'assets/branding';
@@ -32,7 +33,7 @@ void main() {
     await _loadFonts();
     final src = await BrandSources.load();
 
-    // iOS + eski Android: logo olduğu gibi (App Store simgesi saydamlık kabul etmez).
+    // iOS + eski Android: düz zeminde işaret (App Store simgesi saydamlık kabul etmez).
     await _png('app_icon.png', 1024, 1024, opaque: true, (c) => src.drawIcon(c, 1024));
 
     // Android 8+ uyarlanabilir simge: 108 dp tuval, ortadaki 72 dp (2/3) görünür. Zemin taşma payıyla, işaret güvenli
@@ -44,10 +45,11 @@ void main() {
     await _png('splash_logo.png', 600, 600, (c) => _badge(c, src, const Rect.fromLTWH(0, 0, 600, 600)));
 
     // Google Play mağaza girişi: yüksek çözünürlüklü simge (512×512; köşeleri Play yuvarlar). Mağazada yazılı logo
-    // görünür (kaynak/logo_yazili_1024.jpg); telefondaki uygulama simgesi yazısız işarettir.
-    final wordmark = await _decode('$_dir/kaynak/logo_yazili_1024.jpg');
+    // görünür (kaynak/yazili.png, simgeyle aynı düz zeminde); telefondaki uygulama simgesi yazısız işarettir.
+    final wordmark = await _decode('$_dir/kaynak/yazili.png');
     await _png('play_icon_512.png', 512, 512, (c) {
       final src = Rect.fromLTWH(0, 0, wordmark.width.toDouble(), wordmark.height.toDouble());
+      c.drawRect(const Rect.fromLTWH(0, 0, 512, 512), Paint()..color = brandBackground);
       c.drawImageRect(wordmark, src, const Rect.fromLTWH(0, 0, 512, 512), Paint()..filterQuality = FilterQuality.high);
     });
     wordmark.dispose();

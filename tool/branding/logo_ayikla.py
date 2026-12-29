@@ -1,12 +1,10 @@
-# Kurum logosundan (assets/branding/kaynak/logo_isaret_1024.jpg: gradyan zemin + beyaz işaret) ikon kaynaklarını
-# ayıklar. Logo değişirse bir kez çalıştırın; ardından README › Marka görselleri komutları.
+# Kurum logosundan (assets/branding/kaynak/logo_isaret_1024.jpg: gradyan zemin + beyaz işaret) beyaz işareti
+# ayıklar. Simgenin zemini artık düz renk (brand_sources.dart › brandBackground); gradyan yalnız alfa hesabında kullanılır. Logo değişirse bir kez çalıştırın; ardından README › Marka görselleri komutları.
 #
 #   python -I tool/branding/logo_ayikla.py assets/branding/kaynak/logo_isaret_1024.jpg assets/branding/kaynak
 #
-# Yazılanlar:
+# Yazılan:
 # - isaret.png: beyaz işaret (koşan figür + tik), saydam zeminli 1024×1024; alfa kenar yumuşatması korunur.
-# - zemin.png: işaretsiz gradyan, 1536×1536. Ortadaki 1024 kare logonun zeminidir (işaretin altı çevresinden
-#   doldurulur); her yanda 256 px taşma payı Android uyarlanabilir simgesinin 108 dp tuvali içindir.
 # Gerekenler: Pillow, numpy.
 import sys
 
@@ -58,14 +56,6 @@ mark = np.zeros((1024, 1024, 4), np.uint8)
 mark[..., :3] = 255
 mark[..., 3] = (alpha * 255).round()
 Image.fromarray(mark).save(f'{out}/isaret.png', optimize=True)
-
-pad = 256
-wide = np.pad(np.clip(bg, 0, 255), ((pad, pad), (pad, pad), (0, 0)), mode='edge')
-soft = np.asarray(Image.fromarray(wide.astype(np.uint8)).filter(ImageFilter.GaussianBlur(30))).astype(float)
-ring = np.ones(wide.shape[:2], bool)
-ring[pad:-pad, pad:-pad] = False
-wide[ring] = soft[ring]
-Image.fromarray(wide.astype(np.uint8)).save(f'{out}/zemin.png', optimize=True)
 
 ys, xs = np.nonzero(alpha > .5)
 d = np.hypot(xs - 512, ys - 512)
