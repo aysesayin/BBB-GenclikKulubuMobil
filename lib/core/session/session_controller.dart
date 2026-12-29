@@ -149,6 +149,7 @@ class SessionController extends ChangeNotifier {
     final u = _user;
     if (u == null) return;
     final safe = url != null && url.startsWith('https://') ? url : null;
+    if (safe == u.avatarUrl) return;
     final next = SessionUser(id: u.id, firstName: u.firstName, lastName: u.lastName, avatarUrl: safe);
     _user = next;
     await _cache.writeJson(_kUser, next.toJson());

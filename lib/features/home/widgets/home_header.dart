@@ -1,11 +1,14 @@
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/session/child_access_controller.dart';
+import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/ui_prefs_controller.dart';
 import '../../../core/widgets/widgets.dart';
@@ -87,7 +90,11 @@ class HomeHeader extends StatelessWidget {
       // Alt satıra inen selam soldaki pembe blobun üstüne düşer; gri (mut) orada okunmaz (1.8:1), adla aynı renk okunur.
       // Kolay Modda blob yok.
       stackedTitleColor: large ? null : p.ink,
-      leading: _Avatar(initials: user == null ? null : HomeViewModel.initialsOf(user)),
+      leading: _Avatar(
+        initials: user == null ? null : HomeViewModel.initialsOf(user),
+        // Görsel oturumdan: Profil'de değişince başlık da hemen yenilenir (site üst menüsü gibi).
+        url: user == null ? null : context.select<SessionController?, String?>((s) => s?.user?.avatarUrl),
+      ),
       title: Semantics(
         header: true,
         child: Column(
@@ -427,13 +434,26 @@ class _RenderHeaderLayout extends RenderBox
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initials});
+  const _Avatar({required this.initials, this.url});
 
   final String? initials;
+
+  /// Profil görseli (Bursa Hesabı); yoksa, yüklenirken ve yüklenemezse baş harfler.
+  final String? url;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final Widget fallback = initials == null || initials!.isEmpty
+        ? AppIcon(AppIcons.user, size: 22, color: p.ink)
+        // Büyük yazıda baş harfler daireye sığacak kadar küçülür (WCAG 1.4.4).
+        : Padding(
+            padding: const EdgeInsets.all(6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(initials!, style: AppTypography.display(18, color: p.ink, height: 1)),
+            ),
+          );
     return Pressable(
       onTap: () => context.go(Routes.profile),
       scale: PressScale.small,
@@ -449,16 +469,20 @@ class _Avatar extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: p.yel, width: 2),
           ),
-          child: initials == null || initials!.isEmpty
-              ? AppIcon(AppIcons.user, size: 22, color: p.ink)
-              // Büyük yazıda baş harfler daireye sığacak kadar küçülür (WCAG 1.4.4).
-              : Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(initials!, style: AppTypography.display(18, color: p.ink, height: 1)),
-                  ),
-                ),
+          child: switch (url) {
+            final url? when url.isNotEmpty => ClipOval(
+              child: CachedNetworkImage(
+                imageUrl: url,
+                width: AppSpacing.minTouch,
+                height: AppSpacing.minTouch,
+                fit: BoxFit.cover,
+                memCacheWidth: (2 * AppSpacing.minTouch * MediaQuery.devicePixelRatioOf(context)).round(),
+                placeholder: (_, _) => Center(child: fallback),
+                errorWidget: (_, _, _) => Center(child: fallback),
+              ),
+            ),
+            _ => fallback,
+          },
         ),
       ),
     );

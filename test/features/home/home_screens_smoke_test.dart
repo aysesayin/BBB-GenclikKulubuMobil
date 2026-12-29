@@ -8,6 +8,7 @@ import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
@@ -48,6 +49,7 @@ import 'package:bbb_genclik_kulubu_app/features/search/view/search_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/stories/story_events.dart';
 import 'package:bbb_genclik_kulubu_app/features/stories/view/story_view.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -68,6 +70,8 @@ class _Notif extends Mock implements NotificationRepository {}
 class _Search extends Mock implements SearchRepository {}
 
 class _Story extends Mock implements StoryRepository {}
+
+class _Session extends Mock implements SessionController {}
 
 Map<String, dynamic> _data(String file) =>
     (jsonDecode(File('assets/mock/$file').readAsStringSync()) as Map<String, dynamic>)['data'] as Map<String, dynamic>;
@@ -405,6 +409,30 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('B1 Keşfet başlığı — profil görseli oturumdan çizilir; görsel yoksa ve misafirde çizilmez', (tester) async {
+    final session = _Session();
+    Future<void> pump({String? url, HomeUser? user = const HomeUser(firstName: 'Deniz', lastName: 'Kaya')}) {
+      when(() => session.user).thenReturn(SessionUser(id: 'u', firstName: 'Deniz', lastName: 'Kaya', avatarUrl: url));
+      return tester.pumpWidget(
+        ChangeNotifierProvider<SessionController>.value(
+          key: UniqueKey(),
+          value: session,
+          child: _app(HomeHeader(feed: HomeFeed(user: user), greeting: HomeGreeting.day, topInset: 20), dark: false),
+        ),
+      );
+    }
+
+    await pump(url: 'https://hesap.test/a1.webp');
+    expect(tester.widget<CachedNetworkImage>(find.byType(CachedNetworkImage)).imageUrl, 'https://hesap.test/a1.webp');
+    expect(find.text('DK'), findsOneWidget, reason: 'yüklenirken baş harfler');
+    await pump();
+    expect(find.byType(CachedNetworkImage), findsNothing);
+    expect(find.text('DK'), findsOneWidget);
+    await pump(url: 'https://hesap.test/a1.webp', user: null);
+    expect(find.byType(CachedNetworkImage), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('B1 Keşfet başlığı — canlı: seri 0 iken de ateş çipi "0" ile; seri okunamazsa cüzdanın 0 serisi çip açmaz', (tester) async {

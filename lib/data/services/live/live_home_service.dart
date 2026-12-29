@@ -16,6 +16,7 @@ import 'mappers/buan_mappers.dart';
 import 'mappers/content_mappers.dart';
 import 'mappers/opportunity_mappers.dart';
 import 'mappers/place_mappers.dart';
+import 'mappers/profile_mappers.dart';
 import 'mappers/project_mappers.dart';
 
 /// Keşfet akışı — **yalnız canlı veri** (mock yok); tasarımdaki bloklar korunur:
@@ -41,19 +42,22 @@ import 'mappers/project_mappers.dart';
 class LiveHomeService extends HomeService {
   /// [currentUser]: girişli kişi (misafirde null). [unreadCount]: okunmamış bildirim sayısı (misafirde çağrılmaz).
   /// [location]: izin önceden verilmişse cihaz konumu (izin istemez; yoksa null). [now]: bitmiş etkinliği elemek için
-  /// bugün (test). [stories]: hikâye halkaları (hata akışı bozmaz; verilmezse blok çizilmez).
+  /// bugün (test). [stories]: hikâye halkaları (hata akışı bozmaz; verilmezse blok çizilmez). [refreshUser]: akış her
+  /// yüklenirken oturum kullanıcısının görselini tazeler; akış bunu beklemez.
   LiveHomeService(
     super.live, {
     SessionUser? Function()? currentUser,
     Future<int> Function()? unreadCount,
     Future<(double, double)?> Function()? location,
     Future<List<HomeStory>> Function()? stories,
+    Future<void> Function()? refreshUser,
     DateTime Function()? now,
   }) : _live = live,
        _currentUser = currentUser ?? _guest,
        _unreadCount = unreadCount ?? _zero,
        _location = location ?? _noLocation,
        _storyRing = stories ?? _noStories,
+       _refreshUser = refreshUser,
        _now = now ?? DateTime.now;
 
   /// DI kurulumu: oturum + bildirim servisi + izinli konum.
@@ -69,7 +73,19 @@ class LiveHomeService extends HomeService {
     unreadCount: () async => (await notifications.unreadCount()).dataOrNull ?? 0,
     location: location,
     stories: stories,
+    refreshUser: () => syncAvatar(live, session),
   );
+
+  /// Profil görseli sitede ya da Bursa Hesabı'nda değişmiş olabilir: `profil` ucundaki güncel adres oturuma yazılır
+  /// (başlıktaki avatar oturumdan okur). Okunamazsa eldeki görsel kalır; istek sürerken kişi değiştiyse ya da görseli
+  /// uygulamada değiştirdiyse yanıt eskidir, yazılmaz.
+  static Future<void> syncAvatar(DioClient live, SessionController session) async {
+    final before = session.user;
+    final r = await live.get(LiveEndpoints.profile, parse: (d) => ProfileMappers.avatarUrl(Json.map(d)['avatarUrl']));
+    if (r case Success(:final data) when session.user?.id == before?.id && session.user?.avatarUrl == before?.avatarUrl) {
+      await session.updateAvatar(data);
+    }
+  }
 
   static SessionUser? _guest() => null;
   static Future<int> _zero() async => 0;
@@ -81,6 +97,7 @@ class LiveHomeService extends HomeService {
   final Future<int> Function() _unreadCount;
   final Future<(double, double)?> Function() _location;
   final Future<List<HomeStory>> Function() _storyRing;
+  final Future<void> Function()? _refreshUser;
   final DateTime Function() _now;
 
   static const eventCount = 4;
@@ -111,6 +128,7 @@ class LiveHomeService extends HomeService {
 
   @override
   Future<ApiResult<HomeFeed>> home() async {
+    if (_currentUser() != null) _refreshUser?.call().ignore();
     // Hepsi aynı anda koşar; ek bölümler asıl içerikten sonra sınırlı süre beklenir.
     final extras = <HomeSection, Future<HomeFeed>>{
       HomeSection.unread: _unread().then((v) => HomeFeed(unreadCount: v)),

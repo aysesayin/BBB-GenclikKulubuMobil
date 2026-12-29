@@ -5,6 +5,7 @@ import '../../models/auth/auth_session.dart';
 import '../../models/profile/child_link.dart';
 import '../child_link_service.dart';
 import 'mappers/child_link_mapper.dart';
+import 'mappers/profile_mappers.dart';
 
 /// Canlı cihaz bağlama (sözleşme `mobil-cocuk-profili.md` §3).
 ///
@@ -52,13 +53,18 @@ class LiveChildLinkService extends ChildLinkService {
     parse: (d) => ChildLinkMapper.tokens(Json.map(d)),
   );
 
-  /// `GET profil` → `VatandasDto {id, ad, soyad}` (girişteki gibi yalnız oturum başlığı için).
+  /// `GET profil` → `VatandasDto {id, ad, soyad, avatarUrl}` (girişteki gibi yalnız oturum başlığı için).
   @override
   Future<ApiResult<AuthUser>> currentUser() => _live.get(
     LiveEndpoints.profile,
     parse: (d) {
       final j = Json.map(d);
-      return AuthUser(id: '${j['id'] ?? ''}', firstName: '${j['ad'] ?? ''}', lastName: '${j['soyad'] ?? ''}');
+      return AuthUser(
+        id: '${j['id'] ?? ''}',
+        firstName: '${j['ad'] ?? ''}',
+        lastName: '${j['soyad'] ?? ''}',
+        avatarUrl: ProfileMappers.avatarUrl(j['avatarUrl']),
+      );
     },
   );
 }
