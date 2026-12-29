@@ -56,7 +56,7 @@ void main() {
 
   testWidgets('sürüm, yayın tarihi ve erişilebilirlik satırı görünür', (tester) async {
     await pump(tester, guest: false);
-    expect(find.text('Sürüm 1.0.0 (2)'), findsOneWidget);
+    expect(find.text('Sürüm 1.0.0'), findsOneWidget);
     expect(find.text('Yayın tarihi: 17 Aralık 2026'), findsOneWidget);
     expect(find.text('Erişilebilirlik'), findsOneWidget);
     expect(find.text("WCAG 2.2 AA'ya uygun"), findsOneWidget);

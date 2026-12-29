@@ -13,9 +13,7 @@ abstract final class AppRelease {
 
   static Future<String>? _version;
 
-  /// "1.0.0 (2)": sürüm ve derleme numarası (pubspec `version`, CI'da `--build-number`). Okunamazsa boş.
-  static Future<String> version() => _version ??= PackageInfo.fromPlatform().then(
-    (i) => i.buildNumber.isEmpty ? i.version : '${i.version} (${i.buildNumber})',
-    onError: (Object _) => '',
-  );
+  /// "1.0.0": yalnız sürüm adı (pubspec `version`); derleme numarası ekranda gösterilmez. Okunamazsa boş.
+  static Future<String> version() =>
+      _version ??= PackageInfo.fromPlatform().then((i) => i.version, onError: (Object _) => '');
 }

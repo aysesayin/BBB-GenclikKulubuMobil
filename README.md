@@ -109,7 +109,21 @@ girişi uygulama içi pencerede (WebView) açıldığından web'de tamamlanamaz.
 
 ## Mağaza (sürüm) derlemesi
 
-Sürüm derlemesi **canlı** sisteme bağlanır (varsayılan `BACKEND=live`):
+Sürüm derlemesi **canlı** sisteme bağlanır (varsayılan `BACKEND=live`).
+
+**Google Play paketi tek komutla** hazırlanır; sürümü kendisi artırır, yayın tarihini derleme günü yapar:
+
+```bash
+dart run tool/play_paket.dart            # 1.1.0+7 → 1.1.1+8 (son hane ve sürüm kodu bir artar)
+dart run tool/play_paket.dart --kucuk    # 1.1.3+8 → 1.2.0+9
+dart run tool/play_paket.dart --buyuk    # 1.2.0+9 → 2.0.0+10
+dart run tool/play_paket.dart --ayni     # sürüm adı kalır, yalnız sürüm kodu artar
+dart run tool/play_paket.dart --surum=1.5.0
+dart run tool/play_paket.dart --dene     # hiçbir şeyi değiştirmeden ne yapacağını yazar
+```
+
+Paket `build/play/<sürüm>+<kod>/` altına konur (`app-release.aab` + `symbols`), `pubspec.yaml`'daki `version` yeni değere
+yazılır (commit edin). Derleme düşerse pubspec değişmez. Betiğin çalıştırdığı komut:
 
 ```bash
 flutter build appbundle --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/symbols/<sürüm> --dart-define=ENV=prod --dart-define-from-file=push.prod.json
@@ -152,8 +166,9 @@ flutter build apk --release --split-per-abi --target-platform android-arm,androi
   `android/app/upload-keystore.jks`. Dosya yoksa derleme uyarı verip debug anahtarıyla imzalar (mağazaya yüklenemez).
   CI'da `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` sırları.
 - **Sürüm kodu:** Play ve TestFlight her yüklemede daha büyük bir derleme numarası ister. CI bunu çalıştırma
-  numarasından verir (`--build-number=${{ github.run_number }}`). Elle derlenen paket yüklenecekse
-  `--build-number=<n>` ile son yüklenenden büyük bir numara verin; verilmezse pubspec'teki `+1` kullanılır.
+  numarasından verir (`--build-number=${{ github.run_number }}`). `tool/play_paket.dart` kodu kendisi bulur: pubspec'teki
+  `+n` ile `build/play/` altındaki en büyük numaranın bir fazlası. Komutu elle yazarsanız `--build-number=<n>` ile son
+  yüklenenden büyük bir numara verin; verilmezse pubspec'teki `+n` kullanılır.
 - **Alan adı:** test dönemi `genclik.bursa.bel.tr`. Üretim alanı değişirse uygulama
   `--dart-define=LIVE_SITE=https://…` ile derlenir.
 - **Bursa Hesabı dönüşü:** App Link / Universal Link yok; sunucuda `assetlinks.json` / `apple-app-site-association`
