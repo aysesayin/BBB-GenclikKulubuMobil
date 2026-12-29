@@ -36,6 +36,7 @@ abstract final class NotificationMappers {
     // Favori fırsat hatırlatmaları (FIRSAT_FAVORI_BITIYOR, FIRSAT_FAVORI_STOK_AZ): `?tur=firsat` sekmesi.
     '/hesabim/favoriler': 'favorites',
     '/hesabim/aidatlar': 'dues',
+    '/hesabim/sinav-sonuclari': 'examResults', // SINAV_SONUCU_ACIKLANDI
     // Çocuk profili olayları (`COCUK_*`, mobil-cocuk-profili §7): Çocuklarım (parametre yok).
     '/hesabim/cocuk': 'children',
   };

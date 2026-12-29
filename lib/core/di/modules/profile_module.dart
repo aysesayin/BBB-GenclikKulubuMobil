@@ -5,6 +5,7 @@ import '../../../data/repositories/account_extras_repository.dart';
 import '../../../data/repositories/consent_repository.dart';
 import '../../../data/repositories/contact_change_repository.dart';
 import '../../../data/repositories/coupon_repository.dart';
+import '../../../data/repositories/exam_result_repository.dart';
 import '../../../data/repositories/favorite_repository.dart';
 import '../../../data/repositories/profile_picture_repository.dart';
 import '../../../data/repositories/profile_repository.dart';
@@ -19,6 +20,7 @@ import '../../../data/services/live/live_account_extra_service.dart';
 import '../../../data/services/live/live_consent_service.dart';
 import '../../../data/services/live/live_contact_change_service.dart';
 import '../../../data/services/live/live_coupon_service.dart';
+import '../../../data/services/live/live_exam_result_service.dart';
 import '../../../data/services/live/live_favorite_service.dart';
 import '../../../data/services/live/live_profile_picture_service.dart';
 import '../../../data/services/live/live_profile_service.dart';
@@ -84,6 +86,9 @@ void registerProfileModule(GetIt sl) {
       () => LiveAccountExtraService(sl<DioClient>(instanceName: liveInstance), refreshToken: () => sl<SecureStorage>().refreshToken),
     )
     ..registerLazySingleton<AccountExtrasRepository>(() => AccountExtrasRepositoryImpl(sl()))
+    // Yalnız canlıda çözülür: sınav sonuçlarım.
+    ..registerLazySingleton<LiveExamResultService>(() => LiveExamResultService(sl<DioClient>(instanceName: liveInstance)))
+    ..registerLazySingleton<ExamResultRepository>(() => ExamResultRepositoryImpl(sl()))
     // Profil görseli: canlıda `auth/bursa-hesap/profil/gorsel*`, mock'ta fixture + bellek.
     ..registerLazySingleton<ProfilePictureService>(
       () => live

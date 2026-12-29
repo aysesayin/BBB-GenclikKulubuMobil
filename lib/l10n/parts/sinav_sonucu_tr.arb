@@ -1,0 +1,39 @@
+{
+  "@@locale": "tr",
+  "exrTitle": "Sınav Sonuçlarım",
+  "exrIntro": "Açıklanan sınav sonuçların ve çocuklarının sonuçları burada.",
+  "exrOwn": "Kendi sonucun",
+  "exrChild": "Çocuğun: {name}",
+  "@exrChild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exrEmptyTitle": "Henüz sınav sonucun yok",
+  "exrEmptyBody": "Katıldığın bir sınavın sonucu açıklanınca burada görünür.",
+  "exrEmptyCta": "Başvurularım",
+  "exrNotFoundTitle": "Sonuç bulunamadı",
+  "exrNotFoundBody": "Bu sonuç artık yayında değil ya da hesabınla görüntülenemiyor.",
+  "exrAll": "Tüm sonuçlar",
+  "exrOutcome": "Sonuç",
+  "exrScore": "Puan",
+  "exrRank": "Sıra",
+  "exrRankText": "{total} katılımcı arasında {rank}.",
+  "@exrRankText": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "exrFields": "Diğer bilgiler",
+  "exrNote": "Sana özel not",
+  "exrGeneral": "Genel açıklama",
+  "exrReportOpen": "Raporu aç",
+  "exrReportFailed": "Rapor açılamadı. Tekrar dene."
+}

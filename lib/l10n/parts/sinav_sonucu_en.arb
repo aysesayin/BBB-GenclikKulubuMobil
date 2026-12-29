@@ -1,0 +1,39 @@
+{
+  "@@locale": "en",
+  "exrTitle": "My Exam Results",
+  "exrIntro": "Your published exam results and those of your children are here.",
+  "exrOwn": "Your own result",
+  "exrChild": "Your child: {name}",
+  "@exrChild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exrEmptyTitle": "No exam results yet",
+  "exrEmptyBody": "When the result of an exam you took is published, it appears here.",
+  "exrEmptyCta": "My registrations",
+  "exrNotFoundTitle": "Result not found",
+  "exrNotFoundBody": "This result is no longer published or cannot be viewed with your account.",
+  "exrAll": "All results",
+  "exrOutcome": "Result",
+  "exrScore": "Score",
+  "exrRank": "Rank",
+  "exrRankText": "{rank} out of {total} participants",
+  "@exrRankText": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "exrFields": "Other information",
+  "exrNote": "Note for you",
+  "exrGeneral": "General information",
+  "exrReportOpen": "Open report",
+  "exrReportFailed": "The report could not be opened. Try again."
+}

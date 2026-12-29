@@ -291,13 +291,15 @@ class _MemberBody extends StatelessWidget {
     route: Routes.ratings, onTap: _go(context, Routes.ratings),
   );
 
-  /// Canlı: öncelik puanı karnesi ve Bursa Hesabı nitelikleri (mock tasarımda karşılığı yok).
+  /// Canlı: öncelik puanı karnesi, sınav sonuçları ve Bursa Hesabı nitelikleri (mock tasarımda karşılığı yok).
   List<ProfileMenuItem> _accountExtras(BuildContext context) {
     if (!ApiConfig.isLive) return const [];
     final p = context.palette;
     final l = context.l10n;
     return [
       ProfileMenuItem(label: l.hsqMenuReportCard, icon: AppIcons.book, tile: p.tile2, route: Routes.reportCard, onTap: _go(context, Routes.reportCard)),
+      // Çocuk oturumunda da açık (kendi sonuçları); velide çocuklarının sonuçları da listelenir.
+      ProfileMenuItem(label: l.exrTitle, icon: ProfileIcons.document, tile: p.tile5, route: Routes.examResults, onTap: _go(context, Routes.examResults)),
       ProfileMenuItem(label: l.hsqMenuQualifications, icon: AppIcons.cap, tile: p.tile3, route: Routes.qualifications, onTap: _go(context, Routes.qualifications)),
     ];
   }

@@ -356,6 +356,9 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | DELETE | `/cihazlar/token` | ✅ bağlı | live_device_service |
 | POST | `/cihazlar/token` | ✅ bağlı | live_device_service |
 | GET | `/karnem` | ✅ bağlı | live_account_extra_service |
+| GET | `/sinav-sonuclarim` | ✅ bağlı | live_exam_result_service |
+| GET | `/sinav-sonuclarim/{id}` | ✅ bağlı | live_exam_result_service |
+| GET | `/sinav-sonuclarim/{id}/rapor` | ✅ bağlı | live_exam_result_service |
 | PUT | `/profil` | ✅ bağlı | live_account_extra_service, live_auth_service, live_card_service, live_cart_service, live_contact_change_service, live_event_service, live_facility_service, live_profile_service |
 | PUT | `/profil/dil` | ✅ bağlı | live_profile_service |
 | GET | `/profil/ilgi-alanlari` | ✅ bağlı (web main `e3899b40f`; sunucuda değil) | live_interests_service |

@@ -1,0 +1,39 @@
+{
+  "@@locale": "zh",
+  "exrTitle": "我的考试成绩",
+  "exrIntro": "你和你孩子已公布的考试成绩都在这里。",
+  "exrOwn": "你的成绩",
+  "exrChild": "你的孩子：{name}",
+  "@exrChild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exrEmptyTitle": "暂无考试成绩",
+  "exrEmptyBody": "你参加的考试公布成绩后会显示在这里。",
+  "exrEmptyCta": "我的报名",
+  "exrNotFoundTitle": "未找到成绩",
+  "exrNotFoundBody": "该成绩已不再公布，或无法用你的账户查看。",
+  "exrAll": "全部成绩",
+  "exrOutcome": "成绩",
+  "exrScore": "分数",
+  "exrRank": "排名",
+  "exrRankText": "{total} 名参加者中第 {rank} 名",
+  "@exrRankText": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "exrFields": "其他信息",
+  "exrNote": "给你的备注",
+  "exrGeneral": "总体说明",
+  "exrReportOpen": "打开报告",
+  "exrReportFailed": "无法打开报告，请重试。"
+}

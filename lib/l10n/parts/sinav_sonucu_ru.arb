@@ -1,0 +1,39 @@
+{
+  "@@locale": "ru",
+  "exrTitle": "Мои результаты экзаменов",
+  "exrIntro": "Здесь опубликованные результаты ваших экзаменов и экзаменов ваших детей.",
+  "exrOwn": "Ваш результат",
+  "exrChild": "Ваш ребёнок: {name}",
+  "@exrChild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exrEmptyTitle": "Результатов экзаменов пока нет",
+  "exrEmptyBody": "Когда результат экзамена, в котором вы участвовали, будет опубликован, он появится здесь.",
+  "exrEmptyCta": "Мои записи",
+  "exrNotFoundTitle": "Результат не найден",
+  "exrNotFoundBody": "Этот результат больше не опубликован или недоступен для вашего аккаунта.",
+  "exrAll": "Все результаты",
+  "exrOutcome": "Результат",
+  "exrScore": "Балл",
+  "exrRank": "Место",
+  "exrRankText": "Место {rank} из {total}",
+  "@exrRankText": {
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "exrFields": "Другие сведения",
+  "exrNote": "Примечание для вас",
+  "exrGeneral": "Общие пояснения",
+  "exrReportOpen": "Открыть отчёт",
+  "exrReportFailed": "Не удалось открыть отчёт. Попробуйте ещё раз."
+}
