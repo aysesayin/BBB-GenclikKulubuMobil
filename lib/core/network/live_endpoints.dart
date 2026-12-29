@@ -320,6 +320,8 @@ class LiveEndpoints {
   static const quizTourCheck = '/icerik/bilgi-yarismasi/tur/denetim';
   static String page(String slug) => '/icerik/sayfa/$slug';
   static const banners = '/icerik/bannerlar'; // ana sayfa bannerları
+  // Keşfet düzeni (anonim): {alanlar[{kod, acik, kimler}], kisayollar[{kod, acik}]}; panelde kaydedilmediyse boş.
+  static const homeLayout = '/mobil/kesfet';
   static const pageSlider = '/icerik/slider'; // ?yol=<site yolu | ekran:buan>&platform=MOBIL&dil= → 204 slider yok
   static const popups = '/icerik/popuplar'; // ?yol=ekran:<ad>&platform=MOBIL&dil= (kitle/sıklık uygulamada)
   static const faq = '/icerik/sss'; // ?kategori=<kod>&dil= (kod panelden; ekran bölümleri sabit kodunu ister)

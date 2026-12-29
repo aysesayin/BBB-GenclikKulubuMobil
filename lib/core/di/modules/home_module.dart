@@ -18,11 +18,14 @@ import '../../../data/services/live/live_story_service.dart';
 import '../../../data/services/notification_service.dart';
 import '../../../data/services/search_service.dart';
 import '../../../data/services/story_service.dart';
+import '../../../features/home/home_layout_controller.dart';
 import '../../../features/map/location/location_provider.dart';
 import '../../../features/notifications/unread_notifications.dart';
+import '../../network/api_endpoints.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
 import '../../session/session_controller.dart';
+import '../../storage/cache_store.dart';
 import '../../theme/locale_controller.dart';
 import '../locator.dart';
 
@@ -80,4 +83,13 @@ void registerHomeModule(GetIt sl) {
           : StoryService(sl()),
     )
     ..registerLazySingleton<StoryRepository>(() => StoryRepositoryImpl(sl()));
+  // Keşfet düzeni yalnız canlı sunucuda var; kayıtlı değilken sayfa kendi sırasıyla çizilir.
+  if (LiveFeatures.on(LiveDomain.content)) {
+    sl.registerLazySingleton<HomeLayoutController>(
+      () => HomeLayoutController(
+        sl<CacheStore>(),
+        () => sl<DioClient>(instanceName: liveInstance).get(LiveEndpoints.homeLayout, parse: Json.map),
+      ),
+    );
+  }
 }
