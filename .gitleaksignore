@@ -1,0 +1,12 @@
+# gitleaks istisnaları: her satır TEK bir bulgunun parmak izidir (commit:dosya:kural:satır).
+# Dosya ya da kural bazında toptan istisna yazılmaz; aynı dosyaya sonradan eklenen gerçek bir secret da sessizce geçerdi.
+
+# CocoaPods paket özeti (local_auth_darwin)
+28c95c44af874191faafb999a1fbfe44dadff79e:ios/Podfile.lock:generic-api-key:233
+# Test yanıtındaki uydurma ödeme ara sayfa key'i
+8167050f5defab64ed869c7615c0d8f29f11598d:assets/live_fixtures/services/odeme_baslat.json:generic-api-key:13
+# Testteki ve mock verideki uydurma bilet kodları
+a6663754cb7c372eec02cc7b7e6b37d087b2a08c:test/data/services/live/services_live_test.dart:generic-api-key:303
+e41387b0fc5f045210546cc59b727de4ad90ee5c:assets/assets/mock/applications.json:generic-api-key:12
+41441eb92a8c5675a62119a786642d0e3d595038:assets/mock/applications.json:generic-api-key:12
+41441eb92a8c5675a62119a786642d0e3d595038:docs/openapi.yaml:generic-api-key:181
