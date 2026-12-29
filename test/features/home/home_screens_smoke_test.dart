@@ -211,6 +211,42 @@ void main() {
     }
   });
 
+  testWidgets('B1 Keşfet — slider görevlerin hemen altında; görev yoksa hikâyelerin altında, yenilenince baştan kurulmaz', (tester) async {
+    tester.view.physicalSize = const Size(393, 5200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final content = _Content();
+    sl.registerSingleton<ContentRepository>(content);
+    addTearDown(() => sl.unregister<ContentRepository>());
+    when(content.banners).thenAnswer((_) async => const Success([]));
+    when(() => content.news(limit: any(named: 'limit'))).thenAnswer((_) async => const Success([]));
+    when(() => content.pageSlider('ekran:anasayfa'))
+        .thenAnswer((_) async => const Success(PageSlider(slides: [PageSlide(title: 'Kampanya')], campaign: true)));
+    double top(Type t) => tester.getTopLeft(find.byType(t)).dy;
+    double bottom(Type t) => tester.getBottomLeft(find.byType(t)).dy;
+    Future<void> show(HomeFeed f) async {
+      await tester.pumpWidget(
+        _app(HomeContent(feed: f, greeting: HomeGreeting.day, offline: false, onRefresh: () async {}), dark: false),
+      );
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    final plain = feed.copyWith(blocks: const [], league: null);
+    await show(plain);
+    expect(find.byType(PageSlideCard), findsOneWidget);
+    expect(top(PageTopSlider), bottom(HomeTasks));
+    expect(top(HomeShortcuts), bottom(PageTopSlider));
+
+    await show(plain.copyWith(tasks: const []));
+    expect(find.byType(HomeTasks), findsNothing);
+    expect(top(PageTopSlider), bottom(HomeStories));
+    expect(find.byType(PageSlideCard), findsOneWidget);
+    verify(() => content.pageSlider('ekran:anasayfa')).called(1);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('B1 Keşfet — geniş ekranda (412 px) da seri çipi başlıkta', (tester) async {
     tester.view.physicalSize = const Size(412, 2600);
     tester.view.devicePixelRatio = 1;
@@ -315,12 +351,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.textContaining('akında'), findsNothing);
       expect(find.byType(HomeStories), findsOneWidget);
-      // Sıra: arama → hikâyeler → sayfa üstü slider → görevler (hikâyeler slider'ın üstünde, ikisi ilk ekranda).
+      // Sıra: arama → hikâyeler → görevler → slider → kısayollar.
       double top(Finder f) => tester.getTopLeft(f).dy;
       expect(top(find.byType(HomeSearchField)), lessThan(top(find.byType(HomeStories))));
-      expect(top(find.byType(HomeStories)), lessThan(top(find.byType(PageTopSlider))));
-      // Testte atanmış slider yok: yer kaplamaz, görevlerle aynı yükseklikte başlar.
-      expect(top(find.byType(PageTopSlider)), lessThanOrEqualTo(top(find.byType(HomeTasks))));
+      expect(top(find.byType(HomeStories)), lessThan(top(find.byType(HomeTasks))));
+      expect(top(find.byType(HomeTasks)), lessThan(top(find.byType(PageTopSlider))));
+      // Testte atanmış slider yok: yer kaplamaz, kısayollarla aynı yükseklikte başlar.
+      expect(top(find.byType(PageTopSlider)), lessThanOrEqualTo(top(find.byType(HomeShortcuts))));
       expect(find.text('Hikâyeler'), findsNothing, reason: 'tasarımda hikâye şeridinin başlığı yok');
       // Kaynak halkaları: ad, görülmemiş sayısı ya da "İzlendi"; etkinlik takviminde en yakın günün sayısı.
       for (final s in ['Fırsatlar', '2 yeni', 'Etkinlikler', 'İzlendi', '18']) {
