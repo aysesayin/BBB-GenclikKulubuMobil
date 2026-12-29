@@ -1,5 +1,8 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../../../../core/session/session_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/session.dart';
@@ -163,7 +166,8 @@ class _Radio extends StatelessWidget {
   }
 }
 
-/// Kimin için (program sayfası, site `WhoPicker`): kişi kartları (baş harf, ad, "Kendim · 19 yaş"). [participants] boşsa
+/// Kimin için (program sayfası, site `WhoPicker`): kişi kartları (profil görseli ya da baş harf, ad,
+/// "Kendim · 19 yaş"). Görsel yalnız oturum sahibinde var; çocuk listesi görsel taşımaz. [participants] boşsa
 /// (misafir) seçilemeyen "Kendim · Üye olunca adın gelir" kartı.
 class ApplyWhoPicker extends StatelessWidget {
   const ApplyWhoPicker({super.key, required this.participants, required this.selectedId, required this.onSelect, this.fitInfo, this.fitOf});
@@ -189,25 +193,6 @@ class ApplyWhoPicker extends StatelessWidget {
     );
   }
 
-  Widget _avatar(AppPalette p, String name, {required bool child}) => Container(
-    width: 40,
-    height: 40,
-    decoration: BoxDecoration(color: child ? p.yelS : p.tealS, shape: BoxShape.circle),
-    alignment: Alignment.center,
-    // Baş harf büyük yazıda dairede kalır (WCAG 1.4.4).
-    child: Padding(
-      padding: const EdgeInsets.all(4),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase(),
-          maxLines: 1,
-          style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
-        ),
-      ),
-    ),
-  );
-
   String _role(AppLocalizations l, Participant x) {
     final role = x.relation == Relation.child ? l.pscMyChild : l.svcWhoSelf;
     return x.age == null ? role : l.pscRoleAge(role, '${x.age}');
@@ -215,8 +200,8 @@ class ApplyWhoPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
+    final selfUrl = context.select<SessionController?, String?>((s) => s?.user?.avatarUrl);
     return Semantics(
       container: true,
       label: l.pscWhoGroup,
@@ -228,7 +213,7 @@ class ApplyWhoPicker extends StatelessWidget {
               subtitle: l.pscGuestName,
               selected: true,
               onTap: null,
-              leading: _avatar(p, l.svcWhoSelf, child: false),
+              leading: _WhoAvatar(name: l.svcWhoSelf),
             ),
           for (final x in participants)
             ApplyChoiceCard(
@@ -237,10 +222,60 @@ class ApplyWhoPicker extends StatelessWidget {
               selected: selectedId == x.id,
               onTap: () => onSelect(x.id),
               detail: _fit(l, x),
-              leading: _avatar(p, x.name, child: x.relation == Relation.child),
+              leading: _WhoAvatar(name: x.name, child: x.relation == Relation.child, url: x.relation == Relation.self ? selfUrl : null),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Kişi kartının dairesi: [url] varsa profil görseli; yoksa, yüklenirken ve yüklenemezse baş harf.
+class _WhoAvatar extends StatelessWidget {
+  const _WhoAvatar({required this.name, this.child = false, this.url});
+
+  static const double _size = 40;
+
+  final String name;
+  final bool child;
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    // Baş harf büyük yazıda dairede kalır (WCAG 1.4.4).
+    final fallback = Padding(
+      padding: const EdgeInsets.all(4),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          name.trim().isEmpty ? '?' : name.trim().characters.first.toUpperCase(),
+          maxLines: 1,
+          style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink),
+        ),
+      ),
+    );
+    return Container(
+      width: _size,
+      height: _size,
+      decoration: BoxDecoration(color: child ? p.yelS : p.tealS, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: switch (url) {
+        final url? when url.isNotEmpty => ExcludeSemantics(
+          child: ClipOval(
+            child: CachedNetworkImage(
+              imageUrl: url,
+              width: _size,
+              height: _size,
+              fit: BoxFit.cover,
+              memCacheWidth: (2 * _size * MediaQuery.devicePixelRatioOf(context)).round(),
+              placeholder: (_, _) => Center(child: fallback),
+              errorWidget: (_, _, _) => Center(child: fallback),
+            ),
+          ),
+        ),
+        _ => fallback,
+      },
     );
   }
 }
