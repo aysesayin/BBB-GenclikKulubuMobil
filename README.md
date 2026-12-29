@@ -161,7 +161,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm,androi
   yoksa ya da okunamazsa uygulama normal açılır.
 - **Marka görselleri:** uygulama simgesi (Android, iOS, web), dönem ikonları, push durum çubuğu simgesi, açılış ekranı
   ve Play mağaza görselleri (512 simge, 1024×500 öne çıkan görsel) kurum logosundan üretilir
-  (`assets/branding/kaynak/logo_isaret_1024.jpg`; yazılı logo `logo_yazili_1024.jpg` yalnız başvuru için). Logo
+  (`assets/branding/kaynak/logo_isaret_1024.jpg`; Play'deki 512 simge yazılı logodur: `logo_yazili_1024.jpg`). Logo
   değişince önce `python -I tool/branding/logo_ayikla.py assets/branding/kaynak/logo_isaret_1024.jpg assets/branding/kaynak`
   (işaret + zemin), sonra sırayla `flutter test tool/branding/render_branding_test.dart`,
   `flutter test tool/branding/render_app_icons_test.dart`, `dart run flutter_launcher_icons` ve

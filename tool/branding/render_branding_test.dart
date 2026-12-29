@@ -1,6 +1,6 @@
 // Marka görsellerini kurum logosundan üretir: uygulama simgesi kaynakları, açılış ekranı rozeti, Google Play mağaza
 // simgesi (512) ve öne çıkan görsel (1024×500). Kaynak: assets/branding/kaynak/ (isaret.png + zemin.png;
-// logo_isaret_1024.jpg'den tool/branding/logo_ayikla.py ayıklar).
+// logo_isaret_1024.jpg'den tool/branding/logo_ayikla.py ayıklar). Play simgesi yazılı logodur (logo_yazili_1024.jpg).
 //
 //   flutter test tool/branding/render_branding_test.dart
 //   flutter test tool/branding/render_app_icons_test.dart
@@ -43,8 +43,14 @@ void main() {
     // Açılış ekranı: yuvarlatılmış kare rozet (4x yoğunluk → 150 dp).
     await _png('splash_logo.png', 600, 600, (c) => _badge(c, src, const Rect.fromLTWH(0, 0, 600, 600)));
 
-    // Google Play mağaza girişi: yüksek çözünürlüklü simge (512×512; köşeleri Play yuvarlar).
-    await _png('play_icon_512.png', 512, 512, (c) => src.drawIcon(c, 512));
+    // Google Play mağaza girişi: yüksek çözünürlüklü simge (512×512; köşeleri Play yuvarlar). Mağazada yazılı logo
+    // görünür (kaynak/logo_yazili_1024.jpg); telefondaki uygulama simgesi yazısız işarettir.
+    final wordmark = await _decode('$_dir/kaynak/logo_yazili_1024.jpg');
+    await _png('play_icon_512.png', 512, 512, (c) {
+      final src = Rect.fromLTWH(0, 0, wordmark.width.toDouble(), wordmark.height.toDouble());
+      c.drawImageRect(wordmark, src, const Rect.fromLTWH(0, 0, 512, 512), Paint()..filterQuality = FilterQuality.high);
+    });
+    wordmark.dispose();
 
     // Google Play öne çıkan görsel (1024×500, saydamlıksız): rozet + uygulama içi logodaki yazı (brandCity / brandClub).
     await _png('play_feature_graphic.png', 1024, 500, opaque: true, (c) {
@@ -80,6 +86,13 @@ Future<void> _loadFonts() async {
   await (FontLoader('Caveat')..addFont(file('Caveat-700.ttf'))).load();
   await (FontLoader('Baloo2')..addFont(file('Baloo2-800.ttf'))).load();
   await (FontLoader('Nunito')..addFont(file('Nunito-700.ttf'))).load();
+}
+
+Future<ui.Image> _decode(String path) async {
+  final codec = await ui.instantiateImageCodec(File(path).readAsBytesSync());
+  final frame = await codec.getNextFrame();
+  codec.dispose();
+  return frame.image;
 }
 
 /// Tek satır yazı; [maxWidth]'e sığmazsa punto küçültülür.
