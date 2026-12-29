@@ -515,6 +515,13 @@ void main() {
       expect(first.icon, 'thermos');
     });
 
+    test('açıklama: panelin biçimli metni taşınır; görünür metni yoksa boş', () {
+      expect(GiftMappers.reward({...card(), 'aciklama': '<p>Çelik <strong>termos</strong></p>'}).description, '<p>Çelik <strong>termos</strong></p>');
+      for (final empty in [null, '<p></p>', '<p>&nbsp;</p>']) {
+        expect(GiftMappers.reward({...card(), 'aciklama': empty}).description, isEmpty, reason: '$empty');
+      }
+    });
+
     test('ikon: addan, sonra kategoriden tasarımdaki ödül ikonu (ilk eşleşen kazanır)', () {
       expect(GiftMappers.icon('Teleferik bileti', 'Deneyim'), 'cable');
       expect(GiftMappers.icon('Bursaspor maç bileti', 'Deneyim'), 'trophy');

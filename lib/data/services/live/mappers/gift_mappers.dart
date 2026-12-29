@@ -1,3 +1,4 @@
+import '../../../../core/utils/html_text.dart';
 import '../../../models/buan/buan_reward.dart';
 import 'content_mappers.dart';
 import 'opportunity_mappers.dart';
@@ -108,7 +109,7 @@ abstract final class GiftMappers {
     return BuanReward(
       id: id,
       title: title,
-      description: _str(j['aciklama']),
+      description: HtmlText.orNull(_str(j['aciklama'])) ?? '',
       categoryId: category,
       categoryLabel: category,
       price: _int(j['puanMaliyeti']) ?? 0,

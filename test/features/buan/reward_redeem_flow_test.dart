@@ -85,6 +85,31 @@ void main() {
     expect(find.text('Kalan bakiye: 4.450 BUAN · Kod “Fırsatlarım”da'), findsOneWidget);
   });
 
+  testWidgets('açıklamadaki HTML okunur metin olur: etiket ve varlık görünmez, paragraf ve maddeler kalır', (tester) async {
+    when(() => repo.reward('rwd-teleferik')).thenAnswer(
+      (_) async => Success(
+        reward().copyWith(
+          description: '<p><strong>Gidiş dönüş</strong> bilet &amp; ikram.<br>İki kişilik.</p><ul><li>Hafta içi</li><li>Hafta sonu</li></ul>'
+              '<p>Ayrıntı: <a href="https://bursa.bel.tr" rel="noopener noreferrer">site</a></p>',
+        ),
+      ),
+    );
+    await pump(tester);
+
+    expect(find.text('Gidiş dönüş bilet & ikram.\nİki kişilik.', findRichText: true), findsOneWidget);
+    expect(find.text('Hafta içi', findRichText: true), findsOneWidget);
+    expect(find.text('Hafta sonu', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Ayrıntı: site', findRichText: true), findsOneWidget);
+    expect(find.textContaining(RegExp(r'</?[a-z]|&amp;'), findRichText: true), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('düz metin açıklama olduğu gibi görünür', (tester) async {
+    when(() => repo.reward('rwd-teleferik')).thenAnswer((_) async => Success(reward().copyWith(description: 'Uludağ teleferiği, gidiş dönüş.')));
+    await pump(tester);
+    expect(find.text('Uludağ teleferiği, gidiş dönüş.', findRichText: true), findsOneWidget);
+  });
+
   testWidgets('hata sheet içinde gösterilir; kesin redden sonra tekrar deneme yeni anahtarla', (tester) async {
     answers = [const Failure(ConflictException(serverMessage: 'Stok tükendi')), const Success(BuanRedeemResult(code: 'TLF-48QK'))];
     await pump(tester);

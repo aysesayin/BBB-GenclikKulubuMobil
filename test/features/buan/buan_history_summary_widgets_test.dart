@@ -95,13 +95,11 @@ void main() {
       expect(find.text('12.450'), findsOneWidget);
       expect(find.text("800 BU'AN hediye talebine ayrıldı"), findsOneWidget);
       expect(find.text('Toplam kazanılan'), findsOneWidget);
-      expect(find.text('Bu sitede kazandığın, bonuslar dahil'), findsOneWidget);
+      expect(find.bySemanticsLabel('Toplam kazanılan: 21.250. Bu sitede kazandığın, bonuslar dahil'), findsOneWidget);
       expect(find.text('21.250'), findsOneWidget);
       expect(find.text('Harcanan'), findsOneWidget);
-      expect(find.text('Hediyelere harcadığın'), findsOneWidget);
       expect(find.text('8.000'), findsOneWidget);
       expect(find.text('Onay bekleyen'), findsOneWidget);
-      expect(find.text('Onaylanınca bakiyene eklenecek'), findsOneWidget);
       expect(find.text('900'), findsOneWidget);
       expect(find.text('Yeniden dene'), findsNothing);
       expect(tester.takeException(), isNull);

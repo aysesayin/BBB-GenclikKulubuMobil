@@ -10,10 +10,12 @@ import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/a11y.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/html_text.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/buan/buan_reward.dart';
 import '../../../../data/repositories/buan_repository.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../content/widgets/safe_html_text.dart';
 import '../../widgets/buan_icons.dart';
 import '../../widgets/buan_skeleton.dart';
 import '../../widgets/buan_ui.dart';
@@ -245,12 +247,10 @@ class _Details extends StatelessWidget {
           header: true,
           child: Text(reward.title, style: AppTypography.display(28, height: 1.08, color: p.ink)),
         ),
-        if (reward.description.isNotEmpty) ...[
+        // Açıklama panelde biçimli yazılır (HTML gelir): etiketler görünmez, paragraf ve maddeler metin olarak çizilir.
+        if (HtmlText.hasContent(reward.description)) ...[
           const SizedBox(height: 16),
-          Text(
-            reward.description,
-            style: AppTypography.body(15, weight: FontWeight.w600, height: 1.5, color: p.mut),
-          ),
+          SafeHtmlText(reward.description, fontSize: 15, color: p.mut),
         ],
         const SizedBox(height: 16),
         Container(
