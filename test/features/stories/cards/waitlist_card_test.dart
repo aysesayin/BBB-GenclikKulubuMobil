@@ -97,7 +97,7 @@ void main() {
       await tester.pump();
       expect(find.text('3'), findsOneWidget);
       expect(find.text('gün kaldı'), findsOneWidget);
-      expect(find.textContaining(RegExp(r'^Son onay: \d+ Aralık \d\d:\d\d$')), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Son onay: \d+ [A-ZŞ][a-zığü]+ \d\d:\d\d$')), findsOneWidget);
       expect(bar(tester), isNull);
 
       await tester.pumpWidget(_app(_slide(left: const Duration(minutes: 45, seconds: 30)), dark: dark));
