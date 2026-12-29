@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -188,7 +189,9 @@ class _GenclikAppState extends State<GenclikApp> {
               GlobalCupertinoLocalizations.delegate,
             ],
             builder: (context, child) {
-              final scoped = AppMediaScope(child: child ?? const SizedBox.shrink());
+              // Durum çubuğu simgeleri temaya uyar. Koyu başlıklı sayfa (pazar, hikâye, çark) kendi değerini verir;
+              // varsayılan olmazsa o sayfadan çıkınca simgeler beyaz kalır.
+              final scoped = StatusBarDefault(child: AppMediaScope(child: child ?? const SizedBox.shrink()));
               final access = _childAccess;
               // Çocuk oturumunda GET dışı işlem 403 `cocuk.*` aldıysa "Velinin işi" kutusu (site CocukKisitDiyalogu).
               return access == null
@@ -203,4 +206,17 @@ class _GenclikAppState extends State<GenclikApp> {
     final controller = _childAccess;
     return controller == null ? app : ChildAccessScope(controller: controller, child: app);
   }
+}
+
+/// Kendi değerini vermeyen sayfalar için durum çubuğu simgelerinin rengi: açık temada koyu, koyu temada açık.
+class StatusBarDefault extends StatelessWidget {
+  const StatusBarDefault({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+    child: child,
+  );
 }
