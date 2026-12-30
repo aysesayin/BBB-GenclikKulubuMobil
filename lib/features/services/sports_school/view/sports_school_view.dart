@@ -50,8 +50,10 @@ class SportsSchoolView extends StatelessWidget {
 
 /// Branşın programı program sayfasında (kort kiralamada da; saat orada Başvur'la seçilir); birden çok tesis / saat varsa
 /// önce seçim listesi (altında seçili dönem).
-void _open(BuildContext context, BranchTile t) =>
-    openBranch(context, t, subtitle: context.read<SportsSchoolViewModel>().term?.label);
+void _open(BuildContext context, BranchTile t) {
+  final term = context.read<SportsSchoolViewModel>().term;
+  openBranch(context, t, subtitle: term == null ? null : sportTermLabel(context.l10n, term));
+}
 
 /// Alt boşluk: alt navigasyonun altında kalmasın.
 EdgeInsets _listPadding(BuildContext context) =>

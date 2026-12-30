@@ -107,8 +107,9 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
     return null;
   }
 
-  /// Kaydı açık dönemlerdeki açık hizmet sayısı (dönem listesindeki "Kaydı açık olanlar" satırı); 0 → satır yok.
-  int get openCount => terms.fold(0, (sum, t) => sum + t.openCount);
+  /// Kaydı açık hizmet sayısı (dönem listesindeki "Kaydı açık olanlar" satırı); 0 → satır yok. Dönemsiz programlar da
+  /// sayılır: dönem seçilince görünmezler, kaydı açıksa burada görünürler.
+  int get openCount => terms.fold(0, (sum, t) => sum + t.openCount) + _all.where((i) => _keyOf(i).isEmpty && i.registrationOpen).length;
 
   /// Seçili dönemdeki farklı yaş sınırları, küçük yaştan büyüğe.
   List<AgeRange> get ageRanges {
@@ -136,7 +137,7 @@ class PoolsViewModel extends LoadableViewModel<PoolCatalog> {
     if (key == null || key == allTerms) return _all;
     if (key == openTerms) {
       final open = {for (final t in terms) if (t.openCount > 0) t.key};
-      return _all.where((i) => open.contains(_keyOf(i)));
+      return _all.where((i) => _keyOf(i).isEmpty ? i.registrationOpen : open.contains(_keyOf(i)));
     }
     return _all.where((i) => _keyOf(i) == key);
   }

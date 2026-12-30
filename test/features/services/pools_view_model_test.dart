@@ -134,6 +134,34 @@ void main() {
       expect(vm.resultCount, 4);
     });
 
+    test('dönemsiz program: kaydı açıksa "Kaydı açık olanlar"da, her durumda "Tüm dönemler"de; dönem seçilince yok', () async {
+      ServiceItem termless(String id, RegistrationStatus reg) => ServiceItem(id: id, title: id, registration: reg, minAge: 13);
+      final items = [
+        ...gursu,
+        termless('donemsiz-acik', open),
+        termless('donemsiz-kapali', const RegistrationStatus(code: RegistrationCode.salesEnded)),
+      ];
+      when(() => repo.items('fac-fethiye')).thenAnswer((_) async => Success(items));
+      final vm = PoolsViewModel(repo);
+      await vm.load();
+      expect(vm.terms.map((t) => t.label), ['4. Dönem', '5. Dönem', '6. Dönem']);
+      expect(vm.openCount, 3);
+      expect(vm.offered.map((i) => i.id), ['uye', 'okul', 'donemsiz-acik', 'kapali']);
+      vm.selectTerm(PoolsViewModel.allTerms);
+      expect(vm.resultCount, 8);
+      vm.selectTerm('5. Dönem');
+      expect(vm.resultCount, 4);
+    });
+
+    test('yalnız dönemsiz programı olan havuzda dönem kutusu yok, hepsi listede', () async {
+      when(() => repo.items('fac-fethiye')).thenAnswer((_) async => const Success([ServiceItem(id: 'a', title: 'a', registration: open)]));
+      final vm = PoolsViewModel(repo);
+      await vm.load();
+      expect(vm.terms, isEmpty);
+      expect(vm.termKey, isNull);
+      expect(vm.offered.map((i) => i.id), ['a']);
+    });
+
     test('"Tüm dönemler" bütün programları gösterir, açılış şeridi yok', () async {
       final vm = PoolsViewModel(repo);
       await vm.load();

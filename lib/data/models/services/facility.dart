@@ -18,6 +18,10 @@ abstract class AgeRules with _$AgeRules {
   factory AgeRules.fromJson(Map<String, dynamic> json) => _$AgeRulesFromJson(json);
 }
 
+/// Tesise bağlı olmayan yüzme programlarının Havuzlar'daki kartı: sunucuda tesis değil, kimliği uygulamada sabit. Adı
+/// boştur, kart başlığı çeviriden yazılır.
+const offSitePoolId = '*tesissiz';
+
 /// Havuz (tesis) kartı: Fethiye, Mihraplı, Gürsu, Kestel.
 @freezed
 abstract class Pool with _$Pool {
@@ -129,6 +133,9 @@ abstract class ServiceItem with _$ServiceItem {
 
     /// Branş anahtarı (canlı `sporDaliSlug`); boş → bilinmiyor.
     @Default('') String branch,
+
+    /// Tesissiz programın yeri (canlı `yer`, düz metin); tesisli programda boş.
+    @Default('') String place,
   }) = _ServiceItem;
 
   factory ServiceItem.fromJson(Map<String, dynamic> json) => _$ServiceItemFromJson(json);

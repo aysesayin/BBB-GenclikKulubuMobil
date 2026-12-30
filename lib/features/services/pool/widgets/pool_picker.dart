@@ -53,6 +53,7 @@ class _PoolCard extends StatelessWidget {
     final l = context.l10n;
     final width = context.easyMode ? 184.0 : 160.0;
     final open = pool.openCount;
+    final name = pool.id == offSitePoolId ? l.svcOffSiteTitle : pool.name;
     final status = open == null ? null : (open > 0 ? l.havuzOpenCount('$open') : l.havuzNoneOpen);
     return Pressable(
       onTap: onTap,
@@ -62,7 +63,7 @@ class _PoolCard extends StatelessWidget {
       checked: selected,
       inMutuallyExclusiveGroup: true,
       borderRadius: BorderRadius.circular(AppRadii.lg),
-      semanticLabel: [pool.name, pool.district, ?status].where((s) => s.isNotEmpty).join(', '),
+      semanticLabel: [name, pool.district, ?status].where((s) => s.isNotEmpty).join(', '),
       child: ExcludeSemantics(
           child: AnimatedContainer(
             duration: AppDurations.chip,
@@ -106,7 +107,7 @@ class _PoolCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          pool.name,
+                          name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink, height: 1.3),

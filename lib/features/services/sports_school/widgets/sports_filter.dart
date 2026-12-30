@@ -9,6 +9,9 @@ import '../../widgets/group_format.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/sports_school_view_model.dart';
 
+/// Dönemin görünen adı; dönemsiz programların satırında ([noTermId]) çeviriden.
+String sportTermLabel(AppLocalizations l, SportTerm term) => term.id == noTermId ? l.svcSportsNoTerm : term.label;
+
 /// Spor Okulları süzgeci: liste kaydırılırken yerinde duran iki seçim kutusu (Dönem, Yaş). Dokununca alt sayfada
 /// liste açılır; uzun dönem adları ve çok sayıda yaş grubu yatay kaydırma gerektirmez. Kolay Mod'da alt alta.
 class SportsFilterBar extends StatelessWidget {
@@ -30,7 +33,7 @@ class SportsFilterBar extends StatelessWidget {
         : SportsPickerField(
             field: l.svcSportsTermField,
             caption: term.group.isEmpty ? l.svcSportsTermField : _withoutYears(term.group),
-            value: term.label,
+            value: sportTermLabel(l, term),
             onTap: () async {
               final id = await pickSportTerm(context, vm);
               if (id != null) vm.selectTerm(id);
@@ -201,7 +204,7 @@ class _TermRow extends StatelessWidget {
       haptic: PressHaptic.selection,
       selected: selected,
       borderRadius: br,
-      semanticLabel: [term.label, sub].where((s) => s.isNotEmpty).join(', '),
+      semanticLabel: [sportTermLabel(l, term), sub].where((s) => s.isNotEmpty).join(', '),
       child: ExcludeSemantics(
         child: AnimatedContainer(
           duration: AppDurations.chip,
@@ -219,7 +222,7 @@ class _TermRow extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(term.label, style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink, height: 1.25)),
+                    Text(sportTermLabel(l, term), style: AppTypography.body(16, weight: FontWeight.w900, color: p.ink, height: 1.25)),
                     if (sub.isNotEmpty) ...[
                       const SizedBox(height: 3),
                       Text(sub, style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut)),

@@ -79,7 +79,7 @@ abstract final class CartMappers {
       title: LiveJson.str(k, 'programAdi'),
       itemId: programId,
       sessionId: grupId,
-      facilityName: LiveJson.str(k, 'tesisAdi'),
+      facilityName: LiveJson.place(k),
       start: LiveJson.dateTime(k['baslangicTarihi'], k['baslangicSaati']),
       end: LiveJson.date(k['bitisTarihi']),
       groupName: LiveJson.str(k, 'grupAdi').trim(),
@@ -302,7 +302,7 @@ abstract final class ProgramApplicationMappers {
     return ProgramApplication(
       programId: LiveJson.str(p, 'id'),
       title: LiveJson.str(p, 'ad'),
-      facilityName: LiveJson.str(p, 'tesisAdi'),
+      facilityName: LiveJson.place(p),
       left: (p['kalanKontenjan'] as num?)?.toInt(),
       waitlistOpen: LiveJson.flag(p, 'beklemeListesiAcikMi'),
       // TODO(varsayım): yüzme beyanı kriteri detayda dönmüyor; seans ekranıyla aynı kural (yüzme kategorisi/branşı).

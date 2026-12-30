@@ -50,7 +50,7 @@ abstract final class ProjectMappers {
     return ProjectProgram(
       item: FacilityMappers.serviceItem(j, facilityId: facilityId),
       facilityId: facilityId,
-      facilityName: LiveJson.str(j, 'tesisAdi'),
+      facilityName: LiveJson.place(j),
       termName: LiveJson.str(j, 'donemAdi'),
     );
   }

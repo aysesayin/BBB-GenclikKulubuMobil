@@ -38,7 +38,8 @@ class LiveFacilityService extends FacilityService {
   static const _missing = NotFoundException(code: 'live.yok');
 
   /// Havuzlar + kartlardaki "N hizmette kayıt açık" sayısı. Kaydı açık programlar isteği isteğe bağlıdır: hata verirse
-  /// kartta sayı satırı çizilmez.
+  /// kartta sayı satırı çizilmez. Tesise bağlı olmayan yüzme programı varsa sona [offSitePoolId] kartı eklenir; o istek
+  /// de isteğe bağlıdır (hata verirse kart çıkmaz).
   @override
   Future<ApiResult<PoolCatalog>> pools() async {
     final all = await Future.wait<ApiResult<Object?>>([
@@ -49,12 +50,17 @@ class LiveFacilityService extends FacilityService {
         parse: (d) => d,
         cacheKey: 'live.programlar.acik',
       ),
+      _live.get(LiveEndpoints.programs, query: _offSitePrograms, parse: (d) => d, cacheKey: 'live.programlar.tesissiz'),
     ]);
-    final (facilities, open) = (all[0], all[1]);
+    final (facilities, open, offSite) = (all[0], all[1], all[2]);
     if (facilities case Failure(:final error)) return Failure(error);
     try {
       return Success(
-        FacilityMappers.poolCatalog(_rows(facilities.dataOrNull), acikProgramlar: open is Success ? _rows(open.dataOrNull) : null),
+        FacilityMappers.poolCatalog(
+          _rows(facilities.dataOrNull),
+          acikProgramlar: open is Success ? _rows(open.dataOrNull) : null,
+          tesissizProgramlar: _rows(offSite.dataOrNull),
+        ),
         fromCache: facilities is Success && facilities.fromCache,
       );
     } on Object catch (e) {
@@ -64,14 +70,21 @@ class LiveFacilityService extends FacilityService {
 
   /// Havuzun yalnız yüzme programları (tesisin başka branşları, ör. voleybol okulu, Spor Okulları'nda).
   @override
-  Future<ApiResult<List<ServiceItem>>> items(String facilityId) => _live.get(
-    LiveEndpoints.programs,
-    query: {'tesisId': facilityId, 'projeDisi': true, 'sayfa': 1, 'boyut': _pageSize},
-    parse: (d) => FacilityMappers.poolOrder(
-      _rows(d).where(FacilityMappers.isSwim),
-    ).map((j) => FacilityMappers.serviceItem(j, facilityId: facilityId)).toList(),
-    cacheKey: 'live.programlar.$facilityId',
-  );
+  Future<ApiResult<List<ServiceItem>>> items(String facilityId) => facilityId == offSitePoolId
+      ? _live.get(
+          LiveEndpoints.programs,
+          query: _offSitePrograms,
+          parse: (d) => FacilityMappers.poolOrder(FacilityMappers.offSiteSwim(_rows(d))).map(FacilityMappers.serviceItem).toList(),
+          cacheKey: 'live.programlar.tesissiz',
+        )
+      : _live.get(
+          LiveEndpoints.programs,
+          query: {'tesisId': facilityId, 'projeDisi': true, 'sayfa': 1, 'boyut': _pageSize},
+          parse: (d) => FacilityMappers.poolOrder(
+            _rows(d).where(FacilityMappers.isSwim),
+          ).map((j) => FacilityMappers.serviceItem(j, facilityId: facilityId)).toList(),
+          cacheKey: 'live.programlar.$facilityId',
+        );
 
   /// Takvim [from]–[to] aralığı tam istenir ([_calendar]); program detayı (başlık, uygunluk) ve katılımcılar (profil +
   /// çocuklar) ayrı uçlardan eklenir.
@@ -252,6 +265,9 @@ class LiveFacilityService extends FacilityService {
   /// `projeDisi`: etkin bir projeye bağlı programlar havuz, spor okulu ve tenis listelerinde yok, yalnız projede görünür
   /// (site de böyle sorar). Eski sunucu bilmediği süzgeci yok sayar.
   static const _openPrograms = {'sadeceKayitAcik': true, 'projeDisi': true, 'sayfa': 1, 'boyut': _pageSize};
+
+  /// Tesise bağlı olmayan programlar (ör. açık su yüzme kursu); site de böyle sorar.
+  static const _offSitePrograms = {'tesissiz': true, 'projeDisi': true, 'sayfa': 1, 'boyut': _pageSize};
 
   /// `sporOkulu`: yalnız spor okulu programları (site gibi); havuz hizmetleri, takımlar ve kort kiralama gelmez.
   static const _schoolPrograms = {'sporOkulu': true, ..._openPrograms};
