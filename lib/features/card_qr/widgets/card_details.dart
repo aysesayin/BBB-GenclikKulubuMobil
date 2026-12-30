@@ -5,11 +5,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/card/digital_card.dart';
 import '../../../l10n/l10n.dart';
-import 'card_color_picker.dart';
 
 /// Kartım › "Kart bilgileri": kartın ayrıntıları alt alta. Değeri olmayan satır çizilmez (canlıda üye no yok; seviye
-/// rozeti yoksa seviye satırı da yok). Kullanıcı kodu satırının yanındaki düğme kodu kopyalar ([onCopyCode]). En altta
-/// kart rengi seçimi ([CardColorPicker], `CardViewModel` ister).
+/// rozeti yoksa seviye satırı da yok). Kullanıcı kodu satırının yanındaki düğme kodu kopyalar ([onCopyCode]).
 class CardDetails extends StatelessWidget {
   const CardDetails({super.key, required this.card, this.levelName, this.onCopyCode});
 
@@ -48,8 +46,6 @@ class CardDetails extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        const CardColorPicker(),
       ],
     );
   }

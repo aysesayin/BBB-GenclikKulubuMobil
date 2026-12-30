@@ -3,13 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/card_palette.dart';
 import '../../../core/widgets/cached_qr.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import 'motion.dart';
 
-/// Dijital Gençlik Kartı (300×190): ön yüz mor gradyan + holografik parlama,
-/// arka yüz QR + check-in kodu. [flip] 0 → ön, 1 → arka (rotateY 180°).
+/// Dijital Gençlik Kartı (300×190): ön yüz üye kartının varsayılan rengi ([CardPalette.bursa]) +
+/// parlama, arka yüz QR + check-in kodu. [flip] 0 → ön, 1 → arka (rotateY 180°).
 class SummitCard extends StatelessWidget {
   const SummitCard({
     super.key,
@@ -67,13 +68,15 @@ class _Front extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    const k = CardPalette.bursa;
+    final white = p.paper;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: p.buanGradient,
+        gradient: k.gradient(300 / 190),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: p.onBuan.withValues(alpha: .15)),
-        boxShadow: [BoxShadow(color: p.buanShadow.withValues(alpha: .67), blurRadius: 70, offset: const Offset(0, 30))],
+        border: Border.all(color: k.on.withValues(alpha: .15)),
+        boxShadow: [BoxShadow(color: k.shadow.withValues(alpha: .67), blurRadius: 70, offset: const Offset(0, 30))],
       ),
       child: Stack(
         children: [
@@ -90,12 +93,13 @@ class _Front extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment(-dir.x + shift, -dir.y),
                       end: Alignment(dir.x + shift, dir.y),
+                      // Üye kartının parlaması: renkli ışık yeşil zeminde yazıyı 4,5:1'in altına düşürürdü.
                       colors: [
-                        p.onBuan.withValues(alpha: 0),
-                        p.glow.withValues(alpha: .33),
-                        p.hotFill.withValues(alpha: .27),
-                        p.secondary.withValues(alpha: .33),
-                        p.onBuan.withValues(alpha: 0),
+                        white.withValues(alpha: 0),
+                        white.withValues(alpha: .28 * k.sheen),
+                        white.withValues(alpha: .12 * k.sheen),
+                        white.withValues(alpha: .2 * k.sheen),
+                        white.withValues(alpha: 0),
                       ],
                       stops: const [.2, .38, .48, .58, .76],
                     ),
@@ -125,7 +129,7 @@ class _Front extends StatelessWidget {
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
-                              child: Text(l.brandCity, maxLines: 1, style: AppTypography.script(19, color: p.onBuan)),
+                              child: Text(l.brandCity, maxLines: 1, style: AppTypography.script(19, color: k.script)),
                             ),
                             FittedBox(
                               fit: BoxFit.scaleDown,
@@ -133,7 +137,7 @@ class _Front extends StatelessWidget {
                               child: Text(
                                 l.brandClub,
                                 maxLines: 1,
-                                style: AppTypography.display(17, height: .9, color: p.onBuan).copyWith(letterSpacing: .6),
+                                style: AppTypography.display(17, height: .9, color: k.on).copyWith(letterSpacing: .6),
                               ),
                             ),
                           ],
@@ -172,14 +176,14 @@ class _Front extends StatelessWidget {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.display(26, height: 1, color: p.onBuan),
+                        style: AppTypography.display(26, height: 1, color: k.on),
                       ),
                       const SizedBox(height: 2),
-                      // Saydamlık yok: mor zeminde düz beyaz ≥4.5:1 (WCAG 1.4.3).
+                      // Saydamlık yok: yeşil zeminde düz beyaz ≥4.5:1 (WCAG 1.4.3).
                       if (memberNo.isNotEmpty)
                         Text(
                           l.onbSummitMemberNo(memberNo),
-                          style: AppTypography.number(12, color: p.onBuan).copyWith(letterSpacing: 1.5),
+                          style: AppTypography.number(12, color: k.on).copyWith(letterSpacing: 1.5),
                         ),
                     ],
                   ),

@@ -24,6 +24,7 @@ import '../utils/keep_awake.dart';
 import '../view_model/card_usage_view_model.dart';
 import '../view_model/card_view_model.dart';
 import '../widgets/card_actions.dart';
+import '../widgets/card_color_picker.dart';
 import '../widgets/card_details.dart';
 import '../widgets/card_flip.dart';
 import '../widgets/card_guest_wall.dart';
@@ -31,8 +32,8 @@ import '../widgets/card_usage.dart';
 import '../widgets/holo_card.dart';
 
 /// D1 · Kartım sekmesi. Misafirde yumuşak duvar; üyede sırasıyla: çevrilebilir kart (ön yüz ad + kullanıcı kodu, sağ
-/// üstte küçük QR simgesi; arka yüz dinamik QR + kod; QR sayfada açık durmaz), "Kart bilgileri", "QR Oku" / "QR Göster",
-/// tek şeritte bakiyeler, "Kartımla kullanılanlar" (Fırsatlarım, Hediyelerim, Kuponlarım, İndirimlerim — her satır kendi
+/// üstte küçük QR simgesi; arka yüz dinamik QR + kod; QR sayfada açık durmaz), kart rengi, "Kart bilgileri", "QR Oku" /
+/// "QR Göster", tek şeritte bakiyeler, "Kartımla kullanılanlar" (Fırsatlarım, Hediyelerim, Kuponlarım, İndirimlerim — her satır kendi
 /// ekranına) ve "Son günü yaklaşanlar". Sekme her açıldığında kart eğik ve aşağıdan yerine oturur, altındakiler sırayla
 /// belirir ("hareketi azalt"ta animasyonsuz).
 /// Kolay Mod: tam genişlik alt alta butonlar.
@@ -182,13 +183,9 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
       ..showSnackBar(SnackBar(content: Text(context.l10n.cardUserCodeCopied)));
   }
 
-  void _showDetails(CardViewModel vm, DigitalCard card, VoidCallback? copy, String? level) => AppSheet.show<void>(
+  void _showDetails(DigitalCard card, VoidCallback? copy, String? level) => AppSheet.show<void>(
     context,
-    // Kart rengi seçimi modeli ister; alt sayfa kök gezginde açıldığından açıkça taşınır.
-    builder: (_) => ChangeNotifierProvider.value(
-      value: vm,
-      child: CardDetails(card: card, levelName: level, onCopyCode: copy),
-    ),
+    builder: (_) => CardDetails(card: card, levelName: level, onCopyCode: copy),
   );
 
   @override
@@ -285,18 +282,23 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                 ),
               },
             ),
-            if (card != null)
+            if (card != null) ...[
+              // Kartın hemen altında: renk değişirken kart görünür. Arka yüzdeyken de çalışır (arka yüz aynı palette).
               _Reveal(
                 animation: intro,
-                begin: .30,
+                begin: .28,
+                child: const Padding(padding: EdgeInsets.only(top: 24), child: CardColorPicker()),
+              ),
+              _Reveal(
+                animation: intro,
+                begin: .34,
                 // Çevirme ipucu solda, "Kart bilgileri" (alt sayfa) sağda: ayrıntılar sayfada yer kaplamaz.
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 12, 0),
+                  padding: const EdgeInsetsDirectional.fromSTEB(24, 4, 12, 0),
                   child: Row(
                     children: [
                       Expanded(
-                        // Kendi düğümü: ekran okuyucu odağı (ve kontrast ölçümü) yalnız yazıyı kapsar, satırın tamamını
-                        // değil; eğik kartın alt gölgesi satırın üst kenarına taşar.
+                        // Kendi düğümü: ekran okuyucu odağı (ve kontrast ölçümü) yalnız yazıyı kapsar, satırın tamamını değil.
                         child: Semantics(
                           container: true,
                           child: Text(
@@ -308,7 +310,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                       // Büyük yazıda (320 px, ×2) düğme satırı taşırmaz: etiketi kendi payında alt satıra geçer.
                       Flexible(
                         child: TextButton.icon(
-                          onPressed: () => _showDetails(vm, card, copy, level),
+                          onPressed: () => _showDetails(card, copy, level),
                           style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), foregroundColor: p.teal),
                           icon: AppIcon(AppIcons.info, size: 16, color: p.teal, strokeWidth: 2.4),
                           label: Text(
@@ -321,10 +323,11 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                   ),
                 ),
               ),
+            ],
             _Reveal(
               animation: intro,
               begin: .40,
-              child: const Padding(padding: EdgeInsets.fromLTRB(20, 16, 20, 0), child: CardActions()),
+              child: const Padding(padding: EdgeInsets.fromLTRB(20, 12, 20, 0), child: CardActions()),
             ),
             _Reveal(
               animation: intro,

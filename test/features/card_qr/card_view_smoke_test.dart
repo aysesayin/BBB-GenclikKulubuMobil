@@ -350,20 +350,17 @@ void main() {
     CardPalette shown(WidgetTester tester) => tester.widget<HoloCard>(find.byType(HoloCard, skipOffstage: false)).palette;
     Finder swatch(CardColor c) => find.byKey(Key('cardColor-${c.code}'));
 
-    Future<void> openDetails(WidgetTester tester) async {
-      await tester.tap(find.text('Kart bilgileri'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
-      await tester.ensureVisible(find.byType(CardColorPicker));
-      await tester.pump();
-    }
-
     testWidgets('varsayılan Bursa yeşili; daireye dokununca kart hemen değişir ve hesaba yazılır, arka yüz de', (tester) async {
       when(() => repo.setColor(any())).thenAnswer((_) async => const Success(null));
       final handle = tester.ensureSemantics();
       await open(tester);
       expect(shown(tester), CardPalette.bursa);
-      await openDetails(tester);
+      // Kartın altında, "Kart bilgileri"nin üstünde; kaydırmadan kart ve bütün daireler tek satırda görünür.
       expect(find.text('Kart rengi'), findsOneWidget);
+      expect(tester.getRect(find.byType(HoloCard)).top, greaterThan(0));
+      expect(tester.getTopLeft(find.byType(CardColorPicker)).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(HoloCard)).dy));
+      expect(tester.getBottomLeft(find.byType(CardColorPicker)).dy, lessThanOrEqualTo(tester.getTopLeft(find.text('Kart bilgileri')).dy));
+      expect({for (final c in CardColor.values) tester.getTopLeft(swatch(c)).dy}, hasLength(1));
       const names = ['Bursa yeşili', 'Beyaz', "BU'AN moru", 'Turkuaz', 'Lacivert', 'Mercan', 'Gece'];
       for (final (i, c) in CardColor.values.indexed) {
         expect(
@@ -379,22 +376,40 @@ void main() {
       expect(tester.getSemantics(swatch(CardColor.bursa)), containsSemantics(label: 'Bursa yeşili', isSelected: false));
       verify(() => repo.setColor(CardColor.navy)).called(1);
       handle.dispose();
-      Navigator.of(tester.element(find.byType(CardDetails))).pop();
-      await tester.pump(const Duration(milliseconds: 600));
+      // Kart arka yüzdeyken de seçilir: QR açık kalır, arka yüzün zemini değişir.
       await flip(tester, 'Ayşe Su');
-      expect(tester.widget<CardBackFace>(find.byType(CardBackFace)).palette, CardPalette.navy);
+      CardPalette back() => tester.widget<CardBackFace>(find.byType(CardBackFace)).palette;
+      expect(back(), CardPalette.navy);
+      await tester.tap(swatch(CardColor.coral));
+      await tester.pump();
+      expect(back(), CardPalette.coral);
+      expect(find.text('QR Okut'), findsOneWidget);
       await disposeApp(tester);
     });
 
-    testWidgets('uç sunucuda yoksa (404) eski renge döner, hata alt sayfada yazar; yeni seçimde silinir', (tester) async {
+    testWidgets('"Kart bilgileri" sayfasında renk seçimi yok', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Kart bilgileri'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(CardDetails), findsOneWidget);
+      expect(find.byType(CardColorPicker), findsOneWidget);
+      expect(find.descendant(of: find.byType(CardDetails), matching: find.byType(CardColorPicker)), findsNothing);
+      await disposeApp(tester);
+    });
+
+    testWidgets('uç sunucuda yoksa (404) eski renge döner, hata dairelerin altında yazar; yeni seçimde silinir', (tester) async {
       when(() => repo.setColor(any())).thenAnswer((_) async => const Failure(UnavailableException()));
       await open(tester);
-      await openDetails(tester);
       await tester.tap(swatch(CardColor.coral));
       await tester.pump();
       await tester.pump();
       expect(shown(tester), CardPalette.bursa);
       expect(find.byKey(const Key('cardColorError')), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('cardColorError'))).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(swatch(CardColor.coral)).dy),
+      );
       expect(find.text('Bu bölüm şu an kullanılamıyor.'), findsOneWidget);
       expect(tester.takeException(), isNull);
       when(() => repo.setColor(any())).thenAnswer((_) async => const Success(null));
@@ -406,22 +421,23 @@ void main() {
       await disposeApp(tester);
     });
 
-    testWidgets('alt sayfa kapandıktan sonra gelen hata snackbar ile bildirilir', (tester) async {
+    testWidgets('seçici kaydırılıp ekrandan çıktıktan sonra gelen hata snackbar ile bildirilir', (tester) async {
       final reply = Completer<ApiResult<void>>();
       when(() => repo.setColor(any())).thenAnswer((_) => reply.future);
-      await open(tester);
-      await openDetails(tester);
+      await open(tester, size: const Size(320, 480));
       await tester.tap(swatch(CardColor.night));
       await tester.pump();
-      Navigator.of(tester.element(find.byType(CardDetails))).pop();
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
       expect(shown(tester), CardPalette.night);
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pump();
+      expect(find.byType(CardColorPicker, skipOffstage: false), findsNothing);
       reply.complete(const Failure(NetworkException()));
       await tester.pump();
       await tester.pump();
-      expect(shown(tester), CardPalette.bursa);
       expect(find.byType(SnackBar), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, 3000));
+      await tester.pump();
+      expect(shown(tester), CardPalette.bursa);
       await disposeApp(tester);
     });
 
@@ -450,14 +466,32 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await open(tester, size: const Size(320, 640), easyMode: true);
-      await tester.ensureVisible(find.text('Kart bilgileri'));
+      await tester.ensureVisible(find.byType(CardColorPicker));
       await tester.pump();
-      await openDetails(tester);
-      expect(tester.takeException(), isNull);
       for (final c in CardColor.values) {
         expect(tester.getSize(swatch(c)).shortestSide, greaterThanOrEqualTo(56));
         expect(tester.getRect(swatch(c)).right, lessThanOrEqualTo(320));
       }
+      when(() => repo.setColor(any())).thenAnswer((_) async => const Failure(UnavailableException()));
+      await tester.tap(swatch(CardColor.navy));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('cardColorError')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await disposeApp(tester);
+    });
+
+    testWidgets('320 px: daireler tek satırda, kart ve daireler kaydırmadan birlikte görünür', (tester) async {
+      await open(tester, size: const Size(320, 568));
+      expect({for (final c in CardColor.values) tester.getTopLeft(swatch(c)).dy}, hasLength(1));
+      for (final c in CardColor.values) {
+        expect(tester.getSize(swatch(c)).shortestSide, greaterThanOrEqualTo(44));
+      }
+      expect(tester.getRect(swatch(CardColor.bursa)).left, greaterThanOrEqualTo(0));
+      expect(tester.getRect(swatch(CardColor.night)).right, lessThanOrEqualTo(320));
+      expect(tester.getRect(find.byType(HoloCard)).top, greaterThan(0));
+      expect(tester.getRect(swatch(CardColor.night)).bottom, lessThan(568 - AppSpacing.tabBarHeight));
+      expect(tester.takeException(), isNull);
       await disposeApp(tester);
     });
   });

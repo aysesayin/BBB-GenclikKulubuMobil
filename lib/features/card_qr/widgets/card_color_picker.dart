@@ -8,9 +8,9 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 import '../view_model/card_view_model.dart';
 
-/// Kartım › "Kart bilgileri" › "Kart rengi": dokununca kart hemen değişir, seçim hesaba yazılır
-/// ([CardViewModel.setColor]). Yazılamazsa eski renk döner ve hata dairelerin altında yazar (snackbar alt sayfanın
-/// arkasında kalırdı); sayfa o arada kapandıysa snackbar ile bildirilir.
+/// Kartım'da kartın hemen altındaki "Kart rengi": dokununca kart hemen değişir, seçim hesaba yazılır
+/// ([CardViewModel.setColor]). Yazılamazsa eski renk döner ve hata dairelerin altında yazar; seçici o arada ekrandan
+/// çıktıysa (liste kaydırıldı, ekran kapandı) snackbar ile bildirilir. Kenar boşluğu içeridedir: kart hizasında başlar.
 class CardColorPicker extends StatefulWidget {
   const CardColorPicker({super.key});
 
@@ -59,31 +59,48 @@ class _CardColorPickerState extends State<CardColorPicker> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsetsDirectional.only(start: 4),
-            child: Semantics(
-              container: true,
-              header: true,
-              child: Text(l.cardColorTitle, style: AppTypography.body(15, weight: FontWeight.w900, color: p.ink)),
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            // Düğüm yalnız yazıyı kapsar: kartın alt gölgesi satırın sağına taşar, kontrast ölçümü onu yazı sanır.
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Semantics(
+                container: true,
+                header: true,
+                child: Text(l.cardColorTitle, style: AppTypography.body(14, weight: FontWeight.w900, color: p.ink)),
+              ),
             ),
           ),
-          const SizedBox(height: 8),
-          // Yedi daire dar telefonda da tek satıra sığsın: hedef gerekirse 44'e iner (Kolay Mod'da inmez, alt satıra geçer).
+          const SizedBox(height: 4),
+          // Yedi daire kart genişliğine yayılır ve tek satırda kalır: dar telefonda hedef 44'e, kenar boşluğu 6'ya iner.
+          // Kolay Mod'da hedef inmez; sığmazsa 4 + 3 dizilir.
           LayoutBuilder(
             builder: (context, c) {
-              final target = context.touchTarget;
-              final size = context.easyMode ? target : (c.maxWidth / CardColor.values.length).floorToDouble().clamp(44.0, target);
-              return Wrap(
-                runSpacing: 4,
-                children: [
-                  for (final c in CardColor.values)
-                    _Swatch(color: c, size: size, label: CardColorPicker.nameOf(l, c), selected: c == selected, onTap: () => _select(c)),
-                ],
+              final count = CardColor.values.length;
+              final min = context.easyMode ? context.touchTarget : 44.0;
+              final inset = c.maxWidth - 40 >= min * count ? 20.0 : 6.0;
+              final width = c.maxWidth - inset * 2;
+              final oneRow = width >= min * count;
+              final size = oneRow ? (width / count).floorToDouble().clamp(min, 56.0) : min;
+              return Padding(
+                padding: EdgeInsetsDirectional.only(start: oneRow ? inset : 20, end: oneRow ? inset : 0),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SizedBox(
+                    width: size * (oneRow ? count : (count / 2).ceil()),
+                    child: Wrap(
+                      children: [
+                        for (final c in CardColor.values)
+                          _Swatch(color: c, size: size, label: CardColorPicker.nameOf(l, c), selected: c == selected, onTap: () => _select(c)),
+                      ],
+                    ),
+                  ),
+                ),
               );
             },
           ),
           if (_error case final e?)
             Padding(
-              padding: const EdgeInsetsDirectional.only(start: 4, top: 8),
+              padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
               child: Semantics(
                 container: true,
                 liveRegion: true,
@@ -94,7 +111,6 @@ class _CardColorPickerState extends State<CardColorPicker> {
       ),
     );
   }
-
 }
 
 /// Renk dairesi: kartın kendi gradyanı; seçiliyse mürekkep halka ve onay işareti.
