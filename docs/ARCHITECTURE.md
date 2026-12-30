@@ -185,6 +185,14 @@ Aynı klasörde birden fazla oturum (kişi ya da ajan) aynı anda çalışabilir
 yatay kaydırmalı listeler dikey tek sütuna döner, en fazla 4 ana eylem büyük kartlarla gösterilir, ikincil menü
 satırları "Daha fazla" altına alınır, sayılar ve CTA'lar büyür. Ayarlar → Görünüm'de anahtar var (profile özelliği).
 
+## Tanıtım turu
+
+`lib/features/tour`: ana sayfa ilk kez göründüğünde bir kez açılan, "Geç" ile kapanan tur (ana sayfa, Etkinlikler
+kısayolu, Kartım, BUAN, Profil). `TourHost` ana kabuğu sarar; gösterilecek öğe `TourTarget(spot: …)` ile sarılır,
+adımlar ve metin anahtarları `AppTour.steps` içindedir. Ekranda yeri olmayan adım (gizli sekme, kaydırınca gelen
+kısayol) atlanır. Görüldü bilgisi cihazda `AppTour.storeKey` ile tutulur (çıkışta silinmez); testte bu anahtar önceden
+yazılarak tur atlanır. Yeni adım: `TourSpot`'a değer, öğeye `TourTarget`, `AppTour.steps`'e satır, `tour_*.arb`'a metin.
+
 ## Erişilebilirlik (WCAG 2.2 AA)
 
 Uygulama WCAG 2.2 AA'yı hedefler. Yeni ekranda şunlar korunur:

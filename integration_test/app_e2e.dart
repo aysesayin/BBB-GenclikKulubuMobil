@@ -20,6 +20,7 @@ import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/locale_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/theme_controller.dart';
+import 'package:bbb_genclik_kulubu_app/features/tour/app_tour.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -68,6 +69,8 @@ Future<void> startApp(WidgetTester tester, {E2eSignIn? signIn, ThemeMode themeMo
   await sl<ThemeController>().setMode(themeMode);
   await session.markOnboardingSeen();
   await session.markPermissionsShown();
+  // Tanıtım turu senaryoların dokunuşlarını kesmesin (kendi widget testi var).
+  await sl<CacheStore>().writeBool(AppTour.storeKey, value: true);
   if (signIn != null) await _seedSession(signIn.session);
 
   // main.dart ile aynı: geri yükleme ve bağlantı izleme ilk kareyi beklemez (push E2E'de kapalı: FCM define'ı yok).

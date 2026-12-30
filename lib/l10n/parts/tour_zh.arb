@@ -1,0 +1,19 @@
+{
+  "@@locale": "zh",
+  "tourStepCounter": "{current} / {total}",
+  "tourSkip": "跳过",
+  "tourNext": "下一步",
+  "tourDone": "开始",
+  "tourHomeTitle": "这里是首页",
+  "tourHomeBody": "活动、课程、泳池和场馆都在这里。无论在应用的哪个页面，点按“探索”即可回到这里。",
+  "tourEventsTitle": "在这里报名活动",
+  "tourEventsBody": "点按“活动”，选择喜欢的活动，几步即可完成报名。",
+  "tourCardTitle": "你的二维码卡在这里",
+  "tourCardBody": "进入场馆或活动时，打开“我的卡”，向工作人员出示二维码。",
+  "tourCardBodyGuest": "登录后，你的二维码卡会显示在这里。进入场馆或活动时向工作人员出示。",
+  "tourBuanTitle": "完成任务，赚取 BUAN",
+  "tourBuanBody": "完成任务即可累积 BUAN 积分。任务和积分都在这个标签页。",
+  "tourProfileTitle": "你的账户和报名",
+  "tourProfileBody": "你的报名、文件和设置都在“个人资料”中，也可以在那里更改显示方式和语言。",
+  "tourProfileBodyGuest": "点按“个人资料”即可登录或注册。你的报名和设置也会在那里。"
+}

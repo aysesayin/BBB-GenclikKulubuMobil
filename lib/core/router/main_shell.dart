@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/models/profile/child_access.dart';
 import '../../features/services/pending_payment/pending_payment_host.dart';
+import '../../features/tour/tour_target.dart';
+import '../../features/tour/widgets/tour_host.dart';
 import '../../l10n/l10n.dart';
 import '../network/api_endpoints.dart';
 import '../network/live_features.dart';
@@ -29,10 +31,13 @@ class MainShell extends StatelessWidget {
   // Canlı modda mock veri gösterilmez: karşılığı olmayan sekme çizilmez (demo şeridi yok).
   // Ödeme bekleyen başvuru ya da yer teklifi varsa her sekmenin üstünde süreli işler şeridi (bkz. [PendingPaymentHost]).
   @override
-  Widget build(BuildContext context) => Scaffold(
-    extendBody: true,
-    body: PendingPaymentHost(child: shell),
-    bottomNavigationBar: AppTabBar(index: shell.currentIndex, onTap: _go),
+  Widget build(BuildContext context) => TourHost(
+    homeActive: shell.currentIndex == 0,
+    child: Scaffold(
+      extendBody: true,
+      body: PendingPaymentHost(child: shell),
+      bottomNavigationBar: AppTabBar(index: shell.currentIndex, onTap: _go),
+    ),
   );
 }
 
@@ -67,6 +72,8 @@ class AppTabBar extends StatelessWidget {
       (AppIcons.buanTab, l.tabBuan, l.tabBuan),
       (AppIcons.user, l.tabProfile, l.tabProfile),
     ];
+    // Tanıtım turunun gösterdiği sekmeler (dal sırasıyla).
+    const spots = {0: TourSpot.home, 3: TourSpot.buan, 4: TourSpot.profile};
     // Karşılığı olmayan sekme çizilmez; dal sırası (i) değişmez, Kartım ortada kalır.
     final visible = [
       for (var i = 0; i < items.length; i++)
@@ -91,7 +98,10 @@ class AppTabBar extends StatelessWidget {
               Expanded(
                 child: i == 2
                     ? _CenterItem(icon: items[i].$1, label: items[i].$2, semantics: items[i].$3, active: index == i, onTap: () => onTap(i))
-                    : _Item(icon: items[i].$1, label: items[i].$2, semantics: items[i].$3, active: index == i, onTap: () => onTap(i)),
+                    : _tourTarget(
+                        spots[i],
+                        _Item(icon: items[i].$1, label: items[i].$2, semantics: items[i].$3, active: index == i, onTap: () => onTap(i)),
+                      ),
               ),
           ],
         ),
@@ -99,6 +109,8 @@ class AppTabBar extends StatelessWidget {
     );
   }
 }
+
+Widget _tourTarget(TourSpot? spot, Widget child) => spot == null ? child : TourTarget(spot: spot, child: child);
 
 class _Item extends StatelessWidget {
   const _Item({required this.icon, required this.label, required this.semantics, required this.active, required this.onTap});
@@ -179,33 +191,37 @@ class _CenterItem extends StatelessWidget {
         child: OverflowBox(
           maxHeight: 96,
           alignment: Alignment.bottomCenter,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(
-                  color: p.buanFill,
-                  shape: BoxShape.circle,
-                  // Seçiliyken halka turkuaz (yalnız etiket rengi değil).
-                  border: Border.all(color: active ? p.teal : p.sf, width: 4),
-                  boxShadow: [BoxShadow(color: p.buanShadow.withValues(alpha: .4), blurRadius: 18, offset: const Offset(0, 8))],
+          // Tur hedefi taşan dairenin kendisi (hücre değil).
+          child: TourTarget(
+            spot: TourSpot.card,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 62,
+                  height: 62,
+                  decoration: BoxDecoration(
+                    color: p.buanFill,
+                    shape: BoxShape.circle,
+                    // Seçiliyken halka turkuaz (yalnız etiket rengi değil).
+                    border: Border.all(color: active ? p.teal : p.sf, width: 4),
+                    boxShadow: [BoxShadow(color: p.buanShadow.withValues(alpha: .4), blurRadius: 18, offset: const Offset(0, 8))],
+                  ),
+                  alignment: Alignment.center,
+                  child: AppIcon(icon, size: 26, color: p.onBuan),
                 ),
-                alignment: Alignment.center,
-                child: AppIcon(icon, size: 26, color: p.onBuan),
-              ),
-              const SizedBox(height: 4),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: AppTypography.body(12, weight: FontWeight.w800, color: active ? p.pur : p.mut),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: AppTypography.body(12, weight: FontWeight.w800, color: active ? p.pur : p.mut),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

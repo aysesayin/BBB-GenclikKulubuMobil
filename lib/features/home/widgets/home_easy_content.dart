@@ -12,6 +12,7 @@ import '../../../data/models/profile/child_access.dart';
 import '../../../l10n/l10n.dart';
 import '../../buan/widgets/buan_tabs_header.dart';
 import '../../child_profile/child_access_policy.dart';
+import '../../tour/tour_target.dart';
 import '../home_links.dart';
 import '../view_model/home_view_model.dart';
 import 'home_deals.dart';
@@ -141,11 +142,9 @@ class HomeEasyShortcuts extends StatelessWidget {
             for (final (label, icon, color, route) in items)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: _EasyShortcutCard(
-                  label: label,
-                  icon: icon,
-                  color: color,
-                  onTap: () => openRoute(context, route),
+                child: _tourTarget(
+                  route,
+                  _EasyShortcutCard(label: label, icon: icon, color: color, onTap: () => openRoute(context, route)),
                 ),
               ),
           ],
@@ -154,6 +153,9 @@ class HomeEasyShortcuts extends StatelessWidget {
     );
   }
 }
+
+/// Etkinlikler kartı tanıtım turunda gösterilir.
+Widget _tourTarget(String route, Widget card) => route == Routes.events ? TourTarget(spot: TourSpot.events, child: card) : card;
 
 class _EasyShortcutCard extends StatelessWidget {
   const _EasyShortcutCard({required this.label, required this.icon, required this.color, required this.onTap});

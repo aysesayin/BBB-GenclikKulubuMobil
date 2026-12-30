@@ -1,0 +1,19 @@
+{
+  "@@locale": "en",
+  "tourStepCounter": "{current} / {total}",
+  "tourSkip": "Skip",
+  "tourNext": "Next",
+  "tourDone": "Get started",
+  "tourHomeTitle": "This is your home",
+  "tourHomeBody": "Events, courses, pools and facilities are here. Wherever you are in the app, tap Explore to come back.",
+  "tourEventsTitle": "Apply for events here",
+  "tourEventsBody": "Tap Events, pick one you like and apply in a few steps.",
+  "tourCardTitle": "Your QR card is here",
+  "tourCardBody": "When you enter a facility or an event, open My Card and show your QR code to the staff.",
+  "tourCardBodyGuest": "After you sign in, your QR card will be here. Show it to the staff when you enter a facility or an event.",
+  "tourBuanTitle": "Complete tasks, earn BUAN",
+  "tourBuanBody": "You collect BUAN points as you complete tasks. Your tasks and points are on this tab.",
+  "tourProfileTitle": "Your account and applications",
+  "tourProfileBody": "Your applications, documents and settings are in Profile. You can change the view and the language here too.",
+  "tourProfileBodyGuest": "Tap Profile to sign in or sign up. Your applications and settings will be here too."
+}

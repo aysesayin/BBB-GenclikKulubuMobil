@@ -22,6 +22,7 @@ import 'package:bbb_genclik_kulubu_app/core/theme/theme_color_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/theme_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/app_repository.dart';
+import 'package:bbb_genclik_kulubu_app/features/tour/app_tour.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -107,7 +108,8 @@ class AuditRoute {
 
 /// Tüm denetim dosyalarında ortak kurulum. [signedIn] false → misafir.
 Future<void> setUpAudit({bool signedIn = true}) async {
-  SharedPreferences.setMockInitialValues({});
+  // Tanıtım turu ekranların üstünü örtmesin (kendi testi: test/features/tour).
+  SharedPreferences.setMockInitialValues({AppTour.storeKey: true});
   FlutterSecureStorage.setMockInitialValues({});
   PackageInfo.setMockInitialValues(
     appName: 'Gençlik Kulübü',
