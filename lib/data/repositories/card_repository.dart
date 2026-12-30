@@ -1,10 +1,13 @@
 import '../../core/network/api_result.dart';
 import '../../core/storage/secure_storage.dart';
+import '../../core/theme/card_palette.dart';
 import '../models/card/digital_card.dart';
 import '../services/card_service.dart';
 
 abstract interface class CardRepository {
   Future<ApiResult<DigitalCard>> card();
+
+  Future<ApiResult<void>> setColor(CardColor color);
 
   /// Başarılı yanıtta 4 haneli kod çevrimdışı kullanım için güvenli depoya yazılır.
   Future<ApiResult<CardToken>> token();
@@ -26,6 +29,9 @@ class CardRepositoryImpl implements CardRepository {
 
   @override
   Future<ApiResult<DigitalCard>> card() => _service.card();
+
+  @override
+  Future<ApiResult<void>> setColor(CardColor color) => _service.setColor(color);
 
   @override
   Future<ApiResult<CardToken>> token() async {

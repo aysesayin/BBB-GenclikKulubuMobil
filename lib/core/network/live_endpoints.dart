@@ -56,6 +56,7 @@ class LiveEndpoints {
   // Profil
   static const profile = '/profil'; // GET VatandasDto, PUT
   static const profileLanguage = '/profil/dil';
+  static const profileCardColor = '/profil/kart-rengi'; // PUT {kartRengi} → {kartRengi}
   static const profileInterests = '/profil/ilgi-alanlari'; // GET {kodlar, secenekler}, PUT {kodlar} (tam liste)
   static const children = '/profil/cocuklar';
   // GET → ProfilErisimDto {profil: COCUK|YETISKIN, izinler, baglamaYolu, cikisOnayiGerekli, pinTanimli} (mobil-cocuk-profili §4)

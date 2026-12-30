@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/card_palette.dart';
 import 'package:bbb_genclik_kulubu_app/core/utils/formatters.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_reward.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
@@ -16,9 +20,12 @@ import 'package:bbb_genclik_kulubu_app/data/repositories/coupon_repository.dart'
 import 'package:bbb_genclik_kulubu_app/data/repositories/opportunity_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/profile_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/view/card_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/card_color_picker.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/card_details.dart';
+import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/card_flip.dart';
 import 'package:bbb_genclik_kulubu_app/features/card_qr/widgets/holo_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/opportunities/widgets/ticket_parts.dart';
+import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -335,6 +342,158 @@ void main() {
     expect(find.text('Kartımı oluştur'), findsOneWidget);
     verifyNever(() => repo.card());
     await disposeApp(tester);
+  });
+
+  group('kart rengi', () {
+    setUpAll(() => registerFallbackValue(CardColor.bursa));
+
+    CardPalette shown(WidgetTester tester) => tester.widget<HoloCard>(find.byType(HoloCard, skipOffstage: false)).palette;
+    Finder swatch(CardColor c) => find.byKey(Key('cardColor-${c.code}'));
+
+    testWidgets('varsayılan Bursa yeşili; daireye dokununca kart hemen değişir ve hesaba yazılır, arka yüz de', (tester) async {
+      when(() => repo.setColor(any())).thenAnswer((_) async => const Success(null));
+      final handle = tester.ensureSemantics();
+      await open(tester);
+      expect(shown(tester), CardPalette.bursa);
+      // Kartın altında, "Kart bilgileri"nin üstünde; kaydırmadan kart ve bütün daireler tek satırda görünür.
+      expect(find.text('Kart rengi'), findsOneWidget);
+      expect(tester.getRect(find.byType(HoloCard)).top, greaterThan(0));
+      expect(tester.getTopLeft(find.byType(CardColorPicker)).dy, greaterThanOrEqualTo(tester.getBottomLeft(find.byType(HoloCard)).dy));
+      expect(tester.getBottomLeft(find.byType(CardColorPicker)).dy, lessThanOrEqualTo(tester.getTopLeft(find.text('Kart bilgileri')).dy));
+      expect({for (final c in CardColor.values) tester.getTopLeft(swatch(c)).dy}, hasLength(1));
+      const names = ['Bursa yeşili', 'Beyaz', "BU'AN moru", 'Turkuaz', 'Lacivert', 'Mercan', 'Gece'];
+      for (final (i, c) in CardColor.values.indexed) {
+        expect(
+          tester.getSemantics(swatch(c)),
+          containsSemantics(label: names[i], isButton: true, isSelected: c == CardColor.bursa, isInMutuallyExclusiveGroup: true, hasTapAction: true),
+        );
+        expect(tester.getSize(swatch(c)).shortestSide, greaterThanOrEqualTo(44));
+      }
+      await tester.tap(swatch(CardColor.navy));
+      await tester.pump();
+      expect(shown(tester), CardPalette.navy);
+      expect(tester.getSemantics(swatch(CardColor.navy)), containsSemantics(label: 'Lacivert', isSelected: true));
+      expect(tester.getSemantics(swatch(CardColor.bursa)), containsSemantics(label: 'Bursa yeşili', isSelected: false));
+      verify(() => repo.setColor(CardColor.navy)).called(1);
+      handle.dispose();
+      // Kart arka yüzdeyken de seçilir: QR açık kalır, arka yüzün zemini değişir.
+      await flip(tester, 'Ayşe Su');
+      CardPalette back() => tester.widget<CardBackFace>(find.byType(CardBackFace)).palette;
+      expect(back(), CardPalette.navy);
+      await tester.tap(swatch(CardColor.coral));
+      await tester.pump();
+      expect(back(), CardPalette.coral);
+      expect(find.text('QR Okut'), findsOneWidget);
+      await disposeApp(tester);
+    });
+
+    testWidgets('"Kart bilgileri" sayfasında renk seçimi yok', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('Kart bilgileri'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(CardDetails), findsOneWidget);
+      expect(find.byType(CardColorPicker), findsOneWidget);
+      expect(find.descendant(of: find.byType(CardDetails), matching: find.byType(CardColorPicker)), findsNothing);
+      await disposeApp(tester);
+    });
+
+    testWidgets('uç sunucuda yoksa (404) eski renge döner, hata dairelerin altında yazar; yeni seçimde silinir', (tester) async {
+      when(() => repo.setColor(any())).thenAnswer((_) async => const Failure(UnavailableException()));
+      await open(tester);
+      await tester.tap(swatch(CardColor.coral));
+      await tester.pump();
+      await tester.pump();
+      expect(shown(tester), CardPalette.bursa);
+      expect(find.byKey(const Key('cardColorError')), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('cardColorError'))).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(swatch(CardColor.coral)).dy),
+      );
+      expect(find.text('Bu bölüm şu an kullanılamıyor.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      when(() => repo.setColor(any())).thenAnswer((_) async => const Success(null));
+      await tester.tap(swatch(CardColor.white));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('cardColorError')), findsNothing);
+      expect(shown(tester), CardPalette.white);
+      await disposeApp(tester);
+    });
+
+    testWidgets('seçici kaydırılıp ekrandan çıktıktan sonra gelen hata snackbar ile bildirilir', (tester) async {
+      final reply = Completer<ApiResult<void>>();
+      when(() => repo.setColor(any())).thenAnswer((_) => reply.future);
+      await open(tester, size: const Size(320, 480));
+      await tester.tap(swatch(CardColor.night));
+      await tester.pump();
+      expect(shown(tester), CardPalette.night);
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pump();
+      expect(find.byType(CardColorPicker, skipOffstage: false), findsNothing);
+      reply.complete(const Failure(NetworkException()));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(SnackBar), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, 3000));
+      await tester.pump();
+      expect(shown(tester), CardPalette.bursa);
+      await disposeApp(tester);
+    });
+
+    testWidgets('kart koyu temada da aynı renkle çizilir', (tester) async {
+      Future<BoxDecoration> face(ThemeData theme) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            locale: const Locale('tr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: const HoloCard(name: 'A', memberNo: '', semanticLabel: 'k', live: false),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        final box = find.descendant(of: find.byType(HoloCard), matching: find.byType(Container)).first;
+        return tester.widget<Container>(box).decoration! as BoxDecoration;
+      }
+
+      final light = await face(AppTheme.light);
+      expect(light.gradient!.colors, [CardPalette.bursa.start, CardPalette.bursa.end]);
+      expect(await face(AppTheme.dark), light);
+    });
+
+    testWidgets('320 px, yazı ×2 + Kolay Mod: seçici taşmaz, hedefler büyür', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester, size: const Size(320, 640), easyMode: true);
+      await tester.ensureVisible(find.byType(CardColorPicker));
+      await tester.pump();
+      for (final c in CardColor.values) {
+        expect(tester.getSize(swatch(c)).shortestSide, greaterThanOrEqualTo(56));
+        expect(tester.getRect(swatch(c)).right, lessThanOrEqualTo(320));
+      }
+      when(() => repo.setColor(any())).thenAnswer((_) async => const Failure(UnavailableException()));
+      await tester.tap(swatch(CardColor.navy));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('cardColorError')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await disposeApp(tester);
+    });
+
+    testWidgets('320 px: daireler tek satırda, kart ve daireler kaydırmadan birlikte görünür', (tester) async {
+      await open(tester, size: const Size(320, 568));
+      expect({for (final c in CardColor.values) tester.getTopLeft(swatch(c)).dy}, hasLength(1));
+      for (final c in CardColor.values) {
+        expect(tester.getSize(swatch(c)).shortestSide, greaterThanOrEqualTo(44));
+      }
+      expect(tester.getRect(swatch(CardColor.bursa)).left, greaterThanOrEqualTo(0));
+      expect(tester.getRect(swatch(CardColor.night)).right, lessThanOrEqualTo(320));
+      expect(tester.getRect(find.byType(HoloCard)).top, greaterThan(0));
+      expect(tester.getRect(swatch(CardColor.night)).bottom, lessThan(568 - AppSpacing.tabBarHeight));
+      expect(tester.takeException(), isNull);
+      await disposeApp(tester);
+    });
   });
 
   group('Personel etiketi ve seviye rozeti', () {

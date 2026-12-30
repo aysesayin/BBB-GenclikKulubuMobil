@@ -24,6 +24,7 @@ import '../utils/keep_awake.dart';
 import '../view_model/card_usage_view_model.dart';
 import '../view_model/card_view_model.dart';
 import '../widgets/card_actions.dart';
+import '../widgets/card_color_picker.dart';
 import '../widgets/card_details.dart';
 import '../widgets/card_flip.dart';
 import '../widgets/card_guest_wall.dart';
@@ -31,8 +32,8 @@ import '../widgets/card_usage.dart';
 import '../widgets/holo_card.dart';
 
 /// D1 · Kartım sekmesi. Misafirde yumuşak duvar; üyede sırasıyla: çevrilebilir kart (ön yüz ad + kullanıcı kodu, sağ
-/// üstte küçük QR simgesi; arka yüz dinamik QR + kod; QR sayfada açık durmaz), "Kart bilgileri", "QR Oku" / "QR Göster",
-/// tek şeritte bakiyeler, "Kartımla kullanılanlar" (Fırsatlarım, Hediyelerim, Kuponlarım, İndirimlerim — her satır kendi
+/// üstte küçük QR simgesi; arka yüz dinamik QR + kod; QR sayfada açık durmaz), kart rengi, "Kart bilgileri", "QR Oku" /
+/// "QR Göster", tek şeritte bakiyeler, "Kartımla kullanılanlar" (Fırsatlarım, Hediyelerim, Kuponlarım, İndirimlerim — her satır kendi
 /// ekranına) ve "Son günü yaklaşanlar". Sekme her açıldığında kart eğik ve aşağıdan yerine oturur, altındakiler sırayla
 /// belirir ("hareketi azalt"ta animasyonsuz).
 /// Kolay Mod: tam genişlik alt alta butonlar.
@@ -199,7 +200,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
   Widget build(BuildContext context) {
     // Model her saniye bildirir (turnike ekranı için); sayfa yalnız bu alanlar değişince yeniden kurulur, geri sayım arka
     // yüzde kendi satırında yenilenir. Burada modelden yeni bir alan okunursa bu listeye de eklenmeli.
-    context.select<CardViewModel, Object?>((vm) => (vm.card, vm.offline, vm.active, vm.token?.token, vm.pin, vm.ttl, vm.levelName));
+    context.select<CardViewModel, Object?>((vm) => (vm.card, vm.offline, vm.active, vm.token?.token, vm.pin, vm.ttl, vm.levelName, vm.color));
     final vm = context.read<CardViewModel>();
     final p = context.palette;
     final l = context.l10n;
@@ -268,24 +269,36 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                       levelLabel: level,
                       staff: staff,
                       semanticLabel: frontLabel,
+                      palette: vm.color.palette,
                     ),
-                    back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.countdown, ttl: vm.ttl),
+                    back: CardBackFace(
+                      token: vm.token?.token,
+                      pin: vm.pin,
+                      secondsLeft: vm.countdown,
+                      ttl: vm.ttl,
+                      palette: vm.color.palette,
+                    ),
                   ),
                 ),
               },
             ),
-            if (card != null)
+            if (card != null) ...[
+              // Kartın hemen altında: renk değişirken kart görünür. Arka yüzdeyken de çalışır (arka yüz aynı palette).
               _Reveal(
                 animation: intro,
-                begin: .30,
+                begin: .28,
+                child: const Padding(padding: EdgeInsets.only(top: 24), child: CardColorPicker()),
+              ),
+              _Reveal(
+                animation: intro,
+                begin: .34,
                 // Çevirme ipucu solda, "Kart bilgileri" (alt sayfa) sağda: ayrıntılar sayfada yer kaplamaz.
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 12, 0),
+                  padding: const EdgeInsetsDirectional.fromSTEB(24, 4, 12, 0),
                   child: Row(
                     children: [
                       Expanded(
-                        // Kendi düğümü: ekran okuyucu odağı (ve kontrast ölçümü) yalnız yazıyı kapsar, satırın tamamını
-                        // değil; eğik kartın alt gölgesi satırın üst kenarına taşar.
+                        // Kendi düğümü: ekran okuyucu odağı (ve kontrast ölçümü) yalnız yazıyı kapsar, satırın tamamını değil.
                         child: Semantics(
                           container: true,
                           child: Text(
@@ -310,10 +323,11 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                   ),
                 ),
               ),
+            ],
             _Reveal(
               animation: intro,
               begin: .40,
-              child: const Padding(padding: EdgeInsets.fromLTRB(20, 16, 20, 0), child: CardActions()),
+              child: const Padding(padding: EdgeInsets.fromLTRB(20, 12, 20, 0), child: CardActions()),
             ),
             _Reveal(
               animation: intro,

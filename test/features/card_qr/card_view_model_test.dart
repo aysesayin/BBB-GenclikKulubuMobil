@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/base/view_state.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/card_palette.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/buan/buan_wallet.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/card/digital_card.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/profile/child_access.dart';
@@ -159,6 +162,74 @@ void main() {
       final vm = build();
       await vm.load();
       expect(vm.levelName, isNull);
+    });
+  });
+
+  group('kart rengi', () {
+    test('iyimser: seçim anında değişir, yazılınca kalır; aynı renk istek göndermez', () async {
+      final reply = Completer<ApiResult<void>>();
+      when(() => repo.setColor(CardColor.navy)).thenAnswer((_) => reply.future);
+      final vm = build();
+      await vm.load();
+      expect(vm.color, CardColor.bursa);
+      expect(await vm.setColor(CardColor.bursa), isNull);
+      final done = vm.setColor(CardColor.navy);
+      expect(vm.color, CardColor.navy);
+      expect(vm.card.dataOrNull?.cardColor, CardColor.bursa);
+      reply.complete(const Success(null));
+      expect(await done, isNull);
+      expect((vm.color, vm.card.dataOrNull?.cardColor), (CardColor.navy, CardColor.navy));
+      verify(() => repo.setColor(CardColor.navy)).called(1);
+      verifyNever(() => repo.setColor(CardColor.bursa));
+    });
+
+    test('yazılamazsa eski renge döner ve hatayı verir; sonra yeniden denenebilir', () async {
+      when(() => repo.setColor(CardColor.coral)).thenAnswer((_) async => const Failure(UnavailableException()));
+      final vm = build();
+      await vm.load();
+      final seen = <CardColor>[];
+      vm.addListener(() => seen.add(vm.color));
+      expect(await vm.setColor(CardColor.coral), isA<UnavailableException>());
+      expect(seen, [CardColor.coral, CardColor.bursa]);
+      when(() => repo.setColor(CardColor.coral)).thenAnswer((_) async => const Success(null));
+      expect(await vm.setColor(CardColor.coral), isNull);
+      expect(vm.color, CardColor.coral);
+    });
+
+    test('hızlı seçimler sırayla yazılır, son seçim kalır', () async {
+      final sent = <CardColor>[];
+      final first = Completer<ApiResult<void>>();
+      when(() => repo.setColor(CardColor.navy)).thenAnswer((_) {
+        sent.add(CardColor.navy);
+        return first.future;
+      });
+      when(() => repo.setColor(CardColor.night)).thenAnswer((_) async {
+        sent.add(CardColor.night);
+        return const Success(null);
+      });
+      final vm = build();
+      await vm.load();
+      final done = vm.setColor(CardColor.navy);
+      await vm.setColor(CardColor.white);
+      await vm.setColor(CardColor.night);
+      expect(sent, [CardColor.navy]);
+      first.complete(const Failure(ServerException()));
+      expect(await done, isNull); // ilk seçimin hatası, yerine geçen seçim yazıldığı için bildirilmez
+      expect(sent, [CardColor.navy, CardColor.night]);
+      expect(vm.color, CardColor.night);
+    });
+
+    test('yazmadan önce başlamış profil okuması eski rengi geri getirmez', () async {
+      when(() => repo.setColor(CardColor.navy)).thenAnswer((_) async => const Success(null));
+      final vm = build();
+      await vm.load();
+      final late = Completer<ApiResult<DigitalCard>>();
+      when(() => repo.card()).thenAnswer((_) => late.future);
+      final refresh = vm.refresh();
+      await vm.setColor(CardColor.navy);
+      late.complete(const Success(card));
+      await refresh;
+      expect(vm.color, CardColor.navy);
     });
   });
 }

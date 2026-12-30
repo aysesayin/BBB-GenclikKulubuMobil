@@ -5,11 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/card_palette.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/l10n.dart';
 
-/// Holografik dijital kart: mor gradyan, blob'lar, BU'AN üçgeni ve cihaz
+/// Holografik dijital kart: üyenin seçtiği renk ([palette]), blob'lar, BU'AN üçgeni ve cihaz
 /// eğimine göre kayan parlama (sensors_plus). Sensör yoksa ya da "hareketi azalt"
 /// açıksa tasarımdaki sabit eğimle (4°) çizilir.
 class HoloCard extends StatefulWidget {
@@ -23,6 +24,7 @@ class HoloCard extends StatefulWidget {
     required this.semanticLabel,
     this.live = true,
     this.qrBadge = false,
+    this.palette = CardPalette.bursa,
   });
 
   final String name, memberNo, semanticLabel;
@@ -49,6 +51,9 @@ class HoloCard extends StatefulWidget {
   /// Sağ üst köşede (seviye rozetinin sağında) küçük QR simgesi: kartın arkasında QR olduğunu gösterir (kart zaten
   /// dokununca döner; simge ayrı bir düğme değildir). Misafir önizlemesinde yok.
   final bool qrBadge;
+
+  /// Kart rengi; açık ve koyu temada aynı çizilir. Seviye rozeti ve "Personel" etiketi her renkte aynı kalır.
+  final CardPalette palette;
 
   @override
   State<HoloCard> createState() => _HoloCardState();
@@ -116,6 +121,7 @@ class _HoloCardState extends State<HoloCard> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
+    final k = widget.palette;
     const deg = math.pi / 180;
     final white = p.paper;
     return Semantics(
@@ -135,51 +141,56 @@ class _HoloCardState extends State<HoloCard> {
           child: RepaintBoundary(child: card),
         ),
         child: AspectRatio(
-          aspectRatio: 1 / .595,
+          aspectRatio: CardPalette.aspectRatio,
           child: Container(
             decoration: BoxDecoration(
-              gradient: p.buanGradient,
+              gradient: k.gradient(),
               borderRadius: BorderRadius.circular(26),
-              boxShadow: [BoxShadow(color: p.buanShadow.withValues(alpha: .4), blurRadius: 36, offset: const Offset(0, 18))],
+              boxShadow: k.shadows,
             ),
+            foregroundDecoration: switch (k.edge) {
+              final edge? => BoxDecoration(borderRadius: BorderRadius.circular(26), border: Border.all(color: edge, width: 1.5)),
+              null => null,
+            },
             clipBehavior: Clip.antiAlias,
             child: Stack(
               fit: StackFit.expand,
               children: [
                 SvgArt(
                   '<svg viewBox="0 0 353 210" preserveAspectRatio="xMidYMid slice">'
-                  '<path d="M250 -40c90 0 140 60 120 140s-90 100-160 80-80-90-50-150 0-70 90-70z" fill="${p.coinMark.hex}" fill-opacity=".45"/>'
-                  '<path d="M-40 150c50-40 130-30 150 20s-40 90-100 80-100-60-50-100z" fill="${p.secondary.hex}" fill-opacity=".4"/>'
-                  '<path d="M262 120 L310 148 L262 176 Z" fill="${p.coinMark.hex}" stroke="${p.coinMark.hex}" stroke-width="6" '
+                  '<path d="M250 -40c90 0 140 60 120 140s-90 100-160 80-80-90-50-150 0-70 90-70z" fill="${k.topBlob.hex}" fill-opacity="${k.topBlobOpacity}"/>'
+                  '<path d="M-40 150c50-40 130-30 150 20s-40 90-100 80-100-60-50-100z" fill="${k.bottomBlob.hex}" fill-opacity="${k.bottomBlobOpacity}"/>'
+                  '<path d="M262 120 L310 148 L262 176 Z" fill="${k.triangle.hex}" stroke="${k.triangle.hex}" stroke-width="6" '
                   'stroke-linejoin="round" fill-opacity=".9" stroke-opacity=".9"/></svg>',
                   fit: BoxFit.cover,
                 ),
                 // Parlama eğimle kayar: yalnız bu kutu yeniden kurulur; kendi katmanında boyanır, SVG/yazılar yeniden boyanmaz.
-                RepaintBoundary(
-                  child: ValueListenableBuilder<Offset>(
-                    valueListenable: _tilt,
-                    builder: (context, t, _) {
-                      final sheen = (110 + t.dx * 4) * deg;
-                      final dir = Alignment(math.sin(sheen), -math.cos(sheen));
-                      return DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: -dir,
-                            end: dir,
-                            colors: [
-                              white.withValues(alpha: 0),
-                              white.withValues(alpha: .28),
-                              white.withValues(alpha: .12),
-                              white.withValues(alpha: .2),
-                              white.withValues(alpha: 0),
-                            ],
-                            stops: const [.3, .45, .52, .58, .72],
+                if (k.sheen > 0)
+                  RepaintBoundary(
+                    child: ValueListenableBuilder<Offset>(
+                      valueListenable: _tilt,
+                      builder: (context, t, _) {
+                        final sheen = (110 + t.dx * 4) * deg;
+                        final dir = Alignment(math.sin(sheen), -math.cos(sheen));
+                        return DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: -dir,
+                              end: dir,
+                              colors: [
+                                white.withValues(alpha: 0),
+                                white.withValues(alpha: .28 * k.sheen),
+                                white.withValues(alpha: .12 * k.sheen),
+                                white.withValues(alpha: .2 * k.sheen),
+                                white.withValues(alpha: 0),
+                              ],
+                              stops: const [.3, .45, .52, .58, .72],
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
                 // Kart oranı sabit: büyük yazıda (1.35 / Kolay Mod) yazılar karta sığmazsa kart yüzü orantılı küçülür.
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -200,8 +211,8 @@ class _HoloCardState extends State<HoloCard> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    UnbrokenText(l.brandCity, style: AppTypography.script(20, color: p.secondary)),
-                                    UnbrokenText(l.brandClub, style: AppTypography.display(18, height: .95, color: p.onBuan).copyWith(letterSpacing: .6)),
+                                    UnbrokenText(l.brandCity, style: AppTypography.script(20, color: k.script)),
+                                    UnbrokenText(l.brandClub, style: AppTypography.display(18, height: .95, color: k.on).copyWith(letterSpacing: .6)),
                                     if (widget.staff) const _StaffTag(),
                                   ],
                                 ),
@@ -228,7 +239,7 @@ class _HoloCardState extends State<HoloCard> {
                                     ),
                                   ),
                                 ),
-                              if (widget.qrBadge) ...[const SizedBox(width: 10), const _QrBadge()],
+                              if (widget.qrBadge) ...[const SizedBox(width: 10), _QrBadge(color: k.on)],
                             ],
                           ),
                         ),
@@ -240,14 +251,14 @@ class _HoloCardState extends State<HoloCard> {
                               child: Text(
                                 widget.name,
                                 maxLines: 1,
-                                style: AppTypography.display(26, height: 1, color: p.onBuan),
+                                style: AppTypography.display(26, height: 1, color: k.on),
                               ),
                             ),
                             // Adın altında kullanıcı kodu; yoksa üye no (canlıda yok); ikisi de yoksa satır gizlenir.
                             if (widget.userCode case final code? when code.isNotEmpty)
-                              _NumberLine(label: l.cardUserCodeLabel, value: code)
+                              _NumberLine(label: l.cardUserCodeLabel, value: code, color: k.on)
                             else if (widget.memberNo.isNotEmpty)
-                              _NumberLine(label: l.cardMemberNoLabel, value: widget.memberNo),
+                              _NumberLine(label: l.cardMemberNoLabel, value: widget.memberNo, color: k.on),
                           ],
                         ),
                       ],
@@ -286,24 +297,25 @@ class _StaffTag extends StatelessWidget {
   }
 }
 
-/// Sağ üst köşedeki küçük QR simgesi: buzlu cam kare içinde beyaz QR çizgisi.
+/// Sağ üst köşedeki küçük QR simgesi: buzlu cam kare içinde, kartın yazı renginde QR çizgisi.
 class _QrBadge extends StatelessWidget {
-  const _QrBadge();
+  const _QrBadge({required this.color});
+
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Container(
       width: 34,
       height: 34,
       margin: const EdgeInsets.only(top: 2),
       decoration: BoxDecoration(
-        color: p.onBuan.withValues(alpha: .14),
+        color: color.withValues(alpha: .14),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: p.onBuan.withValues(alpha: .28)),
+        border: Border.all(color: color.withValues(alpha: .28)),
       ),
       alignment: Alignment.center,
-      child: AppIcon(AppIcons.qr, size: 18, color: p.onBuan, strokeWidth: 2),
+      child: AppIcon(AppIcons.qr, size: 18, color: color, strokeWidth: 2),
     );
   }
 }
@@ -311,13 +323,13 @@ class _QrBadge extends StatelessWidget {
 /// Adın altındaki numara: banka kartındaki gibi küçük, soluk etiket ("KULLANICI KODU") ve altında düzgün aralıklı,
 /// sabit genişlikli rakamlarla kod ("K7M2-X9PA"). Büyük yazıda kartı taşırmaz, küçülür.
 class _NumberLine extends StatelessWidget {
-  const _NumberLine({required this.label, required this.value});
+  const _NumberLine({required this.label, required this.value, required this.color});
 
   final String label, value;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: FittedBox(
@@ -326,14 +338,14 @@ class _NumberLine extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Mor zeminde soluk ve 9 px etiket okunmuyordu: düz renk, 11 px (WCAG 1.4.3).
+            // Renkli zeminde soluk ve 9 px etiket okunmuyordu: düz renk, 11 px (WCAG 1.4.3).
             Text(
               label,
               maxLines: 1,
               style: AppTypography.body(
                 11,
                 weight: FontWeight.w800,
-                color: p.onBuan,
+                color: color,
                 height: 1.2,
               ).copyWith(letterSpacing: 1.4),
             ),
@@ -344,7 +356,7 @@ class _NumberLine extends StatelessWidget {
               style: AppTypography.number(
                 13,
                 weight: FontWeight.w700,
-                color: p.onBuan,
+                color: color,
                 height: 1.1,
               ).copyWith(letterSpacing: 2.4),
             ),

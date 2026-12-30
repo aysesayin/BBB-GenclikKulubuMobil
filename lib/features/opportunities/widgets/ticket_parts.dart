@@ -140,10 +140,13 @@ class _HmsCountdownState extends State<HmsCountdown> {
 
 /// Kod kutucukları (6 haneli yedek kod / PNR parçaları).
 class PinBoxes extends StatelessWidget {
-  const PinBoxes({super.key, required this.parts, this.minWidth = 44, this.height = 54, this.fontSize = 30, this.radius = 14});
+  const PinBoxes({super.key, required this.parts, this.minWidth = 44, this.height = 54, this.fontSize = 30, this.radius = 14, this.background, this.foreground});
 
   final List<String> parts;
   final double minWidth, height, fontSize, radius;
+
+  /// Verilmezse temadan (`bg` / `ink`).
+  final Color? background, foreground;
 
   @override
   Widget build(BuildContext context) {
@@ -157,9 +160,9 @@ class PinBoxes extends StatelessWidget {
             constraints: BoxConstraints(minWidth: minWidth),
             height: height,
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(radius)),
+            decoration: BoxDecoration(color: background ?? p.bg, borderRadius: BorderRadius.circular(radius)),
             alignment: Alignment.center,
-            child: Text(parts[i], style: AppTypography.display(fontSize, height: 1, color: p.ink)),
+            child: Text(parts[i], style: AppTypography.display(fontSize, height: 1, color: foreground ?? p.ink)),
           ),
         ],
       ],

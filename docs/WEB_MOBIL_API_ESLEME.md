@@ -59,6 +59,9 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 - `onay-metinleri`, `GET/POST profil/onaylar`: `?programId=` ile programın kurumunun metinleri gelir (proje 0015).
   Başvuru formundaki onay kapısı ve Onaylarım (`/profil/onaylarim?program=`) programı geçirir.
 - `GET profil`: `kullaniciKodu` profil başlığında `ABCD-EFGH` biçiminde gösterilir.
+- `GET profil`: `kartRengi` (30 Ara) üye kartının rengi: `BURSA` (varsayılan), `BEYAZ`, `MOR`, `TURKUAZ`, `LACIVERT`,
+  `MERCAN`, `GECE`. Renk değerleri siteyle ortak (`lib/core/theme/card_palette.dart`); yeni kod eklenirse eski sürümler
+  Bursa yeşili çizer.
 - `puan-hareketlerim`: `kaynak` alanı geldi. `kampanya_iptal` → "Kampanya geri alındı". Başlıksız kampanya
   satırında "Puan kampanyası" yazar (ortak 0058).
 - Bildirimler: `IPTAL_TALEBI_*` olaylarının hedefi `/hesabim/basvurular` (zaten eşliydi). `KAYIT_BELGE_*` olayları
@@ -357,7 +360,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | POST | `/telafi/{}/iptal` | ✅ bağlı | live_application_service |
 | GET | `/yas-gruplari` | ✅ bağlı | live_facility_service |
 
-### Kimlik — 14/14
+### Kimlik — 15/15
 
 | Yöntem | Yol | Mobil | Mobil kaynak / not |
 |---|---|---|---|
@@ -373,6 +376,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | GET | `/sinav-sonuclarim/{id}/rapor` | ✅ bağlı | live_exam_result_service |
 | PUT | `/profil` | ✅ bağlı | live_account_extra_service, live_auth_service, live_card_service, live_cart_service, live_contact_change_service, live_event_service, live_facility_service, live_profile_service |
 | PUT | `/profil/dil` | ✅ bağlı | live_profile_service |
+| PUT | `/profil/kart-rengi` | ✅ bağlı (sunucuda yoksa hata yazar, renk değişmez) | live_card_service |
 | GET | `/profil/ilgi-alanlari` | ✅ bağlı (web main `e3899b40f`; sunucuda değil) | live_interests_service |
 | PUT | `/profil/ilgi-alanlari` | ✅ bağlı (girişten sonra; web main `e3899b40f`) | live_interests_service |
 | GET | `/profil/giris-baglantilari` | ✅ bağlı | live_account_extra_service |

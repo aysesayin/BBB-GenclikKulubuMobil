@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/card_palette.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/cached_qr.dart';
 import '../../../core/widgets/widgets.dart';
@@ -114,9 +115,10 @@ String cardBackSemantics(AppLocalizations l, {String? token, String? pin, bool o
   if (pin != null && pin.isNotEmpty) l.cardPinSemantics(spellOut(pin)),
 ].join(', ');
 
-/// Kartın arka yüzü: büyük QR + 4 haneli kod (aynı en-boy oranı).
+/// Kartın arka yüzü: büyük QR + 4 haneli kod (aynı en-boy oranı). Zemin kart renginin koyusu ([palette]); QR penceresi
+/// her renkte beyaz zeminde koyu kod (okuyucular için).
 class CardBackFace extends StatelessWidget {
-  const CardBackFace({super.key, required this.token, required this.pin, required this.secondsLeft, required this.ttl});
+  const CardBackFace({super.key, required this.token, required this.pin, required this.secondsLeft, required this.ttl, this.palette = CardPalette.bursa});
 
   final String? token, pin;
 
@@ -125,18 +127,19 @@ class CardBackFace extends StatelessWidget {
 
   /// Token ömrü (sn): halka = kalan / ömür.
   final int ttl;
+  final CardPalette palette;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
     return AspectRatio(
-      aspectRatio: 1 / .595,
+      aspectRatio: CardPalette.aspectRatio,
       child: Container(
         decoration: BoxDecoration(
-          color: p.onTile,
+          color: palette.back,
           borderRadius: BorderRadius.circular(26),
-          boxShadow: [BoxShadow(color: p.buanShadow.withValues(alpha: .4), blurRadius: 36, offset: const Offset(0, 18))],
+          boxShadow: palette.shadows,
         ),
         padding: const EdgeInsets.all(16),
         child: LayoutBuilder(
@@ -166,7 +169,15 @@ class CardBackFace extends StatelessWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: PinBoxes(parts: code.split(''), minWidth: 36, height: 48, fontSize: 28, radius: 12),
+                          child: PinBoxes(
+                            parts: code.split(''),
+                            minWidth: 36,
+                            height: 48,
+                            fontSize: 28,
+                            radius: 12,
+                            background: p.paper,
+                            foreground: p.onTile,
+                          ),
                         ),
                       const SizedBox(height: 10),
                       // Saniyelik çizim kendi katmanında: gölge, QR ve kod her saniye yeniden boyanmaz.

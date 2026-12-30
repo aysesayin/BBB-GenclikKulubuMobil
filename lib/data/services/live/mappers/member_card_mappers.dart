@@ -1,3 +1,4 @@
+import '../../../../core/theme/card_palette.dart';
 import '../../../models/card/digital_card.dart';
 import 'services_mappers.dart';
 
@@ -27,6 +28,7 @@ abstract final class MemberCardMappers {
     },
     phoneMasked: LiveJson.str(profil, 'telefonMaskeli'),
     emailMasked: LiveJson.str(profil, 'epostaMaskeli'),
+    cardColor: CardColor.fromCode(profil['kartRengi']),
   );
 
   /// Bursa Hesabı'nın personel niteliği: `personel` ya da `personel:{kurum}` (site `personelMi`). Yakın niteliği

@@ -3,6 +3,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/dio_client.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/secure_storage.dart';
+import 'package:bbb_genclik_kulubu_app/core/theme/card_palette.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/card/digital_card.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/card_repository.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/card_service.dart';
@@ -68,6 +69,20 @@ void main() {
       expect(MemberCardMappers.card({'ad': 'A', 'nitelikler': [1, 'personel']}).staff, isTrue);
     });
 
+    test('kart rengi: kartRengi kodu; alan yoksa (eski sunucu) ya da kod bilinmiyorsa Bursa yeşili', () {
+      expect(MemberCardMappers.card({'ad': 'A', 'kartRengi': 'LACIVERT'}).cardColor, CardColor.navy);
+      for (final v in [null, '', 'PEMBE', 'lacivert', 7]) {
+        expect(MemberCardMappers.card({'ad': 'A', 'kartRengi': v}).cardColor, CardColor.bursa, reason: '$v');
+      }
+      expect(MemberCardMappers.card({'ad': 'A'}).cardColor, CardColor.bursa);
+      // Zarflı (mock) model aynı kodu taşır.
+      const card = DigitalCard(firstName: 'A', memberNo: '', cardColor: CardColor.night);
+      expect(card.toJson()['cardColor'], 'GECE');
+      expect(DigitalCard.fromJson(card.toJson()).cardColor, CardColor.night);
+      expect(DigitalCard.fromJson(const {'firstName': 'A', 'memberNo': ''}).cardColor, CardColor.bursa);
+      expect(DigitalCard.fromJson(const {'firstName': 'A', 'memberNo': '', 'cardColor': 'YENI'}).cardColor, CardColor.bursa);
+    });
+
     test('kartim/kod → QR değeri + 6 haneli kod; ömrün yarısında yenilenir (sunucu saatiyle)', () {
       final t = MemberCardMappers.token(kod);
       expect((t.token, t.pin, t.ttlSeconds), ('eyJ5dWsi.c2lnbmF0dXJl', '004213', 30));
@@ -79,7 +94,7 @@ void main() {
   group('LiveCardService', () {
     late List<RequestOptions> calls;
 
-    Future<DioClient> client({bool cardCodeLive = true}) async {
+    Future<DioClient> client({bool cardCodeLive = true, bool cardColorLive = true}) async {
       SharedPreferences.setMockInitialValues({});
       calls = [];
       final dio = Dio(BaseOptions(baseUrl: 'https://live.test/api/v1'));
@@ -89,6 +104,7 @@ void main() {
             calls.add(o);
             final body = switch ((o.method, o.path)) {
               ('GET', '/profil') => {'id': 'v1', 'ad': 'Ayşe', 'soyad': 'Su'},
+              ('PUT', '/profil/kart-rengi') when cardColorLive => o.data,
               ('POST', '/kartim/kod') when cardCodeLive => kod,
               ('POST', '/tesis-girisi') => {
                 'girisId': 'g1',
@@ -118,6 +134,23 @@ void main() {
       expect((await s.token()).dataOrNull?.pin, '004213');
       await s.token();
       expect(calls.where((c) => c.method == 'POST' && c.path == '/kartim/kod'), hasLength(2));
+    });
+
+    test('kart rengi PUT profil/kart-rengi {kartRengi}; sonra profil yeniden okunur (çevrimdışı kopya tazelensin)', () async {
+      final s = LiveCardService(await client());
+      expect(await s.setColor(CardColor.navy), isA<Success<void>>());
+      final put = calls.singleWhere((c) => c.method == 'PUT');
+      expect(put.path, '/profil/kart-rengi');
+      expect(put.data, {'kartRengi': 'LACIVERT'});
+      await pumpEventQueue();
+      expect(calls.where((c) => c.method == 'GET' && c.path == '/profil'), hasLength(1));
+    });
+
+    test('kart rengi ucu sunucuda yoksa (404) "kullanılamıyor" hatası; profil yeniden okunmaz', () async {
+      final s = LiveCardService(await client(cardColorLive: false));
+      expect((await s.setColor(CardColor.navy)).errorOrNull, isA<UnavailableException>());
+      await pumpEventQueue();
+      expect(calls.where((c) => c.method == 'GET'), isEmpty);
     });
 
     test('merkeze geliş: QR adresindeki t/k + konum ve doğruluk tesis-girisi gövdesinde; sonuç tesis adı ve puan', () async {
