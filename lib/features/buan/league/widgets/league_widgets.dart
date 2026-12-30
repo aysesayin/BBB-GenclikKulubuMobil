@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -204,7 +205,7 @@ class LeagueRow extends StatelessWidget {
           children: [
             _Rank(rank: entry.rank, color: me ? p.ink : p.mut),
             const SizedBox(width: 12),
-            _Avatar(initials: entry.initials, color: me ? p.sf : p.purS),
+            _Avatar(initials: entry.initials, url: entry.avatarUrl, color: me ? p.sf : p.purS),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -252,25 +253,48 @@ class _Rank extends StatelessWidget {
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.initials, required this.color});
+  const _Avatar({required this.initials, required this.color, this.url});
+
+  static const double _size = 34;
 
   final String initials;
   final Color color;
 
+  /// Profil görseli; yoksa, yüklenirken ve yüklenemezse baş harfler.
+  final String? url;
+
   @override
-  Widget build(BuildContext context) => Container(
-    width: 34,
-    height: 34,
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    alignment: Alignment.center,
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(
-        initials,
-        maxLines: 1,
-        style: AppTypography.body(13, weight: FontWeight.w900, color: context.palette.purT),
+  Widget build(BuildContext context) {
+    final Widget fallback = Padding(
+      padding: const EdgeInsets.all(4),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          initials,
+          maxLines: 1,
+          style: AppTypography.body(13, weight: FontWeight.w900, color: context.palette.purT),
+        ),
       ),
-    ),
-  );
+    );
+    return Container(
+      width: _size,
+      height: _size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: switch (url) {
+        final url? when url.isNotEmpty => ClipOval(
+          child: CachedNetworkImage(
+            imageUrl: url,
+            width: _size,
+            height: _size,
+            fit: BoxFit.cover,
+            memCacheWidth: (2 * _size * MediaQuery.devicePixelRatioOf(context)).round(),
+            placeholder: (_, _) => Center(child: fallback),
+            errorWidget: (_, _, _) => Center(child: fallback),
+          ),
+        ),
+        _ => fallback,
+      },
+    );
+  }
 }

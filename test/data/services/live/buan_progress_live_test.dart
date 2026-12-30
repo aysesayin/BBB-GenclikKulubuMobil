@@ -27,7 +27,18 @@ void main() {
   };
 
   Map<String, dynamic> satir(int sira, int puan, {bool ben = false, String? bolge}) =>
-      {'sira': sira, 'ad': 'Kişi $sira.', 'basHarfler': 'K$sira', 'puan': puan, 'ben': ben, 'arkadas': false, 'bolge': bolge};
+      {
+        'sira': sira,
+        'ad': 'Kişi $sira.',
+        'basHarfler': 'K$sira',
+        'puan': puan,
+        'ben': ben,
+        'arkadas': false,
+        'bolge': bolge,
+        // 1: https görsel, 2: https değil (yok sayılır), diğerleri: alan yok.
+        if (sira == 1) 'gorselAdresi': 'https://hesap.test/api/v1/avatarlar/a.webp',
+        if (sira == 2) 'gorselAdresi': 'http://hesap.test/a.webp',
+      };
 
   Map<String, dynamic> lig({String katilim = 'KATILIYOR', bool etkin = true, int? kalan = 120, String? ust = 'Altın'}) => {
     'etkin': etkin,
@@ -146,6 +157,7 @@ void main() {
       expect((l.tierName, l.promoteTo, l.relegateTo, l.promoteCount, l.relegateCount), ('Gümüş', 'Altın', 'Bronz', 2, 1));
       expect((l.join, l.enabled, l.serverZones, l.districtBrowsable, l.districtId), (BuanLeagueJoin.joined, true, true, false, 'NILUFER'));
       expect([for (final e in l.entries) e.zone], [BuanLeagueZone.promotion, BuanLeagueZone.promotion, null, BuanLeagueZone.relegation]);
+      expect([for (final e in l.entries) e.avatarUrl], ['https://hesap.test/api/v1/avatarlar/a.webp', null, null, null]);
       expect((l.me?.rank, l.me?.isMe, l.pointsToPromotion), (3, true, 120));
       expect(l.seasonEndsAt.toUtc(), DateTime.utc(2026, 12, 13, 21));
       expect(l.districtChangeAt?.toUtc(), DateTime.utc(2027, 1, 5, 9));

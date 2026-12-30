@@ -31,6 +31,9 @@ abstract class BuanLeagueEntry with _$BuanLeagueEntry {
     /// Sunucu "Ad S." biçiminde gönderir; istemci yine de kısaltır (KVKK).
     required String name,
     @Default('') String initials,
+
+    /// Profil görseli (canlıda `gorselAdresi`, HTTPS); null → baş harfler. 18 yaş altında sunucu yalnız hazır avatar döner.
+    String? avatarUrl,
     required int points,
     @Default(false) bool isMe,
     String? districtId,
