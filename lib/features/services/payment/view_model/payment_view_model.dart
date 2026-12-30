@@ -7,6 +7,7 @@ import '../../../../data/repositories/cart_repository.dart' show Clock;
 import '../../../../data/repositories/payment_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../card_rules.dart';
+import 'payment_consents.dart';
 
 enum PaymentPhase {
   /// Kart formu.
@@ -34,6 +35,18 @@ enum PaymentNotice {
 
   /// Banka sayfası açılamadı.
   bankPageFailed,
+
+  /// Sunucu onay istedi (`odeme.onay_eksik`): metinler ödeme ekranı açıldıktan sonra yayımlandı ya da alınamamıştı.
+  consentMissing,
+
+  /// Onaylanan metin bu arada yenilendi (`onay.gecersiz_metin`).
+  consentRenewed,
+
+  /// Sunucu onay istiyor ama metinler alınamadı ([PaymentViewModel.reloadConsents]).
+  consentLoadFailed;
+
+  /// Onay notu, kart alanları yeniden doldurulurken de görünür kalır.
+  bool get isConsent => this == consentMissing || this == consentRenewed || this == consentLoadFailed;
 }
 
 /// Ödemenin ekrandan çıkış nedeni (metni görünüm seçer).
@@ -189,6 +202,12 @@ class PaymentViewModel extends BaseViewModel {
   BankPage? _bankPage;
   BankPage? get bankPage => _bankPage;
 
+  /// Ödeme öncesi onaylatılan hukuki metinler; boşsa ekranda bölüm çizilmez.
+  final consents = PaymentConsents();
+
+  /// "Öde" basılabilir: form açık, tutar ve metinler yüklendi, metinlerin hepsi onaylı.
+  bool get canPay => _phase == PaymentPhase.form && !_loadingAmount && consents.complete;
+
   String? _paymentId;
 
   /// Son denemenin red nedeni: [PaymentPhase.rejected]'te ekranın, formda (3D'siz POS reddi) satır içi notun konusu.
@@ -209,8 +228,43 @@ class PaymentViewModel extends BaseViewModel {
 
   bool get busy => _phase == PaymentPhase.starting || _phase == PaymentPhase.verifying;
 
-  /// Tutar çağırandan gelmediyse sunucuya sorulur. Kayıt artık ödeme beklemiyorsa ekran kapanır.
+  /// Ekran açılışı: onay metinleri ve (çağıran vermediyse) tutar birlikte sorulur.
   Future<PaymentEnd?> init() async {
+    final loadingConsents = _loadConsents();
+    final end = await _loadAmount();
+    if (end != null) return end;
+    await loadingConsents;
+    return null;
+  }
+
+  /// Metinleri getirir, işaretleri sıfırlar. Alınamazsa (eski sunucuda 404, ağ hatası) ödeme engellenmez: metin
+  /// gerekliyse sunucu `baslat`'ta söyler (site ile aynı).
+  Future<void> _loadConsents() async {
+    consents.begin();
+    notify();
+    final r = await _repo.consents(request);
+    if (isDisposed) return;
+    consents.finish(r.dataOrNull);
+    notify();
+  }
+
+  void acceptConsent(String id, {required bool value}) {
+    if (_phase != PaymentPhase.form) return;
+    consents.accept(id, value: value);
+    notify();
+  }
+
+  /// [PaymentNotice.consentLoadFailed] notundaki "Tekrar dene".
+  Future<void> reloadConsents() async {
+    if (_phase != PaymentPhase.form || consents.loading) return;
+    await _loadConsents();
+    if (isDisposed || _notice != PaymentNotice.consentLoadFailed || consents.items.isEmpty) return;
+    _notice = PaymentNotice.consentMissing;
+    notify();
+  }
+
+  /// Tutar çağırandan gelmediyse sunucuya sorulur. Kayıt artık ödeme beklemiyorsa ekran kapanır.
+  Future<PaymentEnd?> _loadAmount() async {
     if (_amount != null) return null;
     _loadingAmount = true;
     notify();
@@ -244,11 +298,12 @@ class PaymentViewModel extends BaseViewModel {
 
   /// Alan değişince: ilk denemeden sonra hatalar canlı güncellenir; sunucu hatası ve not silinir.
   void edited(CardDraft d) {
-    if (!_tried && _error == null && _notice == null && _serverField == null) return;
+    final notice = (_notice?.isConsent ?? false) ? _notice : null;
+    if (!_tried && _error == null && _notice == notice && _serverField == null) return;
     if (_tried) _errors = validate(d);
     _serverField = null;
     _error = null;
-    _notice = null;
+    _notice = notice;
     notify();
   }
 
@@ -262,7 +317,7 @@ class PaymentViewModel extends BaseViewModel {
   /// Ödemeyi başlatır. Ekran kapanacaksa sonucu döner; bankaya gidilecekse [bankPage] dolar (null döner).
   /// [onSent]: istek yanıtlandı (başarılı ya da değil): görünüm kart alanlarını hemen siler (web ile aynı).
   Future<PaymentEnd?> submit(CardDraft d, {void Function()? onSent}) async {
-    if (_phase != PaymentPhase.form) return null;
+    if (_phase != PaymentPhase.form || !consents.complete) return null;
     _tried = true;
     _errors = validate(d);
     _serverField = null;
@@ -286,7 +341,10 @@ class PaymentViewModel extends BaseViewModel {
     );
     final cvvLength = CardRules.cvvLength(card.number);
     final dues = request.dues;
-    final r = dues == null ? await _repo.start(request.registrationId, card) : await _repo.startDues(dues, card);
+    final consentIds = consents.acceptedIds;
+    final r = dues == null
+        ? await _repo.start(request.registrationId, card, consentIds: consentIds)
+        : await _repo.startDues(dues, card, consentIds: consentIds);
     if (isDisposed) return null;
     onSent?.call();
     _tried = false;
@@ -323,7 +381,23 @@ class PaymentViewModel extends BaseViewModel {
     notify();
   }
 
+  /// Ödeme metni onaylanmamış / onaylanan sürüm yenilenmiş (422): bankaya gidilmedi, kayıt ve yer durur.
+  static const consentMissingCode = 'odeme.onay_eksik';
+  static const consentRenewedCode = 'onay.gecersiz_metin';
+
   Future<PaymentEnd?> _startFailed(AppException e, int cvvLength) async {
+    if (e.code == consentMissingCode || e.code == consentRenewedCode) {
+      await _loadConsents();
+      if (isDisposed) return null;
+      final missing = consents.failed || (consents.items.isEmpty && e.code == consentMissingCode);
+      return _backToForm(
+        missing
+            ? PaymentNotice.consentLoadFailed
+            : e.code == consentRenewedCode
+            ? PaymentNotice.consentRenewed
+            : PaymentNotice.consentMissing,
+      );
+    }
     // 3D'siz POS reddi: yalnız deneme kapandı, form açık kalır (neden satır içinde; bilinen son an varsa sayaçla).
     if (PaymentRejection.isCode(e.code)) {
       _rejection = PaymentRejection.parse(e.code);

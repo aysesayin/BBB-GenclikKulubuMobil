@@ -1,0 +1,9 @@
+{
+  "svcPayConsentTitle": "付款前同意",
+  "svcPayConsentIntro": "付款前请阅读以下文本，并逐一同意。",
+  "svcPayConsentRead": "阅读《{title}》",
+  "svcPayConsentHint": "请先同意上方所有文本再付款。",
+  "svcPayConsentMissing": "你需要同意付款所需的文本。未从你的卡中扣款；请同意文本并重新输入银行卡信息。",
+  "svcPayConsentRenewed": "文本已更新。未从你的卡中扣款；请阅读并同意新文本，然后重新输入银行卡信息。",
+  "svcPayConsentLoadFailed": "付款前有文本需要你同意，但无法加载。未从你的卡中扣款。"
+}

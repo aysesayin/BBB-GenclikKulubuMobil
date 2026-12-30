@@ -1,0 +1,9 @@
+{
+  "svcPayConsentTitle": "Zustimmungen vor der Zahlung",
+  "svcPayConsentIntro": "Um zu bezahlen, lies die folgenden Texte und akzeptiere jeden einzeln.",
+  "svcPayConsentRead": "„{title}“ lesen",
+  "svcPayConsentHint": "Akzeptiere alle Texte oben, um zu bezahlen.",
+  "svcPayConsentMissing": "Du musst die für die Zahlung erforderlichen Texte akzeptieren. Deine Karte wurde nicht belastet; akzeptiere die Texte und gib deine Kartendaten erneut ein.",
+  "svcPayConsentRenewed": "Der Text wurde aktualisiert. Deine Karte wurde nicht belastet; lies und akzeptiere den neuen Text und gib deine Kartendaten erneut ein.",
+  "svcPayConsentLoadFailed": "Vor der Zahlung musst du Texte akzeptieren, sie konnten aber nicht geladen werden. Deine Karte wurde nicht belastet."
+}

@@ -146,7 +146,7 @@ class _Body extends StatelessWidget {
   Future<void> _pay(BuildContext context, ApplicationsViewModel vm, Application app) async {
     // Ödeme ekranının üstünde kaydın ayrıntısı (tesis · tarih · saat · kişi).
     final summary = RegistrationSummary(title: app.title, details: app.subtitle, forChild: app.forChild);
-    final attempt = await vm.pay(app.id, title: app.title, summary: summary);
+    final attempt = await vm.pay(app.id, title: app.title, summary: summary, programId: app.sourceId);
     // Ödemeden çıkıldıysa kayıt listede "ödeme bekliyor" olarak durur; ileti gerekmez.
     if (attempt == null || attempt.kind == PaymentOutcome.cancelled || !context.mounted) return;
     final l = context.l10n;

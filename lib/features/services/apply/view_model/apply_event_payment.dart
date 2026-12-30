@@ -15,6 +15,7 @@ Future<EventApplyResult> payEventIfNeeded(
   PaymentLauncher payment,
   EventApplyResult r, {
   String? title,
+  String? programId,
   RegistrationSummary? Function(int i, int count)? summaryOf,
 }) async {
   final id = r.registrationId;
@@ -29,6 +30,7 @@ Future<EventApplyResult> payEventIfNeeded(
       step: i + 1,
       steps: ids.length,
       summary: summaryOf?.call(i, ids.length),
+      programId: programId,
     );
     if (attempt.kind == PaymentOutcome.success) continue;
     return switch (attempt.kind) {

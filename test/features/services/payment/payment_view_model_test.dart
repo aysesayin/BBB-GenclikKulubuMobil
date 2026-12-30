@@ -68,6 +68,107 @@ void main() {
     });
   });
 
+  group('ödeme öncesi onaylar', () {
+    const a = PaymentConsent(id: 'm1', title: 'Ön bilgilendirme', body: '<p>1</p>');
+    const b = PaymentConsent(id: 'm2', title: 'Sözleşme', body: '<p>2</p>');
+    const b2 = PaymentConsent(id: 'm2-yeni', title: 'Sözleşme', body: '<p>2+</p>');
+    const missing = Failure<PaymentStart>(ValidationException(code: 'odeme.onay_eksik', serverMessage: 'Onayla'));
+    const renewed = Failure<PaymentStart>(ValidationException(code: 'onay.gecersiz_metin', serverMessage: 'Sayfayı yenile'));
+
+    test('yayında metin yoksa ya da alınamazsa (404, ağ) ödeme eskisi gibi', () async {
+      for (final r in <ApiResult<List<PaymentConsent>>>[
+        const Success([]),
+        const Failure(NotFoundException()),
+        const Failure(NetworkException()),
+      ]) {
+        repo.consentResults = [r];
+        final vm = build();
+        await vm.init();
+        expect((vm.consents.items.isEmpty, vm.canPay, vm.notice, vm.error), (true, true, null, null));
+        await vm.submit(_valid);
+        expect(vm.phase, PaymentPhase.bank);
+      }
+      expect(repo.sentConsentIds, everyElement(isEmpty));
+    });
+
+    test('yüklenirken ve hepsi işaretlenmeden ödeme başlamaz; onaylananlar istekle gider', () async {
+      repo.consentResults = [
+        const Success([a, b]),
+      ];
+      final vm = build();
+      final loading = vm.init();
+      expect(vm.canPay, isFalse);
+      await loading;
+      expect(repo.consentRequests.single, same(vm.request));
+      vm.acceptConsent('m1', value: true);
+      expect(vm.canPay, isFalse);
+      await vm.submit(_valid);
+      expect(repo.starts, isEmpty);
+      vm.acceptConsent('m2', value: true);
+      expect(vm.canPay, isTrue);
+      vm.acceptConsent('m2', value: false);
+      expect(vm.canPay, isFalse);
+      vm.acceptConsent('m2', value: true);
+      await vm.submit(_valid);
+      expect(repo.sentConsentIds.single, ['m1', 'm2']);
+      expect(vm.phase, PaymentPhase.bank);
+    });
+
+    test('onay.gecersiz_metin: liste yeniden istenir, kutular sıfırlanır, not kart yazılırken kalır; kayıt sorgulanmaz', () async {
+      repo
+        ..consentResults = [
+          const Success([a, b]),
+          const Success([a, b2]),
+        ]
+        ..startResult = renewed;
+      final vm = build();
+      await vm.init();
+      vm
+        ..acceptConsent('m1', value: true)
+        ..acceptConsent('m2', value: true);
+      expect(await vm.submit(_valid), isNull);
+      expect((vm.phase, vm.notice, vm.error, vm.canPay), (PaymentPhase.form, PaymentNotice.consentRenewed, null, false));
+      expect([for (final c in vm.consents.items) c.id], ['m1', 'm2-yeni']);
+      expect(vm.consents.acceptedIds, isEmpty);
+      expect(repo.summaries, isEmpty);
+      vm.edited(_valid);
+      expect(vm.notice, PaymentNotice.consentRenewed);
+
+      repo.startResult = const Success(PaymentStart(kind: PaymentStartKind.free));
+      vm
+        ..acceptConsent('m1', value: true)
+        ..acceptConsent('m2-yeni', value: true);
+      expect((await vm.submit(_valid))?.reason, PaymentEndReason.paid);
+      expect(repo.sentConsentIds.last, ['m1', 'm2-yeni']);
+      expect(vm.notice, isNull);
+    });
+
+    test('odeme.onay_eksik: metinler ekran açıkken yayımlandı; alınamazsa "tekrar dene" ile yüklenir (aidatta da)', () async {
+      const target = DuesTarget(athleteId: 'spr-1', months: ['2026-11-01']);
+      repo
+        ..consentResults = [
+          const Success([]),
+          const Failure(NetworkException()),
+          const Success([a]),
+        ]
+        ..startResult = missing;
+      final vm = PaymentViewModel(repo, request: const PaymentRequest.dues(target, amount: 600), now: () => DateTime(2026, 12, 5));
+      await vm.init();
+      await vm.submit(_valid);
+      expect((vm.phase, vm.notice), (PaymentPhase.form, PaymentNotice.consentLoadFailed));
+      await vm.reloadConsents();
+      expect((vm.notice, vm.consents.items.single.id, vm.canPay), (PaymentNotice.consentMissing, 'm1', false));
+      repo.startResult = const Success(PaymentStart(kind: PaymentStartKind.free));
+      vm.acceptConsent('m1', value: true);
+      await vm.submit(_valid);
+      expect(repo.sentConsentIds, [
+        <String>[],
+        ['m1'],
+      ]);
+      expect(repo.duesStarts, hasLength(2));
+    });
+  });
+
   group('aidat', () {
     const target = DuesTarget(athleteId: 'spr-1', months: ['2026-11-01', '2026-12-01']);
     PaymentViewModel dues() => PaymentViewModel(

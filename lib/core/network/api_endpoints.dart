@@ -126,6 +126,8 @@ class ApiEndpoints {
   static const meAccessChild = '/users/me/access-child';
   // Cihaz bağlama (mock; canlısı LiveEndpoints.childLink*). Hata fixture'ları `child-session.link-*.post.json`.
   static const childConsentText = '/consent-texts/child-profile';
+  // Ödeme adımında onaylatılacak metinler (mock; canlısı LiveEndpoints.paymentConsents).
+  static const paymentConsents = '/payments/consent-texts';
   static String childLinkCode(String childId) => '/users/me/children/$childId/link-code';
   static const childLink = '/child-session/link';
   static const childAssign = '/child-session/assign';

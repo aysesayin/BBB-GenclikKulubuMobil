@@ -512,7 +512,7 @@ void main() {
         expect(o.event?.message, isNull, reason: 'yer ayırma bilgisi ödeme sonrası gösterilmez');
         verify(() => applications.pay('kyt-1')).called(1);
         final request = verify(() => payment.pay(captureAny())).captured.single as PaymentRequest;
-        expect((request.registrationId, request.amount), ('kyt-1', 50));
+        expect((request.registrationId, request.amount, request.programId), ('kyt-1', 50, 'prg-1'));
       });
 
       test('banka reddetti → paymentFailed + gerekçe; vazgeçti → paymentPending, ayırma bilgisi kalır', () async {

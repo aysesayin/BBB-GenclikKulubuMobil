@@ -915,8 +915,72 @@ void main() {
       expect((start.kind, start.attemptNo), (PaymentStartKind.bankForm, 'GK2610161500AB12'));
       final sent = call('POST', '/odeme/baslat').data as Map;
       expect((sent['taksitSayisi'], (sent['kart'] as Map)['kartSahibi']), (1, 'AYŞE YILMAZ'));
+      expect(sent.containsKey('onayMetniIdler'), isFalse, reason: 'onay istenmediyse gövde eskisi gibi');
 
       expect((await s.status('01933000-0000-7000-8000-000000000701')).dataOrNull?.status, PaymentStatus.completed);
+    });
+
+    test('ödeme onay metinleri: programId ile sorulur; kimliksiz ya da boş metin atılır; kimlikler gövdede gider', () async {
+      final s = LivePaymentService(
+        await client(
+          overrides: {
+            ('GET', '/onay-metinleri/odeme'): [
+              {'id': 'm1', 'tip': 'ON_BILGILENDIRME', 'surum': 1, 'baslik': ' Ön bilgilendirme ', 'icerik': '<p>Metin</p>', 'yayinTarihi': null},
+              {'id': 'm2', 'tip': 'MESAFELI_SOZLESME', 'surum': 2, 'baslik': 'Sözleşme', 'icerik': '<p>Metin 2</p>', 'yayinTarihi': null},
+              {'id': 'm3', 'tip': 'MESAFELI_SOZLESME', 'surum': 3, 'baslik': 'Boş', 'icerik': '<p></p>', 'yayinTarihi': null},
+              {'id': '', 'tip': 'MESAFELI_SOZLESME', 'surum': 3, 'baslik': 'Kimliksiz', 'icerik': '<p>x</p>', 'yayinTarihi': null},
+            ],
+          },
+        ),
+      );
+      final list = (await s.consents(const PaymentRequest(registrationId: 'k1', programId: 'p1'))).dataOrNull!;
+      expect([for (final c in list) (c.id, c.title, c.body)], [('m1', 'Ön bilgilendirme', '<p>Metin</p>'), ('m2', 'Sözleşme', '<p>Metin 2</p>')]);
+      expect(call('GET', '/onay-metinleri/odeme').queryParameters, {'programId': 'p1'});
+      expect(calls.where((c) => c.path == '/kayitlarim'), isEmpty);
+
+      await s.start('k1', const CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123'), consentIds: ['m1', 'm2']);
+      expect((call('POST', '/odeme/baslat').data as Map)['onayMetniIdler'], ['m1', 'm2']);
+    });
+
+    test('ödeme onay metinleri: program bilinmiyorsa kayıttan bulunur; bulunamazsa genel set sorulmaz', () async {
+      final s = LivePaymentService(
+        await client(
+          overrides: {
+            ('GET', '/kayitlarim'): [
+              {'id': 'k0', 'programId': 'p0'},
+              {'id': 'k1', 'programId': 'p1'},
+            ],
+            ('GET', '/onay-metinleri/odeme'): <Object?>[],
+          },
+        ),
+      );
+      expect((await s.consents(const PaymentRequest(registrationId: 'k1'))).dataOrNull, isEmpty);
+      expect(call('GET', '/onay-metinleri/odeme').queryParameters, {'programId': 'p1'});
+
+      calls.clear();
+      expect(await s.consents(const PaymentRequest(registrationId: 'yok', programId: '')), isA<Failure<List<PaymentConsent>>>());
+      expect(calls.where((c) => c.path == '/onay-metinleri/odeme'), isEmpty);
+    });
+
+    test('ödeme onay metinleri: aidatta aidat=true, kimlikler aidat gövdesinde; uç yoksa (404) hata döner', () async {
+      const target = DuesTarget(athleteId: 'spr-1', months: ['2026-11-01']);
+      final s = LivePaymentService(
+        await client(
+          overrides: {
+            ('GET', '/onay-metinleri/odeme'): <Object?>[],
+            ('POST', '/aidatlarim/odeme'): {'basarili': true, 'odemeId': 'o1', 'denemeNo': 'GK9', 'yonlendirme': 'FORM', 'araSayfaKey': 'k'},
+          },
+        ),
+      );
+      await s.consents(const PaymentRequest.dues(target, amount: 600));
+      expect(call('GET', '/onay-metinleri/odeme').queryParameters, {'aidat': true});
+      expect(calls.where((c) => c.path == '/kayitlarim'), isEmpty);
+      await s.startDues(target, const CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123'), consentIds: ['m1']);
+      expect((call('POST', '/aidatlarim/odeme').data as Map)['onayMetniIdler'], ['m1']);
+
+      final old = LivePaymentService(await client(overrides: {('GET', '/onay-metinleri/odeme'): null}));
+      final r = await old.consents(const PaymentRequest(registrationId: 'k1', programId: 'p1'));
+      expect((r as Failure).error, isA<NotFoundException>());
     });
 
     test('ödeme servisi: başlatma reddi (basarili:false) gerekçesiyle ValidationException', () async {

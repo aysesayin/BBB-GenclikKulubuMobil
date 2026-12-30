@@ -9,6 +9,7 @@ import 'package:bbb_genclik_kulubu_app/data/models/services/facility.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/program_application.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/session.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/services/sports.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/payment_mappers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Object? _data(String name) => (jsonDecode(File('assets/mock/$name').readAsStringSync()) as Map)['data'];
@@ -42,6 +43,7 @@ void main() {
     final apps = Json.list(_data('applications.json'), Application.fromJson);
     expect(apps.where((a) => a.isActive), hasLength(3));
     CancelResult.fromJson(Json.map(_data('applications._.cancel.post.json')));
+    expect(PaymentMappers.consents(_data('payments.consent-texts.json')), hasLength(2));
   });
 
   test('başvuru bilgileri mock dosyaları (grup, form, onay, katılımcılar)', () {

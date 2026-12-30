@@ -7,12 +7,16 @@ abstract interface class PaymentRepository {
   /// Ödenecek tutar (sunucudaki hizmet bedeli). Kayıt artık ödeme beklemiyorsa `NotFoundException`.
   Future<ApiResult<PaymentSummary>> summary(String registrationId);
 
+  /// Ödeme için onaylatılacak hukuki metinler; boş liste → onay istenmez (proje kararı 0016).
+  Future<ApiResult<List<PaymentConsent>>> consents(PaymentRequest request);
+
   /// Ödemeyi başlatır; tek çekim (taksit yok). Redden sonra yeniden deneme aynı kayıtla yapılır; durum yanıttaki
   /// (yeni olabilir) `odemeId` ile sorulur. 3D'siz POS reddi 422 `odeme.red_*`; süre dolduysa `kayit.rezervasyon_doldu`.
-  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card);
+  /// [consentIds]: onaylanan metinler; eksikse 422 `odeme.onay_eksik`, eski sürümse `onay.gecersiz_metin`.
+  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card, {List<String> consentIds = const []});
 
   /// Sporcu aidatı öder. Aidat ödemesi kapalıysa hata kodu `aidat.odeme_kapali`.
-  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card);
+  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card, {List<String> consentIds = const []});
 
   /// Durum + banka reddi; reddedildiyse yer [PaymentState.holdUntil]'e kadar tutulur, aynı kayıtla yeniden denenir.
   Future<ApiResult<PaymentState>> status(String paymentId);
@@ -27,10 +31,15 @@ class PaymentRepositoryImpl implements PaymentRepository {
   Future<ApiResult<PaymentSummary>> summary(String registrationId) => _service.summary(registrationId);
 
   @override
-  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card) => _service.start(registrationId, card);
+  Future<ApiResult<List<PaymentConsent>>> consents(PaymentRequest request) => _service.consents(request);
 
   @override
-  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card) => _service.startDues(target, card);
+  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card, {List<String> consentIds = const []}) =>
+      _service.start(registrationId, card, consentIds: consentIds);
+
+  @override
+  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card, {List<String> consentIds = const []}) =>
+      _service.startDues(target, card, consentIds: consentIds);
 
   @override
   Future<ApiResult<PaymentState>> status(String paymentId) => _service.status(paymentId);

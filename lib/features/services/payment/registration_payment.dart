@@ -24,7 +24,7 @@ class PaymentAttempt {
 /// Ödeme bekleyen kaydı öder: hazırlık (canlıda hizmet bedeli; indirimle ücretsize düştüyse kartsız onay), sonra
 /// kart + 3D Secure ekranı ([PaymentLauncher]). Başvurularım'daki "Öde" ve ücretli etkinlik başvurusu kullanır.
 /// [step]/[steps]: aynı başvuruda birden çok kayıt sırayla ödeniyorsa (veli eşliği) ekranda sıra. [summary]: ekranın
-/// üstündeki kayıt özeti (kimin için, dönem, seans).
+/// üstündeki kayıt özeti (kimin için, dönem, seans). [programId]: ödeme onay metinlerinin programı.
 Future<PaymentAttempt> payRegistration(
   ApplicationRepository repo,
   PaymentLauncher launcher,
@@ -33,6 +33,7 @@ Future<PaymentAttempt> payRegistration(
   int step = 1,
   int steps = 1,
   RegistrationSummary? summary,
+  String? programId,
 }) async {
   final r = await repo.pay(registrationId);
   return switch (r) {
@@ -48,6 +49,7 @@ Future<PaymentAttempt> payRegistration(
           step: step,
           steps: steps,
           summary: summary,
+          programId: programId,
         ),
       ),
     ),

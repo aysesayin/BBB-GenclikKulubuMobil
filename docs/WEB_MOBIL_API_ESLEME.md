@@ -11,6 +11,17 @@ hangi dosyada kullanıldığı yazılır.
 §1 ile §2 ayrımı betiğin gördüğü site çağrılarına göredir. Site bazı uçları generic (`api.get<T>(…)`) ya da
 sabitle çağırdığı için §2'deki bazı uçları da kullanıyor; ayrım kesin değil, mobilde ikisi de bağlı.
 
+## 30 Ara güncellemesi: ödeme onayı (backend PR 29, main'de değil)
+
+Proje kararı 0016, sözleşme `mobil-program-kayit.md` §12:
+
+- `GET onay-metinleri/odeme?programId=` (aidatta `?aidat=true`): kart ekranında "Ödeme öncesi onaylar"; her metne ayrı kutu ve
+  "Oku". Liste boşsa ya da alınamazsa (eski sunucuda 404) ekran eskisi gibi çalışır.
+- `POST odeme/baslat` ve `POST aidatlarim/odeme`: onaylananlar `onayMetniIdler` ile gider; onay istenmediyse alan gönderilmez.
+- 422 `odeme.onay_eksik` / `onay.gecersiz_metin`: liste yeniden istenir, kutular sıfırlanır, form açık kalır.
+- İsteğe bağlı izinler (`profil/onaylar/istege-bagli`) ve yasal sayfalar (`onay-metinleri/yasal`, `…/yasal/{tip}`) mobilde yok
+  (`MOBIL_EKSIKLER.md` B40).
+
 ## 15 Ara güncellemesi (main `bfc56eea7`)
 
 BU'AN Cevapla Kazan (`buan/gorevler/{kod}/yarisma`, `…/yarisma/cevap`, `…/yarisma/tamamla`) ve soru havuzu
@@ -236,6 +247,7 @@ istenir (proje 0014). Mobilde "İade iste" kaldırıldı. `GET iade/taleplerim` 
 | POST | `/auth/bursa-hesap/scope-reddi` | ✅ bağlı | live_auth_service |
 | POST | `/auth/token-yenile` | ✅ bağlı | live_dio, token_refresher |
 | GET | `/onay-metinleri` | ✅ bağlı | live_app_service |
+| GET | `/onay-metinleri/odeme` | ✅ bağlı (backend PR 29; main'de değil) | live_payment_service |
 | GET | `/profil` | ✅ bağlı | live_account_extra_service, live_auth_service, live_card_service, live_cart_service, live_contact_change_service, live_event_service, live_facility_service, live_profile_service |
 | GET | `/profil/cocuklar` | ✅ bağlı | live_facility_service, live_profile_service |
 | GET | `/profil/onaylar` | ✅ bağlı | live_consent_service |
