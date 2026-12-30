@@ -19,6 +19,7 @@ import '../../../events/widgets/payment_notice.dart';
 import '../../apply/widgets/apply_parts.dart';
 import '../../widgets/card_brands.dart';
 import '../../widgets/document_review_notice.dart';
+import '../../widgets/registration_result_sheet.dart';
 import '../../widgets/svc_format.dart';
 import '../view_model/cart_view_model.dart';
 import '../widgets/cart_sections.dart';
@@ -114,6 +115,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
   Future<void> _pay(CartViewModel vm) async {
     final l = context.l10n;
     final waitlistOnly = vm.allWaitlist;
+    final free = vm.noPayment;
     final program = vm.cart?.items.firstOrNull?.title ?? '';
     final o = await vm.checkout();
     if (!mounted) return;
@@ -128,8 +130,15 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         context.go(Routes.applications);
       case PaymentOutcome.success:
         Haptics.medium();
-        if (waitlistOnly) {
-          messenger.showSnackBar(SnackBar(content: Text(l.svcPurchaseWaitlistDone)));
+        // Ücretsiz kayıt ve yedek liste: sonuç sayfası kapanınca Başvurularım'a geçilir. Ücretli akış bildirimle sürer.
+        if (waitlistOnly || free) {
+          await showRegistrationResult(
+            context,
+            kind: waitlistOnly ? RegistrationResultKind.waitlist : RegistrationResultKind.done,
+            program: program,
+            free: free,
+          );
+          if (!mounted) return;
         } else {
           PaymentNotice.show(context, tone: PaymentNoticeTone.success, title: l.svcPayDoneTitle, body: l.svcPaySuccess);
         }
@@ -174,7 +183,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppBackHeader(title: l.svcPurchaseTitle, titleSize: 28),
+            AppBackHeader(title: vm.noPayment ? l.svcFreeTitle : l.svcPurchaseTitle, titleSize: 28),
             Expanded(
               child: ViewStateBuilder<CartData>(
                 state: vm.state,
@@ -293,13 +302,14 @@ class _PayBar extends StatelessWidget {
         children: [
           // Tutarın tamamı bakiyedense kart istenmez: kart markaları yerine bunu söyleyen not.
           // Belge yüklenen kayıtta da ödeme şimdi alınmaz: ödemenin ne zaman açılacağı yazar.
-          if (vm.balanceCovers || _review)
+          // Ücretsiz kayıtta ödeme notu da kart markaları da yok.
+          if (vm.balanceCovers || (_review && !vm.noPayment))
             Text(
               _review ? l.kyiReviewPayNote : l.svcBalanceCovers,
               textAlign: TextAlign.center,
               style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut),
             )
-          else ...[
+          else if (!vm.noPayment) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -319,7 +329,15 @@ class _PayBar extends StatelessWidget {
           else if (_review)
             AppButton(label: l.kyeSubmitApplication, busy: vm.paying, onPressed: vm.canPay ? onPay : null)
           else
-            AppButton(label: vm.balanceCovers ? l.svcBalancePay : l.svcPayCta(SvcFmt.money(context, vm.total)), busy: vm.paying, onPressed: vm.canPay ? onPay : null),
+            AppButton(
+              label: vm.balanceCovers
+                  ? l.svcBalancePay
+                  : vm.noPayment
+                  ? l.svcFreeCta
+                  : l.svcPayCta(SvcFmt.money(context, vm.total)),
+              busy: vm.paying,
+              onPressed: vm.canPay ? onPay : null,
+            ),
         ],
       ),
     );

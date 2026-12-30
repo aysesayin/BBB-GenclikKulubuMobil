@@ -281,6 +281,9 @@ class CartViewModel extends LoadableViewModel<CartData> {
   /// Tutarın tamamı bakiyeden: kart ekranı açılmaz.
   bool get balanceCovers => balanceAmount > 0 && total == 0;
 
+  /// Ödenecek tutar yok ve bakiye de kullanılmıyor (ücretsiz program ya da tamamı indirimle): ekran ödemeden söz etmez.
+  bool get noPayment => (cart?.items.isNotEmpty ?? false) && total == 0 && balanceAmount == 0;
+
   num get total => _round(_beforeBalance - balanceAmount);
 
   num get _afterDiscounts => subtotal - discountAmount - previewDiscount;

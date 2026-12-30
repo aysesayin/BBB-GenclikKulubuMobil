@@ -184,6 +184,41 @@ void main() {
     verifyNever(() => repo.clear());
   });
 
+  testWidgets('ücretsiz kayıt: ekranda ödeme sözü yok, düğme "Kaydı tamamla", sonuç "Kaydın tamamlandı"', (tester) async {
+    const free = CartItem(id: 'k-ucretsiz', title: 'Okçuluk Atölyesi', forSelf: true, price: 0);
+    when(() => repo.cart()).thenAnswer((_) async => Success(cartSnapshot(kNow.add(const Duration(minutes: 5)), items: [free])));
+    when(() => repo.discounts()).thenAnswer((_) async => const Success(<EligibleDiscount>[]));
+    when(() => repo.coupons()).thenAnswer((_) async => const Success(CouponWallet()));
+    when(
+      () => repo.checkout(
+        discountId: any(named: 'discountId'),
+        useCoupon: any(named: 'useCoupon'),
+        idempotencyKey: any(named: 'idempotencyKey'),
+      ),
+    ).thenAnswer((_) async => const Success(CheckoutResult(orderId: 'o1')));
+    when(() => payment.pay(any())).thenAnswer((_) async => const PaymentResult(PaymentOutcome.success));
+    await pumpCart(tester);
+
+    expect(find.text('Kayıt onayı'), findsOneWidget);
+    expect(find.text('Satın al'), findsNothing);
+    expect(find.text('Sanal POS · 3D Secure ile güvenli ödeme'), findsNothing);
+    expect(find.textContaining('Ödemeye geç'), findsNothing);
+
+    await tester.tap(find.text('Kaydı tamamla'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    // Sonuç sayfası: büyük onay kartı; kapanınca Başvurularım.
+    expect(find.byKey(const ValueKey('registration-result-done')), findsOneWidget);
+    expect(find.text('Kaydın tamamlandı'), findsOneWidget);
+    expect(find.text('Okçuluk Atölyesi için kaydın kesinleşti.'), findsOneWidget);
+    expect(find.text('Ücretsiz · yerin ayrıldı'), findsOneWidget);
+    expect(find.textContaining('Ödeme'), findsNothing);
+    await tester.tap(find.text('Başvurularım'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('basvurular-ekrani'), findsOneWidget);
+  });
+
   testWidgets('onay geçti, ödeme başlatılamadı → Başvurularım\'a gider, ödemenin orada olduğu söylenir', (tester) async {
     await payNotStarted(tester, const CheckoutResult(orderId: 'o1', status: CheckoutStatus.failed));
     expect(find.text("Kaydın oluşturuldu ama ödeme başlatılamadı. Süre dolmadan Başvurularım'dan ödeyebilirsin."), findsOneWidget);

@@ -41,6 +41,7 @@ import '../../services/series/widgets/program_periods_section.dart';
 import '../../services/session/view_model/session_view_model.dart';
 import '../../services/widgets/document_review_notice.dart';
 import '../../services/widgets/registration_notice.dart';
+import '../../services/widgets/registration_result_sheet.dart';
 import '../../services/widgets/services_icons.dart';
 import '../view_model/event_detail_view_model.dart';
 import '../view_model/weekly_program.dart';
@@ -187,12 +188,15 @@ class _Body extends StatelessWidget {
           onApplications: toApplications,
         );
       case EventApplyKind.waitlisted || EventApplyKind.applied:
-        final text = outcome.kind == EventApplyKind.waitlisted
-            ? outcome.message ?? l.eventWaitlisted
-            : outcome.message ?? l.eventApplied;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(text)));
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        unawaited(
+          showRegistrationResult(
+            context,
+            kind: outcome.kind == EventApplyKind.waitlisted ? RegistrationResultKind.waitlist : RegistrationResultKind.done,
+            program: vm.state.dataOrNull?.title ?? '',
+            onApplications: toApplications,
+          ),
+        );
     }
   }
 

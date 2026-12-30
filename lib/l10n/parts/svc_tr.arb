@@ -313,6 +313,28 @@
   "svcBrowsePools": "Havuzlara göz at",
   "svcPaySuccess": "Ödemen alındı, başvurun onaylandı.",
   "svcPayDoneTitle": "Ödeme tamamlandı",
+  "svcFreeTitle": "Kayıt onayı",
+  "svcFreeCta": "Kaydı tamamla",
+  "svcFreeDoneTitle": "Kaydın tamamlandı",
+  "svcResultDoneBody": "{program} için kaydın kesinleşti.",
+  "@svcResultDoneBody": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "svcResultBadgeFree": "Ücretsiz · yerin ayrıldı",
+  "svcResultBadge": "Yerin ayrıldı",
+  "svcResultWaitBody": "Kontenjan dolu. {program} için yedek listeye alındın; yer açılınca haber veririz.",
+  "@svcResultWaitBody": {
+    "placeholders": {
+      "program": {
+        "type": "String"
+      }
+    }
+  },
+  "svcResultWaitBadge": "Kaydın henüz kesin değil",
   "svcPayPending": "Ödemen kontrol ediliyor. Sonuç birkaç dakika içinde Başvurularım'da görünür; tekrar ödeme yapma.",
   "svcPayFailed": "Ödeme başlatılamadı. Tekrar dener misin?",
   "svcDiscountAuto": "İndirim hakkın ({names}) ödeme adımında otomatik uygulanır; ödeyeceğin son tutar kart ekranında görünür.",
