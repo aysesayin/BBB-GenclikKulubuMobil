@@ -350,6 +350,8 @@ class CartViewModel extends LoadableViewModel<CartData> {
   Future<CheckoutOutcome> _pay(CheckoutResult data) async {
     final items = cart?.items ?? const <CartItem>[];
     final titles = {for (final i in items) i.title};
+    // Tek programlı sepette bellidir; değilse ödeme servisi kayıttan bulur.
+    final programs = {for (final i in items) i.itemId};
     final ids = [data.orderId, ...data.moreOrderIds];
     // Sepet toplamı yalnız tek ödemede tutardır; öteki kayıtların tutarını ödeme ekranı sunucudan okur.
     final fromCart = data.amount == null && ids.length == 1;
@@ -364,6 +366,7 @@ class CartViewModel extends LoadableViewModel<CartData> {
           step: i + 1,
           steps: ids.length,
           summary: summary,
+          programId: programs.length == 1 ? programs.single : null,
         ),
       );
       if (r.outcome != PaymentOutcome.success) {

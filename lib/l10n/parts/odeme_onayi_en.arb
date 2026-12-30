@@ -1,0 +1,9 @@
+{
+  "svcPayConsentTitle": "Consents before payment",
+  "svcPayConsentIntro": "To pay, read the texts below and accept each one separately.",
+  "svcPayConsentRead": "Read {title}",
+  "svcPayConsentHint": "Accept all the texts above to pay.",
+  "svcPayConsentMissing": "You need to accept the texts required for payment. Your card wasn't charged; accept the texts and enter your card details again.",
+  "svcPayConsentRenewed": "The text has been updated. Your card wasn't charged; read and accept the new text, then enter your card details again.",
+  "svcPayConsentLoadFailed": "There are texts you need to accept before paying, but they couldn't be loaded. Your card wasn't charged."
+}

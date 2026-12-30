@@ -201,7 +201,14 @@ class PendingPaymentsViewModel extends BaseViewModel {
     notify();
     // Ödeme ekranının üstünde kaydın ayrıntısı (tesis · tarih · saat · seans).
     final summary = RegistrationSummary(title: a.title, details: a.subtitle);
-    final attempt = await payRegistration(_repo, _payment, a.id, title: a.title, summary: summary);
+    final attempt = await payRegistration(
+      _repo,
+      _payment,
+      a.id,
+      title: a.title,
+      summary: summary,
+      programId: a.sourceId,
+    );
     if (isDisposed) return attempt;
     _paying.remove(a.id);
     await refresh(force: true);

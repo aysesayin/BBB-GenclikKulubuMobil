@@ -24,11 +24,13 @@ class PaymentRequest {
     this.step = 1,
     this.steps = 1,
     this.summary,
+    this.programId,
   }) : dues = null;
 
   /// Aidat ödemesi: kayda bağlı değil, tutarı sunucu seçilen aylardan hesaplar; [amount] yalnız ekranda görünür.
   const PaymentRequest.dues(DuesTarget this.dues, {required this.amount, this.summary})
     : registrationId = '',
+      programId = null,
       balanceDeduction = 0,
       title = null,
       step = 1,
@@ -36,6 +38,10 @@ class PaymentRequest {
 
   /// Aidat ödemesinde boş.
   final String registrationId;
+
+  /// Kaydın programı: ödeme onay metinleri programın kurumuna göre gelir. Çağıran bilmiyorsa null (canlı servis
+  /// kayıttan bulur); aidat ödemesinde hep null.
+  final String? programId;
 
   /// Doluysa aidat ödemesi.
   final DuesTarget? dues;
@@ -55,6 +61,20 @@ class PaymentRequest {
 
   /// Ekranın üstündeki kayıt özeti (kimin için, dönem, seans, tesis); null → yalnız [title].
   final RegistrationSummary? summary;
+}
+
+/// Ödeme adımında onaylatılan hukuki metin (`OnayMetniGorunumu`; proje kararı 0016): ön bilgilendirme formu, mesafeli
+/// satış sözleşmesi. Metni kurum panelden yayımlar; [id] `onayMetniIdler` ile geri gönderilir.
+@immutable
+class PaymentConsent {
+  const PaymentConsent({required this.id, required this.title, required this.body});
+
+  /// Metnin yürürlükteki sürümünün kimliği.
+  final String id;
+  final String title;
+
+  /// Temizlenmiş HTML.
+  final String body;
 }
 
 /// Kart formu girdisi. Yalnız ödeme isteği kurulurken bellekte durur: saklanmaz, loglanmaz ([toString] gizli).

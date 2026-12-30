@@ -332,7 +332,14 @@ class ApplicationFormViewModel extends LoadableViewModel<ApplicationFormData> {
       },
       ApplySource.event => switch (await _events.apply(s, idempotencyKey: _newKey())) {
         Success(:final data) => ApplyOutcome.eventDone(
-          await payEventIfNeeded(_applications, _payment, data, title: program?.title, summaryOf: paymentSummary),
+          await payEventIfNeeded(
+            _applications,
+            _payment,
+            data,
+            title: program?.title,
+            programId: s.programId,
+            summaryOf: paymentSummary,
+          ),
         ),
         Failure(:final error) => ApplyOutcome.failed(error),
       },

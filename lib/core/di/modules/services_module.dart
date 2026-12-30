@@ -52,7 +52,7 @@ void registerServicesModule(GetIt sl) {
     )
     ..registerLazySingleton<CartRepository>(() => CartRepositoryImpl(sl()))
     ..registerLazySingleton<PaymentService>(
-      () => live ? LivePaymentService(sl<DioClient>(instanceName: liveInstance)) : const MockPaymentService(),
+      () => live ? LivePaymentService(sl<DioClient>(instanceName: liveInstance)) : MockPaymentService(sl()),
     )
     ..registerLazySingleton<PaymentRepository>(() => PaymentRepositoryImpl(sl()))
     ..registerLazySingleton<PaymentLauncher>(() => const ScreenPaymentLauncher())

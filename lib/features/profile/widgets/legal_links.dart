@@ -75,12 +75,15 @@ class LegalLinksCard extends StatelessWidget {
 /// Metni `AppRepository.legalText` ile getirip alt sayfada gösterir.
 Future<void> showLegalSheet(BuildContext context, LegalDoc doc) {
   final title = doc.title(context.l10n);
-  final future = sl<AppRepository>().legalText(doc.key);
-  return AppSheet.show<void>(
-    context,
-    builder: (ctx) => _LegalBody(title: title, future: future),
-  );
+  return showLegalText(context, title: title, text: sl<AppRepository>().legalText(doc.key));
 }
+
+/// Panelden gelen hukuki metni (temizlenmiş HTML) alt sayfada gösterir; ödeme ekranındaki onay metinleri de kullanır.
+Future<void> showLegalText(BuildContext context, {required String title, required Future<ApiResult<String>> text}) =>
+    AppSheet.show<void>(
+      context,
+      builder: (ctx) => _LegalBody(title: title, future: text),
+    );
 
 class _LegalBody extends StatelessWidget {
   const _LegalBody({required this.title, required this.future});

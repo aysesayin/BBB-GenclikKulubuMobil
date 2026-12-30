@@ -202,7 +202,9 @@ class LiveEndpoints {
   static const refundRequests = '/iade/taleplerim';
 
   // Ödeme / bakiye / kupon / indirim / dosya
-  static const paymentStart = '/odeme/baslat'; // {kayitId, redirectUri, kart, taksitSayisi} → OdemeBaslatSonucu
+  static const paymentStart = '/odeme/baslat'; // {kayitId, redirectUri, kart, taksitSayisi, onayMetniIdler?} → OdemeBaslatSonucu
+  // GET (anonim) ?programId= | ?aidat=true → OnayMetniGorunumu[]; boş liste = ödemede onay istenmez (proje kararı 0016)
+  static const paymentConsents = '/onay-metinleri/odeme';
   static const paymentSummary = '/odeme/taksit-secenekleri'; // ?kayitId= → {hizmetBedeli, bakiyeDusumu, …}; taksit kullanılmaz
   static String paymentStatus(String id) => '/odeme/$id/durum';
 

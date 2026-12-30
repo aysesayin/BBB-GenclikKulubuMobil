@@ -8,6 +8,13 @@ class FakePaymentRepository implements PaymentRepository {
   ApiResult<PaymentStart> startResult = const Success(
     PaymentStart(kind: PaymentStartKind.bankForm, paymentId: 'p1', attemptNo: 'GK1', pageKey: 'anahtar-1'),
   );
+  /// Sıradaki yanıt; son yanıt tekrarlanır.
+  List<ApiResult<List<PaymentConsent>>> consentResults = [const Success([])];
+  final consentRequests = <PaymentRequest>[];
+
+  /// Başlatma isteklerinde giden `onayMetniIdler` (kayıt ve aidat).
+  final sentConsentIds = <List<String>>[];
+
   final statuses = <ApiResult<PaymentState>>[];
 
   final summaries = <String>[];
@@ -22,13 +29,21 @@ class FakePaymentRepository implements PaymentRepository {
   }
 
   @override
-  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card) async {
+  Future<ApiResult<List<PaymentConsent>>> consents(PaymentRequest request) async {
+    consentRequests.add(request);
+    return consentResults.length > 1 ? consentResults.removeAt(0) : consentResults.single;
+  }
+
+  @override
+  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card, {List<String> consentIds = const []}) async {
+    sentConsentIds.add(consentIds);
     starts.add((registrationId, card));
     return startResult;
   }
 
   @override
-  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card) async {
+  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card, {List<String> consentIds = const []}) async {
+    sentConsentIds.add(consentIds);
     duesStarts.add((target, card));
     return startResult;
   }

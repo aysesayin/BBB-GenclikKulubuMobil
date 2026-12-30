@@ -1,4 +1,5 @@
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/utils/html_text.dart';
 import '../../../models/services/payment.dart';
 import 'services_mappers.dart';
 
@@ -7,19 +8,32 @@ import 'services_mappers.dart';
 abstract final class PaymentMappers {
   /// Başlatma gövdesi. Kart yalnız bu gövdede gider (yanıtta, logda yok); taksit kullanılmaz (tek çekim).
   /// Kartsız gövde yalnız indirimle ücretsize düşen kayıtta gönderilir (sunucu onaylar).
-  static Map<String, Object?> startBody(String kayitId, {CardInput? card}) => {
+  static Map<String, Object?> startBody(String kayitId, {CardInput? card, List<String> consentIds = const []}) => {
     'kayitId': kayitId,
     'redirectUri': ApiConfig.paymentReturnUrl,
     if (card != null) ..._cardBody(card),
+    ..._consentBody(consentIds),
   };
 
   /// `aidatlarim/odeme` gövdesi. Tutar gönderilmez: sunucu seçilen aylardan hesaplar.
-  static Map<String, Object?> duesBody(DuesTarget target, CardInput card) => {
+  static Map<String, Object?> duesBody(DuesTarget target, CardInput card, {List<String> consentIds = const []}) => {
     'sporcuId': target.athleteId,
     'aylar': target.months,
     'redirectUri': ApiConfig.paymentReturnUrl,
     ..._cardBody(card),
+    ..._consentBody(consentIds),
   };
+
+  /// Onaylanan ödeme metinleri; onay istenmediyse alan hiç gönderilmez.
+  static Map<String, Object?> _consentBody(List<String> ids) => {if (ids.isNotEmpty) 'onayMetniIdler': ids};
+
+  /// `onay-metinleri/odeme` → `OnayMetniGorunumu {id, tip, surum, baslik, icerik, yayinTarihi}` listesi. Kimliksiz ya da
+  /// görünür metni olmayan öğe atılır (boş metin onaylatılmaz).
+  static List<PaymentConsent> consents(Object? data) => [
+    for (final j in LiveJson.maps(data))
+      if (LiveJson.str(j, 'id').isNotEmpty && HtmlText.hasContent(LiveJson.str(j, 'icerik')))
+        PaymentConsent(id: LiveJson.str(j, 'id'), title: LiveJson.str(j, 'baslik').trim(), body: LiveJson.str(j, 'icerik')),
+  ];
 
   static Map<String, Object?> _cardBody(CardInput card) => {
     'kart': {

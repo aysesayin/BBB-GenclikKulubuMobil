@@ -99,6 +99,93 @@ void main() {
 
   String text(WidgetTester tester, int i) => tester.widget<TextField>(find.byType(TextField).at(i)).controller!.text;
 
+  testWidgets('ödeme öncesi onaylar: hepsi işaretlenmeden "öde" kapalı; metin açılır, kart alanları korunur; 422 kutuları sıfırlar', (tester) async {
+    final semantics = tester.ensureSemantics();
+    repo.consentResults = [
+      const Success([
+        PaymentConsent(id: 'm1', title: 'Ön bilgilendirme', body: '<p>Hizmetin <strong>bedeli</strong></p>'),
+        PaymentConsent(id: 'm2', title: 'Mesafeli satış sözleşmesi', body: '<p>Sözleşme</p>'),
+      ]),
+    ];
+    await open(tester, showTestCard: false);
+    AppButton pay() => tester.widget<AppButton>(find.widgetWithText(AppButton, '120,00 ₺ öde'));
+    final first = find.bySemanticsLabel('Ön bilgilendirme metnini okudum, onaylıyorum, zorunlu');
+    final second = find.bySemanticsLabel('Mesafeli satış sözleşmesi metnini okudum, onaylıyorum, zorunlu');
+    expect(find.text('Ödeme öncesi onaylar'), findsOneWidget);
+    expect(find.text('Ödemek için yukarıdaki metinlerin hepsini onayla.'), findsOneWidget);
+    expect(pay().onPressed, isNull);
+
+    await fill(tester);
+    final read = find.bySemanticsLabel('Ön bilgilendirme metnini oku');
+    await tester.ensureVisible(read);
+    await tester.pumpAndSettle();
+    await tester.tap(read);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Hizmetin bedeli', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('Kapat'));
+    await tester.pumpAndSettle();
+    expect(text(tester, 0), '4543 6002 9910 0712');
+
+    await tester.tap(first);
+    await tester.pump();
+    expect(tester.getSemantics(first), containsSemantics(hasCheckedState: true, isChecked: true));
+    expect(pay().onPressed, isNull);
+    await tester.tap(second);
+    await tester.pump();
+    expect(find.text('Ödemek için yukarıdaki metinlerin hepsini onayla.'), findsNothing);
+    expect(pay().onPressed, isNotNull);
+
+    repo.startResult = const Failure(ValidationException(code: 'onay.gecersiz_metin', serverMessage: 'Sayfayı yenileyin'));
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+    expect(repo.sentConsentIds.single, ['m1', 'm2']);
+    expect(repo.consentRequests, hasLength(2));
+    expect(find.textContaining('Onay metni güncellendi.'), findsOneWidget);
+    expect(find.text('Sayfayı yenileyin'), findsNothing);
+    expect(pay().onPressed, isNull);
+    expect(tester.getSemantics(first), containsSemantics(hasCheckedState: true, isChecked: false));
+    semantics.dispose();
+  });
+
+  testWidgets('onay bölümü dar ekranda ve 2 kat yazıda taşmaz', (tester) async {
+    repo.consentResults = [
+      const Success([PaymentConsent(id: 'm1', title: 'Mesafeli hizmet satış sözleşmesi ve ön bilgilendirme formu', body: '<p>x</p>')]),
+    ];
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester, showTestCard: false);
+    tester.view.physicalSize = const Size(360 * 3, 800 * 3);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Oku'), 100, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Ödeme öncesi onaylar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('yayında ödeme metni yoksa onay bölümü çizilmez, "öde" açık', (tester) async {
+    await open(tester);
+    expect(find.text('Ödeme öncesi onaylar'), findsNothing);
+    expect(tester.widget<AppButton>(find.widgetWithText(AppButton, '120,00 ₺ öde')).onPressed, isNotNull);
+  });
+
+  testWidgets('onay isteniyor ama metinler alınamadı: "Tekrar dene" listeyi getirir', (tester) async {
+    repo
+      ..consentResults = [
+        const Failure(NetworkException()),
+        const Failure(NetworkException()),
+        const Success([PaymentConsent(id: 'm1', title: 'Sözleşme', body: '<p>x</p>')]),
+      ]
+      ..startResult = const Failure(ValidationException(code: 'odeme.onay_eksik'));
+    await open(tester, showTestCard: false);
+    await fill(tester);
+    await tester.tap(find.text('120,00 ₺ öde'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('yüklenemedi'), findsOneWidget);
+    await tester.tap(find.text('Tekrar dene'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sözleşme metnini okudum, onaylıyorum'), findsOneWidget);
+    expect(find.textContaining('yüklenemedi'), findsNothing);
+  });
+
   testWidgets('test sürümünde test kartı gösterilir; "Kartı doldur" alanları doldurur ve kart bankaya gider', (tester) async {
     await open(tester);
     expect(find.text('Test kartı · yalnız test sürümünde görünür'), findsOneWidget);

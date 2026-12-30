@@ -267,12 +267,12 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
 
   /// Ödeme bekleyen kaydı öder (kart + 3D Secure ekranı). Kaydın durumu değiştiyse liste yenilenir (onaylandı,
   /// sonucu bekleniyor ya da ödeme süresi dolup iptal edildi). Aynı kayıt için ikinci dokunuş yok sayılır (null).
-  /// [summary]: ödeme ekranının üstündeki kayıt özeti.
-  Future<PaymentAttempt?> pay(String id, {String? title, RegistrationSummary? summary}) async {
+  /// [summary]: ödeme ekranının üstündeki kayıt özeti. [programId]: ödeme onay metinlerinin programı.
+  Future<PaymentAttempt?> pay(String id, {String? title, RegistrationSummary? summary, String? programId}) async {
     if (_paying.contains(id) || _busy.contains(id)) return null;
     _paying.add(id);
     notify();
-    final attempt = await payRegistration(_repo, _payment, id, title: title, summary: summary);
+    final attempt = await payRegistration(_repo, _payment, id, title: title, summary: summary, programId: programId);
     if (isDisposed) return attempt;
     _paying.remove(id);
     final changed = switch (attempt.kind) {

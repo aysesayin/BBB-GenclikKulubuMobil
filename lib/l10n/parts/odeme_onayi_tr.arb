@@ -1,0 +1,17 @@
+{
+  "@@locale": "tr",
+  "svcPayConsentTitle": "Ödeme öncesi onaylar",
+  "svcPayConsentIntro": "Ödeyebilmek için aşağıdaki metinleri okuyup her birini ayrı ayrı onayla.",
+  "svcPayConsentRead": "{title} metnini oku",
+  "@svcPayConsentRead": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "svcPayConsentHint": "Ödemek için yukarıdaki metinlerin hepsini onayla.",
+  "svcPayConsentMissing": "Ödeme için gerekli metinleri onaylaman gerekiyor. Kartından tahsilat yapılmadı; metinleri onaylayıp kart bilgilerini yeniden gir.",
+  "svcPayConsentRenewed": "Onay metni güncellendi. Kartından tahsilat yapılmadı; yeni metni okuyup onayla ve kart bilgilerini yeniden gir.",
+  "svcPayConsentLoadFailed": "Ödeme için onaylaman gereken metinler var ama yüklenemedi. Kartından tahsilat yapılmadı."
+}

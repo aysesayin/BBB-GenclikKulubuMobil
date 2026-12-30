@@ -22,6 +22,7 @@ import '../card_rules.dart';
 import '../test_card.dart';
 import '../view_model/payment_view_model.dart';
 import '../widgets/bank_web_view.dart';
+import '../widgets/payment_consent_card.dart';
 import '../widgets/payment_rejection.dart';
 import '../widgets/test_card_notice.dart';
 
@@ -80,6 +81,7 @@ class _BodyState extends State<_Body> {
   final _expiry = TextEditingController();
   final _cvv = TextEditingController();
   final _holder = TextEditingController();
+  final _formScroll = ScrollController();
   bool _finished = false;
 
   /// Son doldurulan test kartının [TestCard.cards] sırası (null → hiç doldurulmadı).
@@ -116,6 +118,7 @@ class _BodyState extends State<_Body> {
   @override
   void dispose() {
     SecureScreen.set(on: false);
+    _formScroll.dispose();
     for (final c in _fields) {
       c
         ..clear()
@@ -145,7 +148,9 @@ class _BodyState extends State<_Body> {
   Future<void> _submit(PaymentViewModel vm) async {
     FocusManager.instance.primaryFocus?.unfocus();
     final end = await vm.submit(_draft, onSent: _clearCard);
-    if (end != null) _finish(end);
+    if (end != null) return _finish(end);
+    // Onay notu ve metinler formun başında: aşağı kaydırılmışken görünmezdi.
+    if (mounted && (vm.notice?.isConsent ?? false) && _formScroll.hasClients) _formScroll.jumpTo(0);
   }
 
   Future<void> _bankDone(Future<PaymentEnd?> Function() step) async {
@@ -271,6 +276,7 @@ class _BodyState extends State<_Body> {
               Expanded(
                 child: _CardForm(
                   vm: vm,
+                  scroll: _formScroll,
                   number: _number,
                   expiry: _expiry,
                   cvv: _cvv,
@@ -300,6 +306,7 @@ class _BodyState extends State<_Body> {
 class _CardForm extends StatelessWidget {
   const _CardForm({
     required this.vm,
+    required this.scroll,
     required this.number,
     required this.expiry,
     required this.cvv,
@@ -311,6 +318,7 @@ class _CardForm extends StatelessWidget {
   });
 
   final PaymentViewModel vm;
+  final ScrollController scroll;
   final TextEditingController number, expiry, cvv, holder;
   final VoidCallback onEdited;
 
@@ -344,6 +352,9 @@ class _CardForm extends StatelessWidget {
     final notice = switch (vm.notice) {
       PaymentNotice.bankIncomplete => l.svcCardBankIncomplete,
       PaymentNotice.bankPageFailed => l.svcCardBankPageFailed,
+      PaymentNotice.consentMissing => l.svcPayConsentMissing,
+      PaymentNotice.consentRenewed => l.svcPayConsentRenewed,
+      PaymentNotice.consentLoadFailed => l.svcPayConsentLoadFailed,
       null => null,
     };
     final error = vm.error;
@@ -351,12 +362,34 @@ class _CardForm extends StatelessWidget {
     final holdUntil = vm.holdUntil;
     return AutofillGroup(
       child: ListView(
+        controller: scroll,
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           _AmountCard(vm: vm),
           if (vm.request.steps > 1) ApplyNotice(text: l.svcCardStepNote),
           // Bankadan dönüş notu ve ödeme hatası sonradan belirir: ekran okuyucu kendiliğinden okur (WCAG 4.1.3).
-          if (notice != null) ApplyNotice(text: notice, tone: NoticeTone.warning, live: true),
+          if (notice != null)
+            ApplyNotice(
+              text: notice,
+              tone: NoticeTone.warning,
+              live: true,
+              child: vm.notice != PaymentNotice.consentLoadFailed
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 24, top: 8),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: AppButton(
+                          label: l.commonRetry,
+                          variant: AppButtonVariant.outlineInk,
+                          size: AppButtonSize.medium,
+                          expand: false,
+                          busy: vm.consents.loading,
+                          onPressed: vm.reloadConsents,
+                        ),
+                      ),
+                    ),
+            ),
           if (error != null) ApplyNotice(text: errorMessageOf(context, error), tone: NoticeTone.danger, live: true),
           // 3D'siz POS reddi (`odeme.red_*`): form açık kalır; neden ve (bu ekranda öğrenildiyse) son an + kalan süre.
           if (rejection != null)
@@ -371,6 +404,7 @@ class _CardForm extends StatelessWidget {
                       child: HoldCountdown(until: holdUntil, left: () => vm.holdLeft ?? Duration.zero, onExpired: onHoldExpired, color: p.pinkT),
                     ),
             ),
+          if (vm.consents.items.isNotEmpty) PaymentConsentCard(consents: vm.consents, onChanged: vm.acceptConsent),
           if (onFillTestCard != null) TestCardNotice(index: testCardIndex, onFill: enabled ? onFillTestCard : null),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -563,10 +597,19 @@ class _PayBar extends StatelessWidget {
           const SizedBox(height: 6),
           const CardBrands(),
           const SizedBox(height: 8),
+          // "Öde" neden kapalı: işaretlenmemiş metin var.
+          if (vm.consents.items.isNotEmpty && !vm.consents.complete) ...[
+            Text(
+              l.svcPayConsentHint,
+              textAlign: TextAlign.center,
+              style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink, height: 1.35),
+            ),
+            const SizedBox(height: 8),
+          ],
           AppButton(
             label: amount == null ? l.svcCardPayPlain : l.svcCardPay(SvcFmt.money(context, amount)),
             busy: vm.phase == PaymentPhase.starting,
-            onPressed: vm.phase == PaymentPhase.form && !vm.loadingAmount ? onPay : null,
+            onPressed: vm.canPay ? onPay : null,
           ),
         ],
       ),
