@@ -182,9 +182,13 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
       ..showSnackBar(SnackBar(content: Text(context.l10n.cardUserCodeCopied)));
   }
 
-  void _showDetails(DigitalCard card, VoidCallback? copy, String? level) => AppSheet.show<void>(
+  void _showDetails(CardViewModel vm, DigitalCard card, VoidCallback? copy, String? level) => AppSheet.show<void>(
     context,
-    builder: (_) => CardDetails(card: card, levelName: level, onCopyCode: copy),
+    // Kart rengi seçimi modeli ister; alt sayfa kök gezginde açıldığından açıkça taşınır.
+    builder: (_) => ChangeNotifierProvider.value(
+      value: vm,
+      child: CardDetails(card: card, levelName: level, onCopyCode: copy),
+    ),
   );
 
   @override
@@ -199,7 +203,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
   Widget build(BuildContext context) {
     // Model her saniye bildirir (turnike ekranı için); sayfa yalnız bu alanlar değişince yeniden kurulur, geri sayım arka
     // yüzde kendi satırında yenilenir. Burada modelden yeni bir alan okunursa bu listeye de eklenmeli.
-    context.select<CardViewModel, Object?>((vm) => (vm.card, vm.offline, vm.active, vm.token?.token, vm.pin, vm.ttl, vm.levelName));
+    context.select<CardViewModel, Object?>((vm) => (vm.card, vm.offline, vm.active, vm.token?.token, vm.pin, vm.ttl, vm.levelName, vm.color));
     final vm = context.read<CardViewModel>();
     final p = context.palette;
     final l = context.l10n;
@@ -268,8 +272,15 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                       levelLabel: level,
                       staff: staff,
                       semanticLabel: frontLabel,
+                      palette: vm.color.palette,
                     ),
-                    back: CardBackFace(token: vm.token?.token, pin: vm.pin, secondsLeft: vm.countdown, ttl: vm.ttl),
+                    back: CardBackFace(
+                      token: vm.token?.token,
+                      pin: vm.pin,
+                      secondsLeft: vm.countdown,
+                      ttl: vm.ttl,
+                      palette: vm.color.palette,
+                    ),
                   ),
                 ),
               },
@@ -297,7 +308,7 @@ class _BodyState extends State<_Body> with WidgetsBindingObserver, SingleTickerP
                       // Büyük yazıda (320 px, ×2) düğme satırı taşırmaz: etiketi kendi payında alt satıra geçer.
                       Flexible(
                         child: TextButton.icon(
-                          onPressed: () => _showDetails(card, copy, level),
+                          onPressed: () => _showDetails(vm, card, copy, level),
                           style: TextButton.styleFrom(minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch), foregroundColor: p.teal),
                           icon: AppIcon(AppIcons.info, size: 16, color: p.teal, strokeWidth: 2.4),
                           label: Text(

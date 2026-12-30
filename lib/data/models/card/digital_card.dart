@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../core/theme/card_palette.dart';
 import '../profile/user_profile.dart';
 
 part 'digital_card.freezed.dart';
@@ -42,6 +43,9 @@ abstract class DigitalCard with _$DigitalCard {
     /// Hesaba bağlı iletişim, maskeli (`telefonMaskeli`, `epostaMaskeli`): yalnız "Kart bilgileri"nde.
     @Default('') String phoneMasked,
     @Default('') String emailMasked,
+
+    /// Üyenin seçtiği kart rengi (canlıda `profil.kartRengi`); yoksa ya da bilinmiyorsa Bursa yeşili.
+    @JsonKey(fromJson: CardColor.fromCode, toJson: CardColor.toCode) @Default(CardColor.bursa) CardColor cardColor,
   }) = _DigitalCard;
 
   factory DigitalCard.fromJson(Map<String, dynamic> json) => _$DigitalCardFromJson(json);

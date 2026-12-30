@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/theme/card_palette.dart';
 import '../../models/card/digital_card.dart';
 import '../card_service.dart';
 import 'mappers/member_card_mappers.dart';
@@ -19,6 +21,18 @@ class LiveCardService extends CardService {
   @override
   Future<ApiResult<DigitalCard>> card() =>
       _live.get(LiveEndpoints.profile, parse: (d) => MemberCardMappers.card(Json.map(d)), cacheKey: 'live.card');
+
+  /// Uç sunucuda yoksa (404, eski sürüm) [UnavailableException]. Yazılınca profil yeniden okunur: çevrimdışı açılışta
+  /// kart önbellekteki eski renge dönmesin.
+  @override
+  Future<ApiResult<void>> setColor(CardColor color) async {
+    final r = await _live.put(LiveEndpoints.profileCardColor, body: {'kartRengi': color.code}, parse: Json.ignore);
+    if (r is Success<void>) unawaited(card());
+    return switch (r) {
+      Failure(error: NotFoundException()) => const Failure(UnavailableException()),
+      _ => r,
+    };
+  }
 
   /// `kartim/kod` kapalıysa (404) [UnavailableException]: Kartım genel hata ve "Tekrar dene" gösterir; uç açılınca
   /// uygulama güncellemesi gerekmeden (bir sonraki açılışta) çalışır.

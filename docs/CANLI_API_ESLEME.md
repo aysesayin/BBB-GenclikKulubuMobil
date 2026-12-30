@@ -69,7 +69,7 @@ Durum: **Eşlendi** = birebir; **Kısmen** = eksik alan/varsayım var; **Yok** =
 | `uploadDiscountDocument()` | `POST dosya/yukle` → imzalı URL'e PUT → `POST dosya/{id}/tamamla` (varlikTipi INDIRIM) | Eşlendi |
 | `logout()` | `AuthService.signOutRemote()` → `auth/bursa-hesap/cikis` | Eşlendi |
 | `CouponService.wallet()/movements()/redeem()` | `GET bakiyem`, `GET kuponlarim`, `GET bakiye/hareketler`, `POST kupon/ekle {kod}` | Eşlendi |
-| `CardService.card()/token()` | `GET profil` (kart yüzü: ad + `kullaniciKodu` → kullanıcı kodu `ABCD-EFGH`, yoksa satır yok; Kart bilgileri: kopyalanabilir kod, `tcNoMaskeli`, `dogumTarihi`; üyelik durumu ve başlangıcı kartta yazmaz) + `POST kartim/kod` (QR + kısa kod) → uç kapalıyken (404) genel hata ekranı ("Tekrar dene") | Eşlendi |
+| `CardService.card()/setColor()/token()` | `GET profil` (kart yüzü: ad + `kullaniciKodu` → kullanıcı kodu `ABCD-EFGH`, yoksa satır yok; Kart bilgileri: kopyalanabilir kod, `tcNoMaskeli`, `dogumTarihi`; üyelik durumu ve başlangıcı kartta yazmaz; kart rengi `kartRengi`, alan yoksa ya da kod bilinmiyorsa `BURSA`) + `PUT profil/kart-rengi {kartRengi}` (Kart bilgileri › Kart rengi; iyimser, hata olursa eski renk; uç yoksa 404 → `live.yok` metni; yazılınca profil yeniden okunur) + `POST kartim/kod` (QR + kısa kod) → uç kapalıyken (404) genel hata ekranı ("Tekrar dene") | Eşlendi |
 
 ### Bildirim, destek, anket
 | Mobil | Canlı | Durum |

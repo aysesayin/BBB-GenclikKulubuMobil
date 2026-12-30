@@ -143,6 +143,7 @@ class ApiEndpoints {
   static String childProfilePicture(String childId) => '/users/me/children/$childId/profile-picture';
   static const deleteAccount = '/users/me/delete-request';
   static const digitalCard = '/users/me/card'; // dinamik QR token + 4 haneli kod
+  static const digitalCardColor = '/users/me/card/color'; // PUT {cardColor}
   static const digitalCardToken = '/users/me/card/token'; // 30 sn'lik dönen token
 
   // İçerik

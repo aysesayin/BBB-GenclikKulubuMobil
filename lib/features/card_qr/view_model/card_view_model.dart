@@ -9,6 +9,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/live_features.dart';
+import '../../../core/theme/card_palette.dart';
 import '../../../data/models/card/digital_card.dart';
 import '../../../data/models/profile/child_access.dart';
 import '../../../data/repositories/buan_repository.dart';
@@ -44,6 +45,18 @@ class CardViewModel extends BaseViewModel {
   /// ad boşsa, okunamazsa ya da çocuğun BUAN izni kapalıysa null → rozet çizilmez (karar 0048).
   String? _levelName;
   String? get levelName => _levelName;
+
+  /// Seçilen ama henüz hesaba yazılmamış renk.
+  CardColor? _pendingColor;
+  bool _savingColor = false;
+
+  /// Yazılan renk sayısı: yazmadan önce başlamış profil okuması eski rengi geri getirmesin.
+  int _colorWrites = 0;
+
+  CardColor get _savedColor => _card.dataOrPrevious?.cardColor ?? CardColor.bursa;
+
+  /// Kartın çizileceği renk: seçim anında (iyimser), yoksa hesaptaki.
+  CardColor get color => _pendingColor ?? _savedColor;
 
   CardToken? _token;
   CardToken? get token => _token;
@@ -108,14 +121,50 @@ class CardViewModel extends BaseViewModel {
   Future<void> refresh() => load();
 
   Future<void> _loadCard() async {
+    final writes = _colorWrites;
     final r = await _repo.card();
     if (isDisposed) return;
+    final keep = writes == _colorWrites ? null : _savedColor;
     _card = switch (r) {
-      Success(:final data, :final fromCache) => ViewSuccess(data, fromCache: fromCache),
+      Success(:final data, :final fromCache) => ViewSuccess(keep == null ? data : data.copyWith(cardColor: keep), fromCache: fromCache),
       Failure(:final error, :final cached) => ViewError(error, cached: cached),
     };
     notify();
   }
+
+  /// Kart rengini değiştirir: [color] hemen değişir, sonra hesaba yazılır; yazılamazsa eski renk döner ve hata verilir.
+  /// Yazma sürerken yeni seçim gelirse istekler sırayla gider, son seçim kalır (onun hatasını ilk çağrı döndürür).
+  Future<AppException?> setColor(CardColor value) async {
+    if (value == color) return null;
+    _pendingColor = value;
+    notify();
+    if (_savingColor) return null;
+    _savingColor = true;
+    AppException? error;
+    while (_pendingColor != _savedColor) {
+      final sent = _pendingColor!;
+      final r = await _repo.setColor(sent);
+      if (isDisposed) return r.errorOrNull;
+      if (r case Failure(error: final e)) {
+        if (_pendingColor != sent) continue;
+        error = e;
+        break;
+      }
+      _colorWrites++;
+      _card = _withColor(_card, sent);
+    }
+    _pendingColor = null;
+    _savingColor = false;
+    notify();
+    return error;
+  }
+
+  static ViewState<DigitalCard> _withColor(ViewState<DigitalCard> s, CardColor c) => switch (s) {
+    ViewSuccess(:final data, :final fromCache) => ViewSuccess(data.copyWith(cardColor: c), fromCache: fromCache),
+    ViewError(:final error, :final cached) => ViewError(error, cached: cached?.copyWith(cardColor: c)),
+    ViewLoading(:final previous) => ViewLoading(previous: previous?.copyWith(cardColor: c)),
+    _ => s,
+  };
 
   Future<void> _loadLevel() async {
     final buan = _buan;
