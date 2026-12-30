@@ -152,6 +152,10 @@ void main() {
     }
   }
 
+  /// Takvimdeki saat satırı. Programın kendi başlangıç saati de (test çalışırken "şimdi") aynı metni taşıyabilir:
+  /// test 23:30'da çalışınca düz metin araması iki öğe buluyordu.
+  Finder hourRow(String text) => find.descendant(of: find.byType(SessionDayPicker), matching: find.textContaining(text));
+
   Finder bar(String text) => find.descendant(of: find.byType(EventApplyBar), matching: find.text(text));
 
   /// Ekranın ortasına getirir (üstte sabit başlık, altta çubuk var).
@@ -276,7 +280,7 @@ void main() {
 
     // Takvimde boş saati olan gün (yarın) seçili açılır; saat satırı "23:58–00:58".
     expect(find.text('Boş var'), findsOneWidget);
-    final hour = find.textContaining('23:58–');
+    final hour = hourRow('23:58–');
     await show(tester, hour);
     await tester.tap(hour);
     await settle(tester);
@@ -300,7 +304,7 @@ void main() {
     );
     stubSessions(deps.facility, extra: [slot('s-dolu', tomorrow(23, 30), booked: 60)]);
     await pump(tester, sessionSale: true, price: 100);
-    final full = find.textContaining('23:30–');
+    final full = hourRow('23:30–');
     await show(tester, full);
     expect(find.descendant(of: find.byType(SessionDayPicker), matching: find.text('Dolu')), findsWidgets);
     await tester.tap(full);
