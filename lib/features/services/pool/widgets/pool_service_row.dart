@@ -33,7 +33,7 @@ abstract final class PoolFmt {
     return consecutive ? '${name(weekdays.first)}–${name(weekdays.last)}' : weekdays.map(name).join(', ');
   }
 
-  /// "13+ yaş · Sal–Cum · 20:00 · Kadınlar"; bilgi yoksa (mock) etiketler.
+  /// "13+ yaş · Sal–Cum · 20:00 · Kadınlar"; bilgi yoksa (mock) etiketler. Tesissiz programda başta yeri yazar.
   static String meta(BuildContext c, ServiceItem i) {
     final l = c.l10n;
     final parts = [
@@ -43,7 +43,7 @@ abstract final class PoolFmt {
       if (i.genderOnly == 'KADIN') l.havuzWomenOnly,
       if (i.genderOnly == 'ERKEK') l.havuzMenOnly,
     ].where((s) => s.isNotEmpty).toList();
-    return (parts.isEmpty ? i.tags : parts).join(' · ');
+    return [if (i.place.isNotEmpty) i.place, ...(parts.isEmpty ? i.tags : parts)].join(' · ');
   }
 }
 

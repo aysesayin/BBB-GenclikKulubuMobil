@@ -6,6 +6,10 @@ import 'registration_status.dart';
 part 'sports.freezed.dart';
 part 'sports.g.dart';
 
+/// Döneme bağlı olmayan spor okulu programlarının seçicideki satırı: sunucuda dönem değil, kimliği uygulamada sabit.
+/// Adı boştur, çeviriden yazılır.
+const noTermId = '*donemsiz';
+
 /// Dönem. [label] kısa ad ("5. Dönem"); [group] üst dönem ("2026-2027 Kış Spor Okulları"), seçicide başlık olur.
 @freezed
 abstract class SportTerm with _$SportTerm {

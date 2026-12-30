@@ -81,7 +81,7 @@ abstract final class RegistrationMappers {
       id: LiveJson.str(j, 'id'),
       title: LiveJson.str(j, 'ad'),
       termLabel: [LiveJson.str(j, 'ustDonemAdi'), LiveJson.str(j, 'donemAdi')].where((s) => s.isNotEmpty).join(' · '),
-      placeName: LiveJson.str(j, 'tesisAdi'),
+      placeName: LiveJson.place(j),
       startsOn: LiveJson.date(j['baslangicTarihi']),
       endsOn: LiveJson.date(j['bitisTarihi']),
       isEvent: type == 'ETKINLIK' || code == 'ETKINLIK',

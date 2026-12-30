@@ -155,6 +155,37 @@ void main() {
     ]);
   });
 
+  test('tesissiz yüzme programı sonda ayrı kartta; satırda yeri yazar, tesisli ve etkinlik satırı girmez', () {
+    Map<String, dynamic> tesissiz(String id, {String kod = 'ACIK', String dal = 'yuzme', String? tip}) => {
+          ...program(kod: kod, dal: dal),
+          'id': id,
+          'tesisId': null,
+          'tesisAdi': null,
+          'yer': 'Mudanya Sahili',
+          'kategoriTipi': ?tip,
+        };
+    final rows = [
+      tesissiz('acik-su'),
+      tesissiz('kapali', kod: 'SATIS_BITTI'),
+      tesissiz('kosu', dal: 'atletizm'),
+      tesissiz('senlik', tip: 'ETKINLIK'),
+      program(), // eski sunucu `tesissiz` süzgecini bilmez, tesisli satır da döner
+    ];
+    expect(FacilityMappers.offSiteSwim(rows).map((j) => j['id']), ['acik-su', 'kapali']);
+
+    final c = FacilityMappers.poolCatalog(
+      [tesis(gursu, 'Gürsu Yüzme Havuzu', 'Gürsu')],
+      acikProgramlar: const [],
+      tesissizProgramlar: rows,
+    );
+    expect(c.items.map((p) => p.id), [gursu, offSitePoolId]);
+    expect(c.items.last.openCount, 1);
+    expect(FacilityMappers.poolCatalog([tesis(gursu, 'Gürsu Yüzme Havuzu', 'Gürsu')], tesissizProgramlar: [program()]).items, hasLength(1));
+
+    expect(FacilityMappers.serviceItem(rows.first).place, 'Mudanya Sahili');
+    expect(FacilityMappers.serviceItem({...program(), 'tesisAdi': 'Gürsu Yüzme Havuzu', 'yer': null}).place, isEmpty);
+  });
+
   test('örnek veri (mock) satırında durum yoksa kayıt açık sayılır', () {
     expect(const ServiceItem(id: 'x', title: 'Günlük Giriş').registrationOpen, isTrue);
   });

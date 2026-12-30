@@ -1,3 +1,4 @@
+import 'package:bbb_genclik_kulubu_app/data/models/services/sports.dart';
 import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/services_mappers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -99,6 +100,26 @@ void main() {
         ],
       );
       expect(c.branches.single.offers.map((o) => o.termId), ['d6', 'd5']);
+      expect(c.terms.map((t) => t.id), ['d5', 'd6'], reason: 'dönemsiz program yoksa dönemsiz satırı da yok');
+    });
+
+    test('dönemsiz program seçicide kendi satırında; tesissizde tesis yerine yeri yazar', () {
+      final c = SportsMappers.catalog(
+        sporDallari: [
+          {'id': 'b1', 'ad': 'Judo', 'slug': 'judo'},
+        ],
+        donemler: [
+          {'id': 'd5', 'ad': 'Kış 5. Dönem'},
+        ],
+        kategoriler: const [],
+        programlar: [
+          {'id': 'p1', 'sporDaliSlug': 'judo', 'donemId': 'd5', 'donemAdi': 'Kış 5. Dönem', 'tesisAdi': 'Merinos'},
+          {'id': 'p2', 'sporDaliSlug': 'judo', 'donemId': null, 'donemAdi': null, 'tesisAdi': null, 'yer': 'Kültürpark'},
+          {'id': 'p3', 'sporDaliSlug': 'bilinmeyen', 'donemId': null},
+        ],
+      );
+      expect(c.terms.map((t) => t.id), ['d5', noTermId]);
+      expect(c.branches.single.offers.map((o) => (o.itemId, o.termId, o.facility)), [('p1', 'd5', 'Merinos'), ('p2', noTermId, 'Kültürpark')]);
     });
   });
 }

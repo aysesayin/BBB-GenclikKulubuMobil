@@ -19,6 +19,12 @@ abstract final class LiveJson {
   static List<Map<String, dynamic>> maps(Object? v) =>
       ((v as List?) ?? const []).whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
 
+  /// Programın görünen konumu: tesisin adı, tesissiz programda girilen yer (`yer`); ikisi de yoksa boş.
+  static String place(Map<String, dynamic> j) {
+    final name = str(j, 'tesisAdi').trim();
+    return name.isNotEmpty ? name : str(j, 'yer').trim();
+  }
+
   /// `DateOnly` (`yyyy-MM-dd`) veya ISO 8601.
   static DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
@@ -65,21 +71,43 @@ abstract final class FacilityMappers {
   }
 
   /// [acikProgramlar]: `programlar?sadeceKayitAcik=true` satırları (antrenörün seçtikleri de gelir); null → sayı yok.
-  static PoolCatalog poolCatalog(List<Map<String, dynamic>> tesisler, {List<Map<String, dynamic>>? acikProgramlar}) {
+  static PoolCatalog poolCatalog(
+    List<Map<String, dynamic>> tesisler, {
+    List<Map<String, dynamic>>? acikProgramlar,
+    List<Map<String, dynamic>> tesissizProgramlar = const [],
+  }) {
     final pools = tesisler.where(_isPool).toList();
     final counts = acikProgramlar == null ? null : openSwimCounts(acikProgramlar);
+    final offSite = offSiteSwim(tesissizProgramlar);
     // TODO(varsayım): yaş kuralları ve günlük yüzme onayı canlıda tesis bazlı değil, kategori/kriter bazlı → model varsayılanı.
-    return PoolCatalog(items: (pools.isEmpty ? tesisler : pools).map((j) => pool(j, openCounts: counts)).toList());
+    return PoolCatalog(
+      items: [
+        ...(pools.isEmpty ? tesisler : pools).map((j) => pool(j, openCounts: counts)),
+        if (offSite.isNotEmpty)
+          Pool(id: offSitePoolId, name: '', tile: 4, openCount: counts == null ? null : offSite.where(_openForAll).length),
+      ],
+    );
   }
+
+  /// Tesise bağlı olmayan yüzme programları (`programlar?tesissiz=true`). Eski sunucu süzgeci bilmez ve bütün
+  /// programları döndürür: tesisi olan satır atılır. Etkinlikler etkinlik listesindedir, burada yer almaz.
+  static List<Map<String, dynamic>> offSiteSwim(Iterable<Map<String, dynamic>> programlar) => [
+    for (final p in programlar)
+      if (LiveJson.str(p, 'tesisId').isEmpty && isSwim(p) && !_isEvent(p)) p,
+  ];
+
+  static bool _isEvent(Map<String, dynamic> j) =>
+      LiveJson.str(j, 'kategoriTipi').toUpperCase() == 'ETKINLIK' || LiveJson.str(j, 'kategoriKodu').toUpperCase() == 'ETKINLIK';
+
+  /// Kaydı şu an açık ve antrenörün seçmediği program.
+  static bool _openForAll(Map<String, dynamic> p) =>
+      LiveJson.str(p, 'kayitModeli').toUpperCase() != 'DAVETLI' && RegistrationMappers.status(p).code == RegistrationCode.open;
 
   /// Tesis başına kaydı şu an açık yüzme programı sayısı; antrenörün seçtikleri (DAVETLI) sayılmaz.
   static Map<String, int> openSwimCounts(List<Map<String, dynamic>> programlar) {
     final counts = <String, int>{};
     for (final p in programlar) {
-      final s = RegistrationMappers.status(p);
-      if (!isSwim(p) || LiveJson.str(p, 'kayitModeli').toUpperCase() == 'DAVETLI' || s.code != RegistrationCode.open) {
-        continue;
-      }
+      if (!isSwim(p) || !_openForAll(p)) continue;
       final id = LiveJson.str(p, 'tesisId');
       if (id.isNotEmpty) counts[id] = (counts[id] ?? 0) + 1;
     }
@@ -141,6 +169,7 @@ abstract final class FacilityMappers {
       // Sitedeki `doluMu`: günlük girişte (SEANS) kontenjan seanstadır, program hiç dolu sayılmaz.
       full: model != 'SEANS' && capacity > 0 && LiveJson.integer(j, 'kalanKontenjan', capacity) <= 0,
       branch: LiveJson.str(j, 'sporDaliSlug'),
+      place: LiveJson.str(j, 'tesisAdi').trim().isEmpty ? LiveJson.str(j, 'yer').trim() : '',
     );
   }
 
@@ -225,7 +254,7 @@ abstract final class FacilityMappers {
       tile: LiveJson.tile(id),
       category: category,
       facilityId: facilityId,
-      facility: LiveJson.str(j, 'tesisAdi', tesis == null ? '' : LiveJson.str(tesis, 'ad')),
+      facility: tesis == null ? LiveJson.place(j) : LiveJson.str(j, 'tesisAdi', LiveJson.str(tesis, 'ad')),
       district: address.isEmpty ? '' : HomeContentMappers.district(address) ?? '',
       // Kart geniş (ekran eni) olduğu için 800 boyu istenir (havuz kartlarıyla aynı).
       facilityImageUrl: medyaId.isEmpty ? null : '${LiveEndpoints.mediaUrl(medyaId)}?boy=800',
@@ -352,7 +381,7 @@ abstract final class SessionMappers {
     return SessionWeek(
       itemId: programId,
       title: LiveJson.str(p, 'ad', slots.firstOrNull?.label ?? ''),
-      facilityName: LiveJson.str(p, 'tesisAdi'),
+      facilityName: LiveJson.place(p),
       rules: ItemRules(
         requiresSwimConfirmation: swim,
         minAge: (uygunluk['minYas'] as num?)?.toInt(),
@@ -472,9 +501,16 @@ abstract final class SportsMappers {
     final terms = donemler.map(term).toList();
     final termIds = {for (final t in terms) t.id};
     final termByName = {for (final d in donemler) LiveJson.str(d, 'ad'): LiveJson.str(d, 'id')};
+    // Dönemsiz program (`donemId` ve `donemAdi` boş) seçicide kendi satırında toplanır.
+    bool termless(Map<String, dynamic> p) => LiveJson.str(p, 'donemId').isEmpty && LiveJson.str(p, 'donemAdi').isEmpty;
     String termOf(Map<String, dynamic> p) {
+      if (termless(p)) return noTermId;
       final id = LiveJson.str(p, 'donemId');
       return termIds.contains(id) ? id : termByName[LiveJson.str(p, 'donemAdi')] ?? '';
+    }
+    final slugs = {for (final b in sporDallari) LiveJson.str(b, 'slug')};
+    if (programlar.any((p) => termless(p) && slugs.contains(LiveJson.str(p, 'sporDaliSlug')))) {
+      terms.add(const SportTerm(id: noTermId, label: ''));
     }
     final ageByCategory = {for (final k in kategoriler) LiveJson.str(k, 'ad'): ageGroupId(k)};
     List<String> agesOf(Map<String, dynamic> p) =>
@@ -507,7 +543,7 @@ abstract final class SportsMappers {
     itemId: LiveJson.str(p, 'id'),
     left: LiveJson.integer(p, 'kalanKontenjan'),
     sessionSale: LiveJson.str(p, 'kayitModeli').toUpperCase() == 'SEANS',
-    facility: LiveJson.str(p, 'tesisAdi'),
+    facility: LiveJson.place(p),
     minAge: (p['minYas'] as num?)?.toInt(),
     maxAge: (p['maksYas'] as num?)?.toInt(),
     days: [for (final d in (p['dersGunleri'] as List?) ?? const []) if (d is num) d.toInt()],

@@ -606,7 +606,9 @@ void main() {
     test('katalog: pools / items / tennis doğru yol ve sorgu', () async {
       final s = LiveFacilityService(await client());
       final pools = await s.pools();
-      expect((pools as Success<PoolCatalog>).data.items.length, 2);
+      // İki tesis + tesise bağlı olmayan yüzme programlarının kartı (sahte programlarda `tesisId` yok).
+      expect((pools as Success<PoolCatalog>).data.items.map((p) => p.id == offSitePoolId), [false, false, true]);
+      expect(calls.where((c) => c.path == '/programlar').map((c) => c.queryParameters['tesissiz']), [null, true]);
       expect(call('GET', '/tesisler').queryParameters, {'sayfa': 1, 'boyut': 100});
       expect(call('GET', '/programlar').queryParameters['sadeceKayitAcik'], true); // kartlardaki açık hizmet sayısı
       // Etkin projeye bağlı programlar havuz, spor okulu ve tenis listelerinde yok (site de böyle sorar).
@@ -618,6 +620,11 @@ void main() {
       expect(items.dataOrNull?.length, 2); // yalnız yüzme programları (tenis kursu elenir)
       expect(call('GET', '/programlar').queryParameters['tesisId'], '0193a000-0000-7000-8000-000000000001');
       expect(call('GET', '/programlar').queryParameters['projeDisi'], true);
+
+      calls.clear();
+      final offSite = await s.items(offSitePoolId);
+      expect(offSite.dataOrNull?.length, 2);
+      expect(call('GET', '/programlar').queryParameters, {'tesissiz': true, 'projeDisi': true, 'sayfa': 1, 'boyut': 100});
 
       calls.clear();
       final tennis = await s.tennisProducts();

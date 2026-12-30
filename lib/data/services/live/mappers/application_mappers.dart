@@ -89,7 +89,7 @@ abstract final class ApplicationMappers {
       id: LiveJson.str(j, 'id'),
       title: LiveJson.str(j, 'programAdi'),
       subtitle: [
-        LiveJson.str(j, 'tesisAdi'),
+        LiveJson.place(j),
         if (start != null) end == null || end == start ? _dmy(start) : '${_dmy(start)}–${_dmy(end)}',
         if (time.length >= 5) time.substring(0, 5),
         if (grup.isNotEmpty) grup,
@@ -133,7 +133,7 @@ abstract final class ApplicationMappers {
       },
       documentDeadline: LiveJson.date(j['belgeYuklemeBitis']),
       retryLink: programLink(j['yenidenDenemeYolu'], programId: programId),
-      placeName: LiveJson.str(j, 'tesisAdi').trim(),
+      placeName: LiveJson.place(j),
       placeAddress: switch (j['tesisAdresi']) {
         final String a when a.trim().isNotEmpty => a.trim(),
         _ => null,
