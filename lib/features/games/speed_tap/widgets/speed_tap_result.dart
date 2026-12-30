@@ -6,11 +6,13 @@ import '../../../../data/models/games/game.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
+import '../../widgets/game_reward_note.dart';
 import '../speed_tap_format.dart';
 import '../view_model/speed_tap_view_model.dart';
 
 /// Sonuç: ortak panel ([GameResultPanel]). Süre (sayarak), hata, en iyi; rekorsa kupa rozeti, "Yeni rekor!" başlığı ve
-/// vurgulu rekor şeridi. "Tekrar oyna" yeni turu hemen başlatır. Günlük geri sayım ve puan satırı yok.
+/// vurgulu rekor şeridi. "Tekrar oyna" yeni turu hemen başlatır. Hedef tuttuysa puan satırı, tutmadıysa (ve puan hâlâ
+/// alınabiliyorsa) nedeni. Günlük geri sayım yok.
 class SpeedTapResult extends StatelessWidget {
   const SpeedTapResult({super.key, required this.vm, this.game});
 
@@ -48,9 +50,14 @@ class SpeedTapResult extends StatelessWidget {
         GameStat(label: l.gameFrameStatBest, value: l.gameTapSeconds(SpeedTapFormat.millis(best, loc))),
       ],
       preview: vm.newRecord ? _RecordRibbon(text: l.gameTapRecordRibbon(time)) : null,
+      note: vm.goalMet || earnableNow(game) <= 0 ? null : GameThresholdNote(text: l.gameGoalMissedTap(vm.threshold)),
       next: AppButton(label: l.gameTapPlayAgain, icon: AppIcons.refresh, onPressed: vm.start),
       shareText: l.gameTapShareText(time),
       game: game,
+      result: vm.result,
+      submitting: vm.submitting,
+      submitFailed: vm.submitFailed,
+      onRetry: vm.retrySubmit,
     );
   }
 }

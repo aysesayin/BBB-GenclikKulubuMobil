@@ -10,13 +10,12 @@ import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/models/games/game_settings.dart';
-import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
+import '../../widgets/game_next_button.dart';
 import '../../widgets/game_reward_note.dart' show GameRewardX, GameTextX;
-import '../../widgets/tour_next_button.dart';
 import '../data/group_bank.dart';
 import '../view_model/groups_view_model.dart';
 import '../widgets/group_band.dart';
@@ -29,8 +28,8 @@ export '../widgets/word_tile.dart' show twoLines;
 /// şerit, altta 4 sütun kelime, uyarı hapı ve yan düğmeler; Gönder alt şeritte. Bitince ortak sonuç paneli
 /// ([GameResultPanel]).
 ///
-/// "Doğru" şartı (en çok kaç hata) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Şart oyunun kendi
-/// sınırından sıkıysa ve oyun bugünün turundaysa oynarken küçük satırla görünür; 4 grup bulunup şart tutmadıysa sonuç
+/// Puan şartı (en çok kaç hata) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Şart oyunun kendi
+/// sınırından sıkıysa ve oyun puan verecekse oynarken küçük satırla görünür; 4 grup bulunup şart tutmadıysa sonuç
 /// ekranı oyunu kutlar, altında nedenini nazikçe söyler ([GameThresholdNote]).
 class GroupsView extends StatelessWidget {
   const GroupsView({super.key, this.game, this.repository, this.store});
@@ -51,9 +50,6 @@ class GroupsView extends StatelessWidget {
     child: _Body(game: game, store: store),
   );
 }
-
-/// Oyun bugünün Günün Turu'nda mı (tur kayıtlı değilse — testlerde — hayır): şart satırı ve notun metni buna göre.
-bool _inTodaysTour() => sl.isRegistered<DailyTourController>() && (sl<DailyTourController>().today?.contains(GameIds.groups) ?? false);
 
 class _Body extends StatefulWidget {
   const _Body({this.game, this.store});
@@ -106,7 +102,7 @@ class _BodyState extends State<_Body> {
     return GameScaffold(
       title: _title(context),
       subtitle: dayLabelOf(vm.day, l.localeName),
-      onHelp: () => GameIntro.show(context, title: _title(context), steps: _steps(context)),
+      onHelp: () => GameIntro.show(context, title: _title(context), steps: _steps(context), gameId: GameIds.groups),
       overlay: IgnorePointer(child: CelebrationOverlay(play: vm.finishedNow && vm.won, haptic: false)),
       bottomBar: vm.finished
           ? null
@@ -115,7 +111,7 @@ class _BodyState extends State<_Body> {
       padding: vm.finished ? null : const EdgeInsets.fromLTRB(16, 8, 16, 24),
       body: vm.finished
           ? _result(context, vm)
-          : GroupsPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0, relay: _relay, inTour: _inTodaysTour()),
+          : GroupsPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0, relay: _relay),
     );
   }
 
@@ -123,11 +119,11 @@ class _BodyState extends State<_Body> {
     final l = context.l10n;
     const size = GroupBank.groupCount;
     final found = vm.solvedGroups.length;
-    // 4 grup bulundu ama hata şartı tutmadı: oyun kutlanır, altında nazik not (turda değilse turdan söz etmez).
+    // 4 grup bulundu ama hata şartı tutmadı: oyun kutlanır, altında nazik not (puansız oyunda puandan söz etmez).
     final note = !vm.missedThreshold
         ? null
-        : _inTodaysTour()
-        ? l.gameGroupsThresholdNoteTour(vm.threshold, vm.mistakes)
+        : (widget.game?.reward ?? 0) > 0
+        ? l.gameGroupsThresholdNoteReward(vm.threshold, vm.mistakes)
         : l.gameGroupsThresholdNote(vm.threshold, vm.mistakes);
     return GameResultPanel(
       success: vm.won,
@@ -140,7 +136,7 @@ class _BodyState extends State<_Body> {
       ],
       preview: GroupResultBands(vm: vm),
       note: note == null ? null : GameThresholdNote(text: note),
-      next: const TourNextButton(gameId: GameIds.groups),
+      next: const GameNextButton(gameId: GameIds.groups),
       shareText: l.gameGroupsShareText(dayLabelOf(vm.day, l.localeName), vm.shareGrid),
       game: widget.game,
       result: vm.result,

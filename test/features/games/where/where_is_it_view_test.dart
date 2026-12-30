@@ -9,7 +9,7 @@ import 'package:bbb_genclik_kulubu_app/core/utils/formatters.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
-import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/game_day_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/where/view/where_is_it_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/where/view_model/where_game_view_model.dart';
@@ -17,7 +17,7 @@ import 'package:bbb_genclik_kulubu_app/features/games/where/widgets/where_map.da
 import 'package:bbb_genclik_kulubu_app/features/games/where/widgets/where_parts.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/where/widgets/where_photo.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
-import 'package:bbb_genclik_kulubu_app/features/games/widgets/tour_next_button.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_next_button.dart';
 import 'package:bbb_genclik_kulubu_app/features/map/widgets/map_markers.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -31,6 +31,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Repo extends Mock implements GamesRepository {}
+
+/// Panelde puanı açık oyun: günde bir kez 5 BU'AN.
+const _paid = Game(id: GameIds.whereIsIt, title: 'Nerede Bu?', kind: GameKind.whereIsIt, reward: 5, playsPerDay: 1, playsLeft: 1);
 
 /// Harita merkezine yakın tek tur (karo yok → ağ yok).
 const _round = WhereRound(id: 'r1', title: 'Ulu Cami', lat: 40.19, lng: 29.06, hint: 'Kapalıçarşı yanında');
@@ -99,6 +102,7 @@ Future<CacheStore> _pump(
   Size size = const Size(360, 640),
   String lang = 'tr',
   bool dark = false,
+  Game? game,
 }) async {
   tester.view
     ..physicalSize = size * 3
@@ -126,7 +130,7 @@ Future<CacheStore> _pump(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale), disableAnimations: reduceMotion),
           child: child!,
         ),
-        home: WhereIsItView(repository: repo, store: s, showMapTiles: false),
+        home: WhereIsItView(game: game, repository: repo, store: s, showMapTiles: false),
       ),
     ),
   );
@@ -419,23 +423,13 @@ void main() {
     await _dispose(tester);
   });
 
-  group('Günün Turu düğmesi', () {
-    /// Bugünden başlayarak Nerede Bu?'nun turda olduğu (ya da olmadığı) ilk gün.
-    DateTime dayWhere({required bool inTour}) {
-      var d = DateTime.now();
-      while (DailyTourController.pick(d, DailyTourController.pool).contains(GameIds.whereIsIt) != inTour) {
-        d = d.add(const Duration(days: 1));
-      }
-      return d;
-    }
-
-    /// Tek turluk oyunu bitirir (tur denetleyicisi verilirse oyunu turda "bitti" yapar).
-    Future<void> finishGame(WidgetTester tester, {DailyTourController? tour}) async {
+  group('sıradaki oyun düğmesi', () {
+    /// Tek turluk oyunu bitirir.
+    Future<void> finishGame(WidgetTester tester) async {
       await _guessAtCenter(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(find.text('Sonucu gör'));
-      await tour?.markFinished(GameIds.whereIsIt, const GameFinish(sessionId: 'where', durationMs: 0));
       await tester.pump();
       await tester.pump(GameScaffold.switchDuration);
     }
@@ -444,79 +438,54 @@ void main() {
     Rect button(WidgetTester tester, Finder text) =>
         tester.getRect(find.ancestor(of: text, matching: find.byType(AppButton)));
 
-    testWidgets('tur kayıtlı değilse görünmez', (tester) async {
+    testWidgets('günlük kayıt yoksa görünmez', (tester) async {
       await _pump(tester, repo);
       await finishGame(tester);
-      expect(find.byType(TourNextButton), findsOneWidget);
+      expect(find.byType(GameNextButton), findsOneWidget);
       expect(find.textContaining('Sıradaki'), findsNothing);
       expect(find.text('Pratik yap'), findsOneWidget);
       await _dispose(tester);
     });
 
-    testWidgets('tur düğmesi gizliyken boşluğu da kalmaz: Pratik yap tur listesinin tam 20 px altında', (tester) async {
+    testWidgets('düğme gizliyken boşluğu da kalmaz: Pratik yap tur listesinin tam 20 px altında', (tester) async {
       await _pump(tester, repo);
       await finishGame(tester);
-      expect(tester.getSize(find.byType(TourNextButton)).height, 0);
+      expect(tester.getSize(find.byType(GameNextButton)).height, 0);
       expect(button(tester, find.text('Pratik yap')).top - tester.getRect(find.byType(WhereRoundList)).bottom, 20);
       expect(tester.takeException(), isNull);
       await _dispose(tester);
     });
 
-    testWidgets('oyun bugünün turunda değilse görünmez', (tester) async {
-      final store = await _pump(tester, repo);
-      final tour = DailyTourController(store, clock: () => dayWhere(inTour: false));
-      sl.registerSingleton<DailyTourController>(tour);
-      addTearDown(() => sl.unregister<DailyTourController>());
-      await finishGame(tester, tour: tour);
-      expect(find.byType(TourNextButton), findsOneWidget);
-      expect(find.textContaining('Sıradaki'), findsNothing);
-      expect(find.text('Tur tamam · Özeti gör'), findsNothing);
-      expect(tester.takeException(), isNull);
-      await _dispose(tester);
-    });
-
-    testWidgets('turdaysa ve bittiyse sıradaki oyuna götüren düğme görünür', (tester) async {
-      final store = await _pump(tester, repo);
-      final tour = DailyTourController(store, clock: () => dayWhere(inTour: true));
-      sl.registerSingleton<DailyTourController>(tour);
-      addTearDown(() => sl.unregister<DailyTourController>());
-      await finishGame(tester, tour: tour);
-      expect(find.textContaining('Sıradaki'), findsOneWidget);
-      // Tur bloğu (tur notu + Sıradaki düğmesi): listeye 20, altındaki Pratik yap'a 10 boşluk.
-      final tourBlock = tester.getRect(find.byType(TourNextButton));
-      expect(tourBlock.top - tester.getRect(find.byType(WhereRoundList)).bottom, 20);
-      expect(button(tester, find.text('Pratik yap')).top - tourBlock.bottom, 10);
-      expect(button(tester, find.textContaining('Sıradaki')).bottom, tourBlock.bottom);
+    testWidgets('puan alınmamış oyun varsa ona götürür; kalmadıysa "Oyunlara dön"', (tester) async {
+      final store = await _pump(tester, repo, game: _paid);
+      final day = GameDayController(store);
+      await day.load(const [_paid, Game(id: GameIds.dailyWord, title: 'Kelime', kind: GameKind.dailyWord, reward: 5, playsPerDay: 1, playsLeft: 1)]);
+      sl.registerSingleton<GameDayController>(day);
+      addTearDown(() => sl.unregister<GameDayController>());
+      await finishGame(tester);
+      expect(find.text('Sıradaki: Günün Kelimesi'), findsOneWidget);
+      // Düğme listeye 20, altındaki Pratik yap'a 10 boşlukla durur.
+      final next = tester.getRect(find.byType(GameNextButton));
+      expect(next.top - tester.getRect(find.byType(WhereRoundList)).bottom, 20);
+      expect(button(tester, find.text('Pratik yap')).top - next.bottom, 10);
+      await day.markClaimed(GameIds.dailyWord);
+      await tester.pump();
+      expect(find.text('Oyunlara dön'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _dispose(tester);
     });
   });
 
-  group('Günün Turu şartı', () {
-    /// Bugünden başlayarak Nerede Bu?'nun turda olduğu (ya da olmadığı) ilk gün.
-    DateTime tourDay({required bool inTour}) {
-      var d = DateTime.now();
-      while (DailyTourController.pick(d, DailyTourController.pool).contains(GameIds.whereIsIt) != inTour) {
-        d = d.add(const Duration(days: 1));
-      }
-      return d;
-    }
-
-    /// Ekranı tur (ve verilirse panel şartı) kayıtlıyken açar.
-    Future<void> pumpWith(WidgetTester tester, {bool? inTour, int? threshold, double textScale = 1, Size size = const Size(360, 640)}) async {
-      SharedPreferences.setMockInitialValues({});
-      final store = await CacheStore.create();
-      if (inTour != null) {
-        sl.registerSingleton<DailyTourController>(DailyTourController(store, clock: () => tourDay(inTour: inTour)));
-        addTearDown(() => sl.unregister<DailyTourController>());
-      }
+  group('puan şartı', () {
+    /// Ekranı puanlı oyunla (ve verilirse panel şartıyla) açar.
+    Future<void> pumpWith(WidgetTester tester, {Game? game = _paid, int? threshold, double textScale = 1, Size size = const Size(360, 640)}) async {
       if (threshold != null) {
         sl.registerSingleton<GameSettingsController>(
           GameSettingsController()..settings = GameSettings.of([GameSetting(gameId: GameIds.whereIsIt, threshold: threshold)]),
         );
         addTearDown(() => sl.unregister<GameSettingsController>());
       }
-      await _pump(tester, repo, store: store, textScale: textScale, size: size);
+      await _pump(tester, repo, game: game, textScale: textScale, size: size);
     }
 
     /// Tek turluk oyunu merkeze tahminle bitirir, sonuç ekranına geçer.
@@ -536,7 +505,7 @@ void main() {
       await pumpWith(tester);
       await finish(tester);
       expect(find.byType(GameThresholdNote), findsOneWidget);
-      expect(find.text('Günün Turu için en az 500 puan gerekiyordu, sen 0 puan aldın.'), findsOneWidget);
+      expect(find.text('BUAN için en az 400 puan gerekiyordu, sen 0 puan aldın.'), findsOneWidget);
       expect(find.text('Yarın yine dene'), findsOneWidget);
       final f = verify(() => repo.finish(GameIds.whereIsIt, captureAny())).captured.single as GameFinish;
       expect(f.success, isFalse);
@@ -553,7 +522,7 @@ void main() {
       await _dispose(tester);
     });
 
-    testWidgets('panelin şartı ekrana gelir: aynı tahmin %50 ile doğru, %80 ile kaçtı', (tester) async {
+    testWidgets('panelin şartı ekrana gelir: aynı tahmin %40 ile doğru, %80 ile kaçtı', (tester) async {
       when(() => repo.whereRounds()).thenAnswer((_) async => const Success([_far]));
       await pumpWith(tester, threshold: 80);
       await finish(tester);
@@ -582,13 +551,13 @@ void main() {
       await _dispose(tester);
     });
 
-    testWidgets('oyun turdaysa oynarken şart satırı: hedef → tamam', (tester) async {
-      await pumpWith(tester, inTour: true);
-      expect(find.text('Tur için en az 500 puan'), findsOneWidget);
+    testWidgets('oynarken şart satırı: hedef → tamam', (tester) async {
+      await pumpWith(tester);
+      expect(find.text('BUAN için en az 400 puan'), findsOneWidget);
       expect(tester.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isFalse);
       await _guessAtCenter(tester);
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Tur hedefi tamam: 500 puan'), findsOneWidget);
+      expect(find.text('Hedef tamam: 400 puan'), findsOneWidget);
       expect(tester.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isFalse);
       expect(tester.takeException(), isNull);
       await _dispose(tester);
@@ -596,25 +565,25 @@ void main() {
 
     testWidgets('kalan turlar hedefe yetmezse çarpı ve "yine bitirebilirsin"', (tester) async {
       when(() => repo.whereRounds()).thenAnswer((_) async => const Success([_zero]));
-      await pumpWith(tester, inTour: true);
+      await pumpWith(tester);
       await _guessAtCenter(tester);
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Tur için 500 puana bu sefer yetişemezsin; oyunu yine bitirebilirsin.'), findsOneWidget);
+      expect(find.text('BUAN için gereken 400 puana bu sefer yetişemezsin; oyunu yine bitirebilirsin.'), findsOneWidget);
       expect(tester.widget<GameRuleHint>(find.byType(GameRuleHint)).exceeded, isTrue);
       await _dispose(tester);
     });
 
-    testWidgets('oyun bugünün turunda değilse ya da tur yoksa şart satırı yok', (tester) async {
-      await pumpWith(tester, inTour: false);
+    testWidgets('puansızsa ya da bugünün puanı alındıysa şart satırı ve not yok', (tester) async {
+      await pumpWith(tester, game: _paid.copyWith(playsLeft: 0));
       expect(find.byType(GameRuleHint), findsNothing);
       await _dispose(tester);
-      await pumpWith(tester);
+      await pumpWith(tester, game: null);
       expect(find.byType(GameRuleHint), findsNothing);
       await _dispose(tester);
     });
 
     testWidgets('320 px, yazı 2.0: şart satırıyla taşma yok, harita yer bulur', (tester) async {
-      await pumpWith(tester, inTour: true, textScale: 2, size: const Size(320, 640));
+      await pumpWith(tester, textScale: 2, size: const Size(320, 640));
       expect(tester.takeException(), isNull);
       expect(find.byType(GameRuleHint), findsOneWidget);
       expect(tester.getSize(find.byType(WhereMap)).height, greaterThan(150));

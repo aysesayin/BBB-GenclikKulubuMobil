@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/di/locator.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/games/game.dart';
+import '../../../data/repositories/game_day_store.dart';
 import '../../../l10n/l10n.dart';
 
 /// Oyun sonundaki puan satırı (tüm oyunlar ortak): kazanılan BUAN (mor hap içinde coin + tutar), ya da bilgi kutusu:
-/// dönemin (gün/hafta) puanı alındı, puan işleniyor, giriş çağrısı.
+/// dönemin (gün/hafta) puanı alındı, puan işleniyor, giriş çağrısı, bulmaca daha önce çözülmüştü (tekrar).
 /// Puansız oyunda (görev tanımlı değil) hiçbir şey çizmez.
 class GameRewardNote extends StatelessWidget {
   const GameRewardNote({super.key, required this.result});
@@ -53,6 +55,8 @@ class GameRewardNote extends StatelessWidget {
         ? (l.gameRewardPending, AppIcons.clock)
         : result.alreadyClaimed
         ? (l.gameRewardAlreadyClaimed, AppIcons.check)
+        : result.repeat
+        ? (l.gameRewardRepeat, AppIcons.info)
         : (null, null);
     if (text == null || icon == null) return const SizedBox.shrink();
     return Semantics(
@@ -78,6 +82,14 @@ class GameRewardNote extends StatelessWidget {
 /// gösterilmez, oyun pratik olarak oynanır. Sınırsız oyunda ([Game.playsPerDay] null) tutar olduğu gibi.
 extension GameRewardX on Game {
   int get earnableReward => playsPerDay == null || playsLeft > 0 ? reward : 0;
+}
+
+/// [game]'den şu an kazanılabilecek BU'AN: puansızsa, hakkı bittiyse ya da puanı bu cihazda bugün alındıysa 0 (katalog
+/// ekran açılırken geldiği için aynı ekranda ikinci oyunda da doğru).
+int earnableNow(Game? game) {
+  if (game == null) return 0;
+  final day = sl.isRegistered<GameDayController>() ? sl<GameDayController>() : null;
+  return day == null || day.canEarn(game) ? game.earnableReward : 0;
 }
 
 /// Bilinen oyunun yerelleştirilmiş adı/açıklaması (canlı katalog Türkçe gelir; bilinmeyende sunucu metni).

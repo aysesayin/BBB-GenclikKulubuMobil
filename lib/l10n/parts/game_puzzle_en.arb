@@ -27,7 +27,7 @@
       }
     }
   },
-  "gamePuzzleRule": "Finish within {limit} for the Tour",
+  "gamePuzzleRule": "Finish within {limit} for points",
   "@gamePuzzleRule": {
     "placeholders": {
       "limit": {
@@ -35,9 +35,9 @@
       }
     }
   },
-  "gamePuzzleRuleExceeded": "The Tour's time is up; you can still finish the puzzle.",
-  "gamePuzzleThresholdTour": "Done! The Daily Tour needed it within {limit}; it took {time}.",
-  "@gamePuzzleThresholdTour": {
+  "gamePuzzleRuleExceeded": "Time for points is up; you can still finish the puzzle.",
+  "gamePuzzleThresholdReward": "Done! Points needed it within {limit}; it took {time}.",
+  "@gamePuzzleThresholdReward": {
     "placeholders": {
       "limit": {
         "type": "String"

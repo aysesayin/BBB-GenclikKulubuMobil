@@ -19,16 +19,13 @@ import 'target_icons.dart';
 /// Oyun alanı: hedef kartı, sayı ızgarası, yönlendirme satırı, işlem düğmeleri, Geri al / Baştan, adımlar ve "Pes et".
 /// Titreşim dokunuşun sonucuna göre: seçim, birleşme (orta), kural dışı (hata + sallanma), isabet (güçlü).
 ///
-/// Oyun bugünün turundaysa ve panel eşiği > 0 ise hedef kartının altında şart satırı ("Tur için hedefe 3 yakınlık
-/// yeter"); en yakın sayı eşiğe girince satır bunu söyler ve "Pes et"in yerine "310 ile bitir" gelir (onaylı; gün doğru
-/// sayılarak biter). Turda değilse oyun klasik: yalnız tam isabet.
+/// Panel eşiği > 0 ise hedef kartının altında şart satırı ("Hedefe 3 yakınlık yeter"); en yakın sayı eşiğe girince satır
+/// bunu söyler ve "Pes et"in yerine "310 ile bitir" gelir (onaylı; gün doğru sayılarak biter). Eşik 0 ise oyun klasik:
+/// yalnız tam isabet.
 class TargetPlay extends StatelessWidget {
-  const TargetPlay({super.key, required this.vm, this.inTour = false});
+  const TargetPlay({super.key, required this.vm});
 
   final TargetViewModel vm;
-
-  /// Oyun bugünün Günün Turu'nda: eşik satırı ve "… ile bitir" yalnız o zaman.
-  final bool inTour;
 
   void _tapNumber(BuildContext context, int slot) {
     switch (vm.tapNumber(slot)) {
@@ -78,7 +75,7 @@ class TargetPlay extends StatelessWidget {
     final l = context.l10n;
     final selected = vm.selected;
     final steps = vm.steps;
-    final rule = inTour && vm.threshold > 0;
+    final rule = vm.threshold > 0;
     final settle = rule && vm.canSettle;
     final closest = Fmt.number(vm.closest);
     return Column(

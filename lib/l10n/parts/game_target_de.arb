@@ -38,13 +38,13 @@
   "gameTargetDaySolution": "Lösung des Tages",
   "gameTargetShareWon": "{name} {day} · 🎯 {target} · {count, plural, =1{1 Schritt} other{{count} Schritte}}",
   "gameTargetShareLost": "{name} {day} · 🎯 {target} · am nächsten {nearest}",
-  "gameTargetRule": "Für die Tour reicht ein Abstand von {count} zum Ziel",
-  "gameTargetRuleReached": "Nah genug für die Tour: Du kannst mit {value} abschließen",
+  "gameTargetRule": "Ein Abstand von {count} zum Ziel reicht",
+  "gameTargetRuleReached": "Nah genug: Du kannst mit {value} abschließen",
   "gameTargetSettle": "Mit {value} abschließen",
   "gameTargetSettleTitle": "Mit {value} abschließen?",
-  "gameTargetSettleBody": "Du bist nah genug am Ziel, das Ergebnis zählt für die Tagestour als richtig. Danach siehst du die Lösung des Tages.",
+  "gameTargetSettleBody": "Du bist nah genug am Ziel, das Ergebnis zählt als richtig. Danach siehst du die Lösung des Tages.",
   "gameTargetSettleConfirm": "Abschließen",
   "gameTargetSettledHeadline": "Ganz nah dran!",
   "gameTargetSettledBody": "Du hast mit {nearest} abgeschlossen, {count} vom Ziel entfernt.",
-  "gameTargetThresholdTour": "Für die Tagestour hätte ein Abstand von {max} zum Ziel gereicht."
+  "gameTargetThresholdNote": "Ein Abstand von {max} zum Ziel hätte gereicht."
 }

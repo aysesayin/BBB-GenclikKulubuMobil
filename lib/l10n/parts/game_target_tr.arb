@@ -149,16 +149,16 @@
       }
     }
   },
-  "gameTargetRule": "Tur için hedefe {count} yakınlık yeter",
+  "gameTargetRule": "Hedefe {count} yakınlık yeter",
   "@gameTargetRule": {
-    "description": "Oynarken Günün Turu şartı (eşik > 0 ve oyun bugünün turundaysa).",
+    "description": "Oynarken: hedefe bu kadar yakınlık yeter (eşik > 0).",
     "placeholders": {
       "count": {
         "type": "String"
       }
     }
   },
-  "gameTargetRuleReached": "Tur için yeterince yakınsın: {value} ile bitirebilirsin",
+  "gameTargetRuleReached": "Yeterince yakınsın: {value} ile bitirebilirsin",
   "@gameTargetRuleReached": {
     "placeholders": {
       "value": {
@@ -182,7 +182,7 @@
       }
     }
   },
-  "gameTargetSettleBody": "Hedefe yeterince yakınsın, bu sonuç Günün Turu için doğru sayılır. Bitirince günün çözümünü görürsün.",
+  "gameTargetSettleBody": "Hedefe yeterince yakınsın, bu sonuç doğru sayılır. Bitirince günün çözümünü görürsün.",
   "gameTargetSettleConfirm": "Bitir",
   "gameTargetSettledHeadline": "Çok yakın!",
   "gameTargetSettledBody": "{nearest} ile bitirdin, hedefe {count} uzaktaydın.",
@@ -196,9 +196,9 @@
       }
     }
   },
-  "gameTargetThresholdTour": "Günün Turu için hedefe {max} yakınlık yeterdi.",
-  "@gameTargetThresholdTour": {
-    "description": "Pes edilen günün sonuç notu (eşik > 0, oyun bugünün turunda).",
+  "gameTargetThresholdNote": "Hedefe {max} yakınlık yeterdi.",
+  "@gameTargetThresholdNote": {
+    "description": "Pes edilen günün sonuç notu (eşik > 0).",
     "placeholders": {
       "max": {
         "type": "String"

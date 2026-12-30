@@ -1,0 +1,20 @@
+{
+  "gameNamePuzzle": "أحجية بورصة",
+  "gameDescPuzzle": "بدّل أماكن القطع لإكمال صورة بورصة لليوم.",
+  "gameNameGroups": "اعثر على الأربعة",
+  "gameDescGroups": "قسّم 16 كلمة إلى مجموعات من أربع. يمكنك ارتكاب 4 أخطاء.",
+  "gameNameOlder": "أيهما أقدم؟",
+  "gameDescOlder": "اختر الأقدم بين معلمين من بورصة وأطِل سلسلتك.",
+  "gameNextPuzzleIn": "لغز جديد بعد {time}",
+  "gamePlayedToday": "لُعبت اليوم",
+  "gameNameWordSearch": "صيد الكلمات",
+  "gameDescWordSearch": "اعثر في شبكة الحروف على كلمات موضوع اليوم.",
+  "gameNameTarget": "الرقم المستهدف",
+  "gameDescTarget": "صل إلى هدف اليوم بستة أرقام وأربع عمليات.",
+  "gameNameSudoku": "سودوكو مصغّرة",
+  "gameDescSudoku": "املأ شبكة 6×6 بحيث يحتوي كل صف وعمود ومربع على الأرقام 1–6.",
+  "gameNameSpeedTap": "الإصبع السريع",
+  "gameDescSpeedTap": "المس الأرقام من 1 إلى 25 بالترتيب وحطّم رقمك القياسي.",
+  "gameNameMathSprint": "الحساب السريع",
+  "gameDescMathSprint": "حلّ أكبر عدد ممكن من العمليات في 60 ثانية."
+}

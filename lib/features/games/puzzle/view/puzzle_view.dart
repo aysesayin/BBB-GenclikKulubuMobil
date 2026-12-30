@@ -13,13 +13,12 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/models/games/game_settings.dart';
-import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
+import '../../widgets/game_next_button.dart';
 import '../../widgets/game_reward_note.dart' show GameRewardX, GameTextX;
-import '../../widgets/tour_next_button.dart';
 import '../data/puzzle_scenes.dart';
 import '../view_model/puzzle_view_model.dart';
 import '../widgets/puzzle_board.dart';
@@ -31,11 +30,11 @@ import '../widgets/puzzle_playing.dart';
 
 /// Bursa Yapbozu — oyun çerçevesinde ([GameScaffold]). Üstte ilerleme şeridi (yerindeki parça, hamle, süre), ortada
 /// tepsideki kare yapboz, altta örnek resim ve "Göz at"; çözülünce aralıklar kapanır, resim bir an bütün görünür, sonra
-/// [GameResultPanel]: hamle ve süre, büyük resim, yerin adı, Günün Turu'nda sıradaki oyun, paylaşım, puan satırı ve
+/// [GameResultPanel]: hamle ve süre, büyük resim, yerin adı, sıradaki oyun, paylaşım, puan satırı ve
 /// yeni bulmacaya kalan süre. İlk açılışta "Nasıl oynanır?" ([GameIntro]).
 ///
-/// "Doğru" şartı (en çok saniye, 0 = yok) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Oyun bugünün
-/// turundaysa şeritte "Tur için 5 dk içinde bitir"; süre dolsa da yapboz biter, sonuçta resim kutlanır ve altında nazik
+/// "Doğru" şartı (en çok saniye, 0 = yok) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Puanlı oyunda
+/// şeritte "Puan için 5 dk içinde bitir"; süre dolsa da yapboz biter, sonuçta resim kutlanır ve altında nazik
 /// not. Süre yalnız ekran açıkken işler (arka planda, "?" açıkken durur).
 class PuzzleView extends StatelessWidget {
   const PuzzleView({super.key, this.game, this.repository, this.store});
@@ -116,13 +115,10 @@ class _BodyState extends State<_Body> {
 
   String _title(AppLocalizations l) => widget.game?.localTitle(l) ?? l.gameNamePuzzle;
 
-  /// Oyun bugünün Günün Turu'nda mı (tur DI'da yoksa — testlerde — değil).
-  static bool get _inTour => sl.isRegistered<DailyTourController>() && sl<DailyTourController>().today?.stepOf(GameIds.puzzle) != null;
-
   /// "?": kurallar okunurken süre durur.
   Future<void> _help(String title, AppLocalizations l) async {
     _vm.pauseClock();
-    await GameIntro.show(context, title: title, steps: _steps(l));
+    await GameIntro.show(context, title: title, steps: _steps(l), gameId: GameIds.puzzle);
     if (mounted) _vm.resumeClock();
   }
 
@@ -169,7 +165,6 @@ class _BodyState extends State<_Body> {
               key: const ValueKey('play'),
               vm: vm,
               reward: widget.game?.earnableReward ?? 0,
-              inTour: _inTour,
               peek: _peek && canPeek,
               onRevealed: () {
                 if (mounted) setState(() => _revealedDay = vm.day);
@@ -198,11 +193,11 @@ class _BodyState extends State<_Body> {
         GameStat.time(label: l.gameFrameStatTime, value: time),
       ],
       preview: _SolvedPicture(vm: vm, place: place),
-      // Süre şartı tutmadı: resim yine kutlanır, altında nazik not (turda değilse turdan söz etmez).
+      // Süre şartı tutmadı: resim yine kutlanır, altında nazik not (puansız oyunda puandan söz etmez).
       note: vm.success
           ? null
-          : GameThresholdNote(text: _inTour ? l.gamePuzzleThresholdTour(limit, spent) : l.gamePuzzleThresholdPlain(limit, spent)),
-      next: const TourNextButton(gameId: GameIds.puzzle),
+          : GameThresholdNote(text: (widget.game?.reward ?? 0) > 0 ? l.gamePuzzleThresholdReward(limit, spent) : l.gamePuzzleThresholdPlain(limit, spent)),
+      next: const GameNextButton(gameId: GameIds.puzzle),
       shareText: l.gamePuzzleShareText(dayLabelOf(vm.day, l.localeName), vm.moves, Fmt.mmss(time)),
       game: widget.game,
       result: vm.result,

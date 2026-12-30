@@ -12,7 +12,7 @@ abstract final class DailyWordList {
 
   /// Havuzun 74 kelimeden büyütüldüğü gün (yerel takvim günü). Bu günden başlayarak döngü 74. kelimeden (eklenenlerin
   /// ilki) sürer: önce eklenen kelimeler sırayla gelir, eski 74 kelime ancak (uzunluk − 74) gün sonra döner. Böylece
-  /// hiçbir kelime 1 yıl içinde tekrar etmez; kişinin daha önce doğru çözdüğü kelime geri gelip tur puanını kesmez.
+  /// hiçbir kelime 1 yıl içinde tekrar etmez; kişinin daha önce doğru çözdüğü kelime geri gelip puanını kesmez.
   /// Düz `gün % uzunluk` kalsaydı liste büyüyünce bugünün kelimesi değişir, döngü birkaç ay içinde başa döner ve Aralık'ta
   /// oynanan kelimeler 1 yıl dolmadan yeniden gelirdi.
   static final grownOn = DateTime(2026, 12, 18);

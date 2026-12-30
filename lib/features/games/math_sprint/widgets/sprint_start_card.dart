@@ -14,19 +14,24 @@ abstract final class SprintIcons {
   static const divide = 'M5 12h14M12 6.5h.01M12 17.5h.01';
 }
 
-/// Başlangıç ekranı: koyu "arcade" kartı (artı / çarpı motifi, başlık, rekor, kurallar) ve seviye basamakları.
+/// Başlangıç ekranı: koyu "arcade" kartı (artı / çarpı motifi, başlık, rekor, kurallar), bugünün puan hedefi ([goal]) ve seviye
+/// basamakları.
 /// "Başla" düğmesi çerçevenin alt şeridinde.
 class SprintStartCard extends StatelessWidget {
-  const SprintStartCard({super.key, required this.record});
+  const SprintStartCard({super.key, required this.record, this.goal});
 
   /// Kayıtlı rekor (doğru sayısı); yoksa null.
   final int? record;
+
+  /// Puan hedefi satırı ([GameGoalLine]); puan bugün alındıysa ya da oyun puansızsa null.
+  final Widget? goal;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       GamePopIn(from: .96, child: _Hero(record: record)),
+      if (goal case final goal?) ...[const SizedBox(height: AppSpacing.sm), goal],
       const SizedBox(height: AppSpacing.md),
       const GamePopIn(delay: Duration(milliseconds: 80), from: .96, child: _Levels()),
     ],

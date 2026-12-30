@@ -19,8 +19,8 @@
   "gamePuzzleMovesUnit": "{count, plural, one{ход} few{хода} many{ходов} other{хода}}",
   "gamePuzzleSolvedBadge": "Собрано",
   "gamePuzzleMinutes": "{count} мин",
-  "gamePuzzleRule": "Для тура: уложитесь в {limit}",
-  "gamePuzzleRuleExceeded": "Время тура вышло, но пазл всё равно можно собрать.",
-  "gamePuzzleThresholdTour": "Готово! Для Тура дня нужно было уложиться в {limit}, у вас вышло {time}.",
+  "gamePuzzleRule": "Для баллов: уложитесь в {limit}",
+  "gamePuzzleRuleExceeded": "Время для баллов вышло, но пазл всё равно можно собрать.",
+  "gamePuzzleThresholdReward": "Готово! Для баллов нужно было уложиться в {limit}, у вас вышло {time}.",
   "gamePuzzleThresholdPlain": "Готово! Чтобы результат засчитался, нужно было уложиться в {limit}, у вас вышло {time}."
 }

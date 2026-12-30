@@ -5,7 +5,6 @@ import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
-import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/target/data/target_puzzle.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/target/view/target_view.dart';
@@ -233,14 +232,6 @@ void main() {
       GameSettingsController()..settings = GameSettings.of([GameSetting(gameId: GameIds.target, threshold: value)]),
     );
 
-    void registerTour({required bool inTour}) {
-      var d = DateTime.now();
-      while (DailyTourController.pick(d, DailyTourController.pool).contains(GameIds.target) != inTour) {
-        d = d.add(const Duration(days: 1));
-      }
-      sl.registerSingleton<DailyTourController>(DailyTourController(store, clock: () => d));
-    }
-
     /// 100 × 3 = 300, 300 + 4 = 304: hedefe 8 uzak.
     Future<void> reach304(WidgetTester t, {bool en = false}) async {
       await tapLabel(t, en ? 'Number 100' : 'Sayı 100');
@@ -251,14 +242,13 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
     }
 
-    testWidgets('turda, eşik 10: şart satırı; yeterince yakınca "304 ile bitir" Pes et\'in yerine; onayla → "Çok yakın!"', (t) async {
+    testWidgets('eşik 10: şart satırı; yeterince yakınca "304 ile bitir" Pes et\'in yerine; onayla → "Çok yakın!"', (t) async {
       setThreshold(10);
-      registerTour(inTour: true);
       await pumpView(t);
-      expect(find.text('Tur için hedefe 10 yakınlık yeter'), findsOneWidget);
+      expect(find.text('Hedefe 10 yakınlık yeter'), findsOneWidget);
       expect(find.text('Pes et · çözümü göster'), findsOneWidget);
       await reach304(t);
-      expect(find.text('Tur için yeterince yakınsın: 304 ile bitirebilirsin'), findsOneWidget);
+      expect(find.text('Yeterince yakınsın: 304 ile bitirebilirsin'), findsOneWidget);
       expect(find.text('Pes et · çözümü göster'), findsNothing);
       await t.ensureVisible(find.text('304 ile bitir'));
       await t.tap(find.text('304 ile bitir'));
@@ -280,7 +270,6 @@ void main() {
 
     testWidgets('onay sayfasında vazgeçince oyun sürer', (t) async {
       setThreshold(10);
-      registerTour(inTour: true);
       await pumpView(t);
       await reach304(t);
       await t.ensureVisible(find.text('304 ile bitir'));
@@ -292,25 +281,24 @@ void main() {
       verifyNever(() => repo.finish(any(), any()));
     });
 
-    testWidgets('turda değilse klasik: şart satırı ve "… ile bitir" yok', (t) async {
-      setThreshold(10);
-      registerTour(inTour: false);
+    testWidgets('varsayılan şart: hedefe 3 yakınlık', (t) async {
       await pumpView(t);
+      expect(find.text('Hedefe 3 yakınlık yeter'), findsOneWidget);
       await reach304(t);
-      expect(find.byType(GameRuleHint), findsNothing);
-      expect(find.text('304 ile bitir'), findsNothing);
+      expect(find.text('304 ile bitir'), findsNothing, reason: 'hedefe 8 uzak');
       expect(find.text('Pes et · çözümü göster'), findsOneWidget);
     });
 
-    testWidgets('turda, eşik 0 (varsayılan): şart satırı yok', (t) async {
-      registerTour(inTour: true);
+    testWidgets('eşik 0 (panelde "tam isabet"): şart satırı ve "… ile bitir" yok', (t) async {
+      setThreshold(0);
       await pumpView(t);
+      await reach304(t);
+      expect(find.text('304 ile bitir'), findsNothing);
       expect(find.byType(GameRuleHint), findsNothing);
     });
 
-    testWidgets('turda, eşik 5, pes edilince: "Yarın yine dene" ve nazik not', (t) async {
+    testWidgets('eşik 5, pes edilince: "Yarın yine dene" ve nazik not', (t) async {
       setThreshold(5);
-      registerTour(inTour: true);
       await pumpView(t);
       await reach304(t);
       expect(find.text('304 ile bitir'), findsNothing);
@@ -322,15 +310,14 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       await toResult(t);
       expect(find.text('Yarın yine dene'), findsOneWidget);
-      expect(find.text('Günün Turu için hedefe 5 yakınlık yeterdi.'), findsOneWidget);
+      expect(find.text('Hedefe 5 yakınlık yeterdi.'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
     testWidgets('İngilizce, yazı 2.0, 320 px: şart satırı, bitir düğmesi ve sonuç taşmaz', (t) async {
       setThreshold(10);
-      registerTour(inTour: true);
       await pumpView(t, scale: 2, locale: 'en', size: const Size(320, 640), dark: true);
-      expect(find.text('Within 10 of the target counts for the Tour'), findsOneWidget);
+      expect(find.text('Within 10 of the target is enough'), findsOneWidget);
       await reach304(t, en: true);
       expect(t.takeException(), isNull);
       await t.ensureVisible(find.text('Finish with 304'));

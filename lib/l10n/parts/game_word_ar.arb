@@ -27,8 +27,8 @@
   "gameWordSendFailed": "تعذّر إرسال نتيجتك. تحقّق من اتصالك وحاول مرة أخرى.",
   "gameWordShare": "مشاركة النتيجة",
   "gameWordShareText": "كلمة اليوم {date} · {score}\n{grid}",
-  "gameWordRuleHint": "{count, plural, =1{للجولة: اعثر عليها من المحاولة الأولى} =2{للجولة: محاولتان كحد أقصى} few{للجولة: {count} محاولات كحد أقصى} many{للجولة: {count} محاولة كحد أقصى} other{للجولة: {count} محاولة كحد أقصى}}",
-  "gameWordRuleExceeded": "تجاوزت حد الجولة؛ ما زال بإمكانك العثور على الكلمة.",
-  "gameWordThresholdNoteTour": "وجدتها! كان الحد الأقصى لجولة اليوم {max, plural, =1{محاولة واحدة} =2{محاولتان} few{{max} محاولات} many{{max} محاولة} other{{max} محاولة}}، وعدد محاولاتك {used}.",
+  "gameWordRuleHint": "{count, plural, =1{للنقاط: اعثر عليها من المحاولة الأولى} =2{للنقاط: محاولتان كحد أقصى} few{للنقاط: {count} محاولات كحد أقصى} many{للنقاط: {count} محاولة كحد أقصى} other{للنقاط: {count} محاولة كحد أقصى}}",
+  "gameWordRuleExceeded": "تجاوزت حد النقاط؛ ما زال بإمكانك العثور على الكلمة.",
+  "gameWordThresholdNoteReward": "وجدتها! كان الحد الأقصى للحصول على النقاط {max, plural, =1{محاولة واحدة} =2{محاولتان} few{{max} محاولات} many{{max} محاولة} other{{max} محاولة}}، وعدد محاولاتك {used}.",
   "gameWordThresholdNote": "وجدتها! كان الحد الأقصى لاحتسابها صحيحة {max, plural, =1{محاولة واحدة} =2{محاولتان} few{{max} محاولات} many{{max} محاولة} other{{max} محاولة}}، وعدد محاولاتك {used}."
 }

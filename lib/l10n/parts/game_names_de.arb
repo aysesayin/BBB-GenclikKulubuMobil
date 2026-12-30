@@ -1,0 +1,20 @@
+{
+  "gameNamePuzzle": "Bursa-Puzzle",
+  "gameDescPuzzle": "Tausche die Teile und setze das Bursa-Foto des Tages zusammen.",
+  "gameNameGroups": "Finde die Vier",
+  "gameDescGroups": "Sortiere 16 Wörter in Vierergruppen. Du darfst 4 Fehler machen.",
+  "gameNameOlder": "Was ist älter?",
+  "gameDescOlder": "Wähle das ältere von zwei Bauwerken in Bursa und verlängere deine Serie.",
+  "gameNextPuzzleIn": "Neues Rätsel in {time}",
+  "gamePlayedToday": "Heute gespielt",
+  "gameNameWordSearch": "Wortjagd",
+  "gameDescWordSearch": "Finde im Buchstabengitter die Wörter zum Thema des Tages.",
+  "gameNameTarget": "Zielzahl",
+  "gameDescTarget": "Erreiche mit sechs Zahlen und vier Rechenarten das Ziel des Tages.",
+  "gameNameSudoku": "Mini-Sudoku",
+  "gameDescSudoku": "Fülle das 6×6-Gitter so, dass in jeder Zeile, Spalte und jedem Block 1–6 stehen.",
+  "gameNameSpeedTap": "Schneller Finger",
+  "gameDescSpeedTap": "Tippe 1 bis 25 der Reihe nach an und brich deinen Rekord.",
+  "gameNameMathSprint": "Blitzrechnen",
+  "gameDescMathSprint": "Löse in 60 Sekunden so viele Aufgaben wie möglich."
+}

@@ -17,8 +17,8 @@
   "gameGroupsLostTitle": "这次没成功",
   "gameGroupsLostBody": "各组答案在下方。明天有新谜题！",
   "gameGroupsShareText": "四词成组 · {date}\n{grid}",
-  "gameGroupsRuleHint": "{count, plural, =0{每日之旅：需零失误完成} other{每日之旅：最多出错 {count} 次}}",
-  "gameGroupsRuleExceeded": "你已超过每日之旅的出错上限；仍可继续完成谜题。",
-  "gameGroupsThresholdNoteTour": "{max, plural, =0{全部找到了！每日之旅要求零失误完成，你出错了 {used} 次。} other{全部找到了！每日之旅最多允许出错 {max} 次，你出错了 {used} 次。}}",
+  "gameGroupsRuleHint": "{count, plural, =0{获得积分：需零失误完成} other{获得积分：最多出错 {count} 次}}",
+  "gameGroupsRuleExceeded": "你已超过获得积分的出错上限；仍可继续完成谜题。",
+  "gameGroupsThresholdNoteReward": "{max, plural, =0{全部找到了！获得积分需零失误完成，你出错了 {used} 次。} other{全部找到了！获得积分最多允许出错 {max} 次，你出错了 {used} 次。}}",
   "gameGroupsThresholdNote": "{max, plural, =0{全部找到了！要计为正确需零失误完成，你出错了 {used} 次。} other{全部找到了！要计为正确最多可出错 {max} 次，你出错了 {used} 次。}}"
 }

@@ -1,6 +1,6 @@
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
-import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/game_day_store.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/data/game_records.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/hub/game_card_info.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/hub/game_category.dart';
@@ -77,60 +77,31 @@ void main() {
         [GameKind.memory, GameKind.speedTap, GameKind.mathSprint, GameKind.merge2048, GameKind.chess],
       );
       expect(
-        DailyTourController.pool.every((id) => GameKindInfo.isDaily(catalog.firstWhere((x) => x.id == id).kind)),
-        isTrue,
+        {
+          for (final x in catalog)
+            if (GameKindInfo.isDaily(x.kind)) x.id,
+        },
+        GameDayController.dailyGames,
+        reason: 'günün kaydı aynı oyunları tutar',
       );
     });
   });
 
   group('GameHubSections', () {
-    final tour = DailyTour(
-      date: DateTime(2026, 12, 16),
-      steps: const [
-        TourStep(gameId: GameIds.sudoku),
-        TourStep(gameId: GameIds.target),
-        TourStep(gameId: GameIds.dailyWord),
-      ],
-    );
-
-    test('Tümü: oynanabilir ve turda olmayanlar, katalog sırasıyla; süzgeçte katalogdaki kategoriler', () {
-      final s = GameHubSections.of(catalog, playable: playable, tour: tour);
-      expect(ids(s), [
-        GameIds.whereIsIt,
-        GameIds.puzzle,
-        GameIds.groups,
-        GameIds.older,
-        GameIds.wordSearch,
-        GameIds.speedTap,
-        GameIds.mathSprint,
-        GameIds.memory,
-        GameIds.merge2048,
-        GameIds.chess,
-      ]);
+    test('Tümü: oynanabilir oyunlar katalog sırasıyla; süzgeçte katalogdaki kategoriler', () {
+      final s = GameHubSections.of(catalog, playable: playable);
+      expect(ids(s), [for (final x in catalog.take(13)) x.id]);
       expect(s.categories, GameCategory.values);
       expect(s.category, isNull);
       expect(s.showFilter, isTrue);
-      expect(s.emptyBecauseTour, isFalse);
     });
 
-    test('kategori seçilince yalnız o kategori; hepsi turdaysa boş ve nedeni tur', () {
-      expect(ids(GameHubSections.of(catalog, playable: playable, tour: tour, category: GameCategory.word)), [
-        GameIds.groups,
-        GameIds.wordSearch,
-      ]);
-      expect(ids(GameHubSections.of(catalog, playable: playable, tour: tour, category: GameCategory.speed)), [
-        GameIds.speedTap,
-        GameIds.mathSprint,
-      ]);
-      expect(ids(GameHubSections.of(catalog, playable: playable, tour: tour, category: GameCategory.brain)), [
-        GameIds.merge2048,
-        GameIds.chess,
-      ]);
-      // Zekâ'dan yalnız turdaki ikisi katalogdayken.
-      final brain = GameHubSections.of(catalog.take(11).toList(), playable: playable, tour: tour, category: GameCategory.brain);
-      expect(brain.games, isEmpty);
-      expect(brain.emptyBecauseTour, isTrue);
-      expect(brain.hasOthers, isTrue, reason: 'başlık ve süzgeç kalır');
+    test('kategori seçilince yalnız o kategori', () {
+      List<String> of(GameCategory c) => ids(GameHubSections.of(catalog, playable: playable, category: c));
+      expect(of(GameCategory.word), [GameIds.dailyWord, GameIds.groups, GameIds.wordSearch]);
+      expect(of(GameCategory.speed), [GameIds.speedTap, GameIds.mathSprint]);
+      expect(of(GameCategory.brain), [GameIds.target, GameIds.sudoku, GameIds.merge2048, GameIds.chess]);
+      expect(of(GameCategory.bursa), [GameIds.whereIsIt, GameIds.puzzle, GameIds.older, GameIds.memory]);
     });
 
     test('katalogda olmayan kategori süzgeçte yok, seçiliyse Tümü olur; tek kategoride süzgeç gizli', () {
@@ -143,11 +114,6 @@ void main() {
       expect(memoryOnly.showFilter, isFalse);
     });
 
-    test('her şey turdaysa bölüm yok', () {
-      final s = GameHubSections.of([catalog[7], catalog[6], catalog[0]], playable: playable, tour: tour);
-      expect(s.hasOthers, isFalse);
-      expect(s.showFilter, isFalse);
-    });
   });
 
   test('özet sayıları yalnız kayıtlardan: bugün oynanan farklı oyun ve rekor sayısı', () {
@@ -203,7 +169,13 @@ void main() {
     test('ekran okuyucu: ad, kategori, tempo, durum, ödül ve hak', () {
       final word = catalog[0].copyWith(playsPerDay: 1, playsLeft: 1);
       final info = GameCardInfo.of(tr, word, playedToday: true);
-      expect(info.semanticLabel(tr), 'Günün Kelimesi, Kelime, Günlük, Bugün oynandı, +100 BUAN, Bugün 1/1 hak');
+      expect(info.semanticLabel(tr), 'Günün Kelimesi, Kelime, Günlük, Bugün oynandı, +100 BUAN', reason: 'günde bir hak ayrıca yazılmaz');
+      final weekly = GameCardInfo.of(tr, word.copyWith(period: GamePeriod.week));
+      expect(weekly.plays, 'Bu hafta 1/1 hak', reason: 'panelden başka sıklık seçildiyse hak yazılır');
+      final earned = GameCardInfo.of(tr, word.copyWith(playsLeft: 0), playedToday: true, canEarn: false, earnedToday: true);
+      expect(earned.semanticLabel(tr), 'Günün Kelimesi, Kelime, Günlük, Bugün alındı');
+      final lost = GameCardInfo.of(tr, word, playedToday: true, canEarn: false);
+      expect((lost.reward, lost.playedToday), (null, true), reason: 'bugünkü bulmaca kaybedildi: puan yazmaz');
       final s = GameCardInfo.of(tr, catalog[8], record: speed, isNew: false, playedToday: true);
       expect(
         s.semanticLabel(tr),

@@ -3,7 +3,7 @@ import '../../core/utils/day_key.dart' show dayNumberOf;
 
 /// Doğru çözülen içeriklerin cihazdaki kaydı (tekrar koruması, karar 17 Ara): oyun başına içerik anahtarı
 /// ([GameFinish.contentKey]) → ilk doğru çözüldüğü gün. Kişi bir içeriği daha önceki bir günde doğru çözdüyse ve içerik
-/// yeniden gelirse Günün Turu o adımı "tekrar" sayar ([DailyTourController.markFinished]).
+/// yeniden gelirse puan istenmez ([GameDayController.markFinished]).
 ///
 /// Oyun başına tek kayıt (`user.game.seen.<oyun>`): `{"v": 1, "k": {"<özet>": <gün sayısı>}}`. Anahtarın kendisi değil
 /// kısa özeti ([digest]) saklanır: Dörtlü Bul'un 16 kelimesi gibi uzun anahtarlar yer kaplamaz, cevaplar düz yazı durmaz.

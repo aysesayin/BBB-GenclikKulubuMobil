@@ -1,0 +1,20 @@
+{
+  "gameNamePuzzle": "布尔萨拼图",
+  "gameDescPuzzle": "交换拼块位置，拼好今日的布尔萨照片。",
+  "gameNameGroups": "四词成组",
+  "gameDescGroups": "将 16 个单词按四个一组分类。你可以出错 4 次。",
+  "gameNameOlder": "哪个更古老？",
+  "gameDescOlder": "从两座布尔萨建筑中选出更古老的，延续连对。",
+  "gameNextPuzzleIn": "{time} 后有新谜题",
+  "gamePlayedToday": "今天已玩",
+  "gameNameWordSearch": "单词搜索",
+  "gameDescWordSearch": "在字母方格中找出今日主题的单词。",
+  "gameNameTarget": "目标数字",
+  "gameDescTarget": "用六个数字和四则运算达到今日目标。",
+  "gameNameSudoku": "迷你数独",
+  "gameDescSudoku": "填满 6×6 方格，使每行、每列和每个方框都包含 1–6。",
+  "gameNameSpeedTap": "快手点击",
+  "gameDescSpeedTap": "按顺序从 1 点到 25，打破你的纪录。",
+  "gameNameMathSprint": "速算",
+  "gameDescMathSprint": "在 60 秒内尽可能多地解题。"
+}

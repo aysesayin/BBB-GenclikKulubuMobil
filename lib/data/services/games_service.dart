@@ -5,7 +5,6 @@ import '../../core/network/dio_client.dart';
 import '../models/games/game.dart';
 import '../models/games/game_settings.dart';
 import '../models/games/quiz_tour.dart';
-import '../models/games/tour_reward.dart';
 
 /// F · Oyunlar uç noktaları (mock/referans backend). Canlıda [LiveGamesService] cihaz içi katalog + BU'AN görevi.
 class GamesService {
@@ -32,18 +31,6 @@ class GamesService {
     },
     headers: {'Idempotency-Key': f.sessionId},
   );
-
-  /// Günün Turu puan kuralları (günlük ve haftalık bonus). Mock backend'de görev yok: ağsız, sabit [mockTourRules]
-  /// (demo ve önizleme için).
-  Future<ApiResult<TourRewardRules>> tourRules() async => const Success(mockTourRules);
-
-  /// Mock tur kuralları: günlük 15, haftalık bonus 95 BU'AN; ikisinin de hakkı duruyor.
-  static const mockTourRules = TourRewardRules(daily: TourRewardRule(amount: 15), weekly: TourRewardRule(amount: 95));
-
-  /// Hak edilen tur puanını iste: [key] dönemin `Idempotency-Key`'i (günlük `tour-<gün>`, haftalık `tour-week-<pazartesi>`),
-  /// [summary] ör. "Günün Turu · 3/3". Mock: ağsız, kuralın tutarı kazanılır.
-  Future<ApiResult<GameScoreResult>> claimTour(TourRewardKind kind, {required String key, String? summary}) async =>
-      Success(GameScoreResult(awarded: mockTourRules.of(kind)?.amount ?? 0));
 
   /// Panelin oyun ayarları (aç/kapat, "doğru" eşiği). Mock backend'de panel yok: ağsız, her oyun açık, eşikler
   /// varsayılan ([GameSettings.none]).

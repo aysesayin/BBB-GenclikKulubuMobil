@@ -102,7 +102,7 @@ class _TaskCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              task.title,
+              buanTaskTitle(context.l10n, task.title),
               style: AppTypography.body(15, weight: FontWeight.w800, color: p.ink, height: 1.2),
             ),
             const SizedBox(height: 10),

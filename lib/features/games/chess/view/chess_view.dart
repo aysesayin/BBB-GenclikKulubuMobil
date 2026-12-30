@@ -9,12 +9,13 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/a11y.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../profile/widgets/confirm_sheet.dart';
 import '../../data/game_records.dart';
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
-import '../../widgets/game_reward_note.dart' show GameTextX;
+import '../../widgets/game_reward_note.dart' show GameTextX, earnableNow;
 import '../view_model/chess_view_model.dart';
 import '../widgets/chess_board_view.dart';
 import '../widgets/chess_icons.dart';
@@ -22,10 +23,10 @@ import '../widgets/chess_play.dart';
 import '../widgets/chess_setup.dart';
 import '../widgets/chess_texts.dart';
 
-/// Satranç — sınırsız, puansız. Rakip seçimi (telefon: üç zorluk; ya da aynı telefonda iki kişi) → tahta → ortak sonuç
+/// Satranç — sınırsız; telefonu yenince günde bir kez puan. Rakip seçimi (telefon: üç zorluk; ya da aynı telefonda iki kişi) → tahta → ortak sonuç
 /// paneli. Süren oyun saklanır, sayfa açılınca kaldığı yerden sürer.
 class ChessView extends StatelessWidget {
-  const ChessView({super.key, this.game, this.store, this.records, this.engine, this.random});
+  const ChessView({super.key, this.game, this.store, this.records, this.repository, this.engine, this.random});
 
   /// Katalogdaki oyun (derin bağlantıda null).
   final Game? game;
@@ -33,12 +34,19 @@ class ChessView extends StatelessWidget {
   /// Testler için (verilmezse servis bulucudan / telefonun kendi hamlesi / gerçek rastgele).
   final CacheStore? store;
   final GameRecords? records;
+  final GamesRepository? repository;
   final ChessEngine? engine;
   final math.Random? random;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => ChessViewModel(store: store, records: records, engine: engine, random: random),
+    create: (_) => ChessViewModel(
+      store: store,
+      records: records,
+      repository: repository,
+      engine: engine,
+      random: random,
+    ),
     child: _Body(game: game, store: store),
   );
 }
@@ -163,7 +171,7 @@ class _BodyState extends State<_Body> {
           ? AppButton(label: l.gameChessStart, icon: AppIcons.play, onPressed: vm.start)
           : null,
       body: switch (vm.phase) {
-        ChessPhase.setup => ChessSetup(vm: vm),
+        ChessPhase.setup => ChessSetup(vm: vm, reward: earnableNow(widget.game)),
         ChessPhase.playing => ChessPlay(vm: vm, onTap: (s) => unawaited(_tap(s)), onUndo: _undo),
         ChessPhase.finished => _Result(vm: vm, game: widget.game),
       },
@@ -213,6 +221,10 @@ class _Result extends StatelessWidget {
       ),
       shareText: phone && won ? l.gameChessShareText(vm.moveCount, ChessTexts.level(l, vm.level)) : null,
       game: game,
+      result: vm.result,
+      submitting: vm.submitting,
+      submitFailed: vm.submitFailed,
+      onRetry: vm.retrySubmit,
     );
   }
 }

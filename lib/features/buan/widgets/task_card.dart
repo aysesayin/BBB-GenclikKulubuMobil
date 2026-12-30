@@ -9,6 +9,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../data/models/buan/buan_task.dart';
 import '../../../l10n/l10n.dart';
 import 'buan_icons.dart';
+import 'buan_tabs_header.dart';
 import 'buan_ui.dart';
 
 /// Kilit nedeni metni: sunucu metni > sıklık limiti ("74 gün sonra") > yaş sınırı.
@@ -110,8 +111,9 @@ class TaskCard extends StatelessWidget {
     final showProgress = task.progress != null && !dim;
     final percent = ((task.progress ?? 0).clamp(0.0, 1.0) * 100).round();
     final how = buanTaskAutoHow(l, task);
-    final subtitle = task.subtitle.isNotEmpty || !task.automatic ? task.subtitle : '${context.upper(how.substring(0, 1))}${how.substring(1)}';
-    final semantics = l.taskCardSemantics(task.title, subtitle, buanTaskRewardLabel(l, task), label);
+    final title = buanTaskTitle(l, task.title);
+    final subtitle = task.subtitle.isNotEmpty || !task.automatic ? buanFrequencyText(l, task.subtitle) : '${context.upper(how.substring(0, 1))}${how.substring(1)}';
+    final semantics = l.taskCardSemantics(title, subtitle, buanTaskRewardLabel(l, task), label);
     // Tamamlanan / kilitli kart hâlâ açılır: metin soluklaştırılmaz (WCAG 1.4.3); durum rozetteki söz ve ikonla,
     // yalnız karo soluk.
     return AppCard(
@@ -136,7 +138,7 @@ class TaskCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          task.title,
+                          title,
                           style: AppTypography.body(easy ? 17 : 15, weight: FontWeight.w900, height: 1.2, color: dim ? p.mut : p.ink),
                         ),
                         if (subtitle.isNotEmpty) ...[

@@ -170,6 +170,8 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
   /// olmayan türler (Takip Et, Gönül Dostu, BİKO, Fikrin ile Kazan, bilinmeyen)
   /// genel görev detayına (`Routes.task`) gider; orada durum ve kurallar gösterilir.
   static String routeFor(BuanTask task) {
+    // Oyunlar puanı alınmış günde de oynanır: kart her durumda Oyunlar sayfasını açar.
+    if (task.type == BuanTaskType.games) return Routes.games;
     // Canlıda olayla tamamlanan görev (anket, merkeze geliş, davet, adım …): detayda nasıl kazanıldığı yazar.
     if (task.isLocked || task.isDone) return Routes.task(task.id);
     // Adım görevi kendi ekranında (Apple Sağlık / Health Connect), izle kazan oynatıcıda; diğer olay görevleri detayda
@@ -191,6 +193,7 @@ class BuanViewModel extends LoadableViewModel<BuanHomeData> {
       BuanTaskType.survey ||
       BuanTaskType.attend ||
       BuanTaskType.appLogin ||
+      BuanTaskType.games ||
       BuanTaskType.unknown => Routes.task(task.id),
     };
   }

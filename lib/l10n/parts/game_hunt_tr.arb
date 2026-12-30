@@ -175,19 +175,19 @@
       }
     }
   },
-  "gameHuntRuleSafe": "{count, plural, =0{İpucu alırsan tur için doğru sayılmaz} other{{count} ipucu tur için güvenli}}",
+  "gameHuntRuleSafe": "{count, plural, =0{İpucu alırsan puan gelmez} other{Puanı bozmadan {count} ipucu alabilirsin}}",
   "@gameHuntRuleSafe": {
-    "description": "Oynarken (yalnız oyun Günün Turu'ndaysa): tur için daha kaç ipucu alınabilir.",
+    "description": "Oynarken (yalnız bugün puan kazanılabiliyorsa): puan bozulmadan daha kaç ipucu alınabilir.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "gameHuntRuleExceeded": "Tur için ipucu sınırını geçtin; bulmacayı yine bitirebilirsin.",
-  "gameHuntThresholdNoteTour": "{max, plural, =0{Tamamladın! Günün Turu için ipucusuz bitirmek gerekiyordu, {used} ipucu kullandın.} other{Tamamladın! Günün Turu için en çok {max} ipucu gerekiyordu, {used} kullandın.}}",
-  "@gameHuntThresholdNoteTour": {
-    "description": "Sonuç ekranı: bulmaca bitti ama turun ipucu şartı tutmadı (oyun turda).",
+  "gameHuntRuleExceeded": "Puan için ipucu sınırını geçtin; bulmacayı yine bitirebilirsin.",
+  "gameHuntThresholdNoteReward": "{max, plural, =0{Tamamladın! Puan için ipucusuz bitirmek gerekiyordu, {used} ipucu kullandın.} other{Tamamladın! Puan için en çok {max} ipucu gerekiyordu, {used} kullandın.}}",
+  "@gameHuntThresholdNoteReward": {
+    "description": "Sonuç ekranı: bulmaca bitti ama puanın ipucu şartı tutmadı (oyun puanlı).",
     "placeholders": {
       "max": {
         "type": "int"
@@ -199,7 +199,7 @@
   },
   "gameHuntThresholdNote": "{max, plural, =0{Tamamladın! Doğru sayılması için ipucusuz bitirmek gerekiyordu, {used} ipucu kullandın.} other{Tamamladın! Doğru sayılması için en çok {max} ipucu gerekiyordu, {used} kullandın.}}",
   "@gameHuntThresholdNote": {
-    "description": "Sonuç ekranı: bulmaca bitti ama doğru şartı tutmadı (oyun bugünün turunda değil).",
+    "description": "Sonuç ekranı: bulmaca bitti ama doğru şartı tutmadı (oyun puansız).",
     "placeholders": {
       "max": {
         "type": "int"

@@ -27,8 +27,8 @@
   "gameWordSendFailed": "Dein Ergebnis konnte nicht gesendet werden. Prüfe deine Verbindung und versuche es erneut.",
   "gameWordShare": "Ergebnis teilen",
   "gameWordShareText": "Wort des Tages {date} · {score}\n{grid}",
-  "gameWordRuleHint": "{count, plural, =1{Tour: beim ersten Versuch finden} other{Tour: höchstens {count} Versuche}}",
-  "gameWordRuleExceeded": "Du hast das Limit der Tour überschritten; finde das Wort trotzdem.",
-  "gameWordThresholdNoteTour": "Gefunden! Für die Tagestour hättest du es in höchstens {max, plural, =1{1 Versuch} other{{max} Versuchen}} finden müssen, du hast {used} gebraucht.",
+  "gameWordRuleHint": "{count, plural, =1{Für Punkte: beim ersten Versuch finden} other{Für Punkte: höchstens {count} Versuche}}",
+  "gameWordRuleExceeded": "Du hast das Limit für Punkte überschritten; finde das Wort trotzdem.",
+  "gameWordThresholdNoteReward": "Gefunden! Für Punkte hättest du es in höchstens {max, plural, =1{1 Versuch} other{{max} Versuchen}} finden müssen, du hast {used} gebraucht.",
   "gameWordThresholdNote": "Gefunden! Damit es als richtig zählt, hättest du es in höchstens {max, plural, =1{1 Versuch} other{{max} Versuchen}} finden müssen, du hast {used} gebraucht."
 }

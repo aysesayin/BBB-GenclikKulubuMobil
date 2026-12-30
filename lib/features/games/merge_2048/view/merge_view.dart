@@ -11,21 +11,24 @@ import '../../../../core/utils/a11y.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../profile/widgets/confirm_sheet.dart';
 import '../../data/game_records.dart';
+import '../../view_model/game_reward_mixin.dart' show panelThresholdOf;
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
-import '../../widgets/game_reward_note.dart' show GameTextX;
+import '../../widgets/game_reward_note.dart' show GameTextX, earnableNow;
 import '../data/merge_board.dart';
 import '../view_model/merge_view_model.dart';
 import '../widgets/merge_board_view.dart';
 import '../widgets/merge_controls.dart';
+import '../widgets/merge_goal.dart';
 
-/// 2048 — sınırsız, puansız. Üstte puan ve en iyi, ortada tahta, altta yön düğmeleri; parmakla kaydırma ve klavye
+/// 2048 — sınırsız. Üstte puan, en iyi ve puan hedefi ([MergeGoal]), ortada tahta, altta yön düğmeleri; parmakla kaydırma ve klavye
 /// okları da çalışır. 2048 yapılınca kutlama ve "Devam et"; hamle kalmayınca ortak sonuç paneli. Süren oyun saklanır.
 class MergeView extends StatelessWidget {
-  const MergeView({super.key, this.game, this.store, this.records, this.random});
+  const MergeView({super.key, this.game, this.store, this.records, this.repository, this.random});
 
   /// Katalogdaki oyun (derin bağlantıda null).
   final Game? game;
@@ -33,11 +36,18 @@ class MergeView extends StatelessWidget {
   /// Testler için (verilmezse servis bulucudan / gerçek rastgele).
   final CacheStore? store;
   final GameRecords? records;
+  final GamesRepository? repository;
   final math.Random? random;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => MergeViewModel(store: store, records: records, random: random),
+    create: (_) => MergeViewModel(
+      store: store,
+      records: records,
+      repository: repository,
+      threshold: panelThresholdOf(GameIds.merge2048),
+      random: random,
+    ),
     child: _Body(game: game, store: store),
   );
 }
@@ -178,7 +188,7 @@ class _BodyState extends State<_Body> {
               key: const ValueKey('play'),
               autofocus: true,
               onKeyEvent: (_, e) => _onKey(e),
-              child: _Play(vm: vm, onMove: _move),
+              child: _Play(vm: vm, game: widget.game, onMove: _move),
             )
           : _Result(key: ValueKey(vm.phase), vm: vm, game: widget.game),
     );
@@ -186,9 +196,10 @@ class _BodyState extends State<_Body> {
 }
 
 class _Play extends StatelessWidget {
-  const _Play({required this.vm, required this.onMove});
+  const _Play({required this.vm, required this.onMove, this.game});
 
   final MergeViewModel vm;
+  final Game? game;
   final ValueChanged<MergeDirection> onMove;
 
   @override
@@ -196,15 +207,21 @@ class _Play extends StatelessWidget {
     final l = context.l10n;
     final p = context.palette;
     return GameBoardLayout(
-      top: GameStatBar(
+      top: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GameStatChip(icon: AppIcons.sparkle, value: Fmt.number(vm.score), label: l.gameFrameStatScore),
-          GameStatChip(
-            icon: AppIcons.trophy,
-            value: Fmt.number(vm.best),
-            label: l.gameFrameStatBest,
-            color: p.accentText,
+          GameStatBar(
+            children: [
+              GameStatChip(icon: AppIcons.sparkle, value: Fmt.number(vm.score), label: l.gameFrameStatScore),
+              GameStatChip(
+                icon: AppIcons.trophy,
+                value: Fmt.number(vm.best),
+                label: l.gameFrameStatBest,
+                color: p.accentText,
+              ),
+            ],
           ),
+          MergeGoal(vm: vm, game: game),
         ],
       ),
       board: GameShake(
@@ -253,6 +270,7 @@ class _Result extends StatelessWidget {
           ),
         ),
       ),
+      note: vm.goalPassed || earnableNow(game) <= 0 ? null : GameThresholdNote(text: l.gameGoalMissedMerge(vm.threshold)),
       next: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -266,6 +284,10 @@ class _Result extends StatelessWidget {
       ),
       shareText: l.gameMergeShareText(Fmt.number(vm.score), '$highest'),
       game: game,
+      result: vm.result,
+      submitting: vm.submitting,
+      submitFailed: vm.submitFailed,
+      onRetry: vm.retrySubmit,
     );
   }
 }

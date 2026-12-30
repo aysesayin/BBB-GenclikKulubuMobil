@@ -44,8 +44,8 @@
   "gameWhereTierClose": "قريب جدًا!",
   "gameWhereTierNear": "اقتربت",
   "gameWhereTierFar": "بعيد",
-  "gameWhereGoal": "{points} نقطة على الأقل لاحتسابها في الجولة",
-  "gameWhereGoalReached": "تحقق هدف الجولة: {points} نقطة",
-  "gameWhereGoalOut": "لا يمكنك بلوغ {points} نقطة للجولة هذه المرة؛ ما زال بإمكانك إنهاء اللعبة.",
-  "gameWhereGoalMissed": "تطلبت جولة اليوم {goal} نقطة على الأقل، وحصلت على {score} نقطة."
+  "gameWhereGoal": "للحصول على BUAN: {points} نقطة على الأقل",
+  "gameWhereGoalReached": "تحقق الهدف: {points} نقطة",
+  "gameWhereGoalOut": "لا يمكنك بلوغ {points} نقطة اللازمة للحصول على BUAN هذه المرة؛ ما زال بإمكانك إنهاء اللعبة.",
+  "gameWhereGoalMissed": "تطلب الحصول على BUAN {goal} نقطة على الأقل، وحصلت على {score} نقطة."
 }

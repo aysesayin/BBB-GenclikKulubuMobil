@@ -34,8 +34,8 @@
   "gameHuntStatHints": "Tipps",
   "gameHuntStatWords": "Wörter",
   "gameHuntShareText": "Wortjagd {day} · {theme} · {time}{hints, plural, =0{} =1{ · 1 Tipp} other{ · {hints} Tipps}} 🔎",
-  "gameHuntRuleSafe": "{count, plural, =0{Mit Tipp zählt es nicht für die Tour} =1{1 Tipp ist für die Tour erlaubt} other{{count} Tipps sind für die Tour erlaubt}}",
-  "gameHuntRuleExceeded": "Du hast das Tipp-Limit der Tour überschritten; das Rätsel kannst du trotzdem zu Ende lösen.",
-  "gameHuntThresholdNoteTour": "{max, plural, =0{Geschafft! Für die Tagestour hättest du ohne Tipps auskommen müssen, du hast {used} genutzt.} =1{Geschafft! Für die Tagestour war höchstens 1 Tipp erlaubt, du hast {used} genutzt.} other{Geschafft! Für die Tagestour waren höchstens {max} Tipps erlaubt, du hast {used} genutzt.}}",
+  "gameHuntRuleSafe": "{count, plural, =0{Mit Tipp gibt es keine Punkte} =1{1 Tipp ist ohne Punktverlust erlaubt} other{{count} Tipps sind ohne Punktverlust erlaubt}}",
+  "gameHuntRuleExceeded": "Du hast das Tipp-Limit für Punkte überschritten; das Rätsel kannst du trotzdem zu Ende lösen.",
+  "gameHuntThresholdNoteReward": "{max, plural, =0{Geschafft! Für Punkte hättest du ohne Tipps auskommen müssen, du hast {used} genutzt.} =1{Geschafft! Für Punkte war höchstens 1 Tipp erlaubt, du hast {used} genutzt.} other{Geschafft! Für Punkte waren höchstens {max} Tipps erlaubt, du hast {used} genutzt.}}",
   "gameHuntThresholdNote": "{max, plural, =0{Geschafft! Damit es als richtig zählt, hättest du ohne Tipps auskommen müssen, du hast {used} genutzt.} =1{Geschafft! Damit es als richtig zählt, war höchstens 1 Tipp erlaubt, du hast {used} genutzt.} other{Geschafft! Damit es als richtig zählt, waren höchstens {max} Tipps erlaubt, du hast {used} genutzt.}}"
 }

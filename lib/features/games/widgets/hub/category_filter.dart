@@ -46,37 +46,3 @@ class GameCategoryFilter extends StatelessWidget {
     );
   }
 }
-
-/// Seçili kategoride ızgarada oyun yok: kısa açıklama (oyunlar turdaysa yukarıyı gösterir).
-class GameCategoryEmpty extends StatelessWidget {
-  const GameCategoryEmpty({super.key, required this.inTour});
-
-  final bool inTour;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final l = context.l10n;
-    // Süzgeç seçilince beliren sonuç: ekran okuyucu kendiliğinden okur.
-    return Semantics(liveRegion: true, child: _box(p, l));
-  }
-
-  Widget _box(AppPalette p, AppLocalizations l) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(AppRadii.lg)),
-      child: Row(
-        children: [
-          AppIcon(inTour ? AppIcons.map : AppIcons.info, size: 22, color: p.mut),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              inTour ? l.gameHubEmptyInTour : l.gameHubEmptyCategory,
-              style: AppTypography.body(14, weight: FontWeight.w700, height: 1.35, color: p.ink),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

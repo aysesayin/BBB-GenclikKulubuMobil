@@ -13,8 +13,8 @@ enum OlderPhase { asking, correct, wrong }
 /// gizli; kişi eskisini seçer. Doğruysa seri uzar ve alttaki kart üste geçer; ilk yanlışta günün oyunu biter, kartlar
 /// bitince de kusursuz biter. Herkese aynı gün aynı sıra; en iyi seri günlerden bağımsız cihazda saklanır.
 ///
-/// "Doğru" şartı panelden ([threshold], en az seri; verilmezse varsayılan 5): Günün Turu'ndaki doğru/kaçtı ve sonuç
-/// ekranının kutlaması buna göre.
+/// "Doğru" şartı panelden ([threshold], en az seri; verilmezse varsayılan 3): puan ve sonuç ekranının kutlaması
+/// buna göre.
 class OlderViewModel extends DailyGameViewModel {
   OlderViewModel(
     super.repo,
@@ -82,7 +82,7 @@ class OlderViewModel extends DailyGameViewModel {
   /// "Doğru" için gereken seri: panelin şartı; günün kartları daha azına yetiyorsa hepsini bilmek ([perfect]).
   int get goal => math.min(threshold, math.max(1, _sequence.length - 1));
 
-  /// Seri şartı tuttu: Günün Turu'nda doğru, sonuç ekranında kutlama.
+  /// Seri şartı tuttu: puan istenir, sonuç ekranında kutlama.
   bool get success => _streak >= goal;
 
   /// Seçimin sonucu gösteriliyor (oyun bitmiş olsa da sonuç ekranına gösterim bitince geçilir).

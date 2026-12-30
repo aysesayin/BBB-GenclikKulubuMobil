@@ -19,8 +19,8 @@
   "gamePuzzleMovesUnit": "{count, plural, =1{Zug} other{Züge}}",
   "gamePuzzleSolvedBadge": "Gelöst",
   "gamePuzzleMinutes": "{count, plural, =1{1 Min.} other{{count} Min.}}",
-  "gamePuzzleRule": "Für die Tour innerhalb von {limit} lösen",
-  "gamePuzzleRuleExceeded": "Die Zeit für die Tour ist um; das Puzzle kannst du trotzdem beenden.",
-  "gamePuzzleThresholdTour": "Geschafft! Für die Tagestour hättest du innerhalb von {limit} fertig sein müssen, du hast {time} gebraucht.",
+  "gamePuzzleRule": "Für Punkte innerhalb von {limit} lösen",
+  "gamePuzzleRuleExceeded": "Die Zeit für Punkte ist um; das Puzzle kannst du trotzdem beenden.",
+  "gamePuzzleThresholdReward": "Geschafft! Für Punkte hättest du innerhalb von {limit} fertig sein müssen, du hast {time} gebraucht.",
   "gamePuzzleThresholdPlain": "Geschafft! Damit es als richtig zählt, hättest du innerhalb von {limit} fertig sein müssen, du hast {time} gebraucht."
 }

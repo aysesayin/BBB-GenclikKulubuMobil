@@ -7,7 +7,9 @@ import '../../../../core/base/base_view_model.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/repositories/games_repository.dart';
 import '../../data/game_records.dart';
+import '../../view_model/game_reward_mixin.dart';
 import '../data/chess_board.dart';
 import '../data/chess_engine.dart';
 import '../data/chess_game.dart';
@@ -43,18 +45,21 @@ typedef ChessEngine = Future<String?> Function(ChessEngineRequest request);
 /// Arama arayüzü dondurmasın diye ayrı isolate'te çalışır.
 Future<String?> _isolateEngine(ChessEngineRequest request) => compute(pickChessMove, request);
 
-/// Satranç: telefona karşı üç düzeyde ya da aynı telefonda iki kişi. Sınırsız, BU'AN puansız. Süren oyun cihazda
-/// saklanır. Telefona karşı galibiyet sayısı ve oyun sayısı [GameRecords]'ta (`best` = galibiyet).
-class ChessViewModel extends BaseViewModel {
+/// Satranç: telefona karşı üç düzeyde ya da aynı telefonda iki kişi. Sınırsız. Süren oyun cihazda saklanır.
+/// Telefona karşı galibiyet sayısı ve oyun sayısı [GameRecords]'ta (`best` = galibiyet). Puan (günde bir) telefonu yenince
+/// gelir, her düzeyde; iki kişilik oyunda yok.
+class ChessViewModel extends BaseViewModel with GameRewardMixin {
   ChessViewModel({
     CacheStore? store,
     GameRecords? records,
+    GamesRepository? repository,
     ChessEngine? engine,
     math.Random? random,
     this.thinkTime = const Duration(milliseconds: 600),
     this.resultDelay = const Duration(milliseconds: 1400),
   }) : _store = store ?? sl<CacheStore>(),
        _records = records ?? sl<GameRecords>(),
+       rewardRepository = repository ?? gamesRepositoryOrNull(),
        _engine = engine ?? _isolateEngine,
        _random = random ?? math.Random() {
     _restore();
@@ -70,6 +75,13 @@ class ChessViewModel extends BaseViewModel {
 
   final CacheStore _store;
   final GameRecords _records;
+
+  @override
+  final GamesRepository? rewardRepository;
+
+  @override
+  String get rewardGameId => GameIds.chess;
+
   final ChessEngine _engine;
   final math.Random _random;
 
@@ -147,6 +159,7 @@ class ChessViewModel extends BaseViewModel {
   /// Seçilen rakiple yeni oyun ("Başla", "Tekrar oyna").
   void start() {
     _cancelTimers();
+    clearReward();
     _game = ChessGame();
     _selected = null;
     _promoting = null;
@@ -165,6 +178,7 @@ class ChessViewModel extends BaseViewModel {
   /// Süren ya da biten oyunu bırakıp rakip seçimine döner.
   void newGame() {
     _cancelTimers();
+    clearReward();
     _game = ChessGame();
     _selected = null;
     _promoting = null;
@@ -301,6 +315,19 @@ class ChessViewModel extends BaseViewModel {
 
   void _finish() {
     if (_mode == ChessMode.phone) unawaited(_submit());
+    if (humanWon ?? false) {
+      unawaited(
+        sendReward(
+          GameFinish(
+            sessionId: 'chess-${DateTime.now().microsecondsSinceEpoch}',
+            durationMs: 0,
+            moves: moveCount,
+            score: 1,
+            summary: 'Satranç · $moveCount hamlede galibiyet',
+          ),
+        ),
+      );
+    }
     _save(moves: false);
     _resultTimer = Timer(resultDelay, () {
       _phase = ChessPhase.finished;

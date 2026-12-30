@@ -38,13 +38,13 @@
   "gameTargetDaySolution": "حل اليوم",
   "gameTargetShareWon": "{name} {day} · 🎯 {target} · {count, plural, =1{خطوة واحدة} =2{خطوتان} few{{count} خطوات} many{{count} خطوة} other{{count} خطوة}}",
   "gameTargetShareLost": "{name} {day} · 🎯 {target} · الأقرب {nearest}",
-  "gameTargetRule": "يكفي للجولة الاقتراب من الهدف بفارق {count}",
-  "gameTargetRuleReached": "أنت قريب بما يكفي للجولة: يمكنك الإنهاء بـ {value}",
+  "gameTargetRule": "يكفي الاقتراب من الهدف بفارق {count}",
+  "gameTargetRuleReached": "أنت قريب بما يكفي: يمكنك الإنهاء بـ {value}",
   "gameTargetSettle": "أنهِ بـ {value}",
   "gameTargetSettleTitle": "هل تريد الإنهاء بـ {value}؟",
-  "gameTargetSettleBody": "أنت قريب بما يكفي من الهدف، وتُحتسب هذه النتيجة صحيحة في جولة اليوم. ستشاهد حل اليوم بعد الإنهاء.",
+  "gameTargetSettleBody": "أنت قريب بما يكفي من الهدف، وتُحتسب هذه النتيجة صحيحة. ستشاهد حل اليوم بعد الإنهاء.",
   "gameTargetSettleConfirm": "إنهاء",
   "gameTargetSettledHeadline": "قريب جدًا!",
   "gameTargetSettledBody": "أنهيت بـ {nearest}، وكان الفارق عن الهدف {count}.",
-  "gameTargetThresholdTour": "كان يكفي لجولة اليوم الاقتراب من الهدف بفارق {max}."
+  "gameTargetThresholdNote": "كان يكفي الاقتراب من الهدف بفارق {max}."
 }

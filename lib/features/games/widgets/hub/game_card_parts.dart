@@ -62,7 +62,7 @@ class GameNewBadge extends StatelessWidget {
   }
 }
 
-/// Kartın çipleri: tempo (Günlük / Sınırsız), bugün oynandı, rekor; yatay kartta "Yeni" de burada.
+/// Kartın çipleri: tempo (Günlük / Sınırsız), bugünün puanı alındı / bugün oynandı, rekor; yatay kartta "Yeni" de burada.
 class GameMetaChips extends StatelessWidget {
   const GameMetaChips({super.key, required this.info, this.withNew = false});
 
@@ -71,7 +71,7 @@ class GameMetaChips extends StatelessWidget {
   /// "Yeni" rozeti çiplerin başında (kapak küçükken).
   final bool withNew;
 
-  bool get isEmpty => info.cadence == null && !info.playedToday && info.best == null && !(withNew && info.isNew);
+  bool get isEmpty => info.cadence == null && !info.earnedToday && !info.playedToday && info.best == null && !(withNew && info.isNew);
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +83,7 @@ class GameMetaChips extends StatelessWidget {
       children: [
         if (withNew && info.isNew) const GameNewBadge(),
         if (info.cadence case final c?) GameMetaChip(label: c, icon: info.daily ? AppIcons.calendar : AppIcons.refresh),
+        if (info.earnedToday) GameMetaChip(label: l.gameEarnedToday, icon: AppIcons.check, tone: GameChipTone.success),
         if (info.playedToday) GameMetaChip(label: l.gamePlayedToday, icon: AppIcons.check, tone: GameChipTone.success),
         if (info.best case final b?) GameMetaChip(label: b, icon: AppIcons.trophy, tone: GameChipTone.record),
       ],

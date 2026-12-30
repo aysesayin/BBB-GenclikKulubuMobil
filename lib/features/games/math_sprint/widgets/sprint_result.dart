@@ -6,11 +6,12 @@ import '../../../../data/models/games/game.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
+import '../../widgets/game_reward_note.dart';
 import '../view_model/math_sprint_view_model.dart';
 
 /// Sonuç: ortak panel. Yeni rekorda kupa ve vurgulu "Yeni rekor!" hapı; doğru, yanlış, doğruluk ve en iyi sayarak
 /// gelir; önizlemede rekor kartı (rekora kalan doğru ya da önceki rekor, en uzun seri), "Tekrar oyna" ve paylaşım.
-/// Puansız, günlük değil: puan satırı ve geri sayım yok.
+/// Hedef tuttuysa puan satırı, tutmadıysa (ve puan hâlâ alınabiliyorsa) nedeni. Günlük değil: geri sayım yok.
 class SprintResult extends StatelessWidget {
   const SprintResult({super.key, required this.vm, required this.onPlayAgain, this.game});
 
@@ -45,9 +46,14 @@ class SprintResult extends StatelessWidget {
         GameStat(label: l.gameFrameStatBest, value: '${vm.best}', countTo: vm.best, icon: AppIcons.trophy),
       ],
       preview: _RecordCard.shows(vm) ? _RecordCard(vm: vm) : null,
+      note: vm.goalMet || earnableNow(game) <= 0 ? null : GameThresholdNote(text: l.gameGoalMissedSprint(vm.threshold)),
       next: AppButton(label: l.gameSprintPlayAgain, icon: AppIcons.refresh, onPressed: onPlayAgain),
       shareText: l.gameSprintShareText(vm.correct, acc),
       game: game,
+      result: vm.result,
+      submitting: vm.submitting,
+      submitFailed: vm.submitFailed,
+      onRetry: vm.retrySubmit,
     );
   }
 }

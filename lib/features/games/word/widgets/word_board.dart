@@ -27,17 +27,14 @@ class WordRevealState {
 /// Oyun sürerken: üstte hak ve ödül çipleri + ızgara + klavye. Fiziksel klavye de çalışır. Açılış sürerken giriş yok
 /// sayılır.
 ///
-/// Oyun bugünün turundaysa ([inTour]) ve tur şartı hak sayısından azsa (panelde düşürüldü ya da Kolay Mod 8 hak) çiplerin
-/// altında küçük şart satırı ([GameRuleHint]): "Tur için en çok 4 tahminde bul"; hak tükendiyse sınırın geçildiğini söyler.
+/// Oyun puan verecekse ([reward]) ve puan şartı hak sayısından azsa (panelde düşürüldü ya da Kolay Mod 8 hak) çiplerin
+/// altında küçük şart satırı ([GameRuleHint]): "Puan için en çok 4 tahmin"; hak tükendiyse sınırın geçildiğini söyler.
 class WordPlaying extends StatelessWidget {
-  const WordPlaying({super.key, required this.vm, required this.reward, this.reveal, this.inTour = false});
+  const WordPlaying({super.key, required this.vm, required this.reward, this.reveal});
 
   final DailyWordViewModel vm;
   final int reward;
   final WordRevealState? reveal;
-
-  /// Oyun bugünün Günün Turu'nda: şart satırı yalnız o zaman.
-  final bool inTour;
 
   bool get _locked => reveal != null;
 
@@ -77,9 +74,9 @@ class WordPlaying extends StatelessWidget {
     return KeyEventResult.ignored;
   }
 
-  /// Tur şartı satırının metni; gösterilmeyecekse null.
+  /// Puan şartı satırının metni; gösterilmeyecekse null.
   String? _rule(AppLocalizations l) {
-    if (!inTour || vm.threshold >= vm.maxGuesses) return null;
+    if (reward <= 0 || vm.threshold >= vm.maxGuesses) return null;
     return vm.overThreshold ? l.gameWordRuleExceeded : l.gameWordRuleHint(vm.threshold);
   }
 

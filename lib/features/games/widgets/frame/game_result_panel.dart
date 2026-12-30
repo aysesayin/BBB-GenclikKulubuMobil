@@ -54,7 +54,7 @@ class GameStat {
 
 /// Her oyunun aynı sonuç ekranı. Sırayla: madalya (kazandıysa altın kupa, kaybettiyse maskot; belirerek), isteğe
 /// bağlı vurgu hapı ([highlight], ör. "Yeni rekor!"), başlık, açıklama, istatistik kutucukları (2–3'lü ızgara, sayarak
-/// artan), [preview] (çözülmüş ızgara vb.), [next] (günlük turdaki "sıradaki oyun" düğmesi), "Sonucu paylaş", puan
+/// artan), [preview] (çözülmüş ızgara vb.), [next] ("Sıradaki" ya da "Tekrar oyna" düğmesi), "Sonucu paylaş", puan
 /// satırı ve yeni bulmacaya kalan süre. Parçalar sırayla yükselerek belirir ("Hareketi azalt"ta hemen).
 ///
 /// Verilmeyen parça hiç çizilmez, boşluğu da kalmaz; hiçbir şey çizmeyen (yüksekliği 0) [next] de boşluk bırakmaz.
@@ -98,7 +98,7 @@ class GameResultPanel extends StatefulWidget {
   final List<GameStat> stats;
   final Widget? preview;
 
-  /// İstatistiklerin (ve [preview]'ün) altında kısa açıklama; ör. oyun bitti ama Günün Turu'nun "doğru" şartı tutmadı:
+  /// İstatistiklerin (ve [preview]'ün) altında kısa açıklama; ör. oyun bitti ama puan şartı tutmadı:
   /// `GameThresholdNote`. [success] oyunun kendi başarısıdır, not onu bozmaz.
   final Widget? note;
 
@@ -118,9 +118,9 @@ class GameResultPanel extends StatefulWidget {
   /// Geri sayım bitince (gece yarısı): VM yeni güne geçer (`vm.checkDay`).
   final VoidCallback? onNextDay;
 
-  /// Günlük turdaki "sıradaki oyun" düğmesinin yeri. Yerleşimde yüksekliği 0 çıkarsa (ör. `TourNextButton` turda olmayan
-  /// oyunda `SizedBox.shrink`) üstündeki ve altındaki boşluk da kalmaz; ekran `next: null` ile aynı olur. Altına başka
-  /// düğme de gelecekse ikisini [GameGapColumn] ile diz: tur düğmesi gizliyken aradaki boşluk da kalmaz.
+  /// "Sıradaki oyun" (`GameNextButton`) ya da "Tekrar oyna" düğmesinin yeri. Yerleşimde yüksekliği 0 çıkarsa (ör. katalog
+  /// yokken `GameNextButton`) üstündeki ve altındaki boşluk da kalmaz; ekran `next: null` ile aynı olur. Altına başka
+  /// düğme de gelecekse ikisini [GameGapColumn] ile diz: ilk düğme gizliyken aradaki boşluk da kalmaz.
   final Widget? next;
 
   /// Sunucunun puan yanıtı → `GameRewardNote` (+20 BUAN, "bu günün puanı alındı" …).
@@ -205,7 +205,7 @@ class _GameResultPanelState extends State<GameResultPanel> {
       if (w.stats.isNotEmpty) (22, _StatsGrid(stats: w.stats)),
       if (w.preview case final preview?) (20, preview),
       if (w.note case final note?) (16, note),
-      // [next] hiçbir şey çizmezse (ör. oyun bugünün turunda değil) üstündeki boşluk da düşer, paylaş her zamanki yerinde.
+      // [next] hiçbir şey çizmezse (ör. katalog yok) üstündeki boşluk da düşer, paylaş her zamanki yerinde.
       if (w.next case final next?)
         (0, GameGapColumn(top: 20, spacing: 10, children: [next, ?shareButton]))
       else if (shareButton != null)
@@ -242,7 +242,7 @@ class _GameResultPanelState extends State<GameResultPanel> {
     }
     if (r != null) {
       // Puan satırı hiçbir şey çizmeyecekse (puan yok, uyarı yok) boşluğu da kalmasın.
-      final empty = r.awarded <= 0 && !r.signInRequired && !r.pending && !r.alreadyClaimed;
+      final empty = r.awarded <= 0 && !r.signInRequired && !r.pending && !r.alreadyClaimed && !r.repeat;
       return empty ? null : GameRewardNote(result: r);
     }
     if (!w.submitFailed) return null;

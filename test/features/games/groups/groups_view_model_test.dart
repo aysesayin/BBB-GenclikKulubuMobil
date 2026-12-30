@@ -384,7 +384,7 @@ void main() {
       expect(lastFinish().success, isTrue);
     });
 
-    test('eşikten bir fazla hatayla bulunca oyun kutlanır ama tur için kaçtı', () async {
+    test('eşikten bir fazla hatayla bulunca oyun kutlanır ama puan gelmez', () async {
       final vm = withThreshold(1);
       await winWith(vm, 2);
       expect(vm.won, isTrue);

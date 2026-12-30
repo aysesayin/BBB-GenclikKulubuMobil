@@ -4,8 +4,12 @@ import 'dart:math' as math;
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/storage/cache_store.dart';
+import '../../../../core/utils/day_key.dart' show dayKeyOf;
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/games_repository.dart';
 import '../../data/game_records.dart';
+import '../../view_model/game_reward_mixin.dart';
 import '../data/merge_board.dart';
 
 /// 2048'in aşaması: oyun → (2048 yapılınca) kazandın → istenirse devam → hamle kalmayınca bitti.
@@ -14,18 +18,29 @@ enum MergePhase { playing, won, over }
 /// Yapılan hamle: kazanılan puan ve gelen yeni karo (ekran okuyucu duyurusu için).
 typedef MergeMove = ({int gained, MergeTile? spawned});
 
-/// 2048: sınırsız, BU'AN puansız. Süren oyun cihazda saklanır, sayfaya dönünce kaldığı yerden sürer. En iyi puan
-/// [GameRecords]'ta: oyun bitince, 2048 yapılınca ve ekran kapanırken yazılır.
-class MergeViewModel extends BaseViewModel {
+/// 2048: sınırsız. Süren oyun cihazda saklanır, sayfaya dönünce kaldığı yerden sürer. En iyi puan [GameRecords]'ta: oyun
+/// bitince, 2048 yapılınca ve ekran kapanırken yazılır.
+///
+/// Puan (günde bir) [threshold] karosu yapıldığı anda istenir, oyunun bitmesi beklenmez. Dünden kalan tahtada karo zaten
+/// duruyorsa ([goalPassed]) o oyundan bir daha istenmez: yeni oyun gerekir. Gönderilemeyen puan oyunla saklanır, aynı gün
+/// oyun yeniden açılınca kendiliğinden gönderilir.
+class MergeViewModel extends BaseViewModel with GameRewardMixin {
   MergeViewModel({
     CacheStore? store,
     GameRecords? records,
+    GamesRepository? repository,
+    int? threshold,
+    DateTime Function()? clock,
     math.Random? random,
     this.resultDelay = const Duration(milliseconds: 900),
   }) : _store = store ?? sl<CacheStore>(),
        _records = records ?? sl<GameRecords>(),
+       rewardRepository = repository ?? gamesRepositoryOrNull(),
+       threshold = GameThreshold.defaults[GameIds.merge2048]!.clamp(threshold),
+       _clock = clock ?? DateTime.now,
        _random = random ?? math.Random() {
     if (!_restore()) _begin();
+    if (_unsent != null) unawaited(_sendReward());
   }
 
   static const storeKey = 'user.game.merge2048';
@@ -36,6 +51,19 @@ class MergeViewModel extends BaseViewModel {
   final CacheStore _store;
   final GameRecords _records;
   final math.Random _random;
+  final DateTime Function() _clock;
+
+  @override
+  final GamesRepository? rewardRepository;
+
+  @override
+  String get rewardGameId => GameIds.merge2048;
+
+  /// Puan hedefi: en az hangi karo (panelden).
+  final int threshold;
+
+  /// Puanı istenmiş ama yanıtı gelmemiş oyunun oturum kimliği; [_unsentDay] hedefin geçildiği gün.
+  String? _unsent, _unsentDay;
 
   late MergeBoard _board;
   MergePhase _phase = MergePhase.playing;
@@ -57,6 +85,9 @@ class MergeViewModel extends BaseViewModel {
   int get score => _board.score;
   bool get reachedGoal => _reachedGoal;
 
+  /// Puan hedefinin karosu tahtada: bu oyundan bir daha puan istenmez.
+  bool get goalPassed => _board.highest >= threshold;
+
   /// Sonuç ekranı bekleniyor: hamle alınmaz.
   bool get settling => _resultTimer != null;
 
@@ -74,6 +105,7 @@ class MergeViewModel extends BaseViewModel {
   /// Karoları kaydırır; hiçbiri oynamadıysa ya da oyun sürmüyorsa null.
   MergeMove? move(MergeDirection direction) {
     if (_phase != MergePhase.playing || settling) return null;
+    final passed = goalPassed;
     final gained = _board.slide(direction);
     if (gained == null) {
       _stuck++;
@@ -81,6 +113,11 @@ class MergeViewModel extends BaseViewModel {
       return null;
     }
     final spawned = _board.spawn();
+    if (!passed && goalPassed) {
+      _unsent = '2048-${_clock().microsecondsSinceEpoch}';
+      _unsentDay = dayKeyOf(_clock());
+      unawaited(_sendReward());
+    }
     if (!_reachedGoal && _board.highest >= MergeBoard.goal) {
       _reachedGoal = true;
       _end(MergePhase.won);
@@ -138,7 +175,25 @@ class MergeViewModel extends BaseViewModel {
     }
   }
 
+  /// Puanı ister; yanıt gelince (puan, "zaten alındı", "giriş yap") saklanan istek düşer.
+  Future<void> _sendReward() async {
+    final session = _unsent;
+    if (session == null) return;
+    await sendReward(
+      GameFinish(sessionId: session, durationMs: 0, score: score, summary: '2048 · $threshold karosu'),
+    );
+    // Misafirde istek saklanır: giriş yapınca aynı gün oyun açılınca gönderilir.
+    if (isDisposed || session != _unsent || (result?.signInRequired ?? true)) return;
+    _unsent = _unsentDay = null;
+    if (_phase == MergePhase.playing && !settling) _save();
+  }
+
+  @override
+  Future<void> retrySubmit() => submitting ? Future.value() : _sendReward();
+
   void _begin() {
+    _unsent = _unsentDay = null;
+    clearReward();
     _board = MergeBoard(random: _random)..start();
     _phase = MergePhase.playing;
     _reachedGoal = false;
@@ -157,6 +212,8 @@ class MergeViewModel extends BaseViewModel {
           'goal': _reachedGoal,
           'counted': _counted,
           'best': _bestBefore,
+          'reward': ?_unsent,
+          if (_unsent != null) 'rewardDay': _unsentDay,
         })
         .then<void>((_) {}, onError: (Object _) {}),
   );
@@ -173,6 +230,11 @@ class MergeViewModel extends BaseViewModel {
     _reachedGoal = j['goal'] == true;
     _counted = j['counted'] == true;
     _bestBefore = j['best'] is int ? j['best'] as int : null;
+    // Yalnız aynı gün: dünün hedefi bugünün puanı sayılmaz.
+    if (j['reward'] case final String session when j['rewardDay'] == dayKeyOf(_clock())) {
+      _unsent = session;
+      _unsentDay = dayKeyOf(_clock());
+    }
     _phase = j['won'] == true ? MergePhase.won : MergePhase.playing;
     return _phase == MergePhase.won || _board.canMove;
   }

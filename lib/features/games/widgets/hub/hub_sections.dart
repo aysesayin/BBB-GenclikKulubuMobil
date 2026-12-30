@@ -1,28 +1,24 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../../data/models/games/game.dart';
-import '../../../../data/repositories/daily_tour_store.dart';
 import '../../data/game_records.dart';
 import 'game_category.dart';
 
-/// Oyunlar sayfasının ızgara bölümü: kategoriler, süzgeçten geçen oyunlar ve boş durumun nedeni.
+/// Oyunlar sayfasının ızgara bölümü: kategoriler ve süzgeçten geçen oyunlar.
 ///
-/// Kurallar: oynanamayan oyun hiç çizilmez; bugünkü turdaki oyun yalnız turda (ızgarada değil); süzgeçte yalnız
-/// katalogda oynanabilir oyunu olan kategoriler (tur dahil) çıkar, ikiden azsa süzgeç gösterilmez.
+/// Kurallar: oynanamayan oyun hiç çizilmez; süzgeçte yalnız katalogda oynanabilir oyunu olan kategoriler çıkar, ikiden
+/// azsa süzgeç gösterilmez.
 @immutable
 class GameHubSections {
   const GameHubSections({
     required this.games,
     required this.categories,
     required this.category,
-    required this.hasOthers,
-    required this.emptyBecauseTour,
   });
 
   factory GameHubSections.of(
     List<Game> catalog, {
     required bool Function(Game game) playable,
-    DailyTour? tour,
     GameCategory? category,
   }) {
     final all = [
@@ -35,20 +31,14 @@ class GameHubSections {
     ];
     // Katalog yenilenip seçili kategori kalmadıysa "Tümü".
     final selected = categories.contains(category) ? category : null;
-    final others = [
-      for (final g in all)
-        if (!(tour?.contains(g.id) ?? false)) g,
-    ];
     final shown = [
-      for (final g in others)
+      for (final g in all)
         if (selected == null || GameCategory.of(g.kind) == selected) g,
     ];
     return GameHubSections(
       games: List.unmodifiable(shown),
       categories: List.unmodifiable(categories),
       category: selected,
-      hasOthers: others.isNotEmpty,
-      emptyBecauseTour: shown.isEmpty && selected != null && all.any((g) => GameCategory.of(g.kind) == selected),
     );
   }
 
@@ -61,13 +51,7 @@ class GameHubSections {
   /// Geçerli seçim (null = Tümü).
   final GameCategory? category;
 
-  /// Turda olmayan en az bir oynanabilir oyun var: bölüm başlığı ve süzgeç çizilir.
-  final bool hasOthers;
-
-  /// Seçili kategorinin bütün oyunları bugünkü turda.
-  final bool emptyBecauseTour;
-
-  bool get showFilter => hasOthers && categories.length >= 2;
+  bool get showFilter => categories.length >= 2;
 }
 
 /// Kişisel özet şeridinin sayıları (yalnız cihazdaki kayıtlardan; veri yoksa 0 → şeritte gösterilmez).
@@ -92,7 +76,7 @@ class GameHubStats {
     return GameHubStats(playedToday: today, records: records);
   }
 
-  /// Bugün bitirilen farklı oyun sayısı (günlük bulmacalar turdan, rekor oyunları rekor kaydından).
+  /// Bugün bitirilen farklı oyun sayısı (günlük bulmacalar günün kaydından, sınırsız oyunlar rekor kaydından).
   final int playedToday;
 
   /// Kişisel rekoru olan oyun sayısı.

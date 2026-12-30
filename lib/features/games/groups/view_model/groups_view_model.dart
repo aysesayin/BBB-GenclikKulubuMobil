@@ -13,7 +13,7 @@ enum GroupsNotice { oneAway, alreadyTried, wrong }
 /// gider (3'ü aynı gruptansa "Bir kelime eksik!"). 4 hatada oyun biter, kalan gruplar gösterilir.
 ///
 /// "Doğru" şartı panelden (karar 17 Ara, [GameThreshold]): 4 grup en çok [threshold] hatayla bulunmalı. Oyun yine
-/// [maxMistakes] hatada biter; şart yalnız turdaki doğru/kaçtı'yı ([success]) belirler.
+/// [maxMistakes] hatada biter; şart yalnız puanı ([success]) belirler.
 class GroupsViewModel extends DailyGameViewModel {
   GroupsViewModel(
     super.repo,
@@ -80,11 +80,11 @@ class GroupsViewModel extends DailyGameViewModel {
   bool get won => _solved.length == _puzzle.groups.length;
   bool get lost => !won && _mistakes >= maxMistakes;
 
-  /// Tur için "doğru" şartı: en çok kaç hata. Başlanmış gün kayıttaki eşikle sürer (panel arada değişse de gönderilen
+  /// Puan şartı: en çok kaç hata. Başlanmış gün kayıttaki eşikle sürer (panel arada değişse de gönderilen
   /// sonuç ile ekrandaki not çelişmesin).
   int get threshold => _threshold;
 
-  /// Turda "doğru": 4 grup bulundu ve en çok [threshold] hatayla.
+  /// Şart tuttu: 4 grup bulundu ve en çok [threshold] hatayla.
   bool get success => won && _mistakes <= _threshold;
 
   /// 4 grup bulundu ama hata şartı tutmadı: oyun kutlanır, sonuç ekranı nedenini nazikçe söyler.

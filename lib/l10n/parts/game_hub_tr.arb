@@ -7,8 +7,6 @@
   "gameHubCatBrain": "Zekâ",
   "gameHubCatSpeed": "Hız",
   "gameHubCatBursa": "Bursa",
-  "gameHubEmptyInTour": "Bu kategorinin oyunları bugün Günün Turu’nda. Yukarıdan oyna!",
-  "gameHubEmptyCategory": "Bu kategoride şu an oyun yok.",
   "gameHubDaily": "Günlük",
   "gameHubUnlimited": "Sınırsız",
   "gameHubNew": "Yeni",
@@ -34,17 +32,6 @@
     "placeholders": {
       "value": {
         "type": "String"
-      }
-    }
-  },
-  "gameHubTourChip": "Tur {done}/{total}",
-  "@gameHubTourChip": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
       }
     }
   },

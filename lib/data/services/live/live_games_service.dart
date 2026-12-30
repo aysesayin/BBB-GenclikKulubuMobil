@@ -9,23 +9,17 @@ import '../../models/buan/buan_task.dart';
 import '../../models/games/game.dart';
 import '../../models/games/game_settings.dart';
 import '../../models/games/quiz_tour.dart';
-import '../../models/games/tour_reward.dart';
 import '../games_service.dart';
 import 'mappers/buan_mappers.dart';
 import 'mappers/place_mappers.dart';
 
 /// Canlı Oyunlar. Canlı API'de oyun ucu yok: oyunlar cihazda oynanır, katalog uygulamayla gelir.
 ///
-/// Puan BU'AN **Oyun** görevinden gelir (web `GorevTuru.OYUN`, 16 Ara; sözleşme web `docs/entegrasyon/mobil-buan.md` §7):
-/// panelde kodu `oyun-<ad>` olan OYUN görevi (onaysız, metinsiz, yalnız uygulamada; karar 15 Ara: yalnız Günün Kelimesi
-/// ve Nerede Bu?, haftada 1) açılınca oyun kartında tutarı ve hakkı görünür; oyun başarıyla bitince
-/// `POST buan/gorevler/{kod}/tamamla {metin: özet}` çağrılır (OYUN'da sunucu özeti yok sayar). Görev yoksa ya da tür
-/// kapalıysa oyun puansız oynanır. Eski plan olan `oyun-<ad>` kodlu **BEYAN** görevi geriye uyum için kabul edilir
-/// (web Genel Beyan'ı 10 Ara'da kaldırdı, canlıda gelmez). Sonuç sunucuda doğrulanamaz; kötüye kullanım görevin dönem
-/// hakkı ve tavanlarıyla sınırlıdır.
-///
-/// Günün Turu puanı (karar 17 Ara) aynı yoldan: `oyun-gunun-turu` (günlük) ve `oyun-haftalik-tur` (haftalık bonus)
-/// görevleri ([tourRules], [claimTour]).
+/// Puan BU'AN **Oyun** görevinden gelir (web `GorevTuru.OYUN`; sözleşme web `docs/entegrasyon/mobil-buan.md` §7). Karar
+/// 30 Ara: her oyunun kendi kuralı var; kodu `oyun-<ad>`, varsayılan 5 BU'AN, günde bir, tutarı ve açık/kapalı durumu
+/// panelden. Oyun kartında tutar ve hak görünür; kişi oyunun hedefine ulaşınca `POST buan/gorevler/{kod}/tamamla`
+/// çağrılır. Görev yoksa, kapalıysa ya da tür kapalıysa oyun puansız oynanır. Eski `oyun-<ad>` kodlu **BEYAN** görevi
+/// geriye uyum için kabul edilir. Sonuç sunucuda doğrulanamaz; kötüye kullanım görevin dönem hakkıyla sınırlıdır.
 class LiveGamesService extends GamesService {
   LiveGamesService(super.live, {DateTime Function()? clock}) : _live = live, _clock = clock ?? DateTime.now;
 
@@ -64,21 +58,10 @@ class LiveGamesService extends GamesService {
     return Success([for (final g in catalog) _withTask(g, tasks[GameIds.taskCodeOf(g.id)])]);
   }
 
-  /// Günün Turu puan kuralları: `oyun-gunun-turu` ve `oyun-haftalik-tur` görevleri ([tourRuleOf]). Görev yoksa kural
-  /// yok (tur puansız); liste alınamazsa hata (eldeki kurallar kalır, sonra yeniden istenir).
-  @override
-  Future<ApiResult<TourRewardRules>> tourRules() async => (await _gameTasks()).map(
-    (tasks) => TourRewardRules(
-      daily: tourRuleOf(tasks[TourRewardKind.daily.taskCode]),
-      weekly: tourRuleOf(tasks[TourRewardKind.weekly.taskCode]),
-    ),
-  );
-
   /// Oyun puanı görevinin türleri: `OYUN` (web 16 Ara) ve geriye uyum için `BEYAN`.
   static const taskTypes = {'OYUN', BuanMappers.declareType};
 
-  /// Oyun görevleri (`oyun-*`, tür [taskTypes]; tur görevleri de) koduna göre. Oyunlar sayfası [games] ile [tourRules]'u
-  /// aynı anda ister: [DioClient] eş zamanlı aynı GET'i birleştirir, `buan/gorevler` bir kez iner.
+  /// Oyun görevleri (`oyun-*`, tür [taskTypes]) koduna göre.
   Future<ApiResult<Map<String, Map<String, dynamic>>>> _gameTasks() async {
     final r = await _live.get(LiveEndpoints.buanTasks, parse: BuanMappers.rows);
     return r.map(
@@ -90,7 +73,7 @@ class LiveGamesService extends GamesService {
   }
 
   /// Görev ve bu dönemin hakkı. Kişi göreve uygun değilse (yaş: `UYGUN_DEGIL`) ya da görev olayla tamamlanıyorsa
-  /// `tamamla` puan vermez (`buan.yas_uygun_degil` / `buan.otomatik_gorev`): null, oyun ve tur puansız. Bursa Hesabı bağı
+  /// `tamamla` puan vermez (`buan.yas_uygun_degil` / `buan.otomatik_gorev`): null, oyun puansız. Bursa Hesabı bağı
   /// ve puan kapısı listede görünmez; onlar yalnız tamamlamada anlaşılır (puansız sonuç).
   static ({BuanTask task, int quota, int left})? _taskState(Map<String, dynamic> j) {
     final t = BuanMappers.task(j);
@@ -112,14 +95,6 @@ class LiveGamesService extends GamesService {
       period: periodOf(j['siklikTuru'], (j['siklikDegeri'] as num?)?.toInt() ?? 1),
       nextAvailableAt: s.task.availableAt,
     );
-  }
-
-  /// Tur puanı kuralı: tutar görevin puanı, hak bu dönemde kalan hak (başka cihazda alındıysa yok), yenilenme
-  /// `sonrakiZaman`. Görev yoksa, puansızsa ([_taskState]) ya da tutarı 0 ise null: tur puansız oynanır.
-  static TourRewardRule? tourRuleOf(Map<String, dynamic>? j) {
-    final s = j == null ? null : _taskState(j);
-    if (s == null || s.task.points <= 0) return null;
-    return TourRewardRule(amount: s.task.points, available: s.left > 0, nextAvailableAt: s.task.availableAt);
   }
 
   /// Görev sıklığı → kartın dönemi: "Günde 1" gün, "Haftada N" ve "Haftada 1" hafta, "Ayda N" ay; "3 günde 1",
@@ -179,22 +154,16 @@ class LiveGamesService extends GamesService {
     ]);
   }
 
+  /// `POST buan/gorevler/oyun-<ad>/tamamla {metin: özet}` (`Idempotency-Key` oyunun oturumu; OYUN'da sunucu metni yok
+  /// sayar). Puan vermeyen durumlar puansız sonuçtur; yalnız ağ/sunucu hatası [Failure] (yeniden denenir).
   @override
-  Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish f) => _complete(GameIds.taskCodeOf(gameId), key: f.sessionId, summary: f.summary);
-
-  /// Günün Turu puanı: tur görevini tamamlar; sonuç ve hatalar oyun bitişiyle aynı okunur ([_complete]).
-  @override
-  Future<ApiResult<GameScoreResult>> claimTour(TourRewardKind kind, {required String key, String? summary}) =>
-      _complete(kind.taskCode, key: key, summary: summary);
-
-  /// `POST buan/gorevler/{kod}/tamamla {metin: özet}` ([key] `Idempotency-Key`; OYUN'da sunucu metni yok sayar).
-  /// Puan vermeyen durumlar puansız sonuçtur; yalnız ağ/sunucu hatası [Failure] (yeniden denenir).
-  Future<ApiResult<GameScoreResult>> _complete(String code, {required String key, String? summary}) async {
+  Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish f) async {
+    final summary = f.summary;
     final r = await _live.post(
-      LiveEndpoints.buanTaskComplete(code),
+      LiveEndpoints.buanTaskComplete(GameIds.taskCodeOf(gameId)),
       body: {if (summary != null && summary.isNotEmpty) 'metin': summary.length > 200 ? summary.substring(0, 200) : summary},
       parse: Json.map,
-      headers: {'Idempotency-Key': key},
+      headers: {'Idempotency-Key': f.sessionId},
     );
     return switch (r) {
       Success(:final data) => Success(_result(data)),

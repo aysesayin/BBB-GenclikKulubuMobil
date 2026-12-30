@@ -4,7 +4,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import 'game_grid.dart';
 
-/// Oyunlar sayfasının iskeleti (yeni düzende): alt başlık, özet çipleri, tur vitrini, süzgeç ve ızgara. Sayfa başlığı
+/// Oyunlar sayfasının iskeleti (yeni düzende): alt başlık, özet çipleri, günün puan kartı, süzgeç ve ızgara. Sayfa başlığı
 /// gerçek ([header]): ekran okuyucu sayfa adını hemen okur.
 class GameHubSkeleton extends StatelessWidget {
   const GameHubSkeleton({super.key, required this.header, required this.bottom});
@@ -36,7 +36,7 @@ class GameHubSkeleton extends StatelessWidget {
                   SkeletonBox(height: 36, width: 104, radius: AppRadii.pill),
                 ]),
                 const SizedBox(height: 18),
-                const SkeletonBox(height: 300, radius: AppRadii.card),
+                const SkeletonBox(height: 140, radius: AppRadii.card),
                 const SizedBox(height: 24),
                 const SkeletonBox(height: 22, width: 150),
                 const SizedBox(height: 12),

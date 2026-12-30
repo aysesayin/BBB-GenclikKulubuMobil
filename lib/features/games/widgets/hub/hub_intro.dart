@@ -2,31 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../l10n/l10n.dart';
 import 'hub_sections.dart';
 
-/// Sayfa başlığının altı: kısa alt başlık ve kişisel özet şeridi. Şeritte yalnız cihazda olan veri var (tur
-/// ilerlemesi, bugün oynanan oyun, rekor sayısı); olmayan çip çizilmez, hiç veri yoksa yalnız alt başlık kalır.
+/// Sayfa başlığının altı: kısa alt başlık ve kişisel özet şeridi. Şeritte yalnız cihazda olan veri var (bugün
+/// oynanan oyun, rekor sayısı); olmayan çip çizilmez, hiç veri yoksa yalnız alt başlık kalır.
 class GameHubIntro extends StatelessWidget {
-  const GameHubIntro({super.key, required this.stats, this.tour});
+  const GameHubIntro({super.key, required this.stats});
 
   final GameHubStats stats;
-  final DailyTour? tour;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = context.l10n;
-    final t = tour;
     final chips = [
-      if (t != null)
-        _StatChip(
-          icon: t.complete ? AppIcons.check : AppIcons.map,
-          tint: t.complete ? p.success : p.tile2,
-          text: l.gameHubTourChip(t.doneCount, t.steps.length),
-          label: '${l.gameTourTitle}: ${l.gameTourProgressLabel(t.doneCount, t.steps.length)}',
-        ),
       if (stats.playedToday > 0)
         _StatChip(
           icon: AppIcons.flame,

@@ -21,9 +21,9 @@
   "gameSudokuStatNotes": "Notizen",
   "gameSudokuSolvedGrid": "Gelöstes Gitter",
   "gameSudokuShareText": "Mini-Sudoku {date} · {time} 🧩",
-  "gameSudokuRule": "{max, plural, =0{Für die Tour ohne Fehler lösen} =1{Für die Tour höchstens 1 Fehler · jetzt {count}} other{Für die Tour höchstens {max} Fehler · jetzt {count}}}",
-  "gameSudokuRuleExceeded": "Fehlerlimit der Tour überschritten ({count} Fehler); das Rätsel kannst du trotzdem lösen.",
+  "gameSudokuRule": "{max, plural, =0{Für Punkte ohne Fehler lösen} =1{Für Punkte höchstens 1 Fehler · jetzt {count}} other{Für Punkte höchstens {max} Fehler · jetzt {count}}}",
+  "gameSudokuRuleExceeded": "Fehlerlimit für Punkte überschritten ({count} Fehler); das Rätsel kannst du trotzdem lösen.",
   "gameSudokuStatMistakes": "Fehler",
-  "gameSudokuThresholdTour": "{max, plural, =0{Gelöst! Für die Tagestour hättest du fehlerfrei bleiben müssen, du hast {count} Fehler gemacht.} =1{Gelöst! Für die Tagestour war höchstens 1 Fehler erlaubt, du hast {count} gemacht.} other{Gelöst! Für die Tagestour waren höchstens {max} Fehler erlaubt, du hast {count} gemacht.}}",
+  "gameSudokuThresholdReward": "{max, plural, =0{Gelöst! Für Punkte hättest du fehlerfrei bleiben müssen, du hast {count} Fehler gemacht.} =1{Gelöst! Für Punkte war höchstens 1 Fehler erlaubt, du hast {count} gemacht.} other{Gelöst! Für Punkte waren höchstens {max} Fehler erlaubt, du hast {count} gemacht.}}",
   "gameSudokuThresholdPlain": "{max, plural, =0{Gelöst! Damit es als richtig zählt, hättest du fehlerfrei bleiben müssen, du hast {count} Fehler gemacht.} =1{Gelöst! Damit es als richtig zählt, war höchstens 1 Fehler erlaubt, du hast {count} gemacht.} other{Gelöst! Damit es als richtig zählt, waren höchstens {max} Fehler erlaubt, du hast {count} gemacht.}}"
 }

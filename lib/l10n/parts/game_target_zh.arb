@@ -38,13 +38,13 @@
   "gameTargetDaySolution": "今日解法",
   "gameTargetShareWon": "{name} {day} · 🎯 {target} · {count} 步",
   "gameTargetShareLost": "{name} {day} · 🎯 {target} · 最接近 {nearest}",
-  "gameTargetRule": "每日之旅：与目标相差 {count} 以内即可",
-  "gameTargetRuleReached": "已足够接近每日之旅的要求：可以用 {value} 完成",
+  "gameTargetRule": "与目标相差 {count} 以内即可",
+  "gameTargetRuleReached": "已足够接近：可以用 {value} 完成",
   "gameTargetSettle": "以 {value} 完成",
   "gameTargetSettleTitle": "以 {value} 完成吗？",
-  "gameTargetSettleBody": "你已足够接近目标，此结果在每日之旅中计为正确。完成后可以看到今日解法。",
+  "gameTargetSettleBody": "你已足够接近目标，此结果计为正确。完成后可以看到今日解法。",
   "gameTargetSettleConfirm": "完成",
   "gameTargetSettledHeadline": "非常接近！",
   "gameTargetSettledBody": "你以 {nearest} 完成，距目标 {count}。",
-  "gameTargetThresholdTour": "每日之旅只需与目标相差 {max} 以内。"
+  "gameTargetThresholdNote": "只需与目标相差 {max} 以内即可。"
 }

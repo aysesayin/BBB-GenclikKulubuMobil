@@ -1,0 +1,28 @@
+{
+  "@@locale": "tr",
+  "gameNamePuzzle": "Bursa Yapbozu",
+  "gameDescPuzzle": "Günün Bursa fotoğrafını parçaları yer değiştirerek tamamla.",
+  "gameNameGroups": "Dörtlü Bul",
+  "gameDescGroups": "16 kelimeyi dörder dörder grupla. 4 hata hakkın var.",
+  "gameNameOlder": "Hangisi Daha Eski?",
+  "gameDescOlder": "İki Bursa yapısından eskisini seç, serini uzat.",
+  "gameNextPuzzleIn": "Yeni bulmaca {time} sonra",
+  "@gameNextPuzzleIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gamePlayedToday": "Bugün oynandı",
+  "gameNameWordSearch": "Kelime Avı",
+  "gameDescWordSearch": "Harf ızgarasında günün temasındaki kelimeleri bul.",
+  "gameNameTarget": "Hedef Sayı",
+  "gameDescTarget": "Altı sayı ve dört işlemle günün hedefine ulaş.",
+  "gameNameSudoku": "Mini Sudoku",
+  "gameDescSudoku": "6×6 ızgarayı her satır, sütun ve kutuda 1–6 olacak şekilde doldur.",
+  "gameNameSpeedTap": "Hızlı Parmak",
+  "gameDescSpeedTap": "1’den 25’e sırayla dokun, rekorunu kır.",
+  "gameNameMathSprint": "Hızlı Hesap",
+  "gameDescMathSprint": "60 saniyede olabildiğince çok işlem çöz."
+}

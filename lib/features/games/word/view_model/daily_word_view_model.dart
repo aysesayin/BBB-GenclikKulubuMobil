@@ -17,7 +17,7 @@ enum WordStatus { playing, won, lost }
 /// belirlenir; istemci yalnız sonucu bildirir ve yanıtı da günün kaydına yazar ki tekrar gönderilmesin.
 ///
 /// "Doğru" şartı panelden (karar 17 Ara, [GameThreshold]): kelime en çok [threshold] tahminde bulunmalı. Oyun yine
-/// [maxGuesses] hakla oynanır (Kolay Mod 8); eşikten sonra bulunan kelime oyunda "buldun" der ama turda "kaçtı" sayılır
+/// [maxGuesses] hakla oynanır (Kolay Mod 8); eşikten sonra bulunan kelime oyunda "buldun" der ama puan getirmez
 /// ([success] false, [missedThreshold] true).
 class DailyWordViewModel extends BaseViewModel {
   DailyWordViewModel(
@@ -91,17 +91,17 @@ class DailyWordViewModel extends BaseViewModel {
   bool get finished => status != WordStatus.playing;
   int get guessesLeft => _max - _guesses.length;
 
-  /// Tur için "doğru" şartı: en çok kaç tahminde bulunmalı. Başlanmış gün başladığı eşikle sürer (panel arada değişse
+  /// Puan şartı: en çok kaç tahminde bulunmalı. Başlanmış gün başladığı eşikle sürer (panel arada değişse
   /// de gönderilen sonuç ile ekrandaki not çelişmesin).
   int get threshold => _threshold;
 
-  /// Turda "doğru": kelime bulundu ve en çok [threshold] tahminde.
+  /// Şart tuttu: kelime bulundu ve en çok [threshold] tahminde.
   bool get success => status == WordStatus.won && _guesses.length <= _threshold;
 
   /// Kelime bulundu ama eşikten sonra: oyun kutlanır, sonuç ekranı nedenini nazikçe söyler.
   bool get missedThreshold => status == WordStatus.won && !success;
 
-  /// Oyun sürüyor ve tur için hak kalmadı (bulunsa da "kaçtı" sayılacak): oyun ekranındaki bilgi satırı.
+  /// Oyun sürüyor ve puan için hak kalmadı (bulunsa da puan gelmez): oyun ekranındaki bilgi satırı.
   bool get overThreshold => !finished && _guesses.length >= _threshold;
 
   /// Tekrar koruması anahtarı ([GameFinish.contentKey]): günün cevabı (büyük harf).

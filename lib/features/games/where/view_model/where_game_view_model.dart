@@ -31,8 +31,8 @@ class WhereRoundResult {
 /// anahtarla cihazda saklanır; dağıtılan turlardan biri bugün zaten açıldıysa oyun [practice] olur ve puan istenmez
 /// (yoksa kaybedip cevapları gören kullanıcı aynı turları yeniden oynayıp tam puan alırdı).
 ///
-/// "Doğru" şartı panelden ([threshold], en çok puanın en az yüzde kaçı; verilmezse varsayılan %50): Günün Turu'ndaki
-/// doğru/kaçtı ve sonuç ekranının kutlaması buna göre.
+/// "Doğru" şartı panelden ([threshold], en çok puanın en az yüzde kaçı; verilmezse varsayılan %40): puan ve
+/// sonuç ekranının kutlaması buna göre.
 class WhereGameViewModel extends LoadableViewModel<List<WhereRound>> {
   WhereGameViewModel(this._repo, {CacheStore? store, math.Random? random, DateTime Function()? clock, int? threshold})
     : _store = store,

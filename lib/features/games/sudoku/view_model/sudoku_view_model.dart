@@ -11,7 +11,7 @@ import '../data/sudoku_rules.dart';
 /// modunda) küçük aday notu yazar. Oyunda hata sınırı yok; çakışan rakamlar işaretlenir, ızgara doğru dolunca biter.
 ///
 /// "Doğru" şartı (karar 17 Ara, panelden): çözüldü ve hatalı giriş sayısı ([mistakes]) en çok [threshold]. Şart yalnız
-/// turdaki doğru/kaçtı'yı (`GameFinish.success`) belirler; oyun aynı oynanır. Hatalı giriş: yazıldığı anda aynı satır,
+/// puanı (`GameFinish.success`) belirler; oyun aynı oynanır. Hatalı giriş: yazıldığı anda aynı satır,
 /// sütun ya da kutudaki bir rakamla çakışan rakam (çakışma ekranda zaten kırmızı görünür; çözümle karşılaştırılmaz ki
 /// sayaç gizli ipucu vermesin). Not yazmak, silmek, aynı rakamı yeniden yazmak sayılmaz.
 ///

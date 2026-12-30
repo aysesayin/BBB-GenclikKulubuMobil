@@ -117,6 +117,7 @@ abstract final class BuanIcons {
     BuanTaskType.survey => AppIcons.poll,
     BuanTaskType.attend => AppIcons.calendar,
     BuanTaskType.appLogin => AppIcons.phone,
+    BuanTaskType.games => game,
     BuanTaskType.unknown => AppIcons.sparkle,
   };
 

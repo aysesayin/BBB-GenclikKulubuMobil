@@ -145,7 +145,7 @@
       }
     }
   },
-  "gameTargetRule": "Within {count} of the target counts for the Tour",
+  "gameTargetRule": "Within {count} of the target is enough",
   "@gameTargetRule": {
     "placeholders": {
       "count": {
@@ -153,7 +153,7 @@
       }
     }
   },
-  "gameTargetRuleReached": "Close enough for the Tour: you can finish with {value}",
+  "gameTargetRuleReached": "Close enough: you can finish with {value}",
   "@gameTargetRuleReached": {
     "placeholders": {
       "value": {
@@ -177,7 +177,7 @@
       }
     }
   },
-  "gameTargetSettleBody": "You're close enough, so this counts as correct for the Daily Tour. You'll see today's solution after finishing.",
+  "gameTargetSettleBody": "You're close enough, so this counts as correct. You'll see today's solution after finishing.",
   "gameTargetSettleConfirm": "Finish",
   "gameTargetSettledHeadline": "So close!",
   "gameTargetSettledBody": "You finished with {nearest}, {count} away from the target.",
@@ -191,8 +191,8 @@
       }
     }
   },
-  "gameTargetThresholdTour": "For the Daily Tour, getting within {max} of the target was enough.",
-  "@gameTargetThresholdTour": {
+  "gameTargetThresholdNote": "Getting within {max} of the target was enough.",
+  "@gameTargetThresholdNote": {
     "placeholders": {
       "max": {
         "type": "String"

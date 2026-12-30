@@ -21,6 +21,5 @@
   "gameOlderMuseum": "als Museum eröffnet",
   "gameOlderDeclared": "zum Nationalpark erklärt",
   "gameOlderShareText": "Was ist älter? · {date}\n🏛️ Serie: {count}",
-  "gameOlderGoal": "Ziel: Serie von {count}",
-  "gameOlderGoalMissed": "{count, plural, =0{Für die Tagestour war eine Serie von mindestens {goal} nötig, diesmal war schon bei der ersten Frage Schluss.} other{Für die Tagestour war eine Serie von mindestens {goal} nötig, du hast {count} geschafft.}}"
+  "gameOlderGoalMissed": "{count, plural, =0{Für Punkte war eine Serie von mindestens {goal} nötig, diesmal war schon bei der ersten Frage Schluss.} other{Für Punkte war eine Serie von mindestens {goal} nötig, du hast {count} geschafft.}}"
 }

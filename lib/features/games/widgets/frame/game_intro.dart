@@ -6,7 +6,11 @@ import '../../../../core/di/locator.dart';
 import '../../../../core/storage/cache_store.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/game_day_store.dart';
 import '../../../../l10n/l10n.dart';
+import '../game_goal_text.dart';
+import 'game_goal_line.dart';
 import 'game_look.dart';
 import 'game_motion.dart';
 
@@ -24,6 +28,8 @@ class GameIntroStep {
 
 /// Oyunun "Nasıl oynanır?" alt sayfası: oyunun renkli ikon karosuyla başlık, numaralı adım kartları (2–4), altta
 /// sabit büyük "Anladım" (adımlar uzunsa yalnız onlar kayar). Hem ilk açılış tanıtımı ([maybeShowOnce]) hem "?" düğmesi ([show]) bunu açar.
+///
+/// Puanlı oyunda adımların altında puan koşulu yazar ([gameGoalText], tutar panelden); `gameId:` verilmezse yazmaz.
 ///
 /// Başlık karosunun ikonu ve rengi [GameLook]'tan gelir: `show`'a da `gameId:` verin ki "?" ile açılan sayfa ilk
 /// tanıtımla aynı görünsün; özel oyunda `icon:` / `color:` ile değiştirilebilir.
@@ -91,6 +97,16 @@ class _GameIntroSheet extends StatelessWidget {
   final String? icon;
   final Color? color;
 
+  /// Oyunun puan koşulu ve tutarı; oyun puansızsa ya da tutarı daha bilinmiyorsa null.
+  ({String text, int reward})? _goal(AppLocalizations l) {
+    final id = gameId;
+    if (id == null || !sl.isRegistered<GameDayController>()) return null;
+    final reward = sl<GameDayController>().gameOf(id)?.reward ?? 0;
+    final settings = sl.isRegistered<GameSettingsController>() ? sl<GameSettingsController>().settings : GameSettings.none;
+    final text = gameGoalText(l, id, settings.thresholdOf(id));
+    return reward <= 0 || text == null ? null : (text: text, reward: reward);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -134,6 +150,12 @@ class _GameIntroSheet extends StatelessWidget {
         for (final (i, step) in steps.indexed) ...[
           if (i > 0) const SizedBox(height: 10),
           GamePopIn(delay: Duration(milliseconds: 60 * i), from: .97, rise: 10, child: _StepCard(number: i + 1, step: step)),
+        ],
+        if (_goal(l) case (:final text, :final reward)?) ...[
+          const SizedBox(height: 16),
+          Text(l.gameGoalLabel, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut, height: 1.3)),
+          const SizedBox(height: 6),
+          GameGoalLine(goal: text, reward: reward),
         ],
       ],
     );

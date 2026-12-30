@@ -19,8 +19,8 @@
   "gamePuzzleMovesUnit": "{count, plural, =1{حركة} =2{حركات} few{حركات} many{حركة} other{حركة}}",
   "gamePuzzleSolvedBadge": "مكتملة",
   "gamePuzzleMinutes": "{count, plural, =1{دقيقة واحدة} =2{دقيقتان} few{{count} دقائق} many{{count} دقيقة} other{{count} دقيقة}}",
-  "gamePuzzleRule": "أنهِها خلال {limit} لاحتسابها في الجولة",
-  "gamePuzzleRuleExceeded": "انتهى وقت الجولة؛ ما زال بإمكانك إنهاء الأحجية.",
-  "gamePuzzleThresholdTour": "أكملتها! كان يلزم الإنهاء خلال {limit} لجولة اليوم، واستغرقت {time}.",
+  "gamePuzzleRule": "أنهِها خلال {limit} للحصول على النقاط",
+  "gamePuzzleRuleExceeded": "انتهى الوقت المحدد للحصول على النقاط؛ ما زال بإمكانك إنهاء الأحجية.",
+  "gamePuzzleThresholdReward": "أكملتها! كان يلزم الإنهاء خلال {limit} للحصول على النقاط، واستغرقت {time}.",
   "gamePuzzleThresholdPlain": "أكملتها! لاحتسابها صحيحة كان يلزم الإنهاء خلال {limit}، واستغرقت {time}."
 }

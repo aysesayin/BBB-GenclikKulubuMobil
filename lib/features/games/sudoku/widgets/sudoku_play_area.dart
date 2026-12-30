@@ -19,13 +19,10 @@ import 'sudoku_status.dart';
 /// kısa ekran, çok büyük yazı) ızgara [minBoard] boyda kalır ve gövde kayar, yatayda yalnız sağ sütun kayar; taşma
 /// olmaz. Donanım klavyesi: 1–6 yazar, Sil / Delete siler, oklar seçimi taşır, N Not modunu açar.
 class SudokuPlayArea extends StatelessWidget {
-  const SudokuPlayArea({super.key, required this.vm, this.reward = 0, this.inTour = false});
+  const SudokuPlayArea({super.key, required this.vm, this.reward = 0});
 
   final SudokuViewModel vm;
   final int reward;
-
-  /// Oyun bugünün Günün Turu'nda: durum satırının altında hata şartı ([SudokuStatus]).
-  final bool inTour;
 
   /// Izgaranın en küçük kenarı (bundan küçük kalacaksa gövde kayar).
   static const minBoard = 216.0;
@@ -95,7 +92,7 @@ class SudokuPlayArea extends StatelessWidget {
   Widget _layout(BuildContext context, BoxConstraints box) {
     // Boş yer ızgaranın daha çok altında kalır: ızgara durum satırına yakın, tuşlar başparmağın altında.
     final board = SudokuBoard(vm: vm, onTap: vm.select, alignment: const Alignment(0, -.5));
-    final status = SudokuStatus(vm: vm, reward: reward, inTour: inTour);
+    final status = SudokuStatus(vm: vm, reward: reward);
     Widget keypad(int columns) => SudokuKeypad(
       vm: vm,
       columns: columns,

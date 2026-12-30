@@ -7,8 +7,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
-import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
-import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/game_day_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view_model/games_view_model.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view_model/memory_game_view_model.dart';
@@ -38,8 +37,6 @@ void main() {
       expect(vm.state.dataOrNull!.tournament, tournament);
       expect(vm.gameById('g1')!.kind, GameKind.quiz);
       expect(vm.gameById('x'), isNull);
-      verifyNever(() => repo.tourRules());
-      verifyNever(() => repo.claimTourIfDue());
     });
 
     test('turnuva hatası listeyi engellemez', () async {
@@ -108,94 +105,41 @@ void main() {
     });
   });
 
-  group('GamesViewModel · Günün Turu', () {
-    late DailyTourController tour;
+  group('GamesViewModel · günün kaydı ve panel ayarları', () {
+    late GameDayController day;
     const catalog = [
-      Game(id: GameIds.dailyWord, title: 'Kelime', kind: GameKind.dailyWord),
-      Game(id: GameIds.older, title: 'Eski', kind: GameKind.older),
-      Game(id: GameIds.memory, title: 'Hafıza', kind: GameKind.memory),
+      Game(id: GameIds.dailyWord, title: 'Kelime', kind: GameKind.dailyWord, reward: 5, playsPerDay: 1, playsLeft: 1),
+      Game(id: GameIds.older, title: 'Eski', kind: GameKind.older, reward: 5, playsPerDay: 1, playsLeft: 1),
+      Game(id: GameIds.memory, title: 'Hafıza', kind: GameKind.memory, reward: 5, playsPerDay: 1, playsLeft: 1),
     ];
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
-      tour = DailyTourController(await CacheStore.create(), clock: () => DateTime(2026, 12, 16, 10));
+      day = GameDayController(await CacheStore.create(), clock: () => DateTime(2026, 12, 30, 10));
       when(() => repo.tournament()).thenAnswer((_) async => const Success(null));
-      when(() => repo.tourRules()).thenAnswer((_) async => const Success(TourRewardRules.none));
-      when(() => repo.claimTourIfDue()).thenAnswer((_) async {});
     });
 
-    test('gelen katalog tura verilir: tur katalogdaki günlük oyunlardan, katalog sırasıyla', () async {
+    test('gelen katalog günün kaydına verilir: sıradaki oyun katalog sırasıyla', () async {
       when(() => repo.games()).thenAnswer((_) async => const Success(catalog));
       var notified = 0;
-      tour.addListener(() => notified++);
-      final vm = GamesViewModel(repo, tour: tour);
+      day.addListener(() => notified++);
+      final vm = GamesViewModel(repo, day: day);
+      expect(day.hasRewards, isFalse);
       await vm.load();
       expect(notified, greaterThan(0));
-      expect(tour.today!.steps.map((s) => s.gameId), [GameIds.dailyWord, GameIds.older]);
-      expect(tour.gameOf(GameIds.older)!.title, 'Eski');
-      expect(tour.gameOf(GameIds.memory)!.title, 'Hafıza', reason: 'katalogdaki her oyun bulunur');
+      expect(day.hasRewards, isTrue);
+      expect(day.nextEarnable(GameIds.dailyWord)!.id, GameIds.older);
     });
 
-    test('liste hata verip önbellekten gelince de tur önbellekteki katalogla kurulur', () async {
+    test('liste hata verip önbellekten gelince de önbellekteki katalog verilir; hiç gelmezse kayıt puansız kalır', () async {
+      when(() => repo.games()).thenAnswer((_) async => const Failure(NetworkException()));
+      final vm = GamesViewModel(repo, day: day);
+      await vm.load();
+      expect(day.hasRewards, isFalse);
       when(() => repo.games()).thenAnswer((_) async => const Failure(NetworkException(), cached: catalog));
-      final vm = GamesViewModel(repo, tour: tour);
       await vm.load();
       expect(vm.state, isA<ViewError<GamesHub>>());
-      expect(tour.gameOf(GameIds.dailyWord), isNotNull);
-      expect(tour.today!.steps, hasLength(2));
-    });
-
-    test('tur kuralları oyunlarla aynı anda istenir ve tura verilir; katalogla tur kurulunca tur puanı beklenmeden tetiklenir', () async {
-      const rules = TourRewardRules(daily: TourRewardRule(amount: 15), weekly: TourRewardRule(amount: 95));
-      final list = Completer<ApiResult<List<Game>>>();
-      final claim = Completer<void>();
-      bool? catalogReady;
-      when(() => repo.games()).thenAnswer((_) => list.future);
-      when(() => repo.tourRules()).thenAnswer((_) async => const Success(rules));
-      when(() => repo.claimTourIfDue()).thenAnswer((_) {
-        catalogReady = tour.gameOf(GameIds.dailyWord) != null;
-        return claim.future;
-      });
-      final vm = GamesViewModel(repo, tour: tour);
-      final loading = vm.load();
-      await pumpEventQueue();
-      verify(() => repo.tourRules()).called(1);
-      verifyNever(() => repo.claimTourIfDue());
-
-      list.complete(const Success(catalog));
-      await loading; // tur puanı isteği (claim) hâlâ yolda: liste beklemez
-      expect(vm.state, isA<ViewSuccess<GamesHub>>());
-      expect(tour.rules, rules);
-      expect(catalogReady, isTrue);
-      verify(() => repo.claimTourIfDue()).called(1);
-
-      when(() => repo.games()).thenAnswer((_) async => const Success(catalog));
-      await vm.refreshQuietly();
-      verify(() => repo.tourRules()).called(1);
-      // Oyundan dönünce kalan puan yeniden denenir.
-      verify(() => repo.claimTourIfDue()).called(1);
-      claim.complete();
-    });
-
-    test('kurallar alınamazsa eldeki kurallar kalır; kural ve tur puanı hatası listeyi bozmaz', () async {
-      const rules = TourRewardRules(daily: TourRewardRule(amount: 15));
-      tour.rules = rules;
-      when(() => repo.games()).thenAnswer((_) async => const Success(catalog));
-      when(() => repo.tourRules()).thenAnswer((_) async => const Failure(NetworkException()));
-      final vm = GamesViewModel(repo, tour: tour);
-      await vm.load();
-      expect(vm.state, isA<ViewSuccess<GamesHub>>());
-      expect(tour.rules, rules);
-
-      when(() => repo.tourRules()).thenThrow(StateError('beklenmedik'));
-      when(() => repo.claimTourIfDue()).thenThrow(StateError('beklenmedik'));
-      await vm.refreshQuietly();
-      expect(vm.state, isA<ViewSuccess<GamesHub>>());
-      expect(tour.rules, rules);
-
-      when(() => repo.tourRules()).thenAnswer((_) async => const Success(TourRewardRules.none));
-      await vm.refreshQuietly();
-      expect(tour.rules, TourRewardRules.none, reason: 'panelde kural kalktı');
+      expect(day.nextEarnable(GameIds.older)!.id, GameIds.memory);
     });
 
     group('panelin oyun ayarları', () {
@@ -207,11 +151,11 @@ void main() {
         when(() => repo.games()).thenAnswer((_) async => const Success(catalog));
       });
 
-      test('ayarlar oyunlarla aynı anda istenir, controller\'a yazılır; kapalı oyun listede ve turda yok', () async {
+      test('ayarlar oyunlarla aynı anda istenir, controller\'a yazılır; kapalı oyun listede ve sırada yok', () async {
         final list = Completer<ApiResult<List<Game>>>();
         when(() => repo.games()).thenAnswer((_) => list.future);
         when(() => repo.gameSettings()).thenAnswer((_) async => Success(closedOlder));
-        final vm = GamesViewModel(repo, tour: tour, settings: settings);
+        final vm = GamesViewModel(repo, day: day, settings: settings);
         final loading = vm.load();
         await pumpEventQueue();
         verify(() => repo.gameSettings()).called(1);
@@ -222,13 +166,12 @@ void main() {
         expect(settings.thresholdOf(GameIds.older), 9);
         expect(vm.state.dataOrNull!.games.map((g) => g.id), [GameIds.dailyWord, GameIds.memory]);
         expect(vm.gameById(GameIds.older), isNull);
-        expect(tour.today!.steps.map((s) => s.gameId), [GameIds.dailyWord], reason: 'tur kapalı oyunu seçmez');
-        expect(tour.gameOf(GameIds.older), isNull);
+        expect(day.nextEarnable(GameIds.dailyWord)!.id, GameIds.memory, reason: 'kapalı oyun önerilmez');
       });
 
-      test('oyun yeniden açılınca listeye ve tura döner', () async {
+      test('oyun yeniden açılınca listeye ve sıraya döner', () async {
         when(() => repo.gameSettings()).thenAnswer((_) async => Success(closedOlder));
-        final vm = GamesViewModel(repo, tour: tour, settings: settings);
+        final vm = GamesViewModel(repo, day: day, settings: settings);
         await vm.load();
         expect(vm.gameById(GameIds.older), isNull);
 
@@ -236,13 +179,13 @@ void main() {
         await vm.refreshQuietly();
         expect(settings.settings, GameSettings.none);
         expect(vm.gameById(GameIds.older), isNotNull);
-        expect(tour.today!.steps.map((s) => s.gameId), [GameIds.dailyWord, GameIds.older]);
+        expect(day.nextEarnable(GameIds.dailyWord)!.id, GameIds.older);
       });
 
       test('ayar gelmezse (hata ya da istisna) eldeki ayar kalır; hata önbellekteki son ayarı taşıyorsa o', () async {
         settings.settings = closedOlder;
         when(() => repo.gameSettings()).thenAnswer((_) async => const Failure(ServerException()));
-        final vm = GamesViewModel(repo, tour: tour, settings: settings);
+        final vm = GamesViewModel(repo, day: day, settings: settings);
         await vm.load();
         expect(vm.state, isA<ViewSuccess<GamesHub>>());
         expect(settings.settings, closedOlder);
@@ -263,11 +206,11 @@ void main() {
       test('liste önbellekten gelince de kapalı oyun süzülür; controller yoksa gelen ayarla süzülür', () async {
         when(() => repo.games()).thenAnswer((_) async => const Failure(NetworkException(), cached: catalog));
         when(() => repo.gameSettings()).thenAnswer((_) async => Success(closedOlder));
-        final vm = GamesViewModel(repo, tour: tour);
+        final vm = GamesViewModel(repo, day: day);
         await vm.load();
         expect(vm.state, isA<ViewError<GamesHub>>());
         expect(vm.state.dataOrPrevious!.games.map((g) => g.id), [GameIds.dailyWord, GameIds.memory]);
-        expect(tour.today!.steps.map((s) => s.gameId), [GameIds.dailyWord]);
+        expect(day.nextEarnable(GameIds.dailyWord)!.id, GameIds.memory);
       });
 
       test('kapalı oyunun turnuvası gizlenir', () async {
@@ -283,13 +226,6 @@ void main() {
       });
     });
 
-    test('liste hiç gelmezse tur kataloğu beklemeden havuzun tamamıyla kalır', () async {
-      when(() => repo.games()).thenAnswer((_) async => const Failure(NetworkException()));
-      final vm = GamesViewModel(repo, tour: tour);
-      await vm.load();
-      expect(tour.gameOf(GameIds.dailyWord), isNull);
-      expect(tour.today!.steps, hasLength(3));
-    });
   });
 
   test('kazanılabilir puan: hak bittiyse 0, sınırsızda tutar', () {

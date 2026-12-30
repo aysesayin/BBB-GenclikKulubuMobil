@@ -1,6 +1,6 @@
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
-import 'package:bbb_genclik_kulubu_app/features/games/widgets/tour_next_button.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_next_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,7 +45,7 @@ void main() {
     expect(t.getSize(column).height, 0, reason: 'hiçbiri görünmezse top da yok');
   });
 
-  testWidgets('sonuç panelinin next\'inde: tur düğmesi gizliyken alttaki düğme önizlemenin tam 20 px altında', (t) async {
+  testWidgets('sonuç panelinin next\'inde: sıradaki oyun düğmesi gizliyken alttaki düğme önizlemenin tam 20 px altında', (t) async {
     await t.pumpWidget(
       frameTestApp(
         const GameScaffold(
@@ -54,11 +54,11 @@ void main() {
             success: true,
             headline: 'Tebrikler!',
             preview: SizedBox(key: Key('preview'), height: 40),
-            // Tur DI'da yok: TourNextButton gerçek oyunlardaki gibi SizedBox.shrink çizer.
+            // Günlük kayıt DI'da yok: GameNextButton gerçek oyunlardaki gibi SizedBox.shrink çizer.
             next: GameGapColumn(
               spacing: 10,
               children: [
-                TourNextButton(gameId: GameIds.whereIsIt),
+                GameNextButton(gameId: GameIds.whereIsIt),
                 b,
               ],
             ),
@@ -67,7 +67,7 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.byType(TourNextButton), findsOneWidget);
+    expect(find.byType(GameNextButton), findsOneWidget);
     expect(t.getRect(bBox).top - t.getRect(find.byKey(const Key('preview'))).bottom, 20);
   });
 }

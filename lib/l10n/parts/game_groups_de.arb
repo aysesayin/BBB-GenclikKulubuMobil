@@ -17,8 +17,8 @@
   "gameGroupsLostTitle": "Diesmal nicht",
   "gameGroupsLostBody": "Die Gruppen stehen unten. Morgen gibt es ein neues Rätsel!",
   "gameGroupsShareText": "Finde die Vier · {date}\n{grid}",
-  "gameGroupsRuleHint": "{count, plural, =0{Für die Tour ohne Fehler lösen} =1{Für die Tour höchstens 1 Fehler} other{Für die Tour höchstens {count} Fehler}}",
-  "gameGroupsRuleExceeded": "Du hast das Fehlerlimit der Tour überschritten; das Rätsel kannst du trotzdem zu Ende lösen.",
-  "gameGroupsThresholdNoteTour": "{max, plural, =0{Alle gefunden! Für die Tagestour hättest du fehlerfrei bleiben müssen, du hast {used} Fehler gemacht.} =1{Alle gefunden! Für die Tagestour war höchstens 1 Fehler erlaubt, du hast {used} gemacht.} other{Alle gefunden! Für die Tagestour waren höchstens {max} Fehler erlaubt, du hast {used} gemacht.}}",
+  "gameGroupsRuleHint": "{count, plural, =0{Für Punkte ohne Fehler lösen} =1{Für Punkte höchstens 1 Fehler} other{Für Punkte höchstens {count} Fehler}}",
+  "gameGroupsRuleExceeded": "Du hast das Fehlerlimit für Punkte überschritten; das Rätsel kannst du trotzdem zu Ende lösen.",
+  "gameGroupsThresholdNoteReward": "{max, plural, =0{Alle gefunden! Für Punkte hättest du fehlerfrei bleiben müssen, du hast {used} Fehler gemacht.} =1{Alle gefunden! Für Punkte war höchstens 1 Fehler erlaubt, du hast {used} gemacht.} other{Alle gefunden! Für Punkte waren höchstens {max} Fehler erlaubt, du hast {used} gemacht.}}",
   "gameGroupsThresholdNote": "{max, plural, =0{Alle gefunden! Damit es als richtig zählt, hättest du fehlerfrei bleiben müssen, du hast {used} Fehler gemacht.} =1{Alle gefunden! Damit es als richtig zählt, war höchstens 1 Fehler erlaubt, du hast {used} gemacht.} other{Alle gefunden! Damit es als richtig zählt, waren höchstens {max} Fehler erlaubt, du hast {used} gemacht.}}"
 }

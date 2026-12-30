@@ -4,9 +4,9 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import 'game_surface.dart';
 
-/// Sonuç ekranında "doğru" şartı notu (karar 17 Ara: her günlük oyunun şartı panelden gelir). Oyun bitti ama şart
-/// tutmadıysa oyunun kendi başarısı kutlanır (madalya, başlık), bunun altında nazikçe neden tur için "kaçtı" sayıldığı
-/// yazılır: "Tamamladın! Günün Turu için en çok 2 ipucu gerekiyordu, 3 kullandın."
+/// Sonuç ekranında puan şartı notu (karar 17 Ara: her oyunun şartı panelden gelir). Oyun bitti ama şart tutmadıysa
+/// oyunun kendi başarısı kutlanır (madalya, başlık), bunun altında nazikçe neden puan gelmediği yazılır: "Tamamladın!
+/// Puan için en çok 2 ipucu gerekiyordu, 3 kullandın."
 ///
 /// `GameResultPanel(note: GameThresholdNote(text: …))` ile verilir; metni oyun kendi ARB'sinden kurar. Yumuşak gri
 /// kutu (sf2), bilgi ikonu, ikincil yazı rengi; ekran okuyucu canlı bölge olarak okur (ikon okunmaz). Renk tek başına

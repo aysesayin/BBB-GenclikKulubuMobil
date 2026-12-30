@@ -44,8 +44,8 @@
   "gameWhereTierClose": "Очень близко!",
   "gameWhereTierNear": "Уже ближе",
   "gameWhereTierFar": "Далековато",
-  "gameWhereGoal": "Для тура: не менее {points} баллов",
-  "gameWhereGoalReached": "Цель тура достигнута, баллов: {points}",
-  "gameWhereGoalOut": "Набрать {points} баллов для тура в этот раз уже не получится, но игру всё равно можно закончить.",
-  "gameWhereGoalMissed": "Для Тура дня нужно было не менее {goal} баллов, у вас — {score}."
+  "gameWhereGoal": "Для BUAN: не менее {points} баллов",
+  "gameWhereGoalReached": "Цель достигнута, баллов: {points}",
+  "gameWhereGoalOut": "Набрать {points} баллов для BUAN в этот раз уже не получится, но игру всё равно можно закончить.",
+  "gameWhereGoalMissed": "Для BUAN нужно было не менее {goal} баллов, у вас — {score}."
 }

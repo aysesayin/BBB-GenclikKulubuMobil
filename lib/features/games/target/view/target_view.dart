@@ -10,7 +10,6 @@ import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/models/games/game_settings.dart';
-import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
@@ -27,7 +26,7 @@ import '../widgets/target_result.dart';
 /// "Pes et" günün çözümünü gösterir. İlk açılışta "Nasıl oynanır?", "?" ile yeniden.
 ///
 /// "Doğru" eşiği (hedefe en çok uzaklık, 0 = tam) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Eşik
-/// > 0 ve oyun bugünün turundaysa yeterince yakın sonuçla bitirilebilir ([TargetPlay]).
+/// > 0 ise yeterince yakın sonuçla bitirilebilir ([TargetPlay]).
 class TargetView extends StatelessWidget {
   const TargetView({super.key, this.game, this.repository, this.store, this.puzzleOf});
 
@@ -102,19 +101,16 @@ class _BodyState extends State<_Body> {
 
   String _title(BuildContext context) => widget.game?.localTitle(context.l10n) ?? context.l10n.gameNameTarget;
 
-  /// Oyun bugünün Günün Turu'nda mı (tur DI'da yoksa — testlerde — değil).
-  static bool get _inTour => sl.isRegistered<DailyTourController>() && sl<DailyTourController>().today?.stepOf(GameIds.target) != null;
-
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<TargetViewModel>();
     return GameScaffold(
       title: _title(context),
       subtitle: dayLabelOf(vm.day, context.l10n.localeName),
-      onHelp: () => GameIntro.show(context, title: _title(context), steps: _introSteps(context)),
+      onHelp: () => GameIntro.show(context, title: _title(context), steps: _introSteps(context), gameId: GameIds.target),
       // Kazanma titreşimi dokunuşta / "… ile bitir" onayında (GameFeedback.win); kutlama yalnız bitiş anında.
       overlay: IgnorePointer(child: CelebrationOverlay(play: vm.finishedNow && vm.success, haptic: false)),
-      body: vm.finished ? TargetResult(vm: vm, game: widget.game, inTour: _inTour) : TargetPlay(vm: vm, inTour: _inTour),
+      body: vm.finished ? TargetResult(vm: vm, game: widget.game) : TargetPlay(vm: vm),
     );
   }
 }

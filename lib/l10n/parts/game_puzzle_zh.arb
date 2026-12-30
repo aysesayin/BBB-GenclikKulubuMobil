@@ -19,8 +19,8 @@
   "gamePuzzleMovesUnit": "{count, plural, other{步}}",
   "gamePuzzleSolvedBadge": "已完成",
   "gamePuzzleMinutes": "{count} 分钟",
-  "gamePuzzleRule": "每日之旅：在 {limit} 内完成",
-  "gamePuzzleRuleExceeded": "每日之旅的时间已到；你仍可继续完成拼图。",
-  "gamePuzzleThresholdTour": "完成了！每日之旅要求在 {limit} 内完成，你用了 {time}。",
+  "gamePuzzleRule": "获得积分：在 {limit} 内完成",
+  "gamePuzzleRuleExceeded": "获得积分的时间已到；你仍可继续完成拼图。",
+  "gamePuzzleThresholdReward": "完成了！获得积分需在 {limit} 内完成，你用了 {time}。",
   "gamePuzzleThresholdPlain": "完成了！要计为正确需在 {limit} 内完成，你用了 {time}。"
 }

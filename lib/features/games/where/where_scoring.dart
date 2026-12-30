@@ -25,7 +25,7 @@ abstract final class WhereScoring {
   static int maxTotal(int rounds) => rounds * maxPerRound;
 
   /// "Doğru" için gereken en az toplam: en yüksek toplamın [percent] yüzdesi, yukarı yuvarlanır (3 tur, %50 → 1.500).
-  /// Yüzde panelden gelir (`GameThreshold`, Nerede Bu? varsayılanı 50).
+  /// Yüzde panelden gelir (`GameThreshold`, Nerede Bu? varsayılanı 40).
   static int goal(int rounds, int percent) => (maxTotal(rounds) * percent + 99) ~/ 100;
 
   /// Başarı ("doğru"): toplam ≥ [goal] (turu olmayan oyun başarısız).

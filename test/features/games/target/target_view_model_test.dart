@@ -309,9 +309,10 @@ void main() {
       expect(vm.distance, 8);
     }
 
-    test('varsayılan 0: yalnız tam hedef doğru; yakın sonuçla bitirilemez', () async {
+    test('varsayılan 3: 8 uzaktaki sonuçla bitirilemez; panelde 0 ise yalnız tam hedef doğru', () async {
+      expect(make(threshold: 0).threshold, 0);
       final vm = make();
-      expect(vm.threshold, 0);
+      expect(vm.threshold, 3);
       reach304(vm);
       expect(vm.canSettle, isFalse);
       await vm.settle();

@@ -10,12 +10,11 @@ import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/models/games/game_settings.dart';
-import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
-import '../../widgets/game_reward_note.dart' show GameTextX;
+import '../../widgets/game_reward_note.dart' show GameRewardX, GameTextX;
 import '../data/hunt_puzzle.dart';
 import '../view_model/word_search_view_model.dart';
 import '../widgets/hunt_grid.dart';
@@ -28,8 +27,8 @@ import '../widgets/hunt_word_list.dart';
 /// 8×8 harf ızgarası (parmakla düz çizgi çekilir ya da ilk ve son harfe dokunulur); altta aranan kelimeler. Bulunan
 /// kelime ızgarada renkli kapsülle kalır, listede ✓ ve üstü çizili olur. Hepsi bulununca ortak sonuç paneli.
 ///
-/// "Doğru" şartı (en çok kaç ipucu) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Oyun bugünün
-/// turundaysa İpucu düğmesinin altında küçük satır ("2 ipucu tur için güvenli"); şart aşılıp bulmaca bitince sonuç
+/// "Doğru" şartı (en çok kaç ipucu) panelden: [GameSettingsController] (kayıtlı değilse varsayılan). Puanlı
+/// oyunda İpucu düğmesinin altında küçük satır ("Puanı bozmadan 2 ipucu alabilirsin"); şart aşılıp bulmaca bitince sonuç
 /// ekranı oyunu kutlar, altında nedenini nazikçe söyler.
 class WordSearchView extends StatelessWidget {
   const WordSearchView({
@@ -70,9 +69,6 @@ class WordSearchView extends StatelessWidget {
     );
   }
 }
-
-/// Oyun bugünün Günün Turu'nda mı (tur kayıtlı değilse — testlerde — hayır): şart satırı ve notun metni buna göre.
-bool _inTodaysTour() => sl.isRegistered<DailyTourController>() && (sl<DailyTourController>().today?.contains(GameIds.wordSearch) ?? false);
 
 class _Body extends StatefulWidget {
   const _Body({this.game, this.store});
@@ -138,7 +134,7 @@ class _BodyState extends State<_Body> {
     ];
   }
 
-  void _help() => unawaited(_withPause(GameIntro.show(context, title: _title(context), steps: _steps(context))));
+  void _help() => unawaited(_withPause(GameIntro.show(context, title: _title(context), steps: _steps(context), gameId: GameIds.wordSearch)));
 
   void _onSelect(HuntCell from, HuntCell to) => _feedback(_vm.select(from, to), from, to);
 
@@ -188,7 +184,6 @@ class _BodyState extends State<_Body> {
   Widget build(BuildContext context) {
     final vm = context.watch<WordSearchViewModel>();
     final done = vm.finished;
-    final inTour = _inTodaysTour();
     return GameScaffold(
       title: _title(context),
       subtitle: dayLabelOf(vm.day, context.l10n.localeName),
@@ -197,17 +192,17 @@ class _BodyState extends State<_Body> {
       // Izgara geniş olsun diye oyunda kenar boşluğu dar; başlık ve liste kendi iç boşluğuyla hizalanır.
       padding: done ? null : const EdgeInsets.fromLTRB(12, 8, 12, 24),
       body: done
-          ? HuntResult(vm: vm, game: widget.game, inTour: inTour)
-          : _Playing(vm: vm, inTour: inTour, onSelect: _onSelect, onTapCell: _onTapCell, onHint: _hint),
+          ? HuntResult(vm: vm, game: widget.game)
+          : _Playing(vm: vm, reward: widget.game?.earnableReward ?? 0, onSelect: _onSelect, onTapCell: _onTapCell, onHint: _hint),
     );
   }
 }
 
 class _Playing extends StatelessWidget {
-  const _Playing({required this.vm, required this.inTour, required this.onSelect, required this.onTapCell, required this.onHint});
+  const _Playing({required this.vm, required this.reward, required this.onSelect, required this.onTapCell, required this.onHint});
 
   final WordSearchViewModel vm;
-  final bool inTour;
+  final int reward;
   final void Function(HuntCell, HuntCell) onSelect;
   final ValueChanged<HuntCell> onTapCell;
   final VoidCallback onHint;
@@ -220,7 +215,7 @@ class _Playing extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: HuntHeader(vm: vm, onHint: onHint, onTick: vm.checkDay, inTour: inTour),
+          child: HuntHeader(vm: vm, onHint: onHint, onTick: vm.checkDay, reward: reward),
         ),
         const SizedBox(height: 16),
         GameShake(

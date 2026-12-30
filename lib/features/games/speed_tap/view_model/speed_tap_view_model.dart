@@ -6,7 +6,10 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/games_repository.dart';
 import '../../data/game_records.dart';
+import '../../view_model/game_reward_mixin.dart';
 
 /// Hızlı Parmak'ın aşaması: başlangıç kartı → 3-2-1 → oyun → sonuç.
 enum SpeedTapPhase { ready, countdown, playing, finished }
@@ -26,17 +29,23 @@ enum SpeedTapOutcome {
   ignored,
 }
 
-/// Hızlı Parmak: 5×5 ızgarada karışık dizilmiş 1–25'e sırayla dokunulur. Sınırsız, puansız, günlük değil; en iyi süre
+/// Hızlı Parmak: 5×5 ızgarada karışık dizilmiş 1–25'e sırayla dokunulur. Sınırsız, günlük değil; en iyi süre
 /// cihazda [GameRecords] ile tutulur (milisaniye, küçük olan iyi). Süre geri sayım bitince başlar; yanlış her dokunuş
 /// süreye 1 sn ekler. Uygulama arka plana geçerse koşu iptal edilir ([cancelRun]): süre yanlış ölçülmesin.
-class SpeedTapViewModel extends BaseViewModel {
+///
+/// Puan (günde bir): süre [threshold] saniyeyi geçmediyse ([goalMet]) sonuç gönderilir.
+class SpeedTapViewModel extends BaseViewModel with GameRewardMixin {
   SpeedTapViewModel({
     GameRecords? records,
+    GamesRepository? repository,
+    int? threshold,
     Duration Function()? clock,
     math.Random Function()? random,
     this.countdownStep = const Duration(milliseconds: 800),
     this.penaltyFlash = const Duration(milliseconds: 700),
   }) : _records = records ?? sl<GameRecords>(),
+       rewardRepository = repository ?? gamesRepositoryOrNull(),
+       threshold = GameThreshold.defaults[GameIds.speedTap]!.clamp(threshold),
        _clock = clock ?? _stopwatchClock(),
        _random = random ?? math.Random.new;
 
@@ -57,6 +66,15 @@ class SpeedTapViewModel extends BaseViewModel {
   final Duration penaltyFlash;
 
   final GameRecords _records;
+
+  @override
+  final GamesRepository? rewardRepository;
+
+  @override
+  String get rewardGameId => GameIds.speedTap;
+
+  /// Puan hedefi: en çok kaç saniye (panelden).
+  final int threshold;
 
   /// Tekdüze (duvar saatinden bağımsız) geçen süre; testte sahte saat.
   final Duration Function() _clock;
@@ -120,6 +138,12 @@ class SpeedTapViewModel extends BaseViewModel {
 
   bool isDone(int number) => number < _next;
 
+  /// Biten koşu puan hedefini tutturdu (cezalar dahil).
+  bool get goalMet => switch (_final) {
+    final f? => f <= Duration(seconds: threshold),
+    _ => false,
+  };
+
   /// Ekrandaki süre: oyunda geçen süre + cezalar; bitince son süre; öncesinde 0.
   Duration get elapsed {
     final fin = _final;
@@ -141,6 +165,7 @@ class SpeedTapViewModel extends BaseViewModel {
     _newRecord = false;
     _previousBest = null;
     _interrupted = false;
+    clearReward();
     _run++;
     _phase = SpeedTapPhase.countdown;
     _countdown = countdownFrom;
@@ -208,6 +233,15 @@ class SpeedTapViewModel extends BaseViewModel {
     _newRecord = better;
     _phase = SpeedTapPhase.finished;
     notify();
+    if (!goalMet) return;
+    await sendReward(
+      GameFinish(
+        sessionId: 'tap-${DateTime.now().microsecondsSinceEpoch}',
+        durationMs: ms,
+        score: ms,
+        summary: 'Hızlı Parmak · ${(ms / 1000).toStringAsFixed(2)} sn',
+      ),
+    );
   }
 
   /// Uygulama arka plana geçti: süren geri sayım ya da oyun iptal, başlangıç kartına dönülür. Bitmiş (ya da kaydı

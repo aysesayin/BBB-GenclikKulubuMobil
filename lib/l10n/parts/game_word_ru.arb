@@ -27,8 +27,8 @@
   "gameWordSendFailed": "Не удалось отправить результат. Проверьте подключение и попробуйте снова.",
   "gameWordShare": "Поделиться результатом",
   "gameWordShareText": "Слово дня {date} · {score}\n{grid}",
-  "gameWordRuleHint": "{count, plural, one{Для тура: не более {count} попытки} few{Для тура: не более {count} попыток} many{Для тура: не более {count} попыток} other{Для тура: не более {count} попытки}}",
-  "gameWordRuleExceeded": "Лимит тура превышен, но слово всё равно можно угадать.",
-  "gameWordThresholdNoteTour": "Угадано! Для Тура дня нужно было уложиться в {max, plural, one{{max} попытку} few{{max} попытки} many{{max} попыток} other{{max} попытки}}, у вас попыток: {used}.",
+  "gameWordRuleHint": "{count, plural, one{Для баллов: не более {count} попытки} few{Для баллов: не более {count} попыток} many{Для баллов: не более {count} попыток} other{Для баллов: не более {count} попытки}}",
+  "gameWordRuleExceeded": "Лимит для баллов превышен, но слово всё равно можно угадать.",
+  "gameWordThresholdNoteReward": "Угадано! Для баллов нужно было уложиться в {max, plural, one{{max} попытку} few{{max} попытки} many{{max} попыток} other{{max} попытки}}, у вас попыток: {used}.",
   "gameWordThresholdNote": "Угадано! Чтобы результат засчитался, нужно было уложиться в {max, plural, one{{max} попытку} few{{max} попытки} many{{max} попыток} other{{max} попытки}}, у вас попыток: {used}."
 }

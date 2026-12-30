@@ -105,7 +105,8 @@ void main() {
     expect(find.text('Bugün oynandı'), findsOneWidget);
     expect(find.text('Günlük'), findsNWidgets(3));
     expect(find.text('Sınırsız'), findsNWidgets(3));
-    expect(find.text('Bugün 1/1 hak'), findsOneWidget);
+    expect(find.textContaining('hak'), findsNothing, reason: 'günde bir hak ayrıca yazılmaz');
+    expect(find.textContaining('+100'), findsOneWidget);
     expect(find.text('KELİME'), findsNWidgets(2), reason: 'kartın üst satırında kategori');
 
     await t.tap(find.text('Hızlı Parmak'));

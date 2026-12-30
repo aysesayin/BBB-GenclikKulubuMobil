@@ -11,11 +11,15 @@ import 'chess_icons.dart';
 import 'chess_piece_art.dart';
 import 'chess_texts.dart';
 
-/// Başlangıç: rakip (telefon / iki kişi), telefona karşı zorluk ve taş rengi. "Başla" alt şerittedir.
+/// Başlangıç: rakip (telefon / iki kişi), telefona karşı puan hedefi ([reward] > 0 ise), zorluk ve
+/// taş rengi. "Başla" alt şerittedir.
 class ChessSetup extends StatelessWidget {
-  const ChessSetup({super.key, required this.vm});
+  const ChessSetup({super.key, required this.vm, this.reward = 0});
 
   final ChessViewModel vm;
+
+  /// Bugün kazanılabilecek BU'AN (0 → hedef satırı yok).
+  final int reward;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +55,7 @@ class ChessSetup extends StatelessWidget {
           ],
         ),
         if (phone) ...[
+          if (reward > 0) ...[const SizedBox(height: 14), GameGoalLine(goal: l.gameGoalChess, reward: reward)],
           _Heading(l.gameChessLevel),
           _Choices(
             children: [

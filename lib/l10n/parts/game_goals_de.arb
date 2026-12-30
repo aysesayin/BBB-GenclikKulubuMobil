@@ -1,0 +1,20 @@
+{
+  "@@locale": "de",
+  "gameInfoTitle": "Wie bekomme ich Punkte?",
+  "gameInfoEarn": "Punkte gibt es, wenn du das Ziel des Spiels erreichst. Wenn du verlierst, gibt es keine.",
+  "gameInfoOnce": "In jedem Spiel gibt es einmal am Tag Punkte. Um Mitternacht beginnt ein neuer Tag.",
+  "gameInfoRepeat": "Kommt ein Rätsel wieder, das du schon gelöst hast, gibt es dafür keine Punkte.",
+  "gameInfoDaily": "Jeden Tag gibt es ein neues Rätsel. Klappt es heute nicht, versuchst du morgen das nächste.",
+  "gameInfoUnlimited": "Spiel, so oft du willst, und versuch es, bis du das Ziel erreichst. Punkte gibt es trotzdem nur einmal am Tag.",
+  "gameGoalLabel": "Für Punkte · einmal am Tag",
+  "gameGoalWord": "{count, plural, =1{Finde das Wort beim ersten Versuch} other{Finde das Wort in höchstens {count} Versuchen}}",
+  "gameGoalWhere": "Hol bei 3 Fotos zusammen mindestens {points} Punkte",
+  "gameGoalPuzzle": "Vervollständige das Foto innerhalb von {limit}",
+  "gameGoalPuzzleAny": "Vervollständige das Foto",
+  "gameGoalGroups": "{count, plural, =0{Finde die 4 Gruppen ohne Fehler} =1{Finde die 4 Gruppen mit höchstens 1 Fehler} other{Finde die 4 Gruppen mit höchstens {count} Fehlern}}",
+  "gameGoalOlder": "{count, plural, =1{Mindestens 1 richtig} other{Mindestens {count} richtig hintereinander}}",
+  "gameGoalHunt": "{count, plural, =0{Finde alle Wörter ohne Tipp} =1{Finde alle Wörter mit höchstens 1 Tipp} other{Finde alle Wörter mit höchstens {count} Tipps}}",
+  "gameGoalTarget": "{count, plural, =0{Triff die Zielzahl genau} other{Komm bis auf {count} an die Zielzahl heran}}",
+  "gameGoalSudoku": "{count, plural, =0{Löse es ohne Fehler} =1{Löse es mit höchstens 1 Fehler} other{Löse es mit höchstens {count} Fehlern}}",
+  "gameGoalChessFull": "Besiege das Handy. Zu zweit gibt es keine Punkte."
+}

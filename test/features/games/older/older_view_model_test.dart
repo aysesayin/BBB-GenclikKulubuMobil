@@ -162,11 +162,11 @@ void main() {
     expect(store.readJson(keyOf(now)), allOf(containsPair('over', true), containsPair('streak', 2)));
   });
 
-  for (final (streak, success) in [(4, false), (5, true)]) {
-    test('seri $streak → success: $success (varsayılan şart 5 seri)', () async {
+  for (final (streak, success) in [(2, false), (3, true)]) {
+    test('seri $streak → success: $success (varsayılan şart 3 seri)', () async {
       final vm = make();
-      expect(vm.threshold, 5);
-      expect(vm.goal, 5);
+      expect(vm.threshold, 3);
+      expect(vm.goal, 3);
       for (var i = 0; i < streak; i++) {
         await right(vm);
       }

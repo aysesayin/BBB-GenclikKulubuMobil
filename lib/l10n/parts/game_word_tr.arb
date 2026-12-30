@@ -144,19 +144,19 @@
       }
     }
   },
-  "gameWordRuleHint": "{count, plural, =1{Tur için ilk tahminde bul} other{Tur için en çok {count} tahmin}}",
+  "gameWordRuleHint": "{count, plural, =1{Puan için ilk tahminde bul} other{Puan için en çok {count} tahmin}}",
   "@gameWordRuleHint": {
-    "description": "Oynarken (yalnız oyun Günün Turu'ndaysa ve şart hak sayısından azsa): turun doğru şartı. count = panel eşiği.",
+    "description": "Oynarken (yalnız bugün puan kazanılabiliyorsa ve şart hak sayısından azsa): puan şartı. count = panel eşiği.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "gameWordRuleExceeded": "Tur sınırını geçtin; kelimeyi yine bul.",
-  "gameWordThresholdNoteTour": "Buldun! Günün Turu için en çok {max} tahminde bulman gerekiyordu, {used} tahminde buldun.",
-  "@gameWordThresholdNoteTour": {
-    "description": "Sonuç ekranı: kelime bulundu ama turun tahmin şartı tutmadı (oyun turda).",
+  "gameWordRuleExceeded": "Puan sınırını geçtin; kelimeyi yine bul.",
+  "gameWordThresholdNoteReward": "Buldun! Puan için en çok {max} tahminde bulman gerekiyordu, {used} tahminde buldun.",
+  "@gameWordThresholdNoteReward": {
+    "description": "Sonuç ekranı: kelime bulundu ama puanın tahmin şartı tutmadı (oyun puanlı).",
     "placeholders": {
       "max": {
         "type": "int"
@@ -168,7 +168,7 @@
   },
   "gameWordThresholdNote": "Buldun! Doğru sayılması için en çok {max} tahminde bulman gerekiyordu, {used} tahminde buldun.",
   "@gameWordThresholdNote": {
-    "description": "Sonuç ekranı: kelime bulundu ama doğru şartı tutmadı (oyun bugünün turunda değil).",
+    "description": "Sonuç ekranı: kelime bulundu ama doğru şartı tutmadı (oyun puansız).",
     "placeholders": {
       "max": {
         "type": "int"

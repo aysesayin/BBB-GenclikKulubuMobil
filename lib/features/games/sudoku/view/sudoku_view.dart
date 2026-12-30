@@ -10,23 +10,22 @@ import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/models/games/game_settings.dart';
-import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
+import '../../widgets/game_next_button.dart';
 import '../../widgets/game_reward_note.dart' show GameRewardX, GameTextX;
-import '../../widgets/tour_next_button.dart';
 import '../data/sudoku_generator.dart';
 import '../view_model/sudoku_view_model.dart';
 import '../widgets/sudoku_board.dart';
 import '../widgets/sudoku_keypad.dart';
 import '../widgets/sudoku_play_area.dart';
 
-/// Mini Sudoku — oyun çerçevesinde ([GameScaffold]). Üstte dolu kare / çakışma / süre (oyun bugünün turundaysa altında
-/// "Tur için en çok 3 hata · şu an 1"), ortada ekrana sığan 6×6 ızgara, altta 1–6 tuşları, Sil ve Not. Izgara doğru
+/// Mini Sudoku — oyun çerçevesinde ([GameScaffold]). Üstte dolu kare / çakışma / süre (puanlı oyunda altında
+/// "Puan için en çok 3 hata · şu an 1"), ortada ekrana sığan 6×6 ızgara, altta 1–6 tuşları, Sil ve Not. Izgara doğru
 /// dolunca kutlama ve ortak sonuç paneli ([GameResultPanel]): süre, hata ve not sayısı, çözülmüş ızgara (hata eşiği
-/// aşıldıysa nazik not), Günün Turu'nda sıradaki oyun, paylaşım, puan satırı ve yeni bulmacaya kalan süre. İlk açılışta
+/// aşıldıysa nazik not), sıradaki oyun, paylaşım, puan satırı ve yeni bulmacaya kalan süre. İlk açılışta
 /// "Nasıl oynanır?" ([GameIntro]).
 ///
 /// "Doğru" eşiği (en çok hatalı giriş) panelden: [GameSettingsController] (kayıtlı değilse varsayılan).
@@ -104,7 +103,7 @@ class _BodyState extends State<_Body> {
   /// "?": kurallar okunurken süre durur.
   Future<void> _help(String title, AppLocalizations l) async {
     _vm.pauseClock();
-    await GameIntro.show(context, title: title, steps: _steps(l));
+    await GameIntro.show(context, title: title, steps: _steps(l), gameId: GameIds.sudoku);
     _resume();
   }
 
@@ -122,9 +121,6 @@ class _BodyState extends State<_Body> {
   }
 
   String _title(AppLocalizations l) => widget.game?.localTitle(l) ?? l.gameNameSudoku;
-
-  /// Oyun bugünün Günün Turu'nda mı (tur DI'da yoksa — testlerde — değil).
-  static bool get _inTour => sl.isRegistered<DailyTourController>() && sl<DailyTourController>().today?.stepOf(GameIds.sudoku) != null;
 
   static List<GameIntroStep> _steps(AppLocalizations l) => [
     GameIntroStep(icon: GameIcons.sudoku, text: l.gameSudokuIntro1),
@@ -146,21 +142,20 @@ class _BodyState extends State<_Body> {
       scrollable: done,
       padding: done ? null : const EdgeInsets.fromLTRB(AppSpacing.screenH, 4, AppSpacing.screenH, 16),
       body: done
-          ? _Result(key: const ValueKey('result'), vm: vm, game: widget.game, inTour: _inTour)
-          : SudokuPlayArea(key: const ValueKey('play'), vm: vm, reward: widget.game?.earnableReward ?? 0, inTour: _inTour),
+          ? _Result(key: const ValueKey('result'), vm: vm, game: widget.game)
+          : SudokuPlayArea(key: const ValueKey('play'), vm: vm, reward: widget.game?.earnableReward ?? 0),
     );
   }
 }
 
-/// Sonuç: süre, hata ve not sayısı (sayarak), çözülmüş ızgara, sıradaki tur oyunu, paylaşım, puan, geri sayım. Hata
-/// eşiği aşıldıysa çözüm yine kutlanır, altında nazik not ("Çözdün! Günün Turu için en çok 3 hata gerekiyordu, 5
-/// yaptın."; turda değilse turdan söz etmez).
+/// Sonuç: süre, hata ve not sayısı (sayarak), çözülmüş ızgara, sıradaki oyun, paylaşım, puan, geri sayım. Hata
+/// eşiği aşıldıysa çözüm yine kutlanır, altında nazik not ("Çözdün! Puan için en çok 3 hata gerekiyordu, 5
+/// yaptın."; puansız oyunda puandan söz etmez).
 class _Result extends StatelessWidget {
-  const _Result({super.key, required this.vm, this.game, this.inTour = false});
+  const _Result({super.key, required this.vm, this.game});
 
   final SudokuViewModel vm;
   final Game? game;
-  final bool inTour;
 
   @override
   Widget build(BuildContext context) {
@@ -185,11 +180,11 @@ class _Result extends StatelessWidget {
       note: vm.success
           ? null
           : GameThresholdNote(
-              text: inTour
-                  ? l.gameSudokuThresholdTour(vm.threshold, vm.mistakes)
+              text: (game?.reward ?? 0) > 0
+                  ? l.gameSudokuThresholdReward(vm.threshold, vm.mistakes)
                   : l.gameSudokuThresholdPlain(vm.threshold, vm.mistakes),
             ),
-      next: const TourNextButton(gameId: GameIds.sudoku),
+      next: const GameNextButton(gameId: GameIds.sudoku),
       shareText: l.gameSudokuShareText(dayLabelOf(vm.day, l.localeName), clock),
       game: game,
       result: vm.result,

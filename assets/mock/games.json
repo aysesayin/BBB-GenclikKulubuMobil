@@ -7,86 +7,117 @@
         "title": "Günün Kelimesi",
         "description": "Bursa’dan 5 harfli kelimeyi 6 tahminde bul.",
         "kind": "dailyWord",
-        "reward": 100,
+        "reward": 5,
         "playsPerDay": 1,
-        "playsLeft": 1,
-        "period": "week"
+        "playsLeft": 1
       },
       {
         "id": "game-nerede-bu",
         "title": "Nerede Bu?",
         "description": "Fotoğraftaki Bursa köşesini haritada bul.",
         "kind": "whereIsIt",
-        "reward": 100,
+        "reward": 5,
         "playsPerDay": 1,
-        "playsLeft": 1,
-        "period": "week"
+        "playsLeft": 1
       },
       {
         "id": "game-bursa-yapbozu",
         "title": "Bursa Yapbozu",
         "description": "Günün Bursa fotoğrafını parçaları yer değiştirerek tamamla.",
-        "kind": "puzzle"
+        "kind": "puzzle",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-dortlu-bul",
         "title": "Dörtlü Bul",
         "description": "16 kelimeyi dörder dörder grupla. 4 hata hakkın var.",
-        "kind": "groups"
+        "kind": "groups",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-hangisi-daha-eski",
         "title": "Hangisi Daha Eski?",
         "description": "İki Bursa yapısından eskisini seç, serini uzat.",
-        "kind": "older"
+        "kind": "older",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-kelime-avi",
         "title": "Kelime Avı",
         "description": "Harf ızgarasında günün temasındaki kelimeleri bul.",
-        "kind": "wordSearch"
+        "kind": "wordSearch",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-hedef-sayi",
         "title": "Hedef Sayı",
         "description": "Altı sayı ve dört işlemle günün hedefine ulaş.",
-        "kind": "target"
+        "kind": "target",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-mini-sudoku",
         "title": "Mini Sudoku",
         "description": "6×6 ızgarayı her satır, sütun ve kutuda 1–6 olacak şekilde doldur.",
-        "kind": "sudoku"
+        "kind": "sudoku",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-hizli-parmak",
         "title": "Hızlı Parmak",
         "description": "1’den 25’e sırayla dokun, rekorunu kır.",
-        "kind": "speedTap"
+        "kind": "speedTap",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-hizli-hesap",
         "title": "Hızlı Hesap",
         "description": "60 saniyede olabildiğince çok işlem çöz.",
-        "kind": "mathSprint"
+        "kind": "mathSprint",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-2048",
         "title": "2048",
         "description": "Aynı sayıları birleştir, 2048’e ulaş.",
-        "kind": "merge2048"
+        "kind": "merge2048",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-satranc",
         "title": "Satranç",
         "description": "Telefona karşı ya da bir arkadaşınla aynı telefonda oyna.",
-        "kind": "chess"
+        "kind": "chess",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       },
       {
         "id": "game-hafiza",
         "title": "Hafıza Kartları",
         "description": "Bursa simgelerini eşleştir: Koza, Kılıç Kalkan, Karagöz…",
-        "kind": "memory"
+        "kind": "memory",
+        "reward": 5,
+        "playsPerDay": 1,
+        "playsLeft": 1
       }
     ]
   },

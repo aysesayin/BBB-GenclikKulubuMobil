@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+  "gameInfoTitle": "How do I earn points?",
+  "gameInfoEarn": "You earn points when you reach the game's goal. If you lose, there are no points.",
+  "gameInfoOnce": "You can earn points once a day in each game. It resets at midnight.",
+  "gameInfoRepeat": "If a puzzle you have already solved comes up again, it gives no points.",
+  "gameInfoDaily": "One new puzzle every day. If you miss today's, try the new one tomorrow.",
+  "gameInfoUnlimited": "Play as much as you like and keep trying until you reach the goal. Points still come once a day.",
+  "gameGoalLabel": "To earn points · once a day",
+  "gameGoalWord": "{count, plural, =1{Find the word on the first guess} other{Find the word in {count} guesses or fewer}}",
+  "gameGoalWhere": "Score at least {points} in total over 3 photos",
+  "gameGoalPuzzle": "Complete the photo within {limit}",
+  "gameGoalPuzzleAny": "Complete the photo",
+  "gameGoalGroups": "{count, plural, =0{Find the 4 groups without a mistake} =1{Find the 4 groups with at most 1 mistake} other{Find the 4 groups with at most {count} mistakes}}",
+  "gameGoalOlder": "{count, plural, =1{Get at least 1 right} other{Get at least {count} right in a row}}",
+  "gameGoalHunt": "{count, plural, =0{Find all the words without hints} =1{Find all the words with at most 1 hint} other{Find all the words with at most {count} hints}}",
+  "gameGoalTarget": "{count, plural, =0{Hit the target number exactly} other{Finish within {count} of the target number}}",
+  "gameGoalSudoku": "{count, plural, =0{Solve it without a mistake} =1{Solve it with at most 1 mistake} other{Solve it with at most {count} mistakes}}",
+  "gameGoalChessFull": "Beat the phone. Two-player games give no points."
+}

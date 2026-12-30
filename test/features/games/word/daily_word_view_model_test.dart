@@ -291,14 +291,14 @@ void main() {
       expect(f.summary, 'Günün Kelimesi · 3/6');
     });
 
-    test('eşikten bir fazlasında bulunca oyun "buldun" der ama tur için kaçtı', () async {
+    test('eşikten bir fazlasında bulunca oyun "buldun" der ama puan gelmez', () async {
       when(() => repo.finish(any(), any())).thenAnswer((_) async => const Success(GameScoreResult()));
       final vm = withThreshold(3);
       for (final w in ['BEBEK', 'HAMAM', 'KALEM']) {
         await guess(vm, w);
       }
       expect(vm.status, WordStatus.playing);
-      expect(vm.overThreshold, isTrue, reason: 'tur için hak kalmadı, oyun sürüyor');
+      expect(vm.overThreshold, isTrue, reason: 'puan sınırı geçildi, oyun sürüyor');
       await guess(vm, 'KUBBE');
       expect(vm.status, WordStatus.won);
       expect(vm.overThreshold, isFalse, reason: 'oyun bitti');

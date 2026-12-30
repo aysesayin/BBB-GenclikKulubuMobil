@@ -16,18 +16,15 @@ String puzzleLimitText(AppLocalizations l, int seconds) =>
     seconds % 60 == 0 ? l.gamePuzzleMinutes(seconds ~/ 60) : GameStat.formatSeconds(seconds);
 
 /// Yapbozun üst şeridi: solda halkalı "5/16 parça yerinde", sağda hamle ve süre çipleri; altında yerindeki parçaların
-/// çubuğu, oyun bugünün turundaysa süre şartı ("Tur için 5 dk içinde bitir") ve (puanlı oyunda) "Kazan +X BUAN". Dar
+/// çubuğu, puanlı oyunda süre şartı ("Puan için 5 dk içinde bitir") ve "Kazan +X BUAN". Dar
 /// ekranda / büyük yazıda çipler alt satıra iner.
 class PuzzleHud extends StatelessWidget {
-  const PuzzleHud({super.key, required this.vm, required this.reward, this.inTour = false});
+  const PuzzleHud({super.key, required this.vm, required this.reward});
 
   final PuzzleViewModel vm;
 
   /// Bugün kazanılabilecek puan (0 → satır yok).
   final int reward;
-
-  /// Oyun bugünün Günün Turu'nda: süre şartı satırı (şart varsa).
-  final bool inTour;
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +95,7 @@ class PuzzleHud extends StatelessWidget {
         ExcludeSemantics(
           child: AppProgressBar(value: ratio, color: p.success, height: 8),
         ),
-        if (inTour && vm.hasTimeLimit) ...[
+        if (reward > 0 && vm.hasTimeLimit) ...[
           const SizedBox(height: 10),
           PuzzleRuleHint(vm: vm),
         ],
@@ -178,7 +175,7 @@ class _PuzzleTimeChipState extends State<PuzzleTimeChip> {
   }
 }
 
-/// Turun süre şartı: "Tur için 5 dk içinde bitir"; süre dolunca çarpı ikonu ve "Tur süresi doldu; yapbozu yine
+/// Puanın süre şartı: "Puan için 5 dk içinde bitir"; süre dolunca çarpı ikonu ve "Puan süresi doldu; yapbozu yine
 /// bitirebilirsin". Süre işlerken saniyede bir bakar (yalnız şart dolana kadar); metin değişince ekran okuyucu bir kez
 /// okur ([GameRuleHint] canlı bölge).
 class PuzzleRuleHint extends StatefulWidget {

@@ -10,11 +10,13 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/a11y.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../data/game_records.dart';
+import '../../view_model/game_reward_mixin.dart' show panelThresholdOf;
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
-import '../../widgets/game_reward_note.dart' show GameTextX;
+import '../../widgets/game_reward_note.dart' show GameTextX, earnableNow;
 import '../view_model/math_sprint_view_model.dart';
 import '../widgets/sprint_result.dart';
 import '../widgets/sprint_run_body.dart';
@@ -23,19 +25,20 @@ import '../widgets/sprint_start_card.dart';
 /// Hızlı Hesap — oyun çerçevesinde ([GameScaffold]) tam ekran. Başlangıç kartı ("Başla") → 3-2-1 → 60 saniyelik koşu:
 /// üstte süre / doğru / seri, ortada işlem, altta dört büyük seçenek. Doğru +1 ve sıradaki soru hemen gelir; yanlış
 /// süreden 3 saniye düşer, seriyi sıfırlar, kart sallanır ve doğru cevap kısa süre gösterilir. Süre dolunca ortak sonuç
-/// paneli ([GameResultPanel]): doğru, yanlış, doğruluk, en iyi; yeni rekorda kutlama. Sınırsız ve puansız; rekor
-/// cihazda ([GameRecords]).
+/// paneli ([GameResultPanel]): doğru, yanlış, doğruluk, en iyi; yeni rekorda ve puan alınca kutlama. Sınırsız;
+/// rekor cihazda ([GameRecords]).
 ///
 /// Zamanı ekranın `Ticker`'ı sürer (ekran kapanınca durur). Uygulama arka plana geçince ya da "?" açılınca koşu
 /// duraklar, "Devam et" görünür. Süre sınırı oyunun özüdür (WCAG 2.2.1 gerçek zamanlı etkinlik istisnası).
 class MathSprintView extends StatelessWidget {
-  const MathSprintView({super.key, this.game, this.records, this.random, this.store});
+  const MathSprintView({super.key, this.game, this.records, this.repository, this.random, this.store});
 
   /// Katalogdaki oyun (derin bağlantıda null).
   final Game? game;
 
   /// Testler için (verilmezse servis bulucudan).
   final GameRecords? records;
+  final GamesRepository? repository;
   final math.Random? random;
 
   /// Tanıtımın "görüldü" kaydı (verilmezse servis bulucudan).
@@ -43,7 +46,12 @@ class MathSprintView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => MathSprintViewModel(records: records, random: random),
+    create: (_) => MathSprintViewModel(
+      records: records,
+      repository: repository,
+      threshold: panelThresholdOf(GameIds.mathSprint),
+      random: random,
+    ),
     child: _Body(game: game, store: store),
   );
 }
@@ -170,7 +178,7 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
       ],
       scrollable: !vm.inRun,
       overlay: IgnorePointer(
-        child: CelebrationOverlay(play: phase == SprintPhase.finished && vm.newRecord, haptic: false),
+        child: CelebrationOverlay(play: phase == SprintPhase.finished && (vm.newRecord || (vm.result?.awarded ?? 0) > 0), haptic: false),
       ),
       bottomBar: switch (phase) {
         SprintPhase.ready => AppButton(label: l.gameSprintStart, icon: AppIcons.play, onPressed: vm.start),
@@ -178,7 +186,13 @@ class _BodyState extends State<_Body> with SingleTickerProviderStateMixin {
         _ => null,
       },
       body: switch (phase) {
-        SprintPhase.ready => SprintStartCard(record: vm.record),
+        SprintPhase.ready => SprintStartCard(
+          record: vm.record,
+          goal: switch (earnableNow(widget.game)) {
+            > 0 && final reward => GameGoalLine(goal: l.gameGoalSprint(vm.threshold), reward: reward),
+            _ => null,
+          },
+        ),
         SprintPhase.finished => SprintResult(vm: vm, game: widget.game, onPlayAgain: vm.start),
         _ => SprintRunBody(vm: vm, onAnswer: _answer),
       },

@@ -20,6 +20,7 @@ class GameCardInfo {
     required this.daily,
     required this.playedToday,
     required this.isNew,
+    this.earnedToday = false,
     this.best,
     this.reward,
     this.plays,
@@ -32,10 +33,14 @@ class GameCardInfo {
     GameRecord? record,
     bool playedToday = false,
     bool isNew = false,
+    bool? canEarn,
+    bool earnedToday = false,
     DateTime? now,
   }) {
     final daily = GameKindInfo.isDaily(game.kind);
     final unlimited = GameKindInfo.isUnlimited(game.kind);
+    // Olağan kural günde bir puan: hak ayrıca yazılmaz, "Bugün alındı" yeter. Panelden başka sıklık seçildiyse hak yazılır.
+    final onceADay = game.playsPerDay == 1 && game.period == GamePeriod.day;
     return GameCardInfo(
       title: game.localTitle(l),
       tagline: GameKindInfo.tagline(l, game),
@@ -43,16 +48,17 @@ class GameCardInfo {
       cadence: daily ? l.gameHubDaily : (unlimited ? l.gameHubUnlimited : null),
       daily: daily,
       // "Bugün oynandı" günlük bulmacada anlamlı (her gün yenisi); sınırsız oyunda rekor yazar.
-      playedToday: playedToday && daily,
+      playedToday: playedToday && daily && !earnedToday,
+      earnedToday: earnedToday,
       isNew: isNew,
       best: bestText(l, game, record),
-      reward: game.reward > 0 ? game.reward : null,
-      plays: game.reward <= 0
+      reward: canEarn ?? game.earnableReward > 0 ? game.reward : null,
+      plays: game.reward <= 0 || onceADay
           ? null
           : game.playsPerDay == null
           ? l.gameUnlimited
           : l.gamePlaysLeft(game.playsLeft, game.playsPerDay!, game.period.name),
-      next: gameNextPlayText(l, game, now: now),
+      next: onceADay ? null : gameNextPlayText(l, game, now: now),
     );
   }
 
@@ -73,10 +79,13 @@ class GameCardInfo {
   /// Kişisel rekor ("En iyi 18,42 sn", "Rekor 32 doğru").
   final String? best;
 
-  /// Kazanılabilecek BU'AN (puansız oyunda null).
+  /// Bugünün puanı alındı ("Bugün alındı").
+  final bool earnedToday;
+
+  /// Şu an kazanılabilecek BU'AN (puansız oyunda, puan alındıysa ya da hak bittiyse null).
   final int? reward;
 
-  /// Hak satırı ("Bugün 1/1 hak", "Sınırsız pratik"); puansız oyunda null.
+  /// Hak satırı ("Bu hafta 1/2 hak", "Sınırsız pratik"); puansız oyunda ve olağan günde-bir kuralında null.
   final String? plays;
 
   /// Hak bittiyse yenilenme anı ("Yeni hak: yarın").
@@ -88,6 +97,7 @@ class GameCardInfo {
     ?category,
     ?cadence,
     if (isNew) l.gameHubNew,
+    if (earnedToday) l.gameEarnedToday,
     if (playedToday) l.gamePlayedToday,
     ?best,
     if (reward case final r?) l.buanAmount(Fmt.signed(r)),
@@ -108,7 +118,7 @@ class GameCardInfo {
     return l.gameHubBestValue(Fmt.number(record.best));
   }
 
-  /// "Yeni" rozeti: yeni eklenen oyun, rekor kaydında oynanışı yok, bugün turda / listede bitmedi ve hiç açılmadı.
+  /// "Yeni" rozeti: yeni eklenen oyun, rekor kaydında oynanışı yok, bugün bitmedi ve hiç açılmadı.
   static bool isNewFor(Game game, {GameRecord? record, bool playedToday = false, bool opened = false}) =>
       GameKindInfo.newKinds.contains(game.kind) && (record?.plays ?? 0) == 0 && !playedToday && !opened;
 }

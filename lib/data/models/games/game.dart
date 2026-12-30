@@ -91,6 +91,12 @@ abstract final class GameIds {
   /// `game-nerede-bu` → `oyun-nerede-bu`.
   static String taskCodeOf(String gameId) => 'oyun-${gameId.startsWith('game-') ? gameId.substring(5) : gameId}';
 
+  /// BU'AN listesinde bütün oyun görevlerinin yerine geçen tek satır ("Oyna Kazan"): Oyunlar sayfasını açar.
+  static const allGamesTask = 'oyun-hepsi';
+
+  /// Kaldırılan Günün Turu'nun puan kuralları (karar 30 Ara): panelde açık kalsa da listede sayılmaz.
+  static const retiredTasks = {'oyun-gunun-turu', 'oyun-haftalik-tur'};
+
   /// `oyun-nerede-bu` → `game-nerede-bu`; oyun görevi değilse null.
   static String? gameIdOfTask(String taskCode) => taskCode.startsWith('oyun-') ? 'game-${taskCode.substring(5)}' : null;
 }
@@ -154,8 +160,8 @@ abstract class GameFinish with _$GameFinish {
     String? summary,
 
     /// Oynanan içeriğin kimliği (tekrar koruması, karar 17 Ara): aynı bulmaca aynı anahtarı verir (ör. Günün Kelimesi'nin
-    /// cevabı, Kelime Avı'nın sıralı kelimeleri). Kişi bu anahtarı daha önceki bir günde doğru çözdüyse turda "tekrar"
-    /// sayılır ve o gün tur puanı verilmez. Ezberle kolaylaşmayan içerikte (gün tohumlu karıştırma, üretilen bulmaca) null.
+    /// cevabı, Kelime Avı'nın sıralı kelimeleri). Kişi bu anahtarı daha önceki bir günde doğru çözdüyse puan istenmez
+    /// ([GameScoreResult.repeat]). Ezberle kolaylaşmayan içerikte (gün tohumlu karıştırma, üretilen bulmaca) null.
     String? contentKey,
   }) = _GameFinish;
 }
@@ -175,6 +181,9 @@ abstract class GameScoreResult with _$GameScoreResult {
 
     /// Misafir: puan için giriş gerekir.
     @Default(false) bool signInRequired,
+
+    /// Tekrar: bu bulmaca daha önceki bir günde çözülmüştü, puan istenmedi (yalnız uygulamada).
+    @Default(false) bool repeat,
   }) = _GameScoreResult;
 
   factory GameScoreResult.fromJson(Map<String, dynamic> json) => _$GameScoreResultFromJson(json);

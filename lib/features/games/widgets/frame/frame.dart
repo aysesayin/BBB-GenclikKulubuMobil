@@ -9,6 +9,7 @@ library;
 export 'game_board_layout.dart';
 export 'game_feedback.dart';
 export 'game_gap_column.dart';
+export 'game_goal_line.dart';
 export 'game_intro.dart';
 export 'game_look.dart';
 export 'game_motion.dart';

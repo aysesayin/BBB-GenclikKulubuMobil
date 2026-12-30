@@ -15,7 +15,7 @@ import '../data/puzzle_scenes.dart';
 /// [resumeClock]; ekran kapanınca da kaydedilir (uygulama dışında geçen zaman sayılmaz).
 ///
 /// "Doğru" şartı (karar 17 Ara, panelden): resim tamamlandı ve süre en çok [threshold] saniye (0 = süre şartı yok).
-/// Şart yalnız turdaki doğru/kaçtı'yı (`GameFinish.success`) belirler; yapboz süre dolsa da aynı oynanır ve biter.
+/// Şart yalnız puanı (`GameFinish.success`) belirler; yapboz süre dolsa da aynı oynanır ve biter.
 class PuzzleViewModel extends DailyGameViewModel {
   PuzzleViewModel(super.repo, super.store, {int size = normalSize, super.clock, int? threshold})
     : _preferredSize = math.max(2, size),

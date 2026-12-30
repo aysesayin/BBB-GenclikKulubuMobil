@@ -1,0 +1,122 @@
+{
+  "@@locale": "tr",
+  "gameNextUp": "Sıradaki: {name}",
+  "@gameNextUp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameRewardRepeat": "Bu bulmacayı daha önce çözmüştün, bu yüzden bugün puan yok.",
+  "gameEarnedToday": "Bugün alındı",
+  "gameDayTitle": "Bugünkü puanların",
+  "gameDayProgress": "{count}/{total} oyundan puan aldın",
+  "@gameDayProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameDayHint": "Her oyundan günde bir kez puan alırsın.",
+  "gameDayAllTitle": "Hepsi tamam!",
+  "gameDayAllBody": "Bugün bütün oyunlardan puan aldın. Yarın yine gel!",
+  "gameDaySignIn": "Giriş yap, oyunlardan her gün {max} BUAN’a kadar topla.",
+  "@gameDaySignIn": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalTap": "En çok {seconds} saniyede bitir",
+  "@gameGoalTap": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalSprint": "En az {count} doğru yap",
+  "@gameGoalSprint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalMemory": "En çok {count} hamlede bitir",
+  "@gameGoalMemory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalMerge": "{tile} karosunu yap",
+  "@gameGoalMerge": {
+    "placeholders": {
+      "tile": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalChess": "Telefonu yen",
+  "gameGoalMemoryExceeded": "Puan için hamle sınırını geçtin; oyunu yine bitirebilirsin.",
+  "gameGoalMergeDone": "{tile} karosu tamam: {amount} kazandın",
+  "@gameGoalMergeDone": {
+    "placeholders": {
+      "tile": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "gameGoalMergeNewGame": "Puan için yeni oyunda {tile} karosunu yap",
+  "@gameGoalMergeNewGame": {
+    "placeholders": {
+      "tile": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalMissedTap": "Puan için en çok {limit} saniyede bitirmen gerekiyordu.",
+  "@gameGoalMissedTap": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalMissedSprint": "Puan için en az {goal} doğru gerekiyordu.",
+  "@gameGoalMissedSprint": {
+    "placeholders": {
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalMissedMemory": "Puan için en çok {limit} hamlede bitirmen gerekiyordu.",
+  "@gameGoalMissedMemory": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalMissedMerge": "Puan için {tile} karosunu yapman gerekiyordu.",
+  "@gameGoalMissedMerge": {
+    "placeholders": {
+      "tile": {
+        "type": "int"
+      }
+    }
+  },
+  "gameDayTaskTitle": "Oyna Kazan"
+}

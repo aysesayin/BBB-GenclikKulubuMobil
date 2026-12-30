@@ -1,9 +1,9 @@
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_next_button.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_reward_note.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/next_puzzle_countdown.dart';
-import 'package:bbb_genclik_kulubu_app/features/games/widgets/tour_next_button.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -183,9 +183,9 @@ void main() {
         t,
       ) async {
         final none = await height(t, null, share: share);
-        // Tur DI'da yok: TourNextButton gerçek oyunlardaki gibi SizedBox.shrink çizer.
-        expect(await height(t, const TourNextButton(gameId: GameIds.puzzle), share: share), none);
-        expect(find.byType(TourNextButton), findsOneWidget);
+        // Günlük kayıt DI'da yok: GameNextButton gerçek oyunlardaki gibi SizedBox.shrink çizer.
+        expect(await height(t, const GameNextButton(gameId: GameIds.puzzle), share: share), none);
+        expect(find.byType(GameNextButton), findsOneWidget);
         expect(await height(t, const SizedBox.shrink(), share: share), none);
       });
     }

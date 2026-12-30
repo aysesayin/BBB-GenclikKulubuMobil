@@ -225,7 +225,10 @@ class HomeEasyTaskRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Dar ekranda Kolay Modda sözcük harf ortasından bölünmez ("Cevapl|a" olmaz), yazı biraz küçülür.
-                UnbrokenText(task.title, style: AppTypography.body(18, weight: FontWeight.w800, color: p.ink, height: 1.2)),
+                UnbrokenText(
+                  buanTaskTitle(context.l10n, task.title),
+                  style: AppTypography.body(18, weight: FontWeight.w800, color: p.ink, height: 1.2),
+                ),
                 if (task.subtitle.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   UnbrokenText(buanFrequencyText(context.l10n, task.subtitle), style: AppTypography.body(14, color: p.mut)),

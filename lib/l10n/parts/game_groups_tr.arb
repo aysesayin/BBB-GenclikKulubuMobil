@@ -49,19 +49,19 @@
       }
     }
   },
-  "gameGroupsRuleHint": "{count, plural, =0{Tur için hatasız bitir} other{Tur için en çok {count} hata}}",
+  "gameGroupsRuleHint": "{count, plural, =0{Puan için hatasız bitir} other{Puan için en çok {count} hata}}",
   "@gameGroupsRuleHint": {
-    "description": "Oynarken (yalnız oyun Günün Turu'ndaysa ve şart oyunun 4 hatasından sıkıysa): turun hata şartı.",
+    "description": "Oynarken (yalnız bugün puan kazanılabiliyorsa ve şart oyunun 4 hatasından sıkıysa): puanın hata şartı.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "gameGroupsRuleExceeded": "Tur için hata sınırını geçtin; bulmacayı yine bitirebilirsin.",
-  "gameGroupsThresholdNoteTour": "{max, plural, =0{Hepsini buldun! Günün Turu için hatasız bitirmek gerekiyordu, {used} hata yaptın.} other{Hepsini buldun! Günün Turu için en çok {max} hata yapabilirdin, {used} hata yaptın.}}",
-  "@gameGroupsThresholdNoteTour": {
-    "description": "Sonuç ekranı: 4 grup bulundu ama turun hata şartı tutmadı (oyun turda).",
+  "gameGroupsRuleExceeded": "Puan için hata sınırını geçtin; bulmacayı yine bitirebilirsin.",
+  "gameGroupsThresholdNoteReward": "{max, plural, =0{Hepsini buldun! Puan için hatasız bitirmek gerekiyordu, {used} hata yaptın.} other{Hepsini buldun! Puan için en çok {max} hata yapabilirdin, {used} hata yaptın.}}",
+  "@gameGroupsThresholdNoteReward": {
+    "description": "Sonuç ekranı: 4 grup bulundu ama puanın hata şartı tutmadı (oyun puanlı).",
     "placeholders": {
       "max": {
         "type": "int"
@@ -73,7 +73,7 @@
   },
   "gameGroupsThresholdNote": "{max, plural, =0{Hepsini buldun! Doğru sayılması için hatasız bitirmek gerekiyordu, {used} hata yaptın.} other{Hepsini buldun! Doğru sayılması için en çok {max} hata yapabilirdin, {used} hata yaptın.}}",
   "@gameGroupsThresholdNote": {
-    "description": "Sonuç ekranı: 4 grup bulundu ama doğru şartı tutmadı (oyun bugünün turunda değil).",
+    "description": "Sonuç ekranı: 4 grup bulundu ama doğru şartı tutmadı (oyun puansız).",
     "placeholders": {
       "max": {
         "type": "int"

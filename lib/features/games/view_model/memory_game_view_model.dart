@@ -5,21 +5,25 @@ import '../../../core/base/base_view_model.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/storage/cache_store.dart';
 import '../../../data/models/games/game.dart';
+import '../../../data/models/games/game_settings.dart';
 import '../../../data/repositories/games_repository.dart';
 
 /// "Hafıza Kartları" mini oyunu (yerleşik, Flame'siz). İstemci yalnız hamle
 /// sayısı ve süreyi bildirir; BUAN sunucuda hesaplanır. Günlük değildir: istenildiği
-/// kadar oynanır. En az hamleli oyun (rekor) cihazda [bestKey] altında saklanır.
+/// kadar oynanır. En az hamleli oyun (rekor) cihazda [bestKey] altında saklanır. Puan (günde bir) için oyun en çok
+/// [threshold] hamlede bitmeli ([goalMet]).
 class MemoryGameViewModel extends BaseViewModel {
   MemoryGameViewModel(
     this._repo, {
     required this.gameId,
     this.pairs = 6,
     CacheStore? store,
+    int? threshold,
     math.Random? random,
     DateTime Function()? clock,
     this.mismatchDelay = const Duration(milliseconds: 700),
   }) : _store = store,
+       threshold = GameThreshold.defaults[GameIds.memory]!.clamp(threshold),
        _random = random ?? math.Random(),
        _clock = clock ?? DateTime.now {
     final saved = int.tryParse(store?.readString(bestKey) ?? '');
@@ -34,6 +38,9 @@ class MemoryGameViewModel extends BaseViewModel {
   final CacheStore? _store;
   final String gameId;
   final int pairs;
+
+  /// Puan hedefi: en çok kaç hamle (panelden).
+  final int threshold;
   final math.Random _random;
   final DateTime Function() _clock;
 
@@ -60,6 +67,9 @@ class MemoryGameViewModel extends BaseViewModel {
   List<int> get deck => _deck;
   int get moves => _moves;
   bool get finished => _matched.length == _deck.length;
+
+  /// Oyun puan hedefini tutturarak bitti.
+  bool get goalMet => finished && _moves <= threshold;
   bool get submitting => _submitting;
   GameScoreResult? get result => _result;
   bool get submitFailed => _submitFailed;
@@ -177,7 +187,7 @@ class MemoryGameViewModel extends BaseViewModel {
     final ms = _clock().difference(_startedAt ?? _clock()).inMilliseconds;
     final r = await _repo.finish(
       gameId,
-      GameFinish(sessionId: _sessionId, durationMs: ms, moves: _moves, score: _moves, summary: 'Hafıza Kartları · $_moves hamle'),
+      GameFinish(sessionId: _sessionId, durationMs: ms, moves: _moves, score: _moves, success: goalMet, summary: 'Hafıza Kartları · $_moves hamle'),
     );
     if (isDisposed) return;
     _submitting = false;

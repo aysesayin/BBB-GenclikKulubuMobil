@@ -44,8 +44,8 @@
   "gameWhereTierClose": "Ganz nah dran!",
   "gameWhereTierNear": "Fast da",
   "gameWhereTierFar": "Zu weit weg",
-  "gameWhereGoal": "Für die Tour mindestens {points} Punkte",
-  "gameWhereGoalReached": "Tourziel erreicht: {points} Punkte",
-  "gameWhereGoalOut": "Die {points} Punkte für die Tour schaffst du diesmal nicht mehr; das Spiel kannst du trotzdem beenden.",
-  "gameWhereGoalMissed": "Für die Tagestour waren mindestens {goal} Punkte nötig, du hast {score} erreicht."
+  "gameWhereGoal": "Für BUAN mindestens {points} Punkte",
+  "gameWhereGoalReached": "Ziel erreicht: {points} Punkte",
+  "gameWhereGoalOut": "Die {points} Punkte für BUAN schaffst du diesmal nicht mehr; das Spiel kannst du trotzdem beenden.",
+  "gameWhereGoalMissed": "Für BUAN waren mindestens {goal} Punkte nötig, du hast {score} erreicht."
 }

@@ -21,6 +21,5 @@
   "gameOlderMuseum": "الافتتاح كمتحف",
   "gameOlderDeclared": "إعلانه حديقة وطنية",
   "gameOlderShareText": "أيهما أقدم؟ · {date}\n🏛️ السلسلة: {count}",
-  "gameOlderGoal": "الهدف: سلسلة من {count}",
-  "gameOlderGoalMissed": "{count, plural, =0{تطلبت جولة اليوم سلسلة من {goal} على الأقل، لكنك توقفت عند السؤال الأول هذه المرة.} other{تطلبت جولة اليوم سلسلة من {goal} على الأقل، وبلغت سلسلتك {count}.}}"
+  "gameOlderGoalMissed": "{count, plural, =0{تطلب الحصول على النقاط سلسلة من {goal} على الأقل، لكنك توقفت عند السؤال الأول هذه المرة.} other{تطلب الحصول على النقاط سلسلة من {goal} على الأقل، وبلغت سلسلتك {count}.}}"
 }

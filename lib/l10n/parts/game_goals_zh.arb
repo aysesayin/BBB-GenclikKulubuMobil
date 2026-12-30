@@ -1,0 +1,20 @@
+{
+  "@@locale": "zh",
+  "gameInfoTitle": "如何获得积分？",
+  "gameInfoEarn": "达到游戏目标即可获得积分。如果输了，就没有积分。",
+  "gameInfoOnce": "每个游戏每天可获得一次积分，午夜重置。",
+  "gameInfoRepeat": "如果再次遇到你以前解过的谜题，则没有积分。",
+  "gameInfoDaily": "每天一道新谜题。今天没完成，明天可以挑战新的。",
+  "gameInfoUnlimited": "想玩多少次都可以，直到达到目标为止。积分仍然每天只有一次。",
+  "gameGoalLabel": "积分条件 · 每天一次",
+  "gameGoalWord": "{count, plural, =1{第一次就猜中单词} other{在 {count} 次以内猜中单词}}",
+  "gameGoalWhere": "3 张照片合计至少得 {points} 分",
+  "gameGoalPuzzle": "在 {limit} 内拼完照片",
+  "gameGoalPuzzleAny": "拼完照片",
+  "gameGoalGroups": "{count, plural, =0{零失误找出 4 组} other{找出 4 组，最多出错 {count} 次}}",
+  "gameGoalOlder": "{count, plural, =1{至少答对 1 题} other{至少连续答对 {count} 题}}",
+  "gameGoalHunt": "{count, plural, =0{不用提示找出所有单词} other{找出所有单词，最多使用 {count} 次提示}}",
+  "gameGoalTarget": "{count, plural, =0{正好得到目标数字} other{与目标数字相差不超过 {count}}}",
+  "gameGoalSudoku": "{count, plural, =0{零失误完成} other{完成，最多出错 {count} 次}}",
+  "gameGoalChessFull": "战胜手机。双人对战没有积分。"
+}

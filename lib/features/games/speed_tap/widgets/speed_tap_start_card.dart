@@ -8,13 +8,17 @@ import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
 import '../speed_tap_format.dart';
 
-/// Başlangıç ekranı: şimşek motifli büyük kart (başlık + kısa anlatım), altında "En iyi" ve "Oynama" kutuları. Son tur
+/// Başlangıç ekranı: şimşek motifli büyük kart (başlık + kısa anlatım), altında bugünün puan hedefi ([goal]),
+/// "En iyi" ve "Oynama" kutuları. Son tur
 /// uygulamadan çıkıldığı için iptal olduysa sarı uyarı satırı. "Başla" düğmesi alt şerittedir.
 class SpeedTapStartCard extends StatelessWidget {
-  const SpeedTapStartCard({super.key, required this.record, this.interrupted = false});
+  const SpeedTapStartCard({super.key, required this.record, this.interrupted = false, this.goal});
 
   final GameRecord? record;
   final bool interrupted;
+
+  /// Puan hedefi satırı ([GameGoalLine]); puan bugün alındıysa ya da oyun puansızsa null.
+  final Widget? goal;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +50,7 @@ class SpeedTapStartCard extends StatelessWidget {
       children: [
         const _HeroCard(),
         const SizedBox(height: 14),
+        if (goal case final goal?) ...[goal, const SizedBox(height: 14)],
         LayoutBuilder(
           builder: (context, c) => c.maxWidth / 2 < 150 * scale
               ? Column(children: [stats[0], const SizedBox(height: 12), stats[1]])

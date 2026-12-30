@@ -3,12 +3,13 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
+import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
-import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
-import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/game_day_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_next_button.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/word/data/word_rules.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/word/view/daily_word_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/word/view_model/daily_word_view_model.dart';
@@ -23,6 +24,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Repo extends Mock implements GamesRepository {}
+
+/// Panelde puanı açık oyun: günde bir kez 5 BU'AN.
+const _paid = Game(id: GameIds.dailyWord, title: 'Günün Kelimesi', kind: GameKind.dailyWord, reward: 5, playsPerDay: 1, playsLeft: 1);
 
 void main() {
   late _Repo repo;
@@ -299,7 +303,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('sonuç ekranı: tahmin ve süre istatistikleri, küçük ızgara, paylaş; turda değilse "Sıradaki" yok', (t) async {
+  testWidgets('sonuç ekranı: tahmin ve süre istatistikleri, küçük ızgara, paylaş; günlük kayıt yoksa "Sıradaki" yok', (t) async {
     final wrong = wrongWord();
     await seedFinished([wrong, today()], durationMs: 83000);
     await pumpView(t, scale: 1.35);
@@ -312,52 +316,44 @@ void main() {
     expect(find.text('1:23'), findsOneWidget);
     expect(find.byType(WordRow), findsNWidgets(2));
     expect(find.text('Sonucu paylaş'), findsOneWidget);
-    expect(find.textContaining('Sıradaki'), findsNothing, reason: 'tur DI\'da yok');
+    expect(find.textContaining('Sıradaki'), findsNothing, reason: 'günlük kayıt DI\'da yok');
     verifyNever(() => repo.finish(any(), any()));
     expect(t.takeException(), isNull);
   });
 
-  group('Günün Turu düğmesi', () {
-    // Tur havuzu büyüse de: Günün Kelimesi'nin turda olmadığı ilk gün ve turda olup sıradakinin Nerede Bu? olduğu ilk gün.
-    DateTime dayWhere(bool Function(List<String> steps) ok) {
-      for (var i = 0; i < 60; i++) {
-        final d = DateTime(2026, 12, 1 + i, 10);
-        if (ok(DailyTourController.pick(d, DailyTourController.pool))) return d;
-      }
-      throw StateError('uygun gün yok');
+  group('sıradaki oyun düğmesi', () {
+    Finder nextButton() => find.descendant(of: find.byType(GameNextButton), matching: find.byType(AppButton));
+
+    Future<GameDayController> registerDay() async {
+      final day = GameDayController(store);
+      await day.load(const [_paid, Game(id: GameIds.whereIsIt, title: 'Nerede', kind: GameKind.whereIsIt, reward: 5, playsPerDay: 1, playsLeft: 1)]);
+      sl.registerSingleton<GameDayController>(day);
+      return day;
     }
 
-    final notInTour = dayWhere((s) => !s.contains(GameIds.dailyWord));
-    final inTour = dayWhere((s) {
-      final i = s.indexOf(GameIds.dailyWord);
-      return i >= 0 && s[(i + 1) % s.length] == GameIds.whereIsIt;
+    testWidgets('günlük kayıt yoksa çizilmez', (t) async {
+      await seedFinished([wrongWord(), today()]);
+      await pumpView(t, game: _paid);
+      await t.pump(AppDurations.countUp);
+      expect(find.byType(GameNextButton), findsOneWidget);
+      expect(nextButton(), findsNothing);
     });
-    for (final (name, day, shown) in [('turda değil → yok', notInTour, false), ('turda → Sıradaki', inTour, true)]) {
-      testWidgets(name, (t) async {
-        final tour = DailyTourController(store, clock: () => day);
-        sl.registerSingleton<DailyTourController>(tour);
-        await tour.markFinished(GameIds.dailyWord, const GameFinish(sessionId: 'word', durationMs: 1, success: true, summary: 'Günün Kelimesi · 2/6'));
-        await seedFinished([wrongWord(), today()]);
-        await pumpView(t);
-        await t.pump(AppDurations.countUp);
-        expect(find.text('Tebrikler!'), findsOneWidget);
-        expect(find.text('Sıradaki: Nerede Bu?'), shown ? findsOneWidget : findsNothing);
-        expect(t.takeException(), isNull);
-      });
-    }
+
+    testWidgets('puan alınmamış oyun varsa ona götürür; kalmadıysa "Oyunlara dön"', (t) async {
+      final day = await registerDay();
+      await seedFinished([wrongWord(), today()]);
+      await pumpView(t, game: _paid);
+      await t.pump(AppDurations.countUp);
+      expect(find.text('Sıradaki: Nerede Bu?'), findsOneWidget);
+      await day.markClaimed(GameIds.whereIsIt);
+      await t.pump();
+      expect(find.text('Oyunlara dön'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
   });
 
   group('"doğru" şartı: oyun ekranındaki satır ve sonuç notu', () {
     String key() => '${DailyWordViewModel.storagePrefix}${dayKeyOf(DateTime.now())}';
-
-    /// Günün Kelimesi'nin (ve Nerede Bu?'nun) olduğu tur; puan kuralı var ki tur kartı "kaçtı"yı yazsın.
-    Future<DailyTourController> registerTour() async {
-      final tour = DailyTourController(store);
-      await tour.load(const [Game(id: GameIds.dailyWord, title: 'Kelime'), Game(id: GameIds.whereIsIt, title: 'Nerede')]);
-      tour.rules = const TourRewardRules(daily: TourRewardRule(amount: 15));
-      sl.registerSingleton<DailyTourController>(tour);
-      return tour;
-    }
 
     void registerThreshold(int value) => sl.registerSingleton<GameSettingsController>(
       GameSettingsController()..settings = GameSettings.of([GameSetting(gameId: GameIds.dailyWord, threshold: value)]),
@@ -371,25 +367,22 @@ void main() {
       'result': const GameScoreResult().toJson(),
     });
 
-    testWidgets('turda: şarttan sonra bulunan kelime kutlanır, altında tur notu; tur kartı da "kaçtı" der', (t) async {
-      final tour = await registerTour();
-      await tour.markFinished(GameIds.dailyWord, const GameFinish(sessionId: 'word', durationMs: 1, success: false));
+    testWidgets('puanlı: şarttan sonra bulunan kelime kutlanır, altında puan notu', (t) async {
       await seedLate();
-      await pumpView(t);
+      await pumpView(t, game: _paid);
       await t.pump(AppDurations.countUp);
       expect(find.text('Tebrikler!'), findsOneWidget);
-      expect(find.text('Buldun! Günün Turu için en çok 2 tahminde bulman gerekiyordu, 3 tahminde buldun.'), findsOneWidget);
-      expect(find.textContaining('kaçtı'), findsWidgets);
+      expect(find.text('Buldun! Puan için en çok 2 tahminde bulman gerekiyordu, 3 tahminde buldun.'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('turda değil: not turdan söz etmez', (t) async {
+    testWidgets('puansız: not puandan söz etmez', (t) async {
       await seedLate();
-      await pumpView(t);
+      await pumpView(t, game: _paid.copyWith(reward: 0));
       await t.pump(AppDurations.countUp);
       expect(find.text('Tebrikler!'), findsOneWidget);
       expect(find.text('Buldun! Doğru sayılması için en çok 2 tahminde bulman gerekiyordu, 3 tahminde buldun.'), findsOneWidget);
-      expect(find.textContaining('Günün Turu için'), findsNothing);
+      expect(find.textContaining('Puan için'), findsNothing);
     });
 
     testWidgets('şart tuttuysa ya da kelime bulunamadıysa not yok', (t) async {
@@ -406,32 +399,30 @@ void main() {
     });
 
     testWidgets('oynarken: şart hak sayısına eşitse satır yok; Kolay Modda (8 hak) "en çok 6 tahmin"', (t) async {
-      await registerTour();
-      await pumpView(t);
+      await pumpView(t, game: _paid);
       expect(find.byType(GameRuleHint), findsNothing);
 
       await t.pumpWidget(const SizedBox());
-      await pumpView(t, easy: true);
-      expect(find.text('Tur için en çok 6 tahmin'), findsOneWidget);
+      await pumpView(t, easy: true, game: _paid);
+      expect(find.text('Puan için en çok 6 tahmin'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('oynarken: panel eşiği satıra gelir; turda değilse satır yok', (t) async {
+    testWidgets('oynarken: panel eşiği satıra gelir; puansızsa ya da bugünün puanı alındıysa satır yok', (t) async {
       registerThreshold(3);
-      await pumpView(t);
-      expect(find.byType(GameRuleHint), findsNothing, reason: 'tur kayıtlı değil');
-
-      await t.pumpWidget(const SizedBox());
-      await registerTour();
-      await pumpView(t);
-      expect(find.text('Tur için en çok 3 tahmin'), findsOneWidget);
+      for (final g in [_paid.copyWith(reward: 0), _paid.copyWith(playsLeft: 0)]) {
+        await pumpView(t, game: g);
+        expect(find.byType(GameRuleHint), findsNothing);
+        await t.pumpWidget(const SizedBox());
+      }
+      await pumpView(t, game: _paid);
+      expect(find.text('Puan için en çok 3 tahmin'), findsOneWidget);
     });
 
-    testWidgets('oynarken: tur hakkı bitince satır sınırın geçildiğini söyler; 320 px yazı 2.0 Kolay Modda taşmaz', (t) async {
-      await registerTour();
+    testWidgets('oynarken: puan sınırı geçilince satır sınırın geçildiğini söyler; 320 px yazı 2.0 Kolay Modda taşmaz', (t) async {
       await store.writeJson(key(), {'guesses': List.filled(6, wrongWord()), 'max': 8});
-      await pumpView(t, easy: true, scale: 2, size: const Size(320, 568));
-      expect(find.text('Tur sınırını geçtin; kelimeyi yine bul.'), findsOneWidget);
+      await pumpView(t, easy: true, scale: 2, size: const Size(320, 568), game: _paid);
+      expect(find.text('Puan sınırını geçtin; kelimeyi yine bul.'), findsOneWidget);
       expect(find.byType(WordTile), findsNWidgets(5 * 8));
       expect(t.takeException(), isNull);
     });

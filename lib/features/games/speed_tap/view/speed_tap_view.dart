@@ -9,11 +9,13 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/a11y.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../data/game_records.dart';
+import '../../view_model/game_reward_mixin.dart' show panelThresholdOf;
 import '../../widgets/frame/frame.dart';
 import '../../widgets/game_icons.dart';
-import '../../widgets/game_reward_note.dart' show GameTextX;
+import '../../widgets/game_reward_note.dart' show GameTextX, earnableNow;
 import '../speed_tap_format.dart';
 import '../view_model/speed_tap_view_model.dart';
 import '../widgets/speed_tap_board.dart';
@@ -21,24 +23,31 @@ import '../widgets/speed_tap_hud.dart';
 import '../widgets/speed_tap_result.dart';
 import '../widgets/speed_tap_start_card.dart';
 
-/// Hızlı Parmak — sınırsız, puansız refleks oyunu. Başlangıç kartı (rekor, oynama sayısı, "Başla") → 3-2-1 → 5×5
+/// Hızlı Parmak — sınırsız refleks oyunu. Başlangıç kartı (puan hedefi, rekor, oynama sayısı, "Başla") → 3-2-1 → 5×5
 /// ızgarada 1–25'e sırayla dokunma (üstte salise sayacı ve "Sıradaki") → ortak sonuç paneli (süre, hata, en iyi,
 /// "Tekrar oyna", paylaş). Uygulama arka plana geçerse tur iptal olur ve başlangıç kartına dönülür.
 class SpeedTapView extends StatelessWidget {
-  const SpeedTapView({super.key, this.game, this.records, this.clock, this.random, this.store});
+  const SpeedTapView({super.key, this.game, this.records, this.repository, this.clock, this.random, this.store});
 
   /// Katalogdaki oyun (derin bağlantıda null).
   final Game? game;
 
   /// Testler için (verilmezse servis bulucudan / gerçek saat ve rastgele).
   final GameRecords? records;
+  final GamesRepository? repository;
   final Duration Function()? clock;
   final math.Random Function()? random;
   final CacheStore? store;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => SpeedTapViewModel(records: records, clock: clock, random: random),
+    create: (_) => SpeedTapViewModel(
+      records: records,
+      repository: repository,
+      threshold: panelThresholdOf(GameIds.speedTap),
+      clock: clock,
+      random: random,
+    ),
     child: _Body(game: game, store: store),
   );
 }
@@ -131,7 +140,7 @@ class _BodyState extends State<_Body> {
       title: _title(context),
       accent: GameLook.tileOf(p, GameIds.speedTap),
       // Tur sürerken "?" yok (saat işlerken alt sayfa açılmasın); yerine "Baştan başla".
-      onHelp: inRun ? null : () => GameIntro.show(context, title: _title(context), steps: _introSteps(l)),
+      onHelp: inRun ? null : () => GameIntro.show(context, title: _title(context), steps: _introSteps(l), gameId: GameIds.speedTap),
       actions: [
         if (inRun)
           AppIconButton(
@@ -142,7 +151,7 @@ class _BodyState extends State<_Body> {
             onPressed: vm.start,
           ),
       ],
-      overlay: IgnorePointer(child: CelebrationOverlay(play: finished && vm.newRecord, haptic: false)),
+      overlay: IgnorePointer(child: CelebrationOverlay(play: finished && (vm.newRecord || (vm.result?.awarded ?? 0) > 0), haptic: false)),
       scrollable: !inRun,
       bottomBar: phase == SpeedTapPhase.ready
           ? AppButton(label: l.gameTapStart, icon: GameIcons.speedTap, onPressed: vm.start)
@@ -152,6 +161,10 @@ class _BodyState extends State<_Body> {
           key: const ValueKey('ready'),
           record: vm.record,
           interrupted: vm.interrupted,
+          goal: switch (earnableNow(widget.game)) {
+            > 0 && final reward => GameGoalLine(goal: l.gameGoalTap(vm.threshold), reward: reward),
+            _ => null,
+          },
         ),
         SpeedTapPhase.countdown ||
         SpeedTapPhase.playing => _Playfield(key: const ValueKey('play'), vm: vm, onTap: _tap),

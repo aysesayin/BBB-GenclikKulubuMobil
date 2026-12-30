@@ -27,12 +27,12 @@ enum HuntPick {
 
 /// Kelime Avı: günün temasındaki 7 kelime 8×8 harf ızgarasında saklı; kişi ilk harften son harfe düz çizgi çekerek
 /// (ya da ilk ve son harfe dokunarak) bulur. Herkese aynı gün aynı bulmaca ([HuntGenerator]). Bulunan kelimeler, ipucu
-/// sayısı ve geçen süre günlük kaydedilir; hepsi bulununca gün biter, sonuç bir kez gönderilir (Günün Turu adımı).
+/// sayısı ve geçen süre günlük kaydedilir; hepsi bulununca gün biter, sonuç bir kez gönderilir.
 ///
 /// Süre ekran açıkken işler: uygulama arka plana geçince ya da "Nasıl oynanır?" açıkken [pause], dönünce [resume].
 ///
 /// "Doğru" şartı panelden (karar 17 Ara, [GameThreshold]): en çok [threshold] ipucu. Oyun aynı oynanır (ipucu sınırsız);
-/// şart yalnız turdaki doğru/kaçtı'yı ([success]) belirler.
+/// şart yalnız puanı ([success]) belirler.
 class WordSearchViewModel extends DailyGameViewModel {
   WordSearchViewModel(
     super.repo,
@@ -86,11 +86,11 @@ class WordSearchViewModel extends DailyGameViewModel {
   int get hints => _hints;
   int get misses => _misses;
 
-  /// Tur için "doğru" şartı: en çok kaç ipucu. Başlanmış gün kayıttaki eşikle sürer (panel arada değişse de gönderilen
+  /// Puan şartı: en çok kaç ipucu. Başlanmış gün kayıttaki eşikle sürer (panel arada değişse de gönderilen
   /// sonuç ile ekrandaki not çelişmesin).
   int get threshold => _threshold;
 
-  /// Tur için daha kaç ipucu alınabilir (şart aşıldıysa 0).
+  /// Puanı bozmadan daha kaç ipucu alınabilir (şart aşıldıysa 0).
   int get safeHintsLeft => (_threshold - _hints).clamp(0, _threshold);
 
   /// Turda "doğru": tüm kelimeler bulundu ve en çok [threshold] ipucuyla.

@@ -14,6 +14,7 @@ import '../memory/widgets/memory_card.dart';
 import '../memory/widgets/memory_hud.dart';
 import '../memory/widgets/memory_solved_preview.dart';
 import '../memory/widgets/memory_style.dart';
+import '../view_model/game_reward_mixin.dart' show panelThresholdOf;
 import '../view_model/memory_game_view_model.dart';
 import 'frame/frame.dart';
 import 'game_icons.dart';
@@ -32,7 +33,7 @@ class MemoryGameView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-    create: (_) => MemoryGameViewModel(repository ?? sl<GamesRepository>(), gameId: game?.id ?? GameIds.memory, store: store ?? _store()),
+    create: (_) => MemoryGameViewModel(repository ?? sl<GamesRepository>(), gameId: game?.id ?? GameIds.memory, store: store ?? _store(), threshold: panelThresholdOf(GameIds.memory)),
     child: _MemoryFlow(game: game),
   );
 }
@@ -77,7 +78,7 @@ class _MemoryFlowState extends State<_MemoryFlow> with SingleTickerProviderState
 
   String _title(BuildContext context) => widget.game?.localTitle(context.l10n) ?? context.l10n.gameNameMemory;
 
-  void _help() => GameIntro.show(context, title: _title(context), steps: _introSteps(context.l10n));
+  void _help() => GameIntro.show(context, title: _title(context), steps: _introSteps(context.l10n), gameId: GameIds.memory);
 
   /// Oyun bitince sonuç hemen değil, son çiftin dönüşü ve nabzı bittikten sonra gelir.
   void _onChange() {
@@ -105,7 +106,7 @@ class _MemoryFlowState extends State<_MemoryFlow> with SingleTickerProviderState
     // Yeni dağıtımda oyun alanı baştan kurulur: kartlar kapalı başlar, eski yüzler görünmez.
     final body = vm.finished && _settle.isCompleted
         ? _MemoryResult(key: const ValueKey('memory-result'), game: widget.game)
-        : MemoryGameBoard(key: ValueKey(vm.round));
+        : MemoryGameBoard(key: ValueKey(vm.round), reward: earnableNow(widget.game));
     return GameScaffold(
       title: _title(context),
       onHelp: _help,
@@ -115,11 +116,14 @@ class _MemoryFlowState extends State<_MemoryFlow> with SingleTickerProviderState
   }
 }
 
-/// Hafıza Kartları oyun alanı: üstte hamle / süre / eşleşme / en iyi çipleri ve ilerleme çubuğu, altında tepside 4
-/// sütunlu kart ızgarası (geniş ekranda ortalı, en çok 560 px). Kendi kabuğu yoktur ([MemoryGameView] onu
+/// Hafıza Kartları oyun alanı: üstte hamle / süre / eşleşme / en iyi çipleri, ilerleme çubuğu ve ([reward] > 0 ise) puan
+/// hedefi ("En çok 12 hamlede bitir"; sınır geçilince bunu söyler), altında tepside 4 sütunlu kart ızgarası (geniş ekranda ortalı, en çok 560 px). Kendi kabuğu yoktur ([MemoryGameView] onu
 /// [GameScaffold] içine koyar). Görünüm modeli ([MemoryGameViewModel]) [Provider] ile verilir.
 class MemoryGameBoard extends StatelessWidget {
-  const MemoryGameBoard({super.key});
+  const MemoryGameBoard({super.key, this.reward = 0});
+
+  /// Bugün kazanılabilecek BU'AN (0 → hedef satırı yok).
+  final int reward;
 
   static const _maxWidth = 560.0;
 
@@ -137,6 +141,12 @@ class MemoryGameBoard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             MemoryHud(vm: vm),
+            if (reward > 0) ...[
+              const SizedBox(height: 12),
+              !vm.finished && vm.moves >= vm.threshold
+                  ? GameRuleHint(text: l.gameGoalMemoryExceeded, exceeded: true)
+                  : GameGoalLine(goal: l.gameGoalMemory(vm.threshold), reward: reward),
+            ],
             const SizedBox(height: 16),
             DecoratedBox(
               decoration: BoxDecoration(
@@ -225,6 +235,7 @@ class _MemoryResult extends StatelessWidget {
         if (best != null) GameStat(label: l.gameFrameStatBest, value: '$best', countTo: best),
       ],
       preview: const MemorySolvedPreview(),
+      note: vm.goalMet || earnableNow(game) <= 0 ? null : GameThresholdNote(text: l.gameGoalMissedMemory(vm.threshold)),
       next: retrying ? null : AppButton(label: l.gameMemoryAgain, size: AppButtonSize.medium, onPressed: vm.submitting ? null : vm.restart),
       shareText: l.gameMemoryShareText(vm.moves, GameStat.formatSeconds(vm.elapsed.inSeconds)),
       game: game,

@@ -142,11 +142,11 @@ void main() {
       return vm;
     }
 
-    test('varsayılan %50: hedef 1.500', () async {
+    test('varsayılan %40: hedef 1.200', () async {
       final vm = make();
       await vm.load();
-      expect(vm.threshold, 50);
-      expect(vm.goal, 1500);
+      expect(vm.threshold, 40);
+      expect(vm.goal, 1200);
     });
 
     for (final (threshold, goal, success) in [(66, 1980, true), (67, 2010, false), (100, 3000, false), (10, 300, true)]) {

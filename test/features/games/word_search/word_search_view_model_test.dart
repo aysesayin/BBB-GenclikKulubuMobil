@@ -252,7 +252,7 @@ void main() {
       expect(f.success, isTrue);
     });
 
-    test('eşikten bir fazla ipucuyla biten bulmaca tur için kaçtı', () async {
+    test('eşikten bir fazla ipucuyla biten bulmacaya puan gelmez', () async {
       final vm = withThreshold(2);
       final f = await finishWith(vm, 3);
       expect(vm.finished, isTrue);

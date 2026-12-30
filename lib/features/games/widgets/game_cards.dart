@@ -114,7 +114,7 @@ String? gameNextPlayText(AppLocalizations l, Game g, {DateTime? now}) {
 }
 
 
-/// Oyunun kendi rengi (kart kapağı, tur adımı karosu): liste her gün değişse de oyun aynı renkte kalır. Renkler iki
+/// Oyunun kendi rengi (kart kapağı, oyun çerçevesi): liste her gün değişse de oyun aynı renkte kalır. Renkler iki
 /// temada da aynı kalan açık tonlar; üstündeki çizim `onTile`. Aynı kategoride iki oyun aynı rengi almaz.
 Color gameTileOf(AppPalette p, GameKind kind) => switch (kind) {
   // Kelime: sarı, açık yeşil, limon.
@@ -138,14 +138,16 @@ Color gameTileOf(AppPalette p, GameKind kind) => switch (kind) {
 };
 
 /// Oyun kartı: ızgarada kapaklı dikey kart, Kolay Modda / büyük yazıda yatay kart ([wide]). Ad, kısa tanıtım,
-/// "Günlük" / "Sınırsız", kişisel rekor, "Bugün oynandı", "Yeni"; puanlı oyunda BU'AN rozeti ve hak (bittiyse
-/// yenilenme anı). Kartın tamamı tek dokunulabilir öğe; ekran okuyucu adı, kategoriyi ve durumu okur.
+/// "Günlük" / "Sınırsız", kişisel rekor, "Bugün oynandı", "Yeni"; puanlı oyunda BU'AN rozeti, puanı alınınca "Bugün
+/// alındı". Kartın tamamı tek dokunulabilir öğe; ekran okuyucu adı, kategoriyi ve durumu okur.
 class GameCard extends StatelessWidget {
   const GameCard({
     super.key,
     required this.game,
     required this.onTap,
     this.playedToday = false,
+    this.canEarn,
+    this.earnedToday = false,
     this.record,
     this.isNew = false,
     this.wide = false,
@@ -155,8 +157,14 @@ class GameCard extends StatelessWidget {
   final Game game;
   final VoidCallback onTap;
 
-  /// Günlük oyun bugün bitirildi (Günün Turu kaydından).
+  /// Günlük oyun bugün bitirildi.
   final bool playedToday;
+
+  /// Puan şu an kazanılabilir (verilmezse oyunun hakkından): BU'AN rozeti.
+  final bool? canEarn;
+
+  /// Bugünün puanı alındı.
+  final bool earnedToday;
 
   /// Kişisel rekor (rekor oyunlarında).
   final GameRecord? record;
@@ -173,7 +181,7 @@ class GameCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final info = GameCardInfo.of(l, game, record: record, playedToday: playedToday, isNew: isNew);
+    final info = GameCardInfo.of(l, game, record: record, playedToday: playedToday, isNew: isNew, canEarn: canEarn, earnedToday: earnedToday);
     return GameSurface(
       radius: wide ? AppRadii.lg : AppRadii.card,
       padding: wide ? const EdgeInsets.all(14) : EdgeInsets.zero,

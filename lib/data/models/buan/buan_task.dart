@@ -6,8 +6,8 @@ part 'buan_task.g.dart';
 /// Görev türü — kartın hangi ekrana gideceğini belirler.
 /// `declare`: canlıdaki genel beyan görevi (`BEYAN`; "Yaptım, bildir", gerekirse metinle). Canlıda olayla tamamlanan
 /// türler: `survey` (ANKET), `qr` (TESIS_GELIS), `attend` (ETKINLIK_KATILIM), `invite` (DAVET), `steps` (ADIM),
-/// `appLogin` (UYGULAMA_GIRIS).
-enum BuanTaskType { watch, steps, spin, quiz, idea, invite, volunteer, biko, follow, qr, photo, declare, survey, attend, appLogin, unknown }
+/// `appLogin` (UYGULAMA_GIRIS). `games`: bütün oyun (OYUN) görevlerinin tek satırı ("Oyna Kazan").
+enum BuanTaskType { watch, steps, spin, quiz, idea, invite, volunteer, biko, follow, qr, photo, declare, survey, attend, appLogin, games, unknown }
 
 enum BuanTaskStatus { available, pending, done, locked }
 

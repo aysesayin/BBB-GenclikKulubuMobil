@@ -1,4 +1,4 @@
-/// Günlük içerikler (oyunlar, Günün Turu) için ortak gün anahtarı ve gün sayımı.
+/// Günlük içerikler (oyunlar) için ortak gün anahtarı ve gün sayımı.
 library;
 
 import 'formatters.dart';
@@ -10,7 +10,7 @@ final dayEpoch = DateTime.utc(2026);
 String dayKeyOf(DateTime local) =>
     '${local.year.toString().padLeft(4, '0')}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
 
-/// Oyun ekranlarının başlığı ve paylaşım metni için gün anahtarının etiketi, Günün Turu kartıyla aynı biçimde
+/// Oyun ekranlarının başlığı ve paylaşım metni için gün anahtarının etiketi
 /// ([Fmt.dayMonth]): `2026-12-16` → "16 Aralık" (en: "December 16"). Anahtar boş ya da bozuksa boş metin.
 String dayLabelOf(String dayKey, String locale) {
   final d = DateTime.tryParse(dayKey);

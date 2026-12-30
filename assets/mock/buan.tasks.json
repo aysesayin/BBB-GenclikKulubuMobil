@@ -47,6 +47,15 @@
             ],
             "pointsMax": 200,
             "frequency": "Günde 1"
+          },
+          {
+            "id": "oyun-hepsi",
+            "type": "games",
+            "title": "Oyna Kazan",
+            "subtitle": "Her oyundan günde bir kez puan alırsın.",
+            "points": 5,
+            "tile": 6,
+            "pointsMax": 65
           }
         ]
       },

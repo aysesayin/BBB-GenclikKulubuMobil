@@ -12,17 +12,14 @@ import '../data/sudoku_rules.dart';
 import '../view_model/sudoku_view_model.dart';
 
 /// Izgaranın üstündeki durum satırı: solda tek durum çipi (dolu kare sayısı; çakışma varsa yerine kırmızı, ikonlu
-/// çakışma sayısı), sağda işleyen süre; oyun bugünün turundaysa altında hata şartı ("Tur için en çok 3 hata · şu an 1";
+/// çakışma sayısı), sağda işleyen süre; puanlı oyunda altında hata şartı ("Puan için en çok 3 hata · şu an 1";
 /// aşılınca çarpı ikonu ve "yine çözebilirsin"); en altta puan ipucu ya da (ızgara dolu ama çakışmalıysa) düzeltme
 /// çağrısı. Satır kısa tutulur: büyük yazıda ve yatay ekranda da ızgaraya ve tuşlara yer kalsın.
 class SudokuStatus extends StatelessWidget {
-  const SudokuStatus({super.key, required this.vm, this.reward = 0, this.inTour = false});
+  const SudokuStatus({super.key, required this.vm, this.reward = 0});
 
   final SudokuViewModel vm;
   final int reward;
-
-  /// Oyun bugünün Günün Turu'nda: hata şartı satırı görünür.
-  final bool inTour;
 
   /// Uyarı üçgeni (çakışma).
   static const alertIcon = 'M12 3.5 21.5 20h-19zM12 10v4.5M12 17.2h.01';
@@ -57,7 +54,7 @@ class SudokuStatus extends StatelessWidget {
               SudokuClock(vm: vm),
             ],
           ),
-          if (inTour) ...[
+          if (reward > 0) ...[
             const SizedBox(height: 8),
             GameRuleHint(
               text: vm.mistakes > vm.threshold

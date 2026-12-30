@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../models/buan/buan_badge.dart';
 import '../../../models/buan/buan_celebration.dart';
 import '../../../models/buan/buan_league.dart';
@@ -7,6 +9,7 @@ import '../../../models/buan/buan_wallet.dart';
 import '../../../models/buan_tasks/daily_spin.dart';
 import '../../../models/buan_tasks/photo_report.dart';
 import '../../../models/buan_tasks/quiz.dart';
+import '../../../models/games/game.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/home/home_feed.dart';
 import '../../../models/home/home_items.dart';
@@ -83,7 +86,11 @@ abstract final class BuanMappers {
     quizType: BuanTaskType.quiz,
     'FOTOGRAF': BuanTaskType.photo,
     'FIKIR': BuanTaskType.idea,
+    gameType: BuanTaskType.games,
   };
+
+  /// Oyun puanı görev türü (`GorevTuru.OYUN`): her oyunun kendi görevi var, listede tek satırda ([_games]).
+  static const gameType = 'OYUN';
 
   /// Bilgi yarışması görev türü (`GorevTuru.BILGI_YARISMASI`). Quiz varlığı yalnız bu türle belirlenir: canlıdaki
   /// "Cevapla Kazan" adlı `ANKET` görevi anket kalır.
@@ -143,15 +150,55 @@ abstract final class BuanMappers {
       if (j is Map) j.cast<String, dynamic>(),
   ];
 
-  /// `GET buan/gorevler` → bölümler (boş bölüm yok).
+  static bool _isGame(Map<String, dynamic> j) => _str(j['tur']).toUpperCase() == gameType;
+
+  /// `GET buan/gorevler` → bölümler (boş bölüm yok). Oyun görevleri tek satırdır ([_games]): 13 ayrı kart listeyi
+  /// doldurmasın. Satır, ilk oyunun bölümünde ve yerinde durur.
   static List<BuanTaskGroup> groups(Object? data) {
-    final all = rows(data).where((j) => _inApp(j) && _playable(j)).toList();
+    final all = rows(data).where((j) => _inApp(j) && _playable(j) && !GameIds.retiredTasks.contains(_str(j['kod']))).toList();
+    final games = all.where(_isGame).toList();
     return [
       for (final MapEntry(key: code, value: (id, title, note)) in _groups.entries)
-        if (all.where((j) => _groupOf(j) == code).toList() case final list when list.isNotEmpty)
-          BuanTaskGroup(id: id, title: title, note: note, tasks: [for (final j in list) task(j)]),
+        if ([
+              for (final j in all)
+                if (_groupOf(j) == code && (!_isGame(j) || identical(j, games.first))) _isGame(j) ? _games(games) : task(j),
+            ]
+            case final list when list.isNotEmpty)
+          BuanTaskGroup(id: id, title: title, note: note, tasks: list),
     ];
   }
+
+  /// Bütün oyun görevleri tek kartta: "Oyna Kazan". Ödül "+5–65": bir oyunun puanı ile bugün hâlâ alınabilecek toplam.
+  /// İlerleme puanı alınan oyunların oranı; hepsi alınınca kart yarına kadar kilitli. Metinleri ekran çevirir
+  /// (`buanTaskTitle`).
+  static BuanTask _games(List<Map<String, dynamic>> list) {
+    final tasks = [for (final j in list) task(j)];
+    final open = tasks.where((t) => t.status == BuanTaskStatus.available).toList();
+    final earned = tasks.where((t) => t.isDone || t.lock == BuanTaskLock.limit).length;
+    final shown = open.isEmpty ? tasks : open;
+    final points = shown.map((t) => t.points).reduce(math.min);
+    final next = [for (final t in tasks) ?t.availableAt]..sort();
+    final first = shown.firstWhere((t) => t.lock == BuanTaskLock.limit, orElse: () => shown.first);
+    return BuanTask(
+      id: GameIds.allGamesTask,
+      type: BuanTaskType.games,
+      title: gamesTitle,
+      subtitle: gamesSubtitle,
+      points: points,
+      pointsMax: shown.fold<int>(0, (sum, t) => sum + t.points),
+      status: open.isEmpty ? first.status : BuanTaskStatus.available,
+      lock: open.isEmpty ? first.lock : BuanTaskLock.none,
+      availableAt: open.isEmpty && first.lock == BuanTaskLock.limit ? next.firstOrNull : null,
+      minAge: open.isEmpty ? first.minAge : null,
+      maxAge: open.isEmpty ? first.maxAge : null,
+      progress: earned == 0 ? null : earned / tasks.length,
+      tile: _typeTiles[BuanTaskType.games],
+      needsApproval: false,
+    );
+  }
+
+  static const gamesTitle = 'Oyna Kazan';
+  static const gamesSubtitle = 'Her oyundan günde bir kez puan alırsın.';
 
   /// "Günde 1", "3 günde 1", "Haftada 2", "2 haftada 1", "Ayda 4", "1 kez" (tasarımdaki biçim).
   static String? frequency(Object? kind, int n) => switch (_str(kind).toUpperCase()) {
@@ -251,6 +298,7 @@ abstract final class BuanMappers {
     BuanTaskType.attend: 4,
     BuanTaskType.photo: 2,
     BuanTaskType.appLogin: 3,
+    BuanTaskType.games: 6,
   };
 
   /// [homeLook] ikon anahtarı → karo rengi ([_typeTiles]'taki karşılık türün rengi).
@@ -725,6 +773,7 @@ abstract final class BuanMappers {
       link: switch (t.type) {
         BuanTaskType.spin => const AppLink(type: 'dailySpin'),
         BuanTaskType.steps => const AppLink(type: 'steps'),
+        BuanTaskType.games => const AppLink(type: 'games'),
         // Video görevi oynatıcıda, kendi koduyla (birden çok izleme görevi olabilir).
         BuanTaskType.watch => AppLink(type: 'watchEarn', id: t.id),
         // Bilgi yarışması kendi ekranında, görev koduyla (`?gorev=`); kilitli ya da biten görev de oraya açılır, ekran
@@ -763,6 +812,7 @@ abstract final class BuanMappers {
     BuanTaskType.invite: ('invite', 'yellow'),
     BuanTaskType.volunteer: ('heart', 'pink'),
     BuanTaskType.photo: ('camera', 'purple'),
+    BuanTaskType.games: ('game', 'yellow'),
   };
 
   /// Başlıktaki sözcük → görünüm; sıra önemli ("Ankete katıl" anket, "Etkinliğe katıl" etkinlik).

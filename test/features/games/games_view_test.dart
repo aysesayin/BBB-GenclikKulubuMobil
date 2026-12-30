@@ -5,17 +5,16 @@ import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
-import 'package:bbb_genclik_kulubu_app/data/models/games/tour_reward.dart';
-import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/game_day_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/data/game_records.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/games_routes.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/view/games_view.dart';
-import 'package:bbb_genclik_kulubu_app/features/games/widgets/daily_tour_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_cards.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_next_button.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/hub/game_day_card.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/memory_game_view.dart';
-import 'package:bbb_genclik_kulubu_app/features/games/widgets/tour_next_button.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,15 +38,15 @@ void main() {
   setUp(() async {
     repo = _Repo();
     when(() => repo.tournament()).thenAnswer((_) async => const Success(null));
-    when(() => repo.tourRules()).thenAnswer((_) async => const Success(TourRewardRules.none));
-    when(() => repo.claimTourIfDue()).thenAnswer((_) async {});
     await sl.reset();
     sl.registerSingleton<GamesRepository>(repo);
   });
 
   tearDown(() => sl.reset());
 
-  testWidgets('oyundan dönünce liste yenilenir: kart yeni hakkı gösterir, sonraki açılışa güncel oyun gider', (t) async {
+  testWidgets('oyundan dönünce liste yenilenir: kartta puan yerine "Bugün alındı" yazar, sonraki açılışa güncel oyun gider', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    sl.registerSingleton<GameDayController>(GameDayController(await CacheStore.create()));
     final n = DateTime.now();
     final tomorrow = DateTime(n.year, n.month, n.day + 1);
     var played = false;
@@ -86,7 +85,8 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.text('Bugün 1/1 hak'), findsOneWidget);
+    expect(find.textContaining('+100'), findsOneWidget);
+    expect(find.text('Bugün alındı'), findsNothing);
 
     await t.tap(find.text('Günün Kelimesi'));
     await t.pumpAndSettle();
@@ -94,8 +94,8 @@ void main() {
     await t.pumpAndSettle();
 
     verify(() => repo.games()).called(2);
-    expect(find.text('Bugün 0/1 hak'), findsOneWidget);
-    expect(find.text('Yeni hak: yarın'), findsOneWidget);
+    expect(find.text('Bugün alındı'), findsOneWidget);
+    expect(find.textContaining('+100'), findsNothing);
 
     await t.tap(find.text('Günün Kelimesi'));
     await t.pumpAndSettle();
@@ -148,31 +148,30 @@ void main() {
     });
   });
 
-  group('Günün Turu', () {
-    late DailyTourController tour;
-    // 16 Aralık 2026'nın turu: Bursa Yapbozu, Dörtlü Bul, Hangisi Daha Eski?
-    final now = DateTime(2026, 12, 16, 10);
-    const catalog = [
-      word,
-      Game(id: GameIds.whereIsIt, title: 'Nerede Bu?', kind: GameKind.whereIsIt),
-      Game(id: GameIds.puzzle, title: 'Bursa Yapbozu', kind: GameKind.puzzle),
-      Game(id: GameIds.groups, title: 'Dörtlü Bul', kind: GameKind.groups),
-      Game(id: GameIds.older, title: 'Hangisi Daha Eski?', kind: GameKind.older),
-      Game(id: GameIds.memory, title: 'Hafıza Kartları', kind: GameKind.memory),
+  group('günün puanları', () {
+    late GameDayController day;
+    final now = DateTime(2026, 12, 30, 10);
+    Game paid(String id, String title, GameKind kind) => Game(id: id, title: title, kind: kind, reward: 5, playsPerDay: 1, playsLeft: 1);
+    final catalog = [
+      paid(GameIds.dailyWord, 'Günün Kelimesi', GameKind.dailyWord),
+      paid(GameIds.puzzle, 'Bursa Yapbozu', GameKind.puzzle),
+      paid(GameIds.groups, 'Dörtlü Bul', GameKind.groups),
+      paid(GameIds.memory, 'Hafıza Kartları', GameKind.memory),
     ];
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
-      tour = DailyTourController(await CacheStore.create(), clock: () => now);
-      sl.registerSingleton<DailyTourController>(tour);
-      when(() => repo.games()).thenAnswer((_) async => const Success(catalog));
+      day = GameDayController(await CacheStore.create(), clock: () => now);
+      sl.registerSingleton<GameDayController>(day);
+      when(() => repo.games()).thenAnswer((_) async => Success(catalog));
     });
 
-    Future<void> finish(WidgetTester t, String id, {bool success = true, String? summary}) =>
-        t.runAsync(() => tour.markFinished(id, GameFinish(sessionId: id, durationMs: 1, success: success, summary: summary)));
+    Future<void> earn(WidgetTester t, String id) => t.runAsync(() async {
+      await day.markFinished(id, GameFinish(sessionId: id, durationMs: 1));
+      await day.markClaimed(id);
+    });
 
-    // Sayfanın tamamı çizilsin (liste tembel kurulur): uzun ekran. Kutlama konfetisi kapalı ("Hareketi azalt"):
-    // pumpAndSettle konfetinin bitmesini beklemesin; kutlamanın istenip istenmediği yine `play`'den okunur.
+    // Sayfanın tamamı çizilsin (liste tembel kurulur): uzun ekran.
     Future<void> pumpGames(WidgetTester t, {String locale = 'tr', ThemeData? theme, double scale = 1, Size size = const Size(400, 2400)}) async {
       t.view
         ..physicalSize = size * 3
@@ -181,10 +180,10 @@ void main() {
       final router = GoRouter(
         routes: [
           GoRoute(path: '/', builder: (_, _) => const GamesView()),
-          for (final id in DailyTourController.pool)
+          for (final g in catalog)
             GoRoute(
-              path: GameRoutes.of(id)!,
-              builder: (c, s) => _FakeGame(id: id, tour: tour),
+              path: GameRoutes.of(g.id) ?? GameRoutes.memory,
+              builder: (c, s) => _FakeGame(id: g.id, day: day),
             ),
         ],
       );
@@ -205,130 +204,96 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    List<String> otherGames(WidgetTester t) => [for (final c in t.widgetList<GameCard>(find.byType(GameCard))) c.game.id];
+    Finder card(String id) => find.byWidgetPredicate((w) => w is GameCard && w.game.id == id);
+    Finder on(String id, String text) => find.descendant(of: card(id), matching: find.textContaining(text));
 
-    testWidgets('tur kartı: gün, 0/3, ilk adım açık, diğerleri kilitli; "Diğer oyunlar" turdakileri içermez', (t) async {
+    testWidgets('özet kartı ızgaranın üstünde: 0/4, 0/20 BUAN; her kartta +5', (t) async {
       await pumpGames(t);
-      expect(find.byType(DailyTourCard), findsOneWidget);
-      expect(find.text('Günün Turu'), findsOneWidget);
-      expect(find.text('16 Aralık'), findsOneWidget);
-      expect(find.text('0/3'), findsOneWidget);
-      expect(find.text('Tur 0/3'), findsOneWidget, reason: 'özet şeridi');
-      expect(find.text('Oyna'), findsOneWidget);
-      expect(find.text('Diğer oyunlar'), findsOneWidget);
-      expect(otherGames(t), [GameIds.dailyWord, GameIds.whereIsIt, GameIds.memory]);
-      for (final name in ['Bursa Yapbozu', 'Dörtlü Bul', 'Hangisi Daha Eski?']) {
-        expect(find.descendant(of: find.byType(DailyTourCard), matching: find.text(name)), findsOneWidget);
+      expect(find.byType(GameDayCard), findsOneWidget);
+      expect(find.text('0/4 oyundan puan aldın'), findsOneWidget);
+      expect(find.text('0/20 BUAN'), findsOneWidget);
+      for (final g in catalog) {
+        expect(on(g.id, '+5'), findsOneWidget, reason: g.id);
       }
-      expect(find.textContaining('Bilgi'), findsNothing);
-      expect(find.textContaining('BUAN'), findsNothing, reason: 'panelde tur kuralı yok: puan sözü yok');
-      expect(find.text('Bu hafta 0/7 hatasız gün'), findsOneWidget, reason: 'hafta şeridi kuralsız da görünür');
-      // Sıra: tur, diğer oyunlar, turnuva (yok).
-      expect(t.getRect(find.byType(DailyTourCard)).bottom, lessThan(t.getRect(find.text('Diğer oyunlar')).top));
+      expect(t.getRect(find.byType(GameDayCard)).bottom, lessThan(t.getRect(card(GameIds.dailyWord)).top));
+      expect(find.textContaining('Günün Turu'), findsNothing);
     });
 
-    testWidgets('kilitli adıma dokununca kısa mesaj; oyun açılmaz', (t) async {
+    testWidgets('puanı alınan oyun: kartında "Bugün alındı", özet ilerler; kaybedilen "Bugün oynandı"', (t) async {
       await pumpGames(t);
-      await t.tap(find.text('Dörtlü Bul'));
-      await t.pump();
-      expect(find.text('Önce Bursa Yapbozu oyununu bitir'), findsOneWidget);
+      await earn(t, GameIds.memory);
+      await t.runAsync(() => day.markFinished(GameIds.puzzle, const GameFinish(sessionId: 'p', durationMs: 1, success: false)));
       await t.pumpAndSettle();
-      expect(find.text('oyun:${GameIds.groups}'), findsNothing);
-      await t.tap(find.text('Hangisi Daha Eski?'));
-      await t.pump();
-      expect(find.text('Önce Bursa Yapbozu oyununu bitir'), findsOneWidget, reason: 'sıradaki adımı söyler');
+      expect(find.text('1/4 oyundan puan aldın'), findsOneWidget);
+      expect(find.text('5/20 BUAN'), findsOneWidget);
+      expect(on(GameIds.memory, 'Bugün alındı'), findsOneWidget);
+      expect(on(GameIds.memory, '+5'), findsNothing);
+      expect(on(GameIds.puzzle, 'Bugün oynandı'), findsOneWidget);
+      expect(on(GameIds.puzzle, '+5'), findsNothing, reason: 'bugünkü bulmaca kaybedildi');
+      expect(on(GameIds.groups, '+5'), findsOneWidget);
     });
 
-    testWidgets('ilk adım bitince (kayıp da) ikinci adım açılır; özet adımda, liste tazelenir', (t) async {
+    testWidgets('hepsi alınınca kutlama metni', (t) async {
+      for (final g in catalog) {
+        await earn(t, g.id);
+      }
       await pumpGames(t);
-      await t.tap(find.text('Oyna'));
+      expect(find.text('Hepsi tamam!'), findsOneWidget);
+      expect(find.text('20/20 BUAN'), findsOneWidget);
+    });
+
+    testWidgets('oyun bitince sıradaki puanlı oyuna geçilir, sayfaya dönünce liste tazelenir', (t) async {
+      await pumpGames(t);
+      await t.tap(card(GameIds.dailyWord));
+      await t.pumpAndSettle();
+      await t.tap(find.text('kazan'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Sıradaki: Bursa Yapbozu'));
       await t.pumpAndSettle();
       expect(find.text('oyun:${GameIds.puzzle}'), findsOneWidget);
-      await t.tap(find.text('kaybet'));
+      await t.tap(find.text('geri'));
       await t.pumpAndSettle();
-
-      expect(find.text('1/3'), findsOneWidget);
-      expect(find.text('Bu sefer olmadı · 1:24'), findsOneWidget);
       verify(() => repo.games()).called(2);
-      await t.tap(find.text('Dörtlü Bul'));
-      await t.pumpAndSettle();
-      expect(find.text('oyun:${GameIds.groups}'), findsOneWidget);
-      expect(find.text('Önce Bursa Yapbozu oyununu bitir'), findsNothing);
+      expect(find.text('1/4 oyundan puan aldın'), findsOneWidget);
     });
 
-    testWidgets('derin bağlantıyla bitirilen oyun turda sayılır; turda olmayan günlük oyun "Bugün oynandı"', (t) async {
-      await finish(t, GameIds.groups, summary: 'Dörtlü Bul · 1 hata');
-      await finish(t, GameIds.dailyWord, summary: 'Günün Kelimesi · 4/6');
+    testWidgets('panelde puanlı oyun yoksa ya da günlük kayıt yoksa özet kartı yok, bütün oyunlar listede', (t) async {
+      when(() => repo.games()).thenAnswer((_) async => Success([for (final g in catalog) g.copyWith(reward: 0, playsPerDay: null)]));
       await pumpGames(t);
-      expect(find.text('1/3'), findsOneWidget);
-      expect(find.text('1 hata'), findsOneWidget);
-      expect(find.text('Bugün oynandı'), findsOneWidget);
-      final card = find.ancestor(of: find.text('Bugün oynandı'), matching: find.byType(GameCard));
-      expect(t.widget<GameCard>(card).game.id, GameIds.dailyWord);
-      expect(find.text('Oyna'), findsNWidgets(2), reason: 'ilk adım ve bitmiş adımdan sonraki adım açık');
-    });
+      expect(find.byType(GameDayCard), findsNothing);
+      expect(find.textContaining('BUAN'), findsNothing);
+      expect(find.byType(GameCard), findsNWidgets(4));
 
-    testWidgets('tur bitince özet kartı: ✓/✗ ve özetler, tek Paylaş; kutlama bir kez', (t) async {
-      await finish(t, GameIds.puzzle, summary: 'Bursa Yapbozu · 1:24');
-      await finish(t, GameIds.groups, success: false, summary: 'Dörtlü Bul · 4 hata');
-      await finish(t, GameIds.older, summary: 'Hangisi Daha Eski? · 7 seri');
-      await pumpGames(t);
-      expect(find.text('Tur tamam!'), findsOneWidget);
-      expect(find.text('3/3'), findsOneWidget);
-      expect(find.text('1:24'), findsOneWidget);
-      expect(find.text('Bu sefer olmadı · 4 hata'), findsOneWidget);
-      expect(find.text('7 seri'), findsOneWidget);
-      expect(find.text('Paylaş'), findsOneWidget);
-      expect(find.text('Oyna'), findsNothing);
-      expect(t.widget<CelebrationOverlay>(find.byType(CelebrationOverlay)).play, isTrue);
-      expect(tour.shouldCelebrate, isFalse);
-      expect(
-        tour.shareText(title: 'Bursa Günün Turu · 16 Aralık', gameName: (id) => catalog.firstWhere((g) => g.id == id).title),
-        'Bursa Günün Turu · 16 Aralık\n🟩 Bursa Yapbozu · 1:24\n🟥 Dörtlü Bul\n🟩 Hangisi Daha Eski? · 7 seri\n',
-      );
-
-      // Sayfa yeniden açılınca kutlama tekrar etmez.
       await t.pumpWidget(const SizedBox());
+      await sl.unregister<GameDayController>();
+      when(() => repo.games()).thenAnswer((_) async => Success(catalog));
       await pumpGames(t);
-      expect(t.widget<CelebrationOverlay>(find.byType(CelebrationOverlay)).play, isFalse);
-      expect(find.text('Paylaş'), findsOneWidget);
+      expect(find.byType(GameDayCard), findsNothing);
+      expect(find.byType(GameCard), findsNWidgets(4));
     });
 
-    testWidgets('tur deposu kayıtlı değilse tur kartı yok, tüm oyunlar listede', (t) async {
-      await sl.unregister<DailyTourController>();
-      await pumpGames(t);
-      expect(find.byType(DailyTourCard), findsNothing);
-      expect(find.text('Diğer oyunlar'), findsNothing);
-      expect(find.text('Tüm oyunlar'), findsOneWidget);
-      expect(otherGames(t), [for (final g in catalog) g.id]);
-    });
-
-    // 320 px, sayfa kenar boşluğu 20: tur kartı ve oyun kartları en büyük yazıda, iki dilde, açık/koyu temada sığar.
+    // 320 px, sayfa kenar boşluğu 20: özet ve oyun kartları en büyük yazıda, iki dilde, açık/koyu temada sığar.
     for (final locale in ['tr', 'en']) {
       for (final dark in [false, true]) {
-        testWidgets('320 px, $locale, yazı 2.0, ${dark ? 'koyu' : 'açık'}: taşma yok (boş, yarım ve biten tur)', (t) async {
+        testWidgets('320 px, $locale, yazı 2.0, ${dark ? 'koyu' : 'açık'}: taşma yok (boş, yarım ve biten gün)', (t) async {
           when(() => repo.tournament()).thenAnswer(
-            (_) async => Success(Tournament(id: 't', title: 'Bursa Bilgi Turnuvası', gameId: GameIds.quiz, totalPrize: 5000, endsAt: DateTime(2026, 12, 20), rank: 37, participants: 1284)),
+            (_) async => Success(Tournament(id: 't', title: 'Bursa Bilgi Turnuvası', gameId: GameIds.quiz, totalPrize: 5000, endsAt: DateTime(2027, 1, 3), rank: 37, participants: 1284)),
           );
-          final theme = dark ? AppTheme.dark : AppTheme.light;
-          await pumpGames(t, locale: locale, theme: theme, scale: 2, size: const Size(320, 4000));
+          await pumpGames(t, locale: locale, theme: dark ? AppTheme.dark : AppTheme.light, scale: 2, size: const Size(320, 4000));
           expect(t.takeException(), isNull);
-          expect(t.getRect(find.byType(DailyTourCard)).width, 280);
+          expect(t.getRect(find.byType(GameDayCard)).width, 280);
 
-          await finish(t, GameIds.puzzle, success: false, summary: 'Bursa Yapbozu · 1:24');
-          await finish(t, GameIds.dailyWord, summary: 'Günün Kelimesi · 4/6');
+          await earn(t, GameIds.memory);
           await t.pumpAndSettle();
           expect(t.takeException(), isNull);
-
-          await finish(t, GameIds.groups, summary: 'Dörtlü Bul · 0 hata');
-          await finish(t, GameIds.older, summary: 'Hangisi Daha Eski? · 12 seri');
+          for (final g in catalog) {
+            await earn(t, g.id);
+          }
           await t.pumpAndSettle();
           expect(t.takeException(), isNull);
-          expect(find.text(locale == 'tr' ? 'Paylaş' : 'Share'), findsOneWidget);
-          expect(find.byType(GameCard), findsNWidgets(3));
           expect(find.byType(TournamentCard), findsOneWidget);
           for (final r in [
-            t.getRect(find.byType(DailyTourCard)),
+            t.getRect(find.byType(GameDayCard)),
             for (final e in find.byType(GameCard).evaluate()) t.getRect(find.byWidget(e.widget)),
           ]) {
             expect(r.right, lessThanOrEqualTo(300));
@@ -336,76 +301,11 @@ void main() {
         });
       }
     }
-
-    // Tur puanı (karar 17 Ara): kart panel kuralını, haftayı ve bugünün sonucunu depodan okur; depo değişince güncellenir.
-    group('puan satırı ve hafta şeridi', () {
-      const rules = TourRewardRules(daily: TourRewardRule(amount: 15), weekly: TourRewardRule(amount: 95));
-
-      setUp(() => when(() => repo.tourRules()).thenAnswer((_) async => const Success(rules)));
-
-      /// Bu haftanın geçmiş [days] gününü (pazartesiden) hatasız bitmiş say: o günün saatiyle ayrı bir tur deposu yazar.
-      Future<void> perfectDays(WidgetTester t, int days) => t.runAsync(() async {
-        for (var i = 0; i < days; i++) {
-          final day = DateTime(2026, 12, 14 + i, 10);
-          final past = DailyTourController(await CacheStore.create(), clock: () => day);
-          for (final s in past.today!.steps) {
-            await past.markFinished(s.gameId, GameFinish(sessionId: s.gameId, durationMs: 1, success: true));
-          }
-        }
-      });
-
-      testWidgets('kural gelince: "Üçünü de doğru bitir +15 BUAN"; pazartesi ve salı hatasızsa "7/7 olursa +95 BUAN bonus"', (t) async {
-        await perfectDays(t, 2);
-        await pumpGames(t);
-        expect(tour.rules, rules);
-        expect(find.text('Üçünü de doğru bitir'), findsOneWidget);
-        expect(find.text('+15 BUAN'), findsOneWidget);
-        expect(find.text('Bu hafta 2/7 hatasız gün'), findsOneWidget);
-        expect(find.text('7/7 olursa +95 BUAN bonus'), findsOneWidget);
-      });
-
-      testWidgets('bir oyun kaybedilince bugün tur puanı yok, tur sürer; geçmiş gün oynanmadıysa hafta bonusu kaçtı', (t) async {
-        await pumpGames(t);
-        expect(find.text('Bu haftanın bonusu kaçtı, pazartesi yeniden'), findsOneWidget, reason: 'pazartesi ve salı oynanmadı');
-
-        await finish(t, GameIds.puzzle, success: false);
-        await t.pumpAndSettle();
-        expect(find.text('Bir oyun kaçtı: bugün tur puanı yok'), findsOneWidget);
-        expect(find.text('Turu yine bitirebilirsin, yarın yeni şans var.'), findsOneWidget);
-        expect(find.text('Oyna'), findsOneWidget, reason: 'sıradaki adım açık');
-        expect(find.text('Bu hafta 0/7 hatasız gün'), findsOneWidget);
-      });
-
-      testWidgets('üçü de doğru: işleniyor → sonuç kaydedilince "+15 BUAN kazandın"', (t) async {
-        await pumpGames(t);
-        await finish(t, GameIds.puzzle);
-        await finish(t, GameIds.groups);
-        await finish(t, GameIds.older);
-        await t.pumpAndSettle();
-        expect(find.text('Tur puanın işleniyor…'), findsOneWidget);
-        expect(find.text('Bu hafta 1/7 hatasız gün'), findsOneWidget);
-
-        await t.runAsync(() => tour.saveClaim(TourRewardKind.daily, const GameScoreResult(awarded: 15)));
-        await t.pumpAndSettle();
-        expect(find.text('+15 BUAN kazandın'), findsOneWidget);
-        expect(find.text('Tur puanın işleniyor…'), findsNothing);
-      });
-
-      testWidgets('misafir: "Tur puanı için giriş yap"', (t) async {
-        await finish(t, GameIds.puzzle);
-        await finish(t, GameIds.groups);
-        await finish(t, GameIds.older);
-        await t.runAsync(() => tour.saveClaim(TourRewardKind.daily, const GameScoreResult(signInRequired: true)));
-        await pumpGames(t);
-        expect(find.text('Tur puanı için giriş yap'), findsOneWidget);
-      });
-    });
   });
 
   group('Oyun merkezi: süzgeç, rekor, Yeni', () {
-    late DailyTourController tour;
+    late GameDayController day;
     late GameRecords records;
-    // 16 Aralık 2026'nın turu (8 günlük oyunlu katalog): Mini Sudoku, Günün Kelimesi, Nerede Bu?
     final now = DateTime(2026, 12, 16, 10);
     const full = [
       word,
@@ -426,11 +326,11 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       final store = await CacheStore.create();
-      tour = DailyTourController(store, clock: () => now);
+      day = GameDayController(store, clock: () => now);
       records = GameRecords(store);
       sl
         ..registerSingleton<CacheStore>(store)
-        ..registerSingleton<DailyTourController>(tour)
+        ..registerSingleton<GameDayController>(day)
         ..registerSingleton<GameRecords>(records);
       when(() => repo.games()).thenAnswer((_) async => const Success(full));
     });
@@ -443,8 +343,8 @@ void main() {
       final router = GoRouter(
         routes: [
           GoRoute(path: '/', builder: (_, _) => const GamesView()),
-          for (final id in [...DailyTourController.pool, GameIds.speedTap, GameIds.mathSprint])
-            GoRoute(path: GameRoutes.of(id)!, builder: (c, s) => _FakeGame(id: id, tour: tour)),
+          for (final id in [...GameDayController.dailyGames, GameIds.speedTap, GameIds.mathSprint])
+            GoRoute(path: GameRoutes.of(id)!, builder: (c, s) => _FakeGame(id: id, day: day)),
         ],
       );
       addTearDown(router.dispose);
@@ -471,47 +371,23 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    testWidgets('kategori süzgeci: Tümü · Kelime · Zekâ · Hız · Bursa; turdakiler hiçbir kategoride ızgarada yok', (t) async {
+    testWidgets('kategori süzgeci: Tümü · Kelime · Zekâ · Hız · Bursa', (t) async {
       await pumpHub(t);
-      final all = [
-        GameIds.puzzle,
-        GameIds.groups,
-        GameIds.older,
-        GameIds.wordSearch,
-        GameIds.target,
-        GameIds.speedTap,
-        GameIds.mathSprint,
-        GameIds.memory,
-        GameIds.merge2048,
-        GameIds.chess,
-      ];
+      final all = [for (final g in full) g.id];
       expect(grid(t), all);
       expect(t.widget<FilterPill>(find.widgetWithText(FilterPill, 'Tümü')).selected, isTrue);
 
       await select(t, 'Kelime');
-      expect(grid(t), [GameIds.groups, GameIds.wordSearch]);
+      expect(grid(t), [GameIds.dailyWord, GameIds.groups, GameIds.wordSearch]);
       expect(t.widget<FilterPill>(find.widgetWithText(FilterPill, 'Kelime')).selected, isTrue);
       await select(t, 'Zekâ');
-      expect(grid(t), [GameIds.target, GameIds.merge2048, GameIds.chess], reason: 'Mini Sudoku bugün turda');
+      expect(grid(t), [GameIds.target, GameIds.sudoku, GameIds.merge2048, GameIds.chess]);
       await select(t, 'Hız');
       expect(grid(t), [GameIds.speedTap, GameIds.mathSprint]);
       await select(t, 'Bursa');
-      expect(grid(t), [GameIds.puzzle, GameIds.older, GameIds.memory]);
+      expect(grid(t), [GameIds.whereIsIt, GameIds.puzzle, GameIds.older, GameIds.memory]);
       await select(t, 'Tümü');
       expect(grid(t), all);
-    });
-
-    testWidgets('seçili kategorinin bütün oyunları turdaysa kısa boş durum', (t) async {
-      // 7 oyunlu katalogda tur: Dörtlü Bul, Hangisi Daha Eski?, Mini Sudoku → Zekâ'nın tek oyunu turda.
-      when(() => repo.games()).thenAnswer(
-        (_) async => Success([...full.take(5), full[10], full[7]]),
-      );
-      await pumpHub(t);
-      expect(tour.today!.steps.map((s) => s.gameId), [GameIds.groups, GameIds.older, GameIds.sudoku]);
-      await select(t, 'Zekâ');
-      expect(find.byType(GameCard), findsNothing);
-      expect(find.text('Bu kategorinin oyunları bugün Günün Turu’nda. Yukarıdan oyna!'), findsOneWidget);
-      expect(find.text('Diğer oyunlar'), findsOneWidget, reason: 'başlık ve süzgeç kalır');
     });
 
     testWidgets('rekor kartta ve özette; rekor değişince kart hemen güncellenir', (t) async {
@@ -524,7 +400,6 @@ void main() {
       expect(find.text('Rekor 32 doğru'), findsOneWidget);
       expect(find.text('2 rekor'), findsOneWidget);
       expect(find.text('Bugün 2 oyun'), findsOneWidget);
-      expect(find.text('Tur 0/3'), findsOneWidget);
 
       await t.runAsync(() => records.submit(GameIds.speedTap, 15004, lowerIsBetter: true));
       await t.pump();
@@ -536,16 +411,16 @@ void main() {
       await pumpHub(t);
       String? newOn(Element e) => (e.widget as GameCard).isNew ? (e.widget as GameCard).game.id : null;
       List<String> fresh() => [for (final e in find.byType(GameCard).evaluate()) ?newOn(e)];
-      // Mini Sudoku turda, Hızlı Parmak oynandı.
-      expect(fresh(), [GameIds.wordSearch, GameIds.target, GameIds.mathSprint, GameIds.merge2048, GameIds.chess]);
-      expect(find.text('YENİ'), findsNWidgets(5));
+      // Hızlı Parmak oynandı.
+      expect(fresh(), [GameIds.wordSearch, GameIds.target, GameIds.sudoku, GameIds.mathSprint, GameIds.merge2048, GameIds.chess]);
+      expect(find.text('YENİ'), findsNWidgets(6));
 
       await t.tap(find.text('Hedef Sayı'));
       await t.pumpAndSettle();
       expect(find.text('oyun:${GameIds.target}'), findsOneWidget);
       await t.tap(find.text('geri'));
       await t.pumpAndSettle();
-      expect(fresh(), [GameIds.wordSearch, GameIds.mathSprint, GameIds.merge2048, GameIds.chess], reason: 'açılan oyun bitmese de yeni değil');
+      expect(fresh(), [GameIds.wordSearch, GameIds.sudoku, GameIds.mathSprint, GameIds.merge2048, GameIds.chess], reason: 'açılan oyun bitmese de yeni değil');
     });
   });
 
@@ -577,16 +452,16 @@ void main() {
   });
 }
 
-/// Sahte oyun ekranı: bitince turu işaretler ve Oyunlar sayfasına döner; sonuç panelindeki gibi "Sıradaki" düğmesi.
+/// Sahte oyun ekranı: kazanınca puan alınır; altında sonuç panelindeki gibi "Sıradaki" düğmesi.
 class _FakeGame extends StatelessWidget {
-  const _FakeGame({required this.id, required this.tour});
+  const _FakeGame({required this.id, required this.day});
 
   final String id;
-  final DailyTourController tour;
+  final GameDayController day;
 
-  Future<void> _finish(BuildContext c, {required bool success}) async {
-    await tour.markFinished(id, GameFinish(sessionId: id, durationMs: 1, success: success, summary: 'Oyun · 1:24'));
-    if (c.mounted) c.pop();
+  Future<void> _win() async {
+    await day.markFinished(id, GameFinish(sessionId: id, durationMs: 1));
+    await day.markClaimed(id);
   }
 
   @override
@@ -594,10 +469,9 @@ class _FakeGame extends StatelessWidget {
     body: ListView(
       children: [
         Text('oyun:$id'),
-        TextButton(onPressed: () => _finish(context, success: true), child: const Text('kazan')),
-        TextButton(onPressed: () => _finish(context, success: false), child: const Text('kaybet')),
+        TextButton(onPressed: _win, child: const Text('kazan')),
         TextButton(onPressed: () => context.pop(), child: const Text('geri')),
-        TourNextButton(gameId: id),
+        GameNextButton(gameId: id),
       ],
     ),
   );

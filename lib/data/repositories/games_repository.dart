@@ -1,15 +1,9 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
-
 import '../../core/network/api_result.dart';
-import '../../core/utils/day_key.dart' show dayKeyOf;
 import '../models/games/game.dart';
 import '../models/games/game_settings.dart';
 import '../models/games/quiz_tour.dart';
-import '../models/games/tour_reward.dart';
 import '../services/games_service.dart';
-import 'daily_tour_store.dart';
+import 'game_day_store.dart';
 
 abstract interface class GamesRepository {
   Future<ApiResult<List<Game>>> games();
@@ -17,20 +11,13 @@ abstract interface class GamesRepository {
   /// Aktif turnuva yoksa `Success(null)`.
   Future<ApiResult<Tournament?>> tournament();
 
-  /// Oyun bitti: puan sunucuda. Misafirde istek atılmaz (`signInRequired`); başarısız oyunda puan istenmez.
+  /// Oyun bitti: puan sunucuda (panelde `oyun-<ad>` görevi). Hedefe ulaşılmadıysa ya da bulmaca daha önceki bir günde
+  /// çözüldüyse (`repeat`) puan istenmez; misafirde istek atılmaz (`signInRequired`).
   Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish result);
-
-  /// Günün Turu puan kuralları (panelde `oyun-gunun-turu`, `oyun-haftalik-tur`); kural yoksa [TourRewardRules.none].
-  Future<ApiResult<TourRewardRules>> tourRules();
 
   /// Panelin oyun ayarları: aç/kapat ve "doğru" eşiği. Uç yoksa [GameSettings.none]; hata [Failure] (varsa son ayar
   /// `cached`'te).
   Future<ApiResult<GameSettings>> gameSettings();
-
-  /// Hak edilen ve henüz istenmeyen tur puanını ister: bugünün turu hatasız bittiyse günlük, haftanın 7 günü de
-  /// hatasızsa haftalık bonus. Sonuç [DailyTourController.saveClaim] ile güne yazılır (controller dinleyenlere bildirir).
-  /// Oyun bitişi ve Oyunlar sayfası beklemeden çağırır; hata fırlatmaz. Süren istek varken gelen çağrı onu bekler.
-  Future<void> claimTourIfDue();
 
   /// "Nerede Bu?" turları (canlıda koordinatlı, görselli tesisler).
   Future<ApiResult<List<WhereRound>>> whereRounds();
@@ -46,16 +33,10 @@ abstract interface class GamesRepository {
 }
 
 class GamesRepositoryImpl implements GamesRepository {
-  GamesRepositoryImpl(this._s, {bool Function()? isGuest, DailyTourController? tour}) : _isGuest = isGuest ?? (() => false), _tour = tour;
+  GamesRepositoryImpl(this._s, {bool Function()? isGuest, GameDayController? day}) : _isGuest = isGuest ?? (() => false), _day = day;
   final GamesService _s;
   final bool Function() _isGuest;
-  final DailyTourController? _tour;
-
-  /// Kurallar bu oturumda alındı (kural yoksa da): [claimTourIfDue] boş kural için yeniden istemez.
-  bool _rulesLoaded = false;
-
-  /// Süren tur puanı isteği; ikinci çağrı yeni istek açmaz, bunu bekler.
-  Future<void>? _claiming;
+  final GameDayController? _day;
 
   @override
   Future<ApiResult<List<Game>>> games() => _s.games();
@@ -63,68 +44,30 @@ class GamesRepositoryImpl implements GamesRepository {
   Future<ApiResult<Tournament?>> tournament() => _s.tournament();
   @override
   Future<ApiResult<GameScoreResult>> finish(String gameId, GameFinish result) async {
-    // Oyunu bitirmek (kazansın kaybetsin, misafirde de) Günün Turu'nda adımı bitirir. Tur yazılamasa da sonuç gönderilir.
-    try {
-      await _tour?.markFinished(gameId, result);
-    } on Object {
-      // Tur isteğe bağlı: cihaz kaydı başarısızsa oyunun gönderimi takılmasın.
-    }
-    // Üçüncü doğru adım turun puanını açar: arka planda istenir, oyunun kendi sonucu beklemez.
-    unawaited(claimTourIfDue());
+    final day = _day;
+    // Oyun bitti (kazansın kaybetsin, misafirde de): bugünün kaydına yazılır.
+    final repeat = day != null && (await _local(() => day.markFinished(gameId, result)) ?? false);
     if (!result.success) return const Success(GameScoreResult());
+    if (repeat) return const Success(GameScoreResult(repeat: true));
     if (_isGuest()) return const Success(GameScoreResult(signInRequired: true));
-    return _s.finish(gameId, result);
+    final r = await _s.finish(gameId, result);
+    if (r case Success(:final data) when data.awarded > 0 || data.alreadyClaimed || data.pending) {
+      if (day != null) await _local(() => day.markClaimed(gameId));
+    }
+    return r;
+  }
+
+  /// Cihaz kaydı isteğe bağlı: yazılamazsa oyunun gönderimi takılmaz (null döner).
+  static Future<T?> _local<T>(Future<T> Function() write) async {
+    try {
+      return await write();
+    } on Object {
+      return null;
+    }
   }
 
   @override
   Future<ApiResult<GameSettings>> gameSettings() => _s.gameSettings();
-
-  @override
-  Future<ApiResult<TourRewardRules>> tourRules() async {
-    final r = await _s.tourRules();
-    if (r is Success<TourRewardRules>) _rulesLoaded = true;
-    return r;
-  }
-
-  @override
-  Future<void> claimTourIfDue() => _claiming ??= _claimTour().whenComplete(() => _claiming = null);
-
-  Future<void> _claimTour() async {
-    try {
-      final tour = _tour;
-      final today = tour?.today;
-      if (tour == null || today == null || !today.perfect) return;
-      // Misafirken alınan "giriş yap" sonucu yalnız bellekte: giriş yapıldıysa düşer, puan şimdi istenir.
-      if (!_isGuest()) tour.clearSignInRequired();
-      // Oyunlar sayfası açılmadan (derin bağlantıyla) biten turda kurallar henüz yok: bir kez istenir.
-      if (!_rulesLoaded && tour.rules == TourRewardRules.none) {
-        if (await tourRules() case Success(:final data)) tour.rules = data;
-      }
-      if (tour.dailyClaimDue) {
-        await _claim(tour, TourRewardKind.daily, key: 'tour-${today.day}', summary: 'Günün Turu · ${today.correctCount}/${today.steps.length}');
-      }
-      if (tour.weeklyClaimDue) {
-        final week = tour.week;
-        await _claim(
-          tour,
-          TourRewardKind.weekly,
-          key: 'tour-week-${dayKeyOf(week.days.first.date)}',
-          summary: 'Haftalık Tur · ${week.perfectCount}/${TourWeek.bonusDays}',
-        );
-      }
-    } on Object catch (e) {
-      // Cihaz kaydı yazılamadı vb.: puan sonraki tetikte (oyun bitişi, Oyunlar sayfası) yeniden istenir.
-      debugPrint('[games] tur puanı: $e');
-    }
-  }
-
-  /// Misafirde istek yok ("giriş yap", yalnız bellekte). Sunucunun cevabı (puan, hak doldu, onayda, puansız) güne
-  /// yazılır; ağ/sunucu hatası yazılmaz, sonra yeniden istenir. [key] dönemin `Idempotency-Key`'i: yeniden deneme çift
-  /// puan vermez.
-  Future<void> _claim(DailyTourController tour, TourRewardKind kind, {required String key, required String summary}) async {
-    if (_isGuest()) return tour.saveClaim(kind, const GameScoreResult(signInRequired: true));
-    if (await _s.claimTour(kind, key: key, summary: summary) case Success(:final data)) await tour.saveClaim(kind, data);
-  }
 
   @override
   Future<ApiResult<List<WhereRound>>> whereRounds() => _s.whereRounds();

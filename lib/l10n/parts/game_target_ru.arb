@@ -38,13 +38,13 @@
   "gameTargetDaySolution": "Решение дня",
   "gameTargetShareWon": "{name} {day} · 🎯 {target} · {count, plural, one{{count} шаг} few{{count} шага} many{{count} шагов} other{{count} шага}}",
   "gameTargetShareLost": "{name} {day} · 🎯 {target} · ближайшее {nearest}",
-  "gameTargetRule": "Для тура достаточно подойти к цели на {count}",
-  "gameTargetRuleReached": "Для тура уже достаточно близко: можно закончить с {value}",
+  "gameTargetRule": "Достаточно подойти к цели на {count}",
+  "gameTargetRuleReached": "Уже достаточно близко: можно закончить с {value}",
   "gameTargetSettle": "Закончить с {value}",
   "gameTargetSettleTitle": "Закончить с {value}?",
-  "gameTargetSettleBody": "Вы достаточно близко к цели, для Тура дня этот результат засчитается. После завершения вы увидите решение дня.",
+  "gameTargetSettleBody": "Вы достаточно близко к цели, этот результат засчитается. После завершения вы увидите решение дня.",
   "gameTargetSettleConfirm": "Закончить",
   "gameTargetSettledHeadline": "Очень близко!",
   "gameTargetSettledBody": "Вы закончили с {nearest}, отклонение от цели — {count}.",
-  "gameTargetThresholdTour": "Для Тура дня хватило бы отклонения от цели на {max}."
+  "gameTargetThresholdNote": "Хватило бы отклонения от цели на {max}."
 }

@@ -6,7 +6,10 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../data/models/games/game.dart';
+import '../../../../data/models/games/game_settings.dart';
+import '../../../../data/repositories/games_repository.dart';
 import '../../data/game_records.dart';
+import '../../view_model/game_reward_mixin.dart';
 import '../data/sprint_question.dart';
 
 /// Ekranın evresi.
@@ -27,15 +30,22 @@ enum SprintPhase {
   finished,
 }
 
-/// Hızlı Hesap: 60 saniyede olabildiğince çok işlem. Sınırsız, puansız ve günlük değil; rekor (doğru sayısı) cihazda
-/// [GameRecords] ile tutulur.
+/// Hızlı Hesap: 60 saniyede olabildiğince çok işlem. Sınırsız, günlük değil; rekor (doğru sayısı) cihazda [GameRecords]
+/// ile tutulur. Puan (günde bir): doğru sayısı [threshold]'a ulaştıysa ([goalMet]) sonuç gönderilir.
 ///
 /// Zamanı ekran sürer ([advance], ekrandaki `Ticker`): view model'de zamanlayıcı yoktur, ekran kapanınca geride iş
 /// kalmaz; testte süre elle ilerletilir. Yanlış cevap süreden [penalty] düşer, seriyi sıfırlar ve doğru cevap [revealLength]
 /// boyunca gösterilir; doğru cevapta sıradaki soru hemen gelir. Zorluk doğru sayısıyla artar ([SprintLevel]).
-class MathSprintViewModel extends BaseViewModel {
-  MathSprintViewModel({GameRecords? records, math.Random? random, this.runLength = defaultRunLength})
-    : _records = records ?? sl<GameRecords>(),
+class MathSprintViewModel extends BaseViewModel with GameRewardMixin {
+  MathSprintViewModel({
+    GameRecords? records,
+    GamesRepository? repository,
+    int? threshold,
+    math.Random? random,
+    this.runLength = defaultRunLength,
+  }) : _records = records ?? sl<GameRecords>(),
+      rewardRepository = repository ?? gamesRepositoryOrNull(),
+      threshold = GameThreshold.defaults[GameIds.mathSprint]!.clamp(threshold),
       _gen = SprintQuestionGenerator(random);
 
   static const defaultRunLength = Duration(seconds: 60);
@@ -48,6 +58,15 @@ class MathSprintViewModel extends BaseViewModel {
   static const hurryAt = Duration(seconds: 10);
 
   final Duration runLength;
+
+  @override
+  final GamesRepository? rewardRepository;
+
+  @override
+  String get rewardGameId => GameIds.mathSprint;
+
+  /// Puan hedefi: en az kaç doğru (panelden).
+  final int threshold;
   final GameRecords _records;
   final SprintQuestionGenerator _gen;
 
@@ -116,6 +135,9 @@ class MathSprintViewModel extends BaseViewModel {
   int get best => math.max(_previousBest ?? 0, _correct);
   bool get newRecord => _newRecord;
 
+  /// Doğru sayısı puan hedefine ulaştı.
+  bool get goalMet => _correct >= threshold;
+
   /// Başla / Tekrar oyna: sayaçlar sıfırlanır, 3-2-1 başlar.
   void start() {
     if (inRun) return;
@@ -127,6 +149,7 @@ class MathSprintViewModel extends BaseViewModel {
     _penaltyLeft = Duration.zero;
     _correct = _wrong = _streak = _bestStreak = 0;
     _newRecord = false;
+    clearReward();
     _beginCountdown();
   }
 
@@ -233,6 +256,18 @@ class MathSprintViewModel extends BaseViewModel {
     notify();
     // Yerel kayıt: bellekte hemen yazılır (yeni oyunun başlangıç kartı yeni rekoru görür), diske yazım beklenmez.
     unawaited(_records.submit(GameIds.mathSprint, _correct).then<void>((_) {}, onError: (Object _) {}));
+    if (!goalMet) return;
+    unawaited(
+      sendReward(
+        GameFinish(
+          sessionId: 'sprint-${DateTime.now().microsecondsSinceEpoch}',
+          durationMs: runLength.inMilliseconds,
+          moves: answered,
+          score: _correct,
+          summary: 'Hızlı Hesap · $_correct doğru',
+        ),
+      ),
+    );
   }
 
   void _syncProgress() {

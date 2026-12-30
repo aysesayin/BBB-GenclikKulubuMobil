@@ -56,24 +56,12 @@ void main() {
       GameKind.chess,
       GameKind.memory,
     ]);
-    // Yalnız Günün Kelimesi ve Nerede Bu? puanlı: haftada 1, 100 BU'AN; diğer oyunlar puansız.
-    expect({for (final g in games) g.id: (g.reward, g.playsPerDay, g.period)}, {
-      GameIds.dailyWord: (100, 1, GamePeriod.week),
-      GameIds.whereIsIt: (100, 1, GamePeriod.week),
-      GameIds.puzzle: (0, null, GamePeriod.day),
-      GameIds.groups: (0, null, GamePeriod.day),
-      GameIds.older: (0, null, GamePeriod.day),
-      GameIds.wordSearch: (0, null, GamePeriod.day),
-      GameIds.target: (0, null, GamePeriod.day),
-      GameIds.sudoku: (0, null, GamePeriod.day),
-      GameIds.speedTap: (0, null, GamePeriod.day),
-      GameIds.mathSprint: (0, null, GamePeriod.day),
-      GameIds.merge2048: (0, null, GamePeriod.day),
-      GameIds.chess: (0, null, GamePeriod.day),
-      GameIds.memory: (0, null, GamePeriod.day),
-    });
+    // Her oyun günde bir kez 5 BU'AN (30 Ara).
+    for (final g in games) {
+      expect((g.reward, g.playsPerDay, g.period), (5, 1, GamePeriod.day), reason: g.id);
+    }
     expect(Tournament.fromJson(Json.map(_data('games.tournament.current.json'))).rank, 37);
-    expect(GameScoreResult.fromJson(Json.map(_data('games._.score.post.json'))).awarded, 100);
+    expect(GameScoreResult.fromJson(Json.map(_data('games._.score.post.json'))).awarded, 5);
     expect(TaskCompleteResult.fromJson(Json.map(_data('buan.tasks._.complete.post.json'))).status, BuanTaskStatus.pending);
     final groups = Json.list(Json.map(_data('buan.tasks.json'))['groups'], BuanTaskGroup.fromJson);
     final generic = [for (final g in groups) ...g.tasks].where(

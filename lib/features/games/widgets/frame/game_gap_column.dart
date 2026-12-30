@@ -6,13 +6,13 @@ import 'package:flutter/widgets.dart';
 /// Alt alta dizilen tam genişlik parçalar; yüksekliği 0 çıkan parça boşluğuyla birlikte düşer.
 ///
 /// [top] yalnız en az bir parça görünürse en üstte, [spacing] yalnız iki görünür parça arasında verilir; hiçbiri
-/// görünmezse yüksekliği 0 olur. Görünüp görünmeyeceği ancak çizerken belli olan parça için (ör. oyun bugünün turunda
-/// değilken `SizedBox.shrink` çizen `TourNextButton`). `Column` + `SizedBox(height: …)` boşluğu her zaman bırakır.
+/// görünmezse yüksekliği 0 olur. Görünüp görünmeyeceği ancak çizerken belli olan parça için (ör. katalog
+/// yokken hiçbir şey çizmeyen `GameNextButton`). `Column` + `SizedBox(height: …)` boşluğu her zaman bırakır.
 ///
 /// ```dart
 /// next: GameGapColumn(
 ///   spacing: 10,
-///   children: [const TourNextButton(gameId: GameIds.whereIsIt), AppButton.outline(label: …, onPressed: …)],
+///   children: [const GameNextButton(gameId: GameIds.whereIsIt), AppButton.outline(label: …, onPressed: …)],
 /// ),
 /// ```
 class GameGapColumn extends MultiChildRenderObjectWidget {

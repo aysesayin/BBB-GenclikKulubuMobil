@@ -34,8 +34,8 @@
   "gameHuntStatHints": "提示",
   "gameHuntStatWords": "单词",
   "gameHuntShareText": "单词搜索 {day} · {theme} · {time}{hints, plural, =0{} other{ · {hints} 次提示}} 🔎",
-  "gameHuntRuleSafe": "{count, plural, =0{使用提示后，每日之旅不计为正确} other{每日之旅可使用 {count} 次提示}}",
-  "gameHuntRuleExceeded": "你已超过每日之旅的提示上限；仍可继续完成谜题。",
-  "gameHuntThresholdNoteTour": "{max, plural, =0{完成了！每日之旅要求不使用提示，你用了 {used} 次提示。} other{完成了！每日之旅最多可用 {max} 次提示，你用了 {used} 次。}}",
+  "gameHuntRuleSafe": "{count, plural, =0{使用提示后将没有积分} other{还可使用 {count} 次提示而不影响积分}}",
+  "gameHuntRuleExceeded": "你已超过获得积分的提示上限；仍可继续完成谜题。",
+  "gameHuntThresholdNoteReward": "{max, plural, =0{完成了！获得积分需不使用提示，你用了 {used} 次提示。} other{完成了！获得积分最多可用 {max} 次提示，你用了 {used} 次。}}",
   "gameHuntThresholdNote": "{max, plural, =0{完成了！要计为正确不能使用提示，你用了 {used} 次提示。} other{完成了！要计为正确最多可用 {max} 次提示，你用了 {used} 次。}}"
 }

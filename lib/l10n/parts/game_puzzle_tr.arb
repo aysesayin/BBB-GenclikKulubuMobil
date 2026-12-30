@@ -86,19 +86,19 @@
       }
     }
   },
-  "gamePuzzleRule": "Tur için {limit} içinde bitir",
+  "gamePuzzleRule": "Puan için {limit} içinde bitir",
   "@gamePuzzleRule": {
-    "description": "Oynarken Günün Turu süre şartı (yalnız oyun bugünün turundaysa). limit: \"5 dk\" ya da \"4:30\".",
+    "description": "Oynarken puanın süre şartı (yalnız bugün puan kazanılabiliyorsa). limit: \"5 dk\" ya da \"4:30\".",
     "placeholders": {
       "limit": {
         "type": "String"
       }
     }
   },
-  "gamePuzzleRuleExceeded": "Tur süresi doldu; yapbozu yine bitirebilirsin.",
-  "gamePuzzleThresholdTour": "Tamamladın! Günün Turu için {limit} içinde bitirmen gerekiyordu, {time} sürdü.",
-  "@gamePuzzleThresholdTour": {
-    "description": "Sonuç notu: tamamlandı ama süre şartı tutmadı, oyun bugünün turunda.",
+  "gamePuzzleRuleExceeded": "Puan süresi doldu; yapbozu yine bitirebilirsin.",
+  "gamePuzzleThresholdReward": "Tamamladın! Puan için {limit} içinde bitirmen gerekiyordu, {time} sürdü.",
+  "@gamePuzzleThresholdReward": {
+    "description": "Sonuç notu: tamamlandı ama süre şartı tutmadı, oyun puanlı.",
     "placeholders": {
       "limit": {
         "type": "String"
@@ -110,7 +110,7 @@
   },
   "gamePuzzleThresholdPlain": "Tamamladın! Doğru sayılması için {limit} içinde bitirmen gerekiyordu, {time} sürdü.",
   "@gamePuzzleThresholdPlain": {
-    "description": "Sonuç notu: tamamlandı ama süre şartı tutmadı, oyun bugünün turunda değil.",
+    "description": "Sonuç notu: tamamlandı ama süre şartı tutmadı, oyun puansız.",
     "placeholders": {
       "limit": {
         "type": "String"

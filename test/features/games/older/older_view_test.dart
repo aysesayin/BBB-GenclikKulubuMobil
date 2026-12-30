@@ -5,14 +5,17 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/ui_prefs_controller.dart';
+import 'package:bbb_genclik_kulubu_app/core/widgets/widgets.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/games/game_settings.dart';
-import 'package:bbb_genclik_kulubu_app/data/repositories/daily_tour_store.dart';
+import 'package:bbb_genclik_kulubu_app/data/repositories/game_day_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/games_repository.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/older/data/landmarks.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/older/view/older_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/older/view_model/older_view_model.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/older/widgets/older_header.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/widgets/frame/frame.dart';
+import 'package:bbb_genclik_kulubu_app/features/games/widgets/game_next_button.dart';
 import 'package:bbb_genclik_kulubu_app/features/games/word/data/word_rules.dart' show dayKeyOf, dayNumberOf;
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -24,15 +27,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _Repo extends Mock implements GamesRepository {}
 
-/// Günün Turu: bugünün adımları testte verilir.
-class _Tour extends DailyTourController {
-  _Tour(super.store, this.steps);
-
-  final List<TourStep> steps;
-
-  @override
-  DailyTour? get today => DailyTour(date: DateTime.now(), steps: steps);
-}
+/// Panelde puanı açık oyun: günde bir kez 5 BU'AN.
+const _paid = Game(id: GameIds.older, title: 'Hangisi Daha Eski?', kind: GameKind.older, reward: 5, playsPerDay: 1, playsLeft: 1);
 
 const _intro1 = 'İki Bursa yapısından daha eski olana dokun.';
 
@@ -304,7 +300,7 @@ void main() {
     await t.pumpAndSettle();
   });
 
-  testWidgets('biten gün: sonuç paneli seri, en iyi ve süreyi sayarak gösterir, son çift yıllarıyla; tur yoksa tur düğmesi yok', (t) async {
+  testWidgets('biten gün: sonuç paneli seri, en iyi ve süreyi sayarak gösterir, son çift yıllarıyla; günlük kayıt yoksa sıradaki oyun düğmesi yok', (t) async {
     final order = todayOrder();
     await store.writeJson('${OlderViewModel.storagePrefixValue}${dayKeyOf(DateTime.now())}', {
       'v': 1,
@@ -331,41 +327,53 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  for (final (name, steps, shown) in [
-    ('oyun turda değilse tur düğmesi yok', const [TourStep(gameId: GameIds.dailyWord), TourStep(gameId: GameIds.puzzle)], false),
-    (
-      'oyun turda bittiyse sıradaki oyun düğmesi çıkar',
-      const [TourStep(gameId: GameIds.older, finished: true), TourStep(gameId: GameIds.dailyWord)],
-      true,
-    ),
-  ]) {
-    testWidgets('sonuç paneli: $name', (t) async {
-      sl.registerSingleton<DailyTourController>(_Tour(store, steps));
+  group('sıradaki oyun düğmesi', () {
+    Finder nextButton() => find.descendant(of: find.byType(GameNextButton), matching: find.byType(AppButton));
+
+    Future<GameDayController> registerDay() async {
+      final day = GameDayController(store);
+      await day.load(const [_paid, Game(id: GameIds.dailyWord, title: 'Kelime', kind: GameKind.dailyWord, reward: 5, playsPerDay: 1, playsLeft: 1)]);
+      sl.registerSingleton<GameDayController>(day);
+      return day;
+    }
+
+    testWidgets('günlük kayıt yoksa çizilmez', (t) async {
       await store.writeJson('${OlderViewModel.storagePrefixValue}${dayKeyOf(DateTime.now())}', {'v': 1, 'streak': 2, 'over': true});
-      await pumpView(t);
+      await pumpView(t, game: _paid);
       await t.pump(AppDurations.countUp);
-      expect(find.text('Üst üste 2 doğru!'), findsOneWidget);
-      expect(find.textContaining('Sıradaki: '), shown ? findsOneWidget : findsNothing);
+      expect(find.byType(GameNextButton), findsOneWidget);
+      expect(nextButton(), findsNothing);
+    });
+
+    testWidgets('puan alınmamış oyun varsa ona götürür; kalmadıysa "Oyunlara dön"', (t) async {
+      final day = await registerDay();
+      await store.writeJson('${OlderViewModel.storagePrefixValue}${dayKeyOf(DateTime.now())}', {'v': 1, 'streak': 2, 'over': true});
+      await pumpView(t, game: _paid);
+      await t.pump(AppDurations.countUp);
+      expect(find.text('Sıradaki: Günün Kelimesi'), findsOneWidget);
+      await day.markClaimed(GameIds.dailyWord);
+      await t.pump();
+      expect(find.text('Oyunlara dön'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
-  }
+  });
 
-  group('Günün Turu şartı', () {
+  group('puan şartı', () {
     /// Panelin şartını kaydeder.
     void setThreshold(int v) => sl.registerSingleton<GameSettingsController>(
       GameSettingsController()..settings = GameSettings.of([GameSetting(gameId: GameIds.older, threshold: v)]),
     );
 
     /// Bitmiş günü [streak] seriyle açar ve sonuç panelini bekler.
-    Future<void> pumpOver(WidgetTester t, int streak) async {
+    Future<void> pumpOver(WidgetTester t, int streak, {Game game = _paid}) async {
       await store.writeJson('${OlderViewModel.storagePrefixValue}${dayKeyOf(DateTime.now())}', {'v': 1, 'streak': streak, 'over': true});
-      await pumpView(t);
+      await pumpView(t, game: game);
       await t.pump(AppDurations.countUp);
     }
 
     for (final (streak, text) in [
-      (2, 'Günün Turu için en az 5 seri gerekiyordu, sen 2 seri yaptın.'),
-      (0, 'Günün Turu için en az 5 seri gerekiyordu, bu sefer ilk soruda kaldın.'),
+      (2, 'Puan için en az 3 seri gerekiyordu, sen 2 seri yaptın.'),
+      (0, 'Puan için en az 3 seri gerekiyordu, bu sefer ilk soruda kaldın.'),
     ]) {
       testWidgets('şart tutmadı (seri $streak): sonuçta nazik not', (t) async {
         await pumpOver(t, streak);
@@ -375,21 +383,24 @@ void main() {
       });
     }
 
-    testWidgets('şart tuttu (seri 5): not yok', (t) async {
-      await pumpOver(t, 5);
-      expect(find.text('Üst üste 5 doğru!'), findsOneWidget);
+    testWidgets('şart tuttu (seri 3) ya da oyun puansız: not yok', (t) async {
+      await pumpOver(t, 3);
+      expect(find.text('Üst üste 3 doğru!'), findsOneWidget);
+      expect(find.byType(GameThresholdNote), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await pumpOver(t, 1, game: _paid.copyWith(reward: 0));
       expect(find.byType(GameThresholdNote), findsNothing);
     });
 
-    testWidgets('panelin şartı: 2 seri, şart 2 → not yok; şart 3 → "en az 3 seri"', (t) async {
+    testWidgets('panelin şartı: 2 seri, şart 2 → not yok; şart 4 → "en az 4 seri"', (t) async {
       setThreshold(2);
       await pumpOver(t, 2);
       expect(find.byType(GameThresholdNote), findsNothing);
       await t.pumpWidget(const SizedBox());
       sl.unregister<GameSettingsController>();
-      setThreshold(3);
+      setThreshold(4);
       await pumpOver(t, 2);
-      expect(find.text('Günün Turu için en az 3 seri gerekiyordu, sen 2 seri yaptın.'), findsOneWidget);
+      expect(find.text('Puan için en az 4 seri gerekiyordu, sen 2 seri yaptın.'), findsOneWidget);
     });
 
     testWidgets('panelin şartı gönderime gider: 3 seriyle success (şart 3)', (t) async {
@@ -411,40 +422,27 @@ void main() {
       await t.pump(const Duration(seconds: 3));
     });
 
-    testWidgets('oyun turdaysa oynarken "Hedef: 5 seri"; panel şartı 7 ise "Hedef: 7 seri"', (t) async {
-      sl.registerSingleton<DailyTourController>(_Tour(store, const [TourStep(gameId: GameIds.older), TourStep(gameId: GameIds.dailyWord)]));
-      await pumpView(t);
-      expect(find.byType(GameRuleHint), findsOneWidget);
-      expect(find.text('Hedef: 5 seri'), findsOneWidget);
+    testWidgets('oynarken ödül yolu: varsayılan 3 doğru; panel şartı 7 ise 7 doğru', (t) async {
+      await pumpView(t, game: _paid);
+      expect(find.text('Üst üste 3 doğruya +5 BUAN'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       setThreshold(7);
-      await pumpView(t);
-      expect(find.text('Hedef: 7 seri'), findsOneWidget);
+      await pumpView(t, game: _paid);
+      expect(find.text('Üst üste 7 doğruya +5 BUAN'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('oyun turda değilse şart satırı yok', (t) async {
-      sl.registerSingleton<DailyTourController>(_Tour(store, const [TourStep(gameId: GameIds.dailyWord)]));
+    testWidgets('puansızsa ya da bugünün puanı alındıysa ödül yolu yok', (t) async {
       await pumpView(t);
-      expect(find.byType(GameRuleHint), findsNothing);
+      expect(find.byType(OlderRewardTrack), findsNothing);
       await t.pumpWidget(const SizedBox());
-      sl.unregister<DailyTourController>();
-      await pumpView(t);
-      expect(find.byType(GameRuleHint), findsNothing);
+      await pumpView(t, game: _paid.copyWith(playsLeft: 0));
+      expect(find.byType(OlderRewardTrack), findsNothing);
     });
 
-    testWidgets('oyunun kendi puanı varsa ödül yolu panelin şartıyla: "Üst üste 3 doğruya +20 BUAN"', (t) async {
-      setThreshold(3);
-      sl.registerSingleton<DailyTourController>(_Tour(store, const [TourStep(gameId: GameIds.older)]));
-      await pumpView(t, game: const Game(id: GameIds.older, title: 'Hangisi Daha Eski?', kind: GameKind.older, reward: 20));
-      expect(find.text('Üst üste 3 doğruya +20 BUAN'), findsOneWidget);
-      expect(find.byType(GameRuleHint), findsNothing, reason: 'ödül yolu hedefi zaten söylüyor');
-    });
-
-    testWidgets('320 px, yazı 2.0, turda: şart satırıyla taşma yok', (t) async {
-      sl.registerSingleton<DailyTourController>(_Tour(store, const [TourStep(gameId: GameIds.older)]));
-      await pumpView(t, scale: 2, size: const Size(320, 640));
-      expect(find.text('Hedef: 5 seri'), findsOneWidget);
+    testWidgets('320 px, yazı 2.0: ödül yoluyla taşma yok', (t) async {
+      await pumpView(t, scale: 2, size: const Size(320, 640), game: _paid);
+      expect(find.byType(OlderRewardTrack), findsOneWidget);
       expect(t.takeException(), isNull);
     });
   });

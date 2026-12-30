@@ -11,12 +11,11 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/models/games/game_settings.dart';
-import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
+import '../../widgets/game_next_button.dart';
 import '../../widgets/game_reward_note.dart';
-import '../../widgets/tour_next_button.dart';
 import '../view_model/where_game_view_model.dart';
 import '../where_scoring.dart';
 import '../widgets/where_parts.dart';
@@ -77,9 +76,6 @@ class _BodyState extends State<_Body> {
 
   String get _title => widget.game?.localTitle(context.l10n) ?? context.l10n.gameNameWhereIsIt;
 
-  /// Oyun bugünün Günün Turu'nda (tur kayıtlı değilse — testler — değil).
-  bool get _inTour => sl.isRegistered<DailyTourController>() && (sl<DailyTourController>().today?.contains(GameIds.whereIsIt) ?? false);
-
   /// "Tahmin et": cevabı açar; titreşim tur puanına göre (yarısı ve üstü doğru, puansız yanlış + sallanma).
   void _confirm(WhereGameViewModel vm) {
     vm.confirm();
@@ -113,7 +109,7 @@ class _BodyState extends State<_Body> {
     return GameScaffold(
       title: _title,
       subtitle: loaded && day.isNotEmpty ? day : null,
-      onHelp: () => GameIntro.show(context, title: _title, steps: whereIntroSteps(l)),
+      onHelp: () => GameIntro.show(context, title: _title, steps: whereIntroSteps(l), gameId: GameIds.whereIsIt),
       // Oyunda harita kalan alanı doldurur (kaydırma yok); sonuç paneli kayar.
       scrollable: vm.finished,
       padding: vm.finished ? null : EdgeInsets.zero,
@@ -126,7 +122,7 @@ class _BodyState extends State<_Body> {
               onRetry: vm.load,
               skeleton: (_) => const WhereSkeleton(),
               empty: (_) => EmptyState(title: l.gameWhereEmptyTitle, message: l.gameWhereEmptyBody),
-              builder: (context, _, {required offline}) => WherePlay(vm: vm, showTiles: widget.showTiles, misses: _misses, inTour: _inTour),
+              builder: (context, _, {required offline}) => WherePlay(vm: vm, showTiles: widget.showTiles, misses: _misses, reward: widget.game?.earnableReward ?? 0),
             ),
     );
   }
@@ -158,8 +154,8 @@ class _BodyState extends State<_Body> {
         if (vm.averageMeters case final m?) GameStat(label: l.gameWhereStatAverage, value: distance(m), countTo: m, format: distance),
       ],
       preview: WhereRoundList(results: vm.results),
-      // Şart tutmadıysa nedeni: "Günün Turu için en az 1.500 puan gerekiyordu, sen 1.200 puan aldın." (pratikte yok).
-      note: official && !vm.success ? GameThresholdNote(text: l.gameWhereGoalMissed(Fmt.number(vm.goal), Fmt.number(vm.total))) : null,
+      // Puanlı oyunda şart tutmadıysa nedeni: "BU'AN için en az 1.200 puan gerekiyordu, sen 900 puan aldın." (pratikte yok).
+      note: official && !vm.success && (widget.game?.reward ?? 0) > 0 ? GameThresholdNote(text: l.gameWhereGoalMissed(Fmt.number(vm.goal), Fmt.number(vm.total))) : null,
       shareText: official ? l.gameWhereShareText(dayLabelOf(vm.day, l.localeName), Fmt.number(vm.total), Fmt.number(vm.maxTotal), vm.shareGrid) : null,
       game: widget.game,
       result: vm.result,
@@ -169,11 +165,11 @@ class _BodyState extends State<_Body> {
       nextAt: vm.nextRoundsAt,
       now: vm.now,
       onNextDay: vm.restart,
-      // Tur düğmesi gizliyken (yüksekliği 0) aradaki 10 px de düşer.
+      // "Sıradaki" düğmesi gizliyken (yüksekliği 0) aradaki 10 px de düşer.
       next: GameGapColumn(
         spacing: 10,
         children: [
-          const TourNextButton(gameId: GameIds.whereIsIt),
+          const GameNextButton(gameId: GameIds.whereIsIt),
           // Gönderim başarısızken yeniden oynamak yok: önce panelin "Tekrar dene"si.
           if (!(official && vm.submitFailed))
             AppButton.outline(

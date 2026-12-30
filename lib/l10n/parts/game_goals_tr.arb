@@ -1,0 +1,76 @@
+{
+  "@@locale": "tr",
+  "gameInfoTitle": "Nasıl puan alırım?",
+  "gameInfoEarn": "Oyunun hedefine ulaşınca puan gelir. Kaybedersen puan gelmez.",
+  "gameInfoOnce": "Her oyundan günde bir kez puan alırsın. Hakkın gece yarısı yenilenir.",
+  "gameInfoRepeat": "Daha önce çözdüğün bir bulmaca yeniden gelirse puan vermez.",
+  "gameInfoDaily": "Her gün tek yeni bulmaca gelir. Bugünkünü kaybedersen yarın yenisini denersin.",
+  "gameInfoUnlimited": "İstediğin kadar oyna, hedefe ulaşana kadar yeniden dene. Puan yine günde bir kez gelir.",
+  "gameGoalLabel": "Puan koşulu · günde bir kez",
+  "gameGoalWord": "{count, plural, =1{Kelimeyi ilk tahminde bul} other{Kelimeyi en çok {count} tahminde bul}}",
+  "@gameGoalWord": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalWhere": "3 fotoğrafta toplam en az {points} puan yap",
+  "@gameGoalWhere": {
+    "placeholders": {
+      "points": {
+        "type": "String"
+      }
+    }
+  },
+  "gameGoalPuzzle": "Fotoğrafı {limit} içinde tamamla",
+  "@gameGoalPuzzle": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "gameGoalPuzzleAny": "Fotoğrafı tamamla",
+  "gameGoalGroups": "{count, plural, =0{4 grubu hatasız bul} other{4 grubu en çok {count} hatayla bul}}",
+  "@gameGoalGroups": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalOlder": "{count, plural, =1{En az 1 doğru yap} other{Art arda en az {count} doğru yap}}",
+  "@gameGoalOlder": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalHunt": "{count, plural, =0{Bütün kelimeleri ipucusuz bul} other{Bütün kelimeleri en çok {count} ipucuyla bul}}",
+  "@gameGoalHunt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalTarget": "{count, plural, =0{Hedef sayıyı tam bul} other{Hedef sayıya en çok {count} uzaklıkta bitir}}",
+  "@gameGoalTarget": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalSudoku": "{count, plural, =0{Hatasız çöz} other{En çok {count} hatayla çöz}}",
+  "@gameGoalSudoku": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameGoalChessFull": "Telefonu yen. İki kişilik oyun puan vermez."
+}

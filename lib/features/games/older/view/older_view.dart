@@ -9,12 +9,11 @@ import '../../../../core/utils/day_key.dart' show dayLabelOf;
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/games/game.dart';
 import '../../../../data/models/games/game_settings.dart';
-import '../../../../data/repositories/daily_tour_store.dart';
 import '../../../../data/repositories/games_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../widgets/frame/frame.dart';
+import '../../widgets/game_next_button.dart';
 import '../../widgets/game_reward_note.dart' show GameRewardX, GameTextX;
-import '../../widgets/tour_next_button.dart';
 import '../data/landmarks.dart';
 import '../view_model/older_view_model.dart';
 import '../widgets/landmark_art.dart';
@@ -28,7 +27,7 @@ export '../widgets/landmark_card.dart' show landmarkEvent;
 /// giden parçalı çubuk), ortada çizimli iki kart (üstteki yılı açık, alttaki gizli); kişi eskisine dokunur. Gizli yıl
 /// kutusu döner ve yıl sayarak açılır; sonra eskisi yeşil, yanlışta seçilen kırmızı olur (sallanır) ve seri artar.
 /// Doğruysa alttaki kart üste kayar, yenisi yandan gelir. Bitince ortak sonuç paneli ([GameResultPanel]): seri, en iyi,
-/// süre, son sorunun iki kartı, Günün Turu düğmesi, paylaşım, puan satırı ve yeni sıralamaya kalan süre.
+/// süre, son sorunun iki kartı, "Sıradaki" düğmesi, paylaşım, puan satırı ve yeni sıralamaya kalan süre.
 /// "Hareketi azalt"ta (Kolay Mod dahil) her şey son hâliyle hemen gelir.
 class OlderView extends StatelessWidget {
   const OlderView({super.key, this.game, this.repository, this.store});
@@ -93,9 +92,6 @@ class _BodyState extends State<_Body> {
 
   String _title(BuildContext context) => widget.game?.localTitle(context.l10n) ?? context.l10n.gameNameOlder;
 
-  /// Oyun bugünün Günün Turu'nda (tur kayıtlı değilse — testler — değil).
-  static bool get _inTour => sl.isRegistered<DailyTourController>() && (sl<DailyTourController>().today?.contains(GameIds.older) ?? false);
-
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<OlderViewModel>();
@@ -110,17 +106,17 @@ class _BodyState extends State<_Body> {
     return GameScaffold(
       title: _title(context),
       subtitle: dayLabelOf(vm.day, context.l10n.localeName),
-      onHelp: () => GameIntro.show(context, title: _title(context), steps: _introSteps(context.l10n)),
+      onHelp: () => GameIntro.show(context, title: _title(context), steps: _introSteps(context.l10n), gameId: GameIds.older),
       overlay: IgnorePointer(child: CelebrationOverlay(play: celebrate, haptic: false)),
       body: showResult
           ? _Result(vm: vm, game: widget.game)
-          : OlderPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0, inTour: _inTour),
+          : OlderPlaying(vm: vm, reward: widget.game?.earnableReward ?? 0),
     );
   }
 }
 
 /// Sonuç: ortak panel. Seri, en iyi seri ve süre sayarak gelir; önizlemede son sorunun iki kartı yıllarıyla (eskisi
-/// yeşil, yanlışta seçilen kırmızı); seri şartı tutmadıysa nazik not; altında Günün Turu'nun sıradaki oyunu, paylaşım,
+/// yeşil, yanlışta seçilen kırmızı); seri şartı tutmadıysa nazik not; altında sıradaki oyun, paylaşım,
 /// puan satırı ve geri sayım.
 class _Result extends StatelessWidget {
   const _Result({required this.vm, this.game});
@@ -155,9 +151,9 @@ class _Result extends StatelessWidget {
           ],
         ],
       ),
-      // Şart tutmadıysa nedeni: "Günün Turu için en az 5 seri gerekiyordu, sen 3 seri yaptın."
-      note: vm.success ? null : GameThresholdNote(text: l.gameOlderGoalMissed(vm.streak, vm.goal)),
-      next: const TourNextButton(gameId: GameIds.older),
+      // Puanlı oyunda şart tutmadıysa nedeni: "Puan için en az 3 seri gerekiyordu, sen 2 seri yaptın."
+      note: vm.success || (game?.reward ?? 0) <= 0 ? null : GameThresholdNote(text: l.gameOlderGoalMissed(vm.streak, vm.goal)),
+      next: const GameNextButton(gameId: GameIds.older),
       shareText: l.gameOlderShareText(dayLabelOf(vm.day, l.localeName), vm.streak),
       game: game,
       result: vm.result,

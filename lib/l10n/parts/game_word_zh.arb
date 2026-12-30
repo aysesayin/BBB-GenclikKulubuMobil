@@ -27,8 +27,8 @@
   "gameWordSendFailed": "无法提交你的结果。请检查网络连接后重试。",
   "gameWordShare": "分享结果",
   "gameWordShareText": "每日单词 {date} · {score}\n{grid}",
-  "gameWordRuleHint": "每日之旅：最多猜 {count} 次",
-  "gameWordRuleExceeded": "已超过每日之旅的上限；你仍可继续猜。",
-  "gameWordThresholdNoteTour": "猜对了！每日之旅要求最多 {max} 次猜出，你用了 {used} 次。",
+  "gameWordRuleHint": "获得积分：最多猜 {count} 次",
+  "gameWordRuleExceeded": "已超过获得积分的上限；你仍可继续猜。",
+  "gameWordThresholdNoteReward": "猜对了！获得积分需最多 {max} 次猜出，你用了 {used} 次。",
   "gameWordThresholdNote": "猜对了！要计为正确需最多 {max} 次猜出，你用了 {used} 次。"
 }
