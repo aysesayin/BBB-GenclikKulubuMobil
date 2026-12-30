@@ -6,12 +6,16 @@ import '../../../core/network/api_endpoints.dart';
 /// fotoğraf yüklenirken yer tutar.
 ///
 /// **Yalnız demo (mock) modunda.** Canlıda panelden girilmeyen görsel gösterilmez (ortak karar 0048): [of] null
-/// döner, ekranlar kapak yokken ve yüklenirken kurum logosunu (`BrandPlaceholder`) çizer.
+/// döner, ekranlar kapak yokken ve yüklenirken kurum logosunu (`BrandPlaceholder`) çizer. Tek istisna: [tennisHero].
 abstract final class SportPhotos {
   /// Gömülü fotoğraflar kullanılabilir mi (canlıda hayır).
   static bool get enabled => !ApiConfig.isLive;
 
   static const _dir = 'assets/images/sports';
+
+  /// Tenis sayfasının giriş kartı. **Canlıda da gösterilir:** 0048'e bilinçli istisna (kullanıcı kararı, 30 Ara 2026);
+  /// kart programa ya da tesise ait değil, sayfanın kendi süsüdür. Başka ekranda kullanmayın.
+  static const tennisHero = '$_dir/tenis.webp';
 
   /// Fotoğraf yolu; eşi yoksa null (çizim kapak / renkli bant). Sıra: spor dalı (`sporDaliSlug`), etkinlik kategorisi
   /// adı ([category], ör. "Zumba / Egzersiz Etkinliği", "Şehiriçi Gezi"), son olarak kart ikonu ([icon], [cover]).

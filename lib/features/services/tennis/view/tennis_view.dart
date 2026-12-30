@@ -15,8 +15,8 @@ import '../../sports_school/widgets/sports_filter.dart';
 import '../view_model/tennis_view_model.dart';
 import '../widgets/tennis_list.dart';
 
-/// H4 · Tenis (Keşfet sekmesi içinde; ana sayfadaki Tenis kısayolu, `Routes.tennis`): tenis fotoğraflı giriş, tesis
-/// kartlarında programlar, SSS. Dönem süzgeci yok (tenis ürünlerini süzmez). Yaş seçicisi yalnız yaşa bağlı ürün varsa:
+/// H4 · Tenis (Keşfet sekmesi içinde; ana sayfadaki Tenis kısayolu, `Routes.tennis`): giriş kartı, kort / ders süzgeci,
+/// tesis kartlarında programlar, SSS. Dönem süzgeci yok (tenis ürünlerini süzmez). Yaş seçicisi yalnız yaşa bağlı ürün varsa:
 /// yaş grupları Spor Okulları kataloğundan gelir, katalog (5 istek) yalnız o zaman istenir.
 class TennisView extends StatelessWidget {
   const TennisView({super.key});

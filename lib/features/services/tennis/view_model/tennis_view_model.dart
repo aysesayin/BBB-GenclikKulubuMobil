@@ -1,11 +1,15 @@
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../data/models/services/registration_status.dart';
 import '../../../../data/models/services/sports.dart';
 import '../../../../data/repositories/facility_repository.dart';
 
-/// Tesisin tenis programları (sayfadaki fotoğraflı kart): [id] boşsa tesis bilinmiyor ("Diğer kortlar").
-typedef TennisPlace = ({String id, String name, String district, String? imageUrl, List<TennisProduct> items});
+/// Tesisin tenis programları (sayfadaki kart): [id] boşsa tesis bilinmiyor ("Diğer kortlar").
+typedef TennisPlace = ({String id, String name, String district, List<TennisProduct> items});
+
+/// Sayfadaki süzgeç: hepsi, kort kiralama, dersler.
+enum TennisFilter { all, courts, lessons }
 
 /// H4 · Tenis: özel ders, açık/kapalı/toprak kort, yetişkin kursu, takım akademisi, pickleball, kort kirası.
 class TennisViewModel extends LoadableViewModel<List<TennisProduct>> {
@@ -32,6 +36,31 @@ class TennisViewModel extends LoadableViewModel<List<TennisProduct>> {
   @override
   bool isEmpty(List<TennisProduct> data) => data.isEmpty;
 
+  TennisFilter _filter = TennisFilter.all;
+
+  void setFilter(TennisFilter value) {
+    if (_filter == value) return;
+    _filter = value;
+    notifyListeners();
+  }
+
+  /// Hem kort hem ders varsa süzgeç çizilir; tek tür varken (canlıda bugün yalnız kort) hiçbir şeyi değiştirmez.
+  bool hasFilter(String? ageGroupId) => visible(ageGroupId).map(isCourt).toSet().length > 1;
+
+  /// Uygulanan süzgeç: yenilemeden ya da yaş seçiminden sonra tek tür kaldıysa hepsi.
+  TennisFilter filter(String? ageGroupId) => hasFilter(ageGroupId) ? _filter : TennisFilter.all;
+
+  /// Kort kiralama mı (değilse ders)? Sunucu listede kategori tipini vermiyor: kategori adına bakılır, önce ders
+  /// ("Kort Tenis Özel Ders" de derstir). Ad tanınmazsa (çevrilmiş kategori) seansla satılan korttur.
+  static bool isCourt(TennisProduct p) {
+    final text = trLower(p.category.isEmpty ? p.name : p.category);
+    if (_lessonWords.any(text.contains)) return false;
+    return _courtWords.any(text.contains) || p.sessionSale;
+  }
+
+  static const _lessonWords = ['ders', 'kurs', 'takım', 'alt yapı', 'altyapı', 'okul', 'akademi', 'pickleball'];
+  static const _courtWords = ['kort', 'kira'];
+
   /// Yaş grubuna uygun ürünler (ürünün yaş listesi boşsa herkese açık); önce başvurulabilenler, sonra açılacaklar,
   /// en sonda kapalılar (aynı durumda sunucu sırası korunur).
   List<TennisProduct> visible(String? ageGroupId) {
@@ -43,10 +72,13 @@ class TennisViewModel extends LoadableViewModel<List<TennisProduct>> {
     return items..sort((a, b) => switch (_rank(a).compareTo(_rank(b))) { 0 => order[a]!.compareTo(order[b]!), final c => c });
   }
 
-  /// Tesislere göre kartlar: kaydı açık programı olan tesis önce; tesisi bilinmeyenler en sonda tek kartta.
+  /// Süzgece uyan programlar tesislere göre: kaydı açık programı olan tesis önce; tesisi bilinmeyenler en sonda tek
+  /// kartta.
   List<TennisPlace> places(String? ageGroupId) {
     final byId = <String, List<TennisProduct>>{};
+    final filter = this.filter(ageGroupId);
     for (final p in visible(ageGroupId)) {
+      if (filter != TennisFilter.all && isCourt(p) != (filter == TennisFilter.courts)) continue;
       byId.putIfAbsent(p.facilityId, () => []).add(p);
     }
     final places = [
@@ -55,7 +87,6 @@ class TennisViewModel extends LoadableViewModel<List<TennisProduct>> {
           id: id,
           name: id.isEmpty ? '' : items.first.facility,
           district: items.first.district,
-          imageUrl: items.map((p) => p.facilityImageUrl).nonNulls.firstOrNull,
           items: items,
         ),
     ];

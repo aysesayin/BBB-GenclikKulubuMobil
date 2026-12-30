@@ -2,6 +2,8 @@
   "@@locale": "tr",
   "tenisHeroTitle": "Kortlar ve dersler",
   "tenisHeroBody": "Kortu saatlik kirala ya da tenis dersine katıl.",
+  "tenisFilterCourts": "Kort kiralama",
+  "tenisFilterLessons": "Dersler",
   "tenisOpenCount": "{count} programda kayıt açık",
   "@tenisOpenCount": {
     "placeholders": {
@@ -28,6 +30,7 @@
       }
     }
   },
+  "tenisEveryDay": "Her gün",
   "tenisHourly": "Saatlik",
   "tenisSlotMinutes": "{minutes} dk",
   "@tenisSlotMinutes": {

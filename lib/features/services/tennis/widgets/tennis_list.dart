@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,20 +5,19 @@ import '../../../../core/base/base_view.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/ui_prefs_controller.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/utils/image_sizing.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/sports.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../events/widgets/sport_photos.dart';
 import '../../widgets/group_format.dart';
 import '../../widgets/registration_notice.dart';
 import '../../widgets/svc_format.dart';
 import '../../widgets/svc_navigation.dart';
 import '../view_model/tennis_view_model.dart';
+import 'tennis_hero.dart';
 
-/// Tenis sayfasının içeriği: tenis fotoğraflı giriş kartı, altında tesis fotoğraflı kartlar (kaç programda kayıt açık)
-/// ve her kartta programlar (gün/saat, yaş, ücret, kayıt durumu). Satır program sayfasını açar (kort kiralamada saat
-/// orada Başvur'la seçilir). [TennisViewModel] üst ağaçtan gelir.
+/// Tenis sayfasının içeriği: giriş kartı ([TennisHero]), kort / ders süzgeci (ikisi de varsa) ve tesis kartları (ilçe,
+/// kaç programda kayıt açık; her satırda gün/saat, yaş, ücret, kayıt durumu). Satır program sayfasını açar (kort
+/// kiralamada saat orada Başvur'la seçilir). [TennisViewModel] üst ağaçtan gelir.
 class TennisList extends StatelessWidget {
   const TennisList({super.key, required this.ageGroupId});
 
@@ -36,7 +34,7 @@ class TennisList extends StatelessWidget {
       empty: (_) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _Hero(),
+          const TennisHero(),
           SizedBox(height: 320, child: EmptyState(title: l.tenisEmptyTitle, message: l.tenisEmptyMessage)),
         ],
       ),
@@ -46,7 +44,8 @@ class TennisList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (offline) const OfflineBanner(margin: EdgeInsets.only(bottom: 12)),
-            const _Hero(),
+            const TennisHero(),
+            if (vm.hasFilter(ageGroupId)) ...[const SizedBox(height: 16), _Filters(vm: vm, ageGroupId: ageGroupId)],
             if (places.isEmpty)
               SizedBox(height: 320, child: EmptyState(title: l.svcSportsEmptyTitle, message: l.svcSportsEmptyMessage))
             else
@@ -58,88 +57,42 @@ class TennisList extends StatelessWidget {
   }
 }
 
-/// Giriş kartı: tenis fotoğrafı (top üstte görünür), altta koyu degrade üstünde başlık ve kısa açıklama.
-class _Hero extends StatelessWidget {
-  const _Hero();
+/// "Tümü / Kort kiralama / Dersler"; büyük yazıda alt satıra kırılır.
+class _Filters extends StatelessWidget {
+  const _Filters({required this.vm, required this.ageGroupId});
 
-  static const _height = 168.0;
+  final TennisViewModel vm;
+  final String? ageGroupId;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = context.l10n;
-    // Canlıda gömülü fotoğraf yok (ortak karar 0048): kart düz zeminde, yazı degrade üstünde aynen okunur.
-    final photo = SportPhotos.of(sport: 'tenis');
-    final br = BorderRadius.circular(AppRadii.lg);
-    return Semantics(
-      container: true,
-      label: '${l.tenisHeroTitle}. ${l.tenisHeroBody}',
-      child: ExcludeSemantics(
-        child: ClipRRect(
-          borderRadius: br,
-          // Büyük yazıda kart yazıya göre uzar (metin hep altta); fotoğraf ve degrade kartı doldurur.
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _height),
-            child: Stack(
-              alignment: AlignmentDirectional.bottomStart,
-              children: [
-                Positioned.fill(
-                  child: photo == null
-                      ? ColoredBox(color: SvcFmt.tile(p, 5))
-                      : LayoutBuilder(
-                          builder: (context, c) => Image.asset(
-                            photo,
-                            fit: BoxFit.cover,
-                            alignment: const Alignment(0, 0.9),
-                            cacheWidth: imageCacheWidth(context, width: c.maxWidth, height: c.maxHeight),
-                            errorBuilder: (_, _, _) => ColoredBox(color: SvcFmt.tile(p, 5)),
-                          ),
-                        ),
-                ),
-                // Yazının altı en az %72 koyu: beyaz metin fotoğrafın açık yerinde de ≥ 4,5:1 (WCAG 1.4.3).
-                const Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0x14000000), Color(0x8C000000), Color(0xD9000000)],
-                        stops: [0, 0.45, 1],
-                      ),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 40, 18, 16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l.tenisHeroTitle, style: AppTypography.display(24, color: Colors.white, height: 1.1)),
-                      const SizedBox(height: 4),
-                      Text(
-                        l.tenisHeroBody,
-                        style: AppTypography.body(13, weight: FontWeight.w700, color: Colors.white, height: 1.35),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    final selected = vm.filter(ageGroupId);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (value, label) in [
+          (TennisFilter.all, l.commonAll),
+          (TennisFilter.courts, l.tenisFilterCourts),
+          (TennisFilter.lessons, l.tenisFilterLessons),
+        ])
+          FilterPill(
+            label: label,
+            selected: selected == value,
+            height: context.touchTarget,
+            onTap: () => vm.setFilter(value),
           ),
-        ),
-      ),
+      ],
     );
   }
 }
 
-/// Tesis kartı: fotoğraf (sol altta ilçe), tesis adı, kayıt özeti ve programlar.
+/// Tesis kartı: tesis adı, ilçe, kayıt özeti ve programlar.
 class _PlaceCard extends StatelessWidget {
   const _PlaceCard({required this.place});
 
   final TennisPlace place;
-
-  static const _photoHeight = 132.0;
 
   @override
   Widget build(BuildContext context) {
@@ -155,20 +108,6 @@ class _PlaceCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (place.id.isNotEmpty)
-              ExcludeSemantics(
-                child: SizedBox(
-                  height: _photoHeight,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      _PlacePhoto(url: place.imageUrl, height: _photoHeight),
-                      if (place.district.isNotEmpty)
-                        PositionedDirectional(start: 12, bottom: 12, child: _DistrictChip(district: place.district)),
-                    ],
-                  ),
-                ),
-              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
               child: Semantics(
@@ -178,10 +117,7 @@ class _PlaceCard extends StatelessWidget {
                   children: [
                     UnbrokenText(name, style: AppTypography.display(19, color: p.ink, height: 1.2)),
                     const SizedBox(height: 3),
-                    Text(
-                      open > 0 ? l.tenisOpenCount('$open') : l.tenisNoneOpen,
-                      style: AppTypography.body(12.5, weight: FontWeight.w800, color: open > 0 ? p.successText : p.mut),
-                    ),
+                    _PlaceSummary(district: place.district, open: open),
                   ],
                 ),
               ),
@@ -198,52 +134,40 @@ class _PlaceCard extends StatelessWidget {
   }
 }
 
-class _DistrictChip extends StatelessWidget {
-  const _DistrictChip({required this.district});
+/// "Osmangazi · 3 programda kayıt açık": ilçe konum işaretiyle, kayıt özeti açıkken yeşil.
+class _PlaceSummary extends StatelessWidget {
+  const _PlaceSummary({required this.district, required this.open});
 
   final String district;
+  final int open;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 10, 4),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const AppIcon(AppIcons.pin, size: 13, color: Color(0xFF1F1D2B), strokeWidth: 2.4),
-            const SizedBox(width: 4),
-            Text(district, style: AppTypography.body(12, weight: FontWeight.w900, color: const Color(0xFF1F1D2B))),
-          ],
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final l = context.l10n;
+    return Row(
+      children: [
+        if (district.isNotEmpty) ...[
+          AppIcon(AppIcons.pin, size: 13, color: p.mut, strokeWidth: 2.4),
+          const SizedBox(width: 4),
+        ],
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                if (district.isNotEmpty) TextSpan(text: '$district · '),
+                TextSpan(
+                  text: open > 0 ? l.tenisOpenCount('$open') : l.tenisNoneOpen,
+                  style: open > 0 ? TextStyle(color: p.successText) : null,
+                ),
+              ],
+            ),
+            style: AppTypography.body(12.5, weight: FontWeight.w800, color: p.mut),
+          ),
         ),
-      );
-}
-
-/// Tesis fotoğrafı; yoksa ya da yüklenemezse tenis fotoğrafı (canlıda kurum logosu, ortak karar 0048).
-class _PlacePhoto extends StatelessWidget {
-  const _PlacePhoto({required this.url, required this.height});
-
-  final String? url;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, c) {
-          final cacheWidth = imageCacheWidth(context, width: c.maxWidth, height: height);
-          final photo = SportPhotos.of(sport: 'tenis');
-          final Widget fallback =
-              photo == null ? const BrandPlaceholder(logoSize: 40) : Image.asset(photo, fit: BoxFit.cover, cacheWidth: cacheWidth);
-          final u = url;
-          if (u == null) return fallback;
-          return CachedNetworkImage(
-            imageUrl: u,
-            fit: BoxFit.cover,
-            memCacheWidth: cacheWidth,
-            fadeInDuration: const Duration(milliseconds: 150),
-            placeholder: (_, _) => ColoredBox(color: context.palette.sf2),
-            errorWidget: (_, _, _) => fallback,
-          );
-        },
-      );
+      ],
+    );
+  }
 }
 
 /// Program satırı: ikon karosu, ad, "Açık Kort · 18+ yaş · Saatlik", "15 Ara Sal · 08:00–22:00", kayıt rozeti;
@@ -264,7 +188,7 @@ class _ProductRow extends StatelessWidget {
       final m => l.tenisSlotMinutes('$m'),
     };
     final kind = [
-      if (item.category.isNotEmpty && item.category != item.name) item.category,
+      if (trLower(item.category) != trLower(item.name)) item.category,
       GroupFormat.ages(l, item.minAge, item.maxAge),
       slot,
     ].where((s) => s.isNotEmpty).join(' · ');
@@ -334,12 +258,14 @@ class _ProductRow extends StatelessWidget {
     );
   }
 
-  /// "15 Ara Sal · 08:00–22:00": tek günlük programda tarih, değilse günler.
+  /// "15 Ara Sal · 08:00–22:00": tek günlük programda tarih, değilse günler (yedi gün birden "Her gün").
   String _when(BuildContext context) {
     final a = item.firstDay, b = item.lastDay;
     final single = a != null && b != null && DateUtils.isSameDay(a, b);
     final day = single
         ? Fmt.pattern('d MMM E', Localizations.localeOf(context).toString()).format(a).replaceAll('.', '')
+        : item.weekdays.toSet().length == DateTime.daysPerWeek
+        ? context.l10n.tenisEveryDay
         : GroupFormat.days(context, item.weekdays);
     return [day, GroupFormat.time(item.start, item.end)].where((s) => s.isNotEmpty).join(' · ');
   }
@@ -386,9 +312,9 @@ class _Skeleton extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SkeletonBox(height: _Hero._height, radius: AppRadii.lg),
+            SkeletonBox(height: TennisHero.minHeight, radius: AppRadii.lg),
             SizedBox(height: 18),
-            SkeletonBox(height: _PlaceCard._photoHeight + 150, radius: AppRadii.lg),
+            SkeletonBox(height: 280, radius: AppRadii.lg),
           ],
         ),
       );
