@@ -11,6 +11,7 @@ import '../../../data/models/home/app_link.dart';
 import '../../../data/repositories/content_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../home/home_links.dart';
+import '../../tour/app_tour.dart';
 import '../optional_content.dart';
 import 'popup_views.dart';
 
@@ -120,7 +121,8 @@ class _PopupHostState extends State<PopupHost> with SingleTickerProviderStateMix
     _timer?.cancel();
     _waitingScroll = null;
     final repo = _repo;
-    if (repo == null || _open || !_visible) return;
+    // Tanıtım turu ekrandayken popup açılmaz (tur sayfa değil katman; _visible onu görmez).
+    if (repo == null || _open || !_visible || AppTour.active.value) return;
     _open = true;
     unawaited(repo.markPopupShown(popup.id));
     if (popup.format == PopupFormat.bottomCard) {

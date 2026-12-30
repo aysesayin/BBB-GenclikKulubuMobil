@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/router/routes.dart';
 import '../../../core/session/child_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../data/models/home/home_items.dart';
 import '../../../l10n/l10n.dart';
+import '../../tour/tour_target.dart';
 import '../home_links.dart';
 import 'home_icons.dart';
 import 'home_shortcut_art.dart';
@@ -39,7 +41,7 @@ class HomeShortcuts extends StatelessWidget {
                 children: [
                   for (var c = 0; c < columns; c++) ...[
                     if (c > 0) const SizedBox(width: 8),
-                    Expanded(child: c < rows[r].length ? _ShortcutItem(item: rows[r][c]) : const SizedBox.shrink()),
+                    Expanded(child: c < rows[r].length ? _item(rows[r][c]) : const SizedBox.shrink()),
                   ],
                 ],
               ),
@@ -49,6 +51,12 @@ class HomeShortcuts extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Etkinlikler kısayolu tanıtım turunda gösterilir.
+Widget _item(HomeShortcut s) {
+  final item = _ShortcutItem(item: s);
+  return routeForLink(s.link) == Routes.events ? TourTarget(spot: TourSpot.events, child: item) : item;
 }
 
 class _ShortcutItem extends StatelessWidget {
