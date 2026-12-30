@@ -16,6 +16,7 @@ import '../../../models/home/home_items.dart';
 import '../../../models/profile/profile_stats.dart';
 import 'content_mappers.dart';
 import 'opportunity_mappers.dart';
+import 'profile_mappers.dart';
 import 'survey_mappers.dart';
 
 /// Canlı BU'AN modülü DTO'ları (`BuanGorevGorunumu`, `GorevTamamlamaSonucu`, `GorevlerimSatiri`, `PuanlarimSonucu`)
@@ -512,6 +513,7 @@ abstract final class BuanMappers {
     userId: 'sira-${_int(j['sira']) ?? 0}',
     name: _str(j['ad']),
     initials: _str(j['basHarfler']),
+    avatarUrl: ProfileMappers.avatarUrl(j['gorselAdresi']),
     points: _int(j['puan']) ?? 0,
     isMe: j['ben'] == true,
     zone: switch (_str(j['bolge']).toUpperCase()) {
