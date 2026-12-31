@@ -178,5 +178,7 @@ abstract final class NotificationMappers {
   }
 
   static String _s(Object? v) => v == null ? '' : v.toString();
-  static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+
+  /// Sunucu anı UTC'dir (`…Z`); liste saati ve Bugün / Dün ayrımı telefonun yerel saatine göre.
+  static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
 }

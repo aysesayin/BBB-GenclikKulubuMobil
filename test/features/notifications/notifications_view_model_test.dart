@@ -7,6 +7,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/notifications/app_notification.dart';
 import 'package:bbb_genclik_kulubu_app/data/repositories/notification_repository.dart';
+import 'package:bbb_genclik_kulubu_app/data/services/live/mappers/notification_mappers.dart';
 import 'package:bbb_genclik_kulubu_app/features/notifications/view_model/notifications_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -162,6 +163,21 @@ void main() {
     expect(NotificationsViewModel.groupOf(DateTime(2026, 10, 15, 23, 59), _now), NotificationGroup.yesterday);
     expect(NotificationsViewModel.groupOf(DateTime(2026, 10, 10), _now), NotificationGroup.thisWeek);
     expect(NotificationsViewModel.groupOf(DateTime(2026, 10, 9), _now), NotificationGroup.earlier);
+  });
+
+  test('sunucunun UTC saati yerel saate çevrilir: satır saati ve Bugün / Dün ayrımı kaymaz', () {
+    AppNotification sentAt(DateTime local) => NotificationMappers.notification({
+      'bildirimId': 'g1',
+      'olayKodu': 'GENEL_DUYURU',
+      'kanal': 'UYGULAMA_ICI',
+      'icerik': 'Duyuru',
+      'gonderilmeTarihi': local.toUtc().toIso8601String(),
+    });
+    final morning = DateTime(2026, 10, 16, 9, 58);
+    expect(sentAt(morning).createdAt, morning); // 06:58 (UTC) değil
+    expect(sentAt(morning).createdAt.isUtc, isFalse);
+    // Gece yarısından hemen sonra gelen, UTC'de bir önceki güne düşse de bugünündür.
+    expect(NotificationsViewModel.groupOf(sentAt(DateTime(2026, 10, 16, 0, 30)).createdAt, _now), NotificationGroup.today);
   });
 
   test('mock notifications.json modele çözülür', () {
