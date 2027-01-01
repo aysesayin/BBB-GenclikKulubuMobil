@@ -8,7 +8,7 @@ enum AppEnv { dev, staging, prod }
 
 /// Veri kaynagi: `--dart-define=BACKEND=mock|live`.
 /// - mock  -> assets/mock/*.json
-/// - live  -> genclik.bursa.bel.tr (zarfsiz, Turkce uclar; bkz. [LiveEndpoints]). Uygulamanin varsayilani (main.dart);
+/// - live  -> bbbgenclikkulubu.com (zarfsiz, Turkce uclar; bkz. [LiveEndpoints]). Uygulamanin varsayilani (main.dart);
 ///   canli modda mock'a dusulmez.
 enum ApiBackend { mock, live }
 
@@ -21,7 +21,7 @@ class ApiConfig {
   static ApiBackend backend = ApiBackend.mock;
   static bool get isLive => backend == ApiBackend.live;
 
-  /// Canli API (test donemi tek alan; uretimde bbbgenclikkulubu.com).
+  /// Canli API (uretim alani bbbgenclikkulubu.com).
   /// `--dart-define=LIVE_API_BASE=...` ile degistirilebilir.
   static const String _liveBaseOverride = String.fromEnvironment('LIVE_API_BASE');
   static String get liveBaseUrl => _liveBaseOverride.isNotEmpty ? _liveBaseOverride : '$liveSiteUrl/api/v1';
@@ -29,7 +29,11 @@ class ApiConfig {
   /// Canlı web sitesi (vatandaş sitesi): API tabanı, paylaşım bağlantıları, OIDC / ödeme dönüşleri hep buradan.
   /// Üretim alanı için `--dart-define=LIVE_SITE=https://…` (sunucuda `MerkeziKimlik:RedirectUri` =
   /// `{LIVE_SITE}/giris/donus`).
-  static const liveSiteUrl = String.fromEnvironment('LIVE_SITE', defaultValue: 'https://genclik.bursa.bel.tr');
+  static const liveSiteUrl = String.fromEnvironment('LIVE_SITE', defaultValue: 'https://bbbgenclikkulubu.com');
+
+  /// Test döneminin alanı (kapandı). Sunucunun site adresi hâlâ bunu gösteriyorsa giriş dönüşü yine yakalansın diye
+  /// yalnız [oidcReturnUrls]'te durur; bu alana istek atılmaz.
+  static const legacySiteUrl = 'https://genclik.bursa.bel.tr';
 
   /// Bursa Hesabı (OIDC) girişinden dönüş adresi — backend `MerkeziKimlik:RedirectUri` ile birebir. Giriş uygulama içi
   /// pencerede yapılır; pencere bu adrese gidişi sayfa yüklenmeden yakalar (App Link / Universal Link gerekmez).
@@ -38,6 +42,14 @@ class ApiConfig {
   /// Mobil kanal girişinin dönüşü (`baslat {mobil:true}`) — backend `MerkeziKimlik:MobilRedirectUri` ile birebir.
   /// Bu yoldan açılan oturumun token'ı `kanal=MOBIL` taşır (BU'AN adım ve uygulama girişi yalnız onu kabul eder).
   static const oidcMobileReturnUrl = '$liveSiteUrl/uygulama/giris-donus';
+
+  /// Giriş penceresinde yakalanan dönüşler: mobil kanal + sitenin dönüşü, güncel ve eski alanda.
+  static List<Uri> get oidcReturnUrls => [
+    for (final site in {liveSiteUrl, legacySiteUrl}) ...[
+      Uri.parse('$site/uygulama/giris-donus'),
+      Uri.parse('$site/giris/donus'),
+    ],
+  ];
 
   /// Sanal POS dönüşü (canlı `odeme/baslat {redirectUri}`, sitenin gönderdiğiyle aynı): API sonuna deneme numarasını
   /// ekler, banka 3D web görünümünde `/odeme/donus/{no}` sitesine döner (site sonucu API'ye iletir). Uygulama bu

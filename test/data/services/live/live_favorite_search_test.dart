@@ -167,7 +167,7 @@ void main() {
 
     test('canlı: sitenin herkese açık etkinlik listesi (yer tutucu alan adı yok)', () {
       ApiConfig.backend = ApiBackend.live;
-      expect(ApiEndpoints.eventShareLink('e1'), 'https://genclik.bursa.bel.tr/etkinlikler');
+      expect(ApiEndpoints.eventShareLink('e1'), 'https://bbbgenclikkulubu.com/etkinlikler');
       expect(ApiEndpoints.eventShareLink('e1'), isNot(contains('ORNEK')));
     });
 

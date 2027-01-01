@@ -169,7 +169,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm,androi
   numarasından verir (`--build-number=${{ github.run_number }}`). `tool/play_paket.dart` kodu kendisi bulur: pubspec'teki
   `+n` ile `build/play/` altındaki en büyük numaranın bir fazlası. Komutu elle yazarsanız `--build-number=<n>` ile son
   yüklenenden büyük bir numara verin; verilmezse pubspec'teki `+n` kullanılır.
-- **Alan adı:** test dönemi `genclik.bursa.bel.tr`. Üretim alanı değişirse uygulama
+- **Alan adı:** `bbbgenclikkulubu.com` (1 Oca 2027; test dönemi `genclik.bursa.bel.tr` kapandı). Alan değişirse uygulama
   `--dart-define=LIVE_SITE=https://…` ile derlenir.
 - **Bursa Hesabı dönüşü:** App Link / Universal Link yok; sunucuda `assetlinks.json` / `apple-app-site-association`
   gerekmez. Dönüş uygulama içi pencerede yakalanır. Sanal POS dönüşü (`/odeme/donus`) de uygulama içi web görünümünde

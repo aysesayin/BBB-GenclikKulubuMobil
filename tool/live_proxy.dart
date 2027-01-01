@@ -14,7 +14,7 @@
 import 'dart:async';
 import 'dart:io';
 
-const _upstream = 'https://genclik.bursa.bel.tr';
+const _upstream = 'https://bbbgenclikkulubu.com';
 const _apiPrefix = '/api/v1/';
 const _defaultPort = 8091;
 
