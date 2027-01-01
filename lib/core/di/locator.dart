@@ -169,7 +169,7 @@ Future<void> setupLocator() async {
       ..registerLazySingleton<OidcBrowserFlow>(
         () => WebViewOidcBrowserFlow(
           navigatorKey: rootNavigatorKey,
-          returnUrls: [Uri.parse(ApiConfig.oidcMobileReturnUrl), Uri.parse(ApiConfig.oidcReturnUrl)],
+          returnUrls: ApiConfig.oidcReturnUrls,
         ),
       );
   }

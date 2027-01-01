@@ -18,7 +18,7 @@ import 'core/storage/picked_files.dart';
 import 'l10n/flutter_texts.dart';
 
 /// Flavor'lar: `--dart-define=ENV=dev|staging|prod` ve `--dart-define=BACKEND=live|mock`.
-/// Varsayılan **canlı** (genclik.bursa.bel.tr). Mock (assets/mock/*.json) yalnız açıkça istenirse:
+/// Varsayılan **canlı** (bbbgenclikkulubu.com). Mock (assets/mock/*.json) yalnız açıkça istenirse:
 /// `BACKEND=mock` ya da eski kısayol `MOCK=true`.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
