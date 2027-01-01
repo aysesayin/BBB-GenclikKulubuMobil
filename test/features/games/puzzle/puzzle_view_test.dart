@@ -91,6 +91,9 @@ void main() {
   final loosePiece = RegExp(r'^Parça \d+$');
   final donePiece = RegExp(r'^Parça \d+, yerinde$');
   Finder piece(int n) => find.bySemanticsLabel('Parça $n');
+
+  /// Yer değiştirmeden sonra: günün karıştırmasına göre parça doğru yerine oturmuş olabilir (etiket "…, yerinde").
+  Finder movedPiece(int n) => find.bySemanticsLabel(RegExp('^Parça $n(, yerinde)?\$'));
   Finder donePieceAt(int n) => find.bySemanticsLabel('Parça $n, yerinde');
   Rect boardOf(WidgetTester t, Finder f) => t.getRect(find.ancestor(of: f, matching: find.byType(Stack)).first);
   PuzzleViewModel vmOf(WidgetTester t) => Provider.of<PuzzleViewModel>(t.element(find.byType(Scaffold)), listen: false);
@@ -150,12 +153,12 @@ void main() {
     await t.pump();
     // Konum 1'e gelen parça yoldadır: iki yuvanın arasında.
     await t.pump(const Duration(milliseconds: 110));
-    final mid = t.getRect(piece(1));
+    final mid = t.getRect(movedPiece(1));
     expect(mid.left, greaterThan(slot1.left + 1));
     expect(mid.left, lessThan(slot2.left - 1));
     await t.pump(const Duration(milliseconds: 150));
-    expect(t.getRect(piece(1)), slot1);
-    expect(t.getRect(piece(2)), slot2);
+    expect(t.getRect(movedPiece(1)), slot1);
+    expect(t.getRect(movedPiece(2)), slot2);
   });
 
   testWidgets('sürüklenen parça parmağı izler; başka parçanın üstüne bırakınca yer değişir', (t) async {
@@ -243,8 +246,8 @@ void main() {
     await t.tap(piece(2));
     await t.pump();
     expect(find.text('1 hamle'), findsOneWidget);
-    expect(t.getRect(piece(1)), slot1);
-    expect(t.getRect(piece(2)), slot2);
+    expect(t.getRect(movedPiece(1)), slot1);
+    expect(t.getRect(movedPiece(2)), slot2);
 
     // "Göz at" da anında.
     final g = await t.startGesture(t.getCenter(find.bySemanticsLabel('Göz at')));

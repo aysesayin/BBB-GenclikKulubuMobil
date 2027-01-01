@@ -1,3 +1,4 @@
+import 'package:bbb_genclik_kulubu_app/core/network/api_endpoints.dart';
 import 'package:bbb_genclik_kulubu_app/core/services/oidc_browser_flow.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +30,15 @@ void main() {
       expect(m.matches(Uri.parse('https://hesap.test/giris/donus?code=k&state=s')), isFalse);
       expect(m.matches(Uri.parse('genclik://genclik.test/giris/donus?code=k&state=s')), isFalse);
     });
+  });
+
+  test('uygulamanın dönüş listesi: güncel alan ve kapanan test alanı, yalnız iki dönüş yolu', () {
+    final m = OidcReturnMatcher(ApiConfig.oidcReturnUrls);
+    expect(m.matches(Uri.parse('https://bbbgenclikkulubu.com/uygulama/giris-donus?code=k&state=s')), isTrue);
+    expect(m.matches(Uri.parse('https://bbbgenclikkulubu.com/giris/donus?code=k&state=s')), isTrue);
+    expect(m.matches(Uri.parse('https://genclik.bursa.bel.tr/uygulama/giris-donus?code=k&state=s')), isTrue);
+    expect(m.matches(Uri.parse('https://bbbgenclikkulubu.com/hesabim')), isFalse);
+    expect(m.matches(Uri.parse('https://www.bbbgenclikkulubu.com.kotu.test/giris/donus?code=k&state=s')), isFalse);
   });
 
   group('readOidcReturn', () {
