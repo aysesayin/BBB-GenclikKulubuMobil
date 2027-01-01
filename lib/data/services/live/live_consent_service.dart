@@ -3,6 +3,7 @@ import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/utils/html_text.dart';
+import '../../../core/utils/server_time.dart';
 import '../../models/profile/consent.dart';
 import '../consent_service.dart';
 import 'mappers/content_mappers.dart';
@@ -68,7 +69,7 @@ class LiveConsentService extends ConsentService {
       textId: textId.isEmpty ? null : textId,
       title: title.isEmpty ? null : title,
       content: content.isEmpty ? null : content,
-      approvedAt: DateTime.tryParse(ContentMappers.str(j['onayTarihi']))?.toLocal(),
+      approvedAt: parseAn(j['onayTarihi']),
     );
   }
 

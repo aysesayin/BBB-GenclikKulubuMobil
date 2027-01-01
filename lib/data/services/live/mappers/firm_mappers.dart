@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/firm/firm.dart';
 import 'content_mappers.dart';
 import 'opportunity_mappers.dart';
@@ -11,8 +12,7 @@ abstract final class FirmMappers {
   }
 
   static int? _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v');
-  static DateTime? _time(Object? v) => _opt(v) == null ? null : DateTime.tryParse(_str(v))?.toLocal();
-  static DateTime _timeOr0(Object? v) => _time(v) ?? DateTime.fromMillisecondsSinceEpoch(0);
+  static DateTime _timeOr0(Object? v) => parseAn(v) ?? DateTime.fromMillisecondsSinceEpoch(0);
 
   /// `FirmaOzeti {isOrtagiId, ad, logoMetni, logoUrl}` (panel başlığı da aynı alanlar). `logoUrl` sunucuya göreli
   /// gelir (`/api/v1/medya/{id}/icerik?boy=800`): fırsat görselleriyle aynı çözümleyiciyle tam adrese çevrilir.
@@ -29,7 +29,7 @@ abstract final class FirmMappers {
     discountLabel: _str(j['indirimEtiketi']),
     buanReward: _int(j['buanKazanim']),
     stockLeft: _int(j['kalanStok']),
-    endsAt: _time(j['bitisAni']),
+    endsAt: parseAn(j['bitisAni']),
   );
 
   /// `FirmaPaneli {…FirmaOzeti, firsatlar, eskiKodAlani}`.
@@ -70,13 +70,13 @@ abstract final class FirmMappers {
     offerTitle: _str(j['firsatBasligi']),
     partnerName: _str(j['isOrtagiAdi']),
     discountLabel: _str(j['indirimEtiketi']),
-    usedAt: _time(j['kullanimAni']),
+    usedAt: parseAn(j['kullanimAni']),
     personName: _opt(j['kisiAdi']),
   );
 
   /// `FirmaDavetBilgisi {firmaAdi, yetkiliAdi, sonAn}`.
   static FirmInvite invite(Map<String, dynamic> j) =>
-      FirmInvite(firmName: _str(j['firmaAdi']), personName: _str(j['yetkiliAdi']), expiresAt: _time(j['sonAn']));
+      FirmInvite(firmName: _str(j['firmaAdi']), personName: _str(j['yetkiliAdi']), expiresAt: parseAn(j['sonAn']));
 
   /// `FirmaDavetKabulu {isOrtagiId, firmaAdi}`.
   static FirmSummary accepted(Map<String, dynamic> j) => FirmSummary(id: _str(j['isOrtagiId']), name: _str(j['firmaAdi']));

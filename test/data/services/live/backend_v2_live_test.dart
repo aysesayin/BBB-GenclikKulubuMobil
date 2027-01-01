@@ -117,12 +117,12 @@ void main() {
   group('Sepet', () {
     test('SepetDto.rezervasyonBitis / sunucuZamani → Cart; yoksa kalem bitişi, o da yoksa hatırlanan değer', () {
       final c = CartMappers.cart(fixtureMap('services', 'rezervasyon'), expiresAt: DateTime.utc(2030));
-      expect(c.expiresAt, DateTime.utc(2026, 10, 16, 15, 5));
-      expect(c.serverTime, DateTime.utc(2026, 10, 16, 15, 1, 30));
+      expect(c.expiresAt, DateTime.utc(2026, 10, 16, 15, 5).toLocal());
+      expect(c.serverTime, DateTime.utc(2026, 10, 16, 15, 1, 30).toLocal());
 
       final old = Map<String, dynamic>.of(fixtureMap('services', 'rezervasyon'))..remove('rezervasyonBitis')..remove('sunucuZamani');
       final fromItems = CartMappers.cart(old, expiresAt: DateTime.utc(2030));
-      expect(fromItems.expiresAt, DateTime.utc(2026, 10, 16, 15, 5));
+      expect(fromItems.expiresAt, DateTime.utc(2026, 10, 16, 15, 5).toLocal());
       expect(fromItems.serverTime, isNull);
 
       final bare = {

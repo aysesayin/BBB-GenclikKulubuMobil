@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/services/application_details.dart';
 import 'services_mappers.dart';
 
@@ -8,7 +9,7 @@ abstract final class ApplicationDetailMappers {
     final time = LiveJson.str(j, 'baslangicSaati');
     return AttendanceRecord(
       lessonId: LiveJson.str(j, 'dersId'),
-      date: LiveJson.date(j['dersTarihi']),
+      date: parseGun(j['dersTarihi']),
       time: time.length >= 5 ? time.substring(0, 5) : time,
       status: switch (LiveJson.str(j, 'durum')) {
         'KATILDI' => AttendanceStatus.attended,
@@ -37,9 +38,9 @@ abstract final class ApplicationDetailMappers {
   static MakeUpRequest makeUp(Map<String, dynamic> j) => MakeUpRequest(
     id: LiveJson.str(j, 'id'),
     registrationId: LiveJson.str(j, 'kayitId'),
-    lessonDate: LiveJson.date(j['kacirilanDersTarihi']),
+    lessonDate: parseGun(j['kacirilanDersTarihi']),
     status: status(LiveJson.str(j, 'durum')),
-    makeUpDate: LiveJson.date(j['telafiSeansTarihi']),
+    makeUpDate: parseGun(j['telafiSeansTarihi']),
     note: j['aciklama'] as String?,
   );
 
@@ -48,7 +49,7 @@ abstract final class ApplicationDetailMappers {
     status: status(LiveJson.str(j, 'durum')),
     requested: LiveJson.number(j, 'tutarTalep'),
     approved: j['tutarOnaylanan'] as num?,
-    createdAt: LiveJson.date(j['talepTarihi']),
+    createdAt: parseAn(j['talepTarihi']),
     couponCode: j['kuponKodu'] as String?,
     balanceInstitution: switch (j['bakiyeKurumAdi']) {
       final String name when name.trim().isNotEmpty => name.trim(),
@@ -99,6 +100,6 @@ abstract final class ApplicationDetailMappers {
   static AcceptedConsent consent(Map<String, dynamic> j) => AcceptedConsent(
     title: LiveJson.str(j, 'baslik'),
     body: LiveJson.str(j, 'icerik'),
-    acceptedAt: LiveJson.date(j['kabulAni']),
+    acceptedAt: parseAn(j['kabulAni']),
   );
 }

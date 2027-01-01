@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/profile/account_settings.dart';
 import '../../../models/profile/active_session.dart';
 import '../../../models/profile/child_approval.dart';
@@ -23,7 +24,7 @@ abstract final class ProfileMappers {
     emailMasked: _s(j['epostaMaskeli']),
     avatarUrl: avatarUrl(j['avatarUrl']),
     userCode: _opt(j['kullaniciKodu']),
-    birthDate: _day(j['dogumTarihi']),
+    birthDate: parseGun(j['dogumTarihi']),
     gender: gender(j['cinsiyet']),
   );
 
@@ -41,13 +42,6 @@ abstract final class ProfileMappers {
     'ERKEK' || 1 => Gender.male,
     _ => Gender.unspecified,
   };
-
-  /// `DateOnly` ("2006-04-12") → yerel gün; tarih saatli gelirse yalnız günü alınır. Okunamazsa null.
-  static DateTime? _day(Object? v) {
-    if (v is! String || v.length < 10) return null;
-    final d = DateTime.tryParse(v.substring(0, 10));
-    return d == null ? null : DateTime(d.year, d.month, d.day);
-  }
 
   /// `GET profil/cocuklar` öğesi (CocukProfiliDto). KVKK: soyad baş harfe indirilir ("Deniz S.").
   static ChildProfile child(Map<String, dynamic> j) {
@@ -82,7 +76,7 @@ abstract final class ProfileMappers {
       parentMaskedName: _opt(j['veliMaskeliAd']),
       phoneEnding: _opt(j['telefonSonu']),
       codeChannel: _opt(j['kodKanali']),
-      expiresAt: _date(j['sonGecerlilik']),
+      expiresAt: parseAn(j['sonGecerlilik']),
       codeSent: j['kodGonderildi'] == true,
       resendSeconds: _resendSeconds(j['yenidenGonderSaniye']),
       profileId: _opt(j['profilId']),
@@ -112,7 +106,7 @@ abstract final class ProfileMappers {
       id: _s(j['id']),
       requesterMaskedName: _opt(j['isteyenMaskeliAd']),
       childName: '$ad$soyadKisa'.trim(),
-      expiresAt: _date(j['sonGecerlilik']),
+      expiresAt: parseAn(j['sonGecerlilik']),
     );
   }
 
@@ -163,9 +157,9 @@ abstract final class ProfileMappers {
       'SILINDI' => DocumentState.deleted,
       _ => DocumentState.unknown,
     },
-    createdAt: _date(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    createdAt: parseAn(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     type: _s(j['belgeTipi']).isEmpty ? null : _s(j['belgeTipi']),
-    validUntil: _date(j['gecerlilikBitis']),
+    validUntil: parseGun(j['gecerlilikBitis']),
   );
 
   /// `GET indirimlerim` öğesi (IndirimDurumOzeti).
@@ -174,9 +168,9 @@ abstract final class ProfileMappers {
     typeId: _s(j['indirimId']),
     typeName: _s(j['ad']),
     status: discountStatus(j['durum'] as String?),
-    validUntil: _date(j['bitis']),
+    validUntil: parseGun(j['bitis']),
     // TODO(varsayım): başvuru tarihi DTO'da yok; `baslangic` en yakın alan.
-    submittedAt: _date(j['baslangic']),
+    submittedAt: parseGun(j['baslangic']),
     rejectReason: _s(j['redGerekcesi']).trim().isEmpty ? null : _s(j['redGerekcesi']).trim(),
   );
 
@@ -210,7 +204,7 @@ abstract final class ProfileMappers {
     deviceType: _s(j['cihazTipi']),
     deviceName: j['cihazAdi'] as String?,
     ipAddress: j['ipAdresi'] as String?,
-    lastUsed: _date(j['sonKullanim']),
+    lastUsed: parseAn(j['sonKullanim']),
     isCurrent: _b(j['buCihazMi']),
   );
 
@@ -230,7 +224,7 @@ abstract final class ProfileMappers {
       _ => RatingVisibility.published,
     },
     helpfulCount: _i(j['faydaliSayisi']),
-    createdAt: _date(j['olusturmaAni']),
+    createdAt: parseAn(j['olusturmaAni']),
   );
 
   /// `GET degerlendirme/{tip}/{id}/hakkim`.
@@ -248,5 +242,4 @@ abstract final class ProfileMappers {
   static String _s(Object? v) => v == null ? '' : v.toString();
   static int _i(Object? v, {int fallback = 0}) => v is num ? v.toInt() : fallback;
   static bool _b(Object? v, {bool fallback = false}) => v is bool ? v : fallback;
-  static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 }

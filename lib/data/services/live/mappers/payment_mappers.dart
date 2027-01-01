@@ -1,5 +1,6 @@
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/html_text.dart';
+import '../../../../core/utils/server_time.dart';
 import '../../../models/services/payment.dart';
 import 'services_mappers.dart';
 
@@ -95,7 +96,7 @@ abstract final class PaymentMappers {
     status(j),
     retryable: LiveJson.flag(j, 'yenidenDenenebilir'),
     rejection: PaymentRejection.parse(j['redTuru']),
-    holdUntil: LiveJson.date(j['rezervasyonBitis'])?.toLocal(),
+    holdUntil: parseAn(j['rezervasyonBitis']),
   );
 
   /// `OdemeDurumu` adla ya da sayıyla.

@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/services/benefits.dart';
 import '../../../models/services/cart.dart';
 import '../../../models/services/program_application.dart';
@@ -81,7 +82,7 @@ abstract final class CartMappers {
       sessionId: grupId,
       facilityName: LiveJson.place(k),
       start: LiveJson.dateTime(k['baslangicTarihi'], k['baslangicSaati']),
-      end: LiveJson.date(k['bitisTarihi']),
+      end: parseGun(k['bitisTarihi']),
       groupName: LiveJson.str(k, 'grupAdi').trim(),
       participantName: LiveJson.str(k, 'katilimciAdi'),
       forSelf: LiveJson.str(k, 'kimIcinTip') == selfType,
@@ -104,22 +105,22 @@ abstract final class CartMappers {
   static Cart cart(Map<String, dynamic> j, {DateTime? expiresAt, int holdMinutes = 5, DateTime? now}) {
     final kalemler = LiveJson.maps(j['kalemler']);
     final items = kalemler.map(item).toList();
-    final fromItems = kalemler.map((k) => LiveJson.date(k['rezervasyonBitis'])).nonNulls.fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
-    final expiry = LiveJson.date(j['rezervasyonBitis']) ?? fromItems ?? expiresAt;
+    final fromItems = kalemler.map((k) => parseAn(k['rezervasyonBitis'])).nonNulls.fold<DateTime?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+    final expiry = parseAn(j['rezervasyonBitis']) ?? fromItems ?? expiresAt;
     // Yalnız bekleme listesine gidecek kalem varsa süre yoktur (sunucuda bu kalemlerin süresi dolmaz).
     final held = items.any((i) => !i.waitlist);
-    return Cart(items: items, expiresAt: held ? expiry : null, serverTime: LiveJson.date(j['sunucuZamani']) ?? now, holdMinutes: holdMinutes);
+    return Cart(items: items, expiresAt: held ? expiry : null, serverTime: parseAn(j['sunucuZamani']) ?? now, holdMinutes: holdMinutes);
   }
 
   /// `SepeteEklemeSonucu` → [CartHold]. `rezervasyonBitis` yoksa yer tutulamamıştır (kontenjan dolu): kalem
   /// sepette durur, onayda `beklemeyeDus` ile bekleme listesine yazılır ya da düşer (`SepetServisi`).
   /// [CartHold.serverTime]: `sunucuZamani`, yoksa [now] (servisin `Date` başlığından kurduğu saat; başlık yoksa cihaz saati).
   static CartHold hold(Map<String, dynamic> j, {DateTime? now}) {
-    final expiry = LiveJson.date(j['rezervasyonBitis']);
+    final expiry = parseAn(j['rezervasyonBitis']);
     return CartHold(
       cartItemId: LiveJson.str(j, 'kalemId'),
       expiresAt: expiry,
-      serverTime: LiveJson.date(j['sunucuZamani']) ?? now,
+      serverTime: parseAn(j['sunucuZamani']) ?? now,
       waitlist: expiry == null,
     );
   }
@@ -172,7 +173,7 @@ abstract final class CartMappers {
       'SURESI_DOLDU' => DiscountStatus.expired,
       _ => DiscountStatus.unknown,
     },
-    validUntil: LiveJson.date(j['bitis']),
+    validUntil: parseGun(j['bitis']),
   );
 
   static Coupon coupon(Map<String, dynamic> j) {
@@ -222,7 +223,7 @@ abstract final class ProgramApplicationMappers {
 
   /// Programın ders tarihleri (`dersTarihleri`, "yyyy-MM-dd"), sıralı.
   static List<DateTime> lessonDates(Map<String, dynamic> p) =>
-      [for (final s in (p['dersTarihleri'] as List?) ?? const []) ?DateTime.tryParse(s.toString())]..sort();
+      [for (final s in (p['dersTarihleri'] as List?) ?? const []) ?parseGun(s)]..sort();
 
   /// Programın cinsiyet kuralı (`uygunluk.cinsiyetSiniri`: `KADIN` | `ERKEK` | `HEPSI`); yoksa null.
   static String? programGender(Map<String, dynamic> p) => (p['uygunluk'] as Map?)?['cinsiyetSiniri'] as String?;
@@ -244,7 +245,7 @@ abstract final class ProgramApplicationMappers {
   static ApplicationGroup group(Map<String, dynamic> g, {List<DateTime> programLessons = const [], String? programGender}) {
     final note = (g['notu'] as String?)?.trim() ?? '';
     final days = [for (final d in (g['dersGunleri'] as List?) ?? const []) (d as num).toInt()];
-    final single = DateTime.tryParse(g['tarih']?.toString() ?? '');
+    final single = parseGun(g['tarih']);
     return ApplicationGroup(
       id: LiveJson.str(g, 'grupId'),
       name: LiveJson.str(g, 'ad'),
@@ -324,8 +325,8 @@ abstract final class ProgramApplicationMappers {
       paid: p['ucretliMi'] == true,
       fee: p['ucretliMi'] == true ? LiveJson.number(p, 'ucret') : 0,
       termName: LiveJson.str(p, 'donemAdi').trim(),
-      startsOn: DateTime.tryParse(p['baslangicTarihi']?.toString() ?? ''),
-      endsOn: DateTime.tryParse(p['bitisTarihi']?.toString() ?? ''),
+      startsOn: parseGun(p['baslangicTarihi']),
+      endsOn: parseGun(p['bitisTarihi']),
       days: [for (final d in (p['dersGunleri'] as List?) ?? const []) (d as num).toInt()],
       start: _hhmm(p['baslangicSaati']),
       end: _hhmm(p['bitisSaati']),

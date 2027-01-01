@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/profile/support.dart';
 
 /// Canlı Ticket DTO'ları → destek modelleri. Kaynak: `VatandasTicketOzeti`, `TicketKategoriGorunumu`.
@@ -30,7 +31,7 @@ abstract final class SupportMappers {
                   _ => SupportAuthor.staff,
                 },
                 text: _s(m['icerik']),
-                createdAt: _date(m['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+                createdAt: parseAn(m['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
               ),
         ],
       );
@@ -65,7 +66,7 @@ abstract final class SupportMappers {
       number: _s(j['ticketNo']),
       subject: _s(j['konu']),
       category: categories.where((c) => c.id == categoryId).firstOrNull?.name ?? '',
-      createdAt: _date(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+      createdAt: parseAn(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       status: status(j['durum'] as String?),
     );
   }
@@ -104,5 +105,4 @@ abstract final class SupportMappers {
       .replaceAll('â', 'a');
 
   static String _s(Object? v) => v == null ? '' : v.toString();
-  static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 }

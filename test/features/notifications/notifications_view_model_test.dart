@@ -180,6 +180,13 @@ void main() {
     expect(NotificationsViewModel.groupOf(sentAt(DateTime(2026, 10, 16, 0, 30)).createdAt, _now), NotificationGroup.today);
   });
 
+  test('groupOf çevrilmemiş UTC anı da yerel güne koyar (00.00-03.00 arası)', () {
+    for (final local in [DateTime(2026, 10, 16), DateTime(2026, 10, 16, 1, 30), DateTime(2026, 10, 16, 2, 59)]) {
+      expect(NotificationsViewModel.groupOf(local.toUtc(), _now), NotificationGroup.today, reason: '$local');
+    }
+    expect(NotificationsViewModel.groupOf(DateTime(2026, 10, 15, 23, 59).toUtc(), _now), NotificationGroup.yesterday);
+  });
+
   test('mock notifications.json modele çözülür', () {
     final json = jsonDecode(File('assets/mock/notifications.json').readAsStringSync()) as Map<String, dynamic>;
     final items = ((json['data'] as Map)['items'] as List).map((e) => AppNotification.fromJson(e as Map<String, dynamic>)).toList();

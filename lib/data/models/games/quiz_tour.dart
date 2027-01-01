@@ -1,3 +1,5 @@
+import '../../../core/utils/server_time.dart';
+
 /// Puansız Bilgi Yarışması turu (`POST icerik/bilgi-yarismasi/tur`; web `docs/entegrasyon/mobil-bilgi-yarismasi.md` §2).
 /// Sorular sunucunun seçtiği sırayla, şıklar tura özgü karışık sırayla gelir; doğru şık ve açıklama yanıtta YOK, şık
 /// seçilince denetimle ([QuizCheck]) döner.
@@ -18,7 +20,7 @@ class QuizTour {
       for (final q in (j['sorular'] as List?) ?? const <Object?>[])
         if (q is Map) ?QuizTourQuestion.fromLive(q.cast<String, dynamic>()),
     ],
-    expiresAt: j['sonGecerlilikAni'] is String ? DateTime.tryParse(j['sonGecerlilikAni'] as String) : null,
+    expiresAt: parseAn(j['sonGecerlilikAni']),
   );
 }
 

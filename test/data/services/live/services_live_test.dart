@@ -157,16 +157,16 @@ void main() {
       expect(cart.items.single.title, 'Serbest Yüzme Seansı');
       expect(cart.items.single.forSelf, isTrue);
       expect(cart.items.single.start, DateTime(2026, 10, 16, 18));
-      expect(cart.expiresAt, exp);
+      expect(cart.expiresAt, exp.toLocal());
       expect(CartMappers.cart(const {'kalemler': []}, expiresAt: exp).expiresAt, isNull);
 
       final hold = CartMappers.hold(fxMap('rezervasyon_yer_tut'));
       expect(hold.cartItemId, '01931000-0000-7000-8000-000000000502');
-      expect(hold.expiresAt, exp);
+      expect(hold.expiresAt, exp.toLocal());
       // `sunucuZamani` ve `now` verilmezse serverTime boş kalır; canlı servis `Date` başlığından türettiği saati verir.
       expect(hold.serverTime, isNull);
       final withServer = CartMappers.hold({...fxMap('rezervasyon_yer_tut'), 'sunucuZamani': '2026-10-16T15:00:00Z'});
-      expect(withServer.serverTime, DateTime.utc(2026, 10, 16, 15));
+      expect(withServer.serverTime, DateTime.utc(2026, 10, 16, 15).toLocal());
     });
 
     test('yer tutulamayan kalem: rezervasyonBitis yok → waitlist; KONTENJAN_DOLDU kalem sayaç taşımaz', () {
@@ -403,7 +403,7 @@ void main() {
       expect(a[0].paid, isTrue);
       expect(a[0].subtitle, 'Fethiye Yüzme Havuzu · 16.10.2026 · 18:00');
       expect(a[1].status, ApplicationStatus.pendingPayment);
-      expect(a[1].paymentDueAt, DateTime.utc(2026, 10, 4, 10, 5));
+      expect(a[1].paymentDueAt, DateTime.utc(2026, 10, 4, 10, 5).toLocal());
       expect(a[1].cancelKind, CancelKind.cancel);
       expect(a[2].status, ApplicationStatus.waitlist);
       expect(a[2].queuePosition, 2);
@@ -468,7 +468,7 @@ void main() {
       expect(a.every((x) => x.ticket == null), isTrue);
       final t = ApplicationMappers.ticket(fxMap('qr'));
       expect(t?.code, '5271');
-      expect(t?.validUntil, DateTime.utc(2026, 10, 16, 18, 30));
+      expect(t?.validUntil, DateTime.utc(2026, 10, 16, 18, 30).toLocal());
       final nope = {'basarili': false, 'kod': null, 'hataKodu': 'kayit.odeme_bekliyor', 'mesaj': 'Ödeme tamamlanmadan QR üretilemez.'};
       expect(ApplicationMappers.ticket(nope), isNull);
       expect(ApplicationMappers.ticketFailure(nope), (code: 'kayit.odeme_bekliyor', message: 'Ödeme tamamlanmadan QR üretilemez.'));
@@ -697,7 +697,7 @@ void main() {
 
       final cart = await s.cart();
       expect((cart as Success<Cart>).data.items.length, 1);
-      expect(cart.data.expiresAt, DateTime.utc(2026, 10, 16, 15, 5));
+      expect(cart.data.expiresAt, DateTime.utc(2026, 10, 16, 15, 5).toLocal());
 
       expect(await s.removeItem('01931000-0000-7000-8000-000000000502'), isA<Success<void>>());
 
@@ -769,7 +769,7 @@ void main() {
       );
       final offer = (await s.offers()).dataOrNull!.single;
       expect((offer.id, offer.applicationId, offer.title, offer.place, offer.group), ('t1', 'k1', 'Yüzme Kursu', 'Fethiye Havuzu', ''));
-      expect(offer.deadline, DateTime.utc(2026, 12, 2, 8));
+      expect(offer.deadline, DateTime.utc(2026, 12, 2, 8).toLocal());
       expect(await s.respondOffer('t1', accept: true), isA<Success<void>>());
       expect(await s.respondOffer('t1', accept: false), isA<Success<void>>());
       expect([for (final c in calls) if (c.method == 'POST') c.path], ['/bekleme-teklifleri/t1/kabul', '/bekleme-teklifleri/t1/red']);

@@ -110,8 +110,8 @@ void main() {
     expect(routeForLink(slide.link!), routeForLink(const AppLink(type: 'opportunity', id: 'o1')));
 
     final ann = ((await svc.detail(LiveStoryService.announcements)) as Success<Story>).data;
-    expect(ann.publishedAt, DateTime(2026, 11, 20, 9), reason: 'en yeni segmentin yayın anı');
-    expect(ann.slides.single.publishedAt, DateTime(2026, 11, 20, 9));
+    expect(ann.publishedAt, DateTime.utc(2026, 11, 20, 9).toLocal(), reason: 'en yeni segmentin yayın anı');
+    expect(ann.slides.single.publishedAt, DateTime.utc(2026, 11, 20, 9).toLocal());
     expect(ann.slides.single.link, const AppLink(type: 'content', id: 'havuz-bakimi'));
     expect(ann.slides.single.body, 'Fethiye kapalı havuz');
 
@@ -256,7 +256,7 @@ void main() {
     expect((deals[0].art, deals[0].motif, deals[0].stamp), ('deal', 'YEMEK', '%20'));
     // Fırsat kartı: iş ortağı ve logosu, kategori ikonu, kullanım ve son gün.
     expect((deals[0].label, deals[0].logo, deals[0].icon, deals[0].usage), ('Kahve Durağı', 'KD', 'food', 'qr'));
-    expect(deals[0].endsAt, DateTime.utc(2027, 6, 30, 20, 59));
+    expect(deals[0].endsAt, DateTime.utc(2027, 6, 30, 20, 59).toLocal());
     expect((deals[1].usage, deals[1].endsAt), ('code', null));
     expect(deals[0].tone, inInclusiveRange(1, 6));
     expect(deals[0].imageUrl, endsWith('/api/v1/medya/gorsel-o1/icerik'));

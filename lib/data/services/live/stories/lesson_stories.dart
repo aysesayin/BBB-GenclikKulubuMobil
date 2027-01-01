@@ -101,8 +101,8 @@ extension _LessonStories on LiveStoryService {
     final begin = _clock(j['baslangicSaati']);
     if (begin == null) return null;
     final finish = _clock(j['bitisSaati']);
-    final from = _date(j['baslangicTarihi']);
-    final to = _date(j['bitisTarihi']), trial = _date(j['denemeBitis']);
+    final from = parseGun(j['baslangicTarihi']);
+    final to = parseGun(j['bitisTarihi']), trial = parseGun(j['denemeBitis']);
     final last = to == null || (trial != null && trial.isBefore(to)) ? trial : to;
     final single = from != null && to != null && !to.isAfter(from);
     final days = LiveStoryService._weekdays(j);
@@ -126,12 +126,6 @@ extension _LessonStories on LiveStoryService {
     if (parts.length < 2) return null;
     final h = int.tryParse(parts[0]), m = int.tryParse(parts[1]);
     return h == null || m == null ? null : (h: h, m: m);
-  }
-
-  /// `DateOnly` ("2026-12-20") → yerel gün; yoksa null.
-  static DateTime? _date(Object? v) {
-    final d = DateTime.tryParse(ContentMappers.str(v));
-    return d == null ? null : DateTime(d.year, d.month, d.day);
   }
 
   static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;

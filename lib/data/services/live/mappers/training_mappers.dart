@@ -1,5 +1,6 @@
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/html_text.dart';
+import '../../../../core/utils/server_time.dart';
 import '../../../models/services/session.dart';
 import '../../../models/training/athlete_dues.dart';
 import '../../../models/training/training_approval.dart';
@@ -68,7 +69,7 @@ abstract final class TrainingMappers {
   static TrainingSeason? _season(Object? v) {
     final m = _map(v);
     final name = LiveJson.str(m, 'ad').trim();
-    final start = LiveJson.date(m['baslangic']), end = LiveJson.date(m['bitis']);
+    final start = parseGun(m['baslangic']), end = parseGun(m['bitis']);
     if (name.isEmpty || start == null || end == null) return null;
     return TrainingSeason(name: name, start: start, end: end);
   }
@@ -104,14 +105,13 @@ abstract final class TrainingMappers {
           'IADE_EDILDI' => DuesMonthStatus.refunded,
           _ => LiveJson.flag(j, 'gecikti') ? DuesMonthStatus.overdue : DuesMonthStatus.unpaid,
         },
-        dueDate: LiveJson.date(j['sonOdemeTarihi']),
+        dueDate: parseGun(j['sonOdemeTarihi']),
         payable: LiveJson.flag(j, 'odenebilir'),
       );
 
   /// `GET antrenman/onay-bekleyenler` satırı (GK-038): `{sporcuId, sporcuAdi, cocukId, bransAdi, bransSlug, kategoriAdi,
   /// tesisAdi, gunler, baslangicSaati, bitisSaati, aylikTutar, sonGun, onayKurumId, eksikOnaylar, metinYok}`.
   static TrainingApproval approval(Map<String, dynamic> j) {
-    final day = LiveJson.str(j, 'sonGun');
     return TrainingApproval(
       athleteId: LiveJson.str(j, 'sporcuId'),
       name: LiveJson.str(j, 'sporcuAdi'),
@@ -125,7 +125,7 @@ abstract final class TrainingMappers {
       end: _hour(j['bitisSaati']),
       monthlyFee: LiveJson.number(j, 'aylikTutar'),
       // Gün (DateOnly): saat dilimine çevrilmez; site gibi ilk 10 karakter.
-      deadline: DateTime.tryParse(day.length >= 10 ? day.substring(0, 10) : day),
+      deadline: parseGun(j['sonGun']),
       institutionId: _text(j['onayKurumId']),
       missingConsents: LiveJson.strings(j, 'eksikOnaylar'),
       textsUnpublished: LiveJson.flag(j, 'metinYok'),
@@ -146,8 +146,8 @@ abstract final class TrainingMappers {
           'UYGULANAMADI' => DuesPaymentStatus.notApplied,
           _ => DuesPaymentStatus.pending,
         },
-        at: (LiveJson.date(j['sonucAni']) ?? LiveJson.date(j['olusturmaAni']))?.toLocal(),
-        months: [for (final a in LiveJson.strings(j, 'aylar')) ?DateTime.tryParse(a)],
+        at: parseAn(j['sonucAni']) ?? parseAn(j['olusturmaAni']),
+        months: [for (final a in LiveJson.strings(j, 'aylar')) ?parseGun(a)],
       );
 
   static Map<String, dynamic> _map(Object? v) => v is Map ? v.cast<String, dynamic>() : const {};

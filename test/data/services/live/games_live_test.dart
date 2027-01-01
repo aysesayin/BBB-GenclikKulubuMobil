@@ -122,7 +122,7 @@ void main() {
     expect((where.reward, where.playsPerDay), (0, null), reason: 'SANS türü oyun görevi sayılmaz');
     final memory = games.last;
     expect((memory.reward, memory.playsLeft), (100, 0));
-    expect(memory.nextAvailableAt, DateTime.utc(2026, 12, 7, 21));
+    expect(memory.nextAvailableAt, DateTime.utc(2026, 12, 7, 21).toLocal());
     expect((await s.tournament()).dataOrNull, isNull);
   });
 
@@ -143,7 +143,7 @@ void main() {
     expect((word.reward, word.playsPerDay, word.playsLeft, word.period), (100, 1, 1, GamePeriod.week));
     final where = games[GameIds.whereIsIt]!;
     expect((where.reward, where.playsLeft, where.period), (100, 0, GamePeriod.week), reason: 'tür büyük/küçük harf duyarsız');
-    expect(where.nextAvailableAt, DateTime.utc(2026, 12, 7, 21));
+    expect(where.nextAvailableAt, DateTime.utc(2026, 12, 7, 21).toLocal());
     expect(games[GameIds.memory]!.reward, 15, reason: 'BEYAN türlü eski oyun görevi de bağlanır');
     expect(games, isNot(contains(GameIds.quiz)), reason: 'Bilgi Yarışması katalogda yok; görevi de oyun sayılmaz');
 
@@ -187,7 +187,7 @@ void main() {
     final older = games[GameIds.older]!;
     expect((older.reward, older.playsLeft), (100, 0), reason: 'onay bekleyen: dönem hakkı kullanıldı, puan yine görünür');
     final where = games[GameIds.whereIsIt]!;
-    expect((where.reward, where.playsLeft, where.nextAvailableAt), (100, 0, DateTime.utc(2026, 12, 7, 21)), reason: 'sıklık kilidi');
+    expect((where.reward, where.playsLeft, where.nextAvailableAt), (100, 0, DateTime.utc(2026, 12, 7, 21).toLocal()), reason: 'sıklık kilidi');
   });
 
   test('görev listesi alınamazsa oyunlar puansız görünür', () async {

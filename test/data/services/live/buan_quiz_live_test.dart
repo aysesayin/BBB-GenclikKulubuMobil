@@ -167,13 +167,13 @@ void main() {
       expect(quiz.questions.first.options.map((o) => (o.id, o.label)), [('0', '34'), ('1', '16'), ('2', '35'), ('3', '06')]);
       expect((quiz.timeLimitSec, quiz.maxAnswerSec, quiz.passThreshold), (20, 42, 2));
       expect((quiz.weeklyLimit, quiz.remainingThisWeek), (2, 1));
-      expect(quiz.validUntil, DateTime.parse('2026-12-11T09:20:00Z'));
+      expect(quiz.validUntil, DateTime.parse('2026-12-11T09:20:00Z').toLocal());
       expect(server.of('POST', '/buan/gorevler/bilgi-yarismasi/yarisma').single.data, isEmpty);
 
       final byCode = await svc.activeQuiz(taskId: 'bitti');
       expect(byCode.dataOrNull!.questions, isEmpty, reason: 'kilitli görevde oturum açılmaz');
       expect(server.of('POST', '/buan/gorevler/bitti/yarisma'), isEmpty);
-      expect(byCode.dataOrNull!.availableAgainAt, DateTime.parse('2026-12-14T00:00:00+03:00'));
+      expect(byCode.dataOrNull!.availableAgainAt, DateTime.parse('2026-12-14T00:00:00+03:00').toLocal());
       expect(byCode.dataOrNull!.lock, BuanTaskLock.limit);
       expect(quiz.readingAllowanceSec, isNull, reason: 'yanıtta yoksa ekran 15 sn sayar');
     });
@@ -261,7 +261,7 @@ void main() {
       final full = (await svc.activeQuiz()).dataOrNull!;
       expect(full.remainingThisWeek, 0);
       expect(full.lock, BuanTaskLock.limit);
-      expect(full.availableAgainAt, DateTime.parse('2026-12-14T00:00:00+03:00'));
+      expect(full.availableAgainAt, DateTime.parse('2026-12-14T00:00:00+03:00').toLocal());
 
       start = 'yas';
       expect((await svc.activeQuiz()).dataOrNull!.lock, BuanTaskLock.age);
@@ -371,7 +371,7 @@ void main() {
         {'yarismaToken': 'tok-1'},
       ], reason: 'aynı token yeniden denenir');
       expect((ok.correct, ok.total, ok.passThreshold, ok.passed, ok.awarded, ok.pending), (3, 3, 2, true, 15, false));
-      expect(ok.nextAvailableAt, DateTime.parse('2026-12-14T00:00:00+03:00'));
+      expect(ok.nextAvailableAt, DateTime.parse('2026-12-14T00:00:00+03:00').toLocal());
       expect((await svc.completeQuiz('bilgi-yarismasi')).errorOrNull?.code, QuizCodes.invalid, reason: 'oturum kapandı');
 
       await svc.activeQuiz();

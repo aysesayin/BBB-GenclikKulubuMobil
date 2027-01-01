@@ -120,7 +120,7 @@ void main() {
       expect(first.daysLeft(DateTime.now()), isNull, reason: 'bitiş yok = süresiz');
       expect(list[1].stockTotal, 10);
       expect(list[1].stockRemaining, 9);
-      expect(list[1].endsAt, DateTime.utc(2026, 12, 10, 21));
+      expect(list[1].endsAt, DateTime.utc(2026, 12, 10, 21).toLocal());
     });
 
     test('arama ve Popüler: ara=, siralama=POPULER; populerMi rozeti', () async {
@@ -188,7 +188,7 @@ void main() {
       expect(c.pin, '482913');
       expect(c.code, isNull);
       expect(c.brand, 'Kafe Gençlik');
-      expect(c.expiresAt, DateTime.utc(2026, 12, 4, 12));
+      expect(c.expiresAt, DateTime.utc(2026, 12, 4, 12).toLocal());
     });
 
     test('talep reddi (422 stok bitti) → ValidationException, kod ve sunucu mesajı', () async {
@@ -306,7 +306,7 @@ void main() {
       expect(daily.first.pointsMax, 200);
       expect(daily[1].status, BuanTaskStatus.locked);
       expect(daily[1].lock, BuanTaskLock.limit);
-      expect(daily[1].availableAt, DateTime.parse('2026-12-04T00:00:00+03:00'));
+      expect(daily[1].availableAt, DateTime.parse('2026-12-04T00:00:00+03:00').toLocal());
 
       final weekly = groups[1].tasks.single;
       expect(weekly.type, BuanTaskType.declare);
@@ -651,7 +651,7 @@ void main() {
       final r = (await svc.spin('k-1')).dataOrNull!;
       expect(r.sliceIndex, 2);
       expect(r.amount, 50);
-      expect(r.nextSpinAt, DateTime.parse('2026-12-04T00:00:00+03:00'));
+      expect(r.nextSpinAt, DateTime.parse('2026-12-04T00:00:00+03:00').toLocal());
       expect(server.of('GET', '/buan/gorevler'), hasLength(1));
       // Yeniden denemede aynı anahtar: sunucu çevirmeyi ikinci kez yazmaz.
       expect(server.of('POST', '/buan/gorevler/GUNLUK_SANS/tamamla').single.headers['Idempotency-Key'], 'k-1');

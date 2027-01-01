@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/notifications/app_notification.dart';
 
@@ -103,7 +104,7 @@ abstract final class NotificationMappers {
       category: cat,
       title: title != null && title.isNotEmpty ? title : _firstLine(body),
       body: body,
-      createdAt: _date(j['gonderilmeTarihi']) ?? _date(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+      createdAt: parseAn(j['gonderilmeTarihi']) ?? parseAn(j['olusturmaAni']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       unread: j['acildiMi'] != true && !readIds.contains(id),
       icon: eventIcons[(code ?? '').toUpperCase()] ?? _icon[cat]!,
       tone: _tone[cat]!,
@@ -178,7 +179,4 @@ abstract final class NotificationMappers {
   }
 
   static String _s(Object? v) => v == null ? '' : v.toString();
-
-  /// Sunucu anı UTC'dir (`…Z`); liste saati ve Bugün / Dün ayrımı telefonun yerel saatine göre.
-  static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
 }

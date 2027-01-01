@@ -55,7 +55,7 @@ void main() {
         final s = LiveCartService(await server.client(), now: () => device, currentUserId: () => _self);
         final hold = (await s.hold(_sub)).dataOrNull!;
         expect(hold.serverTime, _t0.add(const Duration(seconds: 1)), reason: 'cihaz farkı $skew');
-        expect(hold.expiresAt, _expiry);
+        expect(hold.expiresAt, _expiry.toLocal());
       }
     });
 
@@ -88,7 +88,7 @@ void main() {
         'GET /rezervasyon': () => {..._cart([_kalem('k1')]), 'sunucuZamani': '2026-10-16T15:01:30Z'},
       })..date = HttpDate.format(_t0);
       final withServer = LiveCartService(await stamped.client(), now: () => device, currentUserId: () => _self);
-      expect((await withServer.cart()).dataOrNull!.serverTime, DateTime.utc(2026, 10, 16, 15, 1, 30));
+      expect((await withServer.cart()).dataOrNull!.serverTime, DateTime.utc(2026, 10, 16, 15, 1, 30).toLocal());
     });
 
     test('depo: bitiş cihaz saatine çevrilir; cihaz 3 dk ileride olsa da sayaç sunucunun kalan süresini gösterir', () async {
@@ -125,7 +125,7 @@ void main() {
       });
       final s = LiveCartService(await server.client(), currentUserId: () => _self);
       await s.hold(_sub);
-      expect((await s.cart()).dataOrNull!.expiresAt, _expiry);
+      expect((await s.cart()).dataOrNull!.expiresAt, _expiry.toLocal());
 
       expect(await s.clear(), isA<Success<void>>());
       expect([for (final p in server.paths) if (p.startsWith('DELETE')) p], [
@@ -166,7 +166,7 @@ void main() {
       await s.hold(_sub);
       gate.complete();
       expect(await clearing, isA<Success<void>>());
-      expect((await s.cart()).dataOrNull!.expiresAt, DateTime.utc(2026, 10, 16, 15, 10));
+      expect((await s.cart()).dataOrNull!.expiresAt, DateTime.utc(2026, 10, 16, 15, 10).toLocal());
     });
   });
 

@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/services/application.dart';
 import 'place_mappers.dart' show HomeContentMappers;
@@ -16,7 +17,7 @@ abstract final class ApplicationMappers {
     title: LiveJson.str(j, 'programAdi'),
     place: LiveJson.str(j, 'tesisAdi'),
     group: LiveJson.str(j, 'grupAdi'),
-    deadline: LiveJson.date(j['sonYanitZamani']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    deadline: parseAn(j['sonYanitZamani']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
   );
 
   static ApplicationStatus status(String durum, String odeme) => switch (durum) {
@@ -43,7 +44,7 @@ abstract final class ApplicationMappers {
         return true;
       case 'ONAYLANDI':
         if (j['girisAni'] != null) return true;
-        final d = LiveJson.date(j['seansTarihi']) ?? LiveJson.date(j['baslangicTarihi']);
+        final d = parseGun(j['seansTarihi']) ?? parseGun(j['baslangicTarihi']);
         return d == null || !DateTime(d.year, d.month, d.day).isAfter(DateTime(today.year, today.month, today.day));
       default:
         return false;
@@ -65,7 +66,7 @@ abstract final class ApplicationMappers {
         ? ApplicationStatus.paymentIncomplete
         : status(LiveJson.str(j, 'durum'), LiveJson.str(j, 'odemeDurumu'));
     final programId = LiveJson.str(j, 'programId');
-    final start = LiveJson.date(j['baslangicTarihi']), end = LiveJson.date(j['bitisTarihi']);
+    final start = parseGun(j['baslangicTarihi']), end = parseGun(j['bitisTarihi']);
     final time = LiveJson.str(j, 'baslangicSaati');
     final grup = LiveJson.str(j, 'grupAdi');
     final active = switch (st) {
@@ -96,7 +97,7 @@ abstract final class ApplicationMappers {
       ].where((s) => s.isNotEmpty).join(' · '),
       status: st,
       paid: LiveJson.str(j, 'odemeDurumu') == 'ODENDI',
-      paymentDueAt: st == ApplicationStatus.pendingPayment ? LiveJson.date(j['rezervasyonBitis']) : null,
+      paymentDueAt: st == ApplicationStatus.pendingPayment ? parseAn(j['rezervasyonBitis']) : null,
       queuePosition: (j['beklemeSirasi'] as num?)?.toInt(),
       // Giriş QR'ı yalnız onaylı kayıtta (web `/bilet/{kayitId}` ile aynı); süreli olduğu için açılınca üretilir.
       ticketOnDemand: LiveJson.str(j, 'durum') == 'ONAYLANDI',
@@ -131,7 +132,7 @@ abstract final class ApplicationMappers {
         'GERI_CEVRILDI' => DocumentReview.returned,
         _ => null,
       },
-      documentDeadline: LiveJson.date(j['belgeYuklemeBitis']),
+      documentDeadline: parseAn(j['belgeYuklemeBitis']),
       retryLink: programLink(j['yenidenDenemeYolu'], programId: programId),
       placeName: LiveJson.place(j),
       placeAddress: switch (j['tesisAdresi']) {
@@ -147,8 +148,8 @@ abstract final class ApplicationMappers {
 
   /// Ders takvimi; seans kaydında ([seansTarihi]) tek gün. Tarih ya da saat eksikse null.
   static LessonSchedule? schedule(Map<String, dynamic> j) {
-    final session = LiveJson.date(j['seansTarihi']);
-    final start = session ?? LiveJson.date(j['baslangicTarihi']), end = session ?? LiveJson.date(j['bitisTarihi']);
+    final session = parseGun(j['seansTarihi']);
+    final start = session ?? parseGun(j['baslangicTarihi']), end = session ?? parseGun(j['bitisTarihi']);
     final from = LiveJson.str(j, 'baslangicSaati'), to = LiveJson.str(j, 'bitisSaati');
     if (start == null || end == null || from.length < 5 || to.length < 5) return null;
     return LessonSchedule(
@@ -171,8 +172,8 @@ abstract final class ApplicationMappers {
       'KAPANDI' => CancelRequestStatus.closed,
       _ => CancelRequestStatus.unknown,
     },
-    requestedAt: LiveJson.date(j['talepTarihi']),
-    decidedAt: LiveJson.date(j['kararTarihi']),
+    requestedAt: parseAn(j['talepTarihi']),
+    decidedAt: parseAn(j['kararTarihi']),
     decisionNote: switch (j['kararNotu']) {
       final String n when n.trim().isNotEmpty => n.trim(),
       _ => null,
@@ -198,7 +199,7 @@ abstract final class ApplicationMappers {
     return ApplicationTicket(
       qrToken: code,
       code: code.length > 4 ? code.substring(code.length - 4) : code,
-      validUntil: LiveJson.date(j['gecerlilik']),
+      validUntil: parseAn(j['gecerlilik']),
     );
   }
 

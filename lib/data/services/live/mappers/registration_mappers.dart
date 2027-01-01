@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/services/program_extras.dart';
 import '../../../models/services/registration_status.dart';
 import 'application_mappers.dart' show ApplicationMappers;
@@ -48,8 +49,8 @@ abstract final class RegistrationMappers {
     final seconds = d?['acilisaKalanSaniye'];
     return RegistrationStatus(
       code: c,
-      salesStart: utc(d?['satisBaslangici']),
-      salesEnd: utc(d?['satisKapanis']),
+      salesStart: parseAn(d?['satisBaslangici']),
+      salesEnd: parseAn(d?['satisKapanis']),
       opensAt: c == RegistrationCode.notYetOpen && seconds is num
           ? (now ?? DateTime.now()).add(Duration(seconds: seconds.toInt()))
           : null,
@@ -57,14 +58,6 @@ abstract final class RegistrationMappers {
       action: action(j['kayitEylemi']),
       staffOnly: j['personeleOzel'] == true,
     );
-  }
-
-  /// Zaman dilimi işaretsiz tarih UTC kabul edilir (`Kind=Unspecified`); yerel saate çevrilir.
-  static DateTime? utc(Object? v) {
-    final s = v?.toString().trim() ?? '';
-    if (s.isEmpty) return null;
-    final marked = RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(s);
-    return DateTime.tryParse(marked ? s : '${s}Z')?.toLocal();
   }
 
   static GroupAvailability groupAvailability(Map<String, dynamic> j) => GroupAvailability(
@@ -82,8 +75,8 @@ abstract final class RegistrationMappers {
       title: LiveJson.str(j, 'ad'),
       termLabel: [LiveJson.str(j, 'ustDonemAdi'), LiveJson.str(j, 'donemAdi')].where((s) => s.isNotEmpty).join(' · '),
       placeName: LiveJson.place(j),
-      startsOn: LiveJson.date(j['baslangicTarihi']),
-      endsOn: LiveJson.date(j['bitisTarihi']),
+      startsOn: parseGun(j['baslangicTarihi']),
+      endsOn: parseGun(j['bitisTarihi']),
       isEvent: type == 'ETKINLIK' || code == 'ETKINLIK',
       registration: status(j, now: now),
     );
@@ -101,7 +94,7 @@ abstract final class RegistrationMappers {
     registrationId: LiveJson.str(j, 'kayitId'),
     programTitle: LiveJson.str(j, 'programAdi'),
     cancellable: LiveJson.flag(j, 'iptalEdilebilir', true),
-    cancelDeadline: utc(j['iptalSonAn']),
+    cancelDeadline: parseAn(j['iptalSonAn']),
     blocker: _nullable(j['iptalEngeli']),
     blockerMessage: _nullable(j['iptalEngeliMesaji']),
     paid: LiveJson.number(j, 'odenenTutar'),

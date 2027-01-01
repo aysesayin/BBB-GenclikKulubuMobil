@@ -1,6 +1,7 @@
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/html_text.dart';
+import '../../../../core/utils/server_time.dart';
 import '../../../models/content/page_slider.dart';
 import '../../../models/content/site_content.dart';
 import '../../../models/home/app_link.dart';
@@ -59,13 +60,13 @@ abstract final class SiteContentMappers {
     final path = _s(o['yol']);
     final link = path.startsWith('/') && !path.startsWith('//') ? HomeContentMappers.linkFor(path) : null;
     if (link == null) return null;
-    final date = DateTime.tryParse(_s(o['tarih']));
+    final date = parseAn(o['tarih']);
     final summary = _n(o['ozet']);
     return SearchResult(
       id: link.id ?? path,
       type: typeOf(category),
       title: _s(o['baslik']),
-      subtitle: summary ?? (date == null ? '' : _date(date.toLocal())),
+      subtitle: summary ?? (date == null ? '' : _date(date)),
       category: category,
       link: link,
       imageUrl: _image(o['gorsel']),
@@ -235,7 +236,7 @@ abstract final class SiteContentMappers {
       slug: slug,
       summary: _n(j['ozet']),
       imageUrl: _image(j['kapakGorsel']),
-      publishedAt: DateTime.tryParse(_s(j['yayinTarihi']))?.toLocal(),
+      publishedAt: parseAn(j['yayinTarihi']),
       featured: j['oneCikan'] == true,
     );
   }

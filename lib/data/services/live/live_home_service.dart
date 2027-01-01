@@ -4,6 +4,7 @@ import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/live_features.dart';
 import '../../../core/session/session_controller.dart';
+import '../../../core/utils/server_time.dart';
 import '../../models/buan/buan_task.dart';
 import '../../models/home/app_link.dart';
 import '../../models/home/home_feed.dart';
@@ -335,7 +336,7 @@ class LiveHomeService extends HomeService {
     final now = _now();
     final today = DateTime(now.year, now.month, now.day);
     bool upcoming(Map<String, dynamic> j) {
-      final end = DateTime.tryParse(ContentMappers.str(j['bitisTarihi'])) ?? ContentMappers.dateTime(j['baslangicTarihi'], null);
+      final end = parseGun(j['bitisTarihi']) ?? ContentMappers.dateTime(j['baslangicTarihi'], null);
       return end == null || !end.isBefore(today);
     }
 

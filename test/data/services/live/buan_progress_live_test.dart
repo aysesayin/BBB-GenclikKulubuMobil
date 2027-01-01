@@ -145,7 +145,7 @@ void main() {
     expect([for (final b in list) (b.id, b.earned, b.icon)], [('r1', true, 'step'), ('r2', false, 'compass'), ('r3', false, 'star')]);
     final locked = list[1];
     expect((locked.conditionKind, locked.current, locked.target, locked.bonus, locked.description), ('FARKLI_TESIS_GELIS', 7, 10, 100, ''));
-    expect(list[0].earnedAt, DateTime.utc(2026, 12, 8, 10));
+    expect(list[0].earnedAt, DateTime.utc(2026, 12, 8, 10).toLocal());
     expect(list.map((b) => b.tile), [1, 2, 3]);
   });
 

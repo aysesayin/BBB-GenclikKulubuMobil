@@ -584,7 +584,7 @@ void main() {
       final data = (r as Success<EventApplyResult>).data;
       expect(data.status, 'paymentPending');
       expect(data.registrationId, '01943000-0000-7000-8000-000000000001');
-      expect(data.payBy, DateTime.utc(2026, 10, 16, 15, 5), reason: 'son ödeme anı bildirimde saat olarak yazar');
+      expect(data.payBy, DateTime.utc(2026, 10, 16, 15, 5).toLocal(), reason: 'son ödeme anı bildirimde saat olarak yazar');
     });
 
     test('apply: veli eşliğinde kişinin kendi kalemi seçilir; velinin kaydı da ödeme bekliyorsa sırada', () async {

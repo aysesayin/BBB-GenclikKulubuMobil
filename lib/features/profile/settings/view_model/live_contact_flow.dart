@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
+import '../../../../core/utils/server_time.dart';
 import '../../../../core/utils/uuid.dart';
 import '../../../../core/utils/validators.dart';
 
@@ -44,10 +45,7 @@ abstract final class ContactChangeCodes {
   };
 
   /// Problem eki `beklemeBitis` (UTC ISO); yoksa ya da okunamazsa null.
-  static DateTime? waitUntil(AppException e) => switch (e.extras['beklemeBitis']) {
-    final String t => DateTime.tryParse(t),
-    _ => null,
-  };
+  static DateTime? waitUntil(AppException e) => parseAn(e.extras['beklemeBitis']);
 
   /// Problem eki `hataliKodlar`: yanlış olan kod alanları (`eski`, `yeni`).
   static Set<String> wrongCodes(AppException e) => switch (e.extras['hataliKodlar']) {

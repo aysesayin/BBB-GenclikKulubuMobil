@@ -57,8 +57,8 @@ extension _WaitlistStories on LiveStoryService {
       title: ContentMappers.str(j['programAdi']).trim(),
       place: ContentMappers.str(j['tesisAdi']).trim(),
       group: ContentMappers.str(j['grupAdi']).trim(),
-      deadline: DateTime.tryParse(ContentMappers.str(j['sonYanitZamani'])),
-      offeredAt: DateTime.tryParse(ContentMappers.str(j['teklifTarihi'])),
+      deadline: parseAn(j['sonYanitZamani']),
+      offeredAt: parseAn(j['teklifTarihi']),
       pending: (status.isEmpty || status == 'BEKLIYOR') && j['yanitZamani'] == null,
     );
   }

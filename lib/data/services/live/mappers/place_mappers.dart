@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/html_text.dart';
+import '../../../../core/utils/server_time.dart';
 import '../../../models/content/page_slider.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/home/home_feed.dart';
@@ -354,7 +355,7 @@ abstract final class PlaceMappers {
     final upcoming = <(DateTime, Map<String, dynamic>)>[
       for (final j in programs.where(ContentMappers.isEventProgram))
         if (ContentMappers.dateTime(j['baslangicTarihi'], j['baslangicSaati']) case final start?)
-          if (!(DateTime.tryParse(ContentMappers.str(j['bitisTarihi'])) ?? start).isBefore(day)) (start, j),
+          if (!(parseGun(j['bitisTarihi']) ?? start).isBefore(day)) (start, j),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     String two(int v) => v.toString().padLeft(2, '0');
     return [
@@ -385,7 +386,7 @@ abstract final class PlaceMappers {
     for (final j in programs) {
       final place = places[ContentMappers.str(j['tesisSlug'])];
       final start = ContentMappers.dateTime(j['baslangicTarihi'], j['baslangicSaati']);
-      final end = DateTime.tryParse(ContentMappers.str(j['bitisTarihi'])) ?? start;
+      final end = parseGun(j['bitisTarihi']) ?? start;
       if (place == null || start == null || end == null || end.isBefore(day)) continue;
       final catId = ContentMappers.categoryId(j, const {});
       final cat = categories.putIfAbsent(

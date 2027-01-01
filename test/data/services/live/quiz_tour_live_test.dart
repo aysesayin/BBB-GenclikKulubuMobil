@@ -68,7 +68,7 @@ void main() {
     expect(t.id, 'q3J7c1xH0m2Yk9fVt4bLzA');
     expect(t.questions, hasLength(1));
     expect(t.questions.single.options.map((o) => o.id), ['Xr8uQ2m0bHc', 'a1Lk9ZtP3wQ', 'N0dS7yVb2Ue', 'pQ4mF6hJ8kA']);
-    expect(t.expiresAt, DateTime.utc(2026, 12, 20, 9, 30));
+    expect(t.expiresAt, DateTime.utc(2026, 12, 20, 9, 30).toLocal());
     // Ekrandaki sıra sunucu sırası; doğru şık denetimden önce bilinmez.
     final round = BursaQuizRound.tour(t.questions.single);
     expect(round.options(en: false), ['34', '16', '35', '06']);

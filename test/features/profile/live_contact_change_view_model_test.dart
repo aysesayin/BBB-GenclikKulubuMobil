@@ -138,7 +138,7 @@ void main() {
       await vm.sendCode('05321112233');
       expect(vm.block, isNull);
       expect(vm.errorFields, isEmpty);
-      expect(ContactChangeCodes.waitUntil(vm.error!), DateTime.utc(2026, 12, 12, 9, 30));
+      expect(ContactChangeCodes.waitUntil(vm.error!), DateTime.utc(2026, 12, 12, 9, 30).toLocal());
       stubStart(const Failure(ForbiddenException(code: 'profil_degisim.beklemede', extras: {'beklemeBitis': 'yarın'})));
       await vm.sendCode('05321112234');
       expect(ContactChangeCodes.waitUntil(vm.error!), isNull);

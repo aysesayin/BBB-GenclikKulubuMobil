@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/html_text.dart';
+import '../../../../core/utils/server_time.dart';
 import '../../../models/home/home_items.dart';
 import '../../../models/opportunities/claim.dart';
 import '../../../models/opportunities/counter_use.dart';
@@ -20,7 +21,6 @@ abstract final class OpportunityMappers {
 
   static int? _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v');
   static double? _dbl(Object? v) => v == null ? null : ContentMappers.dbl(v);
-  static DateTime? _time(Object? v) => _opt(v) == null ? null : DateTime.tryParse(_str(v));
 
   static Map<String, dynamic> _map(Object? v) => v is Map ? v.cast<String, dynamic>() : const {};
   static List<String> _lines(Object? v) => [
@@ -116,7 +116,7 @@ abstract final class OpportunityMappers {
       claimType: claimType(j['kullanimModeli']),
       locationLabel: meters != null ? distance(meters) : _str(j['konumEtiketi']),
       distanceMeters: meters,
-      endsAt: _time(j['bitisAni']),
+      endsAt: parseAn(j['bitisAni']),
       // Kalan 0 = tükendi, `stok` boş gelse de (sayı gizli). `kalanStok` alanını hiç göndermeyen yanıtta kalan = stok.
       stockRemaining: j.containsKey('kalanStok') ? _int(j['kalanStok']) : total,
       stockTotal: total,
@@ -136,7 +136,7 @@ abstract final class OpportunityMappers {
     title: _str(j['firsatBasligi']),
     partnerName: _str(j['isOrtagiAdi']),
     discountLabel: _str(j['indirimEtiketi']),
-    usedAt: _time(j['kullanimAni']) ?? DateTime.now(),
+    usedAt: parseAn(j['kullanimAni']) ?? DateTime.now(),
     buanReward: switch (_int(j['buanKazanim'])) {
       final n? when n > 0 => n,
       _ => null,
@@ -237,7 +237,7 @@ abstract final class OpportunityMappers {
       code: type == ClaimType.code ? code : null,
       qr: type == ClaimType.qr ? code : null,
       pin: type == ClaimType.qr ? _opt(j['yedekKod']) : null,
-      expiresAt: _time(j['sonKullanmaAni']),
+      expiresAt: parseAn(j['sonKullanmaAni']),
       showQr: type == ClaimType.code && j['kodQrGosterilir'] == true,
       brand: about?.brand ?? '',
       logoText: about?.logoText ?? '',
@@ -255,7 +255,7 @@ abstract final class OpportunityMappers {
     };
     final type = claimType(j['kullanimModeli']);
     final code = _opt(j['kod']);
-    final expires = _time(j['sonKullanmaAni']);
+    final expires = parseAn(j['sonKullanmaAni']);
     final opportunityId = _str(j['firsatId']);
     final brand = _str(j['isOrtagiAdi']);
     final logoText = _str(j['logoMetni']);
@@ -272,7 +272,7 @@ abstract final class OpportunityMappers {
       tone: ContentMappers.toneIndex(opportunityId),
       status: status,
       expiresAt: expires,
-      usedAt: _time(j['kullanimAni']),
+      usedAt: parseAn(j['kullanimAni']),
       claim: status != WalletStatus.active || code == null
           ? null
           : ClaimResult(

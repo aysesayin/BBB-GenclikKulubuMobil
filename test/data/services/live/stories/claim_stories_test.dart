@@ -148,7 +148,7 @@ void main() {
     expect((today.tag, today.ctaLabel, today.art, today.theme), ('app.claim', 'app.showCode', 'claim', 'teal'));
     expect((today.title, today.body), ('Tüm ürünlerde indirim bugun', 'FURPA · %5 · bugün bitiyor'));
     expect((today.label, today.logo, today.stamp, today.usage), ('FURPA', 'FRP', '%5', 'code'));
-    expect(today.endsAt, DateTime.parse('2026-12-15T12:00:00Z'));
+    expect(today.endsAt, DateTime.parse('2026-12-15T12:00:00Z').toLocal());
     expect(today.link, const AppLink(type: 'claim', id: 'o-bugun'));
     expect(today.imageUrl, isNull, reason: 'kart çizilir, fırsat görseli değil');
 

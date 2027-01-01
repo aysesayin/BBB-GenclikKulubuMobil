@@ -2,6 +2,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/utils/server_time.dart';
 import '../../models/events/event_detail.dart';
 import '../../models/events/event_item.dart';
 import '../../models/services/application.dart';
@@ -189,7 +190,7 @@ class LiveEventService extends EventService {
       if (unpaid.isNotEmpty) {
         final pending = [for (final k in unpaid) k['kayitId'].toString()];
         // Son ödeme anı: kayıtlardan en erken biten (sunucu biri ödenmezse grubu birlikte iptal eder).
-        final payBy = unpaid.map((k) => LiveJson.date(k['rezervasyonBitis'])).nonNulls.fold<DateTime?>(
+        final payBy = unpaid.map((k) => parseAn(k['rezervasyonBitis'])).nonNulls.fold<DateTime?>(
           null,
           (a, b) => a == null || b.isBefore(a) ? b : a,
         );

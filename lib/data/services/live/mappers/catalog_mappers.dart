@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/catalog/catalog.dart';
 import '../../../models/map/map_pin.dart';
 import 'content_mappers.dart';
@@ -87,9 +88,9 @@ abstract final class CatalogMappers {
   /// [eventProgramIds]: aynı pencerenin `tip=ETKINLIK` yanıtındaki program kimlikleri (etkinlik detayına gider).
   static List<CalendarDay> calendar(List<Map<String, dynamic>> days, {Set<String> eventProgramIds = const {}}) => [
     for (final d in days)
-      if (DateTime.tryParse(ContentMappers.str(d['tarih'])) case final date?)
+      if (parseGun(d['tarih']) case final date?)
         CalendarDay(
-          date: DateTime(date.year, date.month, date.day),
+          date: date,
           specialDayType: _nullable(d['ozelGunTipi']),
           specialDayNote: _nullable(d['ozelGunAciklamasi']),
           sessions: [

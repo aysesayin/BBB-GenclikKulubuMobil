@@ -144,7 +144,7 @@ void main() {
       expect(req.codeChannel, 'sms');
       expect(req.codeSent, isTrue);
       expect(req.resendSeconds, 90);
-      expect(req.expiresAt, DateTime.utc(2026, 12, 15, 9));
+      expect(req.expiresAt, DateTime.utc(2026, 12, 15, 9).toLocal());
       expect(req.children, isNull);
       expect(req.added, isNull);
     });
@@ -230,7 +230,7 @@ void main() {
       expect(items.single.id, _requestId);
       expect(items.single.requesterMaskedName, 'Me*** Ka**');
       expect(items.single.childName, 'Deniz S.');
-      expect(items.single.expiresAt, DateTime.utc(2026, 12, 15, 8));
+      expect(items.single.expiresAt, DateTime.utc(2026, 12, 15, 8).toLocal());
     });
 
     test('onayla / reddet → POST …/onayla | …/reddet {refreshToken} (204); kapanmış istek 409', () async {

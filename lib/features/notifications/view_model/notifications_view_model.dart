@@ -123,7 +123,9 @@ class NotificationsViewModel extends LoadableViewModel<List<AppNotification>> {
 
   static NotificationGroup groupOf(DateTime t, DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(t.year, t.month, t.day);
+    // UTC gelen an gece 00.00-03.00 arasında bir önceki güne düşmesin.
+    final local = t.toLocal();
+    final day = DateTime(local.year, local.month, local.day);
     final diff = today.difference(day).inDays;
     if (diff <= 0) return NotificationGroup.today;
     if (diff == 1) return NotificationGroup.yesterday;

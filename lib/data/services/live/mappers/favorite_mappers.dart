@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/home/app_link.dart';
 import '../../../models/profile/favorite.dart';
 import 'content_mappers.dart';
@@ -20,7 +21,7 @@ abstract final class FavoriteMappers {
       type: ContentMappers.str(j['hedefTipi']).toUpperCase(),
       targetId: ContentMappers.str(j['hedefId']),
       name: name.isEmpty ? null : name,
-      createdAt: DateTime.tryParse(ContentMappers.str(j['olusturmaTarihi']))?.toLocal(),
+      createdAt: parseAn(j['olusturmaTarihi']),
       link: published ? link(j['hedefYolu']) : null,
       published: published,
       imageUrl: published ? OpportunityMappers.mediaUrl(j['gorselUrl']) : null,

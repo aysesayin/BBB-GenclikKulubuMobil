@@ -2,6 +2,8 @@
 /// Hesabı'nda yapılır; uygulama hesap.bursa.bel.tr'ye gitmez.
 library;
 
+import '../../../core/utils/server_time.dart';
+
 /// `POST telefon/degisim` yanıtı: şu anki ve yeni numaraya birer kod gitti.
 class PhoneChangeStart {
   const PhoneChangeStart({
@@ -65,7 +67,7 @@ class EmailChangePending {
 
   factory EmailChangePending.fromJson(Map<String, dynamic> j) => EmailChangePending(
     masked: _str(j['maskeli']),
-    expiresAt: DateTime.tryParse(_str(j['sonGecerlilik'])),
+    expiresAt: parseAn(j['sonGecerlilik']),
     remainingTries: _int(j['kalanDeneme']),
   );
 

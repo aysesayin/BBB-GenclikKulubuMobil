@@ -88,7 +88,7 @@ void main() {
       final list = (await service.results()).dataOrNull!;
       expect(list.map((r) => (r.id, r.childName)), [('s1', null), ('s2', 'Deniz Su')]);
       expect(list.first.date, DateTime(2026, 12, 20));
-      expect(list.first.publishedAt, DateTime.utc(2026, 12, 28, 10));
+      expect(list.first.publishedAt, DateTime.utc(2026, 12, 28, 10).toLocal());
     });
 
     test('ayrıntı: boş gelen alan null, ek alanlardan dolu olanlar', () async {

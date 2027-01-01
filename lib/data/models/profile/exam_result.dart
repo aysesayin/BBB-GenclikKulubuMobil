@@ -2,7 +2,8 @@
 /// sonuçları. Sonuç bilgi amaçlıdır: "kazandı / kaybetti" ayrımı yoktur. Düz sınıflar.
 library;
 
-import 'account_extras.dart' show parseServerTime;
+import '../../../core/utils/server_time.dart';
+
 
 String? _text(Object? v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
 
@@ -15,8 +16,8 @@ class ExamResult {
     examName: (j['sinavAdi'] ?? '').toString(),
     placeName: (j['tesisAdi'] ?? '').toString(),
     // `2027-01-31`: gün; saat dilimine çevrilmez.
-    date: j['tarih'] is String ? DateTime.tryParse(j['tarih'] as String) : null,
-    publishedAt: parseServerTime(j['yayinAni']),
+    date: parseGun(j['tarih']),
+    publishedAt: parseAn(j['yayinAni']),
     childId: _text(j['cocukId']),
     childName: _text(j['cocukAdi']),
   );

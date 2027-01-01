@@ -1,4 +1,5 @@
 import '../../../../core/utils/html_text.dart';
+import '../../../../core/utils/server_time.dart';
 import '../../../models/buan/buan_reward.dart';
 import 'content_mappers.dart';
 import 'opportunity_mappers.dart';
@@ -144,7 +145,7 @@ abstract final class GiftMappers {
     id: _str(j['id']),
     title: _str(j['hediyeAdi']),
     points: _int(j['puan']) ?? 0,
-    createdAt: DateTime.tryParse(_str(j['olusmaZamani'])) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    createdAt: parseAn(j['olusmaZamani']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     delivery: delivery(j['teslimTuru']),
     status: status(j['durum']),
     code: _opt(j['kod']),

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../../../core/utils/server_time.dart';
 import '../../../models/buan/buan_badge.dart';
 import '../../../models/buan/buan_celebration.dart';
 import '../../../models/buan/buan_league.dart';
@@ -60,7 +61,6 @@ abstract final class BuanMappers {
   }
 
   static int? _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v');
-  static DateTime? _time(Object? v) => _opt(v) == null ? null : DateTime.tryParse(_str(v));
   static List<String> _lines(Object? v) => [
     for (final s in (v as List?) ?? const <Object?>[])
       if (_str(s).isNotEmpty) _str(s),
@@ -221,7 +221,7 @@ abstract final class BuanMappers {
   /// görev tamamlandıysa bitti.
   static BuanTask task(Map<String, dynamic> j) {
     final kind = _str(j['tur']).toUpperCase();
-    final next = _time(j['sonrakiZaman']);
+    final next = parseAn(j['sonrakiZaman']);
     final (status, lock) = switch (_str(j['kisiDurumu']).toUpperCase()) {
       'ONAY_BEKLIYOR' => (BuanTaskStatus.pending, BuanTaskLock.none),
       'UYGUN_DEGIL' => (BuanTaskStatus.locked, BuanTaskLock.age),
@@ -342,7 +342,7 @@ abstract final class BuanMappers {
     id: _str(j['id']),
     title: _str(j['gorevAdi']),
     amount: _int(j['tutar']) ?? 0,
-    createdAt: _time(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    createdAt: parseAn(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     status: txStatus(j['durum']),
     note: _opt(j['retGerekcesi']),
   );
@@ -363,7 +363,7 @@ abstract final class BuanMappers {
     id: _str(j['id']),
     title: _str(j['aciklama']),
     amount: _int(j['tutar']) ?? 0,
-    createdAt: _time(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    createdAt: parseAn(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     status: txStatus(j['durum']),
     source: switch (_str(j['kaynak']).toUpperCase()) {
       'PROGRAM' => BuanTxSource.program,
@@ -392,7 +392,7 @@ abstract final class BuanMappers {
       id: _str(j['id']),
       title: _str(j['ad']),
       amount: _int(j['tutar']) ?? 0,
-      createdAt: _time(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+      createdAt: parseAn(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       status: txStatus(j['durum']),
       note: bonus ? null : _opt(j['retGerekcesi']),
       source: bonus ? BuanTxSource.bonus : BuanTxSource.buan,
@@ -426,7 +426,7 @@ abstract final class BuanMappers {
       bonusAmount: hasBonus ? bonus : null,
       week: [
         for (final d in rows(j['hafta']))
-          if (_time(d['tarih']) case final date?) BuanStreakDay(date: date, done: d['girildi'] == true, today: d['bugun'] == true),
+          if (parseGun(d['tarih']) case final date?) BuanStreakDay(date: date, done: d['girildi'] == true, today: d['bugun'] == true),
       ],
     );
   }
@@ -488,7 +488,7 @@ abstract final class BuanMappers {
     title: _str(j['ad']),
     description: _str(j['aciklama']),
     earned: j['kazanildi'] == true,
-    earnedAt: _time(j['kazanmaAni']),
+    earnedAt: parseAn(j['kazanmaAni']),
     icon: badgeIcon(j['ikon']),
     tile: index % tileCount + 1,
     conditionKind: _opt(j['kosulTuru'])?.toUpperCase(),
@@ -551,7 +551,7 @@ abstract final class BuanMappers {
       relegateTo: watched == null ? _opt(j['altKademe']) : (at > 0 ? tiers[at - 1].name : null),
       promoteCount: watched?.promoteCount ?? _int(tier['yukselmeSayisi']) ?? 0,
       relegateCount: watched?.relegateCount ?? _int(tier['dusmeSayisi']) ?? 0,
-      seasonEndsAt: _time(j['haftaSonu'])?.toLocal() ?? DateTime.now(),
+      seasonEndsAt: parseAn(j['haftaSonu']) ?? DateTime.now(),
       entries: [for (final r in rows(j['siralama'])) leagueEntry(r)],
       me: me,
       pointsToPromotion: _int(j['yukselmeyeKalan']),
@@ -564,7 +564,7 @@ abstract final class BuanMappers {
         'UYGUN_DEGIL' => BuanLeagueJoin.ineligible,
         _ => BuanLeagueJoin.notJoined,
       },
-      districtChangeAt: _time(j['ilceDegisebilirAni'])?.toLocal(),
+      districtChangeAt: parseAn(j['ilceDegisebilirAni']),
       districtBrowsable: false,
       serverZones: true,
       tiers: tiers,
@@ -596,11 +596,11 @@ abstract final class BuanMappers {
     slices: [
       for (final (i, v) in ((j['sansDilimleri'] as List?) ?? const <Object?>[]).indexed) SpinSlice(id: '$i', amount: _int(v) ?? 0),
     ],
-    nextSpinAt: _time(j['sonrakiZaman']),
+    nextSpinAt: parseAn(j['sonrakiZaman']),
   );
 
   static SpinResult spinResult(Map<String, dynamic> j) =>
-      SpinResult(sliceIndex: _int(j['dilimSirasi']) ?? 0, amount: _int(j['tutar']) ?? 0, nextSpinAt: _time(j['sonrakiZaman']));
+      SpinResult(sliceIndex: _int(j['dilimSirasi']) ?? 0, amount: _int(j['tutar']) ?? 0, nextSpinAt: parseAn(j['sonrakiZaman']));
 
   /// Bilgi yarışmasının varsayılan soru süresi (koşul alanı `soruSuresiSaniye`, sözleşme §6.3).
   static const defaultQuizSeconds = 20;
@@ -646,7 +646,7 @@ abstract final class BuanMappers {
         _ => null,
       },
       passThreshold: _cap(j['gecmeEsigi']) ?? t.quizPassThreshold,
-      validUntil: _time(j['sonGecerlilikAni']),
+      validUntil: parseAn(j['sonGecerlilikAni']),
     );
   }
 
@@ -670,7 +670,7 @@ abstract final class BuanMappers {
       passed: j['gecti'] is bool ? j['gecti'] as bool : (c != null ? true : null),
       awarded: done != null && done.status == BuanTaskStatus.done ? done.awarded ?? 0 : 0,
       pending: done != null && done.status != BuanTaskStatus.done,
-      nextAvailableAt: c == null ? null : _time(c['sonrakiZaman']),
+      nextAvailableAt: c == null ? null : parseAn(c['sonrakiZaman']),
     );
   }
 
@@ -711,7 +711,7 @@ abstract final class BuanMappers {
     return PhotoReport(
       id: _str(j['id']),
       title: _str(j['gorevAdi']),
-      createdAt: _time(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+      createdAt: parseAn(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       status: status,
       statusNote: status == ReportStatus.rejected ? _opt(j['retGerekcesi']) : null,
       reward: _int(j['tutar']) ?? 0,

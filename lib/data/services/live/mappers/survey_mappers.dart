@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/profile/survey.dart';
 import 'content_mappers.dart';
 
@@ -20,7 +21,7 @@ abstract final class SurveyMappers {
   static SurveySummary summary(Map<String, dynamic> j) => SurveySummary(
     id: ContentMappers.str(j['gonderimId']),
     programName: _text(j['programAdi']),
-    deadline: _date(j['sonGecerlilik']),
+    deadline: parseAn(j['sonGecerlilik']),
   );
 
   /// `AnketFormu` → [SurveyForm]; sorular `siraNo`'ya göre dizilir.
@@ -32,7 +33,7 @@ abstract final class SurveyMappers {
       title: ContentMappers.str(j['anketAdi']),
       description: _text(j['aciklama']),
       programName: _text(j['programAdi']),
-      deadline: _date(j['sonGecerlilik']),
+      deadline: parseAn(j['sonGecerlilik']),
       answerable: j['yanitlanabilirMi'] != false,
       questions: [for (final q in rows) question(q)],
     );
@@ -51,7 +52,7 @@ abstract final class SurveyMappers {
       id: '$generalPrefix${ContentMappers.str(j['sablonId'])}',
       title: ContentMappers.str(j['ad']),
       description: _text(j['aciklama']),
-      deadline: _date(j['yayinBitisAni']),
+      deadline: parseAn(j['yayinBitisAni']),
       answerable: j['yanitlandi'] != true,
       general: true,
       questions: [for (final q in rows) question(q)],
@@ -100,6 +101,4 @@ abstract final class SurveyMappers {
     final s = ContentMappers.str(v).trim();
     return s.isEmpty ? null : s;
   }
-
-  static DateTime? _date(Object? v) => v == null ? null : DateTime.tryParse('$v')?.toLocal();
 }

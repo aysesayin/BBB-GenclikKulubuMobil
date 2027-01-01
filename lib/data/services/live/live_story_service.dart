@@ -5,6 +5,7 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/network/live_features.dart';
 import '../../../core/storage/cache_store.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/server_time.dart';
 import '../../models/home/app_link.dart';
 import '../../models/home/home_items.dart';
 import '../../models/opportunities/opportunity.dart';
@@ -265,7 +266,7 @@ class LiveStoryService extends StoryService {
     final now = _now();
     final today = DateTime(now.year, now.month, now.day);
     bool upcoming(Map<String, dynamic> j) {
-      final end = DateTime.tryParse(ContentMappers.str(j['bitisTarihi'])) ?? ContentMappers.dateTime(j['baslangicTarihi'], null);
+      final end = parseGun(j['bitisTarihi']) ?? ContentMappers.dateTime(j['baslangicTarihi'], null);
       return end == null || !end.isBefore(today);
     }
 
@@ -346,8 +347,8 @@ class LiveStoryService extends StoryService {
     bool free = false,
   }) {
     final (:time, :many) = _lessonTime(j);
-    final from = DateTime.tryParse(ContentMappers.str(j['baslangicTarihi']));
-    final to = DateTime.tryParse(ContentMappers.str(j['bitisTarihi']));
+    final from = parseGun(j['baslangicTarihi']);
+    final to = parseGun(j['bitisTarihi']);
     final range = from == null
         ? ''
         : (to == null || to == from ? Fmt.dayMonth(from, lang) : '${Fmt.dayMonth(from, lang)} – ${Fmt.dayMonth(to, lang)}');

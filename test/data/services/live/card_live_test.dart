@@ -48,7 +48,7 @@ void main() {
       expect((c.userCode, c.displayUserCode), ('K7M2X9PA', 'K7M2-X9PA'));
       expect(c.maskedTckn, '123*****901');
       expect(c.birthDate, DateTime(2007, 4, 23));
-      expect(c.memberSince, DateTime.utc(2025, 9, 14, 10, 32));
+      expect(c.memberSince, DateTime.utc(2025, 9, 14, 10, 32).toLocal());
       expect(c.status, MemberStatus.active);
       expect((c.phoneMasked, c.emailMasked), ('0555***2233', 'ib****@example.com'));
       expect(MemberCardMappers.card({'ad': 'A', 'durum': 'ASKIDA'}).status, MemberStatus.suspended);

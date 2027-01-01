@@ -1,4 +1,5 @@
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/utils/server_time.dart';
 import '../../../models/services/facility.dart';
 import '../../../models/services/registration_status.dart';
 import '../../../models/services/session.dart';
@@ -25,12 +26,9 @@ abstract final class LiveJson {
     return name.isNotEmpty ? name : str(j, 'yer').trim();
   }
 
-  /// `DateOnly` (`yyyy-MM-dd`) veya ISO 8601.
-  static DateTime? date(Object? v) => v is String ? DateTime.tryParse(v) : null;
-
   /// `DateOnly` + `TimeOnly` (`HH:mm:ss`) → yerel [DateTime].
   static DateTime? dateTime(Object? day, Object? time) {
-    final d = date(day);
+    final d = parseGun(day);
     if (d == null) return null;
     final parts = (time as String? ?? '').split(':');
     final h = parts.isNotEmpty ? int.tryParse(parts[0]) ?? 0 : 0;
@@ -154,8 +152,8 @@ abstract final class FacilityMappers {
       termId: LiveJson.str(j, 'donemId'),
       termLabel: termName.isEmpty ? '' : SportsMappers.shortTermLabel(termName, group),
       termGroup: group,
-      termStart: LiveJson.date(j['baslangicTarihi']),
-      termEnd: LiveJson.date(j['bitisTarihi']),
+      termStart: parseGun(j['baslangicTarihi']),
+      termEnd: parseGun(j['bitisTarihi']),
       minAge: (j['minYas'] as num?)?.toInt(),
       maxAge: (j['maksYas'] as num?)?.toInt(),
       weekdays: ({for (final d in days.whereType<num>()) d.toInt()}.where((d) => d >= 1 && d <= 7).toList()..sort()),
@@ -264,8 +262,8 @@ abstract final class FacilityMappers {
       start: SportsMappers._hhmm(j['baslangicSaati']),
       end: SportsMappers._hhmm(j['bitisSaati']),
       slotMinutes: slots.isEmpty ? null : _slotMinutes(slots.first),
-      firstDay: LiveJson.date(j['baslangicTarihi']),
-      lastDay: LiveJson.date(j['bitisTarihi']),
+      firstDay: parseGun(j['baslangicTarihi']),
+      lastDay: parseGun(j['bitisTarihi']),
       price: !paid ? 0 : (j['ucret'] as num?),
       priceUnit: perSession ? PriceUnit.session : PriceUnit.term,
       registration: RegistrationMappers.status(j),
@@ -319,7 +317,7 @@ abstract final class SessionMappers {
   };
 
   static SessionDay day(Map<String, dynamic> g) =>
-      SessionDay(date: LiveJson.date(g['tarih']) ?? DateTime(1970), status: dayStatus(g['ozelGunTipi'] as String?));
+      SessionDay(date: parseGun(g['tarih']) ?? DateTime(1970), status: dayStatus(g['ozelGunTipi'] as String?));
 
   static SessionSlot slot(Map<String, dynamic> g, Map<String, dynamic> s) {
     final start = LiveJson.dateTime(g['tarih'], s['baslangicSaati']) ?? DateTime(1970);
@@ -368,7 +366,7 @@ abstract final class SessionMappers {
     final days = takvim.map(day).where((d) => inRange(d.date)).toList();
     final slots = [
       for (final g in takvim)
-        if (inRange(LiveJson.date(g['tarih']) ?? DateTime(1970)))
+        if (inRange(parseGun(g['tarih']) ?? DateTime(1970)))
           for (final s in LiveJson.maps(g['seanslar']))
             if (programId.isEmpty || LiveJson.str(s, 'programId') == programId) slot(g, s),
     ];
@@ -402,7 +400,7 @@ abstract final class SessionMappers {
 
   /// `VatandasDto` / `CocukProfiliDto` → [Participant]. Yaş: `yas` alanı yoksa doğum tarihinden.
   static Participant participant(Map<String, dynamic> j, {required Relation relation}) {
-    final birth = LiveJson.date(j['dogumTarihi']);
+    final birth = parseGun(j['dogumTarihi']);
     final now = DateTime.now();
     var age = LiveJson.integer(j, 'yas', -1);
     if (age < 0 && birth != null) {
@@ -431,8 +429,8 @@ abstract final class SportsMappers {
       id: LiveJson.str(j, 'id'),
       label: shortTermLabel(LiveJson.str(j, 'ad'), group),
       group: group,
-      start: LiveJson.date(j['baslangicTarihi']),
-      end: LiveJson.date(j['bitisTarihi']),
+      start: parseGun(j['baslangicTarihi']),
+      end: parseGun(j['bitisTarihi']),
     );
   }
 

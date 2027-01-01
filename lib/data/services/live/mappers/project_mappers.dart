@@ -1,4 +1,5 @@
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/utils/server_time.dart';
 import '../../../models/projects/project.dart';
 import 'services_mappers.dart';
 
@@ -29,8 +30,8 @@ abstract final class ProjectMappers {
     icon: _text(j['ikon']),
     coverUrl: _cover(j['kapakMedyaId']),
     intro: _text(j['tanitim']),
-    startDate: LiveJson.date(j['baslangicTarihi']),
-    endDate: LiveJson.date(j['bitisTarihi']),
+    startDate: parseGun(j['baslangicTarihi']),
+    endDate: parseGun(j['bitisTarihi']),
     programCount: _count(j['programSayisi']),
     facilities: [
       for (final t in LiveJson.maps(j['tesisler']))

@@ -39,7 +39,10 @@ jobs:
       - name: Kod üretimi (l10n + freezed)
         run: dart run tool/codegen.dart --build
       - run: flutter analyze
+      # Uygulama Türkiye saatinde kullanılır; UTC'de koşan test saat dilimi hatasını kaçırır.
       - run: flutter test --coverage
+        env:
+          TZ: Europe/Istanbul
 
   build-android:
     needs: [secret-scan, analyze-test]

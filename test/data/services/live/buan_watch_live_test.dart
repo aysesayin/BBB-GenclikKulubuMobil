@@ -79,7 +79,7 @@ void main() {
     final done = (await svc.currentVideo(taskId: 'v1')).dataOrNull!;
     expect(done.completed, isTrue);
     expect(done.completeRatio, .9);
-    expect(done.nextAvailableAt, DateTime.parse('2026-12-12T00:00:00+03:00'));
+    expect(done.nextAvailableAt, DateTime.parse('2026-12-12T00:00:00+03:00').toLocal());
     expect(done.upNext.map((u) => u.id), ['v2', 'v3']);
 
     final pending = (await svc.currentVideo(taskId: 'onay')).dataOrNull!;
@@ -130,7 +130,7 @@ void main() {
     final r = (await svc.completeVideo('v1', watchedSec: 110)).dataOrNull!;
     expect(r.awarded, 30);
     expect(r.pending, isFalse);
-    expect(r.nextAvailableAt, DateTime.parse('2026-12-12T00:00:00+03:00'));
+    expect(r.nextAvailableAt, DateTime.parse('2026-12-12T00:00:00+03:00').toLocal());
     expect(server.of('POST', '/buan/gorevler/v1/izleme/tamamla').single.data, {'izlemeToken': 'tok-1'});
 
     await svc.videoHeartbeat('v1', positionSec: 0, watchedSec: 0);

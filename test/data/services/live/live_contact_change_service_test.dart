@@ -83,7 +83,7 @@ void main() {
     });
     final r = (await svc.submitEmail(requestId: 't1', code: '123456', newEmail: 'a@x.com', key: 'anahtar-123')).dataOrNull!;
     expect(adapter.bodies.last, {'refreshToken': 'rt-1', 'dogrulamaTalebiId': 't1', 'kod': '123456', 'yeniEposta': 'a@x.com'});
-    expect((r.masked, r.remainingTries, r.expiresAt), ('a***@x.com', 5, DateTime.utc(2026, 12, 10, 10)));
+    expect((r.masked, r.remainingTries, r.expiresAt), ('a***@x.com', 5, DateTime.utc(2026, 12, 10, 10).toLocal()));
   });
 
   test('401 oturum.gecersiz → güncel refresh token ile bir kez yeniden denenir', () async {

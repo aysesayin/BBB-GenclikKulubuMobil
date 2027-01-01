@@ -2,6 +2,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/utils/server_time.dart';
 import '../../models/profile/my_rating.dart';
 import '../../models/ratings/public_rating.dart';
 import '../rating_service.dart';
@@ -87,7 +88,7 @@ class LiveRatingService extends RatingService {
       comment: comment.isEmpty ? null : comment,
       anonymous: anonymous,
       helpfulCount: (j['faydaliSayisi'] as num?)?.toInt() ?? 0,
-      createdAt: DateTime.tryParse(ContentMappers.str(j['olusturmaAni']))?.toLocal(),
+      createdAt: parseAn(j['olusturmaAni']),
     );
   }
 }

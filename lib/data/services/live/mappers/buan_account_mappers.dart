@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/buan/buan_league.dart';
 import '../../../models/buan/point_movement.dart';
 import 'content_mappers.dart';
@@ -43,7 +44,7 @@ abstract final class BuanAccountMappers {
       title: _opt(j['baslik']),
       campaign: source == campaignSource || source == campaignRevertSource,
       parentUsed: j['ebeveynKullandi'] == true,
-      at: (DateTime.tryParse(_str(j['zaman'])) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)).toLocal(),
+      at: parseAn(j['zaman']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     );
   }
 }

@@ -2,12 +2,7 @@
 /// Bursa Hesabı nitelik başvuruları (`auth/bursa-hesap/nitelik-basvurulari`). Yalnız canlı API'de var; düz sınıflar.
 library;
 
-/// Sunucu tarihi: saat dilimi işaretsizse UTC kabul edilir (`Kind=Unspecified`).
-DateTime? parseServerTime(Object? v) {
-  if (v is! String || v.isEmpty) return null;
-  final hasZone = RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(v);
-  return DateTime.tryParse(hasZone ? v : '${v}Z');
-}
+import '../../../core/utils/server_time.dart';
 
 double _num(Object? v) => (v as num?)?.toDouble() ?? 0;
 
@@ -51,7 +46,7 @@ class ReportCardEntry {
     event: (j['olayTipi'] ?? '').toString(),
     change: _num(j['puanDegisimi']),
     note: (j['aciklama'] as String?)?.trim().isEmpty ?? true ? null : (j['aciklama'] as String).trim(),
-    at: parseServerTime(j['olusturmaAni']),
+    at: parseAn(j['olusturmaAni']),
   );
 
   final String id, event;
@@ -98,7 +93,7 @@ class LoginLink {
     id: (j['id'] ?? '').toString(),
     method: (j['yontemTipi'] ?? '').toString(),
     displayName: j['gorunenAd'] as String?,
-    linkedAt: parseServerTime(j['baglanmaTarihi']),
+    linkedAt: parseAn(j['baglanmaTarihi']),
   );
 
   final String id, method;
@@ -133,8 +128,8 @@ class Qualification {
     },
     institution: j['kurumAdi'] as String?,
     rejectReason: j['retGerekcesi'] as String?,
-    validUntil: parseServerTime(j['gecerlilikBitis']),
-    createdAt: parseServerTime(j['olusmaZamani']),
+    validUntil: parseAn(j['gecerlilikBitis']),
+    createdAt: parseAn(j['olusmaZamani']),
   );
 
   final String id, type;

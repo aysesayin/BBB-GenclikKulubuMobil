@@ -6,6 +6,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
 import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/utils/server_time.dart';
 import '../../models/buan/buan_celebration.dart';
 import '../../models/buan/buan_task.dart';
 import '../../models/buan/buan_transaction.dart';
@@ -271,7 +272,7 @@ class LiveBuanTasksService extends BuanTasksService {
     return VideoCompleteResult(
       awarded: earned ? r.awarded ?? 0 : 0,
       pending: !earned,
-      nextAvailableAt: DateTime.tryParse('${j['sonrakiZaman'] ?? ''}'),
+      nextAvailableAt: parseAn(j['sonrakiZaman']),
     );
   }
 
@@ -322,7 +323,7 @@ class LiveBuanTasksService extends BuanTasksService {
     // Yanıtın `gorevler`i eşiği geçilen ADIM görevlerinin bu bildirimdeki sonucu (yazılacak, onay bekliyor, zaten
     // işlendi, hakkı dolu): hiçbiri bugün yeniden alınamaz. Dünün bildirimi bugünün eşiklerini etkilemez.
     final now = _now();
-    final day = DateTime.tryParse(date);
+    final day = parseGun(date);
     final today = day != null && day.year == now.year && day.month == now.month && day.day == now.day;
     final processed = <String>{
       if (today)
@@ -385,7 +386,7 @@ class LiveBuanTasksService extends BuanTasksService {
         return Success(BuanMappers.quiz(t, data));
       case Failure(error: ValidationException(code: QuizCodes.periodFull, :final extras)):
         return Success(
-          BuanMappers.quizClosed(t, lock: BuanTaskLock.limit, availableAt: DateTime.tryParse('${extras['sonrakiZaman'] ?? ''}')),
+          BuanMappers.quizClosed(t, lock: BuanTaskLock.limit, availableAt: parseAn(extras['sonrakiZaman'])),
         );
       case Failure(error: ValidationException(code: QuizCodes.ageMismatch)):
         return Success(BuanMappers.quizClosed(t, lock: BuanTaskLock.age));
@@ -620,8 +621,8 @@ class _WatchSession {
     };
     final required = seconds(j['gerekenSaniye']);
     final requiredFor = Duration(milliseconds: ((required ?? 0) * 1000).ceil());
-    final earliest = DateTime.tryParse('${j['enErkenTamamlamaAni'] ?? ''}');
-    final last = DateTime.tryParse('${j['sonGecerlilikAni'] ?? ''}');
+    final earliest = parseAn(j['enErkenTamamlamaAni']);
+    final last = parseAn(j['sonGecerlilikAni']);
     final afterEarliest = earliest != null && last != null && !last.isBefore(earliest)
         ? last.difference(earliest)
         : Duration(milliseconds: ((seconds(j['sureSaniye']) ?? 0) * 1000).ceil()) + _extra;

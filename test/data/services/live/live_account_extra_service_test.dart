@@ -85,7 +85,7 @@ void main() {
     final card = (await svc.reportCard()).dataOrNull!;
     expect((card.score, card.delayMinutes, card.permission), (27.5, 2175, ReportCardPermission.delayedNotice));
     expect(card.history.single.event, 'KATILIM_YOK');
-    expect(card.history.single.at, DateTime.utc(2026, 12, 1, 9));
+    expect(card.history.single.at, DateTime.utc(2026, 12, 1, 9).toLocal());
     expect((card.rules!.max, card.rules!.restrictedThreshold), (100.0, 15.0));
   });
 

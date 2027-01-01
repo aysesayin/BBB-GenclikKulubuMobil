@@ -1,3 +1,4 @@
+import '../../../../core/utils/server_time.dart';
 import '../../../models/profile/coupon.dart';
 
 /// Canlı Bakiye DTO'ları → kupon/cüzdan modelleri. Kaynak: `BakiyemDto`, `KuponDto`, `BakiyeHareketDto`.
@@ -33,7 +34,7 @@ abstract final class CouponMappers {
       value: j['kalanTutar'] != null && j['tip'] != 'YUZDE' ? _n(j['kalanTutar']) : _n(j['deger']),
       source: [if (desc.isNotEmpty) desc, if (!usable && reason != null && reason.isNotEmpty) reason].join(' · '),
       code: j['kod'] as String?,
-      expiresAt: _date(j['gecerlilikBitis']),
+      expiresAt: parseAn(j['gecerlilikBitis']),
       used: !usable,
     );
   }
@@ -52,7 +53,7 @@ abstract final class CouponMappers {
       id: _s(j['id']),
       // Kurum bazlı bakiye: hareket hangi kurumun bakiyesinde (null = genel bakiye).
       title: institution == null ? title : '$title · $institution',
-      date: _date(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+      date: parseAn(j['tarih']) ?? DateTime.fromMillisecondsSinceEpoch(0),
       value: signed,
     );
   }
@@ -64,5 +65,4 @@ abstract final class CouponMappers {
   static String _s(Object? v) => v == null ? '' : v.toString();
   static String? _opt(Object? v) => v == null || '$v'.trim().isEmpty ? null : '$v'.trim();
   static num _n(Object? v) => v is num ? v : (v is String ? num.tryParse(v) ?? 0 : 0);
-  static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 }
