@@ -431,5 +431,13 @@
   },
   "taskStepsRelogin": "Adım puanı için uygulamadan yeniden giriş yapmalısın.",
   "taskStepsReloginAction": "Giriş yap",
-  "taskStepsPointsPaused": "Adım puanı şu an yazılamıyor. Adımların sayılmaya devam ediyor."
+  "taskStepsPointsPaused": "Adım puanı şu an yazılamıyor. Adımların sayılmaya devam ediyor.",
+  "taskStepsDisclosureTitle": "Adımlarını sayalım mı?",
+  "taskStepsDisclosureRead": "Adım At görevi için günlük adım sayını (bugün ve önceki 6 gün) Health Connect'ten ve telefonunun adım sayarından okuruz.",
+  "taskStepsDisclosureReadIos": "Adım At görevi için günlük adım sayını (bugün ve önceki 6 gün) Apple Sağlık'tan ve iPhone'unun adım sayarından okuruz.",
+  "taskStepsDisclosureUse": "Günlük toplamın, BU'AN puanını hesaplamak için sunucumuza gönderilir ve hesabınla saklanır. İzin verdikten sonra uygulamayı her açtığında güncellenir.",
+  "taskStepsDisclosureLimits": "Başka sağlık verisi okumayız, adımlarını reklam için kullanmayız. İzni istediğin zaman telefonunun ayarlarından kapatabilirsin.",
+  "taskStepsDisclosurePrivacy": "Gizlilik politikası",
+  "taskStepsDisclosureAccept": "Devam et",
+  "taskStepsDisclosureDecline": "Şimdi değil"
 }

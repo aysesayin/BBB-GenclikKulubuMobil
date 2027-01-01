@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
@@ -18,8 +19,10 @@ import '../../../../../data/repositories/buan_tasks_repository.dart';
 import '../../../../../data/services/auth_service.dart';
 import '../../../../../l10n/l10n.dart';
 import '../../../../child_profile/child_sign_out_flow.dart';
+import '../../../../profile/widgets/legal_links.dart';
 import '../view_model/step_source.dart';
 import '../view_model/steps_view_model.dart';
+import '../widgets/steps_disclosure.dart';
 import '../widgets/steps_parts.dart';
 import '../widgets/steps_week_chart.dart';
 
@@ -70,6 +73,16 @@ class _BodyState extends State<_Body> {
     }
   }
 
+  /// Bilgilendirmede "Şimdi değil": izin istenmeden önceki sayfaya dönülür, onay saklanmaz.
+  void _leave(BuildContext context) {
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop();
+    } else {
+      context.go(Routes.buan);
+    }
+  }
+
   @override
   void dispose() {
     _vm.removeListener(_onVm);
@@ -107,7 +120,13 @@ class _BodyState extends State<_Body> {
               state: vm.state,
               onRetry: vm.load,
               skeleton: (_) => const Shimmer(child: Center(child: SkeletonBox(width: 250, height: 250, circle: true))),
-              builder: (context, s, {required offline}) => _Content(vm: vm, summary: s, offline: offline),
+              builder: (context, s, {required offline}) => vm.needsDisclosure
+                  ? StepsDisclosure(
+                      onAccept: vm.acceptDisclosure,
+                      onDecline: () => _leave(context),
+                      onPrivacy: () => showLegalSheet(context, LegalDoc.privacy),
+                    )
+                  : _Content(vm: vm, summary: s, offline: offline),
             ),
             Positioned.fill(child: CelebrationOverlay(play: _celebrate)),
           ],

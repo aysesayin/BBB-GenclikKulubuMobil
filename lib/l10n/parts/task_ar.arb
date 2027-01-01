@@ -124,5 +124,13 @@
   "taskInviteStatsLive": "انضم {matched, plural, =1{شخص واحد} =2{شخصان} few{{matched} أشخاص} many{{matched} شخصًا} other{{matched} شخص}} · تمت الموافقة على تسجيل {completed, plural, =1{شخص واحد} =2{شخصين} few{{completed} أشخاص} many{{completed} شخصًا} other{{completed} شخص}} · ‎+{earned} BU'AN",
   "taskStepsRelogin": "يجب أن تسجّل الدخول من جديد في التطبيق للحصول على نقاط الخطوات.",
   "taskStepsReloginAction": "تسجيل الدخول",
-  "taskStepsPointsPaused": "لا يمكن تسجيل نقاط الخطوات الآن. يستمر عدّ خطواتك."
+  "taskStepsPointsPaused": "لا يمكن تسجيل نقاط الخطوات الآن. يستمر عدّ خطواتك.",
+  "taskStepsDisclosureTitle": "هل نحسب خطواتك؟",
+  "taskStepsDisclosureRead": "من أجل مهمة «امشِ واكسب» نقرأ عدد خطواتك اليومي (اليوم والأيام الستة السابقة) من Health Connect ومن عدّاد الخطوات في هاتفك.",
+  "taskStepsDisclosureReadIos": "من أجل مهمة «امشِ واكسب» نقرأ عدد خطواتك اليومي (اليوم والأيام الستة السابقة) من صحة Apple ومن عدّاد الخطوات في جهاز iPhone.",
+  "taskStepsDisclosureUse": "يُرسَل مجموعك اليومي إلى خادمنا لحساب نقاط BU'AN ويُحفَظ مع حسابك. بعد منح الإذن يُحدَّث كلما فتحت التطبيق.",
+  "taskStepsDisclosureLimits": "لا نقرأ أي بيانات صحية أخرى، ولا نستخدم خطواتك للإعلانات. يمكنك إيقاف الإذن في أي وقت من إعدادات هاتفك.",
+  "taskStepsDisclosurePrivacy": "سياسة الخصوصية",
+  "taskStepsDisclosureAccept": "متابعة",
+  "taskStepsDisclosureDecline": "ليس الآن"
 }

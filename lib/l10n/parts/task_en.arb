@@ -155,5 +155,13 @@
   },
   "taskStepsRelogin": "Log in again in the app to earn step points.",
   "taskStepsReloginAction": "Log in",
-  "taskStepsPointsPaused": "Step points can't be recorded right now. Your steps are still being counted."
+  "taskStepsPointsPaused": "Step points can't be recorded right now. Your steps are still being counted.",
+  "taskStepsDisclosureTitle": "Shall we count your steps?",
+  "taskStepsDisclosureRead": "For the Take a Step task, we read your daily step count (today and the previous 6 days) from Health Connect and your phone's step counter.",
+  "taskStepsDisclosureReadIos": "For the Take a Step task, we read your daily step count (today and the previous 6 days) from Apple Health and your iPhone's step counter.",
+  "taskStepsDisclosureUse": "Your daily total is sent to our server to calculate your BU'AN points and is stored with your account. Once you allow it, it updates every time you open the app.",
+  "taskStepsDisclosureLimits": "We don't read any other health data, and we don't use your steps for advertising. You can turn the permission off in your phone's settings at any time.",
+  "taskStepsDisclosurePrivacy": "Privacy policy",
+  "taskStepsDisclosureAccept": "Continue",
+  "taskStepsDisclosureDecline": "Not now"
 }

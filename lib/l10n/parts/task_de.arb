@@ -124,5 +124,13 @@
   "taskInviteStatsLive": "{matched} beigetreten · {completed, plural, =1{1 Anmeldung bestätigt} other{{completed} Anmeldungen bestätigt}} · +{earned} BU'AN",
   "taskStepsRelogin": "Für Schrittpunkte musst du dich in der App erneut anmelden.",
   "taskStepsReloginAction": "Anmelden",
-  "taskStepsPointsPaused": "Schrittpunkte können gerade nicht gutgeschrieben werden. Deine Schritte werden weiter gezählt."
+  "taskStepsPointsPaused": "Schrittpunkte können gerade nicht gutgeschrieben werden. Deine Schritte werden weiter gezählt.",
+  "taskStepsDisclosureTitle": "Sollen wir deine Schritte zählen?",
+  "taskStepsDisclosureRead": "Für die Aufgabe „Schritte sammeln“ lesen wir deine tägliche Schrittzahl (heute und die 6 Tage davor) aus Health Connect und dem Schrittzähler deines Telefons.",
+  "taskStepsDisclosureReadIos": "Für die Aufgabe „Schritte sammeln“ lesen wir deine tägliche Schrittzahl (heute und die 6 Tage davor) aus Apple Health und dem Schrittzähler deines iPhones.",
+  "taskStepsDisclosureUse": "Deine Tagessumme wird an unseren Server gesendet, um deine BU'AN-Punkte zu berechnen, und mit deinem Konto gespeichert. Nach deiner Erlaubnis wird sie bei jedem Öffnen der App aktualisiert.",
+  "taskStepsDisclosureLimits": "Wir lesen keine anderen Gesundheitsdaten und nutzen deine Schritte nicht für Werbung. Du kannst die Erlaubnis jederzeit in den Einstellungen deines Telefons ausschalten.",
+  "taskStepsDisclosurePrivacy": "Datenschutzerklärung",
+  "taskStepsDisclosureAccept": "Weiter",
+  "taskStepsDisclosureDecline": "Nicht jetzt"
 }

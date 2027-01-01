@@ -149,6 +149,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       store = null;
       tracker = StepTracker(read: () => store, write: (v) async => store = v);
+      unawaited(tracker.markDisclosed()); // izinlerden önceki bilgilendirme onaylandı
       phone = StreamController<int>.broadcast();
       phoneGranted = true;
       _stubAndroid(health, (_) => const []);
@@ -312,6 +313,17 @@ void main() {
       expect(tracker.consented, isTrue);
     });
 
+    test('bilgilendirme onaylanmadıysa izin eskiden verilmiş olsa da sessizce okunmaz', () async {
+      when(() => health.hasPermissions(any(), permissions: any(named: 'permissions'))).thenAnswer((_) async => true);
+      _stubAndroid(health, (_) => [_steps('com.sec.android.app.shealth', 4000)]);
+      store = null;
+      await tracker.markConsent();
+      expect(await sensor().todayTotalSilently(), isNull);
+      expect(await sensor().yesterdayTotal(), isNull);
+      await tracker.markDisclosed();
+      expect(await sensor().todayTotalSilently(), 4000);
+    });
+
     test('sessiz okuma sayar ilk değeri vermezse dinlemeyi bırakır (sensör arka planda açık kalmaz)', () async {
       await tracker.markConsent();
       var cancelled = false;
@@ -435,6 +447,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       store = null;
       tracker = StepTracker(read: () => store, write: (v) async => store = v);
+      unawaited(tracker.markDisclosed()); // izinlerden önceki bilgilendirme onaylandı
       phone = StreamController<int>.broadcast();
       phoneGranted = true;
       history = _FakeHistory(total: 7400);
@@ -680,6 +693,7 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       String? store;
       tracker = StepTracker(read: () => store, write: (v) async => store = v);
+      unawaited(tracker.markDisclosed()); // izinlerden önceki bilgilendirme onaylandı
       phone = StreamController<int>.broadcast();
       history = _FakeHistory(state: PhoneStepHistory.unavailable);
       when(() => health.isHealthConnectAvailable()).thenAnswer((_) async => false);
