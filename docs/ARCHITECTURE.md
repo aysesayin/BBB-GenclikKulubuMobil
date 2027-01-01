@@ -188,7 +188,8 @@ satırları "Daha fazla" altına alınır, sayılar ve CTA'lar büyür. Ayarlar 
 ## Tanıtım turu
 
 `lib/features/tour`: ana sayfa ilk kez göründüğünde bir kez açılan, "Geç" ile kapanan tur (ana sayfa, Etkinlikler
-kısayolu, Kartım, BUAN, Profil). `TourHost` ana kabuğu sarar; gösterilecek öğe `TourTarget(spot: …)` ile sarılır,
+kısayolu, Fırsatlar, Kartım, BUAN, Profil). Hesap ayarlarındaki "Rehberi tekrar göster" turu yeniden açar
+(`AppTour.replay`). `TourHost` ana kabuğu sarar; gösterilecek öğe `TourTarget(spot: …)` ile sarılır,
 adımlar ve metin anahtarları `AppTour.steps` içindedir. Ekranda yeri olmayan adım (gizli sekme, kaydırınca gelen
 kısayol) atlanır. Görüldü bilgisi cihazda `AppTour.storeKey` ile tutulur (çıkışta silinmez); testte bu anahtar önceden
 yazılarak tur atlanır. Yeni adım: `TourSpot`'a değer, öğeye `TourTarget`, `AppTour.steps`'e satır, `tour_*.arb`'a metin.

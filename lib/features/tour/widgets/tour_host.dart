@@ -11,7 +11,8 @@ import '../app_tour.dart';
 import '../tour_target.dart';
 import 'tour_overlay.dart';
 
-/// Ana kabuğu sarar; ana sayfa ilk kez göründüğünde tanıtım turunu bir kez başlatır ([AppTour.pending]).
+/// Ana kabuğu sarar; ana sayfa ilk kez göründüğünde tanıtım turunu bir kez başlatır ([AppTour.pending]);
+/// Ayarlar'dan istenince yeniden ([AppTour.replay]).
 ///
 /// Tur, ana sayfa önde ve hazır olana kadar bekler (üstte başka sayfa ya da pencere varken başlamaz). Başladığı an
 /// "görüldü" yazılır; "Geç", geri tuşu ya da son adım kapatır.
@@ -44,6 +45,7 @@ class _TourHostState extends State<TourHost> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AppTour.replayRequests.addListener(_schedule);
     _schedule();
   }
 
@@ -63,6 +65,7 @@ class _TourHostState extends State<TourHost> with WidgetsBindingObserver {
   void dispose() {
     _timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    AppTour.replayRequests.removeListener(_schedule);
     if (_spots != null) AppTour.active.value = false;
     super.dispose();
   }

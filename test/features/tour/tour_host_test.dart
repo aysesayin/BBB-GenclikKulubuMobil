@@ -88,18 +88,18 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('ilk açılışta beş adım sırayla; "Başla" kapatır ve bir daha gösterilmez', (t) async {
+  testWidgets('ilk açılışta altı adım sırayla; "Başla" kapatır ve bir daha gösterilmez', (t) async {
     await t.pumpWidget(app());
-    expect(find.text('1 / 5'), findsNothing);
+    expect(find.text('1 / 6'), findsNothing);
     await wait(t, 2);
     expect(AppTour.active.value, isTrue);
     expect(store.readBool(AppTour.storeKey), isTrue, reason: 'gösterildiği an görüldü yazılır');
-    const titles = ['Burası ana sayfan', 'Etkinliğe buradan başvur', 'QR kartın burada', 'Görev yap, BUAN kazan', 'Hesabın ve başvuruların'];
+    const titles = ['Burası ana sayfan', 'Etkinliğe buradan başvur', "İndirimler Fırsatlar'da", 'QR kartın burada', 'Görev yap, BUAN kazan', 'Hesabın ve başvuruların'];
     for (final (i, title) in titles.indexed) {
-      expect(find.text('${i + 1} / 5'), findsOneWidget);
+      expect(find.text('${i + 1} / 6'), findsOneWidget);
       expect(find.text(title), findsOneWidget);
-      expect(find.text('Geç'), i == 4 ? findsNothing : findsOneWidget);
-      await t.tap(find.text(i == 4 ? 'Başla' : 'İleri'));
+      expect(find.text('Geç'), i == 5 ? findsNothing : findsOneWidget);
+      await t.tap(find.text(i == 5 ? 'Başla' : 'İleri'));
       await t.pumpAndSettle();
     }
     expect(find.text('Hesabın ve başvuruların'), findsNothing);
@@ -126,7 +126,7 @@ void main() {
   testWidgets('"Geç" turu kapatır; misafire Profil adımında giriş anlatılır', (t) async {
     await t.pumpWidget(app());
     await wait(t, 2);
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 5; i++) {
       await t.tap(find.text('İleri'));
       await t.pumpAndSettle();
     }
@@ -148,27 +148,27 @@ void main() {
     await wait(t, 2);
     await t.tapAt(const Offset(200, 20));
     await t.pumpAndSettle();
-    expect(find.text('2 / 5'), findsOneWidget);
+    expect(find.text('2 / 6'), findsOneWidget);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(find.text('2 / 5'), findsNothing);
+    expect(find.text('2 / 6'), findsNothing);
   });
 
-  testWidgets('ana sayfa içeriği gelmezse etkinlik adımı olmadan dört adımla başlar', (t) async {
+  testWidgets('ana sayfa içeriği gelmezse etkinlik adımı olmadan beş adımla başlar', (t) async {
     await t.pumpWidget(app(events: false));
     await wait(t, 2);
     expect(find.text('Burası ana sayfan'), findsNothing, reason: 'içerik bekleniyor');
     await wait(t, 2);
-    expect(find.text('1 / 4'), findsOneWidget);
+    expect(find.text('1 / 5'), findsOneWidget);
     await t.tap(find.text('İleri'));
     await t.pumpAndSettle();
-    expect(find.text('QR kartın burada'), findsOneWidget);
+    expect(find.text("İndirimler Fırsatlar'da"), findsOneWidget);
   });
 
   testWidgets('Etkinlikler kısayolu ekranın altındaysa adımı gelince ana sayfa ona kayar', (t) async {
     await t.pumpWidget(app(belowFold: true));
     await wait(t, 2);
-    expect(find.text('1 / 5'), findsOneWidget);
+    expect(find.text('1 / 6'), findsOneWidget);
     expect(t.getRect(find.text('Etkinlikler', skipOffstage: false)).top, greaterThan(600));
     await t.tap(find.text('İleri'));
     await t.pumpAndSettle();
@@ -202,6 +202,29 @@ void main() {
     expect(find.text('Burası ana sayfan'), findsNothing);
   });
 
+  testWidgets('ayarlardan istenince görülmüş tur yeniden ve yalnız bir kez açılır; ana sayfa öne gelene kadar bekler', (t) async {
+    await useStore({AppTour.storeKey: true});
+    await t.pumpWidget(app(homeActive: false));
+    AppTour.replay();
+    await wait(t, 4);
+    expect(find.text('1 / 6'), findsNothing, reason: 'ana sayfa önde değil');
+    await t.pumpWidget(app());
+    await wait(t, 2);
+    expect(find.text('1 / 6'), findsOneWidget);
+    await t.tap(find.text('Geç'));
+    await t.pumpAndSettle();
+
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(app());
+    await wait(t, 6);
+    expect(find.text('1 / 6'), findsNothing);
+
+    // Ana sayfa zaten öndeyken istenirse de açılır.
+    AppTour.replay();
+    await wait(t, 2);
+    expect(find.text('1 / 6'), findsOneWidget);
+  });
+
   for (final (name, size) in [('360×640', const Size(360, 640)), ('640×360 yatay', const Size(640, 360))]) {
     testWidgets('Kolay görünüm, İngilizce, yazı 2.0, koyu tema, $name: taşma yok, düğmeler dokunulur', (t) async {
       t.view.physicalSize = size;
@@ -209,13 +232,13 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(app(locale: const Locale('en'), scale: 2, easy: true, theme: AppTheme.dark));
       await wait(t, 2);
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 6; i++) {
         expect(t.takeException(), isNull);
-        expect(find.text('${i + 1} / 5'), findsOneWidget);
-        await t.tap(find.text(i == 4 ? 'Get started' : 'Next'));
+        expect(find.text('${i + 1} / 6'), findsOneWidget);
+        await t.tap(find.text(i == 5 ? 'Get started' : 'Next'));
         await t.pumpAndSettle();
       }
-      expect(find.text('5 / 5'), findsNothing);
+      expect(find.text('6 / 6'), findsNothing);
     });
   }
 }

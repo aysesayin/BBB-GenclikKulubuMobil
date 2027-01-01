@@ -73,7 +73,7 @@ class AppTabBar extends StatelessWidget {
       (AppIcons.user, l.tabProfile, l.tabProfile),
     ];
     // Tanıtım turunun gösterdiği sekmeler (dal sırasıyla).
-    const spots = {0: TourSpot.home, 3: TourSpot.buan, 4: TourSpot.profile};
+    const spots = {0: TourSpot.home, 1: TourSpot.opportunities, 3: TourSpot.buan, 4: TourSpot.profile};
     // Karşılığı olmayan sekme çizilmez; dal sırası (i) değişmez, Kartım ortada kalır.
     final visible = [
       for (var i = 0; i < items.length; i++)

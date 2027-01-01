@@ -18,6 +18,8 @@
   "tourHomeBody": "Etkinlikler, kurslar, havuzlar ve tesisler burada. Uygulamada nerede olursan ol Keşfet'e dokunup buraya dönersin.",
   "tourEventsTitle": "Etkinliğe buradan başvur",
   "tourEventsBody": "Etkinlikler'e dokun, beğendiğini seç ve birkaç adımda başvurunu yap.",
+  "tourOpportunitiesTitle": "İndirimler Fırsatlar'da",
+  "tourOpportunitiesBody": "Anlaşmalı işletmelerin indirimleri bu sekmede. Beğendiğine dokun, nasıl yararlanacağını gör.",
   "tourCardTitle": "QR kartın burada",
   "tourCardBody": "Tesise ya da etkinliğe girerken Kartım'ı aç, QR kodunu görevliye göster.",
   "tourCardBodyGuest": "Giriş yaptığında QR kartın burada olur. Tesise ya da etkinliğe girerken görevliye gösterirsin.",
@@ -25,5 +27,8 @@
   "tourBuanBody": "Görevleri tamamladıkça BUAN puanı biriktirirsin. Görevlerin ve puanın bu sekmede.",
   "tourProfileTitle": "Hesabın ve başvuruların",
   "tourProfileBody": "Başvuruların, belgelerin ve ayarların Profil'de. Görünümü ve dili de buradan değiştirirsin.",
-  "tourProfileBodyGuest": "Giriş yapmak ya da üye olmak için Profil'e dokun. Başvuruların ve ayarların da burada olur."
+  "tourProfileBodyGuest": "Giriş yapmak ya da üye olmak için Profil'e dokun. Başvuruların ve ayarların da burada olur.",
+  "tourReplayTitle": "Rehberi tekrar göster",
+  "tourReplayValue": "Ana sayfadaki düğmeleri sırayla tanıtır.",
+  "tourReplayAction": "Göster"
 }

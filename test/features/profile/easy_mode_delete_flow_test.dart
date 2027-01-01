@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:bbb_genclik_kulubu_app/core/di/locator.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
+import 'package:bbb_genclik_kulubu_app/core/router/main_shell.dart';
 import 'package:bbb_genclik_kulubu_app/core/router/routes.dart';
 import 'package:bbb_genclik_kulubu_app/core/session/session_controller.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
@@ -23,6 +26,8 @@ import 'package:bbb_genclik_kulubu_app/features/onboarding/view/appearance_view.
 import 'package:bbb_genclik_kulubu_app/features/profile/delete_requested/view/delete_requested_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/settings/view/settings_view.dart';
 import 'package:bbb_genclik_kulubu_app/features/profile/view/profile_view.dart';
+import 'package:bbb_genclik_kulubu_app/features/tour/app_tour.dart';
+import 'package:bbb_genclik_kulubu_app/features/tour/widgets/tour_host.dart';
 import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -216,6 +221,56 @@ void main() {
     expect(find.text('İndirim Tanımla'), findsOneWidget);
     expect(find.text('Yasal metinler ve hesap silme'), findsOneWidget);
     expect(find.text('Favorilerim'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ayarlar: "Rehberi tekrar göster" ana sayfaya döner ve görülmüş turu yeniden açar', (tester) async {
+    await sl<CacheStore>().writeBool(AppTour.storeKey, value: true);
+    addTearDown(() => AppTour.active.value = false);
+    final router = GoRouter(
+      initialLocation: Routes.home,
+      routes: [
+        GoRoute(
+          path: Routes.home,
+          builder: (_, _) => TourHost(
+            homeActive: true,
+            child: Scaffold(
+              body: const Text('ana sayfa'),
+              bottomNavigationBar: AppTabBar(index: 0, onTap: (_) {}),
+            ),
+          ),
+        ),
+        GoRoute(path: Routes.settings, builder: (_, _) => const SettingsView()),
+      ],
+    );
+    tester.view.physicalSize = const Size(393, 852) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      wrap(
+        MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light,
+          locale: const Locale('tr'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: delegates,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 4));
+    expect(AppTour.active.value, isFalse, reason: 'tur daha önce görüldü');
+    unawaited(router.push(Routes.settings));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 4));
+
+    await scrollTo(tester, 'Rehberi tekrar göster');
+    await tapText(tester, 'Rehberi tekrar göster');
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 700));
+    }
+    expect(find.byType(SettingsView), findsNothing);
+    expect(AppTour.active.value, isTrue);
+    expect(find.text('Burası ana sayfan'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

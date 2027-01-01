@@ -19,6 +19,7 @@ import '../../../../data/models/profile/account_settings.dart';
 import '../../../../data/repositories/profile_repository.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../content/widgets/active_languages.dart';
+import '../../../tour/app_tour.dart';
 import '../../hesap_reconnect.dart';
 import '../../widgets/delete_account_section.dart';
 import '../../widgets/list_skeleton.dart';
@@ -107,6 +108,12 @@ class _Content extends StatelessWidget {
     if (!context.mounted) return;
     if (result == BiometricToggleResult.failed) showProfileSnack(context, l.profileBiometricFailed);
     if (result == BiometricToggleResult.unavailable) showProfileSnack(context, l.profileBiometricUnavailable);
+  }
+
+  /// Tur ana sayfadaki öğeleri gösterir: ayarlar kapanıp ana sayfaya geçilir, tur orada açılır.
+  void _replayTour(BuildContext context) {
+    AppTour.replay();
+    context.go(Routes.home);
   }
 
   String _passwordSubtitle(AppLocalizations l) {
@@ -286,6 +293,17 @@ class _Content extends StatelessWidget {
               unawaited(vm.setLanguage(code));
             },
           ),
+        ),
+        const SizedBox(height: 12),
+        DividedCard(
+          children: [
+            SettingsActionRow(
+              title: l.tourReplayTitle,
+              value: l.tourReplayValue,
+              action: l.tourReplayAction,
+              onTap: () => _replayTour(context),
+            ),
+          ],
         ),
         if (!child) ...[
           section(l.profileSectionAccount),

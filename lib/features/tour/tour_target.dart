@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 /// Tanıtım turunun ekranda gösterdiği yerler.
-enum TourSpot { home, events, card, buan, profile }
+enum TourSpot { home, events, opportunities, card, buan, profile }
 
 /// Turun göstereceği öğeyi sarar; öğenin ekrandaki yeri [rectOf] ile okunur. Görünüşü ve davranışı değiştirmez.
 /// Aynı yer iki kez çizilirse (ör. geçiş sırasında) son çizilen geçerlidir.

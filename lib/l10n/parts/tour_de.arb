@@ -8,6 +8,8 @@
   "tourHomeBody": "Events, Kurse, Schwimmbäder und Einrichtungen findest du hier. Mit Entdecken kommst du von überall hierher zurück.",
   "tourEventsTitle": "Hier meldest du dich an",
   "tourEventsBody": "Tippe auf Events, wähle eins aus und melde dich in wenigen Schritten an.",
+  "tourOpportunitiesTitle": "Hier findest du Rabatte",
+  "tourOpportunitiesBody": "Rabatte unserer Partnerbetriebe findest du in diesem Tab. Tippe auf ein Angebot, um zu sehen, wie du es nutzt.",
   "tourCardTitle": "Hier ist deine QR-Karte",
   "tourCardBody": "Öffne beim Eintritt in eine Einrichtung oder Veranstaltung Meine Karte und zeige dem Personal deinen QR-Code.",
   "tourCardBodyGuest": "Nach der Anmeldung findest du hier deine QR-Karte. Zeige sie beim Eintritt dem Personal.",
@@ -15,5 +17,8 @@
   "tourBuanBody": "Für erledigte Aufgaben sammelst du BUAN-Punkte. Deine Aufgaben und Punkte findest du in diesem Tab.",
   "tourProfileTitle": "Dein Konto und deine Anmeldungen",
   "tourProfileBody": "Deine Anmeldungen, Dokumente und Einstellungen findest du im Profil. Dort änderst du auch Ansicht und Sprache.",
-  "tourProfileBodyGuest": "Tippe auf Profil, um dich anzumelden oder zu registrieren. Dort findest du auch deine Anmeldungen und Einstellungen."
+  "tourProfileBodyGuest": "Tippe auf Profil, um dich anzumelden oder zu registrieren. Dort findest du auch deine Anmeldungen und Einstellungen.",
+  "tourReplayTitle": "Rundgang erneut zeigen",
+  "tourReplayValue": "Stellt die Schaltflächen der Startseite nacheinander vor.",
+  "tourReplayAction": "Zeigen"
 }
