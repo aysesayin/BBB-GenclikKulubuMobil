@@ -36,9 +36,12 @@ class _Health extends _Sensor implements DailyTotalSensor {
   }
 }
 
-StepTracker _memoryTracker([String? initial]) {
+/// Bilgilendirme onaylanmış kayıt (ekran doğrudan sensörü açar); onaysız hali `disclosed: false`.
+StepTracker _memoryTracker([String? initial, bool disclosed = true]) {
   var store = initial;
-  return StepTracker(read: () => store, write: (v) async => store = v);
+  final tracker = StepTracker(read: () => store, write: (v) async => store = v);
+  if (disclosed) unawaited(tracker.markDisclosed());
+  return tracker;
 }
 
 void main() {
@@ -272,6 +275,50 @@ void main() {
     expect(sensor.controller.hasListener, isFalse);
     verifyNever(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')));
     vm.dispose();
+  });
+
+  group('izinlerden önceki bilgilendirme', () {
+    test('onaylanmadan sensör (izin soruları) açılmaz, bildirim gitmez; "Devam et" ile açılır', () async {
+      when(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps'))).thenAnswer((_) async => Success(summary));
+      final health = _Health();
+      final tracker = _memoryTracker('{"day":"2026-10-16","last":100,"acc":8000}', false);
+      final vm = StepsViewModel(repo, sensor: health, tracker: tracker, clock: () => now);
+      await vm.start();
+      expect(vm.needsDisclosure, isTrue);
+      expect(vm.summary, summary, reason: 'özet yüklenir, ekran boş kalmaz');
+      expect(health.controller.hasListener, isFalse);
+      expect(tracker.disclosed, isFalse);
+      verifyNever(() => repo.report(date: any(named: 'date'), steps: any(named: 'steps')));
+
+      await vm.acceptDisclosure();
+      expect(vm.needsDisclosure, isFalse);
+      expect(health.controller.hasListener, isTrue);
+      expect(tracker.disclosed, isTrue);
+      vm.dispose();
+    });
+
+    test('onay saklanır: ekran yeniden açılınca ve sayar kaydı güncellenince bir daha sorulmaz', () async {
+      final tracker = _memoryTracker(null, false);
+      await tracker.markDisclosed();
+      tracker
+        ..record(1000, now)
+        ..record(1500, now.add(const Duration(days: 1)));
+      expect(tracker.disclosed, isTrue);
+      final vm = make(tracker: tracker);
+      await vm.start();
+      expect(vm.needsDisclosure, isFalse);
+      expect(sensor.controller.hasListener, isTrue);
+      vm.dispose();
+    });
+
+    test('eski sürümde izin vermiş kişiye de bir kez gösterilir', () async {
+      final tracker = _memoryTracker(null, false);
+      await tracker.markConsent();
+      final vm = make(tracker: tracker);
+      await vm.start();
+      expect(vm.needsDisclosure, isTrue);
+      vm.dispose();
+    });
   });
 
   test('başka hata "Yakında" değildir; sensör yine açılır', () async {

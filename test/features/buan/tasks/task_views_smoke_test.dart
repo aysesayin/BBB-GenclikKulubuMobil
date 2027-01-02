@@ -218,8 +218,17 @@ void main() {
     expect(find.text('SIRADAKİ VİDEOLAR'), findsOneWidget);
   });
 
-  testWidgets('Adım At', (tester) async {
+  testWidgets('Adım At: izinlerden önce bilgilendirme, "Devam et" ile görev', (tester) async {
     await pumpView(tester, const StepsView());
+    expect(find.text('Adımlarını sayalım mı?'), findsOneWidget);
+    expect(find.textContaining('Health Connect\'ten'), findsOneWidget);
+    expect(find.text('Gizlilik politikası'), findsOneWidget);
+    expect(find.text('Şimdi değil'), findsOneWidget);
+    expect(find.text('Hedefe 1.760 adım kaldı'), findsNothing);
+    await tester.tap(find.text('Devam et'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Adımlarını sayalım mı?'), findsNothing);
     expect(find.text('Hedefe 1.760 adım kaldı'), findsOneWidget);
     // Sunucu haftası: payda sunucunun haftalık hedefi (6), çubuk sayısı (7) değil.
     expect(find.textContaining('/ 6 gün hedefte'), findsOneWidget);

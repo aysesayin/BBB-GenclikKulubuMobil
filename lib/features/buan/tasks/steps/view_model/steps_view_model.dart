@@ -46,6 +46,7 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
   StreamSubscription<int>? _sub;
   Timer? _timeout;
   StepSensorState _sensorState = StepSensorState.starting;
+  bool _needsDisclosure = false;
   int _device = 0;
   bool _syncing = false;
   DateTime? _syncedAt;
@@ -67,6 +68,10 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
   DateTime? _readAt;
 
   StepSensorState get sensorState => _sensorState;
+
+  /// İzinlerden önceki bilgilendirme henüz onaylanmadı: ekranda o gösterilir, sensör (izin soruları) açılmaz, adım
+  /// bildirilmez. "Devam et" → [acceptDisclosure].
+  bool get needsDisclosure => _needsDisclosure;
   bool get syncing => _syncing;
   DateTime? get syncedAt => _syncedAt;
   DateTime? get readAt => _readAt;
@@ -112,15 +117,30 @@ class StepsViewModel extends LoadableViewModel<StepsSummary> with SoonWhenUnavai
   Future<ApiResult<StepsSummary>> fetch() => _repo.summary();
 
   /// Ekran açılınca: sunucu özeti + sensör dinleme. Özet kapalı dönerse ([soon]) sensör açılmaz: kazanılamayacak
-  /// görev için Sağlık / hareket izni istenmez.
+  /// görev için Sağlık / hareket izni istenmez. Bilgilendirme onaylanmadıysa ([needsDisclosure]) yalnız özet yüklenir.
   Future<void> start() async {
+    _needsDisclosure = !_tracker.disclosed;
     final now = _clock();
     _day = isoDay(now);
     // Günlük toplam veren kaynakta bugün en son okunan toplam: okuma bitmeden düşük sayı (sunucunun eski değeri)
     // görünmez.
     _device = math.max(_tracker.today(now), _dailyTotal ? _tracker.knownToday(now) : 0);
     await load();
+    if (isDisposed || soon || _needsDisclosure) return;
+    await _begin();
+  }
+
+  /// Bilgilendirmede "Devam et": onay saklanır, izinler ancak şimdi sorulur.
+  Future<void> acceptDisclosure() async {
+    if (!_needsDisclosure) return;
+    _needsDisclosure = false;
+    notify();
+    await _tracker.markDisclosed();
     if (isDisposed || soon) return;
+    await _begin();
+  }
+
+  Future<void> _begin() async {
     _listen();
     if (_device > (summary?.steps ?? 0)) await _autoSync();
     await _sendYesterday();

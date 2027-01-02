@@ -124,5 +124,13 @@
   "taskInviteStatsLive": "{matched} 人已加入 · {completed} 人报名获批 · +{earned} BU'AN",
   "taskStepsRelogin": "要获得步数积分，你需要在应用中重新登录。",
   "taskStepsReloginAction": "登录",
-  "taskStepsPointsPaused": "目前无法记录步数积分。你的步数仍在统计。"
+  "taskStepsPointsPaused": "目前无法记录步数积分。你的步数仍在统计。",
+  "taskStepsDisclosureTitle": "要统计你的步数吗？",
+  "taskStepsDisclosureRead": "为了“迈开脚步”任务，我们会从 Health Connect 和手机计步器读取你的每日步数（今天和之前 6 天）。",
+  "taskStepsDisclosureReadIos": "为了“迈开脚步”任务，我们会从 Apple 健康和 iPhone 计步器读取你的每日步数（今天和之前 6 天）。",
+  "taskStepsDisclosureUse": "你的每日总步数会发送到我们的服务器，用于计算 BU'AN 积分，并与你的账户一起保存。授权后，每次打开应用都会更新。",
+  "taskStepsDisclosureLimits": "我们不会读取其他健康数据，也不会将你的步数用于广告。你可以随时在手机设置中关闭权限。",
+  "taskStepsDisclosurePrivacy": "隐私政策",
+  "taskStepsDisclosureAccept": "继续",
+  "taskStepsDisclosureDecline": "暂时不要"
 }

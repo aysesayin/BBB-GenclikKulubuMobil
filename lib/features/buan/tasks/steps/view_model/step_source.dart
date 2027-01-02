@@ -414,9 +414,10 @@ class HealthStepSensor implements DailyTotalSensor {
 
   /// İzin istemeden bugünün toplamı (uygulama açılışındaki sessiz bildirim için). İzin daha önce adım ekranında
   /// verilmediyse ya da okunamazsa null: Android'de Health Connect izni sorulur, iOS okuma iznini bildirmez (izinsiz
-  /// okuma boş döner). Android'de "Fiziksel etkinlik" izni varsa telefon sayarı da bir kez okunur.
+  /// okuma boş döner). Android'de "Fiziksel etkinlik" izni varsa telefon sayarı da bir kez okunur. Bilgilendirme
+  /// onaylanmadıysa ([StepTracker.disclosed]) izin eskiden verilmiş olsa da okunmaz.
   Future<int?> todayTotalSilently() async {
-    if (kIsWeb) return null;
+    if (kIsWeb || !_disclosed) return null;
     final phone = await recordPhoneSilently();
     final now = _clock();
     var health = false;
@@ -441,6 +442,8 @@ class HealthStepSensor implements DailyTotalSensor {
     if (total != null) unawaited(_tracker?.rememberToday(total, now));
     return total;
   }
+
+  bool get _disclosed => _tracker?.disclosed ?? true;
 
   Future<bool> _mayReadPhone() async => _usesPhone && _tracker!.consented && await _phonePermission(ask: false);
 
@@ -489,6 +492,7 @@ class HealthStepSensor implements DailyTotalSensor {
 
   @override
   Future<int?> yesterdayTotal() async {
+    if (!_disclosed) return null; // açılıştaki sessiz bildirim de buradan okur
     // Günün ilk okuması dünün payını da yazar: dün bir kez bildirildiği için önce okunur.
     await _recordNow();
     final now = _clock();
@@ -752,6 +756,7 @@ class StepTracker {
           'prevAcc': ?prevAcc,
           _yesterdayKey: ?_readAt(_yesterdayKey),
           _consentKey: ?_readAt(_consentKey),
+          _disclosureKey: ?_readAt(_disclosureKey),
           _knownKey: ?_readAt(_knownKey),
         }),
       ),
@@ -773,6 +778,7 @@ class StepTracker {
 
   static const _yesterdayKey = 'user.steps.yesterday';
   static const _consentKey = 'user.steps.consent';
+  static const _disclosureKey = 'user.steps.disclosure';
   static const _knownKey = 'user.steps.known';
 
   /// Bugün en son okunan günlük toplam (sağlık kaynağı / adım geçmişi / telefon sayarı birleşik): adım ekranı açılınca
@@ -792,6 +798,12 @@ class StepTracker {
   /// Kişi adım görevinde telefonun adım sayımına izin verdi (açılıştaki sessiz okumalar için; çıkışta silinir).
   bool get consented => _readAt(_consentKey) != null;
   Future<void> markConsent() => consented ? Future.value() : _writeAt(_consentKey, '1');
+
+  /// Kişi, izinler sorulmadan önce gösterilen bilgilendirmeyi (hangi veri, ne için, nereye gider) okuyup "Devam et" dedi.
+  /// Google Play'in sağlık verisi kuralı: bu onay olmadan ne izin istenir ne adım okunur. Çıkışta silinir; aynı telefonda
+  /// giriş yapan başka kişiye yeniden gösterilir.
+  bool get disclosed => _readAt(_disclosureKey) != null;
+  Future<void> markDisclosed() => disclosed ? Future.value() : _writeAt(_disclosureKey, '1');
 
   /// Dünün son toplamı bugün bildirildi mi (günde bir kez).
   bool yesterdaySent(DateTime now) => _readAt(_yesterdayKey) == isoDay(now);
