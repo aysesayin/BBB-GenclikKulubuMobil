@@ -46,7 +46,7 @@ class _Variant {
 }
 
 final _variants = [
-  const _Variant('', Color(0xFF005860)), // varsayılan: logonun kendisi (zemin yalnız önizleme için)
+  const _Variant('', brandBackground), // varsayılan: logonun kendisi (zemin yalnız önizleme için)
   const _Variant('kis', Color(0xFF3577D4), front: _winterFront),
   const _Variant('milli', Color(0xFFE30A17), front: _nationalFront),
   const _Variant('dini', Color(0xFF243B87), front: _religiousFront),

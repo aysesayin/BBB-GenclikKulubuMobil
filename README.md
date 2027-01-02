@@ -185,9 +185,11 @@ flutter build apk --release --split-per-abi --target-platform android-arm,androi
   yoksa ya da okunamazsa uygulama normal açılır.
 - **Marka görselleri:** uygulama simgesi (Android, iOS, web), dönem ikonları, push durum çubuğu simgesi, açılış ekranı
   ve Play mağaza görselleri (512 simge, 1024×500 öne çıkan görsel) kurum logosundan üretilir
-  (`assets/branding/kaynak/logo_isaret_1024.jpg`; Play'deki 512 simge yazılı logodur: `logo_yazili_1024.jpg`). Logo
-  değişince önce `python -I tool/branding/logo_ayikla.py assets/branding/kaynak/logo_isaret_1024.jpg assets/branding/kaynak`
-  (işaret + zemin), sonra sırayla `flutter test tool/branding/render_branding_test.dart`,
+  (`assets/branding/kaynak/logo_isaret_1024.jpg`; Play'deki 512 simge yazılı logodur: `logo_yazili_1024.jpg`). Zemin
+  gradyan değil, düz nane rengidir (`tool/branding/brand_sources.dart` › `brandBackground`). Logo değişince önce
+  `python -I tool/branding/logo_ayikla.py assets/branding/kaynak/logo_isaret_1024.jpg assets/branding/kaynak` (işaret)
+  ve `python -I tool/branding/yazili_ayikla.py assets/branding/kaynak/logo_yazili_1024.jpg assets/branding/kaynak`
+  (yazılı logo), sonra sırayla `flutter test tool/branding/render_branding_test.dart`,
   `flutter test tool/branding/render_app_icons_test.dart`, `dart run flutter_launcher_icons` ve
   `dart run flutter_native_splash:create` (ayarlar `flutter_launcher_icons.yaml`, `flutter_native_splash.yaml`).
   `flutter_launcher_icons` `AndroidManifest.xml`'deki dönem ikonlarını ve `project.pbxproj`'daki
