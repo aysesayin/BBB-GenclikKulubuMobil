@@ -3,12 +3,10 @@ package com.bbb_genclik_kulubu_app
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -41,6 +39,7 @@ class PermissionsRationaleActivity : Activity() {
         val root = FrameLayout(this)
         root.addView(view)
         // Android 15+: içerik durum ve gezinme çubuklarının altına çizilir, sayfa arada kalsın.
+        // Temada çubuklar siyah, simgeleri beyazdır (açık temada da): koyu simge istenirse saat ve pil görünmez olur.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             root.setOnApplyWindowInsetsListener { v, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -49,12 +48,6 @@ class PermissionsRationaleActivity : Activity() {
             }
         }
         setContentView(root)
-        // Açık temada çubuk simgeleri koyu: beyaz zeminde görünsün.
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !night) {
-            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(light, light)
-        }
         view.loadUrl(POLICY.toString())
     }
 
