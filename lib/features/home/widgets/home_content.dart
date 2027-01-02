@@ -12,6 +12,8 @@ import '../../../data/models/home/home_layout.dart';
 import '../../content/widgets/home_news_section.dart';
 import '../../content/widgets/home_site_banners.dart';
 import '../../content/widgets/page_top_slider.dart';
+import '../../theme_strip/theme_strip_controller.dart';
+import '../../theme_strip/widgets/home_theme_strip.dart';
 import '../home_layout_controller.dart';
 import '../view_model/home_view_model.dart';
 import 'home_banner_carousel.dart';
@@ -68,9 +70,10 @@ class _HomeContentState extends State<HomeContent> {
   HomeGreeting get greeting => widget.greeting;
   bool get offline => widget.offline;
 
-  /// Aşağı çekip yenileyince düzen de yeniden okunur (beklenmez).
+  /// Aşağı çekip yenileyince düzen ve kutlama şeridi de yeniden okunur (beklenmez).
   Future<void> onRefresh() {
     _layouts?.load();
+    optionalThemeStripController()?.refresh(reveal: true);
     return widget.onRefresh();
   }
 
@@ -182,6 +185,7 @@ class _HomeContentState extends State<HomeContent> {
                   if (stripsOn)
                     HomeSiteBanners(images: false, padding: EdgeInsets.fromLTRB(20, offline ? 8 : pad.top + 8, 20, 0)),
                   HomeHeader(feed: feed, greeting: greeting, topInset: offline || strips ? 12 : null),
+                  const HomeThemeStrip(),
                   const HomeSearchField(),
                   if (areas != null)
                     ..._layoutRows(areas, blocks)

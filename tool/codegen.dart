@@ -24,6 +24,7 @@ Future<void> main(List<String> args) async {
   try {
     _merge();
     _mockData();
+    _stripArt();
     _dateData();
     // l10n.yaml bilerek yok: o dosya varken her flutter run/build çıktıyı yeniden yazıyor ve
     // eşzamanlı komutlarda lib/l10n/generated boş kalabiliyordu. Ayarlar burada.
@@ -98,6 +99,27 @@ void _mockData() {
   out.writeln('};');
   File('lib/core/network/interceptors/mock_data.g.dart').writeAsStringSync(out.toString());
   stdout.writeln('mock: ${files.length} dosya → lib/core/network/interceptors/mock_data.g.dart');
+}
+
+/// Kutlama şeridinin çizim verisi: web reposunun ürettiği belge (`docs/entegrasyon/mobil-tema-seridi-susler.md`) aynen
+/// tool/theme_strip/ altına kopyalanır, JSON bloğu lib/features/theme_strip/data/strip_art.g.dart'a gömülür (ilk karede
+/// hazır olsun diye asset değil). Çizimde kullanılmayan denetim alanları atılır; test belgenin kendisini okur.
+void _stripArt() {
+  final doc = File('tool/theme_strip/mobil-tema-seridi-susler.md').readAsStringSync();
+  final block = RegExp(r'```json\s*([\s\S]*?)```').firstMatch(doc);
+  if (block == null) throw StateError('Şerit çizim verisinde JSON bloğu yok.');
+  final data = jsonDecode(block[1]!) as Map<String, Object?>;
+  (data['mahya']! as Map<String, Object?>).remove('harfler');
+  data['temalar'] = {
+    for (final t in (data['temalar']! as List<Object?>).cast<Map<String, Object?>>()) t['kod']! as String: t['renkler'],
+  };
+  final literal = jsonEncode(jsonEncode(data)).replaceAll(r'$', r'\$');
+  File('lib/features/theme_strip/data/strip_art.g.dart').writeAsStringSync(
+    '// Üretildi: dart run tool/codegen.dart (kaynak tool/theme_strip/); elle düzenlemeyin.\n'
+    '// ignore_for_file: type=lint\n\n'
+    '/// Şerit süslerinin çizim verisi (JSON; bkz. StripArt).\n'
+    'const stripArtJson = $literal;\n',
+  );
 }
 
 /// Flutter'ın yaklaşık 80 dillik tarih verisinden yalnız uygulamanın dilleri → lib/l10n/generated/date_data.dart

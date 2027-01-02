@@ -39,6 +39,7 @@ import 'features/buan/tasks/steps/app_login_reporter.dart';
 import 'features/buan/tasks/steps/steps_reporter.dart';
 import 'features/buan/tasks/steps/view_model/step_source.dart';
 import 'features/child_profile/widgets/child_restriction_listener.dart';
+import 'features/theme_strip/theme_strip_controller.dart';
 import 'l10n/flutter_texts.dart';
 import 'l10n/l10n.dart';
 
@@ -95,6 +96,8 @@ class _GenclikAppState extends State<GenclikApp> {
     unawaited(sl<ThemeColorController>().refreshSite());
     // Uygulama ikonu: panelin seçimi okunur, geçerli ikon telefona bildirilir (Android'de çıkınca değişir).
     unawaited(sl<AppIconController>().refreshSite());
+    // Kutlama şeridi: öne gelişte ve tema bitince kendisi yeniden okur.
+    sl<ThemeStripController>().start();
     // BU'AN puanı her sayfada aynı: görev sonrası, yolda puan varken ve öne gelişte kendiliğinden tazelenir.
     BuanPointsStore.shared?.startAutoSync();
     if (ApiConfig.isLive) {

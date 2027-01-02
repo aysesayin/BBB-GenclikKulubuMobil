@@ -11,6 +11,7 @@ import '../../data/services/app_service.dart';
 import '../../data/services/live/live_app_service.dart';
 import '../../data/services/live/live_device_service.dart';
 import '../../features/notifications/unread_notifications.dart';
+import '../../features/theme_strip/theme_strip_controller.dart';
 import '../base/base_view_model.dart';
 import '../network/api_endpoints.dart';
 import '../network/api_result.dart';
@@ -99,6 +100,10 @@ Future<void> setupLocator() async {
                 }
             : null,
       ),
+    )
+    // Panelde zamanlanan temanın ana sayfa şeridi.
+    ..registerSingleton<ThemeStripController>(
+      ThemeStripController(cache, fetch: ApiConfig.isLive ? () => sl<AppService>().siteThemeStrip() : null),
     )
     ..registerSingleton<UiPrefsController>(UiPrefsController(cache))
     ..registerSingleton<LocaleController>(LocaleController(cache))

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../theme_strip/widgets/home_theme_strip.dart';
 
 /// S1 · Keşfet yükleniyor (KesfetYukleniyor.dc.html) — shimmer 1200 ms.
 class HomeSkeleton extends StatelessWidget {
@@ -41,6 +42,7 @@ class HomeSkeleton extends StatelessWidget {
                     ],
                   ),
                 ),
+                const HomeThemeStrip(live: false),
                 const Padding(padding: EdgeInsets.fromLTRB(20, 16, 20, 0), child: SkeletonBox(height: 48, radius: 24)),
                 _row(top: 18, count: 5, gap: 14, child: const SkeletonBox(width: 64, height: 64, circle: true)),
                 const Padding(

@@ -58,6 +58,8 @@ build/
 
 # Yeni belgeler (md) yalnız yerelde; mevcut belgeler takipte kalır
 *.md
+# Kod üretiminin girdisi (tool/codegen.dart): şerit süslerinin çizim verisi
+!tool/theme_strip/*.md
 
 # Push (FCM) derleme ayarı: --dart-define-from-file=push.<ortam>.json (bkz. docs/PUSH_BILDIRIM.md)
 push.*.json

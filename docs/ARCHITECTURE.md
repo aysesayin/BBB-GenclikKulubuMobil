@@ -194,6 +194,16 @@ adımlar ve metin anahtarları `AppTour.steps` içindedir. Ekranda yeri olmayan 
 kısayol) atlanır. Görüldü bilgisi cihazda `AppTour.storeKey` ile tutulur (çıkışta silinmez); testte bu anahtar önceden
 yazılarak tur atlanır. Yeni adım: `TourSpot`'a değer, öğeye `TourTarget`, `AppTour.steps`'e satır, `tour_*.arb`'a metin.
 
+## Kutlama şeridi (GK-117)
+
+`lib/features/theme_strip`: panelde zamanlanan temanın (`GET tema` › `hazirTema`) ana sayfadaki şeridi; sözleşme web
+reposunda `docs/entegrasyon/mobil-tema-seridi.md`. `ThemeStripController` okur, saklar ve tema bitince kaldırır; ana sayfa
+açıkken ilk kez gelen tema içeriği itmesin diye sayfa gizlenene ya da yenilenene dek bekler. Metin yalnız panelden gelir
+(tek istisna mahyanın sabit yazısı). Süsler tek kaynaktan çizilir: web reposundaki `mobil-tema-seridi-susler.md` aynen
+`tool/theme_strip/` altına kopyalanır, `tool/codegen.dart` gömer. Ay yıldız yalnız bütün olarak ölçeklenir; aynalanmaz,
+döndürülmez, canlandırılmaz (ortak karar 0090, oran testi `strip_rules_test.dart`). Renkler temadan hesaplanır ve açık /
+koyu temada aynıdır; bu yüzden hex yasağının dışındadır (`strip_colors.dart`, `strip_painters.dart`).
+
 ## Erişilebilirlik (WCAG 2.2 AA)
 
 Uygulama WCAG 2.2 AA'yı hedefler. Yeni ekranda şunlar korunur:

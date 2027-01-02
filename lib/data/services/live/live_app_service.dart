@@ -13,6 +13,7 @@ import '../../../core/theme/app_icon_controller.dart';
 import '../../../core/theme/brand_colors.dart';
 import '../../../core/utils/html_text.dart';
 import '../../models/app/app_config.dart';
+import '../../models/theme/theme_strip.dart';
 import '../app_service.dart';
 
 /// Canlı sistem uç noktaları. Canlı API'de uzaktan yapılandırma (`/app/config`) yok: en düşük sürüm, bakım ve
@@ -125,6 +126,10 @@ class LiveAppService extends AppService {
   /// Alan yoksa (sunucu eski) ya da bu sürümün tanımadığı bir ikonsa normal ikon.
   static AppIconChoice siteAppIconFrom(Object? body) =>
       AppIconChoice.byCode(Json.map(body)['uygulamaIkonu']) ?? AppIconChoice.standard;
+
+  /// Etkin temanın şeridi: `GET tema` › `hazirTema` (renklerle aynı istek). Tema yoksa null.
+  @override
+  Future<ApiResult<ThemeStrip?>> siteThemeStrip() => _live.get(LiveEndpoints.siteTheme, parse: ThemeStrip.parse);
 
   static ApiResult<String> _pick(List<Map<String, dynamic>> texts, String type) {
     String typeOf(Object? v) => v is num ? _typeByNumber[v.toInt()] ?? '' : '$v'.toUpperCase();

@@ -12,6 +12,7 @@ import '../../../data/models/profile/child_access.dart';
 import '../../../l10n/l10n.dart';
 import '../../buan/widgets/buan_tabs_header.dart';
 import '../../child_profile/child_access_policy.dart';
+import '../../theme_strip/widgets/home_theme_strip.dart';
 import '../../tour/tour_target.dart';
 import '../home_links.dart';
 import '../view_model/home_view_model.dart';
@@ -81,6 +82,7 @@ class _HomeEasyContentState extends State<HomeEasyContent> {
           children: [
             if (widget.offline) OfflineBanner(margin: EdgeInsets.fromLTRB(16, pad.top + 8, 16, 0)),
             HomeHeader(feed: feed, greeting: widget.greeting, topInset: widget.offline ? 12 : null, large: true),
+            const HomeThemeStrip(),
             const HomeSearchField(),
             const HomeEasyShortcuts(),
             if (tasks.isNotEmpty) ...[
