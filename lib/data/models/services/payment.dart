@@ -96,10 +96,54 @@ class CardInput {
   String toString() => 'CardInput(gizli)';
 }
 
-/// Ödenecek tutar: sunucudaki hizmet bedeli (indirimler uygulanmış). Mock / yerel modda bilinmeyebilir.
+/// Ödeme ekranında verilen onaylar. Yalnız kişinin gördüğü ve işaretlediği kutular gönderilir.
+@immutable
+class PaymentApprovals {
+  const PaymentApprovals({this.consentIds = const [], this.refundTerm = false});
+
+  /// Onaylanan hukuki metinlerin kimlikleri (`onayMetniIdler`).
+  final List<String> consentIds;
+
+  /// İade koşulu kutusu işaretli (`iadeKosuluOnayi`).
+  final bool refundTerm;
+}
+
+/// Para iadesi yerine verilen karşılık (`yontem`, `iadeYontemi`).
+enum RefundCredit {
+  balance('BAKIYE'),
+  coupon('KUPON');
+
+  const RefundCredit(this.wire);
+
+  final String wire;
+
+  static RefundCredit? parse(Object? v) => values.where((c) => c.wire == v).firstOrNull;
+}
+
+/// Ödemede onaylatılan iade koşulu (`iadeKosulu`, mobil-program-kayit.md §15): kurum para iadesi yapmıyor, iptalde
+/// ücret bakiye ya da kupon olur. Cümle uygulamadadır ([credit]); sürümü değişirse önceki işaret düşer.
+@immutable
+class RefundTerm {
+  const RefundTerm({required this.textCode, required this.textVersion, this.credit});
+
+  final String textCode, textVersion;
+
+  /// Bu sürümün bilmediği metinde null: cümle gösterilemez, onay da gönderilmez.
+  final RefundCredit? credit;
+
+  String get version => '$textCode:$textVersion';
+}
+
+/// Ödemenin ön bilgisi. [amount]: sunucudaki hizmet bedeli (indirimler uygulanmış); aidatta ve mock / yerel modda null.
 @immutable
 class PaymentSummary {
-  const PaymentSummary({this.amount, this.balanceDeduction = 0});
+  const PaymentSummary({this.amount, this.balanceDeduction = 0, this.invoiceAddressRequired = false, this.refundTerm});
+
+  /// `faturaAdresiGerekli`: fatura adresi girilmeden ödeme başlatılamaz (422 `odeme.fatura_adresi_gerekli`).
+  final bool invoiceAddressRequired;
+
+  /// Onaylatılacak iade koşulu; yoksa null.
+  final RefundTerm? refundTerm;
 
   final num? amount;
 

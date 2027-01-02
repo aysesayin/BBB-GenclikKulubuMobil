@@ -14,15 +14,6 @@
   "kyiReqGoesToApproval": "Talebin kurumun onayına gider; sonucu sana bildirilir.",
   "kyiReqStaysValid": "Onaylanana kadar kaydın geçerli: yerin korunur, biletini kullanabilirsin.",
   "kyiReqRefundCard": "İade tutarını kurum belirler ve ödediğin karta iade eder.",
-  "kyiReqRefundCoupon": "İade tutarını kurum belirler ve kupon olarak tanımlar.",
-  "kyiReqRefundBalance": "İade tutarını kurum belirler ve {institution} bakiyene ekler; nakde çevrilmez.",
-  "@kyiReqRefundBalance": {
-    "placeholders": {
-      "institution": {
-        "type": "String"
-      }
-    }
-  },
   "kyiReqCoupon": "Onaylanırsa {amount} kuponun geri yüklenir.",
   "@kyiReqCoupon": {
     "placeholders": {

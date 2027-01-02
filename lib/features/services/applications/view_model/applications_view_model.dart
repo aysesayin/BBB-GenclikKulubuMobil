@@ -7,10 +7,12 @@ import '../../../../core/network/app_exception.dart';
 import '../../../../core/utils/formatters.dart' show trLower;
 import '../../../../data/models/services/application.dart';
 import '../../../../data/models/services/application_details.dart' show RefundRequest;
+import '../../../../data/models/services/invoice.dart';
 import '../../../../data/models/services/program_extras.dart';
 import '../../../../data/models/services/registration_summary.dart';
 import '../../../../data/repositories/application_repository.dart';
 import '../../../../data/repositories/cart_repository.dart';
+import '../../../../data/repositories/invoice_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../payment/registration_payment.dart';
 
@@ -64,10 +66,12 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
   ApplicationsViewModel(
     this._repo, {
     required PaymentLauncher payment,
+    InvoiceRepository? invoices,
     Clock? now,
     ApplicationsTab initialTab = ApplicationsTab.active,
     this.readOnly = false,
   }) : _payment = payment,
+       _invoiceRepo = invoices,
        _now = now ?? DateTime.now,
        _tab = initialTab;
 
@@ -75,6 +79,7 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
 
   final ApplicationRepository _repo;
   final PaymentLauncher _payment;
+  final InvoiceRepository? _invoiceRepo;
   final Clock _now;
 
   ApplicationsTab _tab;
@@ -88,6 +93,11 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
 
   /// Kayda açılmış para iadeleri (`iade/taleplerim`), kayıt kimliğiyle.
   Map<String, RefundRequest> _refunds = const {};
+
+  List<Invoice> _invoices = const [];
+
+  /// Kaydın faturaları; kartın altında durumu ve PDF'i.
+  List<Invoice> invoicesOf(Application a) => [for (final i in _invoices) if (i.registrationId == a.id) i];
 
   /// Açılınca üretilen (süreli) biletler; listede gelen bilet ([Application.ticket]) önceliklidir.
   final Map<String, ApplicationTicket> _tickets = {};
@@ -178,11 +188,13 @@ class ApplicationsViewModel extends LoadableViewModel<List<Application>> {
     }
     final offers = _repo.offers();
     final refunds = _repo.refundRequests();
+    final invoices = _invoiceRepo?.invoices();
     await super.load();
     if (isDisposed) return;
-    // Yan listeler (teklif, iade) alınamazsa ana liste yine görünür.
+    // Yan listeler (teklif, iade, fatura) alınamazsa ana liste yine görünür.
     _offers = (await offers).dataOrNull ?? const [];
     final r = (await refunds).dataOrNull;
+    _invoices = (await invoices)?.dataOrNull ?? const [];
     if (isDisposed) return;
     if (r != null) _refunds = {for (final x in r) x.registrationId: x};
     if (_category != null && !categories.contains(_category)) _category = null;

@@ -14,6 +14,7 @@ import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../faq/widgets/faq_section.dart';
 import '../../apply/widgets/apply_parts.dart';
+import '../../invoice/widgets/invoice_address_form.dart';
 import '../../widgets/amount_line.dart';
 import '../../widgets/card_brands.dart';
 import '../../widgets/registration_summary_card.dart';
@@ -153,6 +154,16 @@ class _BodyState extends State<_Body> {
     if (mounted && (vm.notice?.isConsent ?? false) && _formScroll.hasClients) _formScroll.jumpTo(0);
   }
 
+  Future<void> _addressAdded(PaymentViewModel vm) async {
+    final end = await vm.addressAdded();
+    if (end != null) _finish(end);
+  }
+
+  Future<void> _reloadConsents(PaymentViewModel vm) async {
+    final end = await vm.reloadConsents();
+    if (end != null) _finish(end);
+  }
+
   Future<void> _bankDone(Future<PaymentEnd?> Function() step) async {
     final end = await step();
     if (end != null) _finish(end);
@@ -223,7 +234,7 @@ class _BodyState extends State<_Body> {
     final page = vm.bankPage;
     return PopScope(
       // Redden sonra geri: kayıt süre dolana kadar ödeme bekler (Başvurularım'dan ödenir).
-      canPop: vm.phase == PaymentPhase.form || vm.phase == PaymentPhase.rejected,
+      canPop: vm.phase == PaymentPhase.form || vm.phase == PaymentPhase.address || vm.phase == PaymentPhase.rejected,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && vm.phase == PaymentPhase.bank) _leaveBank(vm);
       },
@@ -268,6 +279,28 @@ class _BodyState extends State<_Body> {
               ),
             ],
           ),
+          PaymentPhase.address => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppBackHeader(title: l.svcCardTitle, titleSize: 28),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(context).bottom + 24),
+                  children: [
+                    AppCard(
+                      padding: const EdgeInsets.all(18),
+                      child: InvoiceAddressForm(
+                        stillMissing: vm.addressStillMissing,
+                        checking: vm.loadingInfo,
+                        onDone: () => _addressAdded(vm),
+                        onCancel: () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
           PaymentPhase.verifying || PaymentPhase.bank => const _Verifying(),
           _ => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,6 +318,7 @@ class _BodyState extends State<_Body> {
                   onFillTestCard: widget.showTestCard ? () => _fillTestCard(vm) : null,
                   testCardIndex: _testCard,
                   onHoldExpired: () => _holdExpired(vm),
+                  onReloadConsents: () => _reloadConsents(vm),
                 ),
               ),
             ],
@@ -314,6 +348,7 @@ class _CardForm extends StatelessWidget {
     required this.onEdited,
     this.onFillTestCard,
     required this.onHoldExpired,
+    required this.onReloadConsents,
     this.testCardIndex,
   });
 
@@ -324,6 +359,7 @@ class _CardForm extends StatelessWidget {
 
   /// Formda gösterilen tutma sayacı sıfırlandı (redden sonra süre doldu).
   final VoidCallback onHoldExpired;
+  final VoidCallback onReloadConsents;
 
   /// Yalnız test sürümünde ([TestCard.enabled]); null → test kartı kutusu çizilmez.
   final VoidCallback? onFillTestCard;
@@ -355,6 +391,8 @@ class _CardForm extends StatelessWidget {
       PaymentNotice.consentMissing => l.svcPayConsentMissing,
       PaymentNotice.consentRenewed => l.svcPayConsentRenewed,
       PaymentNotice.consentLoadFailed => l.svcPayConsentLoadFailed,
+      PaymentNotice.refundTermMissing => l.iadeMissing,
+      PaymentNotice.refundTermUnsupported => l.iadeUnsupported,
       null => null,
     };
     final error = vm.error;
@@ -384,8 +422,8 @@ class _CardForm extends StatelessWidget {
                           variant: AppButtonVariant.outlineInk,
                           size: AppButtonSize.medium,
                           expand: false,
-                          busy: vm.consents.loading,
-                          onPressed: vm.reloadConsents,
+                          busy: vm.consents.loading || vm.loadingInfo,
+                          onPressed: onReloadConsents,
                         ),
                       ),
                     ),
@@ -404,7 +442,12 @@ class _CardForm extends StatelessWidget {
                       child: HoldCountdown(until: holdUntil, left: () => vm.holdLeft ?? Duration.zero, onExpired: onHoldExpired, color: p.pinkT),
                     ),
             ),
-          if (vm.consents.items.isNotEmpty) PaymentConsentCard(consents: vm.consents, onChanged: vm.acceptConsent),
+          if (vm.consents.boxCount > 0)
+            PaymentConsentCard(
+              consents: vm.consents,
+              onChanged: vm.acceptConsent,
+              onRefundTerm: (v) => vm.acceptRefundTerm(value: v),
+            ),
           if (onFillTestCard != null) TestCardNotice(index: testCardIndex, onFill: enabled ? onFillTestCard : null),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -545,24 +588,27 @@ class _AmountCard extends StatelessWidget {
             ],
             Text(l.svcCardAmount, style: AppTypography.body(13, weight: FontWeight.w800, color: p.mut)),
             const SizedBox(height: 4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: vm.loadingAmount
-                      ? const Align(alignment: AlignmentDirectional.centerStart, child: Shimmer(child: SkeletonBox(width: 120, height: 30, radius: 10)))
-                      : Text(
-                          amount == null ? '—' : SvcFmt.money(context, amount),
-                          style: AppTypography.display(30, color: p.ink),
-                        ),
-                ),
-                Container(
-                  height: 26,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(13), border: Border.all(color: p.line)),
-                  child: Center(widthFactor: 1, child: Text(l.svcCardSingle, style: AppTypography.body(12, weight: FontWeight.w800, color: p.ink))),
-                ),
-              ],
+            // Dar ekranda ve büyük yazıda yan yana sığmazsa etiket alt satıra iner.
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  if (vm.loadingAmount)
+                    const Shimmer(child: SkeletonBox(width: 120, height: 30, radius: 10))
+                  else
+                    Text(amount == null ? '—' : SvcFmt.money(context, amount), style: AppTypography.display(30, color: p.ink)),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 26),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(color: p.sf2, borderRadius: BorderRadius.circular(13), border: Border.all(color: p.line)),
+                    child: Text(l.svcCardSingle, style: AppTypography.body(12, weight: FontWeight.w800, color: p.ink)),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -582,25 +628,33 @@ class _PayBar extends StatelessWidget {
     final p = context.palette;
     final l = context.l10n;
     final amount = vm.amount;
+    // Kısa ekranda ve büyük yazıda çubuk formu örtmesin: güven satırı ve kart logoları çizilmez (güvenlik notu formda da var).
+    final compact = MediaQuery.sizeOf(context).height / MediaQuery.textScalerOf(context).scale(1) < 420;
     return StickyBottomBar(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AppIcon(AppIcons.lock, size: 14, color: p.mut, strokeWidth: 2.6),
-              const SizedBox(width: 6),
-              Flexible(child: Text(l.svcSecurePayment, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut))),
-            ],
-          ),
-          const SizedBox(height: 6),
-          const CardBrands(),
-          const SizedBox(height: 8),
-          // "Öde" neden kapalı: işaretlenmemiş metin var.
-          if (vm.consents.items.isNotEmpty && !vm.consents.complete) ...[
+          if (!compact) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AppIcon(AppIcons.lock, size: 14, color: p.mut, strokeWidth: 2.6),
+                const SizedBox(width: 6),
+                Flexible(child: Text(l.svcSecurePayment, style: AppTypography.body(12, weight: FontWeight.w800, color: p.mut))),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const CardBrands(),
+            const SizedBox(height: 8),
+          ],
+          // "Öde" neden kapalı: işaretlenmemiş kutu var.
+          if (vm.consents.boxCount > 0 && !vm.consents.complete) ...[
             Text(
-              l.svcPayConsentHint,
+              vm.consents.refundTerm == null
+                  ? l.svcPayConsentHint
+                  : vm.consents.boxCount == 1
+                  ? l.iadeTickOne
+                  : l.iadeTickAll(vm.consents.boxCount),
               textAlign: TextAlign.center,
               style: AppTypography.body(13, weight: FontWeight.w800, color: p.ink, height: 1.35),
             ),

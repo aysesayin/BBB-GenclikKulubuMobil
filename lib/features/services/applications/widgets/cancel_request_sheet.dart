@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/a11y.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/services/payment.dart' show RefundCredit;
 import '../../../../data/models/services/program_extras.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../profile/view_model/picked_document.dart';
 import '../../../profile/widgets/document_picker.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
+import 'cancel_no_refund_block.dart';
 
 /// İptal talebi penceresinin sonucu: açıklama ve isteğe bağlı belge.
 class CancelRequestInput {
@@ -19,7 +21,7 @@ class CancelRequestInput {
 }
 
 /// Ödemeli kaydın iptal talebi (proje kararı 0014; site `KayitIptalOnayi` talep kipi): talebin kurumun onayına gittiği,
-/// onaya kadar kaydın geçerli olduğu, iadenin yolu (karta / kupon / kurum bakiyesi), süre geçtiyse uyarı; isteğe bağlı
+/// onaya kadar kaydın geçerli olduğu, iadenin yolu (karta; kurum para iadesi yapmıyorsa [CancelNoRefundBlock]), süre geçtiyse uyarı; isteğe bağlı
 /// açıklama ve tek belge. Ön izleme alınamadıysa ([preview] null) yalnız genel bilgiler gösterilir.
 /// [CancelRequestInput] → gönder, null → vazgeç.
 class CancelRequestSheet extends StatefulWidget {
@@ -56,15 +58,11 @@ class _CancelRequestSheetState extends State<CancelRequestSheet> {
     final l = context.l10n;
     final c = widget.preview;
     final title = (c?.programTitle.isNotEmpty ?? false) ? c!.programTitle : widget.fallbackTitle;
-    final refund = switch (c?.refundMethod) {
-      'BAKIYE' when c?.balanceInstitution != null => l.kyiReqRefundBalance(c!.balanceInstitution!),
-      'KUPON' => l.kyiReqRefundCoupon,
-      _ => l.kyiReqRefundCard,
-    };
+    // Para iadesi yapmayan kurum: karşılığı bakiye ya da kupon (kurum adı gelmese de "karta iade" yazılmaz).
+    final credit = RefundCredit.parse(c?.refundMethod);
     final lines = <String>[
       l.kyiReqGoesToApproval,
-      l.kyiReqStaysValid,
-      refund,
+      if (credit == null) ...[l.kyiReqStaysValid, l.kyiReqRefundCard],
       if ((c?.couponRestored ?? 0) > 0) l.kyiReqCoupon(SvcFmt.price(context, c!.couponRestored)),
       if ((c?.balanceRestored ?? 0) > 0) l.kyiReqBalance(SvcFmt.price(context, c!.balanceRestored)),
       if ((c?.closesTogether ?? 0) > 0) l.kyiReqEscort,
@@ -86,7 +84,10 @@ class _CancelRequestSheetState extends State<CancelRequestSheet> {
             child: Text(l.kyiReqDeadlinePassed, style: AppTypography.body(13, weight: FontWeight.w800, color: p.warningText)),
           ),
         ],
-        if ((c?.paid ?? 0) > 0) ...[
+        if (credit != null) ...[
+          const SizedBox(height: 14),
+          CancelNoRefundBlock(credit: credit, paid: c?.paid ?? 0),
+        ] else if ((c?.paid ?? 0) > 0) ...[
           const SizedBox(height: 14),
           Row(
             children: [

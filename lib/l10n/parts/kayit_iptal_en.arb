@@ -7,8 +7,6 @@
   "kyiReqGoesToApproval": "Your request goes to the institution for approval; you will be notified of the result.",
   "kyiReqStaysValid": "Until it is approved your registration stays valid: your place is kept and you can use your ticket.",
   "kyiReqRefundCard": "The institution sets the refund amount and refunds it to the card you paid with.",
-  "kyiReqRefundCoupon": "The institution sets the refund amount and issues it as a coupon.",
-  "kyiReqRefundBalance": "The institution sets the refund amount and adds it to your {institution} balance; it cannot be cashed out.",
   "kyiReqCoupon": "If approved, your {amount} coupon is restored.",
   "kyiReqBalance": "If approved, {amount} is restored to your balance.",
   "kyiReqEscort": "If approved, the accompanying parent registration is cancelled too.",

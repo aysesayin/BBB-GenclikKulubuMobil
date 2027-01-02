@@ -11,8 +11,11 @@ import '../../../../core/session/child_access_controller.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../../data/models/services/invoice.dart';
+import '../../../../data/models/services/payment.dart' show RefundCredit;
 import '../../../../data/models/training/athlete_dues.dart';
 import '../../../../data/models/training/training_approval.dart';
+import '../../../../data/repositories/invoice_repository.dart';
 import '../../../../data/repositories/training_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
@@ -20,6 +23,7 @@ import '../../../events/widgets/payment_notice.dart';
 import '../../../profile/consents/consent_gate.dart';
 import '../../../profile/widgets/list_skeleton.dart';
 import '../../../profile/widgets/profile_ui.dart';
+import '../../../services/invoice/widgets/invoice_row.dart';
 import '../../../services/widgets/svc_format.dart';
 import '../view_model/dues_view_model.dart';
 import '../widgets/athlete_dues_card.dart';
@@ -37,7 +41,14 @@ class DuesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
-        create: (c) => DuesViewModel(sl<TrainingRepository>(), approvalsEnabled: !ChildAccessScope.read(c).isChild)..load(),
+        create: (c) {
+          final child = ChildAccessScope.read(c).isChild;
+          return DuesViewModel(
+            sl<TrainingRepository>(),
+            approvalsEnabled: !child,
+            invoices: child || !sl.isRegistered<InvoiceRepository>() ? null : sl<InvoiceRepository>(),
+          )..load();
+        },
         child: const _Body(),
       );
 }
@@ -106,7 +117,7 @@ class _Body extends StatelessWidget {
                       if (payments.isEmpty)
                         Text(l.aidatHistoryEmpty, style: AppTypography.body(14, weight: FontWeight.w700, color: context.palette.mut))
                       else
-                        DividedCard(margin: EdgeInsets.zero, children: [for (final p in payments) _PaymentRow(payment: p)]),
+                        DividedCard(margin: EdgeInsets.zero, children: [for (final p in payments) _PaymentRow(payment: p, invoices: data.invoicesOf(p), onStale: vm.refresh)]),
                     ],
                   ],
                 ),
@@ -177,11 +188,13 @@ class _OutcomeBanner extends StatelessWidget {
   }
 }
 
-/// "Ela S. E. · Yüzme", "Eylül 2026", "4 Eylül 2026 · Ödendi", sağda tutar.
+/// "Ela S. E. · Yüzme", "Eylül 2026", "4 Eylül 2026 · Ödendi", sağda tutar; altında iadenin yolu ve fatura.
 class _PaymentRow extends StatelessWidget {
-  const _PaymentRow({required this.payment});
+  const _PaymentRow({required this.payment, required this.invoices, required this.onStale});
 
   final DuesPayment payment;
+  final List<Invoice> invoices;
+  final VoidCallback onStale;
 
   @override
   Widget build(BuildContext context) {
@@ -189,7 +202,7 @@ class _PaymentRow extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final (label, color) = duesPaymentLabel(context, payment.status);
     final at = payment.at;
-    return MergeSemantics(
+    final row = MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         child: Row(
@@ -214,6 +227,14 @@ class _PaymentRow extends StatelessWidget {
                     ),
                     style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut),
                   ),
+                  if (payment.refundCredit case final credit?)
+                    Text(
+                      switch (credit) {
+                        RefundCredit.balance => context.l10n.iadeDuesBalance,
+                        RefundCredit.coupon => context.l10n.iadeDuesCoupon,
+                      },
+                      style: AppTypography.body(13, weight: FontWeight.w700, color: p.mut),
+                    ),
                 ],
               ),
             ),
@@ -222,6 +243,18 @@ class _PaymentRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (invoices.isEmpty) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        row,
+        for (final i in invoices)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 13),
+            child: InvoiceRow(key: ValueKey('invoice-${i.id}-${i.status.name}'), invoice: i, name: payment.athlete, onStale: onStale),
+          ),
+      ],
     );
   }
 }

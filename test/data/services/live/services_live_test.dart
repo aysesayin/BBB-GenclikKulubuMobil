@@ -945,7 +945,7 @@ void main() {
       expect(call('GET', '/onay-metinleri/odeme').queryParameters, {'programId': 'p1'});
       expect(calls.where((c) => c.path == '/kayitlarim'), isEmpty);
 
-      await s.start('k1', const CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123'), consentIds: ['m1', 'm2']);
+      await s.start('k1', const CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123'), approvals: const PaymentApprovals(consentIds: ['m1', 'm2']));
       expect((call('POST', '/odeme/baslat').data as Map)['onayMetniIdler'], ['m1', 'm2']);
     });
 
@@ -982,7 +982,7 @@ void main() {
       await s.consents(const PaymentRequest.dues(target, amount: 600));
       expect(call('GET', '/onay-metinleri/odeme').queryParameters, {'aidat': true});
       expect(calls.where((c) => c.path == '/kayitlarim'), isEmpty);
-      await s.startDues(target, const CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123'), consentIds: ['m1']);
+      await s.startDues(target, const CardInput(number: '4543600299100712', expiryMonth: 12, expiryYear: 2030, cvv: '123'), approvals: const PaymentApprovals(consentIds: ['m1']));
       expect((call('POST', '/aidatlarim/odeme').data as Map)['onayMetniIdler'], ['m1']);
 
       final old = LivePaymentService(await client(overrides: {('GET', '/onay-metinleri/odeme'): null}));

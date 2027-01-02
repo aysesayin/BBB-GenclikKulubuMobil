@@ -1,3 +1,5 @@
+import '../services/payment.dart' show RefundCredit;
+
 /// Aidat ayının görünen durumu. Ödenmemiş ay son ödeme günü geçtiyse [overdue].
 enum DuesMonthStatus { paid, overdue, unpaid, exempt, removed, refunded }
 
@@ -89,6 +91,7 @@ class DuesPayment {
     required this.amount,
     required this.status,
     this.branch = '',
+    this.refundCredit,
     this.at,
     this.months = const [],
   });
@@ -96,6 +99,9 @@ class DuesPayment {
   final String id, athlete, branch;
   final num amount;
   final DuesPaymentStatus status;
+
+  /// İade karta değil bakiyeye ya da kupona yapıldıysa (`iadeYontemi`); karta iadede ve iadesiz ödemede null.
+  final RefundCredit? refundCredit;
 
   /// Sonuç anı, yoksa oluşturma anı.
   final DateTime? at;

@@ -11,6 +11,16 @@ hangi dosyada kullanıldığı yazılır.
 §1 ile §2 ayrımı betiğin gördüğü site çağrılarına göredir. Site bazı uçları generic (`api.get<T>(…)`) ya da
 sabitle çağırdığı için §2'deki bazı uçları da kullanıyor; ayrım kesin değil, mobilde ikisi de bağlı.
 
+## 2 Oca güncellemesi: e-fatura ve iade koşulu
+
+- Ödeme ön bilgisi her açılışta okunur: `GET odeme/taksit-secenekleri?kayitId=` ya da `GET aidatlarim/odeme-bilgisi` (`iadeKosulu`,
+  `faturaAdresiGerekli`). Adres eksikse kart alanlarından önce adres formu açılır; başlatmadaki 422 `odeme.fatura_adresi_gerekli` de aynı formu açar.
+- `iadeKosulu`: ayrı, işaretsiz kutu; işaretlenince gövdede `iadeKosuluOnayi: true`. Bilinmeyen `metinKodu`'nda kutu çizilmez, onay gitmez.
+- `GET` / `PUT auth/bursa-hesap/profil/fatura-adresi*`: adres saklanmaz, günlükte maskelenir.
+- `GET faturalarim` Başvurularım kartında ve aidat geçmişinde; PDF (`faturalarim/{id}/pdf`) telefonun paylaş / aç penceresine verilir, geçici dosya silinir.
+- `GET onay-metinleri/yasal/IPTAL_IADE`: "Koşullar" bağlantısı; 404 ise çizilmez.
+- **Kurumda e-fatura ve "Onay zorunlu", bu sürüm mağazaya çıkmadan açılmamalı: eski sürüm zorunlu onayda ödeme başlatamaz.**
+
 ## 30 Ara güncellemesi: ödeme onayı (backend PR 29, main'de değil)
 
 Proje kararı 0016, sözleşme `mobil-program-kayit.md` §12:

@@ -1,0 +1,58 @@
+{
+  "@@locale": "tr",
+  "iadeSentence": "{noRefund}, iptal durumunda ücretin {credit} okudum ve kabul ediyorum.",
+  "@iadeSentence": {
+    "placeholders": {
+      "noRefund": {
+        "type": "String"
+      },
+      "credit": {
+        "type": "String"
+      }
+    }
+  },
+  "iadeNoRefund": "Para iadesi yapılmadığını",
+  "iadeCreditBalance": "bakiye olarak hesabıma yükleneceğini",
+  "iadeCreditCoupon": "iade kuponu olarak hesabıma tanımlanacağını",
+  "iadeTerms": "Koşullar",
+  "iadeTrace": "Onay; metin sürümü, zaman ve bu ödemeyle birlikte kaydedilir.",
+  "iadeTickOne": "Ödemek için kutuyu işaretleyin.",
+  "iadeTickAll": "Ödemek için {count} kutuyu da işaretleyin.",
+  "@iadeTickAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "iadeMissing": "Ödeme için para iadesi yapılmadığını kabul etmen gerekiyor. Kartından tahsilat yapılmadı; aşağıdaki kutuyu işaretleyip kart bilgilerini yeniden gir.",
+  "iadeUnsupported": "Bu ödeme için uygulamanın bu sürümünde olmayan bir onay gerekiyor. Kartından tahsilat yapılmadı; uygulamayı güncelleyip yeniden dene.",
+  "iadeReqTitle": "Ücret kartınıza geri ödenmeyecek",
+  "iadeReqBodyBalance": "Talebiniz onaylanınca kurumun belirlediği tutar {emphasis}. Bu bakiyeyi sonraki kayıtlarınızda kullanırsınız.",
+  "@iadeReqBodyBalance": {
+    "placeholders": {
+      "emphasis": {
+        "type": "String"
+      }
+    }
+  },
+  "iadeReqEmphasisBalance": "bakiyenize yüklenir",
+  "iadeReqCreditBalance": "Bakiyenize yüklenecek",
+  "iadeReqBodyCoupon": "Talebiniz onaylanınca kurumun belirlediği tutar {emphasis}. Bu kuponu sonraki kayıtlarınızda kullanırsınız.",
+  "@iadeReqBodyCoupon": {
+    "placeholders": {
+      "emphasis": {
+        "type": "String"
+      }
+    }
+  },
+  "iadeReqEmphasisCoupon": "iade kuponu olarak hesabınıza tanımlanır",
+  "iadeReqCreditCoupon": "Tanımlanacak kupon",
+  "iadeReqPaid": "Ödediğiniz",
+  "iadeReqCard": "Kartınıza iade",
+  "iadeReqDecides": "Kurum belirler",
+  "iadeReqValid": "Onaya kadar kaydınız geçerlidir; talebinizi geri çekebilirsiniz.",
+  "iadeReqTerms": "İptal ve iade koşulları",
+  "iadeDuesBalance": "Bakiyene yüklendi",
+  "iadeDuesCoupon": "Kupon olarak verildi"
+}

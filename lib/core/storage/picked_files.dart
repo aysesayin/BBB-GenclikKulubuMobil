@@ -7,9 +7,10 @@ import 'package:path_provider/path_provider.dart';
 /// Eklentiler seçileni uygulamanın geçici klasörüne kopyalar ve silmez; yükleme bitince kopyaya gerek kalmaz.
 abstract final class PickedFiles {
   /// Android image_picker `<uuid>/<ad>`, `<uuid><sayı>.jpg` ve küçültülmüş `scaled_*`; iOS `image_picker_*`; file_picker
-  /// `file_picker/` (iOS'ta `<uuid>/<ad>`); uygulamanın kendi kopyası `belge*/` (document_picker).
+  /// `file_picker/` (iOS'ta `<uuid>/<ad>`); uygulamanın kendi kopyası `belge*/` (document_picker, fatura PDF'i); paylaşılan
+  /// dosyanın kopyası `share_plus/` (Android).
   static final _pattern = RegExp(
-    r'^(scaled_.*|image_picker_.*|file_picker|belge\w*|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}.*)$',
+    r'^(scaled_.*|image_picker_.*|file_picker|share_plus|belge\w*|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}.*)$',
     caseSensitive: false,
   );
 

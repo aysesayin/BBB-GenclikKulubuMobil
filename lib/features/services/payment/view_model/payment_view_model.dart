@@ -13,6 +13,9 @@ enum PaymentPhase {
   /// Kart formu.
   form,
 
+  /// Fatura adresi eksik: kart alanlarından önce adres formu (proje kararı 0018). Kayıt ve yer değişmez.
+  address,
+
   /// `odeme/baslat` sürüyor.
   starting,
 
@@ -43,10 +46,16 @@ enum PaymentNotice {
   consentRenewed,
 
   /// Sunucu onay istiyor ama metinler alınamadı ([PaymentViewModel.reloadConsents]).
-  consentLoadFailed;
+  consentLoadFailed,
+
+  /// İade koşulu onaylanmadı (`odeme.iade_kosulu_onayi_eksik`).
+  refundTermMissing,
+
+  /// Sunucu bu sürümün bilmediği bir iade koşulunu onaylatmak istiyor: uygulama güncellenmeli.
+  refundTermUnsupported;
 
   /// Onay notu, kart alanları yeniden doldurulurken de görünür kalır.
-  bool get isConsent => this == consentMissing || this == consentRenewed || this == consentLoadFailed;
+  bool get isConsent => this != bankIncomplete && this != bankPageFailed;
 }
 
 /// Ödemenin ekrandan çıkış nedeni (metni görünüm seçer).
@@ -175,8 +184,14 @@ class PaymentViewModel extends BaseViewModel {
   num _balanceDeduction;
   num get balanceDeduction => _balanceDeduction;
 
-  bool _loadingAmount = false;
-  bool get loadingAmount => _loadingAmount;
+  /// Ön bilgi (tutar, iade koşulu, fatura adresi) sorulurken.
+  bool _loadingInfo = false;
+  bool get loadingInfo => _loadingInfo;
+  bool get loadingAmount => _loadingInfo && _amount == null && request.dues == null;
+
+  /// Kişi adresini kaydettikten sonra da eksik göründü.
+  bool _addressStillMissing = false;
+  bool get addressStillMissing => _addressStillMissing;
 
   bool _tried = false;
   bool get tried => _tried;
@@ -202,11 +217,11 @@ class PaymentViewModel extends BaseViewModel {
   BankPage? _bankPage;
   BankPage? get bankPage => _bankPage;
 
-  /// Ödeme öncesi onaylatılan hukuki metinler; boşsa ekranda bölüm çizilmez.
+  /// Ödeme öncesi onaylar (hukuki metinler, iade koşulu); kutu yoksa ekranda bölüm çizilmez.
   final consents = PaymentConsents();
 
-  /// "Öde" basılabilir: form açık, tutar ve metinler yüklendi, metinlerin hepsi onaylı.
-  bool get canPay => _phase == PaymentPhase.form && !_loadingAmount && consents.complete;
+  /// "Öde" basılabilir: form açık, ön bilgi ve metinler yüklendi, kutuların hepsi işaretli.
+  bool get canPay => _phase == PaymentPhase.form && !_loadingInfo && consents.complete;
 
   String? _paymentId;
 
@@ -228,10 +243,12 @@ class PaymentViewModel extends BaseViewModel {
 
   bool get busy => _phase == PaymentPhase.starting || _phase == PaymentPhase.verifying;
 
-  /// Ekran açılışı: onay metinleri ve (çağıran vermediyse) tutar birlikte sorulur.
-  Future<PaymentEnd?> init() async {
+  /// Ekran açılışı: onay metinleri ve ödemenin ön bilgisi birlikte sorulur.
+  Future<PaymentEnd?> init() => _loadAll();
+
+  Future<PaymentEnd?> _loadAll() async {
     final loadingConsents = _loadConsents();
-    final end = await _loadAmount();
+    final end = await _loadInfo();
     if (end != null) return end;
     await loadingConsents;
     return null;
@@ -254,33 +271,57 @@ class PaymentViewModel extends BaseViewModel {
     notify();
   }
 
-  /// [PaymentNotice.consentLoadFailed] notundaki "Tekrar dene".
-  Future<void> reloadConsents() async {
-    if (_phase != PaymentPhase.form || consents.loading) return;
-    await _loadConsents();
-    if (isDisposed || _notice != PaymentNotice.consentLoadFailed || consents.items.isEmpty) return;
-    _notice = PaymentNotice.consentMissing;
+  void acceptRefundTerm({required bool value}) {
+    if (_phase != PaymentPhase.form) return;
+    consents.acceptRefundTerm(value: value);
     notify();
   }
 
-  /// Tutar çağırandan gelmediyse sunucuya sorulur. Kayıt artık ödeme beklemiyorsa ekran kapanır.
-  Future<PaymentEnd?> _loadAmount() async {
-    if (_amount != null) return null;
-    _loadingAmount = true;
+  /// [PaymentNotice.consentLoadFailed] notundaki "Tekrar dene".
+  Future<PaymentEnd?> reloadConsents() async {
+    if (_phase != PaymentPhase.form || consents.loading || _loadingInfo) return null;
+    final end = await _loadAll();
+    if (end != null) return end;
+    if (isDisposed || _notice != PaymentNotice.consentLoadFailed || consents.boxCount == 0) return null;
+    _notice = consents.items.isEmpty ? PaymentNotice.refundTermMissing : PaymentNotice.consentMissing;
     notify();
-    final r = await _repo.summary(request.registrationId);
+    return null;
+  }
+
+  /// Ödemenin ön bilgisi: iade koşulu, fatura adresi gerekli mi ve (çağıran vermediyse) tutar. Kayıt artık ödeme
+  /// beklemiyorsa ekran kapanır; başka hata ödemeyi engellemez, başlatmada sunucu denetler (site ile aynı).
+  Future<PaymentEnd?> _loadInfo() async {
+    _loadingInfo = true;
+    notify();
+    final r = request.dues == null ? await _repo.summary(request.registrationId) : await _repo.duesInfo();
     if (isDisposed) return null;
-    _loadingAmount = false;
-    switch (r) {
-      case Success(:final data):
-        _amount = data.amount;
-        _balanceDeduction = data.balanceDeduction;
-      case Failure(error: final NotFoundException e):
-        notify();
-        return PaymentEnd(PaymentEndReason.closed, serverMessage: e.serverMessage);
-      case Failure():
-      // Tutar sorulamazsa ödeme engellenmez: sunucu tutarı zaten kayıttan okur.
+    _loadingInfo = false;
+    final info = r.dataOrNull;
+    consents.refundTerm = info?.refundTerm;
+    if (r case Failure(error: final NotFoundException e) when request.dues == null) {
+      notify();
+      return PaymentEnd(PaymentEndReason.closed, serverMessage: e.serverMessage);
     }
+    if (info != null && _amount == null) {
+      _amount = info.amount;
+      _balanceDeduction = info.balanceDeduction;
+    }
+    // Adres formu, yanıt gelene kadar yerinde kalır (kişinin yazdıkları silinmesin).
+    if (_phase == PaymentPhase.form || _phase == PaymentPhase.address) {
+      _phase = (info?.invoiceAddressRequired ?? false) ? PaymentPhase.address : PaymentPhase.form;
+    }
+    notify();
+    return null;
+  }
+
+  /// Fatura adresi kaydedildi (ya da kişi başka yerden eklediğini söyledi): ön bilgi yeniden okunur, eksik değilse
+  /// kart formu açılır.
+  Future<PaymentEnd?> addressAdded() async {
+    if (_phase != PaymentPhase.address || _loadingInfo) return null;
+    _addressStillMissing = false;
+    final end = await _loadInfo();
+    if (isDisposed || end != null) return end;
+    _addressStillMissing = _phase == PaymentPhase.address;
     notify();
     return null;
   }
@@ -317,7 +358,7 @@ class PaymentViewModel extends BaseViewModel {
   /// Ödemeyi başlatır. Ekran kapanacaksa sonucu döner; bankaya gidilecekse [bankPage] dolar (null döner).
   /// [onSent]: istek yanıtlandı (başarılı ya da değil): görünüm kart alanlarını hemen siler (web ile aynı).
   Future<PaymentEnd?> submit(CardDraft d, {void Function()? onSent}) async {
-    if (_phase != PaymentPhase.form || !consents.complete) return null;
+    if (!canPay) return null;
     _tried = true;
     _errors = validate(d);
     _serverField = null;
@@ -341,10 +382,10 @@ class PaymentViewModel extends BaseViewModel {
     );
     final cvvLength = CardRules.cvvLength(card.number);
     final dues = request.dues;
-    final consentIds = consents.acceptedIds;
+    final approvals = consents.approvals;
     final r = dues == null
-        ? await _repo.start(request.registrationId, card, consentIds: consentIds)
-        : await _repo.startDues(dues, card, consentIds: consentIds);
+        ? await _repo.start(request.registrationId, card, approvals: approvals)
+        : await _repo.startDues(dues, card, approvals: approvals);
     if (isDisposed) return null;
     onSent?.call();
     _tried = false;
@@ -385,7 +426,28 @@ class PaymentViewModel extends BaseViewModel {
   static const consentMissingCode = 'odeme.onay_eksik';
   static const consentRenewedCode = 'onay.gecersiz_metin';
 
+  /// Fatura adresi girilmeden / iade koşulu onaylanmadan ödeme başlatılmaz (422): bankaya gidilmedi, kayıt ve yer durur.
+  static const addressRequiredCode = 'odeme.fatura_adresi_gerekli';
+  static const refundTermMissingCode = 'odeme.iade_kosulu_onayi_eksik';
+
   Future<PaymentEnd?> _startFailed(AppException e, int cvvLength) async {
+    if (e.code == addressRequiredCode) {
+      _phase = PaymentPhase.address;
+      notify();
+      return null;
+    }
+    if (e.code == refundTermMissingCode) {
+      consents.clearRefundTerm();
+      final end = await _loadInfo();
+      if (isDisposed || end != null) return end;
+      return _backToForm(
+        consents.refundTermUnsupported
+            ? PaymentNotice.refundTermUnsupported
+            : consents.refundTerm == null
+            ? PaymentNotice.consentLoadFailed
+            : PaymentNotice.refundTermMissing,
+      );
+    }
     if (e.code == consentMissingCode || e.code == consentRenewedCode) {
       await _loadConsents();
       if (isDisposed) return null;

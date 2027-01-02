@@ -95,9 +95,17 @@ class LiveAppService extends AppService {
     );
   }
 
+  /// "İptal ve iade koşulları" (`IPTAL_IADE`): kayıt metinlerinin listesinde yoktur, yasal sayfa ucundan okunur;
+  /// yayında değilse [NotFoundException].
+  static const refundPolicyKey = 'refund-policy';
+
+  Future<ApiResult<String>> _refundPolicy() =>
+      _live.get(LiveEndpoints.legalPage('IPTAL_IADE'), parse: (d) => '${Json.map(d)['icerik'] ?? ''}');
+
   /// Metin henüz yayınlanmadıysa [UnavailableException] ("çok yakında").
   @override
   Future<ApiResult<String>> legalText(String key) async {
+    if (key == refundPolicyKey) return _refundPolicy();
     final type = consentTypes[key];
     if (type == null) return const Failure(UnavailableException());
     final r = await _live.get(LiveEndpoints.consentTexts, parse: (d) => Json.list(d, (j) => j), cacheKey: 'legal.onay-metinleri');

@@ -42,6 +42,7 @@ class PushPayload {
 
   static const _targets = {
     '/hesabim/basvurular': Routes.applications,
+    '/hesabim/profil': Routes.applications, // FATURA_BILGISI_EKSIK: adres formu başvuru kartındaki fatura satırında
     '/hesabim/destek': Routes.support,
     '/hesabim/puan': Routes.points,
     '/buan': Routes.buan,

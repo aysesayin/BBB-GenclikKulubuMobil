@@ -10,6 +10,8 @@ class LoggingInterceptor extends Interceptor {
     'kod', 'eskiKod', 'yeniKod', 'totpKodu', 'yeniTelefon', 'yeniEposta', 'durumToken', 'mevcutRefreshToken',
     // Bilgi Yarışması turu: misafir turunun tek erişim anahtarı (backend de loglamaz).
     'turId',
+    // Fatura adresi.
+    'il', 'ilce', 'adres',
   };
 
   @override

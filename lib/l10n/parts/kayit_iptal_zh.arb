@@ -6,8 +6,6 @@
   "kyiReqGoesToApproval": "你的申请将提交机构审批；结果会通知你。",
   "kyiReqStaysValid": "批准之前你的报名仍然有效：名额保留，门票可以使用。",
   "kyiReqRefundCard": "退款金额由机构确定，并退回到你付款所用的银行卡。",
-  "kyiReqRefundCoupon": "退款金额由机构确定，并以优惠券形式发放。",
-  "kyiReqRefundBalance": "退款金额由机构确定，并计入你在 {institution} 的余额；不可兑换现金。",
   "kyiReqCoupon": "获批后，你的 {amount} 优惠券将退回。",
   "kyiReqBalance": "获批后，你的 {amount} 余额将退回。",
   "kyiReqEscort": "获批后，陪同家长的报名也将被取消。",

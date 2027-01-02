@@ -41,6 +41,10 @@ class LiveEndpoints {
   // POST {refreshToken, dogrulamaTalebiId, kod, yeniEposta, totpKodu?} → {maskeli, sonGecerlilik, kalanDeneme}
   static const emailChangeSubmit = '/auth/bursa-hesap/profil/eposta/degisim/tamamla';
   static const emailChangeVerify = '/auth/bursa-hesap/profil/eposta/degisim/dogrula'; // POST {refreshToken, kod} → VatandasDto
+  // Fatura adresi (mobil-fatura.md §2): GET secenekler → {iller, ilceler{il: []}, adresEnKisa, adresEnUzun};
+  // PUT {refreshToken, il, ilce, adres} + Idempotency-Key → 204
+  static const invoiceAddress = '/auth/bursa-hesap/profil/fatura-adresi';
+  static const invoiceAddressOptions = '$invoiceAddress/secenekler';
   // Merkez `invalid_scope` dönerse: POST {durumToken} → {redirectUrl} (izinsiz scope'lar çıkarılmış yeni giriş adresi)
   static const oidcScopeRejected = '/auth/bursa-hesap/scope-reddi';
   // Niteliklerim (öğrenci, engelli vb.): GET ?refreshToken… → başvurular; POST multipart (belge); DELETE {id} geri çek
@@ -93,6 +97,7 @@ class LiveEndpoints {
   // GET/POST; ?programId= o programın kurumunun metin setini okur/onaylar (proje kararı 0015; yoksa genel set)
   static const consents = '/profil/onaylar';
   static const consentTexts = '/onay-metinleri'; // ?programId= (kurum seti)
+  static String legalPage(String type) => '/onay-metinleri/yasal/$type'; // GET (anonim) → OnayMetniGorunumu; yayında değilse 404
   // GET (anonim) → TemaGorunumu {renkler, cssDegiskenleri {--c-primary, --c-secondary, --c-cta …}, logo …}; panel › Tema
   static const siteTheme = '/tema';
   static const reportCard = '/karnem';
@@ -136,6 +141,7 @@ class LiveEndpoints {
   static const trainingApprovals = '/antrenman/onay-bekleyenler';
   static String trainingApprovalAccept(String athleteId) => '$trainingApprovals/${Uri.encodeComponent(athleteId)}/kabul';
   static String trainingApprovalReject(String athleteId) => '$trainingApprovals/${Uri.encodeComponent(athleteId)}/reddet';
+  static const duesPayInfo = '/aidatlarim/odeme-bilgisi'; // GET → {iadeKosulu?, faturaAdresiGerekli}
   static const duesPay = '/aidatlarim/odeme'; // POST; yanıt odeme/baslat ile aynı
   static const favorites = '/favorilerim';
 
@@ -203,10 +209,12 @@ class LiveEndpoints {
   static const refundRequests = '/iade/taleplerim';
 
   // Ödeme / bakiye / kupon / indirim / dosya
-  static const paymentStart = '/odeme/baslat'; // {kayitId, redirectUri, kart, taksitSayisi, onayMetniIdler?} → OdemeBaslatSonucu
+  static const paymentStart = '/odeme/baslat'; // {kayitId, redirectUri, kart, taksitSayisi, onayMetniIdler?, iadeKosuluOnayi?} → OdemeBaslatSonucu
   // GET (anonim) ?programId= | ?aidat=true → OnayMetniGorunumu[]; boş liste = ödemede onay istenmez (proje kararı 0016)
   static const paymentConsents = '/onay-metinleri/odeme';
-  static const paymentSummary = '/odeme/taksit-secenekleri'; // ?kayitId= → {hizmetBedeli, bakiyeDusumu, …}; taksit kullanılmaz
+  static const paymentSummary = '/odeme/taksit-secenekleri'; // ?kayitId= → {hizmetBedeli, bakiyeDusumu, iadeKosulu?, faturaAdresiGerekli, …}; taksit kullanılmaz
+  static const invoices = '/faturalarim'; // GET → [{id, kayitId?, aidatOdemesiId?, durum, belgeNo?, pdfVar}]
+  static String invoicePdf(String id) => '/faturalarim/${Uri.encodeComponent(id)}/pdf'; // GET → application/pdf (422 efatura.*)
   static String paymentStatus(String id) => '/odeme/$id/durum';
 
   /// Sitenin 3D ara sayfası (Nitro, API değil): gövdede `anahtar` ile POST edilir, bankaya otomatik form gönderir.

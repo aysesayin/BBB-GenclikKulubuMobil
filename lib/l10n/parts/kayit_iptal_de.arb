@@ -6,8 +6,6 @@
   "kyiReqGoesToApproval": "Dein Antrag geht zur Genehmigung an die Einrichtung; du wirst über das Ergebnis benachrichtigt.",
   "kyiReqStaysValid": "Bis zur Genehmigung bleibt deine Anmeldung gültig: Dein Platz bleibt erhalten und du kannst dein Ticket nutzen.",
   "kyiReqRefundCard": "Die Einrichtung legt den Erstattungsbetrag fest und erstattet ihn auf die Karte, mit der du bezahlt hast.",
-  "kyiReqRefundCoupon": "Die Einrichtung legt den Erstattungsbetrag fest und stellt ihn als Gutschein aus.",
-  "kyiReqRefundBalance": "Die Einrichtung legt den Erstattungsbetrag fest und schreibt ihn deinem Guthaben bei {institution} gut; eine Barauszahlung ist nicht möglich.",
   "kyiReqCoupon": "Bei Genehmigung wird dein Gutschein über {amount} wiederhergestellt.",
   "kyiReqBalance": "Bei Genehmigung werden {amount} deinem Guthaben gutgeschrieben.",
   "kyiReqEscort": "Bei Genehmigung wird auch die Anmeldung des begleitenden Elternteils storniert.",

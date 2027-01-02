@@ -1,17 +1,20 @@
 import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_result.dart';
-import '../../../core/network/app_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../models/profile/contact_change.dart';
+import 'bursa_hesap_session.dart';
 
 /// Canlı telefon/e-posta değişimi: `auth/bursa-hesap/profil/{telefon,eposta}/degisim*` (site ile aynı uçlar).
 /// Gövde oturumun refresh token'ını taşır; `Idempotency-Key` her gönderimde çağıranın key'idir (yanıt gelmeden
 /// tekrarlanan istek aynı key'le gider, sunucu aynı yanıtı döner).
 class LiveContactChangeService {
-  LiveContactChangeService(this._live, {required Future<String?> Function() refreshToken}) : _refreshToken = refreshToken;
+  LiveContactChangeService(this._live, {required Future<String?> Function() refreshToken})
+    : _session = BursaHesapSession(_live, refreshToken: refreshToken);
 
   final DioClient _live;
-  final Future<String?> Function() _refreshToken;
+  final BursaHesapSession _session;
+
+  static const staleSession = BursaHesapSession.staleSession;
 
   Future<ApiResult<PhoneChangeStart>> startPhone(String newPhone, {required String key}) => _post(
     LiveEndpoints.phoneChangeStart,
@@ -62,33 +65,8 @@ class LiveContactChangeService {
 
   /// Bekleyen e-posta değişikliğini iptal eder (bekleyen yoksa da başarılı).
   Future<ApiResult<void>> cancelEmail() =>
-      _withRefresh((refresh) => _live.delete(LiveEndpoints.emailChange, body: {'refreshToken': refresh}, parse: Json.ignore));
+      _session.run((refresh) => _live.delete(LiveEndpoints.emailChange, body: {'refreshToken': refresh}, parse: Json.ignore));
 
   Future<ApiResult<T>> _post<T>(String path, {required String key, required Map<String, Object?> body, required JsonParser<T> parse}) =>
-      _withRefresh((refresh) => _live.post(path, body: {'refreshToken': refresh, ...body}, headers: {'Idempotency-Key': key}, parse: parse));
-
-  /// Sunucu 401 `oturum.gecersiz`: gövdedeki refresh token bu arada başka bir istekle yenilenmiş (Bursa Hesabı sorunu
-  /// değil) → güncel token'la bir kez daha denenir; yine olmazsa oturumun süresi dolmuştur.
-  Future<ApiResult<T>> _withRefresh<T>(Future<ApiResult<T>> Function(String refresh) call) async {
-    for (var attempt = 0; ; attempt++) {
-      final refresh = await _freshRefreshToken();
-      if (refresh == null) return const Failure(UnauthorizedException(code: staleSession));
-      final result = await call(refresh);
-      final stale = switch (result) {
-        Failure(error: UnauthorizedException(code: staleSession)) => true,
-        _ => false,
-      };
-      if (attempt == 0 && stale) continue;
-      return result;
-    }
-  }
-
-  static const staleSession = 'oturum.gecersiz';
-
-  /// `auth/*` çağrıları access token'ı kendisi yenilemez: önce olağan bir oturumlu GET (gerekirse token yenilenir,
-  /// refresh token döner), sonra güncel refresh token okunur (`LiveProfileService.addChild` ile aynı sıra).
-  Future<String?> _freshRefreshToken() async {
-    await _live.get(LiveEndpoints.profile, parse: Json.ignore);
-    return _refreshToken();
-  }
+      _session.run((refresh) => _live.post(path, body: {'refreshToken': refresh, ...body}, headers: {'Idempotency-Key': key}, parse: parse));
 }

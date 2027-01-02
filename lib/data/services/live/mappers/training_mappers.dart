@@ -1,6 +1,7 @@
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/utils/html_text.dart';
 import '../../../../core/utils/server_time.dart';
+import '../../../models/services/payment.dart' show RefundCredit;
 import '../../../models/services/session.dart';
 import '../../../models/training/athlete_dues.dart';
 import '../../../models/training/training_approval.dart';
@@ -146,6 +147,7 @@ abstract final class TrainingMappers {
           'UYGULANAMADI' => DuesPaymentStatus.notApplied,
           _ => DuesPaymentStatus.pending,
         },
+        refundCredit: RefundCredit.parse(j['iadeYontemi']),
         at: parseAn(j['sonucAni']) ?? parseAn(j['olusturmaAni']),
         months: [for (final a in LiveJson.strings(j, 'aylar')) ?parseGun(a)],
       );

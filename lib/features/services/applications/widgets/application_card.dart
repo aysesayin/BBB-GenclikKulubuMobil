@@ -8,6 +8,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../home/home_links.dart' show openLink;
+import '../../invoice/widgets/invoice_row.dart';
 import '../../widgets/services_icons.dart';
 import '../../widgets/svc_format.dart';
 import '../../widgets/svc_navigation.dart';
@@ -83,6 +84,11 @@ class ApplicationCard extends StatelessWidget {
               child: Semantics(hint: l.svcActDetails, child: header),
             ),
           for (final n in notes) ApplicationNote(n),
+          for (final i in vm.invoicesOf(app))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: InvoiceRow(key: ValueKey('invoice-${i.id}-${i.status.name}'), invoice: i, name: app.title, onStale: vm.load),
+            ),
           // Tasarım: başlıktan sonra bilet ve düğmeler 12 px aşağıda; notun kendi 8 px alt boşluğu sayılır.
           if (open) Padding(padding: EdgeInsets.only(top: notes.isEmpty ? 8 : 0), child: ApplicationTicketView(ticket: ticket)),
           if (actions.isNotEmpty)

@@ -9,24 +9,27 @@ import 'services_mappers.dart';
 abstract final class PaymentMappers {
   /// Başlatma gövdesi. Kart yalnız bu gövdede gider (yanıtta, logda yok); taksit kullanılmaz (tek çekim).
   /// Kartsız gövde yalnız indirimle ücretsize düşen kayıtta gönderilir (sunucu onaylar).
-  static Map<String, Object?> startBody(String kayitId, {CardInput? card, List<String> consentIds = const []}) => {
+  static Map<String, Object?> startBody(String kayitId, {CardInput? card, PaymentApprovals approvals = const PaymentApprovals()}) => {
     'kayitId': kayitId,
     'redirectUri': ApiConfig.paymentReturnUrl,
     if (card != null) ..._cardBody(card),
-    ..._consentBody(consentIds),
+    ..._consentBody(approvals),
   };
 
   /// `aidatlarim/odeme` gövdesi. Tutar gönderilmez: sunucu seçilen aylardan hesaplar.
-  static Map<String, Object?> duesBody(DuesTarget target, CardInput card, {List<String> consentIds = const []}) => {
+  static Map<String, Object?> duesBody(DuesTarget target, CardInput card, {PaymentApprovals approvals = const PaymentApprovals()}) => {
     'sporcuId': target.athleteId,
     'aylar': target.months,
     'redirectUri': ApiConfig.paymentReturnUrl,
     ..._cardBody(card),
-    ..._consentBody(consentIds),
+    ..._consentBody(approvals),
   };
 
-  /// Onaylanan ödeme metinleri; onay istenmediyse alan hiç gönderilmez.
-  static Map<String, Object?> _consentBody(List<String> ids) => {if (ids.isNotEmpty) 'onayMetniIdler': ids};
+  /// Onaylanan ödeme metinleri ve iade koşulu; onay istenmediyse alan hiç gönderilmez.
+  static Map<String, Object?> _consentBody(PaymentApprovals a) => {
+    if (a.consentIds.isNotEmpty) 'onayMetniIdler': a.consentIds,
+    if (a.refundTerm) 'iadeKosuluOnayi': true,
+  };
 
   /// `onay-metinleri/odeme` → `OnayMetniGorunumu {id, tip, surum, baslik, icerik, yayinTarihi}` listesi. Kimliksiz ya da
   /// görünür metni olmayan öğe atılır (boş metin onaylatılmaz).
@@ -48,8 +51,27 @@ abstract final class PaymentMappers {
   };
 
   /// `hizmetBedeli` ödenecek tutardır; `bakiyeDusumu` ondan sunucuda düşülmüştür. Tutar sayı ya da metin gelebilir.
-  static PaymentSummary summary(Map<String, dynamic> j) =>
-      PaymentSummary(amount: _money(j['hizmetBedeli']), balanceDeduction: _money(j['bakiyeDusumu']) ?? 0);
+  /// Aidatın ön bilgisi (`aidatlarim/odeme-bilgisi`) aynı iki alanı taşır, tutarı yoktur.
+  static PaymentSummary summary(Map<String, dynamic> j) => PaymentSummary(
+    amount: _money(j['hizmetBedeli']),
+    balanceDeduction: _money(j['bakiyeDusumu']) ?? 0,
+    invoiceAddressRequired: j['faturaAdresiGerekli'] == true,
+    refundTerm: _refundTerm(j['iadeKosulu']),
+  );
+
+  static RefundTerm? _refundTerm(Object? v) {
+    if (v is! Map) return null;
+    final code = '${v['metinKodu'] ?? ''}';
+    return RefundTerm(
+      textCode: code,
+      textVersion: '${v['metinSurumu'] ?? ''}',
+      credit: switch (code) {
+        'IADE_KOSULU_BAKIYE' => RefundCredit.balance,
+        'IADE_KOSULU_KUPON' => RefundCredit.coupon,
+        _ => null,
+      },
+    );
+  }
 
   static num? _money(Object? v) => switch (v) {
     final num n => n,

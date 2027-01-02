@@ -8,14 +8,16 @@ import '../../../../l10n/l10n.dart';
 import '../../../profile/widgets/legal_links.dart';
 import '../../apply/widgets/apply_parts.dart';
 import '../view_model/payment_consents.dart';
+import 'refund_term_box.dart';
 
 /// "Ödeme öncesi onaylar" (site `OdemeOnayMetinleri`): her metin için ayrı kutu ve metni açan "Oku". Metinleri kurum
-/// panelden yayımlar; yayında metin yoksa bölüm çizilmez.
+/// panelden yayımlar. Altında, kurum para iadesi yapmıyorsa iade koşulu kutusu. Kutu yoksa bölüm çizilmez.
 class PaymentConsentCard extends StatelessWidget {
-  const PaymentConsentCard({super.key, required this.consents, required this.onChanged});
+  const PaymentConsentCard({super.key, required this.consents, required this.onChanged, required this.onRefundTerm});
 
   final PaymentConsents consents;
   final void Function(String id, {required bool value}) onChanged;
+  final ValueChanged<bool> onRefundTerm;
 
   @override
   Widget build(BuildContext context) {
@@ -32,10 +34,17 @@ class PaymentConsentCard extends StatelessWidget {
               header: true,
               child: Text(l.svcPayConsentTitle, style: AppTypography.cardTitle.copyWith(color: p.ink)),
             ),
-            const SizedBox(height: 4),
-            Text(l.svcPayConsentIntro, style: AppTypography.body(13, weight: FontWeight.w600, color: p.mut, height: 1.4)),
-            const SizedBox(height: 6),
-            for (final c in consents.items) _row(context, l, c),
+            if (consents.items.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(l.svcPayConsentIntro, style: AppTypography.body(13, weight: FontWeight.w600, color: p.mut, height: 1.4)),
+              const SizedBox(height: 6),
+              for (final c in consents.items) _row(context, l, c),
+            ],
+            if (consents.refundTerm?.credit case final credit?)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(0, 10, 4, 8),
+                child: RefundTermBox(credit: credit, accepted: consents.refundTermAccepted, onChanged: onRefundTerm),
+              ),
           ],
         ),
       ),

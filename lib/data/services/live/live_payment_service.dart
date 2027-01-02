@@ -21,6 +21,9 @@ class LivePaymentService implements PaymentService {
   @override
   Future<ApiResult<PaymentSummary>> summary(String registrationId) => livePaymentSummary(_live, registrationId);
 
+  @override
+  Future<ApiResult<PaymentSummary>> duesInfo() => _live.get(LiveEndpoints.duesPayInfo, parse: (d) => PaymentMappers.summary(Json.map(d)));
+
   /// `GET onay-metinleri/odeme?programId=` (aidatta `?aidat=true`). Metinler programın kurumuna göredir: program
   /// bilinmiyorsa önce `kayitlarim`'dan bulunur, bulunamazsa sorulmaz (genel setin metni yanlışlıkla onaylatılmasın).
   @override
@@ -53,13 +56,13 @@ class LivePaymentService implements PaymentService {
   }
 
   @override
-  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card, {List<String> consentIds = const []}) =>
-      _start(LiveEndpoints.paymentStart, PaymentMappers.startBody(registrationId, card: card, consentIds: consentIds));
+  Future<ApiResult<PaymentStart>> start(String registrationId, CardInput card, {PaymentApprovals approvals = const PaymentApprovals()}) =>
+      _start(LiveEndpoints.paymentStart, PaymentMappers.startBody(registrationId, card: card, approvals: approvals));
 
   /// Yanıt kayıt ödemesiyle aynı; banka sayfası ve durum yoklaması ortak.
   @override
-  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card, {List<String> consentIds = const []}) =>
-      _start(LiveEndpoints.duesPay, PaymentMappers.duesBody(target, card, consentIds: consentIds));
+  Future<ApiResult<PaymentStart>> startDues(DuesTarget target, CardInput card, {PaymentApprovals approvals = const PaymentApprovals()}) =>
+      _start(LiveEndpoints.duesPay, PaymentMappers.duesBody(target, card, approvals: approvals));
 
   Future<ApiResult<PaymentStart>> _start(String path, Map<String, Object?> body) async {
     final r = await _live.post(path, body: body, parse: Json.map, receiveTimeout: startTimeout);

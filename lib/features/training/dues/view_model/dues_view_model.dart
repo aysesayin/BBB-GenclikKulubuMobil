@@ -1,15 +1,17 @@
 import '../../../../core/base/base_view_model.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../../core/network/app_exception.dart';
+import '../../../../data/models/services/invoice.dart';
 import '../../../../data/models/training/athlete_dues.dart';
 import '../../../../data/models/training/training_approval.dart';
+import '../../../../data/repositories/invoice_repository.dart';
 import '../../../../data/repositories/training_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../services/payment/view_model/payment_view_model.dart';
 import '../widgets/training_approval_texts.dart';
 
 class DuesOverview {
-  const DuesOverview({required this.athletes, this.payments, this.approvals = const []});
+  const DuesOverview({required this.athletes, this.payments, this.approvals = const [], this.invoices = const []});
 
   final List<AthleteDues> athletes;
 
@@ -18,6 +20,11 @@ class DuesOverview {
 
   /// Onayınızı bekleyen kayıtlar (GK-038); okunamazsa boş (site gibi aidat listesini düşürmez).
   final List<TrainingApproval> approvals;
+
+  /// Kişinin faturaları; okunamazsa boş.
+  final List<Invoice> invoices;
+
+  List<Invoice> invoicesOf(DuesPayment p) => [for (final i in invoices) if (i.duesPaymentId == p.id) i];
 }
 
 enum TrainingApprovalAction { accepted, rejected }
@@ -31,9 +38,12 @@ typedef TrainingApprovalOutcome = ({TrainingApprovalAction action, String name})
 /// (`eksikOnaylar` dolu ya da kabul 422 `sepet.onay_eksik`) kart Onaylarım'ı kurumun setiyle açar; dönünce liste yeniden
 /// okunur ve kabul yeniden denenir. [approvalsEnabled] false (çocuk oturumu: uç 403 `cocuk.veli_gerekli`) → istenmez.
 class DuesViewModel extends LoadableViewModel<DuesOverview> {
-  DuesViewModel(this._repo, {this.approvalsEnabled = true});
+  DuesViewModel(this._repo, {this.approvalsEnabled = true, InvoiceRepository? invoices}) : _invoices = invoices;
 
   final TrainingRepository _repo;
+
+  /// Çocuk oturumunda null (uç yetişkine ait).
+  final InvoiceRepository? _invoices;
   final bool approvalsEnabled;
 
   String? _busyId;
@@ -66,11 +76,13 @@ class DuesViewModel extends LoadableViewModel<DuesOverview> {
   Future<ApiResult<DuesOverview>> fetch() async {
     final paymentsFuture = _repo.duesPayments();
     final approvalsFuture = approvalsEnabled ? _repo.approvals() : null;
+    final invoicesFuture = _invoices?.invoices();
     final athletes = await _repo.dues();
     final payments = await paymentsFuture;
     final approvals = (await approvalsFuture)?.dataOrNull ?? const <TrainingApproval>[];
+    final invoices = (await invoicesFuture)?.dataOrNull ?? const <Invoice>[];
     _errors.removeWhere((id, _) => !approvals.any((a) => a.athleteId == id));
-    return athletes.map((a) => DuesOverview(athletes: a, payments: payments.dataOrNull, approvals: approvals));
+    return athletes.map((a) => DuesOverview(athletes: a, payments: payments.dataOrNull, approvals: approvals, invoices: invoices));
   }
 
   @override

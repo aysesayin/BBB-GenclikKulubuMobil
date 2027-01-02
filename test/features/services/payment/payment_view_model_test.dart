@@ -35,10 +35,11 @@ void main() {
   });
 
   group('tutar', () {
-    test('çağıran tutarı verdiyse sunucuya sorulmaz', () async {
+    test('çağıran tutarı verdiyse ön bilgi yine okunur, tutar değişmez', () async {
+      repo.summaryResult = const Success(PaymentSummary(amount: 99));
       final vm = build();
       expect(await vm.init(), isNull);
-      expect(repo.summaries, isEmpty);
+      expect(repo.summaries, ['k1']);
       expect(vm.amount, 120);
     });
 
@@ -130,7 +131,7 @@ void main() {
       expect((vm.phase, vm.notice, vm.error, vm.canPay), (PaymentPhase.form, PaymentNotice.consentRenewed, null, false));
       expect([for (final c in vm.consents.items) c.id], ['m1', 'm2-yeni']);
       expect(vm.consents.acceptedIds, isEmpty);
-      expect(repo.summaries, isEmpty);
+      expect(repo.summaries, ['k1'], reason: 'yalnız açılıştaki ön bilgi');
       vm.edited(_valid);
       expect(vm.notice, PaymentNotice.consentRenewed);
 

@@ -69,9 +69,12 @@ class ApplyNotice extends StatelessWidget {
 
 /// İşaret kutulu satır (en az 44 px dokunma alanı). [trailing] ör. "Oku" bağlantısı.
 class ApplyCheckRow extends StatelessWidget {
-  const ApplyCheckRow({super.key, required this.label, required this.value, required this.onChanged, this.trailing, this.semanticLabel});
+  const ApplyCheckRow({super.key, required this.label, required this.value, required this.onChanged, this.trailing, this.semanticLabel, this.spans});
 
   final String label;
+
+  /// [label]'ın biçimli hâli (kalın bölümler); null → düz metin.
+  final List<InlineSpan>? spans;
   final bool value;
   final ValueChanged<bool> onChanged;
   final Widget? trailing;
@@ -98,7 +101,12 @@ class ApplyCheckRow extends StatelessWidget {
                 child: Row(
                   children: [
                     ExcludeFocus(child: Checkbox(value: value, onChanged: (v) => onChanged(v ?? false))),
-                    Expanded(child: Text(label, style: AppTypography.body(14, weight: FontWeight.w800, color: p.ink, height: 1.3))),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(text: spans == null ? label : null, children: spans),
+                        style: AppTypography.body(14, weight: spans == null ? FontWeight.w800 : FontWeight.w600, color: p.ink, height: 1.3),
+                      ),
+                    ),
                   ],
                 ),
               ),

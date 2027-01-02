@@ -1,0 +1,61 @@
+{
+  "@@locale": "tr",
+  "fatDownload": "Fatura",
+  "fatDownloadA11y": "Fatura: {name} (PDF)",
+  "@fatDownloadA11y": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fatPreparing": "Faturan hazırlanıyor.",
+  "fatAddressNeeded": "Faturanı kesebilmemiz için adresin gerekli.",
+  "fatAddressAdd": "Adresimi ekle",
+  "fatAddressAdded": "Adresin kaydedildi. Faturan kısa süre içinde kesilecek.",
+  "fatDownloadFailed": "Fatura indirilemedi. Biraz sonra tekrar dene.",
+  "fatNotFound": "Fatura bulunamadı.",
+  "fatNotIssued": "Bu ödemenin faturası henüz kesilmedi.",
+  "fatPdfNotReady": "Faturan hazırlanıyor; birkaç dakika sonra tekrar dene.",
+  "fatPdfUnreadable": "Fatura şu anda indirilemiyor; biraz sonra tekrar dene.",
+  "fatAdrTitle": "Fatura adresin",
+  "fatAdrIntro": "Faturanı kesebilmemiz için adresin gerekli. Bir kez girmen yeterli; Bursa Hesabı'na kaydedilir ve sonraki ödemelerde sorulmaz.",
+  "fatAdrCity": "İl",
+  "fatAdrCityPick": "İl seç",
+  "fatAdrDistrict": "İlçe",
+  "fatAdrDistrictPick": "İlçe seç",
+  "fatAdrAddress": "Açık adres",
+  "fatAdrAddressHint": "Mahalle, cadde/sokak, bina ve daire no.",
+  "fatAdrSave": "Kaydet ve devam et",
+  "fatAdrCancel": "Vazgeç",
+  "fatAdrCheck": "Adresimi ekledim, devam et",
+  "fatAdrStillMissing": "Adresin henüz görünmüyor. Bursa Hesabı'na kaydettiğinden emin olup yeniden dene.",
+  "fatAdrErrClosed": "Adres uygulamadan kaydedilemiyor. Adresini Bursa Hesabı profilinden ekle.",
+  "fatAdrErrReconnect": "Adresini buradan kaydetmek için yeniden giriş yap.",
+  "fatAdrErrUnreachable": "Bursa Hesabı'na şu anda ulaşılamıyor; biraz sonra tekrar dene.",
+  "fatAdrErrTooOften": "Çok sık denendi; biraz bekleyip tekrar dene.",
+  "fatAdrErrWait": "{seconds} saniye sonra yeniden dene.",
+  "@fatAdrErrWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "fatAdrErrCity": "İl seç.",
+  "fatAdrErrDistrict": "İlçeni gir.",
+  "fatAdrErrAddress": "Açık adres {min}–{max} karakter olmalı, harf içermeli; küçüktür ve büyüktür işaretleri kullanılamaz.",
+  "@fatAdrErrAddress": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "fatAdrErrAge": "18 yaşından küçük kişinin fatura adresi kaydedilmez; ödemeyi velin yapmalı.",
+  "fatAdrErrBusy": "Adresin kaydediliyor; birkaç saniye sonra yeniden dene.",
+  "fatAdrErrSave": "Adres kaydedilemedi; biraz sonra tekrar dene."
+}

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
@@ -63,6 +64,26 @@ class DioClient {
     parse: parse,
     cacheKey: cacheKey == null ? null : _key(cacheKey, cacheQuery ?? query),
     onHeaders: onHeaders,
+  );
+
+  /// Dosya yanıtı (PDF): bellekte döner, önbelleğe yazılmaz. Hata gövdesi de bayt gelir; kodu okunabilsin diye JSON'a
+  /// çözülür.
+  Future<ApiResult<Uint8List>> getBytes(String path) => _send(
+    () async {
+      try {
+        return await _dio.get<Object?>(path, options: Options(responseType: ResponseType.bytes));
+      } on DioException catch (e) {
+        if (e.response?.data case final List<int> bytes) {
+          try {
+            e.response!.data = jsonDecode(utf8.decode(bytes));
+          } on FormatException {
+            e.response!.data = null; // JSON olmayan hata gövdesi
+          }
+        }
+        rethrow;
+      }
+    },
+    parse: (d) => Uint8List.fromList(d! as List<int>),
   );
 
   /// Süren GET'ler (yol + sorgu). Aynı anda açılan ekran parçaları aynı ucu ister (profil ve istatistik `profil`'i,

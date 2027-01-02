@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import '../../../data/repositories/application_repository.dart';
 import '../../../data/repositories/cart_repository.dart';
 import '../../../data/repositories/facility_repository.dart';
+import '../../../data/repositories/invoice_repository.dart';
 import '../../../data/repositories/payment_repository.dart';
 import '../../../data/repositories/project_repository.dart';
 import '../../../data/repositories/training_repository.dart';
@@ -10,9 +11,11 @@ import '../../../data/services/application_service.dart';
 import '../../../data/services/cart_payment_launcher.dart';
 import '../../../data/services/cart_service.dart';
 import '../../../data/services/facility_service.dart';
+import '../../../data/services/invoice_service.dart';
 import '../../../data/services/live/live_application_service.dart';
 import '../../../data/services/live/live_cart_service.dart';
 import '../../../data/services/live/live_facility_service.dart';
+import '../../../data/services/live/live_invoice_service.dart';
 import '../../../data/services/live/live_payment_service.dart';
 import '../../../data/services/live/live_project_service.dart';
 import '../../../data/services/live/live_training_service.dart';
@@ -23,6 +26,7 @@ import '../../../features/services/payment/payment_launcher.dart';
 import '../../network/dio_client.dart';
 import '../../network/live_features.dart';
 import '../../session/session_controller.dart';
+import '../../storage/secure_storage.dart';
 import '../locator.dart';
 
 /// services özelliğinin service + repository kayıtları.
@@ -55,6 +59,13 @@ void registerServicesModule(GetIt sl) {
       () => live ? LivePaymentService(sl<DioClient>(instanceName: liveInstance)) : MockPaymentService(sl()),
     )
     ..registerLazySingleton<PaymentRepository>(() => PaymentRepositoryImpl(sl()))
+    // Faturalar ve fatura adresi.
+    ..registerLazySingleton<InvoiceService>(
+      () => live
+          ? LiveInvoiceService(sl<DioClient>(instanceName: liveInstance), refreshToken: () => sl<SecureStorage>().refreshToken)
+          : const InvoiceService(),
+    )
+    ..registerLazySingleton<InvoiceRepository>(() => InvoiceRepositoryImpl(sl()))
     ..registerLazySingleton<PaymentLauncher>(() => const ScreenPaymentLauncher())
     ..registerLazySingleton<ApplicationService>(
       () => live ? LiveApplicationService(sl<DioClient>(instanceName: liveInstance)) : ApplicationService(sl()),

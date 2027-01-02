@@ -14,6 +14,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../data/models/services/application.dart';
 import '../../../../data/models/services/registration_summary.dart';
 import '../../../../data/repositories/application_repository.dart';
+import '../../../../data/repositories/invoice_repository.dart';
 import '../../../../data/services/cart_payment_launcher.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../events/widgets/payment_notice.dart';
@@ -37,6 +38,7 @@ class ApplicationsView extends StatelessWidget {
         create: (ctx) => ApplicationsViewModel(
           sl<ApplicationRepository>(),
           payment: sl<PaymentLauncher>(),
+          invoices: sl.isRegistered<InvoiceRepository>() ? sl<InvoiceRepository>() : null,
           initialTab: initialTab,
           readOnly: ChildAccessScope.read(ctx).isChild,
         )..load(),
