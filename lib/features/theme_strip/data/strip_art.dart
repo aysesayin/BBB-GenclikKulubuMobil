@@ -4,7 +4,7 @@ import 'dart:ui';
 
 import '../../../core/theme/brand_colors.dart';
 import '../strip_path.dart';
-import 'strip_art.g.dart';
+import 'strip_art_data.g.dart';
 
 /// Motifin parçası. [detail] → `detay` rengi, değilse `govde`. [stroke] doluysa çizgi, değilse dolgu.
 class StripShape {

@@ -102,8 +102,10 @@ void _mockData() {
 }
 
 /// Kutlama şeridinin çizim verisi: web reposunun ürettiği belge (`docs/entegrasyon/mobil-tema-seridi-susler.md`) aynen
-/// tool/theme_strip/ altına kopyalanır, JSON bloğu lib/features/theme_strip/data/strip_art.g.dart'a gömülür (ilk karede
+/// tool/theme_strip/ altına kopyalanır, JSON bloğu lib/features/theme_strip/data/strip_art_data.g.dart'a gömülür (ilk karede
 /// hazır olsun diye asset değil). Çizimde kullanılmayan denetim alanları atılır; test belgenin kendisini okur.
+///
+/// Ad bilerek `strip_art.g.dart` değil: build_runner `strip_art.dart`'ın `.g.dart` çıktısını kendisinin sayıp siler.
 void _stripArt() {
   final doc = File('tool/theme_strip/mobil-tema-seridi-susler.md').readAsStringSync();
   final block = RegExp(r'```json\s*([\s\S]*?)```').firstMatch(doc);
@@ -114,7 +116,7 @@ void _stripArt() {
     for (final t in (data['temalar']! as List<Object?>).cast<Map<String, Object?>>()) t['kod']! as String: t['renkler'],
   };
   final literal = jsonEncode(jsonEncode(data)).replaceAll(r'$', r'\$');
-  File('lib/features/theme_strip/data/strip_art.g.dart').writeAsStringSync(
+  File('lib/features/theme_strip/data/strip_art_data.g.dart').writeAsStringSync(
     '// Üretildi: dart run tool/codegen.dart (kaynak tool/theme_strip/); elle düzenlemeyin.\n'
     '// ignore_for_file: type=lint\n\n'
     '/// Şerit süslerinin çizim verisi (JSON; bkz. StripArt).\n'
