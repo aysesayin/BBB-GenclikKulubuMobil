@@ -204,6 +204,9 @@ açıkken ilk kez gelen tema içeriği itmesin diye sayfa gizlenene ya da yenile
 döndürülmez, canlandırılmaz (ortak karar 0090, oran testi `strip_rules_test.dart`). Renkler temadan hesaplanır ve açık /
 koyu temada aynıdır; bu yüzden hex yasağının dışındadır (`strip_colors.dart`, `strip_painters.dart`).
 
+Kar ve konfeti (`effect/`) yalnız Keşfet'tedir: dokunmayı geçirir, "hareketi azalt" ve Kolay Modda çalışmaz, sayfa gizliyken durur.
+Kapatma düğmesi şerittedir; tercih cihazda `zamanlamaId` ile durur, yeni zamanlamada efekt yeniden açılır.
+
 ## Erişilebilirlik (WCAG 2.2 AA)
 
 Uygulama WCAG 2.2 AA'yı hedefler. Yeni ekranda şunlar korunur:

@@ -6,6 +6,7 @@ import '../../core/di/locator.dart';
 import '../../core/network/api_result.dart';
 import '../../core/storage/cache_store.dart';
 import '../../data/models/theme/theme_strip.dart';
+import 'effect/particle_field.dart';
 
 /// Ana sayfadaki kutlama şeridi (panel › Tema › Temalar). Son okunan tema cihazda saklanır: açılışta ilk karede çizilir,
 /// süresi geçtiyse kullanılmaz. Okunamazsa hata gösterilmez, eldeki tema bitişine dek kalır.
@@ -23,6 +24,9 @@ class ThemeStripController extends ChangeNotifier with WidgetsBindingObserver {
 
   static const cacheKey = 'pref.siteThemeStrip';
 
+  /// Efektin kapatıldığı zamanlama (`zamanlamaId`): yeni zamanlamada efekt yeniden çalışır.
+  static const effectOffKey = 'pref.themeEffectOff';
+
   /// Uzun temada zamanlayıcı en çok bu kadar kurulur, dolunca yeniden bakılır.
   static const _maxWait = Duration(hours: 12);
 
@@ -31,6 +35,9 @@ class ThemeStripController extends ChangeNotifier with WidgetsBindingObserver {
   final DateTime Function() _now;
 
   ThemeStrip? _strip, _held;
+
+  /// Zamanlama kimliği gelmeyen temada kapatma yalnız bu açılış için geçerlidir.
+  ThemeStrip? _offStrip;
   Object? _viewer;
   Timer? _ending;
   Future<void>? _loading;
@@ -38,6 +45,24 @@ class ThemeStripController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Çizilecek tema; yoksa null (yer de ayrılmaz).
   ThemeStrip? get strip => _strip;
+
+  /// Çalışacak süs efekti; temada yoksa ya da kişi kapattıysa null.
+  ThemeEffect? get effect {
+    final s = _strip;
+    if (s == null || s == _offStrip) return null;
+    final id = s.scheduleId;
+    if (id.isNotEmpty && _cache.readString(effectOffKey) == id) return null;
+    return ThemeEffect.byCode(s.effect);
+  }
+
+  /// "Süs efektini kapat": tercih cihazda kalır, sunucuya gitmez.
+  Future<void> turnOffEffect() async {
+    final s = _strip;
+    if (s == null) return;
+    _offStrip = s;
+    notifyListeners();
+    if (s.scheduleId.isNotEmpty) await _cache.writeString(effectOffKey, s.scheduleId);
+  }
 
   /// Uygulama açılınca bir kez: okur, öne gelişte ve tema bitince yeniden okur.
   void start() {

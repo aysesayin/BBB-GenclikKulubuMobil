@@ -2,6 +2,7 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/network/app_exception.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/theme/theme_strip.dart';
+import 'package:bbb_genclik_kulubu_app/features/theme_strip/effect/particle_field.dart';
 import 'package:bbb_genclik_kulubu_app/features/theme_strip/theme_strip_controller.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,6 +92,34 @@ void main() {
     final d = make()..enter(page);
     await d.refresh(reveal: true);
     expect(d.strip, b);
+  });
+
+  test('efekt: yalnız bilinen kod; kapatma aynı zamanlamada sürer, yenisinde açılır', () async {
+    ThemeStrip s(String? effect, {String id = 'z1', bool plain = false}) =>
+        ThemeStrip.parse(themeJson(effect: effect, id: id, plain: plain, end: '2027-01-05T12:00:00Z'))!;
+    Future<ThemeEffect?> read(ThemeStripController c, ThemeStrip strip) async {
+      answer = Success(strip);
+      await c.refresh();
+      return c.effect;
+    }
+
+    final c = make();
+    expect(c.effect, isNull);
+    expect(await read(c, s('kar')), ThemeEffect.snow);
+    expect(await read(c, s('konfeti')), ThemeEffect.confetti);
+    expect(await read(c, s('duman')), isNull);
+    expect(await read(c, s(null)), isNull);
+    expect(await read(c, s('kar', plain: true)), isNull);
+    await read(c, s('kar'));
+    await c.turnOffEffect();
+    expect(c.effect, isNull);
+    expect(make().effect, isNull, reason: 'sonraki açılış');
+    expect(await read(c, s('kar', id: 'z2')), ThemeEffect.snow);
+    // Kimliksiz tema: kapatma saklanmaz, bu açılışta geçerlidir.
+    await read(c, s('kar', id: ''));
+    await c.turnOffEffect();
+    expect(c.effect, isNull);
+    expect(make().effect, ThemeEffect.snow);
   });
 
   testWidgets('bitiş anında kalkar ve yeniden okunur; öne gelişte de okunur', (t) async {

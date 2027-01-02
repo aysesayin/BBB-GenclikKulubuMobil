@@ -2,42 +2,77 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/network/api_endpoints.dart';
-import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/haptics.dart';
 import '../../../data/models/theme/theme_strip.dart';
 import '../data/strip_art.dart';
+import '../effect/effect_off_button.dart';
+import '../effect/particle_field.dart';
 import '../strip_colors.dart';
 import '../strip_layout.dart';
+import '../theme_strip_controller.dart';
 import 'strip_painters.dart';
 import 'strip_text.dart';
 
 /// Kutlama şeridi (GK-117): sitede menünün altındaki şeridin aynısı. Tam genişlikte, köşesiz; sağdan sola dilde de soldan
 /// sağa çizilir, koyu temada rengi değişmez. Süsler ekran okuyucudan gizlidir, yalnız metin (ya da mahyanın yazısı) okunur.
 class ThemeStripView extends StatelessWidget {
-  const ThemeStripView({super.key, required this.strip});
+  const ThemeStripView({super.key, required this.strip, this.controller});
 
   final ThemeStrip strip;
 
+  /// Verilirse ve efekt çalışıyorsa sağ üst köşede kapatma düğmesi durur.
+  final ThemeStripController? controller;
+
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: RepaintBoundary(
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final m = StripMetrics(c.maxWidth);
-          final plan = stripPlan(strip);
-          if (plan.kind == StripKind.band) return _band(m);
-          final colors = StripColors.of(strip);
-          return ColoredBox(
-            color: colors.ground,
-            child: switch (plan.kind) {
-              StripKind.mahya => _mahya(m, colors),
-              StripKind.content => _content(m, colors, plan.ornament),
-              _ => const SizedBox(width: double.infinity, height: StripMetrics.lineHeight),
-            },
-          );
-        },
+  Widget build(BuildContext context) {
+    final off = controller?.effect != null && !context.reduceMotion;
+    final pageDirection = Directionality.of(context);
+    final palette = context.palette;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: RepaintBoundary(
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final m = StripMetrics(c.maxWidth, effect: ThemeEffect.byCode(strip.effect) != null);
+            final plan = stripPlan(strip);
+            final band = plan.kind == StripKind.band;
+            final colors = StripColors.of(strip);
+            final body = band ? _band(m) : _body(m, colors, plan);
+            if (!off) return body;
+            return Stack(
+              children: [
+                body,
+                // Şerit alçaksa (çizgi, bant görseli) dokunma alanı şeridin boyu kadardır.
+                Positioned.directional(
+                  textDirection: band ? pageDirection : TextDirection.ltr,
+                  end: 0,
+                  top: 0,
+                  height: band ? m.bandHeight : (plan.kind == StripKind.line ? m.lineHeight : EffectOffButton.touch),
+                  child: Directionality(
+                    textDirection: band ? pageDirection : TextDirection.ltr,
+                    child: EffectOffButton(
+                      controller: controller!,
+                      ground: band ? palette.sf : colors.ground,
+                      ink: band ? palette.ink : colors.text,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
-    ),
+    );
+  }
+
+  Widget _body(StripMetrics m, StripColors colors, ({StripKind kind, String? ornament}) plan) => ColoredBox(
+    color: colors.ground,
+    child: switch (plan.kind) {
+      StripKind.mahya => _mahya(m, colors),
+      StripKind.content => _content(m, colors, plan.ornament),
+      _ => SizedBox(width: double.infinity, height: m.lineHeight),
+    },
   );
 
   Widget _band(StripMetrics m) => SizedBox(
@@ -94,11 +129,11 @@ class ThemeStripView extends StatelessWidget {
           child: !hasText
               ? null
               : Padding(
-                  padding: EdgeInsets.only(left: side, right: both ? side : 0),
+                  padding: EdgeInsets.only(left: both ? side + m.gutter : side, right: both ? side + m.gutter : 0),
                   child: Padding(
                     padding: m.wide
                         ? const EdgeInsets.symmetric(horizontal: 16, vertical: 8)
-                        : const EdgeInsets.fromLTRB(8, 10, 14, 10),
+                        : EdgeInsets.fromLTRB(8, 10, m.textEnd, 10),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       mainAxisSize: MainAxisSize.min,
@@ -119,7 +154,7 @@ class ThemeStripView extends StatelessWidget {
         ),
         if (ornament != null) ...[
           Positioned(left: 0, top: 0, bottom: 0, width: side, child: paint(right: false)),
-          if (both) Positioned(right: 0, top: 0, bottom: 0, width: side, child: paint(right: true)),
+          if (both) Positioned(right: m.gutter, top: 0, bottom: 0, width: side, child: paint(right: true)),
         ],
       ],
     );

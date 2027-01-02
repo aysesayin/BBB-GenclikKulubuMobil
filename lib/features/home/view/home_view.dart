@@ -12,6 +12,7 @@ import '../../../data/models/home/home_feed.dart';
 import '../../../data/repositories/home_repository.dart';
 import '../../../l10n/l10n.dart';
 import '../../content/widgets/popup_host.dart';
+import '../../theme_strip/effect/theme_effect_layer.dart';
 import '../view_model/home_view_model.dart';
 import '../widgets/home_content.dart';
 import '../widgets/home_skeleton.dart';
@@ -63,9 +64,12 @@ class _Body extends StatelessWidget {
       HomeSkeleton() => 'skeleton',
       _ => 'error',
     };
-    return AnimatedSwitcher(
-      duration: context.reduceMotion ? Duration.zero : const Duration(milliseconds: 150),
-      child: KeyedSubtree(key: ValueKey(key), child: child),
+    return ThemeEffectLayer(
+      enabled: child is! _HomeError,
+      child: AnimatedSwitcher(
+        duration: context.reduceMotion ? Duration.zero : const Duration(milliseconds: 150),
+        child: KeyedSubtree(key: ValueKey(key), child: child),
+      ),
     );
   }
 }

@@ -34,11 +34,23 @@ String? _ornament(ThemeStrip s) {
 
 /// Ölçüler (sözleşme §3.1). Eşikler ekranın değil şeridin genişliğine bakar.
 class StripMetrics {
-  const StripMetrics(this.width);
+  const StripMetrics(this.width, {this.effect = false});
 
   final double width;
 
-  static const minHeight = 72.0, lineHeight = 8.0;
+  /// Temada efekt var: kapatma düğmesinin yeri baştan ayrılır, düğme kalkınca içerik kaymaz.
+  final bool effect;
+
+  static const minHeight = 72.0;
+
+  /// Metinsiz ve süssüz şerit.
+  double get lineHeight => effect ? 32 : 8;
+
+  /// İki yanda süs varken düğme için her yana eklenen pay; sağ süs bu kadar içeride durur.
+  double get gutter => effect ? 21 : 0;
+
+  /// Dar şeritte metnin sağ boşluğu.
+  double get textEnd => effect ? 30 : 14;
 
   bool get wide => width >= 640;
 

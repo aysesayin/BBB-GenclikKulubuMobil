@@ -50,7 +50,7 @@ class _HomeThemeStripState extends State<HomeThemeStrip> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) => switch (controller.strip) {
-        final strip? => Padding(padding: const EdgeInsets.only(top: 12), child: ThemeStripView(strip: strip)),
+        final strip? => Padding(padding: const EdgeInsets.only(top: 12), child: ThemeStripView(strip: strip, controller: controller)),
         null => const SizedBox.shrink(),
       },
     );

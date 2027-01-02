@@ -49,6 +49,9 @@ class ThemeStrip {
   /// Anma ve yas teması.
   bool get plain => _theme['sade'] == true;
 
+  /// Süs efekti kodu (`kar`, `konfeti`); yoksa boş. Anma temasında efekt olmaz.
+  String get effect => plain ? '' : _text('efekt');
+
   /// Şeridin metinleri; yoksa boş.
   String get title => _text('seritMetni');
   String get subtitle => _text('seritAltMetni');

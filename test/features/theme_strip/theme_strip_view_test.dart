@@ -3,11 +3,14 @@ import 'package:bbb_genclik_kulubu_app/core/network/api_result.dart';
 import 'package:bbb_genclik_kulubu_app/core/storage/cache_store.dart';
 import 'package:bbb_genclik_kulubu_app/core/theme/app_theme.dart';
 import 'package:bbb_genclik_kulubu_app/data/models/theme/theme_strip.dart';
+import 'package:bbb_genclik_kulubu_app/features/theme_strip/effect/effect_off_button.dart';
+import 'package:bbb_genclik_kulubu_app/features/theme_strip/effect/theme_effect_layer.dart';
 import 'package:bbb_genclik_kulubu_app/features/theme_strip/theme_strip_controller.dart';
 import 'package:bbb_genclik_kulubu_app/features/theme_strip/widgets/home_theme_strip.dart';
 import 'package:bbb_genclik_kulubu_app/features/theme_strip/widgets/strip_painters.dart';
 import 'package:bbb_genclik_kulubu_app/features/theme_strip/widgets/strip_text.dart';
 import 'package:bbb_genclik_kulubu_app/features/theme_strip/widgets/theme_strip_view.dart';
+import 'package:bbb_genclik_kulubu_app/l10n/l10n.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +35,9 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: theme ?? AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('tr'),
         home: MediaQuery(
           data: MediaQueryData(size: Size(width, 900), textScaler: TextScaler.linear(scale)),
           child: Directionality(
@@ -181,6 +187,76 @@ void main() {
       await controller.refresh();
       await t.pump();
       expect(find.byType(ThemeStripView), findsOneWidget);
+    });
+
+    testWidgets('yılbaşı karı: düğme sağ üstte ve metne değmez; kapatınca kar durur, şerit kaymaz', (t) async {
+      answer = catalogStrip('yilbasi', title: 'Yeni yılınız kutlu olsun, sağlık ve mutluluk getirsin', effect: 'kar');
+      await setUpController(t);
+      await controller.refresh();
+      const body = HomeThemeStrip();
+      Finder snow() => find.descendant(of: find.byType(ThemeEffectLayer), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Particles'));
+      for (final (width, scale) in [(390.0, 1.0), (320.0, 2.0), (768.0, 1.0)]) {
+        await pump(t, const SizedBox(height: 880, child: ThemeEffectLayer(enabled: true, child: Column(children: [body]))), width: width, scale: scale);
+        expect(t.takeException(), isNull);
+        expect(snow(), findsOneWidget);
+        final strip = t.getRect(find.byType(ThemeStripView)), button = t.getRect(find.byType(EffectOffButton));
+        expect(button.topRight, strip.topRight);
+        expect(button.size, const Size(48, 48));
+        final visible = Rect.fromLTWH(strip.right - 28, strip.top + 4, 24, 24);
+        for (final e in find.byType(StripText).evaluate()) {
+          expect(t.getRect(find.byWidget(e.widget)).overlaps(visible), isFalse, reason: '$width');
+        }
+      }
+      final before = t.getRect(find.byType(ThemeStripView)), text = t.getRect(find.byType(StripText).first);
+      await t.tap(find.bySemanticsLabel('Süs efektini kapat'));
+      await t.pump();
+      expect(snow(), findsNothing);
+      expect(find.byType(EffectOffButton), findsNothing);
+      expect((t.getRect(find.byType(ThemeStripView)), t.getRect(find.byType(StripText).first)), (before, text));
+    });
+
+    testWidgets('kar: sağ süs düğmeye pay bırakır; çizgi 32 olur; dokunma alta geçer; şeritsiz görünümde çalışmaz', (t) async {
+      answer = catalogStrip('yilbasi', effect: 'kar');
+      await setUpController(t);
+      await controller.refresh();
+      await pump(t, ThemeStripView(strip: answer!, controller: controller));
+      final right = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is StripSidePainter && (w.painter! as StripSidePainter).right);
+      expect(t.getRect(right).right, 390 - 21);
+      await pump(t, ThemeStripView(strip: ThemeStrip.parse(themeJson(ornament: 'yok', effect: 'konfeti'))!, controller: controller));
+      expect(size(t).height, 32);
+      var taps = 0;
+      Widget page({required bool enabled}) => SizedBox(
+        height: 300,
+        child: ThemeEffectLayer(enabled: enabled, child: GestureDetector(onTap: () => taps++, child: const ColoredBox(color: Color(0xFFFFFFFF)))),
+      );
+      await pump(t, page(enabled: true));
+      expect(find.descendant(of: find.byType(ThemeEffectLayer), matching: find.byType(LayoutBuilder)), findsOneWidget);
+      await t.tapAt(const Offset(200, 150));
+      expect(taps, 1);
+      await pump(t, page(enabled: false));
+      expect(find.descendant(of: find.byType(ThemeEffectLayer), matching: find.byType(LayoutBuilder)), findsNothing);
+    });
+
+    testWidgets('hareketi azalt: ne kar ne düğme; bant görselinde düğme sağdan sola dilde solda', (t) async {
+      answer = ThemeStrip.parse(themeJson(effect: 'kar', band: '/api/v1/medya/a.webp'));
+      await setUpController(t);
+      await controller.refresh();
+      final view = ThemeStripView(strip: answer!, controller: controller);
+      await pump(t, view, direction: TextDirection.rtl);
+      expect(t.getTopLeft(find.byType(EffectOffButton)), t.getTopLeft(find.byType(ThemeStripView)));
+      await pump(t, view);
+      expect(t.getTopRight(find.byType(EffectOffButton)), t.getTopRight(find.byType(ThemeStripView)));
+      await pump(
+        t,
+        Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: SizedBox(height: 300, child: ThemeEffectLayer(enabled: true, child: Column(children: [view]))),
+          ),
+        ),
+      );
+      expect(find.byType(EffectOffButton), findsNothing);
+      expect(find.descendant(of: find.byType(ThemeEffectLayer), matching: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Particles')), findsNothing);
     });
   });
 }
